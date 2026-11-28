@@ -61,6 +61,8 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
+// The Tower's own page in the garden, the desk (components/admin/tower): fetched only in the garden, on its address.
+const TowerPlace = lazy(() => import("@/components/admin/tower/TowerPlace"));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -87,6 +89,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
+import { TOWER_TAB, towerGroups, towerTabs } from "@/components/admin/tower/towerMount";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7810,6 +7813,7 @@ export default function Admin() {
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
       <VillageAnswers password={password} />
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
+      {garden && activeTab === TOWER_TAB && <Suspense fallback={null}><TowerPlace password={password} onOpenTab={setActiveTab} /></Suspense>}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
       {activeTab === "submissions" && <SubmissionsTab password={password} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
@@ -7878,9 +7882,9 @@ export default function Admin() {
         <AdminGardenShell
           personKey={personKey}
           villageName={villageName}
-          tabs={TAB_TABLE}
+          tabs={towerTabs(TAB_TABLE)}
           launch={launch}
-          groups={shownGroups}
+          groups={towerGroups(shownGroups)}
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
