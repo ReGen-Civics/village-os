@@ -1,0 +1,256 @@
+/*
+ * THE SHARED KIT'S LOOK. Every kit file imports this file, so it ships only in the chunk of a page that uses the kit
+ * (the admin places today). The members' shared stylesheet never carries it: Tailwind compiles every utility it finds
+ * in any source file into that one sheet, so a new utility in a kit file would cost every member page (measured on
+ * 28 Nov 2026: 8 KB on the members' side). The kit files therefore carry kit-* classes only.
+ *
+ * NO NEW COLOURS. The looks are lifted from the mock-up kit (command-centre-rework/showing/kit/kit.css) and read the
+ * real tokens: the garden's own (--garden-*) where the page is inside `.garden`, and the app's semantic tokens
+ * (--color-card, --color-notice ...) everywhere else.
+ */
+/* Every kit element reads the same names, so a piece works inside the skeleton or standing on its own. */
+:where([class*="kit-"]) {
+  --kit-ink: var(--garden-ink, var(--color-foreground));
+  --kit-soft: var(--garden-ink-soft, var(--color-muted-foreground));
+  --kit-ground: var(--garden-ground, var(--color-background));
+  --kit-surface: var(--garden-surface, var(--color-card));
+  --kit-raised: var(--garden-raised, var(--color-muted));
+  --kit-line: var(--garden-line, var(--color-border));
+  --kit-gold: var(--garden-gold, var(--color-notice));
+  --kit-gold-lit: var(--garden-gold-lit, var(--color-notice));
+  --kit-gold-deep: var(--garden-gold-deep, var(--color-notice));
+  --kit-warm: var(--garden-warm, var(--color-muted));
+  --kit-wood: var(--garden-wood, var(--color-muted));
+  --kit-warn: var(--garden-warn, var(--color-foreground));
+  --kit-ring: var(--color-ring, var(--kit-gold));
+}
+
+/* ---------- The page skeleton ---------- */
+.kit-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; padding-bottom: 9rem; }
+.kit-work { min-width: 0; }
+.kit-work[data-rail] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.kit-reading, .kit-rail { min-width: 0; }
+@media (min-width: 64rem) { .kit-work[data-rail] { grid-template-columns: 14rem minmax(0, 1fr); gap: 1.5rem; } }
+
+/* The side panel: a sheet rising from the foot below 1280, beside the work from 1280. */
+.kit-panel {
+  z-index: 50; display: flex; flex-direction: column; min-height: 0; color: var(--kit-ink);
+  background-color: var(--kit-surface);
+  border: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, black 20%, transparent);
+  position: fixed; left: 0; right: 0; bottom: 0; height: 85dvh; padding: 1rem;
+  border-radius: 1rem 1rem 0 0; border-bottom: 0;
+  transform: translateY(100%); visibility: hidden;
+}
+.kit-panel[data-open] { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) { .kit-panel { transition: transform 200ms ease, visibility 200ms; } }
+.kit-panel-head { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
+.kit-panel-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.kit-panel-head .kit-fold { display: none; }
+
+/* A phone's foot: the thumb dock above the bar that raises the panel. */
+.kit-foot {
+  position: fixed; left: 0; right: 0; bottom: var(--tabbar-h, 0px); z-index: 40;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+  background-color: var(--kit-surface);
+  border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
+}
+.kit-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.kit-dock:empty { display: none; }
+.kit-bar {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 1rem;
+  border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-ground);
+  color: var(--kit-soft); font: inherit; font-size: 1rem; text-align: left; cursor: pointer;
+}
+.kit-bar-dot { display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 999px; background-color: var(--kit-gold); }
+
+@media (min-width: 80rem) {
+  .kit-page { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-bottom: 0; }
+  .kit-page[data-folded] { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .kit-panel {
+    /* --kit-panel-top: where the panel starts on first view (the shell's header above it), so its foot, and Scarlet's
+       composer, are on screen without a scroll. It sticks 1rem from the top once the page scrolls. */
+    position: sticky; top: 1rem; left: auto; right: auto; bottom: auto; height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
+    border-radius: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
+    transform: none; visibility: visible; transition: none;
+  }
+  .kit-page[data-folded] .kit-panel { align-items: center; padding: 0.25rem; }
+  .kit-page[data-folded] .kit-panel-body { display: none; }
+  .kit-panel-head { margin-bottom: 0; }
+  .kit-panel-head .kit-close { display: none; }
+  .kit-panel-head .kit-fold { display: inline-flex; }
+  .kit-foot { display: none; }
+}
+
+/* ---------- The side panel's contents: Find anything above Scarlet, Scarlet filling the rest ---------- */
+.kit-side { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1rem; min-height: 0; }
+.kit-side-find { flex: none; min-width: 0; }
+.kit-side-guide {
+  display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.75rem; min-height: 0; padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
+}
+
+/* ---------- Small controls the kit draws itself ---------- */
+.kit-control {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; min-width: 2.75rem;
+  padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--kit-line); background: none;
+  color: var(--kit-ink); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
+}
+.kit-control:hover { background-color: var(--kit-raised); }
+.kit-control:focus-visible, .kit-bar:focus-visible, .kit-room:focus-visible, .kit-more:focus-visible, .kit-press:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 2px; }
+.kit-press {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem;
+  border-radius: 0.75rem; border: 1px solid transparent; background-color: var(--kit-gold); color: var(--kit-ground);
+  font: inherit; font-size: 1rem; font-weight: 600; max-width: 100%; text-align: center; cursor: pointer;
+}
+/* Scarlet's Send keeps its words on one line beside the box. */
+.kit-side-guide .kit-press { white-space: nowrap; }
+.kit-press[data-tone="danger"] { background: none; border-color: color-mix(in srgb, var(--kit-warn) 60%, transparent); color: var(--kit-warn); }
+.kit-press:disabled { opacity: 0.5; cursor: not-allowed; }
+.kit-more { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--kit-gold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.kit-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ---------- Type ---------- */
+.kit-h1 { margin: 0; font-family: var(--font-display); font-size: 1.875rem; line-height: 1.2; color: var(--kit-ink); }
+.kit-h2 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; color: var(--kit-ink); }
+.kit-h3 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; color: var(--kit-ink); }
+.kit-text { margin: 0; font-size: 1rem; line-height: 1.6; color: var(--kit-ink); }
+.kit-quiet { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--kit-soft); }
+.kit-small { margin: 0; font-size: 0.75rem; color: var(--kit-soft); }
+.kit-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kit-gold); }
+
+/* ---------- The text box (until the text box standard's component lands) ---------- */
+.kit-field {
+  width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem;
+  border: 1px solid var(--kit-line); background-color: var(--kit-ground); color: var(--kit-ink);
+  font: inherit; font-size: 1rem; line-height: 1.5rem; resize: vertical;
+}
+.kit-field::placeholder { color: var(--kit-soft); }
+.kit-field:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
+.kit-field:disabled { opacity: 0.6; }
+.kit-label { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--kit-ink); }
+
+/* ---------- The "your move" card ---------- */
+.kit-move {
+  display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; padding: 1.25rem; border-radius: 1rem;
+  background-color: var(--kit-surface); color: var(--kit-ink);
+  border: 2px solid color-mix(in srgb, var(--kit-gold) 60%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+}
+@media (min-width: 40rem) { .kit-move { padding: 1.5rem; } }
+.kit-turn {
+  display: inline-flex; align-items: center; gap: 0.5rem; width: fit-content; padding: 0.25rem 0.75rem 0.25rem 0.5rem; border-radius: 999px;
+  background-color: var(--kit-warm); border: 1px solid color-mix(in srgb, var(--kit-gold) 55%, var(--kit-warm));
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kit-gold-lit);
+}
+.kit-turn::before {
+  content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background-color: var(--garden-lantern-lit, var(--kit-gold-lit));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit-gold-lit) 18%, transparent), 0 0 10px 2px color-mix(in srgb, var(--kit-gold-lit) 55%, transparent);
+}
+.kit-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* ---------- A trail of stones ---------- */
+.kit-stones { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.kit-stones[data-across] { flex-direction: row; flex-wrap: wrap; }
+.kit-stone-row {
+  display: flex; align-items: flex-start; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem; border: 1px solid transparent; font-size: 0.875rem; color: var(--kit-soft);
+}
+.kit-stone-row[data-state="walked"] { color: var(--kit-ink); }
+.kit-stone-row[data-state="current"] { color: var(--kit-ink); background-color: var(--kit-warm); border-color: color-mix(in srgb, var(--kit-gold) 55%, var(--kit-warm)); }
+.kit-stone-name { font-weight: 500; }
+.kit-stone-note { display: block; font-size: 0.75rem; color: var(--kit-soft); }
+.kit-stone {
+  position: relative; flex: none; width: 1.375rem; height: 1.375rem; margin-top: 0.0625rem; border-radius: 999px;
+  border: 2px dashed var(--garden-stone-ahead, var(--kit-line));
+}
+[data-state="walked"] > .kit-stone {
+  border-style: solid; border-color: var(--garden-stone-walked, var(--kit-gold));
+  background-color: color-mix(in srgb, var(--garden-stone-walked, var(--kit-gold)) 28%, transparent);
+}
+[data-state="walked"] > .kit-stone::after {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 0.3125rem; height: 0.5625rem;
+  border: solid var(--garden-stone-walked, var(--kit-gold)); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
+}
+[data-state="current"] > .kit-stone {
+  border-style: solid; border-color: var(--garden-stone-current, var(--kit-gold-lit)); background-color: var(--garden-stone-current, var(--kit-gold-lit));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--garden-stone-current, var(--kit-gold-lit)) 16%, transparent);
+}
+
+/* ---------- A face, a list and its rows ---------- */
+.kit-face {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 999px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--kit-gold) 50%, transparent); background-color: var(--kit-raised);
+  color: var(--kit-ink); font-weight: 600; object-fit: cover;
+}
+.kit-list {
+  display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--kit-line) 55%, var(--kit-surface)); background-color: var(--kit-surface);
+}
+.kit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-height: 2.75rem; padding: 0.75rem 1rem; color: var(--kit-ink); }
+.kit-row + .kit-row { border-top: 1px solid color-mix(in srgb, var(--kit-line) 35%, var(--kit-surface)); }
+.kit-row[data-current] { background-color: var(--kit-warm); box-shadow: inset 3px 0 0 var(--kit-gold); }
+.kit-row-main { flex: 1 1 12rem; min-width: 0; }
+.kit-row-title { font-size: 0.875rem; font-weight: 600; }
+.kit-row-line { font-size: 0.75rem; color: var(--kit-soft); }
+.kit-row-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* ---------- The rooms row ---------- */
+.kit-rooms { position: relative; min-width: 0; }
+.kit-rooms-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
+.kit-room {
+  display: inline-flex; flex: none; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; white-space: nowrap;
+  border-radius: 0.5rem; border: 1px solid var(--kit-line); background: none; color: var(--kit-soft);
+  font: inherit; font-size: 0.875rem; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.kit-room:hover { color: var(--kit-ink); }
+.kit-room[aria-current], .kit-room[data-holds-current] { border-color: var(--kit-gold); background-color: var(--kit-surface); color: var(--kit-ink); }
+.kit-rooms-folded {
+  position: absolute; left: 0; top: 100%; z-index: 50; display: flex; flex-direction: column; gap: 0.25rem; min-width: 12rem; margin-top: 0.25rem;
+  padding: 0.5rem; border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-surface);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+}
+.kit-rooms-folded .kit-room { justify-content: flex-start; width: 100%; }
+
+/* ---------- A place's name with its painting ---------- */
+.kit-place-name { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.kit-place-name > img { flex: none; object-fit: contain; }
+
+/* ---------- What this does / who is told ---------- */
+.kit-act { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.kit-tells {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 1rem; border-radius: 0.75rem;
+  background-color: var(--kit-raised); border: 1px solid color-mix(in srgb, var(--kit-line) 55%, var(--kit-raised));
+}
+@media (min-width: 40rem) { .kit-tells:not([data-single]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kit-tells dt { margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kit-gold); }
+.kit-tells dd { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--kit-ink); }
+.kit-tells ul { margin: 0; padding: 0; list-style: none; }
+.kit-oneline { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--kit-soft); }
+
+/* ---------- The slip ---------- */
+.kit-slip {
+  display: flex; flex-direction: column; gap: 0.75rem; max-width: 34rem; padding: 1rem 1.25rem; border-radius: 0.625rem;
+  background-color: var(--kit-wood); color: var(--kit-ink); font-variant-numeric: tabular-nums;
+  border: 1px dashed color-mix(in srgb, var(--kit-gold-deep) 80%, var(--kit-gold));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kit-gold-lit) 25%, transparent);
+}
+.kit-slip-head { margin: 0; font-family: var(--font-display); font-size: 1.125rem; color: var(--kit-gold-lit); }
+.kit-slip-part { display: flex; flex-direction: column; gap: 0.25rem; }
+.kit-slip-part + .kit-slip-part { border-top: 1px dashed color-mix(in srgb, var(--kit-gold) 30%, transparent); padding-top: 0.625rem; }
+.kit-slip-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kit-gold); }
+.kit-slip-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; padding: 0.25rem 0; font-size: 0.875rem; }
+.kit-slip-line > .kit-slip-figure { margin-left: auto; text-align: right; font-weight: 600; }
+.kit-slip-way { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; color: var(--kit-soft); }
+.kit-slip-holder { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--kit-ink); }
+.kit-slip-total { display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px dashed color-mix(in srgb, var(--kit-gold) 45%, transparent); font-size: 1rem; font-weight: 600; }
+.kit-slip-total > :last-child { margin-left: auto; color: var(--kit-gold-lit); }
+.kit-slip-notice { margin: 0.25rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background-color: color-mix(in srgb, var(--kit-ground) 55%, transparent); font-size: 0.875rem; }
+.kit-slip-notice > strong { display: block; }
+.kit-slip-fields { display: flex; flex-direction: column; gap: 0.75rem; }
+.kit-slip-said { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--kit-warn) 60%, transparent); color: var(--kit-ink); font-size: 0.875rem; }
+.kit-slip-record { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.kit-slip-record li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.25rem 0; }
+.kit-slip-record code { font-size: 0.75rem; color: var(--kit-soft); }
+.kit-slip-confirm { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--kit-warn) 60%, transparent); }

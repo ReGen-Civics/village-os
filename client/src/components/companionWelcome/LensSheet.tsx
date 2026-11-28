@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { BTN_GOLD, BTN_LINE } from "@/components/profileDash/dashUi";
 import { BIG_FIVE, ENNEAGRAM, LENS_PRIVACY, NAKSHATRA, RASHI, lensNote, type LensId, type LensView, type WelcomePayload } from "@shared/companionPersona";
 import { INPUT, MIC_CLASS, MIC_LINE, send } from "./welcomeKit";

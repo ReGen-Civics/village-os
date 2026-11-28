@@ -4,7 +4,7 @@
  * out" for a signed-in member, whose draft reaches the box only on "Use this"
  * or "Add to mine".
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -18,6 +18,12 @@ vi.mock("@/components/MicButton", () => ({
 }));
 
 import VoiceArea from "./VoiceArea";
+import { preloadMic } from "@/components/form/LazyMic";
+
+// The mic's chunk is fetched after a box draws (form/LazyMic.tsx); fetched once here, every box draws it at once.
+beforeAll(async () => {
+  await preloadMic();
+});
 
 function Box({ start = "" }: { start?: string }) {
   const [v, setV] = useState(start);
