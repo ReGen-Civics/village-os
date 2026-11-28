@@ -17,6 +17,7 @@ import { MODULES } from "../../shared/modules";
 import { VARIABLES, validateVariable, type VariableDef } from "../../shared/gameVariables";
 import { DOCK_SWITCH, HANDS_OFF_CATEGORIES, HELPER_SWITCH, MONEY_SWITCH, guideMaySee, mayPropose, searchAdmin, type GuideRules, type HelperDial } from "../../shared/adminHelper";
 import { seraHelperQuestion } from "../lib/adminHelperSera";
+import { pressPromptLines } from "../lib/guidePress";
 import { orgStructureForHelper } from "../lib/adminHelperReaders";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
@@ -771,7 +772,7 @@ describe("the rules the guide answers under", () => {
       expect(gone[0]).toContain("You cannot help with selection");
       expect(gone[1]).toContain("Money stays in the admin's hands");
       expect(gone[2]).toContain('{"reply"');
-      expect(came).toHaveLength(6);
+      expect(came).toHaveLength(7);
       expect(came[0]).toContain("You may explain and suggest on money, pay, votes and signatures");
       expect(came[0]).toContain("A person does every act");
       expect(came[1]).toContain('marked "proposable": true you may prepare with "propose"');
@@ -785,7 +786,10 @@ describe("the rules the guide answers under", () => {
       expect(came[4]).toBe("- Publishing is a person's press. You may help with a draft, and you never publish, send or adopt anything: say that a person publishes it, and name the page where they do.");
       // The rules say what she may do. How she speaks is said once, by the voice lines, and never here.
       for (const line of came.slice(0, 5)) expect(line).not.toMatch(/neighbour|figure of speech|raw address/);
-      expect(came[5]).toBe(gone[2].replace(', "file": null or', ', "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, "file": null or'));
+      // A press that is a person's alone: she names it, and the server says what it moves (server/lib/guidePress.ts).
+      expect(came[5]).toBe(pressPromptLines().rule);
+      expect(came[5]).toContain("Never say yourself what it moves, how much, or where it goes.");
+      expect(came[6]).toBe(gone[2].replace(', "file": null or', `, "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, ${pressPromptLines().shape}, "file": null or`));
       // The prompt says the rules, and the server holds them: it reads the same whichever way the money dial stands.
       expect(helperSystemPrompt({ ...base, filing: true, rules: ADVISING })).toBe(helperSystemPrompt({ ...base, filing: true, rules: OPEN }));
     });
@@ -989,6 +993,6 @@ describe("how she speaks: the voice lines and the person's setting", () => {
   it("changes nothing in the answer's shape: the setting only reaches the prompt", async () => {
     wire([text({ reply: "Open Game Mechanics.", open: "variables", propose: null })]);
     const out = await setup({ dock: true }).call("POST", "/api/admin/helper/ask", { ...ask("where are the rules?"), speaking: "quiet" });
-    expect(out.body).toEqual({ reply: "Open Game Mechanics.", open: { key: "variables", label: "Game Mechanics" }, proposal: null, refused: null, consulted: [], filing: null, advice: null });
+    expect(out.body).toEqual({ reply: "Open Game Mechanics.", open: { key: "variables", label: "Game Mechanics" }, proposal: null, refused: null, consulted: [], filing: null, advice: null, press: null });
   });
 });

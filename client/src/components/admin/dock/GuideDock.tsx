@@ -77,7 +77,7 @@ import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
 import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
-import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, type FilingState } from "./DockCards";
+import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
 import { useDockWords, type OneThing } from "./dockWords";
 import { DOCKED_SUGGESTIONS, MAX_SUGGESTIONS, useDockSuggestions, type SuggestionPlace } from "./dockSuggestions";
@@ -735,6 +735,8 @@ export default function GuideDock({
                         ))}
                       {/* Her advice prepares nothing, so it never joins the list of what waits on a yes: it stays with her words, in both shapes. */}
                       {turn.answer?.advice && <AdviceCard advice={turn.answer.advice} words={words.advice} card={words.card} />}
+                      {/* A press that is the person's alone prepares nothing either: what it would move is read before the press, with her words, in both shapes. */}
+                      {turn.answer?.press && <PressCard press={turn.answer.press} words={words.press} card={words.card} />}
                     </div>
                   ))}
                 {busy === shown && (

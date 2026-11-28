@@ -40,6 +40,10 @@ export const TOWER_ACTS = inPlace("tower", [
     help: "Send a test of one journey step to your own address.",
     synonyms: ["test step", "preview email", "send test"],
     route: POST("/api/admin/comms/journeys/:key/steps/:step/test"),
+    // One real email, to the presser's own address (server/routes/commsJourneys.ts): a send, so a person presses it.
+    personPresses: true, because: "sending",
+    tells: { notices: [], leaves: ["email"], line: "One email goes out to the address of the person who presses it: that step of the journey, filled with sample values. Nobody else gets anything." },
+    moves: { sources: [] },
   },
   {
     id: "tower.journeys.stop-one", tab: "comms-journeys", power: "comms.manage",
@@ -80,6 +84,10 @@ export const TOWER_ACTS = inPlace("tower", [
     help: "Send a test of one email to your own address.",
     synonyms: ["test email words", "preview"],
     route: POST("/api/admin/comms/words/:key/test"),
+    // One real email, to the presser's own address (server/routes/commsWords.ts): a send, so a person presses it.
+    personPresses: true, because: "sending",
+    tells: { notices: [], leaves: ["email"], line: "One email goes out to the address of the person who presses it: that email, with the words as they stand in the editor. Nobody else gets anything." },
+    moves: { sources: [] },
   },
 
   // ── Mail: people ─────────────────────────────────────────────────────────

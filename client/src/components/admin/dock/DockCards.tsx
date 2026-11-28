@@ -16,7 +16,7 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { HelperAdvice, HelperFiled, HelperFiling, HelperProposal, HelperProvider } from "@shared/adminHelper";
+import type { HelperAdvice, HelperFiled, HelperFiling, HelperPress, HelperProposal, HelperProvider } from "@shared/adminHelper";
 import { GARDEN_GUIDE_URL } from "@shared/gardenArt";
 import type { GuideConsulted } from "../adminHelperApi";
 import { proposalHref, secondaryBtn, type ProposalState } from "../helperPieces";
@@ -251,6 +251,76 @@ export function AdviceCard({
           {card.open}
         </a>
       </div>
+    </div>
+  );
+}
+
+/** An address inside this app: one leading slash, and never a second or a backslash, which a browser reads as another host. */
+const inApp = (href: string): boolean => /^\/(?![/\\])[^\\]*$/.test(href);
+
+/**
+ * A PRESS THAT IS YOURS ALONE, said before you press it (the overseer, 28 Nov
+ * 2026). She named an act a person presses, and the server answered with what
+ * that press does (server/lib/guidePress.ts). The lines under "What it moves"
+ * are the Ledger's, read by the server from the village's own records: the
+ * fact, the amount, where it goes. They are drawn as plain words, exactly as
+ * they came, ABOVE the way to the control, so they are read before the press.
+ * A line's `about` (a draft's title) is somebody's typed text: it stands
+ * beside the sentence as a label and is never a link.
+ *
+ * Nothing here presses anything. The one control is a link to the act's own
+ * place, and it is drawn only for an address inside this app.
+ */
+export function PressCard({
+  press,
+  words,
+  card,
+}: {
+  press: HelperPress;
+  words: DockWords["press"];
+  /** The prepared change's own words for the way to a control's place. */
+  card: Pick<DockWords["card"], "open">;
+}) {
+  const href = inApp(press.href) ? press.href : null;
+  return (
+    <div data-testid="guide-press" className="mt-2 rounded-xl border border-border bg-card p-3 text-sm">
+      <p className="text-xs uppercase tracking-wider text-muted-foreground">{words.eyebrow}</p>
+      <p className="mt-1 break-words font-semibold text-foreground">{press.title}</p>
+      {press.consequence.length > 0 && (
+        <div className="mt-2" data-testid="guide-press-consequence">
+          <p className="text-xs text-muted-foreground">{words.moves}</p>
+          <ul className="mt-1 space-y-2">
+            {press.consequence.map((c, i) => (
+              <li key={i} className="break-words text-foreground">
+                {c.about && <span className="block text-xs text-muted-foreground">{c.about}</span>}
+                {c.line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {press.tells && (
+        <div className="mt-2" data-testid="guide-press-tells">
+          <p className="text-xs text-muted-foreground">{words.tells}</p>
+          <p className="mt-1 break-words text-foreground">{press.tells}</p>
+        </div>
+      )}
+      <p className="mt-2 text-foreground">{words.nothing}</p>
+      {href && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a
+            href={href}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              goTo(href);
+            }}
+            className={secondaryBtn}
+          >
+            {card.open}
+          </a>
+        </div>
+      )}
     </div>
   );
 }

@@ -92,6 +92,13 @@ export const GATE_ACTS = inPlace("gate", [
     help: "Push the visitors who asked to keep in touch to the village's mailing list now.",
     synonyms: ["sync", "mailing list", "brevo", "keep in touch"],
     route: POST("/api/admin/entrance/sync"),
+    // No email goes out. Visitors' contact details go to the outside mailing list service (`syncToBrevo`, server/lib/portalSync.ts).
+    personPresses: true, because: "sending",
+    tells: {
+      notices: [], leaves: ["contacts"],
+      line: "Nobody gets a notice and no email goes out. The email address and name of up to 200 visitors who asked for updates go to the village's mailing list service, with their interest and their WhatsApp number where they gave one.",
+    },
+    moves: { sources: [] },
   },
   {
     id: "gate.invitations.promote", tab: "portal-visitors", power: "member.superVouch",
@@ -182,6 +189,10 @@ export const GATE_ACTS = inPlace("gate", [
     synonyms: ["edit circle", "rename circle", "circle purpose", "anchor circle"],
     route: PUT("/api/admin/circles/:id"),
     fields: [text("name", "Name"), long("purpose", "Purpose"), text("parentCircleId", "Parent circle"), text("layer", "Layer"), text("status", "Status"), bool("isAnchor", "Anchor circle")],
+    // Setting its status to dormant runs the dormancy hook, which sweeps what the circle holds (server/lib/circleTreasury.ts).
+    personPresses: true, because: "retiring",
+    tells: { notices: [], line: "Nobody gets a notice." },
+    moves: { sources: ["circle_treasury_dormant"], line: "Setting a circle dormant sweeps everything it holds out of it. Any other change to a circle moves nothing." },
   },
   {
     id: "gate.org.remove-circle", tab: "org-chart", power: "admin", holder: "org.declare",

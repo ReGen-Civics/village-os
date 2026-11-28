@@ -114,6 +114,10 @@ export const GREENHOUSE_ACTS = inPlace("greenhouse", [
     synonyms: ["roll season", "turn the season", "next season", "new season"],
     route: POST("/api/admin/seasons/roll"),
     fields: [text("patternId", "Which shape"), bool("apply", "Apply it")],
+    // A roll that turns a circle dormant runs the dormancy hook, which sweeps what the circle holds (server/lib/circleTreasury.ts).
+    personPresses: true, because: "retiring",
+    tells: { notices: [], line: "Nobody gets a notice." },
+    moves: { sources: ["circle_treasury_dormant"], line: "A roll that turns a circle dormant sweeps everything that circle holds out of it." },
   },
 
   // ── The map and the land ─────────────────────────────────────────────────
@@ -522,7 +526,8 @@ export const GREENHOUSE_ACTS = inPlace("greenhouse", [
     synonyms: ["publish summary", "share call notes"],
     route: POST("/api/admin/syntheses/:id/publish"),
     // The write-up is drafted for a person to read. Publishing it is a person's press (the handler in server/index.ts).
-    personPresses: true,
+    personPresses: true, because: "publishing",
+    moves: { sources: [] },
     tells: {
       notices: ["call_task_suggested", "mention"],
       line: "It goes out as a forum thread under the publisher's own name, and the village Pulse shows that the notes were published. Each member the write-up mentions gets a notice, and so does each holder of a role a suggested task names. Nobody else gets a notice.",

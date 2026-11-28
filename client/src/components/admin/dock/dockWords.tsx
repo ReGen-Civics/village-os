@@ -139,6 +139,19 @@ export interface DockWords {
     /** What she did and what she left: she prepared nothing, and the change is the person's. */
     nothing: string;
   };
+  /**
+   * A press that is a person's alone. What it moves and who is told are the server's own lines (the Ledger's, never
+   * hers), so these are only the few words around them: whose press it is, the two labels, and what she left.
+   */
+  press: {
+    eyebrow: string;
+    /** Over the lines that say what the press moves. */
+    moves: string;
+    /** Over the line that says who is told. */
+    tells: string;
+    /** What she did and what she left: she pressed nothing, and the press is the person's. */
+    nothing: string;
+  };
 }
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -418,6 +431,16 @@ export function useDockWords(quiet: boolean): DockWords {
       nothing: say(
         t({ message: "I have prepared nothing here, and nothing has changed. If you agree, you make this change yourself.", context: "guide dock, her advice: nothing was prepared and the person makes the change" }),
         t({ message: "Nothing prepared. Yours to change.", context: "guide dock, her advice: nothing was prepared and the person makes the change, brief" }),
+      ),
+    },
+
+    press: {
+      eyebrow: say(t({ message: "This one is yours to press", context: "guide dock, an act only a person presses" }), t({ message: "Yours to press", context: "guide dock, an act only a person presses, brief" })),
+      moves: say(t({ message: "What it moves", context: "guide dock, an act only a person presses: over what pressing it moves" }), t({ message: "Moves", context: "guide dock, an act only a person presses: over what pressing it moves, brief" })),
+      tells: say(t({ message: "Who is told", context: "guide dock, an act only a person presses: over who is told when it goes out" }), t({ message: "Told", context: "guide dock, an act only a person presses: over who is told when it goes out, brief" })),
+      nothing: say(
+        t({ message: "I have pressed nothing, and nothing has changed. When you are ready, you press it yourself.", context: "guide dock, an act only a person presses: she pressed nothing and the press is the person's" }),
+        t({ message: "Nothing pressed. Yours to press.", context: "guide dock, an act only a person presses: she pressed nothing and the press is the person's, brief" }),
       ),
     },
   };

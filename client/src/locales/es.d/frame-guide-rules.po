@@ -92,3 +92,43 @@ msgstr "No he preparado nada aquí, y nada ha cambiado. Si está de acuerdo, est
 msgctxt "guide dock, her advice: nothing was prepared and the person makes the change, brief"
 msgid "Nothing prepared. Yours to change."
 msgstr "Nada preparado. El cambio es suyo."
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses"
+msgid "This one is yours to press"
+msgstr "Esto lo pulsa usted"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses, brief"
+msgid "Yours to press"
+msgstr "Lo pulsa usted"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: over what pressing it moves"
+msgid "What it moves"
+msgstr "Lo que mueve"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: over what pressing it moves, brief"
+msgid "Moves"
+msgstr "Mueve"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: over who is told when it goes out"
+msgid "Who is told"
+msgstr "A quién se avisa"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: over who is told when it goes out, brief"
+msgid "Told"
+msgstr "Avisos"
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: she pressed nothing and the press is the person's"
+msgid "I have pressed nothing, and nothing has changed. When you are ready, you press it yourself."
+msgstr "No he pulsado nada, y nada ha cambiado. Cuando quiera, lo pulsa usted."
+
+# needs-native-review: an act only a person presses, said before the press, 28 Nov 2026
+msgctxt "guide dock, an act only a person presses: she pressed nothing and the press is the person's, brief"
+msgid "Nothing pressed. Yours to press."
+msgstr "Nada pulsado. Lo pulsa usted."

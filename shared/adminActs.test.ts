@@ -9,6 +9,8 @@
  *   - under the guide's rules (the founder, 27 Nov 2026) a village-wide money dial with bounds is one to prepare,
  *     and THE WALK holds every act that moves value or sets a person's pay a person's alone under every rule set;
  *   - a consequence line is the catalog's own, never typed here;
+ *   - an act a person presses, and every act whose handler can reach the ledger, is held to its handler's own source
+ *     in shared/adminActsPresses.test.ts;
  *   - every tab and every dial is found by its own name in admin search;
  *   - every act names the rows of the parity ledger it covers.
  */
@@ -24,6 +26,7 @@ import {
   PERSON_ONLY_LISTS,
   PERSON_PRESSES_KEY,
   PERSON_PRESSES_WORDS,
+  PRESS_REASONS,
   WRITTEN_ACTS,
   actAlwaysRules,
   actCard,
@@ -463,14 +466,24 @@ describe("the class is computed from the lists", () => {
     const always = ALWAYS_A_PERSON.filter((r) => r.key === "money" || r.key === "tier_c");
     expect(never.map((r) => r.key).sort()).toEqual(["money", "seating"]);
     expect(always.map((r) => r.key).sort()).toEqual(["money", "tier_c"]);
+    /*
+     * WALKED BY NAME AS WELL (the coordinator, 28 Nov 2026). Seven acts no rule above names by its route, each a
+     * person's press: opening the launch vote, the four sends, a person's own word on a launch requirement, and
+     * undoing a published org chart draft. And the two other doors that can retire a circle, which sweeps what it
+     * holds (shared/adminActsPresses.test.ts finds those by reading the handlers). All nine walk with the rest.
+     */
+    const SEVEN = ["ceiba.requirement.confirm", "ceiba.vote.start", "comms.test-email", "gate.visitors.sync", "hall.org-drafts.revert", "tower.journeys.test-step", "tower.words.test"];
+    const RETIRES = ["gate.org.edit-circle", "greenhouse.shapes.roll"];
     // An act is walked by its own route. A dial is a setting, read the way a proposal reads one, by the dial door's
     // pattern, which none of the four rules names: the dial tests above hold every dial under every rule set.
     const walked = ADMIN_ACTS.filter((a) => {
       if (!a.route || a.route.method === "GET" || a.route.path === DIAL_ROUTE) return false;
+      if (SEVEN.includes(a.id) || RETIRES.includes(a.id)) return true;
       const p = filledPath(a);
       return never.some((r) => r.test(a.route!.method, p, {})) || always.some((r) => r.test(a.route!.method, p));
     });
-    expect(walked.length).toBeGreaterThan(30);
+    expect(walked.length).toBeGreaterThan(39);
+    for (const id of [...SEVEN, ...RETIRES]) expect(walked.map((a) => a.id), id).toContain(id);
     for (const rule of never) expect(rule.test("PUT", DIAL_ROUTE, {}), `the dial door, by ${rule.key}`).toBe(false);
     for (const rule of always) expect(rule.test("PUT", DIAL_ROUTE), `the dial door, by ${rule.key}`).toBe(false);
     for (const id of ["store.mint.approve", "store.cash.mark-paid", "store.cycles.close", "store.moon.payers", "store.budget.add-line", "gate.org.seat", "gate.org.unseat"]) {
@@ -485,11 +498,29 @@ describe("the class is computed from the lists", () => {
      * them unseen. No walked act reads "prepare" any more.
      */
     const PUBLISHES = ["greenhouse.calls.publish", "hall.org-drafts.publish"];
-    expect(walked.filter((a) => actReason(a)?.list === "person_presses").map((a) => a.id).sort()).toEqual(PUBLISHES);
+    expect(walked.filter((a) => actReason(a)?.list === "person_presses").map((a) => a.id).sort()).toEqual([...PUBLISHES, ...SEVEN, ...RETIRES].sort());
     expect(walked.filter((a) => actClass(a) === "prepare").map((a) => a.id)).toEqual([]);
     for (const id of PUBLISHES) {
       expect(adminAct(id)!.personPresses, id).toBe(true);
       expect(actReason(adminAct(id)!), id).toEqual({ list: "person_presses", key: PERSON_PRESSES_KEY, words: PERSON_PRESSES_WORDS });
+      expect(actClass({ ...adminAct(id)!, personPresses: undefined }), `${id}: the lists alone`).toBe("prepare");
+    }
+    // Each of the nine says its own kind of press, and the lists alone would leave it to be prepared.
+    const KIND: Readonly<Record<string, keyof typeof PRESS_REASONS>> = {
+      "ceiba.requirement.confirm": "word",
+      "ceiba.vote.start": "vote",
+      "comms.test-email": "sending",
+      "gate.visitors.sync": "sending",
+      "tower.journeys.test-step": "sending",
+      "tower.words.test": "sending",
+      "hall.org-drafts.revert": "undoing",
+      "gate.org.edit-circle": "retiring",
+      "greenhouse.shapes.roll": "retiring",
+    };
+    expect(Object.keys(KIND).sort()).toEqual([...SEVEN, ...RETIRES].sort());
+    for (const [id, kind] of Object.entries(KIND)) {
+      expect(adminAct(id)!.personPresses, id).toBe(true);
+      expect(actReason(adminAct(id)!), id).toEqual({ list: "person_presses", ...PRESS_REASONS[kind] });
       expect(actClass({ ...adminAct(id)!, personPresses: undefined }), `${id}: the lists alone`).toBe("prepare");
     }
 
@@ -708,106 +739,5 @@ describe("the lists that own the rules are read, never copied", () => {
     const agents = VARIABLES.find((v) => v.key.startsWith("agents."))!;
     expect(actReason(adminAct(`dial.${agents.key}`)!)).toMatchObject({ list: "never_proposed", key: "agents" });
     expect(VARIABLES_BY_KEY[agents.key]).toBeTruthy();
-  });
-});
-
-/**
- * AN ACT A PERSON PRESSES (the overseer, 28 Nov 2026: she prepares the draft and a person publishes). The act says so
- * as data, the class reads it, and the act says who is told when it goes out, held here to its handler's own source.
- */
-describe("an act a person presses", () => {
-  const pressed = ADMIN_ACTS.filter((a) => a.personPresses);
-
-  /** One function of a server file, as written, by its name. */
-  function functionText(file: string, name: string): string {
-    const text = fs.readFileSync(path.join(ROOT, file), "utf8");
-    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    let found = "";
-    const visit = (node: ts.Node) => {
-      if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node.getText(sf);
-      else ts.forEachChild(node, visit);
-    };
-    visit(sf);
-    return found;
-  }
-
-  /**
-   * Where each act's telling is written beyond its own handler: the functions the handler hands that work to, in the
-   * order it reaches them. The test checks each is called by the text before it, so this only says where to look.
-   */
-  const TOLD_IN: Readonly<Record<string, ReadonlyArray<[file: string, name: string]>>> = {
-    "hall.org-drafts.publish": [["server/lib/orgDraftDecide.ts", "publishOrgDraft"]],
-    "greenhouse.calls.publish": [
-      ["server/lib/forum.ts", "onThreadCreated"],
-      ["server/lib/forum.ts", "processMentions"],
-    ],
-  };
-
-  /** The handler and everything it hands the telling to, as one text. */
-  function tellingOf(a: AdminAct): string {
-    let text = ROUTES.get(routeKey(a))!.text;
-    for (const [file, name] of TOLD_IN[a.id] ?? []) {
-      expect(text.includes(`${name}(`), `${a.id}: ${name} is called by what was read before it`).toBe(true);
-      const body = functionText(file, name);
-      expect(body.length, `${a.id}: ${file} declares ${name}`).toBeGreaterThan(50);
-      text += `\n${body}`;
-    }
-    return text;
-  }
-
-  it("is said as data on the entry, survives a JSON round trip, and every such act says who is told", () => {
-    expect(pressed.map((a) => a.id).sort()).toEqual(["greenhouse.calls.publish", "hall.org-drafts.publish"]);
-    for (const a of pressed) {
-      expect(a.personPresses, a.id).toBe(true);
-      expect(JSON.parse(JSON.stringify(a)), a.id).toEqual(a);
-      expect(a.tells?.line.length ?? 0, a.id).toBeGreaterThan(20);
-      expect(actCard(a).tells, a.id).toBe(a.tells!.line);
-      expect(Object.keys(TOLD_IN), a.id).toContain(a.id);
-    }
-    // No other act carries the line, and a card for one has none.
-    expect(ADMIN_ACTS.filter((a) => a.tells && !a.personPresses).map((a) => a.id)).toEqual([]);
-    expect(actCard(adminAct("library.faqs.add")!).tells).toBe("");
-  });
-
-  it("is a person's alone by its own field under every rule set, and one to prepare without it", () => {
-    for (const a of pressed) {
-      for (const rules of [undefined, { wide: true, moneyDials: true }, { wide: true, moneyDials: false }]) {
-        expect(actClass(a, PERSON_ONLY_LISTS, rules), a.id).toBe("person-only");
-        expect(actReason(a, PERSON_ONLY_LISTS, rules), a.id).toEqual({ list: "person_presses", key: PERSON_PRESSES_KEY, words: PERSON_PRESSES_WORDS });
-      }
-      // The field is what holds it: the lists leave the same route to be prepared.
-      expect(actClass({ ...a, personPresses: undefined }), a.id).toBe("prepare");
-      expect(actCard(a).actClass, a.id).toBe("person-only");
-    }
-    // A list that names an act gives the reason first: the field never renames a stronger refusal.
-    const minted = adminAct("store.mint.approve")!;
-    expect(actReason({ ...minted, personPresses: true })).toEqual(actReason(minted));
-    // And it follows the lists like every other reason: with every list empty it is still a person's press.
-    const empty: PersonOnlyLists = { always: [], neverProposed: () => null, variableNever: () => null, proposalRefusal: () => null };
-    for (const a of pressed) expect(actReason(a, empty)?.list, a.id).toBe("person_presses");
-  });
-
-  it("names exactly the notices its handler sends, read from the handler's own source", () => {
-    for (const a of pressed) {
-      const text = tellingOf(a);
-      const sent = Array.from(new Set(Array.from(text.matchAll(/\btype: "([a-z_]+)"/g), (m) => m[1]))).sort();
-      expect(sent, `${a.id}: a notice the handler sends and the line does not name, or one it names and the handler does not send`).toEqual([...a.tells!.notices].sort());
-    }
-  });
-
-  it("says nothing about a post the handler does not make, and names the ones it does", () => {
-    const org = tellingOf(adminAct("hall.org-drafts.publish")!);
-    const call = tellingOf(adminAct("greenhouse.calls.publish")!);
-    // The org chart draft: the people it seats are told, and nothing is posted anywhere.
-    expect(org).toContain("for (const st of r.seated)");
-    expect(org).not.toMatch(/forum_threads|moduleActivity\(|sendEmail|sendMail/);
-    expect(adminAct("hall.org-drafts.publish")!.tells!.line).toBe("Each person seated by the draft gets a notice that they took up the role. Nobody else gets a notice.");
-    // The call's write-up: a forum thread under the publisher's own name, one Pulse line, and the two notices.
-    expect(call).toContain("INSERT INTO forum_threads");
-    expect(call).toContain("authorId: admin.id");
-    expect(call).toContain('moduleActivity("automation"');
-    expect(call).not.toMatch(/sendEmail|sendMail/);
-    const line = adminAct("greenhouse.calls.publish")!.tells!.line;
-    for (const said of ["forum thread under the publisher's own name", "the village Pulse shows", "Each member the write-up mentions gets a notice", "each holder of a role a suggested task names", "Nobody else gets a notice."]) expect(line).toContain(said);
   });
 });

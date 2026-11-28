@@ -18,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import type { HelperAdvice, HelperAnswer, HelperStatus } from "@shared/adminHelper";
+import type { HelperAdvice, HelperAnswer, HelperPress, HelperStatus } from "@shared/adminHelper";
+import { actHref, adminAct } from "@shared/adminActs";
 
 const mic = vi.hoisted(() => ({ onText: null as null | ((chunk: string) => void) }));
 /** Who is signed in. A chat draft is kept under the member's id, and a visitor's is kept nowhere (components/chat/chatDraft.ts). */
@@ -1322,5 +1323,64 @@ describe("her rules and her advice", () => {
     const classes = [card, ...Array.from(card.querySelectorAll("*"))].flatMap((el) => String(el.getAttribute("class") ?? "").split(/\s+/));
     expect(classes.filter((c) => /(?:^|:)(?:bg|text|border|ring|from|to|via|fill|stroke|outline|decoration|placeholder|divide|shadow)-(?:[a-z]+-)?(?:50|[1-9]00|950)(?:\/\d+)?$/.test(c))).toEqual([]);
     expect(classes.filter((c) => /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\(/i.test(c))).toEqual([]);
+  });
+
+  /*
+   * A PRESS THAT IS THE PERSON'S ALONE (the overseer, 28 Nov 2026): the card the server made for an act she named. The
+   * sweep line is the server's, drawn as it came and above the one link, so it is read before the press.
+   */
+  const SWEEP_LINE = "Publishing this draft retires Garden. Garden holds 275 seeds, and all of it goes to the village treasury.";
+  const PRESS: HelperPress = {
+    act: "hall.org-drafts.publish",
+    title: adminAct("hall.org-drafts.publish")!.title,
+    consequence: [{ about: "Rest the Garden circle", line: SWEEP_LINE }],
+    tells: adminAct("hall.org-drafts.publish")!.tells!.line,
+    href: actHref(adminAct("hall.org-drafts.publish")!),
+  };
+
+  it("PRESS: says the sweep up front, who is told, and ONE link to the act's place, with nothing that presses", async () => {
+    const calls = mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "That one is yours to press.", press: PRESS }) }) });
+    const onReview = vi.fn();
+    dock({ initialStatus: WIDE, onReview });
+    await userEvent.type(box(), "what does publishing do{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain("This one is yours to press");
+    expect(card.textContent).toContain(PRESS.title);
+    const moves = within(card).getByTestId("guide-press-consequence");
+    expect(moves.textContent).toContain("What it moves");
+    expect(moves.textContent).toContain("Rest the Garden circle");
+    expect(moves.textContent).toContain(SWEEP_LINE);
+    expect(within(card).getByTestId("guide-press-tells").textContent).toContain(PRESS.tells);
+    expect(card.textContent).toContain("I have pressed nothing, and nothing has changed. When you are ready, you press it yourself.");
+    // The sweep comes before the way to the control.
+    const links = within(card).getAllByRole("link");
+    expect(links.map((a) => `${a.textContent} ${a.getAttribute("href")}`)).toEqual([`Take me there ${PRESS.href}`]);
+    expect(moves.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).queryAllByRole("button")).toEqual([]);
+    expect(onReview).not.toHaveBeenCalled();
+    expect(posts(calls).map((c) => c.url)).toEqual(["/api/admin/helper/ask"]);
+  });
+
+  it("PRESS: brief and quiet keeps the sweep whole and says the rest in the fewest words", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ press: PRESS }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.click(toggle());
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain("Yours to press");
+    expect(card.textContent).toContain("Moves");
+    expect(card.textContent).toContain(SWEEP_LINE);
+    expect(card.textContent).toContain("Nothing pressed. Yours to press.");
+    expect(card.textContent).not.toMatch(/\bI (would|have)\b/);
+    expect(within(card).getAllByRole("link").map((a) => a.textContent)).toEqual(["Open"]);
+  });
+
+  it("PRESS: an address that leaves this app draws no link, and the draft's title is never one", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ press: { ...PRESS, href: "//elsewhere.example/collect", consequence: [{ about: "https://elsewhere.example", line: SWEEP_LINE }] } }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain(SWEEP_LINE);
+    expect(card.querySelectorAll("a, button, [href], [onclick]")).toHaveLength(0);
   });
 });

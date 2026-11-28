@@ -91,11 +91,14 @@ export const HALL_ACTS = inPlace("hall", [
     synonyms: ["publish draft", "org draft", "chart draft", "apply draft"],
     route: POST("/api/admin/org/drafts/:id/publish"),
     // She may help with the draft. Publishing it is a person's press (server/lib/orgDraftDecide.ts, `publishOrgDraft`).
-    personPresses: true,
+    personPresses: true, because: "publishing",
     tells: {
-      notices: ["role_appointed"],
-      line: "Each person seated by the draft gets a notice that they took up the role. Nobody else gets a notice.",
+      notices: ["role_access", "role_appointed"],
+      line: "Each person seated by the draft gets a notice that they took up the role. Where the draft ends somebody's role, the holders of the role that gives each access get a notice to take it back, or every admin does where nobody holds that role. The person whose role ends gets no notice, and nobody else does.",
     },
+    // A draft that retires a circle sweeps what the circle holds, after the commit (`applyCircleStatusChanges`). The
+    // amount and where it goes are read when a person asks (server/lib/guidePress.ts), never typed here.
+    moves: { sources: ["circle_treasury_dormant"] },
   },
   {
     id: "hall.org-drafts.withdraw", parity: ["B4"], path: REVIEW, power: "admin", holder: "org.decide",
@@ -110,6 +113,16 @@ export const HALL_ACTS = inPlace("hall", [
     help: "Undo a draft that was published, putting the chart back as it was.",
     synonyms: ["revert draft", "undo publish", "roll back chart"],
     route: POST("/api/admin/org/drafts/:id/revert"),
+    // It undoes a publish for everyone the publish reached (`revertDraft`, server/lib/orgDrafts.ts). It posts nothing to the ledger.
+    personPresses: true, because: "undoing",
+    tells: {
+      notices: ["role_access"],
+      line: "Where the revert ends somebody's role, the holders of the role that gives each access get a notice to take it back, or every admin does where nobody holds that role. The people whose roles end or come back get no notice, and nobody else does.",
+    },
+    moves: {
+      sources: [],
+      line: "Reverting moves nothing on the ledger. A circle the draft retired comes back as it was, and what was swept out of it does not come back. A circle the draft created goes dormant and keeps what it holds.",
+    },
   },
 
   // ── Forms and requests to join ───────────────────────────────────────────

@@ -31,8 +31,9 @@
  *                    The helper's list is asked under the guide's rules (`GuideRules`, shared/adminHelper.ts):
  *                    the rules as they always were unless a caller hands in the ones a village's dials set.
  *                    ONE THING ON THE ENTRY IS READ: `personPresses`, for an act that is itself the press (a
- *                    publish). The guide may prepare what it acts on, and she never performs it, so it is
- *                    "person-only" by that field, reported by name.
+ *                    publish, opening a vote, a send, a person's own word, an undo, a retirement). The guide may
+ *                    prepare what it acts on, and she never performs it, so it is "person-only" by that field,
+ *                    reported by name with the sentence of its kind (`because`, `PRESS_REASONS`).
  *   its consequence  `actConsequence`: the line the catalogs already hold. A key reads its seed's line
  *                    (shared/guilds.ts); everything else reads the line of the power it needs
  *                    (CAPABILITY_CONSEQUENCE, shared/draftKinds.ts). Where no catalog holds a line it is empty.
@@ -87,9 +88,9 @@ import { SPRING_ACTS } from "./adminActs/spring";
 import { STAGE_ACTS } from "./adminActs/stage";
 import { STORE_ACTS } from "./adminActs/store";
 import { TOWER_ACTS } from "./adminActs/tower";
-import type { ActPower, ActRoute, AdminAct } from "./adminActs/types";
+import type { ActPower, ActRoute, AdminAct, PressKind } from "./adminActs/types";
 
-export type { ActField, ActFieldKind, ActMethod, ActPower, ActRoute, AdminAct, AdminPlace } from "./adminActs/types";
+export type { ActField, ActFieldKind, ActLeaves, ActMethod, ActPower, ActRoute, AdminAct, AdminPlace, PressKind } from "./adminActs/types";
 export { ADMIN_PLACES } from "./adminTabs";
 
 /** The acts somebody wrote by hand, place by place. Their ids are frozen in the test. */
@@ -170,9 +171,23 @@ export interface ActReason {
   words: string;
 }
 
-/** The key and the words an act that is itself a person's press is recorded under (`personPresses`, shared/adminActs/types.ts). */
+/** The key and the words a publish is recorded under: the first kind of press (`personPresses`, shared/adminActs/types.ts). */
 export const PERSON_PRESSES_KEY = "a_person_presses";
 export const PERSON_PRESSES_WORDS = "The guide may prepare what this acts on. A person presses it, and the guide never does.";
+
+/**
+ * WHY EACH KIND OF PRESS IS A PERSON'S, one key and one sentence a kind (`PressKind`, shared/adminActs/types.ts).
+ * `actReason` reports the sentence of the act's own kind, and the registry's report prints it beside the act.
+ * Keyed by the union, so a new kind cannot ship without its sentence.
+ */
+export const PRESS_REASONS: Readonly<Record<PressKind, { key: string; words: string }>> = {
+  publishing: { key: PERSON_PRESSES_KEY, words: PERSON_PRESSES_WORDS },
+  vote: { key: "opens_a_vote", words: "This opens a vote and calls everyone on the roll to it. A person opens it, and the guide never does." },
+  sending: { key: "sends_out", words: "This sends something out of the village: an email, or people's details to an outside service. A person sends it, and the guide never does." },
+  word: { key: "a_persons_word", words: "This puts a named person's own word on the record. That person gives it, and the guide never does." },
+  undoing: { key: "undoes_a_publish", words: "This undoes a published change for everyone it reached. A person presses it, and the guide never does." },
+  retiring: { key: "can_sweep_a_balance", words: "This can make a circle dormant, and what a dormant circle holds is swept out of it. A person presses it, and the guide never does." },
+};
 
 /** The key the helper's refusal is recorded under: the helper's list is one rule, with its own sentence for each dial. */
 export const HELPER_RULE_KEY = "may_not_propose";
@@ -180,7 +195,7 @@ export const HELPER_RULE_KEY = "may_not_propose";
 /** The connector's rule about money (ALWAYS_A_PERSON, shared/agentAdmin.ts), by its key. */
 export const CONNECTOR_MONEY_RULE = "money";
 
-type Routed = Pick<AdminAct, "route" | "personPresses">;
+type Routed = Pick<AdminAct, "route" | "personPresses" | "because">;
 
 /** A call's path as a list reads it: the act's own values where it fixes them, and a plain letter for every other `:name` part. */
 const filled = (path: string) => path.replace(/:[A-Za-z][A-Za-z0-9]*/g, "x");
@@ -224,10 +239,11 @@ export function actAlwaysRules(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_L
  * other rule is set aside, and no act that is not a dial is touched: an act that moves value or sets a person's
  * pay reads the same under every rule set.
  *
- *   4. The act says a person presses it (`personPresses`): a publish. The connector's `tier_c` rule names such acts
- *      with mode "writes", which by its own words leaves them to be prepared; the act itself is the press, so there
- *      is nothing of it to prepare, and the field says what the list cannot. Asked last: a list that names the act
- *      gives the reason first.
+ *   4. The act says a person presses it (`personPresses`): a publish, and since 28 Nov 2026 the other kinds of
+ *      press (`PressKind`). The connector's `tier_c` rule names a publish with mode "writes", which by its own words
+ *      leaves it to be prepared; the act itself is the press, so there is nothing of it to prepare, and the field
+ *      says what the list cannot. The reason is the sentence of the act's own kind (`because`), and a publish where
+ *      it names none. Asked last: a list that names the act gives the reason first.
  */
 export function actReason(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_LISTS, rules: GuideRules = TODAYS_RULES): ActReason | null {
   if (!isWrite(a)) return null;
@@ -240,7 +256,7 @@ export function actReason(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_LISTS,
   const always = actAlwaysRules(a, lists).find((r) => r.mode === "always" && !(opened && r.key === CONNECTOR_MONEY_RULE));
   if (always) return { list: "always_a_person", key: always.key, words: always.words };
   if (refused) return { list: "helper_money", key: HELPER_RULE_KEY, words: refused };
-  if (a.personPresses) return { list: "person_presses", key: PERSON_PRESSES_KEY, words: PERSON_PRESSES_WORDS };
+  if (a.personPresses) return { list: "person_presses", ...PRESS_REASONS[a.because ?? "publishing"] };
   return null;
 }
 
@@ -324,9 +340,11 @@ export interface ActCard {
   consequence: string;
   /** Who is told when it goes out, in the act's own line read from its handler; empty where the act says none. */
   tells: string;
+  /** What is true of the ledger on every press of it, in the act's own line; empty where the act says none. */
+  moves: string;
 }
 
 /** One act with everything computed for it, under the guide's rules: the rules as they always were unless handed others. */
 export function actCard(a: AdminAct, lists: PersonOnlyLists = PERSON_ONLY_LISTS, rules: GuideRules = TODAYS_RULES): ActCard {
-  return { act: a, href: actHref(a), actClass: actClass(a, lists, rules), reason: actReason(a, lists, rules), alwaysRules: actAlwaysRules(a, lists), consequence: actConsequence(a), tells: a.tells?.line ?? "" };
+  return { act: a, href: actHref(a), actClass: actClass(a, lists, rules), reason: actReason(a, lists, rules), alwaysRules: actAlwaysRules(a, lists), consequence: actConsequence(a), tells: a.tells?.line ?? "", moves: a.moves?.line ?? "" };
 }

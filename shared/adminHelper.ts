@@ -116,6 +116,28 @@ export interface HelperAdvice {
 export type AdviceYours = "address" | "text" | "own";
 
 /**
+ * A PRESS THAT IS A PERSON'S ALONE, said before the press (the overseer, 28 Nov
+ * 2026; server/lib/guidePress.ts). She named an act the registry says a person
+ * presses, and nothing else of hers is on this card. `consequence` is what the
+ * press moves, each line read by the server from the village's own records in
+ * the Ledger's voice: the fact, the amount, where it goes. Empty where it
+ * moves nothing. `about` is the thing a line is about (a draft's title), kept
+ * beside the sentence and never inside it. There is no apply: the one control
+ * takes the person to the act's own place.
+ */
+export interface HelperPress {
+  /** The act's address in the registry (shared/adminActs.ts). */
+  act: string;
+  /** The act's own title there. */
+  title: string;
+  consequence: Array<{ about: string | null; line: string }>;
+  /** Who is told when it goes out, in the act's own line. */
+  tells: string;
+  /** Where the person presses it: the registry's own address for the act. */
+  href: string;
+}
+
+/**
  * A change the guide drafted for the review page (the dock, 27 Nov 2026;
  * server/lib/guideFiling.ts). It is not a dial, so it cannot go on the save
  * bar: "Send to review" files it into the queue at /admin/proposals, where a
@@ -157,6 +179,8 @@ export interface HelperAnswer {
   filing?: HelperFiling | null;
   /** Advice on a setting, with no apply. Only ever sent while the village's dock is on. */
   advice?: HelperAdvice | null;
+  /** What a press that is a person's alone would do, said before it. Only ever sent while the village's dock is on. */
+  press?: HelperPress | null;
 }
 
 /**

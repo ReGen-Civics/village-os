@@ -94,8 +94,17 @@
  * refuses, for a dial she may see, is said as advice instead: the same dial,
  * what it is set to now, the value she suggested, her reason, and no apply.
  * The refusal keeps its sentence. One card an answer: a prepared change, else
- * a drafted one, else advice. `DENIED_READS` and the two readers are as they
- * were under every rule set.
+ * a drafted one, else a press, else advice. `DENIED_READS` and the two readers
+ * are as they were under every rule set.
+ *
+ * A PRESS IS SAID BEFORE IT IS PRESSED (the overseer, 28 Nov 2026;
+ * server/lib/guidePress.ts). Under the wide rules the answer may name an act
+ * the registry says a person presses. The dock is then handed what that press
+ * would do: what it moves, read here from the village's own records in the
+ * Ledger's voice, who is told, and where the person presses it. Only the act's
+ * id is read from the model. For publishing an org chart draft the line says
+ * the sweep: the amount each retired circle holds and where it goes, decided
+ * from the open drafts and the real balances, never from the model's words.
  *
  * ── LIMITS ─────────────────────────────────────────────────────────────────
  *
@@ -112,6 +121,9 @@ import { ASSISTANT_MODES } from "../lib/assistant";
 import { asksAboutOrg, seraHelperQuestion, type SeraAsk } from "../lib/adminHelperSera";
 import { boolVar } from "../lib/variables";
 import { readGuideSpeaking, speakingPromptLines, type GuideSpeaking } from "../lib/guideSpeaking";
+import { buildPress, pressPromptLines } from "../lib/guidePress";
+import { openDraftSweeps, type DraftSweep } from "../lib/orgDraftDecide";
+import { getPool } from "../db/pool";
 import {
   filingPromptLines,
   GUIDE_DRAFT_HEADER,
@@ -149,6 +161,7 @@ import {
   type HelperAnswer,
   type HelperFiled,
   type HelperFiling,
+  type HelperPress,
   type HelperProvider,
   type HelperDial,
   type HelperStatus,
@@ -176,6 +189,12 @@ export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" 
   dockOn?(): boolean;
   /** Injected for tests. Defaults to the village's dial `platform.admin_guide_money`, which ships on. Read only while the dock is on. */
   moneyDialsOn?(): boolean;
+  /**
+   * Injected for tests. What publishing each open org chart draft would sweep, read from the drafts and the circles'
+   * real balances. Defaults to that read on the village's own database (`openDraftSweeps`). Read only while the dock is
+   * on, and only when an answer names the publish.
+   */
+  draftSweeps?(): Promise<DraftSweep[]>;
   /**
    * Injected for tests. Files one change the guide drafted into the review
    * queue as the person in `req`. Defaults to the queue's own door over the
@@ -317,6 +336,7 @@ const WIDE_RULE_LINES = [
   "- An estimate carries the word \"roughly\". Never suggest a figure for a named person, never compare two people's pay, never say how to vote on a ballot about a person, and never sign anything.",
   "- You explain selection settings from their own descriptions. You never read role applications, open proposals, interview scores, role terms or pay, or anybody's details, and you never score, rank, compare or recommend a person. If asked to, say that choosing people is the admins' own, and name the page where they do it.",
   "- Publishing is a person's press. You may help with a draft, and you never publish, send or adopt anything: say that a person publishes it, and name the page where they do.",
+  pressPromptLines().rule,
 ];
 
 export function helperSystemPrompt(input: { guide: string; village: string; tabs: readonly HelperTab[]; openTab: string | null; filing?: boolean; rules?: GuideRules; speaking?: GuideSpeaking }): string {
@@ -347,7 +367,7 @@ THE ADMIN PAGES THIS ADMIN CAN OPEN, by group, with each page's key in brackets:
 ${mapForPrompt(tabs)}
 ${open ? `\nThe admin has "${open.label}" open right now.\n` : ""}
 ALWAYS answer with ONLY one JSON object:
-{"reply": "<what you say>", "open": "<a page key from the list, or null>", "propose": null or {"key": "<setting key>", "value": "<the new value, as text>", "why": "<one sentence>"}${wide ? `, ${ADVISE_ANSWER_SHAPE}` : ""}${filing ? `, ${filing.shape}` : ""}}`;
+{"reply": "<what you say>", "open": "<a page key from the list, or null>", "propose": null or {"key": "<setting key>", "value": "<the new value, as text>", "why": "<one sentence>"}${wide ? `, ${ADVISE_ANSWER_SHAPE}, ${pressPromptLines().shape}` : ""}${filing ? `, ${filing.shape}` : ""}}`;
 }
 
 export function register(app: Express, deps: AdminHelperDeps): void {
@@ -355,6 +375,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
   const keyOwner = deps.keyOwner ?? (() => assistantKeyOwner());
   const dockOn = deps.dockOn ?? (() => boolVar(DOCK_SWITCH));
   const moneyDialsOn = deps.moneyDialsOn ?? (() => boolVar(MONEY_SWITCH));
+  const draftSweeps = deps.draftSweeps ?? (() => openDraftSweeps(getPool()));
   /**
    * The rules the guide answers under, read from the village's two dials and from nothing else: the rules as they
    * always were with the dock off, wide with it on, and money dials only while both are on.
@@ -431,7 +452,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     const current = (key: string) => values.get(key);
     // How this person asked her to speak (server/lib/guideSpeaking.ts). Read, and told to the model, only with the dock on.
     const speaking = dock ? readGuideSpeaking(req.body?.speaking) : undefined;
-    const answerFrom = (text: string, consulted: string[]): HelperAnswer => {
+    const answerFrom = async (text: string, consulted: string[]): Promise<HelperAnswer> => {
       const parsed = parseJsonReply<any>(text, { reply: text || "Ask me that another way and I will try again." });
       const openKey = typeof parsed.open === "string" ? parsed.open : "";
       const openHit = tabs.find((t) => t.key === openKey) ?? null;
@@ -457,8 +478,15 @@ export function register(app: Express, deps: AdminHelperDeps): void {
        * rule refused is said as advice from the same object, whatever else the model sent; failing that, what she
        * advised herself. `buildAdvice` keeps nothing of the model's but the value and the reason.
        */
+      /*
+       * A press that is a person's alone, under the wide rules alone, and only when nothing was prepared or drafted:
+       * one card an answer. Only the act's id is read from the model (`buildPress`); what the press would move is
+       * read here, now. It comes before advice, because what a press moves is the fact a person needs first.
+       */
+      let press: HelperPress | null = null;
+      if (rules.wide && !built?.ok && !filing) press = await buildPress(parsed.press, { draftSweeps });
       let advice: HelperAdvice | null = null;
-      if (rules.wide && !built?.ok && !filing) {
+      if (rules.wide && !built?.ok && !filing && !press) {
         advice = (built?.held ? buildAdvice(asked, current, rules) : null) ?? buildAdvice(parsed.advise, current, rules);
       }
       return {
@@ -467,7 +495,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
         proposal: built?.ok ? built.proposal : null,
         refused: built && !built.ok ? built.error : filingRefused,
         consulted,
-        ...(dock ? { filing, advice } : {}),
+        ...(dock ? { filing, advice, press } : {}),
       };
     };
 
@@ -500,7 +528,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
       });
       const said = await ask(question);
       if (!said.ok) return res.status(502).json({ error: "Sera could not answer just now. Try again in a moment." });
-      return res.json(answerFrom(said.text, readings.map((r) => r.key)));
+      return res.json(await answerFrom(said.text, readings.map((r) => r.key)));
     }
 
     const system = helperSystemPrompt({
@@ -527,7 +555,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     await deps.noteAssistantUsage("adminHelper", ADMIN_HELPER_MODEL, call, actor);
     if (!call.ok) return res.status(call.status).json({ error: call.error });
 
-    res.json(answerFrom(call.text, call.toolsUsed));
+    res.json(await answerFrom(call.text, call.toolsUsed));
   });
 
   /**

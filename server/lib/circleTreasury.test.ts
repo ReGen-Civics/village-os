@@ -43,8 +43,11 @@ import {
   circleFundingClause,
   circleFundingSince,
   circleTreasuryAccount,
+  dormancyDestination,
+  dormancySweepForecast,
   dormancySweepKey,
   dormantHoldings,
+  forecastCircleStatusChanges,
   fundTreasury,
   masterTreasuryExists,
   queueModeChange,
@@ -62,6 +65,9 @@ import { readCycleIssuance } from "./mintCap";
 import { applyRoll, type RollPlan } from "./seasonPatterns";
 import { backfillOrgChart } from "./orgChart";
 import { modeAt } from "../../shared/circleTreasury";
+import { draftSweepForecast } from "./orgDraftDecide";
+import { draftSweepLine } from "./guidePress";
+import { fromLedgerUnits } from "./economy";
 
 const configured = testDbConfigured();
 if (!configured) {
@@ -924,6 +930,95 @@ describe.skipIf(!configured)("a circle's treasury", () => {
     );
     expect(Number(row.n), "nothing was written at all").toBe(0);
   }, 30_000);
+
+  it("SAYS BEFOREHAND EXACTLY WHAT THE SWEEP THEN MOVES: the same amount, the same destination, and nothing for an empty circle", async () => {
+    const circleId = "foretold";
+    const tokenTypeFor = (u: string) => (u === UNIT ? TOKEN : null);
+    // Two budget lines in one token: the sweep empties the account on the first and finds nothing on the second.
+    for (const id of ["bud-foretold-a", "bud-foretold-b"]) {
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        "INSERT INTO circle_budgets (id, circle_id, season_id, amount_minor, unit, mode) VALUES (?,?,?,?,?,?)",
+        [id, circleId, id.endsWith("a") ? null : SEASONS[0]!.id, 1000, UNIT, "treasury"],
+      );
+    }
+    const budgets = [{ id: "bud-foretold-a", unit: UNIT }, { id: "bud-foretold-b", unit: UNIT }];
+
+    // Holding nothing: a forecast of nothing.
+    expect(await dormancySweepForecast(pool, { circleId, budgets, tokenTypeFor })).toEqual([]);
+
+    const funded = await fundTreasury(pool, {
+      circleId, circleName: "Foretold", circleStatus: "active", tokenSlug: TOKEN,
+      amountMinor: 275, actorId: null, note: "its season", idempotencyKey: key("foretold"), permit: ALLOW,
+    });
+    expect(funded.ok, funded.error).toBe(true);
+
+    // One line for the token, with what the circle holds now and where the sweep's own function says it goes.
+    const where = await dormancyDestination(pool);
+    expect(where).toEqual({ destination: (await masterTreasuryExists(pool)) ? "master_treasury" : "retired", to: (await masterTreasuryExists(pool)) ? TREASURY : REDEEMED });
+    const forecast = await dormancySweepForecast(pool, { circleId, budgets, tokenTypeFor });
+    expect(forecast).toEqual([{ circleId, tokenSlug: TOKEN, heldMinor: 275, destination: where.destination }]);
+
+    // The same, asked the way the hook is asked: only a circle going dormant, and nothing for one that is not.
+    const listBudgetsFor = async () => budgets.map((b) => ({ ...b, circleId }));
+    expect(await forecastCircleStatusChanges(pool, [{ id: circleId, name: "Foretold", from: "active", to: "dormant" }], listBudgetsFor))
+      .toEqual([{ circleId, tokenSlug: TOKEN, heldMinor: 275, destination: where.destination, name: "Foretold" }]);
+    for (const move of [{ from: "dormant", to: "dormant" }, { from: "dormant", to: "active" }, { from: "active", to: "forming" }]) {
+      expect(await forecastCircleStatusChanges(pool, [{ id: circleId, name: "Foretold", ...move }], listBudgetsFor), JSON.stringify(move)).toEqual([]);
+    }
+    // Reading moved nothing.
+    expect((await treasuryHoldings(pool, circleId, TOKEN)).balanceMinor).toBe(275);
+
+    // THE SWEEP, and it is what was said: one posting of that amount to that destination.
+    const before = await balanceOf(where.to);
+    const swept = await sweepDormantCircle(pool, { circleId, budgets, tokenTypeFor, at: new Date("2026-10-02T00:00:00Z"), actorId: null });
+    const moved = swept.filter((s) => s.movedMinor > 0);
+    expect(moved.map((s) => ({ circleId: s.circleId, tokenSlug: s.tokenSlug, heldMinor: s.movedMinor, destination: s.destination }))).toEqual(forecast);
+    expect(await balanceOf(where.to)).toBe(before + 275);
+    expect(await conservation()).toBe(0);
+
+    // And afterwards there is nothing left to say.
+    expect(await dormancySweepForecast(pool, { circleId, budgets, tokenTypeFor })).toEqual([]);
+  }, 60_000);
+
+  it("A DRAFT'S SWEEP LINE is read from the draft and the circle's real balance: only a retirement of a circle that holds something", async () => {
+    // Three circles: one that holds a balance, one that holds nothing, and one the draft only renames.
+    await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      "INSERT INTO circles (id, name, status) VALUES (?,?,?), (?,?,?), (?,?,?)",
+      ["drafted-full", "Drafted Full", "active", "drafted-empty", "Drafted Empty", "active", "drafted-renamed", "Drafted Renamed", "active"],
+    );
+    for (const c of ["drafted-full", "drafted-empty", "drafted-renamed"]) {
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        "INSERT INTO circle_budgets (id, circle_id, season_id, amount_minor, unit, mode) VALUES (?,?,?,?,?,?)",
+        [`bud-${c}`, c, null, 1000, UNIT, "treasury"],
+      );
+    }
+    for (const c of ["drafted-full", "drafted-renamed"]) {
+      const funded = await fundTreasury(pool, {
+        circleId: c, circleName: c, circleStatus: "active", tokenSlug: TOKEN,
+        amountMinor: 340, actorId: null, note: "its season", idempotencyKey: key(c), permit: ALLOW,
+      });
+      expect(funded.ok, funded.error).toBe(true);
+    }
+    const change = (op: string, circleId: string) => ({ id: `ch-${op}-${circleId}`, op, orgRoleId: `circle:${circleId}`, payload: {} }) as any;
+    const draft = (title: string, changes: any[]) => ({ id: `d-${title}`, title, changes });
+    const where = await dormancyDestination(pool);
+
+    // Retiring the circle that holds 340: one line, with what it holds now and the sweep's own destination.
+    const full = await draftSweepForecast(pool as any, draft("full", [change("rest_circle", "drafted-full")]));
+    expect(full).toEqual([{ draftId: "d-full", draftTitle: "full", circleId: "drafted-full", circleName: "Drafted Full", tokenSlug: TOKEN, heldMinor: 340, destination: where.destination }]);
+    const line = draftSweepLine(full[0]!).line;
+    expect(line).toContain(`Drafted Full holds ${fromLedgerUnits(TOKEN, 340)} ${TOKEN}`);
+    expect(line).toContain(where.destination === "master_treasury" ? "goes to the village treasury" : "is retired");
+
+    // Retiring an empty circle, or changing one without retiring it, says nothing about a sweep.
+    expect(await draftSweepForecast(pool as any, draft("empty", [change("rest_circle", "drafted-empty")]))).toEqual([]);
+    expect(await draftSweepForecast(pool as any, draft("renamed", [change("update_circle", "drafted-renamed")]))).toEqual([]);
+    // A circle already dormant has nothing left for this draft to sweep.
+    await pool.query("UPDATE circles SET status = 'dormant' WHERE id = ?", ["drafted-renamed"]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect(await draftSweepForecast(pool as any, draft("again", [change("rest_circle", "drafted-renamed")]))).toEqual([]);
+    // Reading moved nothing.
+    expect((await treasuryHoldings(pool, "drafted-full", TOKEN)).balanceMinor).toBe(340);
+  }, 60_000);
 
   /** One account's cached balance, minor units. */
   async function balanceOf(account: string): Promise<number> {

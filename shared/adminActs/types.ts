@@ -36,6 +36,22 @@ export interface ActRoute {
 
 export type ActFieldKind = "text" | "longtext" | "number" | "boolean" | "choice" | "date" | "person" | "role" | "file" | "list" | "secret";
 
+/**
+ * WHY AN ACT IS A PERSON'S PRESS, one word of a closed list. Each has one sentence, which the class reports and the
+ * registry's report prints (`PRESS_REASONS`, shared/adminActs.ts):
+ *
+ *   "publishing"  it puts a draft where everyone reads it
+ *   "vote"        it opens a vote and calls the roll to it
+ *   "sending"     it sends something out of the village: an email, or people's details to an outside service
+ *   "word"        it puts a named person's own word on the record
+ *   "undoing"     it undoes a published change for everyone it reached
+ *   "retiring"    it can make a circle dormant, and what a dormant circle holds is swept out of it
+ */
+export type PressKind = "publishing" | "vote" | "sending" | "word" | "undoing" | "retiring";
+
+/** What an act sends out of the village: an email, or people's contact details to an outside service. */
+export type ActLeaves = "email" | "contacts";
+
 /** One input the act takes: the key its route reads from the body, the words a person sees, and what kind of control fills it. */
 export interface ActField {
   key: string;
@@ -77,12 +93,22 @@ export interface AdminAct extends Omit<AdminSearchEntry, "capability"> {
    * person's alone whatever the lists say about its path.
    */
   personPresses?: true;
+  /** Why it is a person's press (`PressKind`). Written on every act that says `personPresses`, and on no other. */
+  because?: PressKind;
   /**
-   * WHO IS TOLD WHEN IT GOES OUT, read from the act's own handler: the notices it sends, by their type, and one line
-   * that says who gets them and what is posted. The test holds `notices` to the handler's source, so a notice added
-   * there fails until this line is read again. Written only for an act a person presses.
+   * WHO IS TOLD WHEN IT GOES OUT, read from the act's own handler: the notices it sends, by their type, what it sends
+   * out of the village (`leaves`), and one line that says who gets what. The test follows the handler's calls through
+   * the server's source and holds `notices` and `leaves` to what it can reach (shared/adminActsPresses.test.ts), so a
+   * notice or a send added there fails until this line is read again. Written only for an act a person presses.
    */
-  tells?: { notices: readonly string[]; line: string };
+  tells?: { notices: readonly string[]; leaves?: readonly ActLeaves[]; line: string };
+  /**
+   * WHAT IT CAN MOVE ON THE LEDGER, read from the act's own handler: the `source` of every posting the handler can
+   * reach, held to the handler by the same test. Empty: it can reach none. `line` is what is true of every press of
+   * it. An amount is never typed here: where a press moves a balance, the server reads the balance and the
+   * destination when it is asked (server/lib/guidePress.ts). Written only for an act a person presses.
+   */
+  moves?: { sources: readonly string[]; line?: string };
 }
 
 // ── Small builders, so a row of the registry stays one readable line ───────
