@@ -25,7 +25,7 @@ describe("founderRowDetail", () => {
 
   it("FOUR FOUNDERS, ONE OF WHOM HAS NEVER SIGNED IN: both numbers, and the one thing that puts her on the roll", () => {
     expect(founderRowDetail(["Mara", "TEST account", "Wren Ashby"], [{ name: "Ida", reason: "not_signed_in" }])).toBe(
-      "4 hold the founder role, and 3 of them can sign in: Mara, TEST account and Wren Ashby. Ida has never signed in: signing in once is enough.",
+      "4 hold the founder role, and 3 of them can sign in: Mara, TEST account and Wren Ashby. Ida has never signed in, so that account is not on the roll yet. Signing in puts it there.",
     );
   });
 
@@ -36,12 +36,12 @@ describe("founderRowDetail", () => {
         { name: "Wren", reason: "not_signed_in" },
         { name: "Sol", reason: "left" },
       ]),
-    ).toBe("4 hold the founder role, and 1 of them can sign in: Mara. Ida and Wren have never signed in: signing in once is enough. Sol has left the village, so that account does not count.");
+    ).toBe("4 hold the founder role, and 1 of them can sign in: Mara. Ida and Wren have never signed in, so those accounts are not on the roll yet. Signing in puts them there. Sol has left the village, so that account does not count.");
   });
 
   it("says so when nobody who holds the role can sign in", () => {
     expect(founderRowDetail([], [{ name: "Ida", reason: "not_signed_in" }])).toBe(
-      "1 hold the founder role, and none of them can sign in. Ida has never signed in: signing in once is enough.",
+      "1 hold the founder role, and none of them can sign in. Ida has never signed in, so that account is not on the roll yet. Signing in puts it there.",
     );
   });
 
@@ -75,7 +75,7 @@ describe("the row is built from the launch roll's own lists", () => {
     expect(roll.founders.map((f) => f.name)).toEqual(["Mara", "TEST account", "Wren Ashby"]);
     expect(roll.notOnTheRoll).toEqual([{ id: "u-4", name: "Ida", reason: "not_signed_in" }]);
     expect(founderRowDetail(roll.founders.map((f) => f.name), roll.notOnTheRoll)).toBe(
-      "4 hold the founder role, and 3 of them can sign in: Mara, TEST account and Wren Ashby. Ida has never signed in: signing in once is enough.",
+      "4 hold the founder role, and 3 of them can sign in: Mara, TEST account and Wren Ashby. Ida has never signed in, so that account is not on the roll yet. Signing in puts it there.",
     );
   });
 });

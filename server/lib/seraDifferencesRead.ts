@@ -463,3 +463,14 @@ export function wordsOf(d: Difference, read: Pick<DifferencesRead, "holders">, o
     openWords: openInWords(agent),
   };
 }
+
+/**
+ * THE LIST FOR A READER WHO SETS PAY AND NOTHING ELSE: Sera's pay rows only (Rye, 28 Nov 2026: "Immediately the
+ * treasurer has the power to set role pay (or any founders)"). The route answers this to a reader the pay route lets
+ * through who is refused the list's own key. No other row, no draft, no held batch, and a count of the pay rows alone,
+ * so the page says no more than the rows it shows.
+ */
+export function payRowsOnly(answer: ReturnType<typeof listAnswer>): ReturnType<typeof listAnswer> & { payOnly: true } {
+  const differences = answer.differences.filter((d) => d.kind === "pay");
+  return { ...answer, differences, inDraft: [], heldBatches: [], count: countDifferences(differences), payOnly: true };
+}

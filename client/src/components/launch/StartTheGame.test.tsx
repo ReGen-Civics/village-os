@@ -65,7 +65,7 @@ const card = (v: LaunchVote, isFounder = false) =>
     />,
   );
 
-const NO_FOUNDER = "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Since the village started issuing, nobody new can be made a founder, and changing who the launch asks does not change who may open it.";
+const NO_FOUNDER = "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it.";
 
 describe("a village with no founder left", () => {
   it("BEFORE THE ROLL CHANGE: one plain line, no way through, no button", () => {
@@ -74,8 +74,11 @@ describe("a village with no founder left", () => {
     expect(screen.queryByRole("button", { name: /Ask the village/ })).toBeNull();
     expect(document.body.textContent).not.toContain("The way through");
     expect(document.body.textContent).not.toContain("3 more founding members");
-    // What does not restart is still said.
+    // What does not restart is still said, and nothing about a birthday the village cannot reach today.
     expect(screen.getByTestId("start-already-issuing").textContent).toContain("does not restart");
+    expect(document.body.textContent).not.toContain("Game's birthday");
+    // And the card does not take the ready tint.
+    expect(document.querySelector("section")?.className).not.toContain("bg-teal-deep/5");
   });
 
   it("AFTER THE ROLL WAS CHANGED TO EVERY MEMBER: no roll count beside a button nobody can press, because there is no button", () => {
@@ -90,18 +93,10 @@ describe("a village with no founder left", () => {
     expect(document.body.textContent).not.toContain("Wren Ashby");
   });
 
-  it("WHILE THE ROLE CAN STILL BE GIVEN, the line names that way: an administrator gives it (Rye, 2026-11-28)", () => {
-    card(vote({ nobodyCanOpen: { waitingOn: [], issuing: true, mayBeGiven: true } }));
-    expect(screen.getByTestId("start-nobody-can-open").textContent).toBe(
-      "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries.",
-    );
-    expect(screen.queryByRole("button", { name: /Ask the village/ })).toBeNull();
-  });
-
   it("founders who never signed in are named, and signing in once is the way", () => {
     card(vote({ nobodyCanOpen: { waitingOn: ["Wren", "Ida"], issuing: true } }));
     expect(screen.getByTestId("start-nobody-can-open").textContent).toBe(
-      "Nobody can open this vote until Wren or Ida signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough.",
+      "Nobody can open this vote until Wren or Ida signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in puts that founder on the roll and lets them open it once the roll has enough people.",
     );
   });
 });
@@ -112,6 +107,12 @@ describe("THE CONTROL: a village whose founders can open the vote reads as it di
     expect(screen.queryByTestId("start-nobody-can-open")).toBeNull();
     expect(document.body.textContent).toContain("4 people are on its roll today");
     expect(screen.getByRole("button", { name: /Ask the village/ })).toBeTruthy();
+  });
+
+  it("a past vote that carried and was refused at the carry says so, with the reason", () => {
+    card(vote({ past: [{ id: "b-1", status: "passed", closedAt: "2026-11-28T00:00:00Z", outcomeNote: "this carried at that moment", held: "The calendar moved. So the Game has not started." }] }), true);
+    expect(document.body.textContent).toContain("carried, and the Game has not started. The calendar moved. So the Game has not started.");
+    expect(document.body.textContent).not.toContain("this carried at that moment");
   });
 
   it("an older server, with no field at all, reads the same", () => {

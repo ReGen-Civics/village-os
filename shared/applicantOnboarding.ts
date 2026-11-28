@@ -246,7 +246,7 @@ export const TRACK_WORDS: Record<TrackStage, string> = {
 };
 
 /** The one obvious act at a stage. `none` when the stage waits on somebody outside the team, or nothing is left. */
-export const PRIMARY_ACTIONS = ["review", "shortlist", "conversation", "ask_references", "wait_applicant", "follow_up", "add_final", "final_conversation", "send_to_circle", "decide", "welcome", "none"] as const;
+export const PRIMARY_ACTIONS = ["review", "first_reply", "shortlist", "conversation", "ask_references", "wait_applicant", "follow_up", "add_final", "final_conversation", "send_to_circle", "decide", "welcome", "none"] as const;
 export type PrimaryAction = (typeof PRIMARY_ACTIONS)[number];
 
 export interface TrackFacts {
@@ -408,7 +408,9 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
       if (no) return { stages, now, who: deciders, next: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", primary: "decide" };
       if (f.reviewStage === "review")
         return { stages, now, who: PLACING_POWER_WORDS, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
-      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Send the applicant a first reply.", primary: "review" };
+      // D1 (the Gate's overseer, 28 Nov 2026): the first reply is its own act. It was "review", a link to a panel that
+      // holds only Adopt and Decline, so on the default path the shortlist below was never reached.
+      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Send the applicant a first reply.", primary: "first_reply" };
       // REVIEW-FIRST IN STEP WITH THE SIX STAGES (QA pass 2): the invitation opened the first conversation, which is
       // part of Our review, exactly as the applicant's page says. It is held first, then the shortlist answers.
       if (f.reviewStage === "invited" && f.shortlist === null && talks[0] && talks[0].state === "open")
@@ -525,6 +527,7 @@ export const ONBOARDING_WORDS = {
   stateWords: { done: "Done", now: "Now", later: "Later", skipped: "Skipped" } as Record<TrackState, string>,
   primary: {
     review: "Go to our review",
+    first_reply: "Send the first reply",
     shortlist: "Shortlist",
     conversation: "Go to the conversation",
     ask_references: "Ask for references",
@@ -537,6 +540,8 @@ export const ONBOARDING_WORDS = {
     welcome: "Welcome them",
     none: "Nothing to do",
   } as Record<PrimaryAction, string>,
+  /** Said above "Send the first reply", before the press: what it does and who is told (the route's letter, `first_reply`). */
+  firstReplyTells: "Emails the applicant that the role that welcomes people has their proposal and will write to book a time. The shortlist opens next.",
   notShortlist: "Not shortlisted",
   shortlisted: "Shortlisted.",
   notShortlisted: "Not shortlisted. The decision stays with the people who decide: decline with its letter when you are ready.",
