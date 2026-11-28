@@ -4,7 +4,9 @@
  * existing routes give. Every call the views make is one of SECTION_READS, a GET, until a person presses Stop it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AgentsSection from "./AgentsSection";
 import { SECTION_READS } from "./agentReads";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "@shared/agentAdmin";
@@ -31,7 +33,8 @@ function server(over: Record<string, Answer> = {}) {
     "/api/admin/agent-admin-paths": { body: { document: DEFAULT_AGENT_ADMIN_PATHS, shipped: DEFAULT_AGENT_ADMIN_PATHS, edited: false, alwaysAPerson: [], leadApprovedWrites: { on: true, routes: [] } } },
     "/api/admin/players": { body: PLAYERS },
     "/api/admin/audit": { body: [{ id: 1, at: "2026-11-03T08:00:00Z", actorUserId: "rye", action: "marked an account as an agent's, ending 0 agent tokens", targetType: "user", targetId: "ops" }] },
-    "/api/agent/tokens": { body: { tokens: [] } },
+    "/api/agent/tokens": { body: { tokens: [{ id: "t-own", name: "My laptop", prefix: "abcd", scopes: ["admin"], createdAt: "2026-11-01T00:00:00Z", lastUsedAt: null, expiresAt: "2027-01-01T00:00:00Z", revokedAt: null, live: true }] } },
+    "/api/admin/users/ops/revoke-sessions": { body: { success: true, agentTokensRevoked: 2 } },
     ...over,
   };
   const calls: Array<{ url: string; method: string }> = [];
@@ -98,5 +101,62 @@ describe("What agents did", () => {
     server({ "/api/admin/agent-actions": { body: { actions: [] } }, "/api/admin/agent-approvals": { body: { writes: [] } } });
     draw("did");
     expect(await screen.findByText("No agent has acted yet.")).toBeTruthy();
+  });
+});
+
+describe("Each agent", () => {
+  it("shows each agent account, its mark, what is not shown, and its last act", async () => {
+    const calls = server();
+    draw("agents");
+    const card = await screen.findByRole("article", { name: "Ops agent" });
+    expect(await within(card).findByText(/Marked as an agent's by Rye on/)).toBeTruthy();
+    expect(within(card).getByText(/It may hold the admin scope/)).toBeTruthy();
+    expect(within(card).getByText(/^No person is named\. Every agent account will name the one person it answers to/)).toBeTruthy();
+    expect(within(card).getByText(/^Not shown to an admin today/)).toBeTruthy();
+    expect(within(card).getByText(/The record shows it acting with 1 key\./)).toBeTruthy();
+    expect(within(card).getByText(/^Today it can make a new key again at once\. A stop that holds/)).toBeTruthy();
+    expect(screen.getByText("Full access is off. No role's agent has it.")).toBeTruthy();
+    // Your own connector: its name and the start of its key, as Your agent shows it.
+    expect(screen.getByText("My laptop")).toBeTruthy();
+    expect(screen.getByText(/^Key starting abcd\.\.\., made/)).toBeTruthy();
+    expect(calls.every((c) => c.method === "GET" && (SECTION_READS as readonly string[]).includes(c.url))).toBe(true);
+  });
+
+  it("asks once in the page before Stop it, and calls the existing route only on the yes", async () => {
+    const calls = server();
+    draw("agents");
+    const card = await screen.findByRole("article", { name: "Ops agent" });
+    expect(within(card).getByText(/The account itself stays/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Stop Ops agent" }));
+    expect(within(card).getByText(/^Stop Ops agent now\? Its sessions and keys end\. The account stays/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Not yet" }));
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.click(within(card).getByRole("button", { name: "Stop Ops agent" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Yes, stop it" }));
+    expect(await within(card).findByText("Ops agent is stopped. 2 agent keys ended. It can make a new key again at once.")).toBeTruthy();
+    const posts = calls.filter((c) => c.method === "POST");
+    expect(posts).toEqual([{ url: "/api/admin/users/ops/revoke-sessions", method: "POST" }]);
+  });
+
+  it("draws the Block line for an account the agent list refuses", async () => {
+    server({ "/api/admin/agent-accounts": { status: 401, body: { error: "auth_required" } } });
+    draw("agents");
+    await waitFor(() => expect(screen.getAllByText("Opens to admins. Ask a founder to open it for you.").length).toBeGreaterThan(0));
+  });
+});
+
+describe("the guide is given none of this", () => {
+  it("is imported by nothing outside its folder but the Spring's two thin files", () => {
+    const root = path.resolve(__dirname, "../../..");
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(e.name) && /(from|import\()\s*["'][^"']*admin\/agents\//.test(fs.readFileSync(full, "utf8"))) hits.push(path.relative(root, full).split(path.sep).join("/"));
+      }
+    };
+    walk(root);
+    expect(hits.filter((f) => !f.startsWith("components/admin/agents/")).sort()).toEqual(["components/admin/spring/panel.tsx"]);
   });
 });

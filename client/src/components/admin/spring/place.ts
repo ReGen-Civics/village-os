@@ -14,7 +14,10 @@ export { i18n as springPlaceRuntime } from "@lingui/core";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
-  views: [{ key: "did", label: msg({ message: "What agents did", context: "Agents section, a page: every agent act, newest first" }) }],
+  views: [
+    { key: "did", label: msg({ message: "What agents did", context: "Agents section, a page: every agent act, newest first" }) },
+    { key: "agents", label: msg({ message: "Each agent", context: "Agents section, a page: every agent account and connector" }) },
+  ],
   first: "did",
   subtitle: msg({ message: "The Macaw Nest: what agents did, and who directed them", context: "the Spring, the line under its name while it holds the Macaw Nest" }),
 };

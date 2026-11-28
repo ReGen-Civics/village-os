@@ -1,0 +1,189 @@
+/**
+ * EACH AGENT (design/AGENTS.md 2.6, build step 2): one card per agent account, then the full-access role, then the
+ * members' own connectors, from the reads an admin already has. A key's value is never read or shown; of the signed-in
+ * person's own connectors, only the start of the key, as Your agent shows it.
+ *
+ * "Stop it" is the route Players' "Sign out everywhere" calls. It asks once, in the page, and says that the account
+ * stays and can make a new key again at once: the held stop is not built.
+ */
+import { useState } from "react";
+import { KitAct } from "@/components/kit/KitAct";
+import { KitList, KitRow } from "@/components/kit/KitPieces";
+import { AgentsFrame } from "./frame";
+import { isRefused, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AuditRow, type PlayerRow } from "./agentReads";
+import { useAgentWords, type AgentWords } from "./agentWords";
+
+export interface EachAgentViewProps {
+  token: string;
+  onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
+}
+
+/** Whether an account is an admin, as the roster says: the admin or founder role, or a power group with admin access. */
+const isAdminRow = (p: PlayerRow | undefined) => !!p && (p.role === "admin" || p.role === "founder" || (Array.isArray(p.adminVia) && p.adminVia.length > 0));
+
+/** The newest audit line that marked this account as an agent's, among the 200 the audit read gives. */
+function markOf(audit: readonly AuditRow[], id: string): AuditRow | null {
+  return audit.find((r) => r.targetType === "user" && r.targetId === id && /^marked an account as an agent's/.test(r.action)) ?? null;
+}
+
+function StopIt({ token, id, name, w }: { token: string; id: string; name: string; w: AgentWords }) {
+  const [phase, setPhase] = useState<"idle" | "asking" | "busy" | { done: number } | { failed: string }>("idle");
+  return (
+    <KitAct kind="cannot-undo" does={w.stopDoes(name)} told={w.stopTold}>
+      {phase === "asking" || phase === "busy" ? (
+        <div className="agents-ask" role="group" aria-label={w.stopPress(name)}>
+          <p className="kit-text">{w.stopAsk(name)}</p>
+          <div className="kit-acts">
+            <button
+              type="button"
+              className="kit-press"
+              data-tone="danger"
+              disabled={phase === "busy"}
+              onClick={async () => {
+                setPhase("busy");
+                const r = await stopAgent(token, id);
+                setPhase(r.ok ? { done: r.keysEnded } : { failed: r.said });
+              }}
+            >
+              {w.stopYes}
+            </button>
+            <button type="button" className="kit-control" onClick={() => setPhase("idle")}>
+              {w.notYet}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="kit-press" data-tone="danger" onClick={() => setPhase("asking")}>
+          {w.stopPress(name)}
+        </button>
+      )}
+      {typeof phase === "object" && "done" in phase ? <p role="status" className="kit-quiet">{w.stopped(name, phase.done)}</p> : null}
+      {typeof phase === "object" && "failed" in phase ? <p role="alert" className="agents-alert">{w.stopFailed(phase.failed)}</p> : null}
+    </KitAct>
+  );
+}
+
+function AgentCard({ id, w, token, player, audit, actions, names, onOpenView }: { id: string; w: AgentWords; token: string; player: PlayerRow | undefined; audit: readonly AuditRow[]; actions: readonly AgentAction[] | null; names: Map<string, string>; onOpenView: EachAgentViewProps["onOpenView"] }) {
+  const name = player?.name || w.notOnRoster;
+  const mark = markOf(audit, id);
+  const own = actions ? actions.filter((a) => a.actorUserId === id) : null;
+  const keys = own ? new Set(own.map((a) => a.tokenId)).size : 0;
+  return (
+    <article className="agents-card" data-agents-card={id} aria-label={name}>
+      <h3 className="agents-h3">
+        {name} <span className="agents-pill">{w.agentAccount}</span>
+      </h3>
+      <dl className="agents-facts">
+        <dt>{w.factWho}</dt>
+        <dd>
+          {isAdminRow(player) ? w.canAdmin : w.seraKind} {mark ? w.markedBy(names.get(mark.actorUserId ?? "") || w.notOnRoster, w.day(mark.at)) : w.markedUnknown}
+        </dd>
+        <dt>{w.factHolder}</dt>
+        <dd>{w.holderNotBuilt}</dd>
+        <dt>{w.factKeys}</dt>
+        <dd>
+          {w.keysNotShown} {own && keys > 0 ? w.keysSeen(keys) : null}
+        </dd>
+        <dt>{w.factLast}</dt>
+        <dd>
+          {own === null ? w.loading : own.length > 0 ? w.lastAct(w.when(own[0].createdAt)) : w.noAct}{" "}
+          {own && own.length > 0 ? (
+            <button type="button" className="kit-more" onClick={() => onOpenView("did", { agent: id })}>
+              {w.allItDid}
+            </button>
+          ) : null}
+        </dd>
+      </dl>
+      <StopIt token={token} id={id} name={name} w={w} />
+      <p className="agents-gap">{w.stopNotHeld}</p>
+    </article>
+  );
+}
+
+export default function EachAgentView({ token, onOpenView }: EachAgentViewProps) {
+  const w = useAgentWords();
+  const [accounts, reload] = useAgentAccounts(token);
+  const [players] = usePlayers(token);
+  const [audit] = useAudit(token);
+  const [actions] = useActions(token);
+  const [full] = useFullAccess(token);
+  const [mine] = useOwnConnectors(token);
+
+  const roster = players.phase === "ready" && Array.isArray(players.body) ? players.body : [];
+  const names = new Map(roster.map((p) => [String(p.id), String(p.name ?? "")]));
+  const auditRows = audit.phase === "ready" && Array.isArray(audit.body) ? audit.body : [];
+  const actionRows = actions.phase === "ready" && Array.isArray(actions.body.actions) ? actions.body.actions : actions.phase === "failed" ? [] : null;
+
+  return (
+    <AgentsFrame>
+      <section className="agents-stack" data-agents-view="agents" aria-labelledby="agents-each-title">
+        <h2 id="agents-each-title" className="agents-title">{w.eachAgentTitle}</h2>
+        <p className="kit-text">{w.eachLede}</p>
+        {accounts.phase === "loading" ? (
+          <p className="kit-quiet" role="status">{w.loading}</p>
+        ) : accounts.phase === "failed" ? (
+          isRefused(accounts) ? (
+            <p className="agents-gap" role="status" data-agents-block="">{w.refused}</p>
+          ) : (
+            <div className="kit-acts">
+              <p role="alert" className="agents-alert">{w.failed(w.eachAgentTitle)}</p>
+              <button type="button" className="kit-press" onClick={reload}>{w.reload}</button>
+            </div>
+          )
+        ) : (accounts.body.agents ?? []).length === 0 ? (
+          <p className="kit-quiet">{w.eachEmpty}</p>
+        ) : (
+          (accounts.body.agents ?? []).map((id) => (
+            <AgentCard key={id} id={id} w={w} token={token} player={roster.find((p) => String(p.id) === id)} audit={auditRows} actions={actionRows} names={names} onOpenView={onOpenView} />
+          ))
+        )}
+
+        <article className="agents-card" data-agents-card="full-access" aria-labelledby="agents-full-title">
+          <h3 id="agents-full-title" className="agents-h3">{w.fullTitle}</h3>
+          {full.phase === "ready" ? (
+            <>
+              <p className="kit-text">{full.body.on && full.body.roleName ? w.fullOn(full.body.roleName) : w.fullOff}</p>
+              {full.body.on && full.body.setBy ? <p className="kit-quiet">{w.fullSet(full.body.setBy, w.day(full.body.setAt))}</p> : null}
+              {full.body.on ? <p className="kit-quiet">{full.body.readsOpen ? w.readsOpen : w.readsClosed}</p> : null}
+              <p className="kit-quiet">{w.fullWhere}</p>
+            </>
+          ) : full.phase === "failed" ? (
+            <p className={isRefused(full) ? "agents-gap" : "agents-alert"}>{isRefused(full) ? w.refused : w.failed(w.fullTitle)}</p>
+          ) : (
+            <p className="kit-quiet" role="status">{w.loading}</p>
+          )}
+        </article>
+
+        <article className="agents-card" data-agents-card="connectors" aria-labelledby="agents-conn-title">
+          <h3 id="agents-conn-title" className="agents-h3">{w.connectorsTitle}</h3>
+          <p className="kit-text">{w.connectorsLine}</p>
+          <p className="kit-label">{w.yourConnectors}</p>
+          {mine.phase === "ready" ? (
+            (mine.body.tokens ?? []).length === 0 ? (
+              <p className="kit-quiet">{w.yourNone}</p>
+            ) : (
+              <KitList label={w.yourConnectors}>
+                {(mine.body.tokens ?? []).map((c) => (
+                  <KitRow
+                    key={c.id}
+                    title={c.name}
+                    line={w.connectorLine(`${c.prefix}...`, w.day(c.createdAt), c.lastUsedAt ? w.when(c.lastUsedAt) : w.neverUsed)}
+                    end={<span className="agents-pill">{c.live ? w.connectorLive : w.connectorEnded}</span>}
+                  />
+                ))}
+              </KitList>
+            )
+          ) : mine.phase === "failed" ? (
+            <p className="agents-alert">{w.failed(w.yourConnectors)}</p>
+          ) : (
+            <p className="kit-quiet" role="status">{w.loading}</p>
+          )}
+          <p className="kit-quiet">
+            {w.yourWhere}{" "}
+            <a className="kit-more" href="/profile/settings">{w.yourAgentLink}</a>
+          </p>
+        </article>
+      </section>
+    </AgentsFrame>
+  );
+}
