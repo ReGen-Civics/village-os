@@ -1,8 +1,11 @@
 /**
- * THE PAGE THE TOWER'S DOOR OPENS, in the garden lane's newer way of naming it (origin/wt/garden-mount e510f1ec: a
- * place's folder carries `door.ts` with `DOOR_FIRST`, read before GROUND_FIRST). This branch's base (77153a38) does
- * not read it yet: here the door opens the desk because towerMount.ts hands the garden the desk as the Tower's first
- * row. Once the base carries e510f1ec this file names the same page.
+ * THE PAGE THE TOWER'S DOOR OPENS, in the garden's way of naming it (gardenMount/groundTabs.ts reads every place's
+ * `door.ts`; a name here wins over GROUND_FIRST and the menu's order, and groundTabs.test.ts refuses a name that is
+ * not one of the place's tabs in shared/adminTabs.ts).
+ *
+ * The desk, `?tab=tower`, is not in the shared tab table (towerMount.ts says why), so naming it here fails that test.
+ * Until the shell lets a place own pages of its own, this names the tab the door opens today, the Letters room, and
+ * the desk is one press away as the first pill of the Tower's row. Then this becomes `"tower"` and the row handed
+ * through Admin.tsx goes.
  */
-/** The same key as `TOWER_TAB` in towerMount.ts, written out so a reader of this file needs no other. */
-export const DOOR_FIRST = "tower";
+export const DOOR_FIRST = "comms-letters";

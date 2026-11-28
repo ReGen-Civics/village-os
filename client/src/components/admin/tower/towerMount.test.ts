@@ -1,5 +1,6 @@
 /**
- * THE TOWER'S DOOR OPENS THE DESK (design/TOWER.md D2, step 1).
+ * THE TOWER'S DOOR AND ITS DESK (design/TOWER.md D2, step 1). On this base the door opens the Letters room, the page
+ * door.ts names (the shared test refuses a key outside the shared table), and the desk is the first pill of the row.
  *
  * Read through the garden's own rule for a door (gardenMount/groundTabs.ts), on the table and the groups Admin hands
  * the garden, so what is held here is what the grounds really do.
@@ -10,22 +11,19 @@ import { ADMIN_TABS } from "@shared/adminTabs";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { firstOnGround, groundOfTab, rowsOnGround } from "@/components/admin/gardenMount/groundTabs";
 import { TOWER_ROOMS, TOWER_TAB, towerGroups, towerRoomsIn, towerTabs } from "./towerMount";
+import { DOOR_FIRST } from "./door";
 
 const menu = navGroups(true);
 beforeAll(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
 
 describe("the Tower's door", () => {
-  it("opens the desk, never the Calendar", () => {
-    // Today, with no desk: the first Tower row in the menu's order.
-    expect(firstOnGround(ADMIN_TABS, "tower", menu)).toBe("events-admin");
-    // In the garden, with the Tower handed its own page.
-    expect(firstOnGround(towerTabs(ADMIN_TABS), "tower", towerGroups(menu))).toBe(TOWER_TAB);
+  it("opens the Letters room, never the Calendar, and the desk opens inside the Tower", () => {
+    expect(firstOnGround(towerTabs(ADMIN_TABS), "tower", towerGroups(menu))).toBe(DOOR_FIRST);
+    expect(DOOR_FIRST).toBe("comms-letters");
     expect(groundOfTab(towerTabs(ADMIN_TABS), TOWER_TAB)).toBe("tower");
   });
 
-  it("opens the desk with the events module off, and with comms off too", () => {
-    const noEvents = menu.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== "events-admin") }));
-    expect(firstOnGround(towerTabs(ADMIN_TABS), "tower", towerGroups(noEvents))).toBe(TOWER_TAB);
+  it("opens the desk where the Letters room is not open to the person (comms off: only Sent mail and Mail settings)", () => {
     const sentOnly = menu.map((g) => ({ ...g, items: g.items.filter((i) => !TOWER_ROOMS.includes(i.key as never) || i.key === "comms-sent") }));
     expect(firstOnGround(towerTabs(ADMIN_TABS), "tower", towerGroups(sentOnly))).toBe(TOWER_TAB);
   });
@@ -60,12 +58,5 @@ describe("the Tower's door", () => {
     const letters = menu.flatMap((g) => g.items).find((i) => i.key === "comms-letters")!;
     const desk = towerGroups(menu)[0].items[0];
     expect(desk.icon).toBe(letters.icon);
-  });
-});
-
-describe("the door's name in the garden lane's newer form", () => {
-  it("names the desk", async () => {
-    const { DOOR_FIRST } = await import("./door");
-    expect(DOOR_FIRST).toBe(TOWER_TAB);
   });
 });
