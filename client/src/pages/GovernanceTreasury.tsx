@@ -30,6 +30,9 @@
  * A lazy route. Every desk is a lazy chunk of its own, and the privileged ones never join a shared group
  * (client/src/lib/privilegedChunks.ts), so a member who holds none of these powers downloads none of them.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Lock } from "lucide-react";
@@ -251,7 +254,7 @@ const LAND_TRIES = 40;
 /** Input that means the reader has taken the page over (the same four sectionAnchor's hold listens for). */
 const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-export default function GovernanceTreasury() {
+function GovernanceTreasury() {
   const { t } = useLingui();
   const { user, token } = useAuth();
   const bearer = token ?? authToken() ?? "";
@@ -535,5 +538,21 @@ export default function GovernanceTreasury() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function GovernanceTreasuryInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <GovernanceTreasury />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={GovernanceTreasury} pageProps={{}} />
+    </GardenSuspense>
   );
 }

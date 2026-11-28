@@ -26,6 +26,9 @@
  * cannot be applied as the village stands says Blocked and why. A queue that did not load reads "unknown", never zero,
  * and the number at the top becomes "at least". No new act: nothing here decides more than it did.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useLocation, useSearch } from "wouter";
@@ -67,7 +70,7 @@ const TAB_OFF = `${TAB} border border-border bg-card text-foreground hover:bg-mu
 const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice bg-notice py-0.5 font-semibold text-background";
 
 
-export default function AdminReview() {
+function AdminReview() {
   const { t, i18n } = useLingui();
   const auth = useOptionalAuth();
   const signedOut = !!auth && !auth.loading && !auth.user;
@@ -470,4 +473,20 @@ function Showing({ shown, of }: { shown: number; of: number }) {
 /** "Showing only Org chart drafts." */
 function OnlyKind({ title }: { title: string }) {
   return <Trans context="review inbox: one kind">Showing only {title}.</Trans>;
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function AdminReviewInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <AdminReview />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={AdminReview} pageProps={{}} />
+    </GardenSuspense>
+  );
 }

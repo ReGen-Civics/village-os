@@ -25,8 +25,6 @@ import ConfigUnavailable from "./components/ConfigUnavailable";
 import { feedbackRedirectTarget } from "./lib/guideFeedback";
 import { LocaleRoot } from "@/i18n/LocaleRoot";
 import { changeRequestHref } from "@shared/changeRequestAddress";
-// Admin pages outside /admin, drawn inside their garden place for an admin while the garden dial is on (lib/inGarden.tsx).
-import { inGarden } from "./lib/inGarden";
 
 /**
  * "/" means the welcome page, for everyone, every time. The map was going to
@@ -226,11 +224,11 @@ const RitesFleet = lazyPage(() => import("./pages/rites/Fleet"));
 const RitesHub = lazyPage(() => import("./pages/rites/RitesHub"));
 const RitesDoor = lazyPage(() => import("./pages/rites/Door").then((m) => ({ default: m.Door })));
 const RitesPacket = lazyPage(() => import("./pages/rites/Door").then((m) => ({ default: m.Packet })));
-const Mint = inGarden(lazyPage(() => import("./pages/Mint")));
-const ProposedChanges = inGarden(lazyPage(() => import("./pages/ProposedChanges")));
+const Mint = lazyPage(() => import("./pages/Mint"));
+const ProposedChanges = lazyPage(() => import("./pages/ProposedChanges"));
 // The deciders' one list, each queue read as the person (docs/REVIEW_INBOX_PLAN.md, lane 4a).
-const AdminReview = inGarden(lazyPage(() => import("./pages/AdminReview")));
-const RoleProgress = inGarden(lazyPage(() => import("./pages/RoleProgress")));
+const AdminReview = lazyPage(() => import("./pages/AdminReview"));
+const RoleProgress = lazyPage(() => import("./pages/RoleProgress"));
 const PublicProfile = lazyPage(() => import("./pages/PublicProfile"));
 const Register = lazyPage(() => import("./pages/Register"));
 const SetPassword = lazyPage(() => import("./pages/SetPassword"));
@@ -246,19 +244,19 @@ const VillageEmail = lazyPage(() => import("./pages/VillageEmail"));
 const JourneyToLaunch = lazyPage(() => import("./pages/JourneyToLaunch"));
 const SetupGame = lazyPage(() => import("./pages/SetupGame"));
 const CanvasWorkbook = lazyPage(() => import("./pages/CanvasWorkbook"));
-const ProjectHistory = inGarden(brochurePage(() => import("./pages/ProjectHistory")));
+const ProjectHistory = brochurePage(() => import("./pages/ProjectHistory"));
 const Bootstrap = lazyPage(() => import("./pages/Bootstrap"));
-const Network = inGarden(lazyPage(() => import("./pages/Network")));
+const Network = lazyPage(() => import("./pages/Network"));
 const Contribute = lazyPage(() => import("./pages/Contribute"));
 const SeasonalFestivals = lazyPage(() => import("./pages/SeasonalFestivals"));
 const Training = lazyPage(() => import("./pages/Training"));
 const Governance = lazyPage(() => import("./pages/Governance"));
 const GovernanceNow = lazyPage(() => import("./pages/GovernanceNow"));
-const Decisions = inGarden(lazyPage(() => import("./pages/Decisions")));
+const Decisions = lazyPage(() => import("./pages/Decisions"));
 const Decision = lazyPage(() => import("./pages/Decision"));
 const OrgDraft = lazyPage(() => import("./pages/OrgDraft"));
 const Propose = lazyPage(() => import("./pages/Propose"));
-const SeatApplication = inGarden(lazyPage(() => import("./pages/SeatApplication")));
+const SeatApplication = lazyPage(() => import("./pages/SeatApplication"));
 // One chunk for the three role proposal routes (role proposals PR C).
 const RoleProposal = lazyPage(() => import("./pages/RoleProposal"));
 const NewRoleProposal = lazyPage(() => import("./pages/RoleProposal").then((m) => ({ default: m.NewRoleProposal })));
@@ -281,8 +279,8 @@ const Introductions = lazyPage(() => import("./pages/Introductions"));
 const RequestMembership = lazyPage(() => import("./pages/RequestMembership"));
 const ProposeARole = lazyPage(() => import("./pages/ProposeARole"));
 const ConfirmProposal = lazyPage(() => import("./pages/ProposeARole").then((m) => ({ default: m.ConfirmProposal })));
-const OpenProposal = inGarden(lazyPage(() => import("./pages/OpenProposal")));
-const ApplicationReferences = inGarden(lazyPage(() => import("./pages/ApplicationReferences")));
+const OpenProposal = lazyPage(() => import("./pages/OpenProposal"));
+const ApplicationReferences = lazyPage(() => import("./pages/ApplicationReferences"));
 const ApplicationStatus = lazyPage(() => import("./pages/ApplicationStatus"));
 const YourPath = lazyPage(() => import("./pages/YourPath")); // the whole path, unrolled (the Root)
 const Feed = lazyPage(() => import("./pages/Feed"));
@@ -290,19 +288,19 @@ const Stay = lazyPage(() => import("./pages/Stay"));
 const Wallet = lazyPage(() => import("./pages/Wallet"));
 const Pay = lazyPage(() => import("./pages/Pay"));
 const Badges = lazyPage(() => import("./pages/Badges"));
-const Powers = inGarden(lazyPage(() => import("./pages/Powers")));
+const Powers = lazyPage(() => import("./pages/Powers"));
 // The village's one Treasury (the lead, 27 Nov 2026): the cash budget every member reads, and the desks a holder of a
 // treasury power opens (End of Moon pay, cash to pay out, quest prices, the mint). /budget, /treasury, /cash-payouts
 // and /pricing redirect to their sections (client/src/lib/treasuryAddress.ts).
-const GovernanceTreasury = inGarden(lazyPage(() => import("./pages/GovernanceTreasury")));
-const Review = inGarden(lazyPage(() => import("./pages/Review")));
-const StructureReview = inGarden(lazyPage(() => import("./pages/StructureReview")));
+const GovernanceTreasury = lazyPage(() => import("./pages/GovernanceTreasury"));
+const Review = lazyPage(() => import("./pages/Review"));
+const StructureReview = lazyPage(() => import("./pages/StructureReview"));
 const Library = lazyPage(() => import("./pages/Library"));
 const VillageHealth = lazyPage(() => import("./pages/VillageHealth"));
 // Rights and agreements: the Good Neighbor criteria, both rights pages and Leaving Well, as one page (the rights fold, 27 Nov 2026).
 const RightsAndAgreements = lazyPage(() => import("./pages/RightsAndAgreements"));
-const Modules = inGarden(lazyPage(() => import("./pages/Modules")));
-const ModuleDetail = inGarden(lazyPage(() => import("./pages/ModuleDetail")));
+const Modules = lazyPage(() => import("./pages/Modules"));
+const ModuleDetail = lazyPage(() => import("./pages/ModuleDetail"));
 const Crowdpool = lazyPage(() => import("./pages/Crowdpool"));
 const CrowdpoolCampaign = lazyPage(() => import("./pages/CrowdpoolCampaign"));
 const Journal = lazyPage(() => import("./pages/Journal"));

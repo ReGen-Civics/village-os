@@ -18,6 +18,9 @@
  * this reader sees the page is the catalog's `viewer`, decided by the server,
  * never `user.role`.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import InfoTip from "@/components/InfoTip";
 import { Trans, useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
@@ -154,7 +157,7 @@ export function ShelfToolbar({
   );
 }
 
-export default function Modules() {
+function Modules() {
   const catalyst = useCatalyst();
   const { data, failed } = useCatalog();
   const viewer = viewerOf(data);
@@ -257,5 +260,21 @@ export default function Modules() {
       </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function ModulesInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Modules />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Modules} pageProps={{}} />
+    </GardenSuspense>
   );
 }

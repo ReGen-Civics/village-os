@@ -32,6 +32,9 @@
  * which holds those same rows, and the headings were four words apart. The
  * trail is one list now and it marks the reader's rows; see `WeightRecord`.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { Link } from "wouter";
@@ -70,7 +73,7 @@ import { authToken } from "@/lib/gameApi";
  */
 const RECORD_PAGE = 100;
 
-export default function Decisions() {
+function Decisions() {
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -457,5 +460,21 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
         <Trans context="Decisions, p">Across {votes}, an average of {Math.round(average)}% of the village's weight has spoken.
       </Trans></p>
     </div>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function DecisionsInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Decisions />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Decisions} pageProps={{}} />
+    </GardenSuspense>
   );
 }

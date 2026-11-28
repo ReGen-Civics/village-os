@@ -8,6 +8,9 @@
  * notes from the village's standard questions, and marks it done. The applicant never sees this page, its link, or
  * any contact or note on it.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useState } from "react";
 import { useParams } from "wouter";
 import NotFound from "@/pages/NotFound";
@@ -15,7 +18,7 @@ import Layout from "@/components/Layout";
 import { WORLD } from "@/components/journey/look";
 import Walkthrough from "@/components/openProposal/Walkthrough";
 
-export default function ApplicationReferences() {
+function ApplicationReferences() {
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
   // Somebody who may not read the references sees "Off the trail", as production's other refused pages do (QA round 5).
@@ -29,5 +32,21 @@ export default function ApplicationReferences() {
         </main>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function ApplicationReferencesInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <ApplicationReferences />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={ApplicationReferences} pageProps={{}} />
+    </GardenSuspense>
   );
 }

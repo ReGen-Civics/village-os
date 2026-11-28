@@ -33,6 +33,9 @@
  * nothing until a person accepts it. A change accepted before that release, or one of a kind that is never put back,
  * says why in one plain line (shared/proposalPutBack.ts).
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { Link, useLocation } from "wouter";
@@ -584,10 +587,26 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
  * The old page's address. It holds nothing of its own any more: it lands on the review page's Batches view, carrying
  * the search it came with, so every link ever sent to /admin/proposals still opens the control it was sent for.
  */
-export default function ProposedChanges() {
+function ProposedChanges() {
   const [, navigate] = useLocation();
   useEffect(() => {
     navigate(foldedProposalsAddress(window.location.search, window.location.hash), { replace: true });
   }, [navigate]);
   return null;
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function ProposedChangesInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <ProposedChanges />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={ProposedChanges} pageProps={{}} />
+    </GardenSuspense>
+  );
 }

@@ -13,6 +13,9 @@
  * directory Rye wants later arrives as a new item type with per-member
  * consent rows — not by loosening this page.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -45,7 +48,7 @@ function TypeBadge({ type }: { type: string }) {
   );
 }
 
-export default function Network() {
+function Network() {
   const { t } = useLingui();
   const modules = useModules();
   const networkModule = useModule("network");
@@ -324,5 +327,21 @@ export default function Network() {
         </div>
       </section>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function NetworkInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Network />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Network} pageProps={{}} />
+    </GardenSuspense>
   );
 }

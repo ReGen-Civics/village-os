@@ -44,6 +44,9 @@
  * batch, which is what the founder saw on 2026-10-20 with a draft open and no
  * word about it anywhere.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { Link, useParams } from "wouter";
@@ -151,7 +154,7 @@ const VIEWS: Array<{ id: MapView; label: string }> = [
 const card = "rounded-2xl border border-border bg-card text-card-foreground";
 const pillBase = "text-[11px] font-bold tracking-wide uppercase rounded-full px-2.5 py-0.5 border whitespace-nowrap";
 
-export default function StructureReview() {
+function StructureReview() {
   const { t } = useLingui();
   const params = useParams<{ batchId: string }>();
   const batchId = String(params?.batchId ?? "");
@@ -930,4 +933,20 @@ function choiceClass(on: boolean): string {
   return `rounded-full border px-3.5 py-2 min-h-[40px] text-[13px] font-medium bg-muted disabled:opacity-45 disabled:cursor-not-allowed ${
     on ? "border-notice text-notice" : "border-border text-foreground"
   }`;
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function StructureReviewInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <StructureReview />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={StructureReview} pageProps={{}} />
+    </GardenSuspense>
+  );
 }

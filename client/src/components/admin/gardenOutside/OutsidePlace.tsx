@@ -1,9 +1,9 @@
 /**
  * AN ADMIN PAGE FROM OUTSIDE /admin, DRAWN INSIDE ITS GARDEN PLACE (the Admin Garden, the outside pages).
  *
- * Loaded only by `inGarden` (client/src/lib/inGarden.tsx), for a person who may open Admin on a device that last
- * saw the village's garden dial on. It asks the dial again, and draws the page bare, exactly as today, when the
- * answer is now off or the person chose the old admin.
+ * Loaded only through OutsideDoor.tsx, for a person who may open Admin on a device not told the dial is off. It
+ * asks the dial again (the garden's one reader, useInGarden), and draws the page bare, exactly as today, when the
+ * answer is off or the person chose the old admin.
  *
  * WHAT IT DRAWS, the same pieces a tab's place draws on /admin (gardenMount/AdminGardenShell.tsx):
  *   - the band, with the way to the old admin dashboard

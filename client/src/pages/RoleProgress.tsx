@@ -22,6 +22,9 @@
  * `?circle=<id>` filters to one circle (a circle's page links here that way); `#role-measures` lands on the title,
  * for the old addresses (/role-measures, /circles#role-measures).
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useLingui } from "@lingui/react/macro";
@@ -117,7 +120,7 @@ export function useRoleProgress(circle: string | null, enabled: boolean) {
   return { load, read };
 }
 
-export default function RoleProgress() {
+function RoleProgress() {
   const { t, i18n } = useLingui();
   const auth = useOptionalAuth();
   const signedIn = !!auth?.user;
@@ -490,5 +493,21 @@ function StageDays({ row }: { row: MeasureRow }) {
         <Chain title={t({ message: "From review to agreement", context: "role progress, the stage chain" })} steps={TIMED_STAGES.map((s) => ({ label: names[s], ...timed(row.stages[s]) }))} />
       </div>
     </section>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function RoleProgressInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <RoleProgress />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={RoleProgress} pageProps={{}} />
+    </GardenSuspense>
   );
 }

@@ -37,6 +37,9 @@
  * `powersCopy.ts` so they are testable without a browser (this repo's client
  * tests are pure logic; there is no jsdom).
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
@@ -48,7 +51,7 @@ import { CARD, EYEBROW, H1, H2, HINT, LEDE, NOTE, TILE, WORLD } from "@/componen
 import { holderSentence, inFamilies, suggestionSentence, visitorHolderSentence, type PowerRow } from "@/lib/powersCopy";
 import HandsForPower, { type HandRow } from "@/components/power/HandsForPower";
 
-export default function Powers() {
+function Powers() {
   const { user } = useAuth();
   // The word only. Reaching past a power the village holds is still the same
   // act by the same people, and it still writes the same line on the feed.
@@ -209,5 +212,21 @@ export default function Powers() {
       </section>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function PowersInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Powers />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Powers} pageProps={{}} />
+    </GardenSuspense>
   );
 }

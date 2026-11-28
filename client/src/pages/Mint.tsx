@@ -16,6 +16,9 @@
  * tokens are backgrounds and never foregrounds, and a tint set on an element is
  * the backdrop for the text on that element.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import NotFound from "@/pages/NotFound";
 import { Link } from "wouter";
@@ -128,7 +131,7 @@ const TRIGGER_WORDS: Record<string, string> = {
   "stay.work_exchange": "A work exchange for a stay",
 };
 
-export default function Mint() {
+function Mint() {
   const { t } = useLingui();
   const { user, loading } = useAuth();
   const [view, setView] = useState<View | null>(null);
@@ -641,5 +644,21 @@ export default function Mint() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function MintInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Mint />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Mint} pageProps={{}} />
+    </GardenSuspense>
   );
 }

@@ -52,6 +52,9 @@
  * which a proposal naming a person can be redacted before it lands. The
  * textarea is the point of the screen.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue";
 import OwedPostings from "@/components/review/OwedPostings";
@@ -153,7 +156,7 @@ function agedFor(oldestSince: string | null): string {
   return days === 1 ? ", asked one day ago" : `, the oldest ${days} days ago`;
 }
 
-export default function Review() {
+function Review() {
   const { t } = useLingui();
   const { user } = useAuth();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -969,5 +972,21 @@ export default function Review() {
       </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function ReviewInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Review />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Review} pageProps={{}} />
+    </GardenSuspense>
   );
 }

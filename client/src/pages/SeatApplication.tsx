@@ -37,6 +37,9 @@
  * Money in the terms is a record: the drawer prints "Recorded here. Paid
  * outside the platform." beside every money row.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { AboutYouView } from "@/components/openProposal/AboutYou";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
@@ -245,7 +248,7 @@ function SeatCards({ app }: { app: ServedApplication }) {
   );
 }
 
-export default function SeatApplication() {
+function SeatApplication() {
   const { t } = useLingui();
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
@@ -589,5 +592,21 @@ export default function SeatApplication() {
       </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function SeatApplicationInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <SeatApplication />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={SeatApplication} pageProps={{}} />
+    </GardenSuspense>
   );
 }

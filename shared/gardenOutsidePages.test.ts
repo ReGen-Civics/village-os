@@ -1,17 +1,24 @@
 /**
  * The outside pages and the router agree, and no admin-facing page is homeless (shared/gardenOutsidePages.ts).
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_ACTS } from "./adminActs";
 import { ADMIN_PLACES } from "./adminTabs";
 import { GARDEN_OUTSIDE_PAGES, outsidePageAt, outsidePaths, outsideRow, pathMatches } from "./gardenOutsidePages";
+import { GARDEN_GATE_IMPORTS, gardenGate } from "./gardenOutsideGate";
 
 const app = readFileSync(resolve(__dirname, "../client/src/App.tsx"), "utf8");
+const PAGES = resolve(__dirname, "../client/src/pages");
+const pageText = (file: string) => readFileSync(resolve(PAGES, file + ".tsx"), "utf8").replace(/\r\n/g, "\n");
 
-/** The components the router wraps in `inGarden`. */
-const wrapped = [...app.matchAll(/^const (\w+) = inGarden\(/gm)].map((m) => m[1]);
+/** The router's lazy pages: component name to page file (client/src/pages/<file>.tsx). */
+const lazyPages = new Map([...app.matchAll(/^const (\w+) = (?:lazyPage|brochurePage)\(\(\) => import\("\.\/pages\/(\w+)"\)\);/gm)].map((m) => [m[1], m[2]] as const));
+/** The page files that carry the garden's gate. */
+const gatedFiles = readdirSync(PAGES).filter((f) => f.endsWith(".tsx") && pageText(f.replace(/\.tsx$/, "")).includes("const GardenDoor = gardenLazy(")).map((f) => f.replace(/\.tsx$/, ""));
+/** The router's components whose page carries the gate. */
+const wrapped = [...lazyPages].filter(([, file]) => gatedFiles.includes(file)).map(([c]) => c);
 /** Every route that draws a component: [path, component]. */
 const routes = [...app.matchAll(/<Route path="([^"]+)" component=\{(\w+)\} \/>/g)].map((m) => [m[1], m[2]] as const);
 /** Routes that only send a person on: [path, where]. */
@@ -43,6 +50,20 @@ describe("the outside pages", () => {
     // component is known to; any new one is a choice to make here.
     const extra = wrappedPaths.filter((p) => !outsidePaths().includes(p));
     expect(extra).toEqual([]);
+  });
+
+  it("ends every gardened page with the one gate, and changes nothing else in it but its name", () => {
+    expect(gatedFiles.length).toBe(wrapped.length);
+    for (const file of gatedFiles) {
+      const text = pageText(file);
+      expect(text.includes(`${GARDEN_GATE_IMPORTS}\n`), `${file} lacks the gate's imports`).toBe(true);
+      expect(text.endsWith(gardenGate(file)), `${file} has drifted from shared/gardenOutsideGate.ts`).toBe(true);
+      expect(text).toContain(`\nfunction ${file}() {`);
+      expect(text.match(/^export default /gm)?.length).toBe(1);
+    }
+    // The by-person test's page is gated by the same text.
+    const fixture = readFileSync(resolve(__dirname, "../client/src/components/admin/gardenOutside/gateFixture.tsx"), "utf8").replace(/\r\n/g, "\n");
+    expect(fixture.includes(`${GARDEN_GATE_IMPORTS}\n`) && fixture.endsWith(gardenGate("Fixture"))).toBe(true);
   });
 
   it("finds the place of an address, with its parts", () => {
