@@ -108,9 +108,10 @@ export function useSeraDifferences() {
       if (!c.ok) return setRead({ phase: "failed", error: errorOf(c.body) ?? "Could not read the differences" });
       const count = readCount(c.body);
       if (!count) return setRead({ phase: "off" });
-      // A reader the list would refuse is never sent to it (QA Q5): no 401 on every member's page.
+      // A reader the list would refuse is never sent to it (QA Q5): no 401 on every member's page. A reader who may set
+      // pay is: the list answers them Sera's pay rows only (Rye, 28 Nov 2026).
       const l =
-        count.reader?.mayRead === false
+        count.reader?.mayRead === false && !count.reader.maySetPay
           ? { status: 401, ok: false, body: null }
           : await answer(await fetch("/api/saberra/differences", { headers: { Authorization: `Bearer ${token}` } }));
       if (l.status === 401 || l.status === 403) {
