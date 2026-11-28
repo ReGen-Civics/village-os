@@ -1,8 +1,8 @@
 {
   "total": {
     "member": {
-      "textareas": 131,
-      "inputs": 215
+      "textareas": 127,
+      "inputs": 203
     },
     "admin": {
       "textareas": 76,
@@ -24,7 +24,6 @@
       "client/src/components/canvas/RecordReadingForm.tsx": 1,
       "client/src/components/circleCard/ProposeWords.tsx": 1,
       "client/src/components/comms/HostRecapPanel.tsx": 2,
-      "client/src/components/companionWelcome/LensSheet.tsx": 1,
       "client/src/components/fundingRounds/RoundParts.tsx": 3,
       "client/src/components/geneKeys/GeneKeysMoon.tsx": 1,
       "client/src/components/governance/CloseBeat.tsx": 1,
@@ -65,7 +64,6 @@
       "client/src/components/proposals/ProposalEditor.tsx": 2,
       "client/src/components/prosperity/PacketRequestForm.tsx": 1,
       "client/src/components/review/QuestProposalCard.tsx": 2,
-      "client/src/components/review/SeraActs.tsx": 1,
       "client/src/components/rights/LeavingWellChapter.tsx": 2,
       "client/src/components/roleCard/WaitlistLetter.tsx": 1,
       "client/src/components/roleDraft/IkigaiDoor.tsx": 1,
@@ -76,7 +74,6 @@
       "client/src/components/roleProposal/AgentProposalForm.tsx": 4,
       "client/src/components/roleProposal/BringInRole.tsx": 1,
       "client/src/components/roleProposal/CircleConsent.tsx": 1,
-      "client/src/components/roleProposal/RoleGuidePanel.tsx": 2,
       "client/src/components/roleProposal/SharedProposal.tsx": 1,
       "client/src/components/roleTension/RaiseTension.tsx": 1,
       "client/src/components/seasonPlans/RoleCarryOn.tsx": 1,
@@ -114,7 +111,6 @@
       "client/src/components/TimeZoneField.tsx": 1,
       "client/src/components/VentureAccountsCard.tsx": 2,
       "client/src/components/WalkEditorPanel.tsx": 3,
-      "client/src/components/YourAgentPanel.tsx": 5,
       "client/src/components/asks/AsksPanel.tsx": 3,
       "client/src/components/budgets/BudgetEditor.tsx": 6,
       "client/src/components/budgets/BudgetSuggest.tsx": 1,
@@ -126,9 +122,6 @@
       "client/src/components/circles/CirclePicker.tsx": 1,
       "client/src/components/commitment/RolesCommitment.tsx": 1,
       "client/src/components/comms/GuestRsvpForm.tsx": 1,
-      "client/src/components/companionWelcome/CompanionWelcome.tsx": 1,
-      "client/src/components/companionWelcome/WelcomeParts.tsx": 1,
-      "client/src/components/feedback/GuideFeedback.tsx": 1,
       "client/src/components/fireflyPath/StartConversation.tsx": 1,
       "client/src/components/fundingRounds/RoundParts.tsx": 2,
       "client/src/components/governance/ChangeRequestsSection.tsx": 1,
@@ -165,14 +158,12 @@
       "client/src/components/priorities/MyWeekCard.tsx": 1,
       "client/src/components/priorities/PriorityBoard.tsx": 1,
       "client/src/components/priorities/RoomPriorities.tsx": 1,
-      "client/src/components/profileDash/YourCompanions.tsx": 3,
       "client/src/components/profile/HandoffRespondRow.tsx": 2,
       "client/src/components/profile/TheVessel.tsx": 1,
       "client/src/components/profile/WaitingOnYou.tsx": 1,
       "client/src/components/prosperity/PacketRequestForm.tsx": 1,
       "client/src/components/review/QuestProposalCard.tsx": 2,
       "client/src/components/review/ReviewPanel.tsx": 3,
-      "client/src/components/review/SeraActs.tsx": 1,
       "client/src/components/roleCard/WaitlistLetter.tsx": 1,
       "client/src/components/roleEdit/RoleEditor.tsx": 3,
       "client/src/components/roleEdit/SectionsFields.tsx": 4,
