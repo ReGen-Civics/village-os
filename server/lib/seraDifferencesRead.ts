@@ -362,6 +362,8 @@ export async function changedHereAt(pool: Pool, list: readonly Difference[], swa
 }
 
 export interface ListedDifference extends Difference {
+  /** The arrival that holds it, for the structure review link; moderator data, dropped from the pay-only list. */
+  batchId?: string | null;
   setAside?: true;
   changedHereAt?: string;
   words: { sentence: string; flags: string[]; source: string; open: string | null; openWords: string };
