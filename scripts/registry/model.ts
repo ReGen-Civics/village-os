@@ -71,7 +71,8 @@ export interface AgentTier {
   /**
    * Set where its code reaches the ledger and no list makes it a person's alone. The connector's money rule is a
    * pattern on the path (shared/agentAdmin.ts), so a value route with another shape reads "prepares". This says so
-   * on the entry, so no agent reads "prepares" as leave to move value.
+   * on the entry. It describes and gates nothing: what an agent may do on one is what the connector allows today
+   * (the lead, 28 Nov 2026: these stay open to agents until a recorded-instruction check exists).
    */
   movesValueUnheld?: true;
 }

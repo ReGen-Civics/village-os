@@ -321,7 +321,7 @@ const index = {
   },
   notYetSources: read.notYetSources,
   warnings: [
-    `${unheld.length} write(s) show a path to the ledger while no list makes them a person's alone; each carries agent.movesValueUnheld and its chain of calls in facts.valueChain. The connector's money rule is a pattern on the path (shared/agentAdmin.ts), and these do not match it. The scan errs toward yes, so some of these may never move value: a person reads the chain. Until then an agent treats every one as a person's.`,
+    `${unheld.length} write(s) show a path to the ledger while no list makes them a person's alone; each carries agent.movesValueUnheld and its chain of calls in facts.valueChain. The connector's money rule is a pattern on the path (shared/agentAdmin.ts), and these do not match it. The scan errs toward yes, so some of these may never move value: a person reads the chain. The registry describes and gates nothing: what an agent may do on each is what the connector allows today.`,
     `${readsThatPost.length} read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in facts.valueChain for a person to check.`,
   ],
 };
