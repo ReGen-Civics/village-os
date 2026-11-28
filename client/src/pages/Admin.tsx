@@ -60,6 +60,8 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
+// The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
+const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
@@ -86,6 +88,8 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
+import { hasAdminAccess } from "@/lib/adminAccess";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7721,6 +7725,10 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
+  // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
+  const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
+  const [adminSignIn, setAdminSignIn] = useState(false);
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7753,6 +7761,14 @@ export default function Admin() {
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
+    if (!adminSignIn && memberGarden.phase === "loading") return null;
+    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member) {
+      return (
+        <Suspense fallback={null}>
+          <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} />
+        </Suspense>
+      );
+    }
     return <AdminGate onAuth={setPassword} />;
   }
 
