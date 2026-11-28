@@ -73,6 +73,11 @@ const ALLOWLIST = {
   // purpose. Excluded from the route list by the deriver too; belt and braces.
   "/404": "the not-found page, reached by failing to reach something else",
 
+  // One application's references page for the team (the lead, 27 Nov 2026: "a link for the reference page ... to be
+  // able to share with the team"). Its door is the walkthrough's own link on that application's page, built from the
+  // application's id; the link is then shared among the team by hand. Never linked from an applicant's page or email.
+  "/open-proposals/:id/references": "the team's references page for one application, reached from its walkthrough and shared by hand",
+
   // One org chart draft's page (the lead, 26 Nov 2026). Every door to it is built by `draftPageHref(id)` in
   // shared/orgDraftView.ts, because the address carries the draft's id: the review row's "Read the draft", every
   // org draft in Your work and the Find box (shared/reviewInbox.ts), and another open draft on the same role. A
@@ -123,6 +128,9 @@ const ALLOWLIST = {
   // requests are a kind of decision under Decisions. Each old address redirects to its new place with an anchor, for
   // notices and links already sent; nothing in the app links to them any more, on purpose.
   "/approvals": "a redirect to /governance/work#approvals, the approval inbox's old address, kept for notices already sent",
+  // The proposed changes page was folded into the review list (the accepted cut C8, 27 Nov 2026). Its address redirects to
+  // that list's Batches view with its search; links already sent, and the address the server hands agents, are its doors.
+  "/admin/proposals": "a redirect to /admin/review?view=batches keeping ?find=, the proposed changes page's old address, kept for links already sent and the agent tool's reviewAt",
   "/changes": "a redirect to /governance/decisions#changes, the change requests list's old address, kept for links already sent",
   "/changes/:id": "a redirect to one change request under Decisions, kept for notices already sent",
   "/governance/decisions/changes": "a redirect to /governance/decisions#changes, for the address people guess at",
