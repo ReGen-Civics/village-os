@@ -89,6 +89,12 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
             {preflight.conditions.map((c) => (
               <li key={c.id} className="text-sm" data-road-condition={c.id} data-met={c.met ? "yes" : "no"}>
                 <span className="font-medium text-foreground">{c.title}</span>
+                {c.blocks && !c.met ? (
+                  <span className="text-muted-foreground" data-road-condition-blocks="">
+                    {" · "}
+                    {t({ message: "Holds the vote back", context: "road to launch, a row that blocks" })}
+                  </span>
+                ) : null}
                 <span className="text-muted-foreground">
                   {" · "}
                   {c.proof}

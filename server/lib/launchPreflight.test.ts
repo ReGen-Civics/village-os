@@ -203,3 +203,27 @@ describe("in Spanish, and in the quiet setting", () => {
     expect(line(card, "season").brief).toBe("Season of Rooting begins. Stewards until 2027-04-15.");
   });
 });
+
+describe("the heading counts what the card lists", () => {
+  it("an open condition that does not hold the vote back is counted after the ones that do", () => {
+    // No handover chosen and nobody to name as steward: two open lines that do not block, beside one that does.
+    const card = launchPreflight(ready({ governanceOn: false, handoverChosen: null, candidates: [] }));
+    const open = card.conditions.filter((c) => !c.met && c.id !== "door");
+    const blocking = open.filter((c) => c.blocks).length;
+    const besides = open.length - blocking;
+    expect(blocking).toBe(1);
+    expect(besides).toBeGreaterThanOrEqual(2);
+    expect(card.heading).toBe(`One condition stands between here and the vote. ${besides} more are open, and they do not hold the vote back.`);
+    expect(card.headingBrief).toBe(`1 to go. ${besides} open, not blocking.`);
+  });
+
+  it("a card that can open still says what is open beside it", () => {
+    const card = launchPreflight(ready({ handoverChosen: null }));
+    expect(card.canOpen).toBe(true);
+    expect(card.heading).toBe("Every condition the vote needs is met. A founder can open it. One is still open, and it does not hold the vote back.");
+  });
+
+  it("a card with nothing open says only the first sentence", () => {
+    expect(launchPreflight(ready()).heading).toBe("Every condition the vote needs is met. A founder can open it.");
+  });
+});

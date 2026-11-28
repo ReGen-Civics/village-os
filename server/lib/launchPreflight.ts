@@ -97,6 +97,8 @@ interface Words {
   title: Record<PreflightId, string>;
   heading: { open: string; carried: string; ready: string; short(n: number): string };
   headingBrief: { open: string; carried: string; ready: string; short(n: number): string };
+  /** The heading's second sentence: the conditions the card lists as open that do not hold the vote back. */
+  besides: { ready(m: number): string; short(m: number): string; brief(m: number): string };
   door: {
     ahead: [string, string];
     open(answered: number, of: number, closesOn: string): [string, string];
@@ -155,6 +157,11 @@ const EN: Words = {
     carried: "Carried.",
     ready: "Ready to open.",
     short: (n) => `${n} to go.`,
+  },
+  besides: {
+    ready: (m) => (m === 1 ? "One is still open, and it does not hold the vote back." : `${m} are still open, and they do not hold the vote back.`),
+    short: (m) => (m === 1 ? "One more is open, and it does not hold the vote back." : `${m} more are open, and they do not hold the vote back.`),
+    brief: (m) => `${m} open, not blocking.`,
   },
   door: {
     ahead: ["This village has not held its launch vote, and none is open.", "Not held yet."],
@@ -231,6 +238,11 @@ const ES: Words = {
     carried: "Aprobada.",
     ready: "Lista para abrir.",
     short: (n) => `Faltan ${n}.`,
+  },
+  besides: {
+    ready: (m) => (m === 1 ? "Una sigue abierta, y no detiene la votación." : `${m} siguen abiertas, y no detienen la votación.`),
+    short: (m) => (m === 1 ? "Otra más está abierta, y no detiene la votación." : `Otras ${m} están abiertas, y no detienen la votación.`),
+    brief: (m) => `${m} abiertas, sin bloquear.`,
   },
   door: {
     ahead: ["Esta aldea no ha celebrado su votación de lanzamiento, y no hay ninguna abierta.", "Aún no celebrada."],
@@ -366,5 +378,14 @@ export function launchPreflight(facts: PreflightFacts, lang: CarryLang = "en"): 
   const unmet = conditions.filter((x) => x.blocks && !x.met && x.id !== "door").length;
   const canOpen = conditions.every((x) => !x.blocks || x.met);
   const pick = (h: Words["heading"]) => (carried ? h.carried : facts.voteOpen ? h.open : canOpen ? h.ready : h.short(unmet));
-  return { canOpen, heading: pick(w.heading), headingBrief: pick(w.headingBrief), conditions };
+  // The heading counts what the card lists: the conditions that hold the vote back, and then, so the count never
+  // reads short of the list beneath it, the open ones that do not.
+  const besides = carried || facts.voteOpen ? 0 : conditions.filter((x) => !x.blocks && !x.met).length;
+  const more = (first: string, line: (m: number) => string) => (besides ? `${first} ${line(besides)}` : first);
+  return {
+    canOpen,
+    heading: more(pick(w.heading), canOpen ? w.besides.ready : w.besides.short),
+    headingBrief: more(pick(w.headingBrief), w.besides.brief),
+    conditions,
+  };
 }
