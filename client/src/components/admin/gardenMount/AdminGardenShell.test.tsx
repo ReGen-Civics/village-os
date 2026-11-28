@@ -14,15 +14,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
 const asked: boolean[] = [];
-let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number> } = { phase: "ready", decisions: 0 };
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number>; firstAt?: Record<string, string> } = { phase: "ready", decisions: 0 };
 vi.mock("./useLanterns", () => ({
   useLanterns: (enabled: boolean) => {
     asked.push(enabled);
     if (inbox.phase !== "ready") return { phase: inbox.phase };
     // A server that sends no split lights the Hall with the whole count, as the review list's one count.
     return inbox.byPlace
-      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, split: true }
-      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, split: false };
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, firstAt: inbox.firstAt ?? {}, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, firstAt: {}, split: false };
   },
 }));
 
@@ -91,7 +91,7 @@ describe("home: the grounds", () => {
     }
     // A door opens the first page the menu shows behind it.
     fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
-    expect(onOpenTab).toHaveBeenCalledWith(rowsOnGround("store", MENU)[0].key);
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
   });
 
   it("gives the map a block to fill, so the land never collapses to no width", () => {
@@ -251,12 +251,9 @@ describe("the way to the old admin dashboard, and back", () => {
     }
   });
 
-  it("the lens toggle sits in the band's switches on the grounds, and not inside a place", () => {
+  it("the band's switches carry the lens toggle, the frame lane's GardenSwitches", () => {
     show();
     expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
-    cleanup();
-    show({ tab: "ledger" });
-    expect(screen.queryByTestId("garden-band-switches")).toBeNull();
   });
 
   it("the old shell's row says Return to the garden and hands the press back", async () => {
@@ -269,6 +266,20 @@ describe("the way to the old admin dashboard, and back", () => {
 });
 
 describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
+  it("a lit Hall opens on its first waiting decision's page, old tab keys settled by Admin", () => {
+    inbox = { phase: "ready", decisions: 2, byPlace: { hall: 2 }, firstAt: { hall: "/admin?tab=forum-moderation" } };
+    const { onOpenTab } = show({ settle: (k: string) => (k === "forum-moderation" ? "reports" : k) });
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+
+  it("a place's first waiting decision made outside Admin leaves the door on the place's own page", () => {
+    inbox = { phase: "ready", decisions: 1, byPlace: { store: 1 }, firstAt: { store: "/governance/treasury#cash" } };
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
+  });
+
   it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
     const { onOpenTab } = show();
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));

@@ -41,10 +41,11 @@
  */
 import { useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
+import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
+import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -69,6 +70,8 @@ export interface AdminGardenShellProps {
   onOpenTab: (tab: string) => void;
   /** Back to the grounds. */
   onHome: () => void;
+  /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
+  settle?: (key: string) => string;
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
@@ -98,15 +101,17 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
-  const { lens, setLens } = useGardenLens();
+  const { lens } = useGardenLens();
+  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
+  const guideAt = useGuideInGarden();
   const names = usePlaceNames();
   const rowLabel = useId();
 
   const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
   // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
-  // read says them (`byPlace`, shared/gardenLanterns.ts). Together they are `counts.decisions`. Read on the grounds
+  // read says them (`byPlace`, shared/gardenInboxPlaces.ts). Together they are `counts.decisions`. Read on the grounds
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
@@ -117,7 +122,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
-    const first = firstOnGround(tabs, place, groups);
+    // A lit place opens where its first waiting decision is made, when that is one of its own pages; else its named page.
+    const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
+    const first = waitingAtPage ?? firstOnGround(tabs, place, groups);
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     const waiting =
@@ -137,7 +144,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
-      switches={switches ?? (ground === null ? <LensToggle lens={lens} onChange={setLens} /> : undefined)}
+      // The band's switches: "Guide first" or "Dashboard" (only while the dock is on), then the Grounds or the Desk.
+      switches={switches ?? <GardenSwitches />}
       exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
     />
   );
@@ -149,7 +157,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   return (
     <div className="min-h-screen" data-admin-garden="">
       {header}
-      <GardenFrame band={band} dock={dock} dockState={dock ? "docked" : "closed"}>
+      <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
           // item with auto margins in a flex column is not stretched, so the land had no width and every building
@@ -158,7 +166,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
           <section
             aria-label={t({ message: "The grounds", context: "admin garden, home" })}
             className="block p-4 sm:p-6"
-            style={{ ["--gd-grounds-above" as string]: "13rem" }}
+            style={{ ["--gd-grounds-above" as string]: "19rem" }}
             data-garden-home={lens}
           >
             {lens === "grounds" ? <Grounds className="w-full" places={places} /> : <Desk className="w-full" places={places} />}

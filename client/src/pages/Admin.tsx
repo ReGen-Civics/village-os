@@ -7776,6 +7776,7 @@ export default function Admin() {
   );
   const helper = (
     <AdminHelperHost
+      garden={garden}
       open={helperOpen}
       setOpen={setHelperOpen}
       password={password}
@@ -7884,6 +7885,7 @@ export default function Admin() {
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
+          settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={<>{header}{helper}<UndoBar /></>}
         >
