@@ -816,3 +816,39 @@ msgstr "en Administración, Personas"
 msgctxt "road to launch, the roll counter on its stone"
 msgid "Who the launch vote counts"
 msgstr "A quién cuenta la votación del lanzamiento"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, hosting in one sitting: the count"
+msgid "{0} of {1} hosting variables are set"
+msgstr "{0} de {1} variables del alojamiento están configuradas"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, hosting in one sitting: how"
+msgid "Set the ones still open on the hosting service in one sitting, then restart the server once. This page shows names only, never a value."
+msgstr "Configura las que faltan en el servicio de alojamiento de una sola vez y luego reinicia el servidor una vez. Esta página muestra solo nombres, nunca un valor."
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, a hosting variable the server reads as set"
+msgid "set"
+msgstr "configurada"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, a hosting variable the server reads as not set"
+msgid "not set"
+msgstr "sin configurar"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, hosting in one sitting: the paste block"
+msgid "The variables still to set, to paste"
+msgstr "Las variables que faltan, para pegar"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Host stone's control"
+msgid "Hosting in one sitting"
+msgstr "El alojamiento de una sola vez"
