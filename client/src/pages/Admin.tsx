@@ -87,6 +87,8 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
+import { viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7209,6 +7211,8 @@ export default function Admin() {
   const [activeTab, setActiveTabState] = useState<string>(() => tabFromSearch(window.location.search));
   // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
   const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
+  // A place's own view (`?place=<place>&view=<view>`, gardenMount/placeKit.ts): the garden draws it; it names no tab.
+  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(window.location.search));
   useEffect(() => { settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
   const tabHref = useRef(window.location.href);
@@ -7220,6 +7224,7 @@ export default function Admin() {
     if (tab !== tabFromSearch(window.location.search) && !confirmLeave()) return;
     setActiveTabState(tab);
     setTabNamed(true);
+    setViewNamed(null);
     const p = new URLSearchParams(window.location.search);
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
@@ -7238,6 +7243,7 @@ export default function Admin() {
       if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
       setActiveTabState(next);
       setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
+      setViewNamed(viewFromSearch(window.location.search));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -7277,8 +7283,28 @@ export default function Admin() {
     if (!confirmLeave()) return;
     window.history.pushState({}, "", window.location.pathname);
     setTabNamed(false);
+    setViewNamed(null);
     window.scrollTo({ top: 0 });
   }, []);
+  // A place's own view opens by its address, which a person can bookmark and share.
+  const openView = useCallback((place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}) => {
+    if (!confirmLeave()) return;
+    window.history.pushState({}, "", viewAddress(place, view, params));
+    setViewNamed({ place, view, params });
+    setTabNamed(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+  // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
+  // old tab, in place, so a shared link still lands where the person can work.
+  useEffect(() => {
+    if (!password || !viewNamed || garden || !gardenNow.known) return;
+    const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
+    if (!first) return;
+    window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
+    setActiveTabState(first);
+    setTabNamed(true);
+    setViewNamed(null);
+  }, [password, viewNamed, garden, gardenNow.known]);
   useEffect(() => { writeAdminNight(night); }, [night]);
 
   useEffect(() => {
@@ -7436,6 +7462,10 @@ export default function Admin() {
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
+          // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
+          view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
+          onOpenView={openView}
+          token={password}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}

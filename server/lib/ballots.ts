@@ -97,6 +97,7 @@ import {
   rerunQuorumPct,
 } from "../../shared/quorumFallback";
 import { closeAndOpenQuorumRerun } from "../repos/ballotReruns";
+import { deleteYesVote, openYesBallotIds } from "../repos/launchYesTakeBack";
 // 0219: the judgement line the proposer writes, and which subjects carry one.
 import { normaliseAlignment } from "../../shared/governingPurpose";
 import { purposeAlignmentRefusal } from "./governingPurpose";
@@ -707,15 +708,8 @@ export const STOOD_DOWN_LAUNCH_VOTE =
  * ballots a yes came off, for the audit line.
  */
 export async function takeBackLaunchYes(pool: Pool, userId: string): Promise<string[]> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT v.ballot_id FROM ballot_votes v JOIN ballots b ON b.id = v.ballot_id " +
-      "WHERE b.subject_type = ? AND b.status = 'open' AND v.user_id = ? AND v.choice = 'yes'",
-    [VILLAGE_LAUNCH_SUBJECT, userId],
-  );
-  const ids = rows.map((r) => String(r.ballot_id));
-  for (const id of ids) {
-    await pool.query("DELETE FROM ballot_votes WHERE ballot_id = ? AND user_id = ? AND choice = 'yes'", [id, userId]);
-  }
+  const ids = await openYesBallotIds(pool, VILLAGE_LAUNCH_SUBJECT, userId);
+  for (const id of ids) await deleteYesVote(pool, id, userId);
   return ids;
 }
 

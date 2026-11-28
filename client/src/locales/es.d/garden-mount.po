@@ -82,3 +82,9 @@ msgstr "Cada página de admin vive en un lugar de aquí. Abra uno para trabajar 
 msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
 msgid "Open Comms Settings"
 msgstr "Abrir la configuración de comunicaciones"
+
+# needs-native-review: a place's old pages behind its own views, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's old pages behind its own views"
+msgid "More rooms"
+msgstr "Más salas"

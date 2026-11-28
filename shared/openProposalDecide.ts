@@ -38,6 +38,12 @@ import { bookingLinksText, type BookingLink } from "./interviewBooking";
 /** The member page, and the shape of a proposal's id (server/routes/openProposals.ts mints `op-` and 20 hex). */
 export const OPEN_PROPOSAL_ID = /^op-[0-9a-f]{20}$/;
 export const openProposalHref = (id: string): string => `/open-proposals/${encodeURIComponent(id)}`;
+/**
+ * Where a decider makes the link to the full proposal for a "Start a conversation" application
+ * (server/routes/openProposalDecide.ts `full-proposal-link`). One helper for the page and the route's test, so the two
+ * cannot name different doors (D3: the page posted to `/api/open-proposals/...`, which nothing serves).
+ */
+export const fullProposalLinkPath = (id: string): string => `/api/governance/open-proposals/${encodeURIComponent(id)}/full-proposal-link`;
 
 /**
  * The invitation an adopted proposal carries, named after the proposal, so a

@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(path.resolve(__dirname, "garden.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = ["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The declarations of the first top-level rule for exactly this selector. */
 function block(selector: string): string {
