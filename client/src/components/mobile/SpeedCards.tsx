@@ -232,7 +232,7 @@ export default function SpeedCards({ who, entries, itemsOf, account, here, onClo
     setSaid(t({ message: "Your cards are back to the defaults. Press Done to keep them.", context: "the phone's More sheet: read aloud after Reset" }));
   };
 
-  // While editing: Escape leaves without saving wherever focus is (the picker's own Escape closes the picker first),
+  // While editing: Escape leaves without saving wherever focus is in the sheet (the picker's own Escape closes the picker first),
   // and a tap on any link in the sheet saves before it goes. Capture phase, ahead of the sheet's own Escape.
   const live = useRef({ done, cancel, pickOpen: false });
   live.current = { done, cancel, pickOpen: pickFor !== null };
@@ -240,9 +240,10 @@ export default function SpeedCards({ who, entries, itemsOf, account, here, onClo
     if (!editing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || live.current.pickOpen) return;
-      // An Escape meant for a dialog above the sheet (search) is not ours: an unsaved edit stays.
+      // A key pressed with the focus outside the sheet is not ours (the search above it, a field on the page): an
+      // unsaved edit stays. With the focus nowhere (the page itself, after a card it sat on went), it is ours.
       const at = document.activeElement instanceof Element ? document.activeElement : null;
-      if (at?.closest('[role="dialog"]') && !at.closest("[data-more-sheet]")) return;
+      if (at && at !== document.body && !at.closest("[data-more-sheet]")) return;
       e.stopPropagation();
       live.current.cancel();
     };

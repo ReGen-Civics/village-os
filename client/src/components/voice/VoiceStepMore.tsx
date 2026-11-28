@@ -4,7 +4,8 @@
  * step that day lives here and arrives a moment after the card, through one
  * lazy import in VoiceInvite.tsx and one in VoiceClips.tsx:
  *
- *   - `limit`: before recording, "You can record up to 7 minutes each time.", and, when the
+ *   - `limit`: before recording, "You can record up to 7 minutes each time.", the line on AI
+ *     in admin work (the lead, 28 Nov 2026), and, when the
  *     village's transcription service is on, the line that says an AI service
  *     writes recordings down, with the switch that turns it off.
  *   - `countdown`: in the last minute of a take, the seconds left, large, and
@@ -33,6 +34,7 @@ import { speechLang } from "@/lib/speechLang";
 import { VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
 import { TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
 import { autoWriteDown, markTried, running, setAutoWriteDown, subscribeAutoWriteDown, transcriptionOn, triedBefore } from "./voiceWriteDownStore";
+import { aiAdminLine } from "@/components/fireflyPath/aiAdminLine";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 export { autoWriteDown, forgetTranscriptionOn, setAutoWriteDown, transcriptionOn } from "./voiceWriteDownStore";
 
@@ -217,9 +219,12 @@ function AutoSwitch({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** "You can record up to 7 minutes each time.", and the AI line with its switch while the service is on. */
-function LimitNote() {
-  const { t } = useLingui();
+/**
+ * "You can record up to 7 minutes each time.", the line on AI in admin work with the role's conversations (the lead,
+ * 28 Nov 2026, fireflyPath/aiAdminLine.ts), and the AI line with its switch while the service is on.
+ */
+function LimitNote({ talks = 0 }: { talks?: number }) {
+  const { t, i18n } = useLingui();
   const on = useTranscriptionOn();
   const minutes = VOICE_NOTE_MAX_SECONDS / 60;
   return (
@@ -227,6 +232,7 @@ function LimitNote() {
       <p className="text-sm font-medium text-foreground">
         {t({ message: `You can record up to ${minutes} minutes each time.`, context: "voice note, before recording" })}
       </p>
+      <p className={HINT} data-voice-ai-admin="">{aiAdminLine(talks, i18n)}</p>
       {on && <AutoSwitch />}
     </div>
   );
@@ -334,13 +340,13 @@ export interface VoiceStepClipProps {
 }
 
 export type VoiceStepMoreProps =
-  | { part: "limit" }
+  | { part: "limit"; talks?: number }
   | { part: "countdown"; elapsed: number }
   | { part: "transcribe"; index: number; state: { v: VoiceState }; onChange: (next: VoiceState) => void; link?: string }
   | ({ part: "clip" } & VoiceStepClipProps);
 
 export default function VoiceStepMore(props: VoiceStepMoreProps) {
-  if (props.part === "limit") return <LimitNote />;
+  if (props.part === "limit") return <LimitNote talks={props.talks} />;
   if (props.part === "countdown") return <Countdown elapsed={props.elapsed} />;
   if (props.part === "clip") return <TranscribeClip {...props} />;
   return <TranscribeTake index={props.index} state={props.state} onChange={props.onChange} link={props.link} />;

@@ -350,6 +350,15 @@ export interface MenuChoice {
 
 const samePlaceAs = (a: MenuPlace, b: MenuPlace) => a.group === b.group && (a.sub ?? "") === (b.sub ?? "") && (a.at ?? -1) === (b.at ?? -1);
 
+/**
+ * The village's own name for a module, as its menu entry reads, or null when it renamed nothing. A module with
+ * several entries (the map) has no one name in the menu, so it keeps its catalogue name.
+ */
+export function moduleNameInMenu(moduleId: string, labels: Readonly<Record<string, string>>): string | null {
+  const entries = moduleMenuFor(moduleId);
+  return entries.length === 1 ? labels[entries[0]!.href]?.trim() || null : null;
+}
+
 /** The choice a village holds now for an entry: its own name or blank, and its own place or the default. */
 export function choiceOf(entry: ModuleMenuEntry, doc: { labels: Readonly<Record<string, string>>; places?: Readonly<Record<string, MenuPlace>> }): MenuChoice {
   return { href: entry.href, label: doc.labels[entry.href] ?? "", place: doc.places?.[entry.href] ?? entry.place };
