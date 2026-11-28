@@ -5,6 +5,9 @@
  * Automatic and Record join the views when their slices land (design/TOWER.md 5.3 steps 7 and 8).
  */
 import { msg } from "@lingui/core/macro";
+// The runtime as a value the build keeps, as garden/places.ts does: precompileEnglish compiles the messages only of a
+// file that imports it, and without this line the three view names reach the bundle uncompiled and the build fails.
+export { i18n as towerPlaceRuntime } from "@lingui/core";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
