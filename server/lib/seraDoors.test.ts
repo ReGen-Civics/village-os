@@ -10,7 +10,8 @@
  * deny-aware; this is display only. Before launch the admins hold the door too.
  */
 import { describe, expect, it } from "vitest";
-import { doorFrom, doorHolders, doorsNow } from "./seraDoors";
+import { doorFrom, doorHolders, doorsNow, payDoorFrom } from "./seraDoors";
+import { whoSetsPayWords } from "../../shared/seraDecides";
 import { villagePowerRows } from "./villagePowers";
 
 const roles = [
@@ -119,5 +120,25 @@ describe("who sets pay, as the list says it", () => {
     const d = deciders([]);
     const doors = await doorsNow(pool, { ...d, roleHolders: () => [{ roleId: "bookkeeper", userId: "u-cy" }] }, people);
     expect(doors.paySetBy).toEqual({ by: "admins" });
+  });
+
+  // The pay route's holder door refuses an admin who is not a holder on a key the village holds, before launch too.
+  // The line named "the admins" beside the Treasurer there while the route answered those admins 409 (28 Nov 2026).
+  it("NEVER NAMES THE ADMINS BESIDE A VILLAGE-HELD role.pay, before launch as after", async () => {
+    const d = deciders([]);
+    const held = { ...d, villageHolder: async (capability: string) => (capability === "role.pay" ? { roleId: "treasurer", roleName: "Treasurer" } : null) };
+    const doors = await doorsNow(pool, held, people);
+    expect(doors.paySetBy).toEqual({ by: "holders", labels: ["Treasurer (Rye)"], more: 0, stewards: false, others: 0, admins: false });
+    expect(whoSetsPayWords(doors.paySetBy)).toBe("The Treasurer (Rye) sets pay.");
+    // Held by the village with nobody seated in it: nobody can set pay now, and the admins are not offered.
+    const empty = await doorsNow(pool, { ...held, roleHolders: () => [] }, people);
+    expect(empty.paySetBy).toEqual({ by: "vote" });
+    expect(whoSetsPayWords(empty.paySetBy)).toBe("Nobody holds the power to set pay right now.");
+    // The control: a power the village does not hold keeps the admins beside its holders before launch.
+    expect((await doorsNow(pool, d, people)).paySetBy).toMatchObject({ admins: true });
+  });
+
+  it("reads a power the village does not hold exactly as before", () => {
+    expect(payDoorFrom({ ...base, capability: "org.decide", launched: false })).toEqual(doorFrom({ ...base, capability: "org.decide", launched: false }));
   });
 });

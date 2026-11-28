@@ -120,7 +120,8 @@ export function applicationRequest(proposal: Record<string, unknown>, files: rea
   return { method: "POST", body: fd };
 }
 
-export function VoiceInvite({ value, onChange, drafting }: { value: VoiceState; onChange: (next: VoiceState) => void; drafting?: VoiceDrafting }) {
+/** `talks`: how many conversations the role names, for the line on AI in admin work before recording (VoiceStepMore.tsx). */
+export function VoiceInvite({ value, onChange, drafting, talks }: { value: VoiceState; onChange: (next: VoiceState) => void; drafting?: VoiceDrafting; talks?: number }) {
   const { t } = useLingui();
   const id = useId();
   const [support] = useState(voiceSupport);
@@ -199,7 +200,7 @@ export function VoiceInvite({ value, onChange, drafting }: { value: VoiceState; 
 
       {support.record && (
         <div className="grid gap-2">
-          {!recorder.recording && value.takes.length < VOICE_NOTES_MAX && <More part="limit" />}
+          {!recorder.recording && value.takes.length < VOICE_NOTES_MAX && <More part="limit" talks={talks} />}
           {recorder.recording ? (
             <button type="button" onClick={recorder.stop} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-destructive px-6 font-semibold text-destructive-foreground" data-voice-stop="">
               <Square className="size-4" aria-hidden="true" />

@@ -66,6 +66,7 @@ import type { GardenLens } from "./lens";
 import { usePlaceNames } from "./placeNames";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
 import { useGardenWords } from "./speaking";
+import "./gardenScope.css";
 import "./garden.css";
 
 /** Who holds a place, as the shell knows it. Every word here is the shell's: the frame never invents a name. */

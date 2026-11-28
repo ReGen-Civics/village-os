@@ -96,11 +96,17 @@ describe("the first village, before its ratifying vote is opened", () => {
   });
 
   it("what hangs off issuance is ALREADY true here, and the vote changes none of it", () => {
-    for (const id of ["issuance", "founder-powers", "vote-rules"] as const) {
+    for (const id of ["issuance", "vote-rules"] as const) {
       expect(change(out, id).standing, id).toBe("already");
       expect(change(out, id).after, id).toBe("Nothing changes.");
     }
     expect(change(out, "issuance").today).toBe("Issuance has been open since 2026-03-14.");
+    // One founder power outlasts issuance: the role can be given until the launch vote has carried (Rye, 2026-11-28).
+    expect(change(out, "founder-powers")).toMatchObject({
+      standing: "flips",
+      today: "Admins already change an account's access, since issuance began. A founder can still give the founder role.",
+      after: "Nobody new can be given the founder role.",
+    });
   });
 
   it("the season turns, and a steward seated by the vote holds the whole new one", () => {
