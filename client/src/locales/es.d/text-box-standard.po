@@ -18,7 +18,7 @@ msgid "Listening. Press stop or Escape when you are done."
 msgstr "Escuchando. Pulse detener o Escape cuando termine."
 
 # needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
-#: client/src/components/form/GrowingTextField.tsx
+#: client/src/components/form/FullScreenWriter.tsx
 msgctxt "text box: leaves the full-screen writing view"
 msgid "Done writing full screen"
 msgstr "Terminar de escribir en pantalla completa"
@@ -30,7 +30,7 @@ msgid "Write full screen"
 msgstr "Escribir en pantalla completa"
 
 # needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
-#: client/src/components/form/GrowingTextField.tsx
+#: client/src/components/form/FullScreenWriter.tsx
 msgctxt "text box: leaves the full-screen writing view"
 msgid "Done"
 msgstr "Listo"

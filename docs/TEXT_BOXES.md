@@ -102,10 +102,12 @@ The lead asked for "all text boxes", so the exceptions are few, mechanical, and 
 
 **Search boxes take voice**, as the same small trailing button: saying "kitchen" into a phone is faster than typing it.
 
-Anything else that genuinely takes no voice carries `textbox-ok: <reason>` on its line. There are eight on the members'
+Anything else that genuinely takes no voice carries `textbox-ok: <reason>` on its line. There are nine on the members'
 side today: a hex colour beside its picker, a web-address slug, a time zone name from the list, an email-or-phone line,
-the one word that confirms a deletion, a model id, and two boxes that already carry a voice button of their own (the
-power search and the companion's name).
+the one word that confirms a deletion, a model id, two boxes that already carry a voice button of their own (the power
+search and the companion's name), and the language filter in the banner. The banner rides every first view, and the
+home route's first view (225.9 of 226 KB) has no room for even the standard's small frame; a mic there waits for a
+banner that loads its picker lazily.
 
 ## The guard
 

@@ -17,10 +17,11 @@
  *
  * The browser's speech service does the listening; MicButton says where the sound goes.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes } from "react";
-import { createPortal } from "react-dom";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes } from "react";
 import { useLingui } from "@lingui/react/macro";
 import LazyMic from "./LazyMic";
+
+const FullScreenWriter = lazy(() => import("./FullScreenWriter"));
 import { caretPlaced, speakInto, typeInto } from "./spoken";
 import { useFieldName } from "./fieldName";
 import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, frameDisplay, growHeight, keepSendInView, panelRoom, revealCaret, splitLayout, visibleRoom } from "./growRoom";
@@ -157,111 +158,14 @@ export function useWriteFullScreen(
         <FullIcon />
       </button>
     ) : null;
-  const overlay = full && box.current ? <FullScreenWriter source={box.current} name={fieldName} onClose={() => setFull(false)} /> : null;
+  // The screen itself is fetched only when somebody opens it, so it rides no page's first view.
+  const overlay =
+    full && box.current ? (
+      <Suspense fallback={null}>
+        <FullScreenWriter source={box.current} name={fieldName} onClose={() => setFull(false)} />
+      </Suspense>
+    ) : null;
   return { full, long, corner, overlay };
-}
-
-const FULL_FIELD =
-  "block h-full w-full min-w-0 resize-none whitespace-pre-wrap break-words rounded-xl border border-border bg-background px-3 py-2.5 pr-12 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-function FullScreenWriter({ source, name, onClose }: { source: HTMLTextAreaElement; name: string; onClose: () => void }) {
-  const { t } = useLingui();
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const [place, setPlace] = useState<CSSProperties>({ top: 0, height: "100dvh" });
-  // Drawn at the page's root, the screen takes the colours of the box it came from, so a night card stays night.
-  const [look] = useState(() => lookOf(source));
-  const close = useCallback(() => {
-    const el = ref.current;
-    onClose();
-    try {
-      source.focus();
-      if (el) source.setSelectionRange(el.selectionStart, el.selectionEnd);
-    } catch {
-      // The page's box keeps its own caret.
-    }
-  }, [onClose, source]);
-  useEffect(() => {
-    const el = ref.current;
-    if (el) {
-      el.value = source.value;
-      el.focus();
-      const at = placedCaret(source);
-      el.setSelectionRange(at[0], at[1]);
-      revealCaret(el);
-    }
-    const vv = window.visualViewport;
-    const fit = () => setPlace({ top: vv?.offsetTop ?? 0, height: vv?.height ?? window.innerHeight });
-    fit();
-    vv?.addEventListener("resize", fit);
-    vv?.addEventListener("scroll", fit);
-    return () => {
-      vv?.removeEventListener("resize", fit);
-      vv?.removeEventListener("scroll", fit);
-    };
-  }, [source]);
-  const done = t({ message: "Done", context: "text box: leaves the full-screen writing view" });
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={name || t({ message: "Write full screen", context: "text box: opens the box full screen on a phone" })} className="fixed inset-x-0 z-[100] flex flex-col gap-2 bg-background p-3" style={{ ...place, backgroundColor: look.page, color: look.ink }} data-text-full-screen="">
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-medium">{name}</span>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={t({ message: "Done writing full screen", context: "text box: leaves the full-screen writing view" })}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {done}
-        </button>
-      </div>
-      <div className="relative min-h-0 flex-1">
-        <textarea
-          ref={ref}
-          aria-label={name || undefined}
-          maxLength={source.maxLength > 0 ? source.maxLength : undefined}
-          onInput={(e) => typeInto(source, e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.preventDefault();
-            close();
-          }}
-          className={FULL_FIELD}
-          style={{ backgroundColor: look.box, color: look.ink, borderColor: look.edge }}
-        />
-        <span className="absolute bottom-1 right-1">
-          <LazyMic onText={(chunk) => ref.current && speakInto(ref.current, chunk)} fieldName={name} />
-        </span>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-/** The colours a box is drawn in, and the first solid colour behind it: what the full screen wears. */
-function lookOf(el: HTMLElement): { page?: string; box?: string; ink?: string; edge?: string } {
-  try {
-    const own = getComputedStyle(el);
-    const solid = (c: string) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
-    let page: string | undefined;
-    for (let p = el.parentElement; p; p = p.parentElement) {
-      const bg = getComputedStyle(p).backgroundColor;
-      if (solid(bg)) {
-        page = bg;
-        break;
-      }
-    }
-    return { page, box: solid(own.backgroundColor) ? own.backgroundColor : page, ink: own.color, edge: own.borderTopColor };
-  } catch {
-    return {};
-  }
-}
-
-/** Where the page's box had its caret, or its end when nobody put one there. */
-function placedCaret(el: HTMLTextAreaElement): [number, number] {
-  try {
-    return [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
-  } catch {
-    return [el.value.length, el.value.length];
-  }
 }
 
 export type GrowingTextFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {

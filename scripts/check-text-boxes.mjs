@@ -66,6 +66,8 @@ const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
 /** The files that ARE the standard: their own `<textarea>` and `<input>` are the point. */
 export const STANDARD_HOMES = [
   "client/src/components/form/GrowingTextField.tsx",
+  // The full-screen view's own box, which writes through to the page's GrowingTextField.
+  "client/src/components/form/FullScreenWriter.tsx",
   "client/src/components/form/GrowingField.tsx",
   "client/src/components/form/MicInput.tsx",
   "client/src/components/chat/ChatComposer.tsx",

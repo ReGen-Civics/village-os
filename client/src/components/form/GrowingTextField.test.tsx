@@ -144,7 +144,7 @@ describe("the standard long box", () => {
     expect(frame().dataset.prepared).toBe("edited");
   });
 
-  it("offers full screen on a phone once the box is long, writes through to the page's box, and Done comes back", () => {
+  it("offers full screen on a phone once the box is long, writes through to the page's box, and Done comes back", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
     function Story() {
       const [v, setV] = useState("Once");
@@ -152,7 +152,7 @@ describe("the standard long box", () => {
     }
     render(<Story />);
     fireEvent.click(screen.getByRole("button", { name: /Write full screen/ }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     const big = within(dialog).getByRole("textbox", { name: "Story" }) as HTMLTextAreaElement;
     expect(big.value).toBe("Once");
     fireEvent.input(big, { target: { value: "Once upon a time" } });
