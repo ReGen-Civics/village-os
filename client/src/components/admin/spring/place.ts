@@ -17,6 +17,7 @@ export const PLACE: PlaceMeta = {
   views: [
     { key: "did", label: msg({ message: "What agents did", context: "Agents section, a page: every agent act, newest first" }) },
     { key: "agents", label: msg({ message: "Each agent", context: "Agents section, a page: every agent account and connector" }) },
+    { key: "may", label: msg({ message: "What agents may do", context: "Agents section, a page: the three shelves of what an agent may do" }) },
   ],
   first: "did",
   subtitle: msg({ message: "The Macaw Nest: what agents did, and who directed them", context: "the Spring, the line under its name while it holds the Macaw Nest" }),

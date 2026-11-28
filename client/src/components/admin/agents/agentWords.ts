@@ -209,7 +209,7 @@ export function useAgentWords() {
     shelfOpenRuling: t({ message: "The founder, 28 Nov 2026: \"NO leave them open to agents.\"", context: "Agents section, the ruling that keeps the middle shelf open" }),
     shelfOpenDiffers: (listed: number, full: number) =>
       t({
-        message: `Today the connector still refuses ${listed} of them to an agent on the agents' list, and ${full} to the full-access role's agent, through rules that were there before.`,
+        message: `Today the connector still refuses ${listed} of them to an agent on the agents' list, and ${full} to the full-access role's agent, through the rules and the agents' list that were there before. Nothing new closed them.`,
         context: "Agents section, where today differs from open",
       }),
     todayListed: (state: string) => t({ message: `Listed agent: ${state}`, context: "Agents section, a route's state today for an agent on the list" }),

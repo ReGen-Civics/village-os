@@ -160,3 +160,21 @@ describe("the guide is given none of this", () => {
     expect(hits.filter((f) => !f.startsWith("components/admin/agents/")).sort()).toEqual(["components/admin/spring/panel.tsx"]);
   });
 });
+
+describe("What agents may do", () => {
+  it("draws the three shelves, read only, with the middle one open", async () => {
+    const calls = server();
+    draw("may");
+    expect(await screen.findByRole("heading", { name: "A person's alone" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Open to an agent today, and marked for a recorded instruction when that exists" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Open by the founder's ruling" })).toBeTruthy();
+    expect(screen.getByText(/The founder ruled they stay open to agents\. The record of a person's instruction is not built/)).toBeTruthy();
+    expect(screen.getByText(/NO leave them open to agents\./)).toBeTruthy();
+    expect(screen.queryByText(/needs a recorded instruction/i)).toBeNull();
+    // No control on the page changes a list: no button at all once read.
+    const page = document.querySelector('[data-agents-view="may"]') as HTMLElement;
+    expect(within(page).queryAllByRole("button")).toHaveLength(0);
+    expect(page.querySelectorAll("input, select, textarea")).toHaveLength(0);
+    expect(calls.every((c) => c.method === "GET")).toBe(true);
+  });
+});

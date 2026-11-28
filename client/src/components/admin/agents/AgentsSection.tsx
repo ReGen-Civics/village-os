@@ -11,9 +11,10 @@
  */
 import DidView from "./DidView";
 import EachAgentView from "./EachAgentView";
+import MayView from "./MayView";
 
 /** The section's views, as their addresses name them. */
-export const AGENT_VIEW_KEYS = ["did", "agents"] as const;
+export const AGENT_VIEW_KEYS = ["did", "agents", "may"] as const;
 export type AgentView = (typeof AGENT_VIEW_KEYS)[number];
 
 export function agentView(view: string): AgentView {
@@ -31,6 +32,8 @@ export default function AgentsSection({ view, params, token, onOpenView }: Agent
   switch (agentView(view)) {
     case "agents":
       return <EachAgentView token={token} onOpenView={onOpenView} />;
+    case "may":
+      return <MayView token={token} />;
     default:
       return <DidView token={token} params={params} onOpenView={onOpenView} />;
   }
