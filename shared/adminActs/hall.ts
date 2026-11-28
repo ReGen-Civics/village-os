@@ -4,10 +4,14 @@
  *
  * Each row's power is what its own handler asks (read on 27 Nov 2026). The class of each is computed, never typed.
  */
-import { DELETE, POST, PUT, choice, list, long, num, text, inPlace } from "./types";
+import { DELETE, GET, POST, PUT, bool, choice, date, list, long, num, text, inPlace } from "./types";
 
 const REVIEW = "/admin/review";
 const CHANGES = "/admin/proposals";
+/** The deciders' queue, where a review item and an application wait. */
+const WORK = "/governance/work";
+/** Votes and decisions, open and closed. */
+const DECISIONS = "/governance/decisions";
 
 export const HALL_ACTS = inPlace("hall", [
   // ── The review list ──────────────────────────────────────────────────────
@@ -251,5 +255,249 @@ export const HALL_ACTS = inPlace("hall", [
     help: "Refuse a production key that waits for a second signature.",
     synonyms: ["decline key", "refuse key", "object to key"],
     route: POST("/api/admin/planting-requests/:id/decline"),
+  },
+
+  // ── The review list's own decisions (read 28 Nov 2026) ───────────────────
+  // The deciders' queue lives at /governance/work (/review redirects there, client/src/App.tsx).
+  {
+    id: "hall.queue.accept-proposal", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Accept a proposal in review",
+    help: "Accept one proposed change waiting in review, as it stands or as you edited it.",
+    synonyms: ["accept in review", "approve proposal", "accept change"],
+    route: POST("/api/review/proposals/:id/accept"),
+    fields: [list("payload", "The change as you edited it")],
+  },
+  {
+    id: "hall.queue.reject-proposal", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Reject a proposal in review",
+    help: "Turn down one proposed change waiting in review, with a note.",
+    synonyms: ["reject in review", "turn down proposal", "reject change"],
+    route: POST("/api/review/proposals/:id/reject"),
+    fields: [long("note", "Why")],
+  },
+  {
+    id: "hall.queue.accept-batch", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Accept a whole batch in review",
+    help: "Accept every change in one batch at once, with any edits you made.",
+    synonyms: ["accept batch", "whole batch", "accept all"],
+    route: POST("/api/review/batches/:batchId/accept"),
+    fields: [list("edits", "Your edits, change by change")],
+  },
+  {
+    id: "hall.queue.accept-quest", parity: ["H3"], path: WORK, power: "quest.approve",
+    title: "Accept a proposed quest",
+    help: "Put a quest somebody proposed on the board, with its reward.",
+    synonyms: ["accept quest", "approve quest", "new quest"],
+    route: POST("/api/review/quests/:id/accept"),
+    fields: [list("reward", "What the quest pays"), list("edits", "Your edits"), long("note", "Note")],
+  },
+  {
+    id: "hall.queue.reject-quest", parity: ["H3"], path: WORK, power: "quest.approve",
+    title: "Reject a proposed quest",
+    help: "Turn down a quest somebody proposed, with a note.",
+    synonyms: ["reject quest", "decline quest"],
+    route: POST("/api/review/quests/:id/reject"),
+    fields: [long("note", "Why")],
+  },
+  {
+    id: "hall.queue.withdraw-draft", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Withdraw a draft from review",
+    help: "Take a draft off the review list before anybody decides it.",
+    synonyms: ["withdraw draft from review", "pull draft", "take back draft"],
+    route: POST("/api/review/drafts/:id/withdraw"),
+  },
+  {
+    id: "hall.queue.unattributed", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Count review items with no person",
+    help: "How many items in review are not yet tied to the person they are about.",
+    synonyms: ["unattributed", "no person", "unknown subject"],
+    route: GET("/api/review/subjects/unattributed"),
+  },
+  {
+    id: "hall.queue.reattribute", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Tie review items to their people again",
+    help: "Look again for the person each unattributed item is about.",
+    synonyms: ["reattribute", "resolve subjects", "find the person"],
+    route: POST("/api/review/subjects/reresolve"),
+  },
+  {
+    id: "hall.queue.erasure-retry", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Retry a stuck erasure",
+    help: "Run again an erasure that stopped part way, for a person who asked to be forgotten.",
+    synonyms: ["retry erasure", "stuck erasure", "forget me"],
+    route: POST("/api/review/erasure/retry"),
+  },
+  {
+    id: "hall.queue.subscriptions-cancelled", parity: ["H3"], path: WORK, power: "intake.moderate",
+    title: "Say a leaver's subscriptions are cancelled",
+    help: "Record that the subscriptions a departing person held were cancelled by hand.",
+    synonyms: ["subscriptions cancelled", "leaver subscriptions", "cancelled payments"],
+    route: POST("/api/review/erasure/subscriptions-cancelled"),
+    fields: [date("asOf", "Cancelled on")],
+  },
+  {
+    id: "hall.queue.claim-consent", parity: ["H3", "A5"], path: WORK, power: "quest.consent",
+    title: "Consent to finished quest work",
+    help: "Say yes or no to work somebody finished on a quest. A yes releases what the quest pays.",
+    synonyms: ["quest claim", "finished work", "consent to claim", "approve claim"],
+    route: POST("/api/admin/quest-claims/:id/consent"),
+    fields: [bool("approve", "Yes")],
+  },
+  {
+    id: "hall.queue.claim-pay-owed", parity: ["H3", "A5"], path: WORK, power: "quest.consent",
+    title: "Pay what a quest claim still owes",
+    help: "Deliver what a consent already fixed and did not post. A second press finds nothing owed.",
+    synonyms: ["pay owed", "owed postings", "repair payment"],
+    route: POST("/api/admin/quest-claims/:id/owed/pay"),
+  },
+  {
+    id: "hall.carry.move-seat", parity: ["H4"], path: "/review", power: "org.seat", also: ["org.seatAgent"],
+    title: "Move a person across to the new chart",
+    help: "Carry one person's place in a role from the old org chart to a role on the new one.",
+    synonyms: ["carry across", "move person", "new chart"],
+    route: POST("/api/review/batches/:batchId/structure/carry/move"),
+    fields: [text("seatingId", "Their place now"), text("toSeatId", "The role on the new chart")],
+  },
+  {
+    id: "hall.carry.retire", parity: ["H4"], path: "/review", power: "intake.moderate",
+    title: "Retire the old org chart",
+    help: "Retire the old chart once everybody is carried across, after a dry run.",
+    synonyms: ["retire chart", "old chart", "finish carry"],
+    route: POST("/api/review/batches/:batchId/structure/carry/retire"),
+    fields: [bool("dryRun", "Dry run only")],
+  },
+
+  // ── Suggested edits and the approval inbox ───────────────────────────────
+  {
+    id: "hall.suggestions.accept", parity: ["B2"], path: REVIEW, power: "signed-in",
+    title: "Accept a suggested edit",
+    help: "Apply an edit a member suggested to a control. A holder of that control's power decides.",
+    synonyms: ["suggested edit", "accept suggestion", "member suggestion"],
+    route: POST("/api/admin/suggestions/:id/accept"),
+  },
+  {
+    id: "hall.suggestions.decline", parity: ["B2"], path: REVIEW, power: "signed-in",
+    title: "Turn down a suggested edit",
+    help: "Say no to an edit a member suggested, with a reason they read.",
+    synonyms: ["decline suggestion", "turn down suggestion"],
+    route: POST("/api/admin/suggestions/:id/decline"),
+    fields: [long("reason", "Why")],
+  },
+  {
+    id: "hall.suggestions.to-vote", parity: ["B2"], path: REVIEW, power: "signed-in",
+    title: "Send a suggested edit to a village vote",
+    help: "Let the village decide an edit a member suggested.",
+    synonyms: ["suggestion to vote", "village vote on edit"],
+    route: POST("/api/admin/suggestions/:id/send-to-vote"),
+  },
+  {
+    id: "hall.approvals.approve", parity: ["H3"], path: "/governance/work#approvals", power: "admin",
+    title: "Approve one item in the approval inbox",
+    help: "Approve one thing an agent or a member asked for. It goes through that thing's own door as you.",
+    synonyms: ["approval inbox", "approve item", "approvals"],
+    route: POST("/api/approval-inbox/:id/approve"),
+  },
+  {
+    id: "hall.approvals.approve-batch", parity: ["H3"], path: "/governance/work#approvals", power: "admin",
+    title: "Approve several items at once",
+    help: "Approve the items you selected in the approval inbox, each through its own door.",
+    synonyms: ["approve batch", "approve selected", "bulk approve"],
+    route: POST("/api/approval-inbox/approve-batch"),
+    fields: [list("ids", "The items")],
+  },
+  {
+    id: "hall.approvals.decline", parity: ["H3"], path: "/governance/work#approvals", power: "admin",
+    title: "Decline one item in the approval inbox",
+    help: "Say no to one thing waiting in the approval inbox.",
+    synonyms: ["decline approval", "refuse item"],
+    route: POST("/api/approval-inbox/:id/decline"),
+  },
+  {
+    id: "hall.approvals.revert", parity: ["H3"], path: "/governance/work#approvals", power: "admin",
+    title: "Undo an approval",
+    help: "Take back an approval you gave in the approval inbox.",
+    synonyms: ["revert approval", "undo approval", "take back"],
+    route: POST("/api/approval-inbox/:id/revert"),
+  },
+
+  // ── Forms, compare and voice notes ───────────────────────────────────────
+  {
+    id: "hall.forms.export", tab: "submissions", power: "admin",
+    title: "Download every form",
+    help: "Every form the village received, as one file.",
+    synonyms: ["export forms", "download submissions", "csv of forms"],
+    route: GET("/api/admin/submissions/export"),
+  },
+  {
+    id: "hall.open-proposals.transcribe-one", tab: "submissions", power: "intake.moderate",
+    title: "Write down one voice note on a form",
+    help: "Have one voice note on an open proposal written down as text.",
+    synonyms: ["transcribe one", "one voice note", "voice to text"],
+    route: POST("/api/admin/open-proposals/:id/voice/:noteId/transcribe"),
+  },
+  {
+    id: "hall.compare.split", tab: "compare", power: "intake.moderate",
+    title: "Split a role between proposers",
+    help: "Save which deliverables each person holds when several proposed the same role.",
+    synonyms: ["split role", "split deliverables", "share a role"],
+    route: POST("/api/admin/proposal-compare/split"),
+    partial: true,
+  },
+
+  // ── Decisions: ballots, objections and vetoes ────────────────────────────
+  {
+    id: "hall.ballots.rule-objection", parity: ["H3"], path: DECISIONS, power: "proposal.decide",
+    title: "Rule on an objection",
+    help: "Say whether an objection to a proposal stands, with a note.",
+    synonyms: ["rule on objection", "objection", "integrate objection"],
+    route: POST("/api/governance/ballots/:id/objections/:objectionId/rule"),
+    fields: [text("ruling", "The ruling"), long("note", "Note")],
+  },
+  {
+    id: "hall.ballots.close", parity: ["H3"], path: DECISIONS, power: "proposal.decide",
+    title: "Close a ballot",
+    help: "Close a vote when its time is up, with a note on the outcome.",
+    synonyms: ["close ballot", "close vote", "end vote"],
+    route: POST("/api/governance/ballots/:id/close"),
+    fields: [long("outcomeNote", "A note on the outcome")],
+  },
+  {
+    id: "hall.ballots.veto", parity: ["H3"], path: DECISIONS, power: "signed-in",
+    title: "Veto a decision as a steward",
+    help: "A seated steward stops a decision inside the veto window, with a reason everyone reads.",
+    synonyms: ["veto", "steward veto", "stop decision"],
+    route: POST("/api/governance/ballots/:id/veto"),
+    fields: [long("reason", "Why")],
+  },
+  {
+    id: "hall.ballots.no-objection", parity: ["H3"], path: DECISIONS, power: "signed-in",
+    title: "Say a steward has no objection",
+    help: "A seated steward lets a decision go ahead before the veto window ends.",
+    synonyms: ["no objection", "let it pass", "steward agrees"],
+    route: POST("/api/governance/ballots/:id/no-objection"),
+    fields: [long("reason", "Note")],
+  },
+  {
+    id: "hall.ballots.redact-veto", parity: ["H3"], path: DECISIONS, power: "admin",
+    title: "Redact a veto's reason",
+    help: "Hide the words of a veto's reason that should not stay public. The veto itself stands.",
+    synonyms: ["redact veto", "hide veto reason"],
+    route: POST("/api/governance/vetoes/:id/redact"),
+  },
+  {
+    id: "hall.ballots.steward-slate", parity: ["H3", "C9"], path: DECISIONS, power: "signed-in",
+    title: "Answer the steward slate",
+    help: "A person named on the launch vote's steward slate accepts or declines the role.",
+    synonyms: ["steward slate", "accept steward role", "launch stewards"],
+    route: POST("/api/governance/ballots/:id/steward-slate"),
+    fields: [bool("accept", "Accept")],
+  },
+  {
+    id: "hall.forum.decide", parity: ["H3"], path: "/forum", power: "proposal.decide",
+    title: "Decide a forum proposal",
+    help: "Record the outcome of a proposal raised as a forum thread.",
+    synonyms: ["forum proposal", "decide thread", "forum decision"],
+    route: POST("/api/forum/threads/:id/decide"),
+    fields: [text("outcome", "Outcome")],
   },
 ]);

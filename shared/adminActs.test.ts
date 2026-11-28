@@ -46,6 +46,7 @@ import { VARIABLES, VARIABLES_BY_KEY } from "./gameVariables";
 import { SEEDS_BY_ID } from "./guilds";
 import { neverProposed } from "./proposedChanges";
 import { ROUTE_POWERS } from "../server/lib/operatorRoutes";
+import { deriveRoutes } from "../server/testkit/getRoutes";
 
 // ── The server's routes, read from its sources ─────────────────────────────
 
@@ -83,6 +84,30 @@ for (const file of [path.join(ROOT, "server", "index.ts"), ...routeModules(path.
     ts.forEachChild(node, visit);
   };
   visit(sf);
+}
+
+/*
+ * A route whose path is a template or a constant (`${BASE}/:id/adopt`) is not a string literal, so the walk above
+ * cannot name it. The server's own route list (server/testkit/getRoutes.ts, which the permission matrix and the
+ * scoreboard read) resolves those paths and says the file and line; the registration on that line is the handler.
+ */
+{
+  const byLine = new Map<string, string>();
+  for (const [file, { sf }] of SOURCES) {
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && METHODS.has(node.expression.name.text) && node.arguments.length >= 2) {
+        byLine.set(`${file}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1}`, node.getText(sf));
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  for (const r of deriveRoutes(ROOT).routes) {
+    const key = `${r.method} ${r.path}`;
+    const file = path.join(ROOT, r.file);
+    const text = byLine.get(`${file}:${r.line}`);
+    if (!ROUTES.has(key) && text) ROUTES.set(key, { file, text });
+  }
 }
 
 /** Every function or constant a file declares, at any depth, by name: the helpers a handler asks through. */
@@ -145,6 +170,15 @@ const ASKED_IN: Readonly<Record<string, string>> = {
   "PUT /api/admin/org-accounts/:orgRoleId": "server/routes/orgAccounts.ts",
   // `powerAssignGate` is made by `makePowerAssignGate`, which asks for `power.assign`, the holder alone.
   "PUT /api/admin/roles/:id/capabilities": "server/routes/seatPowerGroups.ts",
+  // A quest claim's consent and its repair path ask `consentActor`, which stays in server/index.ts and arrives as a
+  // dependency (server/routes/questClaims.ts says so): `mayAct(req, "quest.consent")`.
+  "POST /api/admin/quest-claims/:id/consent": "server/index.ts",
+  "POST /api/admin/quest-claims/:id/owed/pay": "server/index.ts",
+  // A role application's holder doors read `adoptionRule`, which asks for the live holders of ADOPTING_POWER, the
+  // constant shared/seatApplications.ts sets to `org.seat`.
+  "POST /api/governance/role-applications/:id/terms": "shared/seatApplications.ts",
+  "POST /api/governance/role-applications/:id/adopt": "shared/seatApplications.ts",
+  "POST /api/governance/role-applications/:id/put-to-village": "shared/seatApplications.ts",
 };
 
 /**
@@ -154,6 +188,15 @@ const ASKED_IN: Readonly<Record<string, string>> = {
 const FIELDS_READ_IN: Readonly<Record<string, string>> = {
   // `writeCommsSettings` checks the body against PERSON_SETTINGS_FIELDS, the one list of what a person may edit there.
   "PUT /api/admin/comms/settings": "shared/comms/settings.ts",
+  // A funding pot's and a round's doors hand the body to server/lib/fundingRounds.ts, which reads each key.
+  "POST /api/funding-rounds/pots": "server/lib/fundingRounds.ts",
+  "PATCH /api/funding-rounds/pots/:id/counted-voice": "server/lib/fundingRounds.ts",
+  "POST /api/funding-rounds/pots/:id/rounds": "server/lib/fundingRounds.ts",
+  "PATCH /api/funding-rounds/rounds/:id/dates": "server/lib/fundingRounds.ts",
+  // A role application's holder doors ask their power through shared/seatApplications.ts (ASKED_IN above) and read
+  // their body keys in their own handler, in this file.
+  "POST /api/governance/role-applications/:id/terms": "server/routes/seatApplications.ts",
+  "POST /api/governance/role-applications/:id/adopt": "server/routes/seatApplications.ts",
 };
 
 /**

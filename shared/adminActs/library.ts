@@ -313,4 +313,12 @@ export const LIBRARY_ACTS = inPlace("library", [
     route: PUT("/api/admin/characters/stock-art/:slot"),
     partial: true,
   },
+  {
+    id: "library.canvas.public-line", parity: ["C6"], path: "/governance", power: "story.tell",
+    title: "Write the canvas's public line",
+    help: "The one line from a block of the canvas that everyone may read.",
+    synonyms: ["public line", "canvas public", "public canvas"],
+    route: PUT("/api/canvas/public/:block"),
+    partial: true,
+  },
 ]);

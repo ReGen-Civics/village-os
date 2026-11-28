@@ -5,7 +5,7 @@
  *
  * Each row's power is what its own handler asks (read on 27 Nov 2026).
  */
-import { POST, PUT, bool, long, text, inPlace } from "./types";
+import { GET, POST, PUT, bool, long, person, text, inPlace } from "./types";
 
 export const SPRING_ACTS = inPlace("spring", [
   {
@@ -97,5 +97,37 @@ export const SPRING_ACTS = inPlace("spring", [
     synonyms: ["ai agents approval", "approve agents", "anchor approval", "applicant data"],
     route: PUT("/api/admin/ai-agents-approval"),
     fields: [bool("approved", "Approved"), long("note", "Note")],
+  },
+  // ── Exporting the village, by the village's vote (read 28 Nov 2026) ──────
+  // server/routes/exportVotes.ts: opening the vote asks the gate for proposal.open with the admin step left out; the
+  // steward the village named downloads once the vote passed.
+  {
+    id: "spring.export.stewards", parity: ["H3"], path: "/governance/decisions", power: "signed-in",
+    title: "See who may download the village's data",
+    help: "The stewards the village could name to download all its data after a vote.",
+    synonyms: ["export stewards", "who may download"],
+    route: GET("/api/governance/village-export/stewards"),
+  },
+  {
+    id: "spring.export.put-to-village", parity: ["H3"], path: "/governance/decisions", power: "proposal.open",
+    title: "Ask the village for a copy of all its data",
+    help: "Open a vote on copying out all the village's data, naming the steward who would download it and why.",
+    synonyms: ["export by vote", "export the village", "all the village's data"],
+    route: POST("/api/governance/village-export/put-to-village"),
+    fields: [person("stewardUserId", "The steward who downloads it"), long("reason", "Why")],
+  },
+  {
+    id: "spring.export.standing", parity: ["H3"], path: "/governance/decisions", power: "signed-in",
+    title: "See where a vote on the village's data stands",
+    help: "Whether the vote on a copy of the data passed, and whether it was downloaded.",
+    synonyms: ["export vote standing", "export status"],
+    route: GET("/api/governance/village-export/:ballotId/standing"),
+  },
+  {
+    id: "spring.export.download", parity: ["H3"], path: "/governance/decisions", power: "signed-in",
+    title: "Download the data the village voted to copy",
+    help: "The steward the village named downloads the copy once the vote passed.",
+    synonyms: ["download the data", "village data", "export file"],
+    route: GET("/api/governance/village-export/:ballotId/download"),
   },
 ]);

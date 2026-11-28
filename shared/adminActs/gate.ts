@@ -5,7 +5,10 @@
  * Each row's power is what its own handler asks (read on 27 Nov 2026). Every act about a person is a person's
  * press: the class of each row is computed from the person-only lists, never typed here.
  */
-import { DELETE, POST, PUT, bool, choice, date, list, long, num, person, role, text, inPlace } from "./types";
+import { DELETE, GET, POST, PUT, bool, choice, date, list, long, num, person, role, text, inPlace } from "./types";
+
+/** Where an application waits for the people who decide it, and opens on its own page. */
+const APPLICATIONS = "/governance/work";
 
 export const GATE_ACTS = inPlace("gate", [
   // ── Players ──────────────────────────────────────────────────────────────
@@ -341,5 +344,342 @@ export const GATE_ACTS = inPlace("gate", [
     synonyms: ["power affinity", "characters and powers", "affinity"],
     route: PUT("/api/admin/power-affinity/:key"),
     fields: [list("classes", "Kinds of character")],
+  },
+
+  // ── Taking an applicant to a decision (read 28 Nov 2026) ─────────────────
+  // The team's doors under /api/governance/applications and /api/governance/open-proposals. Every one asks the gate
+  // for `terms.read` first (`reader` in server/routes/applicantOnboarding.ts, applicationReview.ts and
+  // openProposalDecide.ts); who may do what past that is decided in server/lib (the power to fill roles, the circle's
+  // ask, the final-call role, the reference's owner). An applicant's proposal is opened from the review list.
+  // No AI reads these doors: the applicant's words are data, and every decision here is a person's press.
+  {
+    id: "gate.applications.walkthrough", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Read an applicant's walkthrough",
+    help: "The stages an applicant has passed, their references and the scorecards you may read.",
+    synonyms: ["applicant walkthrough", "application stages", "where the applicant is"],
+    route: GET("/api/governance/applications/:ref/walkthrough"),
+  },
+  {
+    id: "gate.applications.shortlist", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Shortlist an applicant, or not",
+    help: "Give the one answer the team owes an applicant: shortlisted, or not this time.",
+    synonyms: ["shortlist", "short list", "not shortlisted", "applicant answer"],
+    route: POST("/api/governance/applications/:ref/shortlist"),
+    fields: [choice("answer", "The answer", ["yes", "no"])],
+  },
+  {
+    id: "gate.applications.start-now", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Let an applicant start now",
+    help: "Ops says the applicant starts now, past the remaining steps.",
+    synonyms: ["start now", "skip the steps", "direct start"],
+    route: POST("/api/governance/applications/:ref/start-now"),
+  },
+  {
+    id: "gate.applications.ask-references", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Ask an applicant for references",
+    help: "Send the applicant the one letter that asks for their references.",
+    synonyms: ["ask for references", "references", "referees"],
+    route: POST("/api/governance/applications/:ref/references/ask"),
+  },
+  {
+    id: "gate.applications.claim-reference", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Take a reference to follow up",
+    help: "Say you will call one of the applicant's references yourself.",
+    synonyms: ["claim reference", "follow up a reference", "call a referee"],
+    route: POST("/api/governance/applications/:ref/references/:id/claim"),
+  },
+  {
+    id: "gate.applications.reference-notes", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Write notes on a reference",
+    help: "Keep what a reference said, for the people deciding. The applicant never reads them.",
+    synonyms: ["reference notes", "referee notes", "follow-up notes"],
+    route: POST("/api/governance/applications/:ref/references/:id/notes"),
+    partial: true,
+  },
+  {
+    id: "gate.applications.guide-notes", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Write the onboarding notes",
+    help: "Notes for whoever guides the applicant in, kept on the application.",
+    synonyms: ["guide notes", "onboarding notes", "welcome notes"],
+    route: POST("/api/governance/applications/:ref/guide-notes"),
+    partial: true,
+  },
+  {
+    id: "gate.applications.final-conversation", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Add the final conversation",
+    help: "Open the last conversation with the applicant, for the role that makes the final call.",
+    synonyms: ["final conversation", "final call", "last interview"],
+    route: POST("/api/governance/applications/:ref/final-conversation"),
+  },
+  {
+    id: "gate.applications.interview-booked", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Say when a conversation is booked",
+    help: "Record the day and time the team booked a conversation with the applicant.",
+    synonyms: ["booked", "interview booked", "conversation booked", "call booked"],
+    route: POST("/api/governance/applications/:ref/interviews/:id/booked"),
+    fields: [date("at", "When")],
+  },
+  {
+    id: "gate.applications.interview-notes", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Add notes on a conversation",
+    help: "A written note or one file on a conversation with the applicant. Only the interviewers read it.",
+    synonyms: ["interview notes", "conversation notes", "notes file"],
+    route: POST("/api/governance/applications/:ref/interviews/:id/notes"),
+    fields: [long("body", "The note"), text("kind", "Note or file")],
+    partial: true,
+  },
+  {
+    id: "gate.applications.remove-note", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Take off a conversation note",
+    help: "Remove a note or a file you added to a conversation.",
+    synonyms: ["remove note", "delete note", "take note off"],
+    route: DELETE("/api/governance/applications/:ref/conversation-notes/:id"),
+  },
+  {
+    id: "gate.applications.note-file", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Open a conversation note's file",
+    help: "Read the file attached to a conversation note, if you may read that conversation.",
+    synonyms: ["note file", "interview file", "conversation file"],
+    route: GET("/api/governance/applications/:ref/conversation-notes/:id/file"),
+  },
+  {
+    id: "gate.applications.split", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Split the conversations over days",
+    help: "Spread an applicant's conversations across several days. The applicant or an interviewer may ask.",
+    synonyms: ["split conversations", "over days", "spread interviews"],
+    route: POST("/api/governance/applications/:ref/split"),
+  },
+  {
+    id: "gate.applications.scorecards", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Read an applicant's scorecards",
+    help: "The scorecards you may read on one application, and the one you may still write.",
+    synonyms: ["scorecards", "scores", "interview scores"],
+    route: GET("/api/governance/applications/:ref/scorecards"),
+  },
+  {
+    id: "gate.applications.score", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Write your scorecard for a conversation",
+    help: "Your own scorecard for one conversation you held with the applicant.",
+    synonyms: ["score", "scorecard", "rate the interview"],
+    route: POST("/api/governance/applications/:ref/interviews/:id/score"),
+    partial: true,
+  },
+  {
+    id: "gate.applications.recuse", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Step back from an application",
+    help: "Say you will not take part in deciding this application, with your reason. It is recorded.",
+    synonyms: ["recuse", "step back", "conflict of interest"],
+    route: POST("/api/governance/applications/:ref/recuse"),
+    fields: [long("reason", "Why")],
+  },
+  {
+    id: "gate.applications.first-reply", parity: ["A2", "G30"], path: APPLICATIONS, power: "terms.read",
+    title: "Mark the first reply sent",
+    help: "Say a person sent the applicant the first reply. The role that welcomes people does this.",
+    synonyms: ["first reply", "reply to applicant", "welcome reply"],
+    route: POST("/api/governance/applications/:ref/first-reply"),
+  },
+  {
+    id: "gate.applications.to-circle", parity: ["A2"], path: APPLICATIONS, power: "signed-in",
+    title: "Send an application to its circle",
+    help: "After the final conversation, send the proposal to the anchor circle. It is fixed from then on.",
+    synonyms: ["to the circle", "send to circle", "anchor circle"],
+    route: POST("/api/governance/applications/:ref/to-circle"),
+  },
+
+  // ── An open proposal at its own page ─────────────────────────────────────
+  {
+    id: "gate.open-proposals.read", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Read an open proposal",
+    help: "Everything one person proposed, with their files, voice notes and references.",
+    synonyms: ["open proposal", "proposal page", "applicant proposal"],
+    route: GET("/api/governance/open-proposals/:id"),
+  },
+  {
+    id: "gate.open-proposals.file", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Open a file on an open proposal",
+    help: "Read one file a person attached to their proposal.",
+    synonyms: ["proposal file", "attached file", "applicant file"],
+    route: GET("/api/governance/open-proposals/:id/files/:fileId"),
+  },
+  {
+    id: "gate.open-proposals.voice", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Hear a voice note on an open proposal",
+    help: "Play one voice note a person left with their proposal.",
+    synonyms: ["voice note", "recording", "listen"],
+    route: GET("/api/governance/open-proposals/:id/voice/:noteId"),
+  },
+  {
+    id: "gate.open-proposals.transcribe", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Write down a voice note on a proposal",
+    help: "Have one voice note on an open proposal written down as text.",
+    synonyms: ["transcribe voice note", "write it down", "voice to text"],
+    route: POST("/api/governance/open-proposals/:id/voice/:noteId/transcribe"),
+  },
+  {
+    id: "gate.open-proposals.terms", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Change the terms we offer a proposer",
+    help: "The words, the share of time and the roles the village offers, before anybody adopts.",
+    synonyms: ["terms", "offer", "commitment", "terms we offer"],
+    route: POST("/api/governance/open-proposals/:id/terms"),
+    partial: true,
+  },
+  {
+    id: "gate.open-proposals.consent", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Give consent to an open proposal",
+    help: "Your consent as one of the people the proposal asks, before it is adopted.",
+    synonyms: ["consent", "agree", "circle consent"],
+    route: POST("/api/governance/open-proposals/:id/consent"),
+  },
+  {
+    id: "gate.open-proposals.full-link", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Send a proposer the full proposal link",
+    help: "Give the person the link to write their full proposal for the roles named.",
+    synonyms: ["full proposal", "proposal link", "ask for more"],
+    route: POST("/api/governance/open-proposals/:id/full-proposal-link"),
+    partial: true,
+  },
+  {
+    id: "gate.open-proposals.adopt", parity: ["A2"], path: APPLICATIONS, power: "terms.read", also: ["org.seatAgent"],
+    title: "Adopt an open proposal",
+    help: "Say yes for the village and seat the person in the roles. A live holder of the power to fill roles does this.",
+    synonyms: ["adopt", "accept proposal", "say yes", "seat them"],
+    route: POST("/api/governance/open-proposals/:id/adopt"),
+    partial: true,
+  },
+  {
+    id: "gate.open-proposals.decline", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Decline an open proposal",
+    help: "Say no to a proposal, with a note the person reads.",
+    synonyms: ["decline proposal", "say no", "turn down applicant"],
+    route: POST("/api/governance/open-proposals/:id/decline"),
+    fields: [long("note", "A note to the person")],
+  },
+  {
+    id: "gate.open-proposals.invite", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Invite a proposer to a conversation",
+    help: "Ask the person to talk with the team about their proposal.",
+    synonyms: ["invite applicant", "invite to talk", "conversation invite"],
+    route: POST("/api/governance/open-proposals/:id/invite"),
+    fields: [long("note", "A note to the person")],
+  },
+  {
+    id: "gate.open-proposals.not-invited", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Say a proposer is not invited",
+    help: "Tell the person the team will not take the proposal to a conversation.",
+    synonyms: ["not invited", "no conversation", "not this time"],
+    route: POST("/api/governance/open-proposals/:id/not-invited"),
+    fields: [long("note", "A note to the person")],
+  },
+  {
+    id: "gate.open-proposals.invitation", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Make an invitation to join",
+    help: "Make the invitation an adopted proposer uses to make their account.",
+    synonyms: ["invitation", "join link", "account invitation"],
+    route: POST("/api/governance/open-proposals/:id/invitation"),
+    partial: true,
+  },
+  {
+    id: "gate.open-proposals.to-the-village", parity: ["A2"], path: APPLICATIONS, power: "terms.read",
+    title: "Send an open proposal to a village vote",
+    help: "When nobody may adopt it at the door, the proposal becomes a role application for the village to vote on.",
+    synonyms: ["to the village", "village vote", "ballot fallback"],
+    route: POST("/api/governance/open-proposals/:id/to-the-village"),
+  },
+
+  // ── A role application, at its own page ──────────────────────────────────
+  // Who decides is the live holder of the power to fill roles (`adoptionRule`, which reads ADOPTING_POWER from
+  // shared/seatApplications.ts), never the candidate.
+  {
+    id: "gate.role-applications.card", parity: ["H3"], path: APPLICATIONS, power: "terms.read",
+    title: "Read an applicant's player card",
+    help: "The player card that came with a role application.",
+    synonyms: ["player card", "applicant card", "role card"],
+    route: GET("/api/governance/role-applications/:id/card"),
+  },
+  {
+    id: "gate.role-applications.terms", parity: ["H3"], path: APPLICATIONS, power: "org.seat",
+    title: "Change the terms on a role application",
+    help: "The words and the share of time the village suggests. The applicant is told and can answer.",
+    synonyms: ["application terms", "suggest terms", "commitment"],
+    route: POST("/api/governance/role-applications/:id/terms"),
+    fields: [list("words", "The words, setting by setting"), num("commitmentPct", "Share of time, in percent"), num("expectedRevision", "The revision you read")],
+  },
+  {
+    id: "gate.role-applications.adopt", parity: ["H3"], path: APPLICATIONS, power: "org.seat",
+    title: "Adopt a role application",
+    help: "Say yes for the village and place the applicant in the role. Money terms ask you to confirm again.",
+    synonyms: ["adopt application", "accept application", "place applicant"],
+    route: POST("/api/governance/role-applications/:id/adopt"),
+    fields: [bool("confirmOpenTalks", "Adopt while terms are still talked about"), bool("confirmOverLimit", "Adopt above the role's limit")],
+  },
+  {
+    id: "gate.role-applications.to-the-village", parity: ["H3"], path: APPLICATIONS, power: "org.seat",
+    title: "Put a role application to the village",
+    help: "Open a village vote on an application nobody may adopt at the door.",
+    synonyms: ["put to the village", "vote on application", "village decides"],
+    route: POST("/api/governance/role-applications/:id/put-to-village"),
+  },
+  {
+    id: "gate.role-applications.circle-consent", parity: ["H3"], path: APPLICATIONS, power: "terms.read",
+    title: "Give the circle's consent to a role proposal",
+    help: "The circle's yes to a proposal that changes its roles, before a holder records the adoption.",
+    synonyms: ["circle consent", "consent to roles", "role proposal consent"],
+    route: POST("/api/governance/role-applications/:id/consent"),
+  },
+
+  // ── The door of the rites ────────────────────────────────────────────────
+  // `answerDoorRequest` refuses unless the person may vouch (`member.vouch`), as letting a person in is a vouch.
+  {
+    id: "gate.door.requests", parity: ["A3"], path: "/rites", power: "signed-in",
+    title: "Read who asked at the door",
+    help: "The people who asked to come in through the village's door, waiting for an answer.",
+    synonyms: ["door requests", "asked to come in", "at the door"],
+    route: GET("/api/rites/door-requests"),
+  },
+  {
+    id: "gate.door.accept", parity: ["A3"], path: "/rites", power: "member.vouch",
+    title: "Let someone in through the door",
+    help: "Say yes to a person who asked at the door. It counts as your vouch.",
+    synonyms: ["let in", "accept at the door", "welcome them"],
+    route: POST("/api/rites/door-requests/:id/accept"),
+  },
+  {
+    id: "gate.door.decline", parity: ["A3"], path: "/rites", power: "member.vouch",
+    title: "Turn someone away at the door",
+    help: "Say no to a person who asked at the door.",
+    synonyms: ["turn away", "decline at the door", "refuse entry"],
+    route: POST("/api/rites/door-requests/:id/decline"),
+  },
+  {
+    id: "gate.door.link", parity: ["A3"], path: "/rites", power: "signed-in",
+    title: "Link a door request to a member",
+    help: "Join a request at the door to the account of the person who asked.",
+    synonyms: ["link request", "match account", "door link"],
+    route: POST("/api/rites/door-requests/:id/link"),
+  },
+
+  // ── Role renewals and the quorum failsafe ────────────────────────────────
+  {
+    id: "gate.renewals.read", parity: ["A35"], path: "/season", power: "org.seat",
+    title: "See the role renewals filed",
+    help: "Which roles were renewed for the next season, and which wait.",
+    synonyms: ["role renewals", "renewals", "carry on roles"],
+    route: GET("/api/admin/role-renewals"),
+  },
+  {
+    id: "gate.renewals.renew-all", parity: ["A35"], path: "/season", power: "org.seat",
+    title: "Renew every role for the next season",
+    help: "Carry every role holder who asked to carry on into the next season, in one press.",
+    synonyms: ["renew all", "renew roles", "next season roles"],
+    route: POST("/api/admin/role-renewals/renew-all"),
+  },
+  {
+    id: "gate.weights.failsafe", tab: "governance-weights", power: "admin",
+    title: "Pull the quorum failsafe",
+    help: "When votes keep failing for want of a quorum, a seated steward turns on the fallback. It is recorded.",
+    synonyms: ["quorum failsafe", "no quorum", "fallback"],
+    route: POST("/api/governance/quorum-fallback/failsafe"),
+    fields: [text("value", "On or off")],
   },
 ]);

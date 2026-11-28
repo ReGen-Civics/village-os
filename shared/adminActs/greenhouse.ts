@@ -5,7 +5,10 @@
  *
  * Each row's power is what its own handler asks (read on 27 Nov 2026).
  */
-import { DELETE, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
+import { DELETE, GET, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
+
+/** The Game Mechanics chapter, where a proposed change to the Game's rules is carried to its vote and applied. */
+const MECHANICS = "/governance/how#game-mechanics";
 
 export const GREENHOUSE_ACTS = inPlace("greenhouse", [
   // ── Modules ──────────────────────────────────────────────────────────────
@@ -544,5 +547,195 @@ export const GREENHOUSE_ACTS = inPlace("greenhouse", [
     synonyms: ["retract reading", "correct measurement"],
     route: POST("/api/admin/health/regen/:id/retract"),
     fields: [long("note", "Why"), text("supersededBy", "The reading that replaces it")],
+  },
+
+  // ── Game controls (read 28 Nov 2026) ─────────────────────────────────────
+  // Mechanics proposals live on the Game Mechanics chapter of /governance/how (/game-mechanics redirects there).
+  {
+    id: "greenhouse.mechanics.withdraw", parity: ["A34"], path: MECHANICS, power: "admin",
+    title: "Withdraw a mechanics proposal",
+    help: "Take back a proposed change to the Game's rules before it goes anywhere.",
+    synonyms: ["withdraw mechanics", "pull mechanics proposal", "take back rule change"],
+    route: POST("/api/game/mechanics/proposals/:id/withdraw"),
+  },
+  {
+    id: "greenhouse.mechanics.to-hypha", parity: ["A34"], path: MECHANICS, power: "admin",
+    title: "Send a mechanics proposal to Hypha",
+    help: "Put a proposed change to the Game's rules to the vote on Hypha.",
+    synonyms: ["to hypha", "hypha vote", "mechanics vote"],
+    route: POST("/api/game/mechanics/proposals/:id/to-hypha"),
+  },
+  {
+    id: "greenhouse.mechanics.link-hypha", parity: ["A34"], path: MECHANICS, power: "admin",
+    title: "Link a mechanics proposal to its Hypha vote",
+    help: "Name the Hypha proposal that decides this change, by its address.",
+    synonyms: ["link hypha", "hypha address", "hypha proposal"],
+    route: POST("/api/game/mechanics/proposals/:id/link-hypha"),
+    fields: [text("url", "The Hypha proposal's address")],
+  },
+  {
+    id: "greenhouse.mechanics.passed", parity: ["A34"], path: MECHANICS, power: "admin",
+    title: "Mark a mechanics proposal passed",
+    help: "Say the vote on a change to the Game's rules passed, naming where it was decided.",
+    synonyms: ["mark passed", "mechanics passed", "vote passed"],
+    route: POST("/api/game/mechanics/proposals/:id/passed"),
+    fields: [text("ref", "Where it was decided")],
+  },
+  {
+    id: "greenhouse.mechanics.apply", parity: ["A34"], path: MECHANICS, power: "admin", holder: "dial.set",
+    title: "Apply a passed mechanics change",
+    help: "Put a passed change to the Game's rules into the dials. After the Game starts the village's own landing does this.",
+    synonyms: ["apply mechanics", "apply passed change", "land the change"],
+    route: POST("/api/admin/mechanics/proposals/:id/apply"),
+  },
+  {
+    id: "greenhouse.season.remap-goals", tab: "season", power: "admin",
+    title: "Remap a season's goal links",
+    help: "Join the season's goals to the quests and roles that serve them again, after a dry run.",
+    synonyms: ["remap goals", "goal links", "season goals"],
+    route: POST("/api/admin/seasons/:seasonId/goal-links/remap"),
+    fields: [bool("dryRun", "Dry run only")],
+  },
+  {
+    id: "greenhouse.quests.mark-examples", tab: "quests-admin", power: "admin", holder: "quest.approve",
+    title: "Mark every quest as an example",
+    help: "Turn the village's quests into examples, skipping any that have open claims.",
+    synonyms: ["mark examples", "quests as examples", "example quests"],
+    route: POST("/api/admin/quests/mark-examples"),
+  },
+  {
+    id: "greenhouse.quests.thread", parity: ["A40"], path: "/quests", power: "admin",
+    title: "Link a quest to a season thread",
+    help: "Say which of the season's goals a quest serves, on the quest's own page.",
+    synonyms: ["quest thread", "season thread", "link quest to goal"],
+    route: PUT("/api/admin/quests/:id/thread"),
+    partial: true,
+  },
+
+  // ── Hypha, the module's own panel ────────────────────────────────────────
+  {
+    id: "greenhouse.hypha.candidates", parity: ["H2"], path: "/modules", module: "hypha", power: "admin", holder: "exchange.manage",
+    title: "Find Hypha proposals to bind",
+    help: "Look up the founder account's Hypha proposals that could be bound to a village item.",
+    synonyms: ["hypha candidates", "find hypha", "hypha proposals"],
+    route: POST("/api/admin/hypha/candidates"),
+    fields: [text("nameHint", "Part of the name")],
+  },
+  {
+    id: "greenhouse.hypha.bind", parity: ["H2"], path: "/modules", module: "hypha", power: "admin", holder: "exchange.manage",
+    title: "Bind a Hypha token to the village",
+    help: "Tie one of the village's tokens to its contract on Hypha, by the contract's address.",
+    synonyms: ["hypha bind", "bind token", "contract address"],
+    route: POST("/api/admin/hypha/bind"),
+    fields: [text("tokenSlug", "The token"), text("contractAddress", "The contract's address")],
+  },
+  {
+    id: "greenhouse.hypha.unbind", parity: ["H2"], path: "/modules", module: "hypha", power: "admin", holder: "exchange.manage",
+    title: "Remove a Hypha binding",
+    help: "Untie a token from its Hypha contract.",
+    synonyms: ["hypha unbind", "remove binding"],
+    route: DELETE("/api/admin/hypha/bindings/:slug"),
+  },
+  {
+    id: "greenhouse.hypha.refresh", parity: ["H2"], path: "/modules", module: "hypha", power: "admin", holder: "exchange.manage",
+    title: "Refresh from Hypha",
+    help: "Read every bound token's supply and the treasury's balance from the chain again. A figure that fails keeps the last true one.",
+    synonyms: ["hypha refresh", "sync hypha", "read hypha again"],
+    route: POST("/api/admin/hypha/refresh"),
+  },
+  {
+    id: "greenhouse.hypha.resolve", parity: ["H2"], path: "/modules", module: "hypha", power: "admin", holder: "exchange.manage",
+    title: "Settle a Hypha outcome",
+    help: "Mark an outcome read from Hypha as dealt with, with a note.",
+    synonyms: ["hypha outcome", "settle outcome", "resolve hypha"],
+    route: POST("/api/admin/hypha/outcomes/:id/resolve"),
+    fields: [long("note", "Note")],
+  },
+
+  // ── The living map, its draft and its masterplan ─────────────────────────
+  // `mapHand` in server/routes/mapScene.ts lets a holder of map.edit or map.publish keep the draft; publishing asks map.publish.
+  {
+    id: "greenhouse.living-map.save-draft", parity: ["A37"], path: "/map", power: "map.edit", also: ["map.publish"],
+    title: "Save the map draft",
+    help: "Keep your changes to the living map as a draft nobody else sees yet.",
+    synonyms: ["map draft", "save map", "edit the map"],
+    route: PUT("/api/map/draft"),
+    partial: true,
+  },
+  {
+    id: "greenhouse.living-map.drop-draft", parity: ["A37"], path: "/map", power: "map.edit", also: ["map.publish"],
+    title: "Throw away the map draft",
+    help: "Drop the unpublished changes to the living map.",
+    synonyms: ["discard map draft", "throw away draft"],
+    route: DELETE("/api/map/draft"),
+  },
+  {
+    id: "greenhouse.living-map.publish", parity: ["A37"], path: "/map", power: "map.publish",
+    title: "Publish the living map",
+    help: "Put the map draft live for everyone, with a note on what changed.",
+    synonyms: ["publish map", "map live", "release map"],
+    route: POST("/api/map/publish"),
+    fields: [num("baseVersion", "The version you began with"), long("note", "What changed")],
+    partial: true,
+  },
+  {
+    id: "greenhouse.living-map.restore", parity: ["A37"], path: "/map", power: "map.publish",
+    title: "Restore an earlier map",
+    help: "Put an earlier published version of the living map back.",
+    synonyms: ["restore map", "earlier map", "map history"],
+    route: POST("/api/map/revisions/:version/restore"),
+    partial: true,
+  },
+  {
+    id: "greenhouse.living-map.masterplan", parity: ["A37"], path: "/map", power: "map.edit",
+    title: "Upload a masterplan to the map",
+    help: "Lay a masterplan drawing over the living map.",
+    synonyms: ["masterplan", "site plan", "plan overlay"],
+    route: POST("/api/map/masterplan"),
+    partial: true,
+  },
+  {
+    id: "greenhouse.living-map.remove-masterplan", parity: ["A37"], path: "/map", power: "map.edit",
+    title: "Remove the masterplan from the map",
+    help: "Take the masterplan drawing off the living map.",
+    synonyms: ["remove masterplan", "drop site plan"],
+    route: DELETE("/api/map/masterplan"),
+  },
+  {
+    id: "greenhouse.map.walk-log", tab: "circles-map", power: "admin",
+    title: "Read the map walk log",
+    help: "Where visitors went on the map's walk, step by step.",
+    synonyms: ["walk log", "map walk log", "walk visits"],
+    route: GET("/api/admin/map/walk-log"),
+  },
+
+  // ── The hidden map ───────────────────────────────────────────────────────
+  {
+    id: "greenhouse.hidden-map.hide-pin", parity: ["H2"], path: "/hidden-map", power: "hiddenmap.keep",
+    title: "Hide a pin on the hidden map",
+    help: "Take a pin off the hidden map for everyone but its keepers.",
+    synonyms: ["hide pin", "hidden map pin", "remove pin"],
+    route: POST("/api/hidden-map/pins/:id/hide"),
+  },
+  {
+    id: "greenhouse.hidden-map.approve-copy", parity: ["H2"], path: "/hidden-map", power: "hiddenmap.export",
+    title: "Approve a copy of the hidden map",
+    help: "Let a member take a copy of the hidden map's pins at the precision they asked.",
+    synonyms: ["approve a copy", "hidden map copy", "export pins"],
+    route: POST("/api/hidden-map/exports/:id/approve"),
+  },
+  {
+    id: "greenhouse.hidden-map.decline-copy", parity: ["H2"], path: "/hidden-map", power: "hiddenmap.export",
+    title: "Decline a copy of the hidden map",
+    help: "Say no to a member's request for a copy of the hidden map.",
+    synonyms: ["decline a copy", "refuse copy"],
+    route: POST("/api/hidden-map/exports/:id/decline"),
+  },
+  {
+    id: "greenhouse.hidden-map.access-log", parity: ["H2"], path: "/hidden-map", power: "hiddenmap.keep",
+    title: "Read the hidden map's access log",
+    help: "Who opened which pin and which photo on the hidden map.",
+    synonyms: ["access log", "who looked", "hidden map log"],
+    route: GET("/api/hidden-map/access-log"),
   },
 ]);

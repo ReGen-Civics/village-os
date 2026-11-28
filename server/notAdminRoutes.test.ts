@@ -68,7 +68,10 @@ describe("the routes that are not admin's", () => {
 
   it("no family matches a route an admin act calls", () => {
     const everyday = new Set(["member", "signed-in", "anyone"]);
-    const swallowed = ADMIN_ACTS.filter((a) => a.route && !everyday.has(a.power) && notAdminFamily(a.route.method, a.route.path)).map((a) => `${a.id}: ${a.route!.method} ${a.route!.path} in ${notAdminFamily(a.route!.method, a.route!.path)!.key}`);
+    // A route whose own handler asks the admin question, or names a role's power, is already overruled out of its
+    // family (this file's header): the family is a readable prefix, and the steward's route inside it gets its act.
+    const overruled = new Set(doors.filter((d) => stewardsByItsHandler(d)).map((d) => routeKey(d.method, d.path)));
+    const swallowed = ADMIN_ACTS.filter((a) => a.route && !everyday.has(a.power) && notAdminFamily(a.route.method, a.route.path) && !overruled.has(routeKey(a.route.method, a.route.path))).map((a) => `${a.id}: ${a.route!.method} ${a.route!.path} in ${notAdminFamily(a.route!.method, a.route!.path)!.key}`);
     expect(swallowed, swallowed.join("\n")).toEqual([]);
   });
 
@@ -124,7 +127,7 @@ describe("what a handler asks overrules the list", () => {
       if (named.has(key)) continue;
       expect(openNames.has(key), `${key} is in a family, its handler says it is a steward's, and it is not open`).toBe(true);
     }
-    expect(endpoints.open.find((o) => o.name === "POST /api/game/mechanics/proposals/:id/passed")?.why).toContain("member-game");
+    expect(endpoints.open.find((o) => o.name === "GET /api/role-tensions/mine")?.why).toContain("member-own-rows");
   });
 
   it("no route counted as not admin's is one whose handler asks the admin question", () => {

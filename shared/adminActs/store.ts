@@ -6,7 +6,7 @@
  * class of each row is computed from the person-only lists, and none of these rows carries wording made up here
  * about what the money does. The consequence line is the catalog's, or it is empty.
  */
-import { DELETE, PATCH, POST, PUT, bool, date, list, long, num, person, text, inPlace } from "./types";
+import { DELETE, PATCH, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
 
 /** The cash budget's section of the Treasury page. The same address as the search entry `page.budget` (shared/adminSearch.ts). */
 const CASH_BUDGET = "/governance/treasury#cash-budget";
@@ -293,5 +293,46 @@ export const STORE_ACTS = inPlace("store", [
     title: "Village economics",
     help: "The village's economics in one view: what comes in, what goes out and what is held.",
     synonyms: ["economics", "village economics", "money in and out"],
+  },
+
+  // ── Funding rounds and grants to the village (read 28 Nov 2026) ──────────
+  {
+    id: "store.funding.open-pot", parity: ["H2"], path: "/funding-rounds", power: "pot.steward",
+    title: "Open a funding pot",
+    help: "Start a pot the season's funding rounds draw from.",
+    synonyms: ["funding pot", "new pot", "open pot"],
+    route: POST("/api/funding-rounds/pots"),
+    fields: [text("name", "Name"), choice("unitKind", "Counted in", ["currency", "token"]), text("unitCode", "Currency or token"), choice("clock", "Rhythm", ["seasonal", "lunar", "fixed"]), choice("countedVoice", "Whose voice counts", ["all", "work_only"])],
+  },
+  {
+    id: "store.funding.counted-voice", parity: ["H2"], path: "/funding-rounds", power: "pot.steward",
+    title: "Set how a pot counts voices",
+    help: "Whose voices count when the village chooses what a pot funds.",
+    synonyms: ["counted voice", "who counts", "pot voices"],
+    route: PATCH("/api/funding-rounds/pots/:id/counted-voice"),
+    fields: [choice("countedVoice", "Whose voice counts", ["all", "work_only"])],
+  },
+  {
+    id: "store.funding.open-round", parity: ["H2"], path: "/funding-rounds", power: "pot.steward",
+    title: "Open a round in a pot",
+    help: "Start a funding round from a pot, with its dates.",
+    synonyms: ["funding round", "new round", "open round"],
+    route: POST("/api/funding-rounds/pots/:id/rounds"),
+    fields: [text("title", "Title"), date("seedAt", "Ideas open"), date("growAt", "Ideas grow"), date("chooseAt", "The village chooses"), date("harvestAt", "Harvest"), num("offeredMinor", "What the round offers, in cents"), num("ideasPerMember", "Ideas each member may bring"), bool("anonymousAllowed", "Ideas may be anonymous")],
+  },
+  {
+    id: "store.funding.round-dates", parity: ["H2"], path: "/funding-rounds", power: "pot.steward",
+    title: "Change a funding round's dates",
+    help: "Move when a funding round opens and closes.",
+    synonyms: ["round dates", "move round", "funding dates"],
+    route: PATCH("/api/funding-rounds/rounds/:id/dates"),
+    fields: [date("growAt", "Ideas grow"), date("chooseAt", "The village chooses"), date("harvestAt", "Harvest")],
+  },
+  {
+    id: "store.mint.to-village", tab: "tokens", power: "proposal.open",
+    title: "Put a grant of tokens to the village",
+    help: "Open a village vote on a request to mint tokens, for a member who may open proposals.",
+    synonyms: ["grant to the village", "mint vote", "put mint to vote"],
+    route: POST("/api/governance/mint-requests/:id/put-to-village"),
   },
 ]);
