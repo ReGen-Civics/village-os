@@ -857,6 +857,15 @@ jobs:
         # compiled in and no Admin setting reaches it; the per-file count only falls.
         run: node scripts/check-tailwind-palette.mjs
 
+      - name: Text-box ratchet
+        # The lead, 28 Nov 2026: every text box grows with its words to two
+        # thirds of the screen (half of a panel or dialog), then scrolls, and
+        # takes voice (docs/TEXT_BOXES.md). Counts raw textareas and word
+        # inputs outside the standard per file, the members' side and the
+        # admin side apart; the count only falls. Its self-test runs with the
+        # others in run-self-tests.mjs.
+        run: node scripts/check-text-boxes.mjs
+
       - name: Design rule (the joining journey draws in the profile's look)
         # docs/DESIGN_RULE.md. A hard rule on a declared list of files, not a
         # ratchet: the sheet's world on every journey page, semantic colour
