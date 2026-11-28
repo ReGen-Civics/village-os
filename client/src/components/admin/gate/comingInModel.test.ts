@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRACK } from "@shared/applicantOnboarding";
+import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { arrivedOn, comingInOf, yoursOf, type DeskApplication } from "./comingInModel";
 
-const stage = (key: DeskApplication["stage"] extends infer S ? NonNullable<S>["key"] : never, who = "Ops", next = "Read it.") => ({ key, who, next });
+const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({
   id, name, confirmedAt: day, roles: roles.map(([roleId, n]) => ({ roleId, name: n })), stage: st, ...more,
 });
