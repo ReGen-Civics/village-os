@@ -219,6 +219,10 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The guide's helper in Admin", context: "game variable platform.admin_helper, label" }),
     description: msg({ message: "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.", context: "game variable platform.admin_helper, description" }),
   },
+  "platform.admin_garden": {
+    label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
+    description: msg({ message: "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.", context: "game variable platform.admin_garden, description" }),
+  },
   "ops.crash_alert_recipients": {
     label: msg({ message: "Addresses that hear about crashes", context: "game variable ops.crash_alert_recipients, label" }),
     description: msg({ message: "Email addresses that hear about crashes. An admin or founder's address also gets the notice in the app; an address with no account gets the email only. Blank tells every admin and founder. Separate addresses with commas, at most 10. A member's address is skipped, and a list with no address left to reach tells every admin and founder.", context: "game variable ops.crash_alert_recipients, description" }),
