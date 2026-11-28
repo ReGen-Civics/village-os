@@ -260,6 +260,8 @@ import { register as registerApplicationCardRoutes, orgRoleExtras } from "./rout
 import { register as registerRoleProposalRoutes } from "./routes/roleProposals";
 import { register as registerOpenProposalRoutes } from "./routes/openProposals";
 import { adminDoorRefusal, register as registerStewardHandoverRoutes } from "./routes/stewardHandover";
+import { register as registerStewardTitleRoutes } from "./routes/stewardTitles";
+import { makeSteward } from "./lib/stewardTitle";
 import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from "./lib/launchHandover";
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
@@ -21783,6 +21785,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * village holds elsewhere), and the village reads that it did.
        */
       if (seatedRowId && role.id === STEWARD_ROLE_ID) {
+        // The vote that seats a steward makes them one: the title, with every power a steward may hold (Q21).
+        const titled = await makeSteward(getPool(), { userId: member.id, givenBy: null, ballotId: b.id, reason: "voted into the Steward role", villageHeld: await villageHeldCapabilities(getPool()) });
+        if (!titled.ok && titled.code !== "already") console.warn(`[steward title] ${member.id} seated by ${b.id} was not made a steward: ${titled.error}`);
         const crossed = await crossOwedLaunchSelection(getPool(), b.id);
         if (crossed && crossed.moved.length > 0) {
           out.applied = crossed.moved;
@@ -24370,6 +24375,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerRoleProposalRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, overLimit, notify, members, isPresent: notifyDeps.isPresent, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
+  registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });
   registerAlignmentRoutes(app, { authedUser, guardCapability, getPool, notify, notifyAdmins, overLimit, members, confirmIdentity, googleAvailable: () => googleSignInAvailability().available, authSecret: AUTH_TOKEN_SECRET, seatCalendar, capabilityCtx, liveHoldersOf });
   registerMembershipLetterRoutes(app, { letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()) });

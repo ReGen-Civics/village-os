@@ -374,13 +374,19 @@ the order of building; each step names what it changes and what its proof shows.
    (`grantMayCarry`, `server/lib/powerSources.ts`). The one read's two questions are
    `holdersOf` and `powersOf` (`server/lib/powerSnapshotDiff.ts`). Nothing writes the tables
    yet. The proof: the migration applied to a seeded village, and the strict diff is empty.
-3. **The steward title**: making a steward with a scope (founders before launch, a village vote
-   after, Q21), the launch slate giving the title beside the seat, the backfill for stewards
-   already seated, passing a power on as one co-signed act that leaves every steward (Q20), and
-   member erasure reaching the new tables. The seat's list shrinks to the veto (Q19), except a
-   key the village holds through the seat (`capability_holding` naming `steward`), which stays on
-   the seat's list so its holding role can still act. The proof names every steward whose powers
-   move from "until the season's end" to "until taken away".
+3. **The steward title, made with a scope.** `POST /api/governance/stewards`
+   (`server/routes/stewardTitles.ts`, registered as `gate.handover.make-steward`): a founder,
+   before the Game starts, makes a steward and chooses the powers they hold from that moment,
+   every power by default; after the start the door answers that a village vote makes a steward
+   (Q21). The `role_seat` vote that seats somebody in the Steward seat, and the launch slate, give
+   the title beside the seat. One transaction writes the title, its powers and their history;
+   member erasure ends them and takes their words. The proof names exactly the powers the new
+   steward gains, and its way back (ending the rows) gives a strictly equal snapshot.
+   **Still to come in this step**, each its own pull request: passing a power on as one co-signed
+   act that leaves every steward (Q20); the backfill for stewards already seated, and then the
+   seat's list shrinking to the veto (Q19), keeping on the seat any key the village holds through
+   it (`capability_holding` naming `steward`) so its holding role can still act; the scope chosen
+   on the launch proposal; and the page that makes a steward.
 4. **The readers** in section 3 move onto the one read, one per pull request. The proof for
    each: the diff is empty, and the permission matrix is identical unless that pull request
    names a route.

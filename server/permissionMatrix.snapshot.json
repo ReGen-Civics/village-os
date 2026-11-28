@@ -512,6 +512,8 @@
     "GET /api/governance/powers/hand-to-village": [401, 200, 200, 200, 200, 200],
     "POST /api/governance/powers/hand-to-village": [401, 403, 403, 403, 403, 400],
     "POST /api/governance/powers/hand-to-village/cooling/:capability/stop": [401, 403, 403, 403, 403, 403],
+    "GET /api/governance/stewards": [401, 200, 200, 200, 200, 200],
+    "POST /api/governance/stewards": [401, 403, 403, 403, 403, 404],
     "POST /api/journey/checkbox": [401, 401, 401, 400, 400, 400],
     "POST /api/journey/copy": [401, 401, 401, 400, 400, 400],
     "POST /api/journey/decision": [401, 401, 401, 400, 400, 400],

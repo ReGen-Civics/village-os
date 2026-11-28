@@ -68,3 +68,116 @@ export async function liveGrantRowsFor(pool: Pool, userId: string): Promise<Gran
   const [rows] = await pool.query<RowDataPacket[]>(`${LIVE} AND g.user_id = ? ORDER BY g.capability, g.id`, [userId]);
   return rows.map(rowOf);
 }
+
+// ── The writes (docs/POWER_SOURCES.md 2.4, 2.8 and 2.10) ──────────────────
+
+/** One live title, with its live powers. */
+export interface TitleRow {
+  id: string;
+  userId: string;
+  title: string;
+  givenAt: string | null;
+  givenBy: string | null;
+  givenByBallotId: string | null;
+  capabilities: string[];
+}
+
+/** A person's live title of this kind, or null. */
+export async function liveTitleOf(pool: Pool, userId: string, title: string): Promise<TitleRow | null> {
+  return (await liveTitles(pool, title)).find((t) => t.userId === userId) ?? null;
+}
+
+/** Every live title of this kind, each with its live powers, oldest first. */
+export async function liveTitles(pool: Pool, title: string): Promise<TitleRow[]> {
+  const [titles] = await pool.query<RowDataPacket[]>(
+    "SELECT id, user_id, title, given_at, given_by, given_by_ballot_id FROM person_titles WHERE title = ? AND ended_at IS NULL ORDER BY given_at, id",
+    [title],
+  );
+  if (titles.length === 0) return [];
+  const [grants] = await pool.query<RowDataPacket[]>(
+    "SELECT title_id, capability FROM power_grants WHERE title_id IN (?) AND ended_at IS NULL ORDER BY capability",
+    [titles.map((t) => String(t.id))],
+  );
+  return titles.map((t) => ({
+    id: String(t.id),
+    userId: String(t.user_id),
+    title: String(t.title),
+    givenAt: iso(t.given_at),
+    givenBy: t.given_by == null ? null : String(t.given_by),
+    givenByBallotId: t.given_by_ballot_id == null ? null : String(t.given_by_ballot_id),
+    capabilities: grants.filter((g) => String(g.title_id) === String(t.id)).map((g) => String(g.capability)),
+  }));
+}
+
+export interface NewTitle {
+  titleId: string;
+  userId: string;
+  title: string;
+  givenBy: string | null;
+  givenByBallotId: string | null;
+  reason: string | null;
+  /** One row per power the title brings: its id and its key. */
+  grants: ReadonlyArray<{ id: string; capability: string }>;
+  /** One history row per power given. */
+  events: ReadonlyArray<{ id: string; capability: string }>;
+}
+
+/**
+ * Write a title, its powers and their history in one transaction, or nothing.
+ * Returns false when the person already holds a live title of this kind (the
+ * unique `live_slot` says so), and writes nothing then.
+ */
+export async function insertTitleWithGrants(pool: Pool, t: NewTitle): Promise<boolean> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    try {
+      await conn.query(
+        "INSERT INTO person_titles (id, user_id, title, live_slot, given_by, given_by_ballot_id, reason) VALUES (?,?,?,?,?,?,?)",
+        [t.titleId, t.userId, t.title, `${t.userId}:${t.title}`, t.givenBy, t.givenByBallotId, t.reason],
+      );
+    } catch (e) {
+      if ((e as { code?: string })?.code === "ER_DUP_ENTRY") {
+        await conn.rollback();
+        return false;
+      }
+      throw e;
+    }
+    for (const g of t.grants) {
+      await conn.query(
+        "INSERT INTO power_grants (id, user_id, capability, source_kind, title_id, given_by, given_by_ballot_id, reason) VALUES (?,?,?,?,?,?,?,?)",
+        [g.id, t.userId, g.capability, "title", t.titleId, t.givenBy, t.givenByBallotId, t.reason],
+      );
+    }
+    for (const ev of t.events) {
+      await conn.query(
+        "INSERT INTO power_events (id, act, user_id, capability, source_kind, source_ref, actor_user_id, ballot_id, reason) VALUES (?,?,?,?,?,?,?,?,?)",
+        [ev.id, "give", t.userId, ev.capability, "title", t.title, t.givenBy, t.givenByBallotId, t.reason],
+      );
+    }
+    await conn.commit();
+    return true;
+  } catch (err) {
+    await conn.rollback().catch(() => undefined);
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+/**
+ * MEMBER ERASURE: every live title and grant of this person ends, and the free text
+ * on their rows and history goes. The acts themselves stay: when a power was given
+ * and taken away is the village's record, the words are the person's. Idempotent.
+ */
+export async function forgetTitlesAndGrantsOf(pool: Pool, userId: string, why: string): Promise<void> {
+  await pool.query(
+    "UPDATE power_grants SET ended_at = COALESCE(ended_at, CURRENT_TIMESTAMP), end_kind = COALESCE(end_kind, 'taken'), end_reason = ?, reason = NULL WHERE user_id = ?",
+    [why, userId],
+  );
+  await pool.query(
+    "UPDATE person_titles SET ended_at = COALESCE(ended_at, CURRENT_TIMESTAMP), live_slot = id, end_reason = ?, reason = NULL WHERE user_id = ?",
+    [why, userId],
+  );
+  await pool.query("UPDATE power_events SET reason = NULL WHERE user_id = ?", [userId]);
+}

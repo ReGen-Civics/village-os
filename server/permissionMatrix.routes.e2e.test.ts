@@ -218,6 +218,11 @@ const IN_SCOPE: ReadonlyArray<{ name: string; why: string; holds: (routePath: st
     holds: (p) => p === "/api/governance/powers/hand-to-village" || p.startsWith("/api/governance/powers/hand-to-village/"),
   },
   { name: "test run", why: "the test run a village reads before it votes its Game on (server/routes/dryRun.ts)", holds: (p) => p === "/api/dry-run" },
+  {
+    name: "stewards",
+    why: "making a steward with the powers they hold from that moment, a founder's act before launch (server/routes/stewardTitles.ts)",
+    holds: (p) => p === "/api/governance/stewards",
+  },
 ];
 
 /** A floor on what was read. Reading no routes would find nothing to compare and pass. 517 were read on 2026-11-27. */
