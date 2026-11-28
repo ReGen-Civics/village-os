@@ -46,7 +46,7 @@
 @media (prefers-reduced-motion: no-preference) { .kit-panel { transition: transform 200ms ease, visibility 200ms; } }
 .kit-panel-head { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
 .kit-panel-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.kit-fold { display: none; }
+.kit-panel-head .kit-fold { display: none; }
 
 /* A phone's foot: the thumb dock above the bar that raises the panel. */
 .kit-foot {
@@ -69,16 +69,26 @@
   .kit-page { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-bottom: 0; }
   .kit-page[data-folded] { grid-template-columns: minmax(0, 1fr) 3rem; }
   .kit-panel {
-    position: sticky; top: 1rem; left: auto; right: auto; bottom: auto; height: calc(100dvh - 2rem);
+    /* --kit-panel-top: where the panel starts on first view (the shell's header above it), so its foot, and Scarlet's
+       composer, are on screen without a scroll. It sticks 1rem from the top once the page scrolls. */
+    position: sticky; top: 1rem; left: auto; right: auto; bottom: auto; height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
     border-radius: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
     transform: none; visibility: visible; transition: none;
   }
   .kit-page[data-folded] .kit-panel { align-items: center; padding: 0.25rem; }
   .kit-page[data-folded] .kit-panel-body { display: none; }
   .kit-panel-head { margin-bottom: 0; }
-  .kit-close { display: none; }
-  .kit-fold { display: inline-flex; }
+  .kit-panel-head .kit-close { display: none; }
+  .kit-panel-head .kit-fold { display: inline-flex; }
   .kit-foot { display: none; }
+}
+
+/* ---------- The side panel's contents: Find anything above Scarlet, Scarlet filling the rest ---------- */
+.kit-side { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1rem; min-height: 0; }
+.kit-side-find { flex: none; min-width: 0; }
+.kit-side-guide {
+  display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.75rem; min-height: 0; padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
 }
 
 /* ---------- Small controls the kit draws itself ---------- */
@@ -92,8 +102,10 @@
 .kit-press {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem;
   border-radius: 0.75rem; border: 1px solid transparent; background-color: var(--kit-gold); color: var(--kit-ground);
-  font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
+  font: inherit; font-size: 1rem; font-weight: 600; max-width: 100%; text-align: center; cursor: pointer;
 }
+/* Scarlet's Send keeps its words on one line beside the box. */
+.kit-side-guide .kit-press { white-space: nowrap; }
 .kit-press[data-tone="danger"] { background: none; border-color: color-mix(in srgb, var(--kit-warn) 60%, transparent); color: var(--kit-warn); }
 .kit-press:disabled { opacity: 0.5; cursor: not-allowed; }
 .kit-more { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--kit-gold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -195,7 +207,7 @@
 .kit-room:hover { color: var(--kit-ink); }
 .kit-room[aria-current], .kit-room[data-holds-current] { border-color: var(--kit-gold); background-color: var(--kit-surface); color: var(--kit-ink); }
 .kit-rooms-folded {
-  position: absolute; right: 0; top: 100%; z-index: 50; display: flex; flex-direction: column; gap: 0.25rem; min-width: 12rem; margin-top: 0.25rem;
+  position: absolute; left: 0; top: 100%; z-index: 50; display: flex; flex-direction: column; gap: 0.25rem; min-width: 12rem; margin-top: 0.25rem;
   padding: 0.5rem; border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-surface);
   box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
 }
@@ -211,7 +223,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 1rem; border-radius: 0.75rem;
   background-color: var(--kit-raised); border: 1px solid color-mix(in srgb, var(--kit-line) 55%, var(--kit-raised));
 }
-@media (min-width: 40rem) { .kit-tells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 40rem) { .kit-tells:not([data-single]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kit-tells dt { margin-bottom: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--kit-gold); }
 .kit-tells dd { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--kit-ink); }
 .kit-tells ul { margin: 0; padding: 0; list-style: none; }

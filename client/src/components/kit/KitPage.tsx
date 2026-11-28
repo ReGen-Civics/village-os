@@ -151,7 +151,7 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, fold
               </button>
             ) : null}
           </div>
-          <div data-kit-panel-body="" className="kit-panel-body">
+          <div data-kit-panel-body="" data-text-panel="" className="kit-panel-body">
             {panel}
           </div>
         </aside>

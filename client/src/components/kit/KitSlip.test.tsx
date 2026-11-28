@@ -137,7 +137,8 @@ describe("6. inputs inside the slip", () => {
       />,
     );
     const why = screen.getByLabelText("Why this payment");
-    expect(why.hasAttribute("data-kit-text-box")).toBe(true);
+    expect(why.hasAttribute("data-kit-reason")).toBe(true);
+    expect(why.hasAttribute("data-text-field")).toBe(true);
     const ref = screen.getByLabelText("Bank reference");
     expect(ref.hasAttribute("data-kit-plain")).toBe(true);
     expect((screen.getByLabelText("Paid on") as HTMLInputElement).type).toBe("date");
@@ -153,7 +154,7 @@ describe("6. inputs inside the slip", () => {
 
   it("draws no reason box where the route keeps none", () => {
     const { container } = render(<KitSlip {...slip()} />);
-    expect(container.querySelector("[data-kit-text-box]")).toBeNull();
+    expect(container.querySelector("[data-text-field]")).toBeNull();
     expect(container.querySelector("textarea")).toBeNull();
   });
 });
@@ -237,7 +238,7 @@ describe("9. on a phone", () => {
 describe("its imports", () => {
   it("imports nothing under components/admin/, so a member page may use it", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    for (const file of ["KitSlip.tsx", "KitPieces.tsx", "KitPage.tsx", "textBox.tsx", "KitAct.tsx"]) {
+    for (const file of ["KitSlip.tsx", "KitPieces.tsx", "KitPage.tsx", "textBox.ts", "KitAct.tsx"]) {
       const source = fs.readFileSync(path.join(here, file), "utf8");
       expect(source, file).not.toMatch(/from "[^"]*components\/admin\//);
       expect(source, file).not.toMatch(/from "\.\.\/admin\//);

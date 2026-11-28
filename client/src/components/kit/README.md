@@ -2,14 +2,18 @@
 
 The pieces every place of the Admin Garden is built from, and later every member page (PASS-2, Rye, 28 Nov 2026).
 
-**The rule a builder can check: a place hands its Rail and Dock to the shell through `<place>/panel.tsx`; it imports
-KitPage through its own `frame.tsx` only; the shell owns the panel.**
+**The rule a builder can check: a place hands its View, Rail and Dock to the shell through `<place>/panel.tsx`; it
+imports KitPage through its own `frame.tsx` only; the shell owns the panel.**
 
-In code, for a place folder `components/admin/<place>/`:
+In code, for a place folder `components/admin/<place>/` (the folder named by the place key):
 
-- `KitPage` is imported in exactly one file of the place, `frame.tsx`, which passes an empty `panel`.
-- `panel.tsx` has the optional named exports `Rail` and `Dock`. The shell reads it with a non-eager
-  `import.meta.glob` and passes them to KitPage as `rail` and `dock`.
+- `place.ts` exports `PLACE: PlaceMeta` (`views`, `first`, `subtitle`): small, no React, read at once by the shell
+  (`gardenMount/placeKit.ts`).
+- `panel.tsx` has the optional named exports `View` ({ view, token, onOpenTab, onOpenView }), `Rail`
+  ({ tab, view, onOpenTab, onOpenView }) and `Dock` ({ tab, view }). The shell loads it only when the place opens,
+  with a non-eager `import.meta.glob` and `React.lazy`, and passes Rail and Dock to KitPage as `rail` and `dock`.
+- `KitPage` is imported in exactly one file of the place, `frame.tsx`, which passes an empty `panel`. When the shell
+  mounts KitPage itself, `frame.tsx` becomes a pass-through and nothing else in the place changes.
 - No file of the place draws a panel, a chat, Find anything or Scarlet, and none draws a `<textarea>` of its own.
 - **Import from the files, never the barrel**: `@/components/kit/KitPage`, `@/components/kit/KitSlip`,
   `@/components/kit/textBox` and so on. A barrel import once pulled the whole garden onto the members' side.
@@ -19,26 +23,50 @@ look is `kit.css`, imported by each kit file, so it ships only with a page that 
 classes only (a test holds this), because a new Tailwind utility in any source file lands in the stylesheet every
 member page loads.
 
-## A place's two files
+## A place's three files
 
-```tsx
-// components/admin/store/panel.tsx: what the shell reads by place key.
-export function Rail() { /* Find within the Store, ways in, filters */ }
-export function Dock() { /* the Store's one main act on a phone */ }
+```ts
+// components/admin/store/place.ts: read at once. No React, no data.
+import { msg } from "@lingui/core/macro";
+import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+
+export const PLACE: PlaceMeta = {
+  views: [{ key: "prices", label: msg`Prices` }, { key: "stock", label: msg`Stock` }],
+  first: "prices",
+  subtitle: msg`Prices, stock and the shop's door`,
+};
 ```
 
 ```tsx
-// components/admin/store/frame.tsx: the place's ONLY import of KitPage. Every Store page uses it as its outer layout.
+// components/admin/store/panel.tsx: loaded when the Store opens, in its own chunk.
+import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
+import { StoreFrame } from "./frame";
+
+export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
+  return <StoreFrame tab={null} view={view} onOpenTab={onOpenTab} onOpenView={onOpenView}>{/* the view's page */}</StoreFrame>;
+}
+export function Rail({ tab, view, onOpenTab, onOpenView }: { tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string) => void }) {
+  /* Find within the Store, ways in, filters */
+}
+export function Dock({ tab, view }: { tab: string | null; view: string | null }) {
+  /* the Store's one main act on a phone */
+}
+```
+
+```tsx
+// components/admin/store/frame.tsx: the place's ONLY import of KitPage.
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { KitPage } from "@/components/kit/KitPage";
 import { Dock, Rail } from "./panel";
 
-export function StoreFrame({ children }: { children: ReactNode }) {
+type Where = { tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string) => void };
+
+export function StoreFrame({ children, ...where }: Where & { children: ReactNode }) {
   const { t } = useLingui();
-  // The panel stays empty: the shell mounts the one side panel. Once it does, this file becomes a pass-through.
+  // The panel stays empty: the shell mounts the one side panel. Once the shell mounts KitPage, this is a pass-through.
   return (
-    <KitPage panel={null} panelName={t`Scarlet and Find anything`} barLabel={t`Ask Scarlet or find anything`} rail={<Rail />} dock={<Dock />}>
+    <KitPage panel={null} panelName={t`Scarlet and Find anything`} barLabel={t`Ask Scarlet or find anything`} rail={<Rail {...where} />} dock={<Dock tab={where.tab} view={where.view} />}>
       {children}
     </KitPage>
   );
@@ -62,8 +90,22 @@ is a sheet that rises from a bar at the foot, with the place's main act in a thu
 | `folded?`, `onFoldChange?` | the fold, from 1280. Without `onFoldChange` the panel does not fold; the caller keeps it per person |
 | `className?` | |
 
-The sheet closes with its own control or Escape, and focus returns to the bar. `useKitDock()` gives the thumb dock's
+The sheet closes with its own control or Escape, and focus returns to the bar. From 1280 the panel is as tall as the
+screen below where it starts: the shell sets `--kit-panel-top` on an ancestor to the height above the page (its header),
+so the panel's foot and Scarlet's composer are in view on arrival. `useKitDock()` gives the thumb dock's
 element to a piece whose press belongs there (the slip uses it).
+
+## SidePanel (`@/components/kit/SidePanel`): the side panel's contents
+
+The shell's, mounted once as KitPage's `panel`: Find anything above Scarlet, Scarlet filling the rest. Its root carries
+`data-text-panel`, so Scarlet's composer takes the half rule wherever the panel is drawn.
+
+```tsx
+<KitPage panel={<SidePanel findLabel={t`Find anything`} guideLabel={t`Scarlet`} find={<FindAnything />} guide={<ScarletChat />} />} ...>
+```
+
+Props: `find`, `guide` (the shell's own parts), `findLabel`, `guideLabel` (each part's name, read aloud), `className?`.
+A place never draws it.
 
 ## KitAct (`@/components/kit/KitAct`): an act and what it does
 
@@ -172,16 +214,27 @@ Props: `place` (a GardenPlaceKey), `name`, `line?`, `scaffolding?`, `size?` (56)
 
 ## The text box and the composer (`@/components/kit/textBox`)
 
-The growing text box, its voice control and the guard against bare text boxes are the text box standard's
-(`wt/text-box-standard`). The kit hands them out through ONE file, `kit/textBox.tsx`, so a place never changes a line
-when the standard lands:
+Both are the text box standard's (`components/form/textBox.ts`, #1935): `KitTextBox` is its `GrowingTextField` (a
+drop-in `<textarea>` with voice, growing to about two thirds of the screen alone and half of a panel or dialog), and
+`KitComposer` is the app's one chat composer (`components/chat/ChatComposer.tsx`, #1885). Builders import them from
+the kit's file only, so the kit stays the one place that knows where they live. The side panel's slot carries
+`data-text-panel`, so a box inside it takes the half rule by itself.
 
 ```tsx
 import { KitComposer, KitTextBox } from "@/components/kit/textBox";
 
-<KitTextBox id="why" value={why} onChange={(e) => setWhy(e.target.value)} />
-<KitComposer id="ask" value={draft} onChange={setDraft} onSend={send} label={t`Ask Scarlet`} sendLabel={t`Ask Scarlet`} sendText={t`Ask Scarlet`} />
+<KitTextBox id="why" value={why} onChange={(e) => setWhy(e.target.value)} draftKey="admin:store:price-note" />
+<KitComposer id="ask" value={draft} onChange={setDraft} onSend={send} label={t`Ask Scarlet`} sendLabel={t`Ask Scarlet`} sendText={t`Ask Scarlet`} sendClassName="kit-press" />
 ```
 
-`KitComposer` is the app's one chat composer (`components/chat/ChatComposer.tsx`, #1885); keep its draft with
-`useChatDraft` from `components/chat/chatDraft`.
+A Send with words takes `sendClassName="kit-press"` (the kit's gold press, kept on one line).
+
+The props a place may pass to `KitTextBox` beyond a textarea's own:
+
+- `draftKey`: ONE per place and field ("admin:<place>:<field>"), so what a person typed and did not save is there when
+  they come back. It is kept in this tab only, for a signed-in member.
+- `prepared={{ value, source }}`: the box holds a value somebody prepared for review. Wrap the box with
+  PreparedForReview (#1924), which reads the mark this sets.
+
+Leave the rest (`mic`, `within`, `share`, `fullScreen`) to the standard. A field that takes no voice (a reference, a
+date, a figure, a key) is a plain `<input>`, as the slip's plain fields are.
