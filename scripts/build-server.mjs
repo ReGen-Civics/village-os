@@ -17,6 +17,7 @@
 import { execSync } from "child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { build } from "esbuild";
 import { precompressAssets } from "./precompress-assets.mjs";
@@ -177,6 +178,10 @@ function digestOf(files) {
 const manifest = {
   sha,
   builtAt: Date.now(),
+  // Where this receipt was written. server/db/distFreshness.ts lets an mtime
+  // vouch for an input only in this same checkout on this same machine; a
+  // bundle that travelled (ci.yml's build artifact) has every input hashed.
+  builtOn: { host: os.hostname(), root: ROOT },
   server: digestOf([...new Set(serverInputs)].sort()),
   lockfile: fs.existsSync(path.join(ROOT, "pnpm-lock.yaml"))
     ? sha256(path.join(ROOT, "pnpm-lock.yaml"))

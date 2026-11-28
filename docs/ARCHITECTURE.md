@@ -2012,6 +2012,29 @@ Two of the CI steps have no local `pnpm test` equivalent and both BLOCK:
   an entry in one without the other is not allowed. The first pass of this
   removed `axios`, a direct dependency carrying thirteen high advisories that
   no file imported.
+
+**How CI runs the gate: one build per run** (the lead, 28 Nov 2026: "Yes
+build once in CI"). `ci.yml`'s `build` job runs `pnpm build` once and uploads
+`dist/`. `verify`, the six `test (i/6)` shards and `browser-smoke` download it
+and run `scripts/check-dist-artifact.mjs` before anything reads it: the build
+must be of the run's own commit (`GITHUB_SHA`) and from this run, its files
+must match a digest written at build time, and `server/db/distFreshness.ts`
+must find it fresh against the sources in the job's own checkout. The
+freshness receipts were written on another runner, so there every input is
+hashed and no local mtime can vouch for one: a stale bundle is still refused
+by name. A job that cannot get the build fails; none builds for itself. The
+nine jobs a green counts keep their names; `build` is a tenth in front of
+them, and a red `build` turns all nine red.
+
+The critical path BEFORE, on three main push runs (28 Nov 2026): eight jobs
+each ran their own build (50s to 1m25s); `verify` took 6m38s to 10m10s,
+`browser-smoke` 7m18s to 7m59s, the shards 7m57s to 14m10s, and the run
+13m39s to 14m44s, which is the slowest shard plus `tests-ran-once` (about
+25s). AFTER: the same path with the `build` job (about 1m40s) in front and
+the slowest shard's own build (about 1m20s) taken out, so roughly half a
+minute longer at worst, for seven fewer builds a run and one bundle under
+every job. The measured run is in the pull request that made the change.
+
 Pushing `main` deploys production, so the gate is the release process:
 nothing merges red, and nothing green is assumed to work until the loop has
 closed against the artefact that ships.

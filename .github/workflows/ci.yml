@@ -2,13 +2,22 @@
 # Keep this fast and boring: the same three commands every session runs locally
 # (MODULES_MASTER_PLAN.md Part 2.3), plus an advisory audit and a bundle report.
 #
-# Three jobs, since 2026-10-21 (Rye: "split the tests"):
+# The jobs, since 2026-10-21 (Rye: "split the tests"):
 #
-#   verify          install, both typechecks, every guard, the build, the budgets
+#   build           `pnpm build`, ONCE per run, uploaded as the dist artifact
+#   verify          install, both typechecks, every guard, the budgets
 #   test (i/N)      the vitest suite in N=6 shards, each against its own MySQL
 #   tests-ran-once  reads every shard's report back: each file once, all passed
+#   browser-smoke   the built server in Chromium and an iPhone WebKit
 #
-# Each test shard builds before it tests: the e2e suites boot dist/index.js.
+# THE APP IS BUILT ONCE (the lead, 28 Nov 2026: "Yes build once in CI").
+# verify, every shard and browser-smoke download the build job's dist/ and
+# run scripts/check-dist-artifact.mjs before anything reads it: the build of
+# THIS commit, from THIS run, byte for byte, and fresh against the sources
+# here by server/db/distFreshness.ts with every input hashed. A job that
+# cannot get it FAILS; nothing builds for itself any more. The e2e suites
+# boot dist/index.js, so a shard still tests a real bundle, now the same one
+# as every other job. The critical path, before and after, is under `build:`.
 name: ci
 
 on:
@@ -148,8 +157,96 @@ defaults:
     shell: bash
 
 jobs:
-  verify:
+  # THE BUILD, ONCE PER RUN (the lead, 28 Nov 2026: "Yes build once in CI").
+  #
+  # Until then every run built the app eight times: verify, each of the six
+  # shards and browser-smoke each ran `pnpm build` on its own runner, 50s to
+  # 1m25s apiece. Now this job builds, writes dist/.build-artifact.json (the
+  # commit, the run, and a digest over every file it built), and uploads dist/.
+  # verify, the shards and browser-smoke `need` it, download it, and run
+  # scripts/check-dist-artifact.mjs before anything reads it. That check
+  # refuses another sha, another run, a changed, added or dropped file, an
+  # ALLOW_STALE_DIST in the job, and a bundle server/db/distFreshness.ts calls
+  # stale. distFreshness hashes EVERY input of a bundle built on another
+  # machine, because an mtime on the downloading runner proves nothing about
+  # it (see that file's header), and the check prints how many it hashed.
+  #
+  # WHY A JOB OF ITS OWN, AND NOT verify. `needs:` waits for a whole job, and
+  # verify takes 6m38s to 10m10s (main, 28 Nov), so shards that needed verify
+  # would start that much later. This job is install and build only, no MySQL,
+  # a shallow checkout (the build reads HEAD and its commit date alone).
+  #
+  # THE CRITICAL PATH, measured on three main push runs on 28 Nov 2026
+  # (46173684159, 46170706095, 46122106632), BEFORE this change:
+  #
+  #   job              duration          of which its own build
+  #   verify           6m38s to 10m10s   57s to 1m25s
+  #   test (i/6)       7m57s to 14m10s   50s to 1m24s
+  #   browser-smoke    7m18s to 7m59s    58s to 1m22s
+  #   tests-ran-once   23s to 30s, starting after the slowest shard
+  #   whole run        13m39s to 14m44s: the slowest shard, then tests-ran-once
+  #
+  # AFTER: the same path with this job in front of it and the shard's own build
+  # taken out, so about this job's length (about 1m40s) less the shard build it
+  # replaces (about 1m20s), plus the download and the check. Roughly half a
+  # minute longer at worst, for seven fewer builds a run and every job testing
+  # the same bytes. The measured run is in the pull request that made this
+  # change; read docs/ARCHITECTURE.md ("How CI runs the gate") for the numbers.
+  # (Shards that started at once and polled for the artifact would win that
+  # half minute back, at the cost of an API poll in every job. Not done.)
+  #
+  # A RE-RUN. The artifact is named by the attempt that built it, and every
+  # job reads that attempt from this job's output, so `gh run rerun --failed`
+  # of a shard downloads the build its first attempt used, and a re-run of
+  # this job uploads a fresh name instead of a second `dist` beside the first.
+  build:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # The build took 50s to 1m25s inside the other jobs; 10 is five times this job.
+    timeout-minutes: 10
+    outputs:
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Write the build's receipt
+        # dist/.build-artifact.json: GITHUB_SHA (refused if the checkout is any
+        # other commit), the run, the attempt, and a digest over every file.
+        run: node scripts/check-dist-artifact.mjs --write
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-attempt-${{ github.run_attempt }}
+          path: dist/
+          # The freshness receipts (.build-inputs*.json) and the build receipt
+          # are dot files, which upload-artifact leaves out by default. The
+          # check counts files, so a dropped one fails every job that reads it.
+          include-hidden-files: true
+          if-no-files-found: error
+          # The same as the shard reports, so a re-run that can read those
+          # can read the build too.
+          retention-days: 7
+
+  verify:
+    # Needs the build for the budgets and the lazy-chunk check, and runs even
+    # when the build failed, so every guard still reports and the build's
+    # failure is its own fact (the download step fails by name).
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     # 20, cut from 40 on 2026-10-21 when the suite moved out to the `test` jobs below.
     # Everything left here took 4m40s on b878eaf (the guard self-tests 2m21s of it,
@@ -1080,14 +1177,27 @@ jobs:
         # Dependency-free, no database.
         run: node scripts/check-test-pool-timezone.mjs
 
-      - name: Build
-        id: build
-        # Runs even behind a failed guard, so a guard failure and a build
-        # failure are reported as the two different facts they are. The suite
-        # no longer runs here: each `test (i/N)` job below builds its own
-        # bundle, so it never waits on this job or depends on its guards.
+      - name: Download the build
+        id: dist
+        # The build job's dist/, the one bundle every job in this run tests
+        # (see `build:` above). Where `pnpm build` used to run, and like it,
+        # even behind a failed guard, so a guard failure and a build failure
+        # are reported as the two different facts they are. A build that
+        # failed or never uploaded fails HERE, by name; nothing builds instead.
         if: ${{ !cancelled() }}
-        run: pnpm build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
+        id: build
+        # Refuses another sha, another run, a changed or missing file, and a
+        # bundle distFreshness calls stale (every input hashed, because the
+        # receipts were written on the build job's runner). The budgets below
+        # measure only what passes. scripts/check-dist-artifact.mjs.
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: Lazy chunks carry no top-level await race
         # Release 1.3.27: two lazy imports of a chunk that opened with a
@@ -1357,9 +1467,18 @@ jobs:
   # so a shard with no TEST_DATABASE_URL, or one that provisioned no scratch
   # schema, fails its own job with the same message the single run gave. Each
   # shard prints its own provisioning receipt, builds its own template schema
-  # in its own MySQL, and checks its own bundle against distFreshness.
+  # in its own MySQL, and checks the bundle against distFreshness, twice: once
+  # in scripts/check-dist-artifact.mjs before the suite, and again in vitest's
+  # globalSetup, both hashing every input of a bundle built elsewhere.
+  #
+  # THE BUNDLE IS THE BUILD JOB'S since 28 Nov 2026 (see `build:`): one build
+  # a run, downloaded, never rebuilt here. `!cancelled()` so a failed build
+  # still starts every shard and each FAILS at its download, by name, rather
+  # than reading as six skipped jobs. Still independent of verify, so a failed
+  # guard can never hide the suite.
   test:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     name: test (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     # 30: about four times the slowest shard's measured test time, with room
@@ -1416,12 +1535,21 @@ jobs:
           await c.query(\"SET GLOBAL sql_mode='IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'\");
           const [r]=await c.query('SELECT VERSION() AS v, @@GLOBAL.sql_mode AS m');console.log(r[0]);await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
 
-      - name: Build
+      - name: Download the build
+        id: dist
+        # Each shard built its own bundle until 28 Nov 2026 (13 seconds on
+        # b878eaf, 50s to 1m24s by then). Now every shard tests the build job's.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
         id: build
-        # Each shard builds its own bundle: 13 seconds on b878eaf, cheaper
-        # than handing an artifact between jobs, and it keeps every shard
-        # independent of verify, so a failed guard can never hide the suite.
-        run: pnpm build
+        # The same check verify runs (scripts/check-dist-artifact.mjs). A dist
+        # from another sha, another run, with a byte changed or a file
+        # dropped, or stale against these sources, stops the shard here.
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: Test
         id: test
@@ -1514,8 +1642,12 @@ jobs:
   # and fails on any page error, crash screen, crash report, blank page, or a
   # single email leaving during the run. The same scripts/browser-smoke.mjs
   # runs standalone against a staging URL for the deploy repository.
+  #
+  # It boots the build job's bundle since 28 Nov 2026, like the shards, and
+  # fails by name when it cannot get it.
   browser-smoke:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -1553,9 +1685,17 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
           (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium)
 
-      - name: Build
+      - name: Download the build
+        id: dist
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
         id: build
-        run: pnpm build
+        # scripts/check-dist-artifact.mjs, as in verify and every shard.
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: The smoke refuses what it should
         # A page that throws, the crash screen, a blank page, a crash report,
