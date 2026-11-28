@@ -4254,6 +4254,23 @@ export const VARIABLES: VariableDef[] = [
     default: "true",
   },
   /*
+   * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
+   * drawn two ways over the same pages: the shell it has today, or the garden,
+   * where the grounds are home and every admin page opens inside its place.
+   * This says which. OFF BY DEFAULT: with it off, Admin is exactly as it is
+   * today. It decides how Admin is DRAWN and nothing about who may do what:
+   * every page inside keeps its own route and its own gate.
+   */
+  {
+    key: "platform.admin_garden",
+    category: "Platform",
+    label: "The garden in Admin",
+    description:
+      "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
+    type: "boolean",
+    default: "false",
+  },
+  /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash
    * alert went to every admin and founder, and an admin whose seat is not
    * operational got crash emails that were never hers to act on. This names
