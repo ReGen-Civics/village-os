@@ -66,7 +66,7 @@
  * the garden measures for it. No numbered palette class and no literal colour.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ArrowRight, Loader2, Maximize2, Minimize2, X } from "lucide-react";
+import { ArrowRight, Loader2, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { HelperAnswer, HelperProposal, HelperProvider, HelperStatus } from "@shared/adminHelper";
 import { guideNameAtSentenceStart, UNNAMED_GUIDE } from "@shared/guideName";
@@ -110,6 +110,23 @@ const cssLength = (v: number | string): string => (typeof v === "number" ? `${v}
  * the page's whole width, as on a phone, and closing her gives the page back.
  */
 export const ROOMY_WINDOW = "(min-width: 80rem)";
+
+/**
+ * The expand and contract marks, drawn here. Every lucide icon goes to the one shared icons file that every member's
+ * front door loads (vite.config.ts), so an admin file draws its own marks and adds nothing there (28 Nov 2026:
+ * Maximize2 and Minimize2 put 55 gzipped bytes on the front door's first view, which has none to spare).
+ */
+function ShapeMark({ expanded }: { expanded: boolean }) {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" data-testid="guide-dock-shape-mark">
+      {expanded ? (
+        <path d="m14 10 7-7M20 10h-6V4M3 21l7-7M4 14h6v6" />
+      ) : (
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+      )}
+    </svg>
+  );
+}
 
 /** True where a fixed dock has two shapes, at the side or wide. With no way to ask (a test, an old browser), true. */
 function useWide(): boolean {
@@ -630,7 +647,7 @@ export default function GuideDock({
               data-testid="guide-dock-shape"
               className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {expanded ? <Minimize2 className="h-5 w-5" aria-hidden="true" /> : <Maximize2 className="h-5 w-5" aria-hidden="true" />}
+              <ShapeMark expanded={expanded} />
             </button>
           )}
           <button
