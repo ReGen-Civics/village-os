@@ -17,21 +17,20 @@
  */
 import { lazy, Suspense, type ComponentType } from "react";
 import { storedText } from "@/lib/safeStorage";
+import { useOptionalAuth } from "@/contexts/AuthContext";
+// The garden's one reader of "in the garden now" (the mount, the road's redirects and these pages all ask it).
+import { GARDEN_DIAL_KEPT, oldAdminChosen } from "@/components/admin/gardenMount/useGardenDial";
 
-/** The garden dial's last answer on this device (gardenMount/useGardenDial.ts writes it; inGarden.test holds the two equal). */
-export const KEPT_DIAL = "admin.gardenDial";
-/** This person chose the old admin dashboard (the page that mounts the garden keeps it). */
-export const KEPT_OLD_ADMIN = "admin.gardenOld";
-
-/** Whether this device should try the garden: the dial not last seen off, the old admin not chosen. */
-export function triesGarden(): boolean {
-  return storedText("local", KEPT_DIAL) !== "0" && storedText("local", KEPT_OLD_ADMIN) !== "1";
+/** Whether this device should try the garden for this person: the dial not last seen off, the old admin not chosen. */
+export function triesGarden(personKey?: string): boolean {
+  return storedText("local", GARDEN_DIAL_KEPT) !== "0" && !oldAdminChosen(personKey);
 }
 
 const OutsidePlace = lazy(() => import("./OutsidePlace"));
 
 export default function OutsideDoor({ page: Page, pageProps }: { page: ComponentType<object>; pageProps: object }) {
-  if (!triesGarden()) return <Page {...pageProps} />;
+  const id = useOptionalAuth()?.user?.id;
+  if (!triesGarden(id == null ? undefined : String(id))) return <Page {...pageProps} />;
   return (
     <Suspense fallback={null}>
       <OutsidePlace page={Page} pageProps={pageProps} />

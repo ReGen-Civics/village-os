@@ -29,12 +29,11 @@ import { storedText, writeStored } from "@/lib/safeStorage";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { useModules, moduleIsOn } from "@/modules/ModuleProvider";
 import { tabModules } from "@/lib/adminNav";
-import { GARDEN_DIAL_KEPT, gardenDialFrom, useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
+import { GARDEN_DIAL_KEPT, gardenDialFrom, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { groundOf } from "@/components/admin/gardenMount/groundTabs";
 import { BrochureSwitch, PageSwitch, useBrochureSwitches } from "@/components/admin/pages/PageSwitches";
 import { outsidePageAt, outsideRow, type OutsidePage } from "@shared/gardenOutsidePages";
-import { KEPT_OLD_ADMIN } from "./OutsideDoor";
 import "./gardenOutside.css";
 
 export interface OutsidePlaceProps {
@@ -44,28 +43,25 @@ export interface OutsidePlaceProps {
 
 export default function OutsidePlace({ page: Page, pageProps }: OutsidePlaceProps) {
   const { user, token } = useAuth();
-  const dial = useGardenDial(token);
+  const personKey = String(user?.id ?? "");
+  const garden = useInGarden(token, personKey);
   const first = useFirstAnswer(token);
   const [location] = useLocation();
-  const [old, setOld] = useState(false);
   const at = outsidePageAt(location);
   // The answer is now off, the person chose the old admin, or the address is no outside page: today's page.
   // A device that has never been told: nothing until the answer, so the page is drawn once, in the right frame.
   if (!first) return null;
   // Either reader may answer first; both keep the same answer on the device, which is read here.
-  const on = dial || storedText("local", GARDEN_DIAL_KEPT) === "1";
-  if (!on || old || !at) return <Page {...pageProps} />;
+  const on = garden.switchOn || storedText("local", GARDEN_DIAL_KEPT) === "1";
+  if (!on || garden.oldChosen || !at) return <Page {...pageProps} />;
   const ground = groundOf(at.place);
   return (
-    <Garden personKey={String(user?.id ?? "")}>
+    <Garden personKey={personKey}>
       <Placed
         ground={ground}
         here={at.page}
         token={token ?? ""}
-        onOld={() => {
-          writeStored("local", KEPT_OLD_ADMIN, "1");
-          setOld(true);
-        }}
+        onOld={garden.seeOldAdmin}
       >
         <Page {...pageProps} />
       </Placed>

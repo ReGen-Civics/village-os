@@ -56,8 +56,8 @@ msgstr "Páginas en {placeName}"
 # needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
 #: client/src/components/admin/AdminHeader.tsx
 msgctxt "admin header, the garden has no light look yet"
-msgid "The garden is drawn at night. Its light look is not built yet."
-msgstr "El jardín se dibuja de noche. Su aspecto claro todavía no está hecho."
+msgid "The garden is night only for now. For the light look, see the old admin dashboard."
+msgstr "Por ahora el jardín es solo de noche. Para el aspecto claro, vea el panel de admin anterior."
 
 # needs-native-review: the Hall on the grounds when its count did not load, 28 Nov 2026
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx

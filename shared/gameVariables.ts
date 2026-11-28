@@ -295,6 +295,15 @@ export const VOICE_WEIGHTING_CHOICES = [
   },
 ] as const;
 
+/**
+ * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
+ *
+ * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
+ * 2026: "yes new one live with the old as a 'return to old' button for now". The flip to on is the coordinator's
+ * to land on his word; until then it ships off, and Admin is exactly as it is today.
+ */
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "false";
+
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
   {
@@ -3016,6 +3025,101 @@ export const VARIABLES: VariableDef[] = [
     default: "",
   },
   {
+    key: "org.role_short_labels",
+    category: "The village's people",
+    label: "Short role names on an applicant's booking buttons",
+    description:
+      "What an applicant's booking button calls each role, one role per line as role-id = Label (for example ops-role = Ops). The button then reads Book with Ops, and never names a person. A role with no line here reads its full name. Paste each role id from the org chart.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.reference_questions",
+    category: "The village's people",
+    label: "The standard questions for a reference's follow-up",
+    description: "The questions that open in the notes box of whoever follows a reference up, the same for everyone, one per line. The notes stay with the team; the applicant only ever sees whether each reference was reached.",
+    type: "text",
+    default: "How do you know them, and for how long?\nWhat are they great at?\nWhere might they need support?\nWould you work with them again? Why?\nAnything else we should know?",
+  },
+  {
+    key: "org.nudge_book_days",
+    category: "The village's people",
+    label: "Days before an applicant is reminded to book a conversation",
+    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    type: "integer",
+    default: "5",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
+    key: "org.nudge_step_days",
+    category: "The village's people",
+    label: "Days before the team is reminded of a step that waits",
+    description: "A conversation not yet written up, or a reference not yet followed up, this many days on gives the role up next one heads-up on the bell. Once per step. It never moves the application.",
+    type: "integer",
+    default: "3",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
+    key: "org.close_warning_days",
+    category: "The village's people",
+    label: "Days after arrival when the team is warned an application will close",
+    description: "An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.",
+    type: "integer",
+    default: "75",
+    min: 1,
+    max: 365,
+    unit: "days",
+  },
+  {
+    key: "org.all_hands_day",
+    category: "The village's people",
+    label: "The all-hands meeting's day",
+    description:
+      "The weekday of the village's all-hands meeting, in English (Monday, Tuesday and so on). A newly accepted applicant starts on this day: the first one after their proposal is accepted that falls on or after the next season begins, unless Ops directed a start now. The start letter invites them to the meeting that day.",
+    type: "text",
+    default: "Monday",
+  },
+  {
+    key: "org.all_hands_time",
+    category: "The village's people",
+    label: "The all-hands meeting's time",
+    description: "The meeting's start time, as 24-hour clock time in the zone below (for example 12:00). The start letter says it with the zone.",
+    type: "text",
+    default: "12:00",
+  },
+  {
+    key: "org.all_hands_timezone",
+    category: "The village's people",
+    label: "The all-hands meeting's time zone",
+    description: "The time zone the meeting's time is in, as its standard name (for example America/Costa_Rica). The letter says it as Costa Rica time.",
+    type: "text",
+    default: "America/Costa_Rica",
+  },
+  {
+    key: "org.all_hands_link",
+    category: "The village's people",
+    label: "The all-hands meeting's video link",
+    description: "The video call a new member joins for the all-hands. Leave it empty and the start letter names the meeting without a link.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.application_close_days",
+    category: "The village's people",
+    label: "Days before an undecided application closes",
+    description:
+      "An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched.",
+    type: "integer",
+    default: "90",
+    min: 30,
+    max: 365,
+    unit: "days",
+  },
+  {
     key: "org.applicant_reply_days",
     category: "The village's people",
     label: "Longest reply in days a proposer was ever promised (a floor for the moon cycles)",
@@ -4254,6 +4358,25 @@ export const VARIABLES: VariableDef[] = [
     default: "true",
   },
   /*
+   * THE GUIDE'S DOCK (the founder, 27 Nov 2026: setting up and running a
+   * village is led by the guide, who sits beside every admin screen). Ships
+   * OFF while the dock is built: off, Admin keeps the helper panel and the
+   * road to launch keeps its launch guide, exactly as they were. On, one dock
+   * replaces both (client/src/components/admin/dock/), and the guide in Admin
+   * also answers on the platform's lent key, under the engine's cap on
+   * borrowed calls (server/routes/adminHelper.ts). The guide may never
+   * propose this dial itself (shared/adminHelper.ts).
+   */
+  {
+    key: "platform.admin_guide_dock",
+    category: "Platform",
+    label: "The guide's dock in Admin",
+    description:
+      "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.",
+    type: "boolean",
+    default: "false",
+  },
+  /*
    * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
    * drawn two ways over the same pages: the shell it has today, or the garden,
    * where the grounds are home and every admin page opens inside its place.
@@ -4268,7 +4391,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
     type: "boolean",
-    default: "false",
+    default: ADMIN_GARDEN_DEFAULT,
   },
   /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash

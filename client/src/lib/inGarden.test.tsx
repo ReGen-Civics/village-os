@@ -9,7 +9,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { GARDEN_DIAL_KEPT } from "@/components/admin/gardenMount/useGardenDial";
 
 const auth = vi.hoisted(() => ({ user: null as null | Record<string, unknown> }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user, loading: false }) }));
@@ -20,11 +19,14 @@ vi.mock("@/components/admin/gardenOutside/OutsidePlace", () => {
 });
 
 import { inGarden } from "./inGarden";
-import { KEPT_DIAL, KEPT_OLD_ADMIN, triesGarden } from "@/components/admin/gardenOutside/OutsideDoor";
+import { triesGarden } from "@/components/admin/gardenOutside/OutsideDoor";
+import { GARDEN_DIAL_KEPT as KEPT_DIAL, oldAdminKey } from "@/components/admin/gardenMount/useGardenDial";
 import { hasAdminAccess } from "@/lib/adminAccess";
 
 /** The two questions together, as a person meets them: may they open Admin, then the door's own. */
-const tries = (user: Parameters<typeof hasAdminAccess>[0]) => hasAdminAccess(user) && triesGarden();
+const tries = (user: Parameters<typeof hasAdminAccess>[0]) => hasAdminAccess(user) && triesGarden(user ? String((user as { id?: unknown }).id) : undefined);
+/** Where the admin (id 1) keeps "See the old admin dashboard". */
+const KEPT_OLD_ADMIN = oldAdminKey("1");
 
 function Page({ word }: { word: string }) {
   return <p data-testid="page">{word}</p>;
@@ -51,11 +53,6 @@ afterEach(() => {
 });
 
 describe("inGarden", () => {
-  it("keeps the dial where the garden's own reader keeps it", () => {
-    expect(KEPT_DIAL).toBe(GARDEN_DIAL_KEPT);
-    expect(KEPT_OLD_ADMIN).toBe("admin.gardenOld");
-  });
-
   it("tries the garden only for a person who may open Admin, on a device not told the dial is off", () => {
     localStorage.setItem(KEPT_DIAL, "1");
     expect(tries(PEOPLE.admin)).toBe(true);

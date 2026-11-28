@@ -59,6 +59,8 @@ import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
+// "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
+const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -83,7 +85,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import { useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
+import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7714,8 +7716,11 @@ export default function Admin() {
   });
   useEffect(() => { writeStored("local", "admin.navOpen", navOpen ? "1" : "0"); }, [navOpen]);
   const [night, setNight] = useState<boolean>(() => readAdminNight());
-  // The village's dial for the garden. Off, unknown or unreadable: the shell below, exactly as it is today.
-  const garden = useGardenDial(password);
+  // Whether this person is in the garden: the village's dial is on and they have not chosen the old admin.
+  // Off, unknown or unreadable: the shell below, exactly as it is today.
+  const personKey = String(user?.id ?? "");
+  const gardenNow = useInGarden(password, personKey);
+  const garden = gardenNow.inGarden;
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7792,7 +7797,8 @@ export default function Admin() {
       {/* The Go-live card (L1): mounts once, above whichever panel is
           open, keyed by the open tab's module. It also feeds the nav
           filter, so the rail and the card ride one fetch. */}
-      <TourCard wait={activeTab === "home"} />
+      {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
+      {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
@@ -7869,7 +7875,7 @@ export default function Admin() {
       <Suspense fallback={null}>
         <WithLaunchLines password={password}>{(launch) => (
         <AdminGardenShell
-          personKey={String(user?.id ?? "")}
+          personKey={personKey}
           villageName={villageName}
           tabs={TAB_TABLE}
           launch={launch}
@@ -7877,6 +7883,7 @@ export default function Admin() {
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
+          onSeeOldAdmin={gardenNow.seeOldAdmin}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={<>{header}{helper}<UndoBar /></>}
         >
@@ -7892,6 +7899,9 @@ export default function Admin() {
       {/* S64: the journey banner. Every admin sees the road to launch at the
           top of every admin visit until a founder marks the village launched —
           then it retires itself. */}
+      {gardenNow.switchOn && gardenNow.oldChosen && (
+        <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
+      )}
       <LaunchBanner password={password} />
       {header}
       {helper}

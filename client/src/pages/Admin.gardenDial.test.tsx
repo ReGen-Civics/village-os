@@ -169,3 +169,39 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0");
   });
 });
+
+describe("Admin(): the way to the old admin dashboard, and back (the founder, 28 Nov 2026)", () => {
+  it("with the garden on, a person can see the old admin, it stays chosen on the next visit, and they can return", async () => {
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: /old admin/i }));
+    // Today's shell, with the same page open and a way back above it.
+    await waitFor(() => expect(rail()).toBeTruthy());
+    expect(garden()).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy();
+    const back = await screen.findByRole("button", { name: /return to the garden/i });
+    expect(here()).toBe("/admin?tab=faqs");
+
+    // Remembered in this person's own browser: the next visit opens on the old admin too.
+    cleanup();
+    render(<Admin />);
+    await waitFor(() => expect(rail()).toBeTruthy());
+    expect(garden()).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /return to the garden/i }));
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(rail()).toBeNull();
+    expect(back).toBeTruthy();
+  });
+
+  it("with the garden off there is no way back to show, because there is nowhere to go back to", async () => {
+    serve("off");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(rail()).toBeTruthy());
+    await waitFor(() => expect(dialAsked()).toBe(true));
+    expect(screen.queryByRole("button", { name: /return to the garden/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /old admin/i })).toBeNull();
+  });
+});

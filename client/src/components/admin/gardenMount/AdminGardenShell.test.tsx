@@ -14,11 +14,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
 const asked: boolean[] = [];
-let inbox: { phase: "loading" | "ready" | "failed"; decisions: number } = { phase: "ready", decisions: 0 };
-vi.mock("@/components/reviewInbox/useReviewInbox", () => ({
-  useReviewInbox: (enabled: boolean) => {
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number> } = { phase: "ready", decisions: 0 };
+vi.mock("./useLanterns", () => ({
+  useLanterns: (enabled: boolean) => {
     asked.push(enabled);
-    return { load: { phase: inbox.phase }, counts: { decisions: inbox.decisions, applications: 0, blocked: 0, unknown: [], waiting: inbox.decisions } };
+    if (inbox.phase !== "ready") return { phase: inbox.phase };
+    // A server that sends no split lights the Hall with the whole count, as the review list's one count.
+    return inbox.byPlace
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, split: false };
   },
 }));
 
@@ -40,6 +44,7 @@ function wide(on: boolean) {
 function show(over: Partial<AdminGardenShellProps> = {}) {
   const onOpenTab = vi.fn();
   const onHome = vi.fn();
+  const onSeeOldAdmin = vi.fn();
   const view = render(
     <AdminGardenShell
       personKey="u1"
@@ -50,6 +55,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       tab={null}
       onOpenTab={onOpenTab}
       onHome={onHome}
+      onSeeOldAdmin={onSeeOldAdmin}
       header={<div data-testid="header">header</div>}
       pagesClass="admin-root sheet-night"
       {...over}
@@ -57,7 +63,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       <main data-testid="page">the open page</main>
     </AdminGardenShell>,
   );
-  return { ...view, onOpenTab, onHome };
+  return { ...view, onOpenTab, onHome, onSeeOldAdmin };
 }
 
 beforeEach(() => {
@@ -86,6 +92,20 @@ describe("home: the grounds", () => {
     // A door opens the first page the menu shows behind it.
     fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
     expect(onOpenTab).toHaveBeenCalledWith(rowsOnGround("store", MENU)[0].key);
+  });
+
+  it("gives the map a block to fill, so the land never collapses to no width", () => {
+    // In a flex column the map's auto side margins stop it stretching, and a size container with no width of its
+    // own drew every building 0 wide. jsdom lays nothing out, so this holds the cause; the browser pass measures.
+    const { container } = show();
+    const land = container.querySelector(".gd-grounds") as HTMLElement;
+    expect(land).toBeTruthy();
+    expect(land.className).toContain("w-full");
+    const home = container.querySelector("[data-garden-home]") as HTMLElement;
+    expect(home.contains(land)).toBe(true);
+    for (let el: HTMLElement | null = land.parentElement; el && el !== home.parentElement; el = el.parentElement) {
+      expect(el.className, el.outerHTML.slice(0, 80)).not.toMatch(/(^|\s)(flex|inline-flex)(\s|$)/);
+    }
   });
 
   it("the Ceiba, which holds no tab, leads to the road to launch", () => {
@@ -128,6 +148,15 @@ describe("home: the grounds", () => {
     inbox = { phase: "ready", decisions: 0 };
     show();
     expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+  });
+
+  it("lights each place with its own share of the one count, and a place with none stays dark", () => {
+    inbox = { phase: "ready", decisions: 7, byPlace: { hall: 4, gate: 2, store: 1 } };
+    show();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).toContain("4");
+    expect(screen.getByRole("button", { name: /The Gate/ }).textContent).toContain("2");
+    expect(screen.getByRole("button", { name: /The Store/ }).textContent).toContain("1");
+    for (const dark of [/The Library/, /The Tower/, /The Greenhouse/]) expect(screen.getByRole("button", { name: dark }).textContent).not.toMatch(/\d/);
   });
 
   it("says so when the count did not load, and never shows the Hall as quiet", () => {
@@ -207,5 +236,53 @@ describe("the band", () => {
     show();
     expect(screen.getByText("Willow Bend")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "See the road to launch" })).toBeNull();
+  });
+});
+
+describe("the way to the old admin dashboard, and back", () => {
+  it("every garden page carries it at the band's far end, and pressing it asks Admin to show the old one", () => {
+    for (const tab of [null, "ledger", "players"]) {
+      const { onSeeOldAdmin } = show({ tab });
+      const exit = screen.getByTestId("garden-band-exit");
+      const button = within(exit).getByRole("button", { name: /old admin/i });
+      fireEvent.click(button);
+      expect(onSeeOldAdmin, String(tab)).toHaveBeenCalledOnce();
+      cleanup();
+    }
+  });
+
+  it("the lens toggle sits in the band's switches on the grounds, and not inside a place", () => {
+    show();
+    expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger" });
+    expect(screen.queryByTestId("garden-band-switches")).toBeNull();
+  });
+
+  it("the old shell's row says Return to the garden and hands the press back", async () => {
+    const { ReturnRow } = await import("./AdminGardenShell");
+    const onReturn = vi.fn();
+    render(<ReturnRow personKey="u1" onReturn={onReturn} />);
+    fireEvent.click(screen.getByRole("button", { name: /garden/i }));
+    expect(onReturn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
+  it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+  });
+
+  it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {
+    const rowsFor = vi.fn((place: string) => (place === "hall" ? <nav data-testid="hall-row">the Hall's own row</nav> : null));
+    show({ tab: "submissions", rowsFor });
+    expect(screen.getByTestId("hall-row")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: /Pages in/ })).toBeNull();
+    expect(screen.getByTestId("page")).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", rowsFor });
+    expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
   });
 });
