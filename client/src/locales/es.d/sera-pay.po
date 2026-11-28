@@ -98,6 +98,12 @@ msgstr "El pago se fijó aquí el {setDay}, después de que {agent} editara la s
 # needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
 #: client/src/components/valuation/RolePayWithEngine.tsx
 msgctxt "role pay"
+msgid "Suggested by {agent}."
+msgstr "Sugerido por {agent}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
 msgid "The figure to set"
 msgstr "La cifra a fijar"
 

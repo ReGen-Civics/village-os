@@ -36,7 +36,13 @@
  *   - if pay was set here after her suggestion was last edited, the control
  *     says so before the person accepts;
  *   - NOTHING IS SAVED UNTIL THE PERSON PRESSES. The save carries a record of
- *     what she listed, what it replaces and what was saved.
+ *     what she listed, what it replaces and what was saved;
+ *   - Rye, 28 Nov 2026, approving it "with the UI taking the person there and
+ *     the firefly's flying around the pay amount and acceptance buttons on the
+ *     visible screen": once drawn, the control scrolls its figure and the
+ *     button that accepts it into view, the nature kit's fireflies gather
+ *     around those two (a still drawing under reduced motion) until the person
+ *     presses, and her figure is labelled "Suggested by Sera."
  * Opened any other way, this control is exactly the rule above. Both are
  * pinned in RolePayWithEngine.test.tsx.
  *
@@ -44,7 +50,7 @@
  * so it moves as the setter types; the server prices the inputs again on save
  * and decides (PUT /api/org/roles/:id/pay). Admin is light-only by ruling.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { exponentOf } from "@shared/money";
@@ -55,6 +61,8 @@ import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
 import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "@/lib/seraPay";
+import { Fireflies } from "@/components/journey/nature";
+import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
 type ModelRead = { model: ValuationModel; eeMeaningWritten: boolean; tokenNames: Record<string, string>; payDoor?: PayDoor };
@@ -119,6 +127,17 @@ export default function RolePayWithEngine({
       setBand((b) => b || d.model.bands[0]?.key || "");
     });
   }, []);
+
+  // From her row only, the control takes the person to her figure and the button that accepts it, once, the first time
+  // both are drawn (Rye, 28 Nov 2026: "with the UI taking the person there"). The ref is set only on that path.
+  const arriveRef = useRef<HTMLDivElement>(null);
+  const arrived = useRef(false);
+  useEffect(() => {
+    const el = arriveRef.current;
+    if (!el || arrived.current) return;
+    arrived.current = true;
+    if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  });
 
   const model = read?.model ?? null;
   const currency = model?.currency ?? "";
@@ -195,6 +214,12 @@ export default function RolePayWithEngine({
   const stale = !!sera && !!current?.setAt && !!sera.editedAt && new Date(current.setAt).getTime() > new Date(sera.editedAt).getTime();
   const setDay = stale && current?.setAt ? dayWords(current.setAt) : "";
   const editedDay = stale && sera?.editedAt ? dayWords(sera.editedAt) : "";
+
+  // Rye, 28 Nov 2026: "the firefly's flying around the pay amount and acceptance buttons on the visible screen". Only
+  // from her row with a figure of hers, and only until the person has pressed: the nature kit's lights, decoration only,
+  // a still drawing under reduced motion. Opened any other way nothing is lit.
+  const lights = herFigure && !outcome;
+  const lit = (act: ReactElement, block = false): ReactElement => (lights ? <Fireflies block={block}>{act}</Fireflies> : act);
 
   const save = async () => {
     if (!work || figure === null) return;
@@ -321,6 +346,8 @@ export default function RolePayWithEngine({
           {herListing && !herFigure && (
             <p className="text-sm text-muted-foreground"><Trans context="role pay">{agent} lists a figure in US dollars. This village sets pay in {currency}, so choose the suggestion or type your own figure.</Trans></p>
           )}
+          {/* From her row, the place the control takes the person to: the figure and the button that accepts it. */}
+          <div ref={herFigure ? arriveRef : undefined} data-arrive={herFigure ? "" : undefined} className="space-y-3 scroll-my-24">
           <fieldset className="space-y-2">
             <legend className={label}><Trans context="role pay">The figure you set</Trans></legend>
             {herFigure && (
@@ -338,7 +365,12 @@ export default function RolePayWithEngine({
               <span><Trans context="role pay">My own figure</Trans></span>
             </label>
             {/* Her figure is written here and may be edited in place. An edit makes it the person's own figure. */}
-            {(chosen === "sera" || chosen === "own") && (
+            {chosen === "sera" && (
+              <p className="text-xs font-semibold text-muted-foreground" data-testid="her-suggestion">
+                <Trans context="role pay">Suggested by {agent}.</Trans>
+              </p>
+            )}
+            {(chosen === "sera" || chosen === "own") && lit(
               <input
                 className={field}
                 inputMode="decimal"
@@ -348,7 +380,8 @@ export default function RolePayWithEngine({
                   setOwn(e.target.value);
                   setChoice("own");
                 }}
-              />
+              />,
+              true,
             )}
           </fieldset>
           <NoSignBandNote model={model} />
@@ -388,9 +421,12 @@ export default function RolePayWithEngine({
               }}
             />
           </label>
-          <button type="button" disabled={figure === null} onClick={() => void save()} className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white hover:bg-teal-deep-dark disabled:opacity-40">
-            <Trans context="role pay">Set this role's pay</Trans>
-          </button>
+          {lit(
+            <button type="button" disabled={figure === null} onClick={() => void save()} className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white hover:bg-teal-deep-dark disabled:opacity-40">
+              <Trans context="role pay">Set this role's pay</Trans>
+            </button>,
+          )}
+          </div>
           {outcome && <p className="text-sm text-foreground" role="status">{outcome}</p>}
         </>
       )}

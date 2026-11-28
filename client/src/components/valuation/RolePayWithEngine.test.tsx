@@ -148,6 +148,38 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
   };
   const puts = (calls: Array<{ method?: string; body: any }>) => calls.filter((c) => c.method === "PUT").map((c) => c.body);
 
+  // Rye, 28 Nov 2026: "with the UI taking the person there and the firefly's flying around the pay amount and acceptance
+  // buttons on the visible screen".
+  it("takes the person to her figure and the button that accepts it, lights those two, and says the figure is hers", async () => {
+    const scrolled = vi.fn();
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const calls = open({ sera: sera(INSIDE), stored: STORED });
+      const user = userEvent.setup();
+      await screen.findByText("Kind of work");
+      await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+      // The place it takes them holds her figure and the button that accepts it.
+      const place = scrolled.mock.contexts[0] as HTMLElement;
+      expect(place.contains(screen.getByLabelText("The figure to set"))).toBe(true);
+      expect(place.contains(screen.getByRole("button", { name: "Set this role's pay" }))).toBe(true);
+      // The lights gather around exactly those two.
+      const lights = screen.getAllByTestId("fireflies").map((l) => l.parentElement as HTMLElement);
+      expect(lights).toHaveLength(2);
+      expect(lights[0].contains(screen.getByLabelText("The figure to set"))).toBe(true);
+      expect(lights[1].contains(screen.getByRole("button", { name: "Set this role's pay" }))).toBe(true);
+      expect(screen.getByTestId("her-suggestion").textContent).toBe("Suggested by Sera.");
+      // Nothing is saved by arriving. Once the person presses, the lights are gone and it never scrolls again.
+      expect(puts(calls)).toEqual([]);
+      await user.click(screen.getByRole("button", { name: "Set this role's pay" }));
+      await waitFor(() => expect(puts(calls)).toHaveLength(1));
+      await waitFor(() => expect(screen.queryAllByTestId("fireflies")).toHaveLength(0));
+      expect(scrolled).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
+  });
+
   it("with an estimate from last time, everything is ready: her figure is written and chosen, and one press accepts it", async () => {
     const calls = open({ sera: sera(INSIDE), stored: STORED });
     const user = userEvent.setup();
@@ -308,6 +340,27 @@ describe("opened any other way, the setter keeps its own rule: own number first,
     expect(screen.queryByLabelText(/^(The figure to set|Your figure)$/)).toBeNull();
     expect((screen.getByRole("button", { name: "Set this role's pay" }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("takes nobody anywhere and lights nothing", async () => {
+    const scrolled = vi.fn();
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const call = vi.fn(async (path: string) => (path === "/valuation/model" ? { model: MODEL, eeMeaningWritten: true, tokenNames: {} } : { state: "set" }));
+      render(<RolePayWithEngine role={{ id: "cook", name: "Cook" }} call={call} onSaved={() => {}} stored={STORED} />);
+      const user = userEvent.setup();
+      await screen.findByText("Kind of work");
+      await user.type(screen.getByLabelText(/Estimated effort for the moon/), "20");
+      await user.click(screen.getByRole("button", { name: "Show the suggestion" }));
+      await user.click(screen.getByLabelText("My own figure"));
+      expect(screen.getByRole("button", { name: "Set this role's pay" })).toBeTruthy();
+      expect(screen.queryAllByTestId("fireflies")).toHaveLength(0);
+      expect(screen.queryByTestId("her-suggestion")).toBeNull();
+      expect(scrolled).not.toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
   });
 
   it("a save from anywhere else carries no record of Sera", async () => {
