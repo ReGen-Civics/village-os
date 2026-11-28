@@ -166,7 +166,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
           <section
             aria-label={t({ message: "The grounds", context: "admin garden, home" })}
             className="block p-4 sm:p-6"
-            style={{ ["--gd-grounds-above" as string]: "13rem" }}
+            style={{ ["--gd-grounds-above" as string]: "19rem" }}
             data-garden-home={lens}
           >
             {lens === "grounds" ? <Grounds className="w-full" places={places} /> : <Desk className="w-full" places={places} />}
