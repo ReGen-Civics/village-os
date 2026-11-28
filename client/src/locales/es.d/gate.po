@@ -122,3 +122,27 @@ msgstr "Scarlet y Buscar cualquier cosa"
 msgctxt "admin gate, the phone's bar"
 msgid "Ask Scarlet or find anything"
 msgstr "Pregunte a Scarlet o busque cualquier cosa"
+
+# needs-native-review: one application's path in the Gate, 28 Nov 2026
+#: client/src/components/admin/gate/place.ts
+msgctxt "admin gate, one application's path"
+msgid "One application"
+msgstr "Una postulación"
+
+# needs-native-review: one application's path in the Gate, 28 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, the way back from one application"
+msgid "Coming in"
+msgstr "Quienes llegan"
+
+# needs-native-review: one application's path in the Gate, 28 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, a member's application not drawn here yet"
+msgid "A member's application opens on its own page for now. <0>Open it</0>"
+msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
+
+# needs-native-review: one application's path in the Gate, 28 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, an address that names no application"
+msgid "This address names no application. Go back to Coming in and open one."
+msgstr "Esta dirección no nombra ninguna postulación. Vuelva a Quienes llegan y abra una."
