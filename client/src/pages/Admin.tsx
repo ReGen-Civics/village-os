@@ -7809,7 +7809,7 @@ export default function Admin() {
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <Suspense fallback={null}><GreenhousePlace /></Suspense> : <SeraAdminHome />)}
+      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <Suspense fallback={null}><GreenhousePlace password={password} tabs={TAB_TABLE} groups={shownGroups} onOpenTab={setActiveTab} /></Suspense> : <SeraAdminHome />)}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}

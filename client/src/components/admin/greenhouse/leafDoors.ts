@@ -1,0 +1,52 @@
+/**
+ * WHERE A MODULE'S WORK LIVES OUTSIDE ITS LEAF (design GREENHOUSE.md, 2.4 item 9 and the table in 2.5).
+ *
+ * Three kinds of door, each a way to a page that already exists behind its own gate:
+ *
+ *   rooms    the Admin tabs that follow this module, DERIVED from TAB_MODULE (shared/adminTabModules.ts), never typed
+ *   places   the garden place its work belongs to (the Tower for mail, the Store for money, the Gate for powers, the
+ *            Hall for reports), from the design's table
+ *   pages    a page of its own outside Admin (the map editor, the season's places), from the same table
+ *
+ * Value tools (library credits and sweep, stay corrections) are the Store's: the leaf says so in a line and draws no
+ * control for them (the overseer, 28 Nov 2026). Pure: no I/O.
+ */
+import { TAB_MODULE } from "@shared/adminTabModules";
+import type { GardenPlaceKey } from "@shared/gardenArt";
+
+/** The place a module's work belongs to, where it is not the Greenhouse. */
+export const MODULE_PLACE: Partial<Record<string, GardenPlaceKey>> = {
+  comms: "tower",
+  events: "tower",
+  messaging: "tower",
+  commerce: "store",
+  redemption: "store",
+  resources: "store",
+  "funding-rounds": "store",
+  "moon-review": "store",
+  governance: "gate",
+  canvas: "gate",
+  rites: "gate",
+  forum: "hall",
+};
+
+export type LeafPage = "mapEditor" | "seasonPlaces" | "hiddenMap" | "network" | "photos";
+
+/** A module whose work is on a page of its own. */
+export const MODULE_PAGE: Partial<Record<string, { page: LeafPage; href: string }>> = {
+  map: { page: "mapEditor", href: "/map" },
+  "season-places": { page: "seasonPlaces", href: "/season-places/circles" },
+  "hidden-map": { page: "hiddenMap", href: "/hidden-map" },
+  network: { page: "network", href: "/network" },
+  places: { page: "photos", href: "/places#reports" },
+};
+
+/** The modules whose value tools are set in the Store. */
+export const STORE_VALUE_TOOLS: readonly string[] = ["library", "stays"];
+
+/** The Admin tabs that follow one module, in the table's order. */
+export function roomsOf(moduleId: string): string[] {
+  return Object.entries(TAB_MODULE)
+    .filter(([, m]) => m === moduleId)
+    .map(([tab]) => tab);
+}

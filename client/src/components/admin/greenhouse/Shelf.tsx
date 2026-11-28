@@ -28,8 +28,8 @@ export function useShelfModules(): { modules: TileModule[] | null; all: Record<s
   return { modules, all, failed, reload: () => { reload(); reloadRows(); }, viewer: viewerOf(data) };
 }
 
-export default function Shelf({ words, hrefOf, onOpen }: { words: GreenhouseWords; hrefOf: (id: string) => string; onOpen?: (id: string) => void }) {
-  const { modules, failed, reload } = useShelfModules();
+export default function Shelf({ words, state, hrefOf, onOpen }: { words: GreenhouseWords; state: ReturnType<typeof useShelfModules>; hrefOf: (id: string) => string; onOpen?: (id: string) => void }) {
+  const { modules, failed, reload } = state;
   const w = words.shelf;
 
   if (failed && !modules) {

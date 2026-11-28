@@ -37,9 +37,11 @@ describe("the Greenhouse door", () => {
     expect(modulesTabLeavesAdmin(false, "?tab=modules")).toBe(true);
     expect(modulesTabLeavesAdmin(false, "?tab=modules&module=library")).toBe(true);
     expect(modulesTabIsGreenhouse(false, "?tab=modules")).toBe(false);
-    // Sera's "Back to admin" lands on today's one line in both shells until the leaf takes it.
+    // Sera's "Back to admin" lands on today's one line in the old shell.
     expect(modulesTabLeavesAdmin(false, "?tab=modules&module=saberra")).toBe(false);
     expect(modulesTabLeavesAdmin(true, "?tab=modules&module=saberra")).toBe(false);
-    expect(modulesTabIsGreenhouse(true, "?tab=modules&module=saberra")).toBe(false);
+    // In the garden Sera's old door opens her leaf in the Greenhouse.
+    expect(modulesTabIsGreenhouse(true, "?tab=modules&module=saberra")).toBe(true);
+    expect(modulesTabIsGreenhouse(false, "?tab=modules&module=saberra")).toBe(false);
   });
 });

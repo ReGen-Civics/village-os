@@ -25,7 +25,10 @@ export function modulesTabLeavesAdmin(inGarden: boolean, search: string): boolea
   return !inGarden && moduleIn(search) !== SERA_DOOR;
 }
 
-/** Whether `?tab=modules` draws the Greenhouse: in the garden, except Sera's old door, which keeps today's line. */
-export function modulesTabIsGreenhouse(inGarden: boolean, search: string): boolean {
-  return inGarden && moduleIn(search) !== SERA_DOOR;
+/**
+ * Whether `?tab=modules` draws the Greenhouse: always, in the garden. Sera's old door (`&module=saberra`) opens Sera's
+ * leaf there, so its "Back to admin" no longer loops (D7, in the garden); the old shell keeps today's line for it.
+ */
+export function modulesTabIsGreenhouse(inGarden: boolean, _search: string): boolean {
+  return inGarden;
 }
