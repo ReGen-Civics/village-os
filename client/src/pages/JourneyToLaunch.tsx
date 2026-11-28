@@ -24,6 +24,7 @@ import { CanvasView } from "@/components/canvas/CanvasView";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken, fetchGameMe } from "@/lib/gameApi";
 import {
   Check,
@@ -43,7 +44,7 @@ import StartTheGame, { type LaunchVote } from "@/components/launch/StartTheGame"
 import HandOverPowers from "@/components/governance/HandOverPowers";
 import { useBrochurePages } from "@/lib/brochure";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { launchDoors, launchRecord, type LaunchFactsAnswer } from "@shared/launchFacts";
 import { readLaunchFacts } from "@/lib/launchReads";
 import { useLaunchLabelWords } from "@/lib/launchWords";
@@ -176,9 +177,10 @@ function viewOfFixAt(fixAt: string): JourneyView | null {
 }
 
 export default function JourneyToLaunch() {
+  const { t } = useLingui();
   const brochureOn = useBrochurePages() === true;
   const { user, loading } = useAuth();
-  const isAdmin = !!user && (user.role === "admin" || user.role === "founder");
+  const isAdmin = hasAdminAccess(user);
   const [status, setStatus] = useState<any>(null);
   /**
    * Where the village stands, as facts (`shared/launchFacts.ts`). The checklist
@@ -291,11 +293,11 @@ export default function JourneyToLaunch() {
    */
   const [askRefusal, setAskRefusal] = useState("");
   const askTheVillage = () => {
-    if (
-      !window.confirm(
-        "Open the vote on starting the Game? Every member on the roll will be asked, and it needs all of them to answer and all of them to agree.",
-      )
-    ) {
+    // A village already issuing opens a RATIFYING vote, and is told so before it presses (Rye, 2026-11-27).
+    const asking = (status?.vote as LaunchVote | undefined)?.ratifying
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
+    if (!window.confirm(asking)) {
       return;
     }
     setBusy("launch");

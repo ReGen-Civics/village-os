@@ -88,6 +88,7 @@ import { countDropRow, dropCountsSince } from "../repos/externalProposalDrops";
 import {
   clearQuotesOn,
   decideProposal,
+  proposalCountByStatus,
   proposalRowById,
   proposalRowsInBatch,
   proposalsByStatus,
@@ -717,6 +718,11 @@ export async function proposalQueue(
   limit = 500,
 ): Promise<ExternalProposalRow[]> {
   return proposalsByStatus(pool, status, limit);
+}
+
+/** How many proposals have this status, whatever `proposalQueue` was able to send: the number a count says. */
+export async function proposalTotal(pool: Pool, status: ProposalStatus = "proposed"): Promise<number> {
+  return proposalCountByStatus(pool, status);
 }
 
 export async function proposalById(pool: Pool, id: string): Promise<ExternalProposalRow | null> {

@@ -21,10 +21,10 @@ import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { register } from "./review";
 
-const reads = vi.hoisted(() => ({ proposals: 0, quests: 0, drops: 0, drafts: 0, previews: 0 }));
+const reads = vi.hoisted(() => ({ proposals: 0, quests: 0, drops: 0, drafts: 0, previews: 0, proposalTotals: 0, questTotals: 0 }));
 
 /** Nothing read at all. */
-const NONE_READ = { proposals: 0, quests: 0, drops: 0, drafts: 0, previews: 0 };
+const NONE_READ = { proposals: 0, quests: 0, drops: 0, drafts: 0, previews: 0, proposalTotals: 0, questTotals: 0 };
 
 vi.mock("../lib/externalProposals", async (importOriginal) => {
   const actual: any = await importOriginal();
@@ -57,6 +57,11 @@ vi.mock("../lib/externalProposals", async (importOriginal) => {
       reads.drops += 1;
       return [{ moduleId: "vendor", reason: "contained_an_email", dropped: 2, lastAt: null }];
     },
+    // The queue holds more than the one row its read sent (a read stops at its limit): the true number is read apart.
+    proposalTotal: async () => {
+      reads.proposalTotals += 1;
+      return 501;
+    },
   };
 });
 
@@ -79,6 +84,10 @@ vi.mock("../lib/questProposals", async (importOriginal) => {
           receivedAt: "2026-09-14T00:00:00.000Z",
         },
       ];
+    },
+    questProposalTotal: async () => {
+      reads.questTotals += 1;
+      return 612;
     },
   };
 });
@@ -154,8 +163,10 @@ describe("the review queue answers either key, each for its own half (finding 11
     expect(r.body.quests).toHaveLength(1);
     expect(r.body.drops).toHaveLength(1);
     expect(r.body.stuckDrafts).toEqual([]);
+    // What was sent, and what each queue holds: a queue longer than one read sends is no longer counted short.
     expect(r.body.counts).toEqual({ proposals: 1, quests: 1 });
-    expect(reads).toEqual({ proposals: 1, quests: 1, drops: 1, drafts: 1, previews: 1 });
+    expect(r.body.totals).toEqual({ proposals: 501, quests: 612 });
+    expect(reads).toEqual({ proposals: 1, quests: 1, drops: 1, drafts: 1, previews: 1, proposalTotals: 1, questTotals: 1 });
   });
 
   it("quest.approve alone reads the quest half, and the proposal half is never read", async () => {
@@ -167,7 +178,9 @@ describe("the review queue answers either key, each for its own half (finding 11
     expect(r.body.batches).toEqual([]);
     expect(r.body.drops).toEqual([]);
     expect(r.body.stuckDrafts).toEqual([]);
-    expect(reads).toEqual({ ...NONE_READ, quests: 1 });
+    // The proposal half is never read, and neither is its number.
+    expect(r.body.totals).toEqual({ proposals: 0, quests: 612 });
+    expect(reads).toEqual({ ...NONE_READ, quests: 1, questTotals: 1 });
   });
 
   it("neither key is refused the way the page already reads a refusal, and nothing is read", async () => {

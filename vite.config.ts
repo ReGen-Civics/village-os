@@ -14,7 +14,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
-import { drawsAdminOnly, mayJoinSharedGroup, opensPrivileged } from "./client/src/lib/privilegedChunks";
+import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
 import { splitArtifact, type SplitResult } from "./server/lib/groundsSplit";
@@ -362,6 +362,34 @@ function guardRouteFirstViews(): Plugin {
         const msg = routeVerdictMessage(v, root);
         if (msg) failures.push(msg);
       }
+      /*
+       * GUARD-ADMIN-CHUNKS: no file a member's browser can fetch carries code
+       * only an admin route reaches (size pass, 28 Nov 2026). Checked here, on
+       * the finished bundle, for every file any route can pull in, now or
+       * later. The rule is client/src/lib/privilegedChunks.ts.
+       */
+      const adminOnly = adminOnlySet(this.getModuleInfo, () => this.getModuleIds());
+      const built = Object.values(bundle).flatMap((out) => (out.type === "chunk" ? [out] : []));
+      // The router's lazy import of a root is held back only while nothing else imports that root.
+      const routerOnly = (root: string): boolean => (this.getModuleInfo(root)?.dynamicImporters ?? []).every((by) => by.replace(/\\/g, "/") === ROUTER) && (this.getModuleInfo(root)?.importers.length ?? 0) === 0;
+      const leaks = adminCodeOnMemberFiles(built, adminOnly, adminRootIds, ROUTER, routerOnly);
+      for (const c of leaks) failures.push(`guard-admin-chunks: ${c.fileName} is a file a member's browser can fetch, and it carries ${c.admin.length} module(s) only an admin route reaches (${c.admin.slice(0, 5).map(name).join(", ")}${c.admin.length > 5 ? ", ..." : ""}). A group rule in vite.config.ts put them beside member code: keep admin-only modules out of it (adminOnlySet).`);
+      // And the admin folder's modules on members' files, held to scripts/admin-on-member.json, a list that only shrinks (privilegedChunks.ts, ADMIN_FOLDER).
+      const onMember = adminFolderOnMemberFiles(built, memberFiles(built, adminRootIds, ROUTER, routerOnly), name);
+      const listFile = path.resolve(root, "scripts", "admin-on-member.json");
+      const listed = new Set<string>(fs.existsSync(listFile) ? (JSON.parse(fs.readFileSync(listFile, "utf8")).modules as string[]) : []);
+      const added = onMember.filter((m) => !listed.has(m));
+      // A listed file this tree does not have is held for a branch in flight (a release train): kept, never called gone.
+      const held = Array.from(listed).filter((m) => !fs.existsSync(path.resolve(root, m)));
+      if (process.env.ADMIN_ON_MEMBER_WRITE) {
+        if (listed.size > 0 && added.length) failures.push(`ADMIN_ON_MEMBER_WRITE refuses to add to scripts/admin-on-member.json: ${added.join(", ")}`);
+        else fs.writeFileSync(listFile, JSON.stringify({ modules: [...onMember, ...held].sort() }, null, 2) + "\n");
+      } else if (added.length) {
+        failures.push(`guard-admin-chunks: ${added.length} module(s) from client/src/components/admin/ now ride a file a member's browser can fetch, and scripts/admin-on-member.json does not list them: ${added.join(", ")}. A member page (or something it imports) imports them. Make that import lazy behind the page or role that draws them, or move the small piece a member page uses out of the admin folder. The list only shrinks.`);
+      }
+      const gone = Array.from(listed).filter((m) => !onMember.includes(m) && !held.includes(m));
+      if (gone.length && !process.env.ADMIN_ON_MEMBER_WRITE) this.warn(`scripts/admin-on-member.json lists ${gone.length} module(s) no member file carries any more. Shrink it with ADMIN_ON_MEMBER_WRITE=1 pnpm build: ${gone.join(", ")}`);
+      if (process.env.ROUTE_VIEW_REPORT) console.log(`\n[admin-chunks] ${adminOnly.size} module(s) only an admin route reaches, from ${adminRootIds.size} admin root page(s); ${leaks.length} member file(s) carrying any; ${onMember.length} admin-folder module(s) on members' files`);
       if (failures.length) this.error(failures.join("\n\n"));
     },
   };
@@ -535,7 +563,7 @@ function bigPageGroupOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: 
       return Array.from(own).reduce((n, m) => n + shippedBytes(getModuleInfo(m)?.code ?? ""), 0);
     };
     const big = Array.from(getModuleIds())
-      .filter((m) => SMALL_PAGE.test(m) && !SHOPFRONT_PAGES.test(m) && !OWN_FILE_PAGE.test(m) && !eager.has(m) && !key.has(m) && groupablePage(m, getModuleInfo))
+      .filter((m) => SMALL_PAGE.test(m) && !SHOPFRONT_PAGES.test(m) && !OWN_FILE_PAGE.test(m) && !eager.has(m) && !adminOnlyIds?.has(m) && !key.has(m) && groupablePage(m, getModuleInfo))
       .filter((m) => (getModuleInfo(m)?.dynamicImporters.length ?? 0) > 0 && (getModuleInfo(m)?.code?.length ?? 0) >= MID_PAGE_BYTES)
       .sort((a, b) => path.basename(a).localeCompare(path.basename(b)));
     let n = 1;
@@ -638,7 +666,11 @@ const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\
 type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[]; dynamicallyImportedIds?: readonly string[] } | null;
 /** A module a shared component group may take: never the Treasury's or Admin's pieces, and never a door to one (client/src/lib/privilegedChunks.ts). */
 const groupable = (id: string, info: ModuleInfoOf): boolean => mayJoinSharedGroup(id) && !opensPrivileged(info(id)?.dynamicallyImportedIds ?? []);
-/** A page a page group may take: never a privileged page, and never one that draws the dock or the garden itself (the same file). */
+/**
+ * A page a page group may take: never a privileged page, and never one that draws the dock or the garden itself (the same file).
+ * Every page rule asks this beside the graph rule (`!adminOnly.has`, adminOnlySet below), which cannot see the second: the road
+ * to launch is a member route that draws the guide's dock for an admin, so by the graph its pieces are a member's.
+ */
 const groupablePage = (id: string, info: ModuleInfoOf): boolean => mayJoinSharedGroup(id) && !drawsAdminOnly(info(id)?.importedIds ?? []);
 
 /**
@@ -662,6 +694,7 @@ function smallGroupOf(id: string, info: ModuleInfoOf, eager: Set<string>, key: R
     !key.has(id) &&
     !SMALL_GROUP_NEVER.test(id) &&
     groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
+    !adminOnlyIds?.has(id) && // nor any module only an admin route reaches (adminOnlySet below)
     m.importers.length >= 2 &&
     !NATURAL_KIT.test(id) &&
     !PAGE_COPY.test(id) &&
@@ -972,7 +1005,7 @@ function lazyGroupPlan(g: {
     }
   };
   // A piece's weight: its own source and that of every module only it reaches, which would ride with it (rule 2).
-  const weightOf = (id: string): number => {
+  const ownOf = (id: string): Set<string> => {
     const own = new Set([id]);
     for (let grew = true; grew; ) {
       grew = false;
@@ -985,7 +1018,24 @@ function lazyGroupPlan(g: {
         }
       }
     }
-    return Array.from(own).reduce((n, m) => n + (info(m)?.code?.length ?? 0), 0);
+    return own;
+  };
+  const weightOf = (id: string): number => Array.from(ownOf(id)).reduce((n, m) => n + (info(m)?.code?.length ?? 0), 0);
+  /*
+   * A lazy piece joins its page group only when it brings the group nothing
+   * to load but itself and what only it reaches (size pass, 28 Nov 2026). The
+   * steward's panel on a module's page is lazy; in "midpages" it became a
+   * static part of the group, and with it the shared chunk of every module's
+   * settings form, about 63 KB on the first view of 55 member routes that never
+   * draw it. Otherwise it is seeded like any lazy piece below.
+   */
+  const groupReach = new Map<string, Set<string>>();
+  const addsNoReach = (id: string, group: string): boolean => {
+    let reach = groupReach.get(group);
+    if (!reach) groupReach.set(group, (reach = closureOf(Array.from(base).filter(([, g]) => g === group).map(([m]) => m))));
+    const own = ownOf(id);
+    const has = reach;
+    return Array.from(closureOf([id])).every((m) => own.has(m) || has.has(m));
   };
   // Rule 1: the seeds.
   for (const id of all) {
@@ -1001,10 +1051,13 @@ function lazyGroupPlan(g: {
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;
     if (owner && PAGE_GROUPS.has(owner)) {
       // Into a group that already reaches every first-page module this piece does, or not at all.
-      if (unfit([id]).length === 0) extra.set(id, owner);
-      continue;
+      if (addsNoReach(id, owner)) {
+        if (unfit([id]).length === 0) extra.set(id, owner);
+        continue;
+      }
     }
-    extra.set(id, `lazy-${Array.from(new Set(m.dynamicImporters.flatMap((by) => areaOf(by)))).sort().join("-")}`);
+    // An admin-only piece shares a file only with other admin-only pieces (adminOnlySet below).
+    extra.set(id, `lazy-${adminOnlyIds?.has(id) ? "admin-" : ""}${Array.from(new Set(m.dynamicImporters.flatMap((by) => areaOf(by)))).sort().join("-")}`);
   }
 
   // Each "lazy-" group takes its smallest pieces first and stops at LAZY_GROUP_BYTES; the rest go to the pool below.
@@ -1056,16 +1109,19 @@ function lazyGroupPlan(g: {
   // Not a piece the shell itself imports lazily: pooled, its import grows the first page's files.
   const pool = Array.from(leftOver).filter((id) => !extra.has(id) && !(info(id)?.dynamicImporters ?? []).some((by) => eager.has(by)));
   const poolWeight = new Map(pool.map((id) => [id, weightOf(id)]));
-  let poolNo = 1;
-  let poolTotal = 0;
-  for (const id of pool.sort((a, b) => (poolWeight.get(a) ?? 0) - (poolWeight.get(b) ?? 0) || a.localeCompare(b))) {
-    const w = poolWeight.get(id) ?? 0;
-    if (poolTotal > 0 && poolTotal + w > LAZY_GROUP_BYTES) {
-      poolNo += 1;
-      poolTotal = 0;
+  // Admin-only pieces fill pools of their own, "lazy-adminpool1" and on (adminOnlySet below).
+  for (const admin of [false, true]) {
+    let poolNo = 1;
+    let poolTotal = 0;
+    for (const id of pool.filter((x) => !!adminOnlyIds?.has(x) === admin).sort((a, b) => (poolWeight.get(a) ?? 0) - (poolWeight.get(b) ?? 0) || a.localeCompare(b))) {
+      const w = poolWeight.get(id) ?? 0;
+      if (poolTotal > 0 && poolTotal + w > LAZY_GROUP_BYTES) {
+        poolNo += 1;
+        poolTotal = 0;
+      }
+      extra.set(id, `lazy-${admin ? "admin" : ""}pool${poolNo}`);
+      poolTotal += w;
     }
-    extra.set(id, `lazy-pool${poolNo}`);
-    poolTotal += w;
   }
   /*
    * THE SHELL'S OWN LAZY PIECES SHARE ONE FILE (headroom pass 2, 26 Nov 2026).
@@ -1150,6 +1206,71 @@ function capturePreloadBundle(): Plugin {
 }
 
 /**
+ * WRITE THE BUILD'S CHUNK GRAPH BESIDE dist/public (the admin and member split
+ * of the size gate, 28 Nov 2026).
+ *
+ * scripts/check-dist-budget.mjs counts an admin-only page apart from a member
+ * page, and it decides which is which from what this build emitted, never from
+ * a file name: each chunk's static and dynamic imports, the modules rollup
+ * placed in it, and the styles and files it pulls in (scripts/lib/distSplit.mjs
+ * has the rule). Vite's own manifest names no modules, so it cannot say which
+ * chunk a grouped page landed in, and it is written INSIDE dist/public, where
+ * the budget would count it and any browser could fetch it. This writes the
+ * facts to dist/chunk-graph.json instead, outside dist/public like
+ * dist/client-routes.json: nothing a browser fetches, nothing the budget counts.
+ *
+ * Read at writeBundle, so it lists exactly the files that reached the disk
+ * (Vite drops a CSS-only chunk's empty script during generateBundle). `lazy`
+ * is the one module-level list: for each lazily imported module, the modules
+ * that import it. An import list at module level keeps edges the bundler
+ * dropped, so the gate reads it in one direction only, to count a page as a
+ * member's when something other than the router imports it.
+ */
+function writeChunkGraph(): Plugin {
+  const root = import.meta.dirname;
+  const name = (id: string) => shortId(id, root);
+  const real = (id: string) => !id.startsWith("\0");
+  return {
+    name: "write-chunk-graph",
+    apply: "build",
+    writeBundle(options, bundle) {
+      // Beside the folder the build wrote, whichever that is: dist/chunk-graph.json for dist/public.
+      const beside = path.resolve(options.dir ?? path.resolve(root, "dist", "public"), "..");
+      const chunks = [];
+      const assets: string[] = [];
+      const lazy: Record<string, { importers: string[]; dynamicImporters: string[] }> = {};
+      for (const out of Object.values(bundle)) {
+        if (out.type !== "chunk") {
+          assets.push(out.fileName);
+          continue;
+        }
+        const modules: Record<string, number> = {};
+        for (const [id, m] of Object.entries(out.modules)) if (real(id)) modules[name(id)] = m.renderedLength;
+        chunks.push({
+          file: out.fileName,
+          isEntry: out.isEntry,
+          isDynamicEntry: out.isDynamicEntry,
+          facade: out.facadeModuleId && real(out.facadeModuleId) ? name(out.facadeModuleId) : null,
+          imports: out.imports,
+          dynamicImports: out.dynamicImports,
+          css: Array.from(out.viteMetadata?.importedCss ?? []),
+          assets: Array.from(out.viteMetadata?.importedAssets ?? []),
+          modules,
+        });
+        for (const id of Object.keys(out.modules)) {
+          const info = this.getModuleInfo(id);
+          if (!real(id) || !info || info.dynamicImporters.length === 0) continue;
+          lazy[name(id)] = { importers: info.importers.filter(real).map(name).sort(), dynamicImporters: info.dynamicImporters.filter(real).map(name).sort() };
+        }
+      }
+      chunks.sort((a, b) => a.file.localeCompare(b.file));
+      fs.mkdirSync(beside, { recursive: true });
+      fs.writeFileSync(path.join(beside, "chunk-graph.json"), JSON.stringify({ version: 1, chunks, assets: assets.sort(), lazy }) + "\n");
+    },
+  };
+}
+
+/**
  * Long English moved out of the lazy chunks into dist/i18n/parts/en, outside
  * dist/public (client/src/i18n/copySplit.ts). One collector per build: the
  * transform half (precompileEnglish) fills it, the renderChunk half reads it.
@@ -1174,6 +1295,35 @@ function eagerSet(getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIter
     }
   }
   return eagerModules;
+}
+
+/**
+ * The modules only an admin route reaches, worked out once per build like
+ * `eagerModules`: the rule is in client/src/lib/privilegedChunks.ts. None of
+ * them joins a member group ("smalls", "tables", "smallui", a page group), and
+ * the "lazy-" groups and pools hold them apart, so a member's browser never
+ * fetches a file of admin code. guard-admin-chunks checks the finished bundle.
+ */
+let adminOnlyIds: Set<string> | null = null;
+let adminRootIds: Set<string> = new Set();
+const ROUTER = path.resolve(import.meta.dirname, "client", "src", "App.tsx").replace(/\\/g, "/");
+function adminOnlySet(getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): Set<string> {
+  if (adminOnlyIds) return adminOnlyIds;
+  const ids = Array.from(getModuleIds());
+  const byPath = new Map(ids.map((id) => [id.split("?")[0].replace(/\\/g, "/"), id]));
+  const app = fs.readFileSync(ROUTER, "utf8");
+  const roots = new Set<string>();
+  for (const page of adminRootPages(lazyRoutesFromApp(app))) {
+    const base = path.resolve(import.meta.dirname, "client", "src", page).replace(/\\/g, "/");
+    const id = byPath.get(`${base}.tsx`) ?? byPath.get(`${base}.ts`);
+    if (!id) throw new Error(`adminOnlySet: the router draws ${page} on an admin route, and no module of the build is that page`);
+    roots.add(id);
+  }
+  if (roots.size === 0) throw new Error("adminOnlySet: no admin route read from client/src/App.tsx, so nothing could be kept off the members' pages");
+  const router = byPath.get(ROUTER) ?? ROUTER;
+  adminRootIds = roots;
+  adminOnlyIds = adminOnlyModules(ids, (id) => getModuleInfo(id) ?? null, roots, router);
+  return adminOnlyIds;
 }
 
 /*
@@ -1229,6 +1379,7 @@ function isFirstPageSource(id: string, getModuleInfo: GetModuleInfo, getModuleId
 
 function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
+  const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
   if (id.includes("lucide-react")) return "icons";
   /*
    * THE SHELL'S LIBRARIES, ONE NAMED CHUNK (role journey PR-B, 2026-11-09).
@@ -1316,7 +1467,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // A privileged page (Treasury, Admin*, Mint*, Cash*) keeps its own lazy chunk at any size, so its
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
-  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && groupablePage(id, getModuleInfo)) {
+  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
     const code = getModuleInfo(id)?.code;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
@@ -1324,12 +1475,12 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
     const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eagerModules, key);
     if (grouped) return grouped;
   }
-  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && groupablePage(id, getModuleInfo)) return "rites";
+  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) return "rites";
   return smallGroupOf(id, getModuleInfo, eagerModules, key) ?? undefined;
 }
 
 export default defineConfig({
-  plugins: [linguiMacros(longCopy), splitLongCopy(longCopy, LONG_COPY_PARTS), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle()],
+  plugins: [linguiMacros(longCopy), splitLongCopy(longCopy, LONG_COPY_PARTS), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
