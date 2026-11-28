@@ -17,5 +17,9 @@ export const PLACE: PlaceMeta = {
     { key: "dials", label: msg({ message: "Dials", context: "greenhouse, the view of every dial" }) },
   ],
   first: "shelf",
+  // The old addresses this place now draws (Release 3): in the garden `?tab=modules&module=x` opens the shelf with
+  // that module's leaf, and `?tab=variables&variable=key` the dials with that dial's card. Outside the garden the old
+  // tabs open as always.
+  serves: { modules: "shelf", variables: "dials" },
   subtitle: msg({ message: "What the village runs", context: "greenhouse, the place's line" }),
 };

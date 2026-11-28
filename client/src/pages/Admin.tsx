@@ -87,9 +87,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { modulesTabIsGreenhouse } from "@/components/admin/greenhouse/greenhouseAddress";
-import { GreenhouseOldAddress } from "@/components/admin/greenhouse/oldAddress";
-import { viewAddress, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import { viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7738,10 +7736,10 @@ export default function Admin() {
     window.scrollTo({ top: 0 });
   }, []);
   // A place's own view opens by its address, which a person can bookmark and share.
-  const openView = useCallback((place: GardenPlaceKey, view: string) => {
+  const openView = useCallback((place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}) => {
     if (!confirmLeave()) return;
-    window.history.pushState({}, "", viewAddress(place, view));
-    setViewNamed({ place, view });
+    window.history.pushState({}, "", viewAddress(place, view, params));
+    setViewNamed({ place, view, params });
     setTabNamed(false);
     window.scrollTo({ top: 0 });
   }, []);
@@ -7835,7 +7833,7 @@ export default function Admin() {
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <GreenhouseOldAddress /> : <SeraAdminHome />)}
+      {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
@@ -7892,7 +7890,7 @@ export default function Admin() {
       {activeTab === "ledger" && <LedgerTab password={password} />}
       {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
       {activeTab === "cycles" && <CyclesTab password={password} />}
-      {activeTab === "variables" && (garden ? <GreenhouseOldAddress /> : <VariablesTab password={password} />)}
+      {activeTab === "variables" && <VariablesTab password={password} />}
       {activeTab === "season" && <SeasonTab password={password} />}
       {activeTab === "settings" && <SettingsTab password={password} />}
       {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
@@ -7913,7 +7911,8 @@ export default function Admin() {
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
-          view={viewNamed}
+          // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
+          view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
           onOpenView={openView}
           token={password}
           onOpenTab={setActiveTab}

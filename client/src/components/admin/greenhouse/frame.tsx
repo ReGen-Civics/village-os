@@ -6,8 +6,8 @@
  * anything above Scarlet); until then it is empty here, and the Greenhouse puts no panel, chat or finder of the guide's
  * in it. When the shell mounts KitPage itself, this becomes a pass-through and nothing else in the Greenhouse changes.
  *
- * The work stands on the garden's night surface (`gh-night`, greenhouse.css): the shell still draws Admin's light sheet around the
- * page, so the Greenhouse sets the night on its own work area only.
+ * The shell draws a place's own view on the garden's night surface with none of Admin's page under it (Release 2), so
+ * the Greenhouse sets no colours of its own here.
  */
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
@@ -17,7 +17,7 @@ import "./greenhouse.css";
 export function GreenhouseFrame({ rail, dock, children }: { rail?: ReactNode; dock?: ReactNode; children: ReactNode }) {
   const { t } = useLingui();
   return (
-    <div className="gh-night rounded-2xl bg-background p-4 text-foreground sm:p-6" data-greenhouse-frame="">
+    <div data-greenhouse-frame="">
       <KitPage
         panel={null}
         panelName={t({ message: "The guide and Find anything", context: "greenhouse frame, the side panel's name" })}

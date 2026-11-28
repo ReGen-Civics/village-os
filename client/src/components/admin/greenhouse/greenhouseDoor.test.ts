@@ -4,15 +4,14 @@
  *
  * The door opens the place's own first view, the shelf. Every old address the Greenhouse serves lands on the matching
  * view in the garden, with its words, and the view's address can be shared. With the garden off, Admin draws today's
- * page for the old addresses (greenhouseAddress.ts).
+ * page for the old addresses (the shell's `serves` applies in the garden only).
  */
 import { describe, expect, it } from "vitest";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { LEAVES_ADMIN } from "@shared/gardenMounts";
-import { firstView, hasView, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
+import { firstView, hasView, viewForTab, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
 import { GARDEN_DRAWS_MODULES } from "@/components/admin/gardenMount/useGardenDial";
-import { modulesTabIsGreenhouse } from "./greenhouseAddress";
-import { goView, oldAddressView, viewOf, viewSearch } from "./greenhouseNav";
+import { goView, paramOf, viewOf, viewSearch } from "./greenhouseNav";
 import { PLACE } from "./place";
 import { DOOR_FIRST } from "./door";
 
@@ -27,32 +26,31 @@ describe("the Greenhouse's own views", () => {
 
   it("have an address a person can share, which keeps the module or the dial", () => {
     const leaf = viewSearch("shelf", { module: "library" });
-    expect(viewFromSearch(leaf)).toEqual({ place: "greenhouse", view: "shelf" });
+    expect(viewFromSearch(leaf)).toEqual({ place: "greenhouse", view: "shelf", params: { module: "library" } });
     expect(new URLSearchParams(leaf).get("module")).toBe("library");
     expect(viewOf(viewSearch("dials", { variable: "a.b" }))).toBe("dials");
     expect(hasView("greenhouse", "dials")).toBe(true);
   });
 });
 
-describe("every old address lands on its view in the garden", () => {
-  it("the Module Library's address lands on the shelf, with its module", () => {
-    expect(oldAddressView("?tab=modules")).toBe(viewSearch("shelf"));
-    expect(oldAddressView("?tab=modules&module=saberra")).toBe(viewSearch("shelf", { module: "saberra" }));
+describe("every old address lands on its view in the garden (the shell's `serves`, against the real registry)", () => {
+  it("the Module Library's address opens the shelf, its module as the view's params", () => {
+    expect(viewForTab("modules", "?tab=modules")).toEqual({ place: "greenhouse", view: "shelf", params: {} });
+    expect(viewForTab("modules", "?tab=modules&module=saberra")).toEqual({ place: "greenhouse", view: "shelf", params: { module: "saberra" } });
   });
 
-  it("Game Mechanics' address lands on the dials, with its dial (Ctrl K's dial entries among them)", () => {
-    expect(oldAddressView("?tab=variables")).toBe(viewSearch("dials"));
-    expect(oldAddressView("?tab=variables&variable=gratitude.pool_per_cycle")).toBe(viewSearch("dials", { variable: "gratitude.pool_per_cycle" }));
+  it("Game Mechanics' address opens the dials, its dial as the view's params (Ctrl K's dial entries among them)", () => {
+    expect(viewForTab("variables", "?tab=variables&variable=gratitude.pool_per_cycle")).toEqual({ place: "greenhouse", view: "dials", params: { variable: "gratitude.pool_per_cycle" } });
+    // The Greenhouse reads its words from that same address, so the card opens whether or not the address was rewritten.
+    expect(paramOf("?tab=variables&variable=gratitude.pool_per_cycle", "variable")).toBe("gratitude.pool_per_cycle");
   });
 
-  it("any other address is left alone", () => {
-    expect(oldAddressView("?tab=season")).toBeNull();
-    expect(oldAddressView("")).toBeNull();
+  it("no other old tab of the Greenhouse is taken over", () => {
+    expect(viewForTab("season", "?tab=season")).toBeNull();
+    expect(viewForTab("quests-admin", "?tab=quests-admin")).toBeNull();
   });
 
-  it("in the garden Admin draws the landing; with it off, today's line", () => {
-    expect(modulesTabIsGreenhouse(true, "?tab=modules")).toBe(true);
-    expect(modulesTabIsGreenhouse(false, "?tab=modules")).toBe(false);
+  it("the old address still waits for the garden instead of leaving for /modules, where the device has seen it", () => {
     expect(GARDEN_DRAWS_MODULES).toBe(true);
     expect(LEAVES_ADMIN).not.toContain("modules");
   });

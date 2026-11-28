@@ -94,7 +94,7 @@ export function DialCards({ list, state, words, launched, openKey, setOpenKey, s
 const CHIP = "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm";
 const chip = (on: boolean) => `${CHIP} ${on ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`;
 
-export default function DialsView({ password, words, launched, onOpenView }: { password: string; words: GreenhouseWords; launched: boolean | null; onOpenView: (view: string) => void }) {
+export default function DialsView({ password, words, launched, onOpenView }: { password: string; words: GreenhouseWords; launched: boolean | null; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const w = words.dials;
   const state = useDials(password);
   const search = useGreenhouseSearch();

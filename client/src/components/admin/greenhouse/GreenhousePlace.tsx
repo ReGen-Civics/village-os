@@ -6,8 +6,8 @@
  *   ?place=greenhouse&view=shelf&module=<id>   one module's leaf: its switch, what each rung changes, needs, dials, history, doors
  *   ?place=greenhouse&view=dials               every dial in one list; `&variable=<key>` opens that dial's card
  *
- * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden (oldAddress.tsx). With
- * the village's garden dial off this file is never fetched, and the old addresses draw today's pages.
+ * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden through the shell's own
+ * `serves` (place.ts). With the village's garden dial off this file is never fetched, and they draw today's pages.
  */
 import { useState } from "react";
 import SaveBar from "@/components/SaveBar";
@@ -29,7 +29,7 @@ export interface GreenhousePlaceProps {
   /** Admin's session token, for the admin reads and writes it already makes. */
   token: string;
   onOpenTab: (tab: string) => void;
-  onOpenView: (view: string) => void;
+  onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
 }
 
 /** A module's leaf, by an address that can be shared. */
@@ -39,7 +39,7 @@ const moduleHref = (id: string) => `/admin${viewSearch("shelf", { module: id })}
  * The shelf's rail (RELEASE-1's `Rail`): Find a dial. Typing opens the Dials view with the words, and the cursor
  * carries on there.
  */
-export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpenView: (view: string) => void }) {
+export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   return (
     <div className="gh-rail-sticky flex flex-col gap-1">
       <label htmlFor="gh-find-rail" className="text-sm font-semibold text-foreground">{words.dials.find}</label>

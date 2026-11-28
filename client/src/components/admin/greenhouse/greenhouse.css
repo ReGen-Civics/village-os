@@ -24,38 +24,3 @@
   z-index: 10;
   background-color: var(--background);
 }
-
-/*
- * THE WORK AREA STANDS ON THE GARDEN'S NIGHT. The shell still draws Admin's pages on their own sheet (light, by the
- * village's admin palette), so the Greenhouse redeclares the page's tokens from the garden's own (`--garden-*`, set by
- * garden/garden.css on the garden around it), exactly as garden.css does for the garden itself. Every class inside
- * (`bg-card`, `text-muted-foreground`, `text-notice`, the journey look) then draws in the night with no other edit.
- */
-.gh-night {
-  --background: var(--garden-ground);
-  --foreground: var(--garden-ink);
-  --card: var(--garden-surface);
-  --card-foreground: var(--garden-ink);
-  --popover: var(--garden-surface);
-  --popover-foreground: var(--garden-ink);
-  --muted: var(--garden-raised);
-  --muted-foreground: var(--garden-ink-soft);
-  --border: var(--garden-line);
-  --input: var(--garden-line);
-  --ring: var(--garden-gold);
-  --sheet-notice: var(--garden-gold);
-  --sheet-open: var(--garden-living);
-  --destructive: var(--garden-warn);
-  --destructive-foreground: var(--garden-ground);
-  color: var(--garden-ink);
-  color-scheme: dark;
-}
-
-/*
- * Headings keep the night's ink. Admin's pages sit inside `.sheet-night` on a day-mode root, where a rule paints
- * `h1`/`h2` in the day's heading teal (index.css, `:root[data-mode="light"] .sheet-night :is(h1, h2)`), which reads
- * dim on the night ground. Doubled class names only to outrank that one rule; nothing else is restyled.
- */
-:root .gh-night.gh-night.gh-night.gh-night :is(h1, h2, h3):is(.text-foreground, .text-card-foreground) {
-  color: var(--garden-ink);
-}
