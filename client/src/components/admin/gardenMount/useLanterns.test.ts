@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { INBOX_SOURCES } from "@shared/reviewInboxSources";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
-import { LANTERN_OF, decisionsByPlace, firstAtByPlace } from "@shared/gardenLanterns";
+import { LANTERN_OF, decisionsByPlace, firstAtByPlace } from "@shared/gardenInboxPlaces";
 import { decisionCounts } from "@shared/reviewInbox";
 import { lanternsFrom } from "./useLanterns";
 

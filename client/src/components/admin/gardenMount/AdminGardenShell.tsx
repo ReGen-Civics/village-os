@@ -111,7 +111,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
 
   const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
   // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
-  // read says them (`byPlace`, shared/gardenLanterns.ts). Together they are `counts.decisions`. Read on the grounds
+  // read says them (`byPlace`, shared/gardenInboxPlaces.ts). Together they are `counts.decisions`. Read on the grounds
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);

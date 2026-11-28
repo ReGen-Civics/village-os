@@ -3,7 +3,7 @@
  *
  * One read of the review list's own answer (`GET /api/admin/review/inbox`, the route every count reads), taken on the
  * grounds only. The server splits the one count by the place each decision belongs to (`byPlace`,
- * shared/gardenLanterns.ts), so the lanterns together are the one count and no place counts on its own.
+ * shared/gardenInboxPlaces.ts), so the lanterns together are the one count and no place counts on its own.
  *
  * It lives in the garden's chunk on purpose. The review hook (reviewInbox/useReviewInbox.ts) is loaded by pages members
  * open, and reading `byPlace` there would change a file a member downloads; this reads it here and leaves that one as
