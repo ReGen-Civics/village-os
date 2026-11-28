@@ -257,3 +257,53 @@ describe("every value route, and whether an agent can still reach it", () => {
     for (const r of FOUND_ON_28_NOV) expect(why(r)).toMatch(/^closed now/);
   });
 });
+
+/**
+ * WHATEVER THE CASE (security fix, 28 Nov 2026). Express matches a route's words without regard to case, so
+ * "/api/admin/LIBRARY/adjust" reaches the same handler as the lowercase path. The composed review of train 150 found
+ * a full-access agent writing library credits that way while the rules compared paths exactly. Every closed route is
+ * asked again in capitals and in mixed case, at every door, and a single answer that is not a refusal fails here.
+ */
+describe("every closed route is refused whatever the case of its words", () => {
+  const forms = (p: string): string[] => {
+    const segs = p.split("/");
+    const upper = segs.map((s, i) => (i <= 2 || s === "r1" ? s : s.toUpperCase())).join("/");
+    const mixed = segs.map((s, i) => (i <= 2 || s === "r1" ? s : s.charAt(0).toUpperCase() + s.slice(1))).join("/");
+    const all = segs.map((s, i) => (i === 0 || s === "r1" ? s : s.toUpperCase())).join("/");
+    return [upper, mixed, all];
+  };
+
+  it("refuses the capital and mixed forms at every door", () => {
+    const answered: string[] = [];
+    for (const r of valueRoutesNamed()) {
+      const { method, path: p } = split(r);
+      for (const call of forms(concrete(p))) {
+        const doc: AgentAdminPathsDoc = { paths: [{ method: method as never, path: call, confirm: "agent", label: "A value route" }] };
+        const save = parseAgentAdminPaths({ paths: [{ method, path: call, confirm: "agent", label: "A value route" }] }, { leadApprovedWrites: true });
+        if (save.ok) answered.push(`${method} ${call}: saved on the path list`);
+        for (const opts of [{}, { leadApprovedWrites: true, applicantDataOpen: true }]) {
+          const d = adminRequestDecision(method, call, doc, null, opts);
+          if (d.ok) answered.push(`${method} ${call}: the list answered yes`);
+        }
+        for (const list of [doc, { paths: [] }]) {
+          const d = fullAccessDecision(method, call, list, null, { fullAccess: true, readsOpen: true, leadApprovedWrites: true, applicantDataOpen: true });
+          if (d.ok) answered.push(`${method} ${call}: full access answered yes`);
+        }
+      }
+    }
+    expect(answered).toEqual([]);
+  });
+
+  it("holds the other path words the same way: a member's erasure and an agent's own account, in capitals", () => {
+    expect(adminRequestDecision("DELETE", "/api/admin/PLAYERS/u1", { paths: [{ method: "DELETE", path: "/api/admin/players/:id", confirm: "agent", label: "x" }] }, null).ok).toBe(false);
+    expect(adminRequestDecision("GET", "/api/admin/members/AGENT-1/x", { paths: [{ method: "GET", path: "/api/admin/members/:id/x", confirm: "agent", label: "x" }] }, "agent-1").ok).toBe(false);
+    // And a value area under full access, the form the review wrote with.
+    expect(fullAccessDecision("POST", "/api/admin/LIBRARY/adjust", { paths: [] }, null, { fullAccess: true }).ok).toBe(false);
+    expect(fullAccessDecision("POST", "/api/admin/STAYS/adjust", { paths: [] }, null, { fullAccess: true }).ok).toBe(false);
+  });
+
+  it("still opens what a list opens, whatever case a listed path is written in", () => {
+    const doc: AgentAdminPathsDoc = { paths: [{ method: "GET", path: "/api/admin/member-tasks/access", confirm: "agent", label: "x" }] };
+    expect(adminRequestDecision("GET", "/api/admin/Member-Tasks/access", doc, null).ok).toBe(true);
+  });
+});

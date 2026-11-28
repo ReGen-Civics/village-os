@@ -50,6 +50,7 @@ import { formatMoney } from "@shared/money";
 import type { BudgetRead } from "@/components/budgets/budgetApi";
 import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
 import { useTreasuryDoors, type TreasuryDoors } from "@/components/treasury/useTreasuryDoors";
+import { sharedHeldHow, useHeldHow, type HeldHow } from "@/components/treasury/heldHow";
 import { CASH_SHEET, PAY_BOARD_SHEET, PRICING_SHEET, QUEUE_SHEET, SETTINGS_SHEET_KIT, SettingsKitContext } from "@/components/treasury/deskLooks";
 import { goToSection, holdSection } from "@/lib/sectionAnchor";
 import { TREASURY_PATH, TREASURY_SECTIONS, isTreasurySection, treasuryHref, type TreasurySection } from "@/lib/treasuryAddress";
@@ -252,6 +253,37 @@ const LAND_TRIES = 40;
 const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /**
+ * HOW THE READER HOLDS THE POWERS BEHIND THEIR DESKS, as the gate answers it (components/treasury/heldHow.ts). It
+ * said "the village gave you ... by its vote" to every holder, a founder before launch included, who holds them as an
+ * admin. Nothing is said while the answer is out, when it could not be read, or when the desks are held in different
+ * ways, since a single sentence would be untrue of some of them.
+ */
+function HeldLine({ way, count }: { way: HeldHow | null; count: number }) {
+  const { t } = useLingui();
+  if (!way) return null;
+  const one = count === 1;
+  const words: Record<HeldHow, string> = {
+    admin: one
+      ? t({ message: "You hold the power behind this desk as an admin. Once the village holds it, it gives it by its vote.", context: "treasury: hero, a holder by the admin short-circuit" })
+      : t({ message: `You hold the powers behind these ${count} desks as an admin. Once the village holds them, it gives them by its vote.`, context: "treasury: hero, a holder by the admin short-circuit" }),
+    vote: one
+      ? t({ message: "The village gave you the power behind this desk by its vote.", context: "treasury: hero, a holder" })
+      : t({ message: `The village gave you the powers behind these ${count} desks by its vote.`, context: "treasury: hero, a holder" }),
+    seat: one
+      ? t({ message: "You hold the power behind this desk through your role.", context: "treasury: hero, a holder by a role before the village holds the power" })
+      : t({ message: `You hold the powers behind these ${count} desks through your role.`, context: "treasury: hero, a holder by a role before the village holds the power" }),
+    badge: one
+      ? t({ message: "You hold the power behind this desk through a badge.", context: "treasury: hero, a holder by a badge before the village holds the power" })
+      : t({ message: `You hold the powers behind these ${count} desks through a badge.`, context: "treasury: hero, a holder by a badge before the village holds the power" }),
+  };
+  return (
+    <p className={HINT} data-treasury-keys={way}>
+      {words[way]}
+    </p>
+  );
+}
+
+/**
  * THE TREASURY'S BODY, without the site's frame: the moon, the purses, the desks this reader holds and the cash
  * budget. The member page wraps it in Layout below; the Store draws this same body inside its own frame, so the
  * two can never drift apart.
@@ -261,6 +293,7 @@ export function TreasuryBody() {
   const { user, token } = useAuth();
   const bearer = token ?? authToken() ?? "";
   const doors = useTreasuryDoors(user ? token : null);
+  const heldHow = useHeldHow(user ? token : null);
   const moonReviewOn = useModuleOn(MOON_REVIEW_MODULE);
   const [budget, setBudget] = useState<BudgetRead | null>(null);
   const onBudget = useCallback((read: BudgetRead) => setBudget(read), []);
@@ -375,11 +408,7 @@ export function TreasuryBody() {
                   <BreathingLoader />
                 ) : held.length > 0 ? (
                   <nav aria-label={t({ message: "Your desks", context: "treasury: the desk board, read aloud" })} className="space-y-3">
-                    <p className={HINT} data-treasury-keys>
-                      {held.length === 1
-                        ? t({ message: "The village gave you the power behind this desk by its vote.", context: "treasury: hero, a holder" })
-                        : t({ message: `The village gave you the powers behind these ${held.length} desks by its vote.`, context: "treasury: hero, a holder" })}
-                    </p>
+                    <HeldLine way={sharedHeldHow(held, heldHow)} count={held.length} />
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       {held.map((k, i) => {
                         const Glyph = GLYPH[k];

@@ -176,7 +176,7 @@ function matchRoute(pattern: string, path: string): Record<string, string> | nul
     if (want[i]!.startsWith(":")) {
       if (!got[i] || !SEGMENT.test(got[i]!)) return null;
       params[want[i]!.slice(1)] = got[i]!;
-    } else if (want[i] !== got[i]) return null;
+    } else if (want[i]!.toLowerCase() !== (got[i] ?? "").toLowerCase()) return null;
   }
   return params;
 }
@@ -259,10 +259,12 @@ export function fullAccessFloor(method: string, path: string, selfUserId?: strin
     if (m === "GET" && r.mode === "personal" && opts.applicantDataOpen === true) continue;
     return { key: r.key, words: r.words };
   }
-  if (selfUserId && p.split("/").includes(selfUserId)) return { key: "agents", words: FULL_ACCESS_WORDS.self };
+  if (selfUserId && p.toLowerCase().split("/").includes(String(selfUserId).toLowerCase())) return { key: "agents", words: FULL_ACCESS_WORDS.self };
   if (isUnnamedSend(m, p)) return { key: "settings", words: FULL_ACCESS_WORDS.unnamedSend };
   if (m !== "GET") {
-    const segs = p.split("/");
+    // Words compared without regard to case, as Express matches them (security fix, 28 Nov 2026). A variable's key
+    // keeps its own case: an unknown key, whatever its case, is refused.
+    const segs = p.split("/").map((s, i) => (i === 4 && p.split("/")[3]?.toLowerCase() === "variables" ? s : s.toLowerCase()));
     // A game variable by key: a money, email, sign-in or connector variable, any key under `agents.`, an unknown key.
     if (segs.length === 5 && segs[2] === "admin" && segs[3] === "variables") {
       const key = segs[4] ?? "";
@@ -347,13 +349,13 @@ export function fullAccessDecision(
   if (opts.readsOpen === true && m === "GET") {
     const readFloored = readFloor(path, opts);
     if (readFloored) return { ok: false, code: "always_a_person", words: readFloored.words };
-    if (!path.startsWith("/api/") || path.startsWith("/api/agent/") || !path.split("/").every((s, i) => i === 0 || SEGMENT.test(s))) return normal;
+    if (!path.toLowerCase().startsWith("/api/") || path.toLowerCase().startsWith("/api/agent/") || !path.split("/").every((s, i) => i === 0 || SEGMENT.test(s))) return normal;
     if (normal.ok) return { ...normal, fullAccess: true, readOpen: true };
-    const admin = path.startsWith("/api/admin/");
+    const admin = path.toLowerCase().startsWith("/api/admin/");
     return { ok: true, entry: READS_OPEN_ENTRY(path), write: false, confirm: "agent", fullAccess: true, readOpen: true, ...(admin ? {} : { asMember: true }) };
   }
   const write = m !== "GET";
-  if (!path.startsWith("/api/admin/") || !path.split("/").every((s, i) => i === 0 || SEGMENT.test(s))) {
+  if (!path.toLowerCase().startsWith("/api/admin/") || !path.split("/").every((s, i) => i === 0 || SEGMENT.test(s))) {
     return normal.ok ? { ...normal, fullAccess: true } : normal;
   }
   const entry = normal.ok

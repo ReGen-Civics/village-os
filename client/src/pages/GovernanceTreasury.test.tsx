@@ -23,7 +23,7 @@ i18n.activate("en");
 
 const env = vi.hoisted(() => ({
   user: { id: "u-t", name: "Tara Treasurer", role: "member" } as { id: string; name: string; role: string } | null,
-  doors: { mint: false, cashPay: false, pay: false } as Record<string, boolean>,
+  doors: { mint: false, cashPay: false, pay: false } as Record<string, unknown>,
   mayPrice: false,
   mayWriteBudget: false,
   deskProps: [] as Array<Record<string, unknown>>,
@@ -302,7 +302,7 @@ describe("a holder of a treasury power", () => {
   });
 
   it("counts the desks only once both answers are back, and draws the budget as a quiet link, never a desk", async () => {
-    env.doors = { mint: true, cashPay: true, pay: true };
+    env.doors = { mint: true, cashPay: true, pay: true, how: { mint: "vote", cashPay: "vote", pay: "vote", prices: "vote" } };
     env.mayPrice = true;
     draw();
     const board = await screen.findByRole("navigation", { name: "Your desks" });
@@ -310,8 +310,31 @@ describe("a holder of a treasury power", () => {
     expect(Array.from(board.querySelectorAll("[data-treasury-door]")).map((a) => a.getAttribute("href"))).toEqual(["#end-of-moon", "#cash", "#prices", "#mint", "#cash-budget"]);
     expect(board.querySelectorAll("li [data-treasury-door]")).toHaveLength(4);
     expect(screen.getByText("Your treasury desks")).toBeTruthy();
-    expect(document.querySelector("[data-treasury-keys]")?.textContent).toBe("The village gave you the powers behind these 4 desks by its vote.");
+    await waitFor(() => expect(document.querySelector("[data-treasury-keys]")?.textContent).toBe("The village gave you the powers behind these 4 desks by its vote."));
     expect(document.querySelector("[data-treasury-locked]")).toBeNull();
+  });
+
+  it("tells a founder before launch they hold the desks as an admin, never that the village voted (the gate's own answer)", async () => {
+    env.user = { id: "u-f", name: "Ada Founder", role: "founder" };
+    env.doors = { mint: true, cashPay: true, pay: true, how: { mint: "admin", cashPay: "admin", pay: "admin", prices: "admin" } };
+    env.mayPrice = true;
+    draw();
+    await screen.findByRole("navigation", { name: "Your desks" });
+    const line = await waitFor(() => {
+      const el = document.querySelector("[data-treasury-keys]");
+      if (!el) throw new Error("no line yet");
+      return el;
+    });
+    expect(line.textContent).toBe("You hold the powers behind these 4 desks as an admin. Once the village holds them, it gives them by its vote.");
+    expect(line.textContent).not.toMatch(/gave you/);
+  });
+
+  it("says nothing about how when the desks are held in different ways, or the answer names none", async () => {
+    env.doors = { mint: true, cashPay: false, pay: true, how: { mint: "seat", cashPay: null, pay: "admin", prices: null } };
+    draw();
+    await screen.findByRole("navigation", { name: "Your desks" });
+    await waitFor(() => expect(fetchMock.mock.calls.filter((c) => String(c[0]) === "/api/treasury/doors").length).toBeGreaterThanOrEqual(2));
+    expect(document.querySelector("[data-treasury-keys]")).toBeNull();
   });
 
   it("hands the pricing desk the sheet's look", async () => {
