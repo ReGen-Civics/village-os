@@ -1,0 +1,11 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the line under a value the guide prepared, 28 Nov 2026
+#: client/src/components/review/PreparedValue.tsx
+msgid "Prepared by {source} for you to review."
+msgstr "Preparado por {source} para que usted lo revise."
