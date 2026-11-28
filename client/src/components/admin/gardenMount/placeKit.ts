@@ -21,6 +21,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
+import type { InboxSource } from "@shared/reviewInboxSources";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
 export type PlaceWords = string | MessageDescriptor;
@@ -29,6 +30,8 @@ export interface PlaceView {
   /** The view's key in the address (`view=`): lowercase letters, digits and hyphens. */
   key: string;
   label: PlaceWords;
+  /** Opened only by its address (one application, one module's page): no button in the place's row or quick row. */
+  hidden?: boolean;
 }
 
 export interface PlaceMeta {
@@ -44,12 +47,24 @@ export interface PlaceMeta {
    * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.
    */
   serves?: Readonly<Record<string, string>>;
+  /**
+   * The kinds of decision that light this place's lantern (sources of the review list). Left out: the kinds the
+   * platform's table puts here (shared/gardenLanternOf.ts). The lanterns, the Fire's list and the guide's greeting
+   * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
+   */
+  lights?: readonly InboxSource[];
+  /**
+   * Where one of this place's views opens when the garden is not drawn (its switch off, or this person on the old
+   * admin), as an address with `{view}` standing for the view's key: `"/admin/road/{view}"`. Left out: the place's
+   * first old Admin tab. A place with no old tab of its own (the Ceiba) names its own page here.
+   */
+  whenOff?: string;
 }
 
 /** What a place's panel.tsx may export, all optional. */
 export interface PlaceParts {
   View?: ComponentType<PlaceViewProps>;
-  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string) => void }>;
+  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
   Dock?: ComponentType<{ tab: string | null; view: string | null }>;
 }
 
@@ -82,14 +97,15 @@ export const PLACE_META: Partial<Record<GardenPlaceKey, PlaceMeta>> = Object.fro
     .map(([place, meta]) => [place, { ...meta, views: (meta.views ?? []).filter((v) => VIEW_KEY.test(v.key)) }]),
 );
 
-/** The place's own views, in order: empty for a place that declares none. */
-export function viewsOf(place: GardenPlaceKey): readonly PlaceView[] {
-  return PLACE_META[place]?.views ?? [];
+/** The place's own views, in order: empty for a place that declares none. Hidden views are left out unless asked for. */
+export function viewsOf(place: GardenPlaceKey, withHidden = false): readonly PlaceView[] {
+  const all = PLACE_META[place]?.views ?? [];
+  return withHidden ? all : all.filter((v) => !v.hidden);
 }
 
 /** Whether a place declares this view. */
 export function hasView(place: GardenPlaceKey, view: string | null | undefined): view is string {
-  return !!view && viewsOf(place).some((v) => v.key === view);
+  return !!view && viewsOf(place, true).some((v) => v.key === view);
 }
 
 /** The view a place's door opens, or null when the place has no views of its own. */
@@ -172,4 +188,11 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   const served = SERVED_BY_TAB[tab];
   if (!served) return null;
   return { ...served, params: restOf(new URLSearchParams(search), ["tab"]) };
+}
+
+/** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
+export function viewWhenOff(place: GardenPlaceKey, view: string): string | null {
+  const at = PLACE_META[place]?.whenOff;
+  if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
+  return at.split("{view}").join(encodeURIComponent(view));
 }

@@ -1,0 +1,69 @@
+/**
+ * WHAT NEEDS THIS PERSON, PLACE BY PLACE: the one result the lanterns, the Fire's list and the guide's greeting read, so
+ * they can never disagree (the overseer, 28 Nov 2026: the Hall measured "9 waiting" on its plaque against "10
+ * decisions waiting on you" in the list).
+ *
+ * Built from the review list's own read (useLanterns.ts: the one count, split by kind as `bySource`) and handed to the
+ * frame lane's one lantern rule (shared/gardenLanterns.ts `lanterns`, `fireCount`). Each place's lantern is lit by the
+ * kinds of decision its own place.ts names (`lights`), or else by the kinds the platform's table puts there
+ * (shared/gardenLanternOf.ts). A read that failed leaves every place unknown, never quiet.
+ *
+ * A place whose reason is not a review-list kind (the Tower: a broken connection, failed letters) adds a server count
+ * beside these, the same way, the day it has one.
+ */
+import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
+import { LANTERN_OF } from "@shared/gardenLanternOf";
+import { fireCount, lanterns, type LanternState, type PlaceWaits } from "@shared/gardenLanterns";
+import type { InboxSource } from "@shared/reviewInboxSources";
+import { PLACE_META } from "./placeKit";
+import type { Lanterns } from "./useLanterns";
+
+/** The kinds of decision that light a place: its own place.ts `lights`, or the platform's table. */
+export function lightsOf(place: GardenPlaceKey): readonly InboxSource[] {
+  const own = PLACE_META[place]?.lights;
+  if (own) return own;
+  return (Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === place);
+}
+
+/** Each place's waits, from one read: one entry per decision waiting, by its kind. */
+export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
+  const out = {} as Record<GardenPlaceKey, PlaceWaits>;
+  for (const place of GARDEN_PLACE_KEYS) {
+    if (read.phase !== "ready") {
+      out[place] = { known: false };
+      continue;
+    }
+    // Older servers: one with no split at all puts the whole count at the Hall; one with the split by place but not
+    // by kind lights each place by that split.
+    const byKind = Object.keys(read.bySource).length > 0;
+    if (!read.split || (!byKind && read.decisions > 0)) {
+      const n = read.split ? read.byPlace[place] ?? 0 : place === "hall" ? read.decisions : 0;
+      out[place] = { known: true, waiting: Array.from({ length: n }, () => "decision") };
+      continue;
+    }
+    const waiting: string[] = [];
+    for (const source of lightsOf(place)) for (let i = 0; i < (read.bySource[source] ?? 0); i++) waiting.push(source);
+    out[place] = { known: true, waiting };
+  }
+  return out;
+}
+
+export interface GardenNeeds {
+  /** Each place's waits. */
+  waits: Record<GardenPlaceKey, PlaceWaits>;
+  /** Each place's lantern: lit, dark or unknown (the frame lane's one rule). */
+  lantern: Record<GardenPlaceKey, LanternState>;
+  /** The Fire's count across the lit places, and the places that could not say. */
+  fire: { waiting: number; lit: GardenPlaceKey[]; unknown: GardenPlaceKey[] };
+}
+
+/** The one result. */
+export function gardenNeeds(read: Lanterns): GardenNeeds {
+  const waits = placeWaits(read);
+  const places = GARDEN_PLACE_KEYS as readonly GardenPlaceKey[];
+  return {
+    waits,
+    lantern: lanterns(waits, places) as Record<GardenPlaceKey, LanternState>,
+    fire: fireCount(waits, places) as GardenNeeds["fire"],
+  };
+}

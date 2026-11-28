@@ -87,7 +87,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import { viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7294,10 +7294,23 @@ export default function Admin() {
     setTabNamed(false);
     window.scrollTo({ top: 0 });
   }, []);
+  // In the garden an old tab a place now draws as a view takes that view's own address, in place (no new history
+  // entry), so a link copied from the address bar is the new one.
+  useEffect(() => {
+    if (!garden || viewNamed || !tabNamed) return;
+    const served = viewForTab(activeTab, window.location.search);
+    if (!served) return;
+    window.history.replaceState({}, "", viewAddress(served.place, served.view, served.params));
+    setViewNamed(served);
+    setTabNamed(false);
+  }, [garden, viewNamed, tabNamed, activeTab]);
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
     if (!password || !viewNamed || garden || !gardenNow.known) return;
+    // A place that names its own page for this (the Ceiba's road) sends the person there.
+    const away = viewWhenOff(viewNamed.place, viewNamed.view);
+    if (away) { window.location.replace(away); return; }
     const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
     if (!first) return;
     window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
@@ -7341,7 +7354,7 @@ export default function Admin() {
       siteUrl={siteUrl}
       tab={activeTab}
       // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
-      grounds={garden && !tabNamed}
+      grounds={garden && !tabNamed && !viewNamed}
       title={title}
       userName={user?.name ?? ""}
       // In the garden the look is night and is not switched: its light look is not built yet.
