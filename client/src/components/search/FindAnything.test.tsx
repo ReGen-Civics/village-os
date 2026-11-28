@@ -355,6 +355,17 @@ describe("Find anything", () => {
     const row = screen.getByRole("button", { name: "Find a page, a role, a quest" });
     // One line at 320px: the words truncate, never wrap.
     expect(row.querySelector(".truncate")?.textContent).toBe("Find a page, a role, a quest");
+    // The row is a flex item of the sheet's bar: it may shrink below its words, or the bar cuts them mid-letter.
+    expect(row.className.split(" ")).toContain("min-w-0");
+  });
+
+  it("holds no keys once the search has closed (FindAnythingTypedAhead.test.tsx holds them while it loads)", async () => {
+    render(<FindAnything />);
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    await dialog();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fireEvent.keyDown(document.body, { key: "q" })).toBe(true);
   });
 
   it("lays a solid sheet of the panel's own colour under the dialog's words, so no paper or page shows behind the field", async () => {

@@ -44,6 +44,13 @@ export default function PlayersTab({ password }: { password: string }) {
    * the fact, so this costs no new route and no token.
    */
   const [gameStarted, setGameStarted] = useState(false);
+  /*
+   * A FOUNDER MAY GIVE THE FOUNDER ROLE UNTIL THE LAUNCH VOTE HAS CARRIED
+   * (Rye, 2026-11-28), which is later than the start of issuance for a village
+   * that was issuing before the vote existed. The same read says so, so the
+   * picker offers Founder exactly when the route accepts it.
+   */
+  const [founderRoleOpen, setFounderRoleOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
   /**
@@ -72,6 +79,8 @@ export default function PlayersTab({ password }: { password: string }) {
         .then(setDetail)
         .catch(() => setDetail(null));
       setGameStarted(m?.gameStart?.started === true);
+      // An older server sends no `founderRoleOpen`: read it as the rule it had, open until issuance.
+      setFounderRoleOpen(typeof m?.gameStart?.founderRoleOpen === "boolean" ? m.gameStart.founderRoleOpen : m?.gameStart?.started !== true);
     } catch { setPlayers([]); }
     setLoading(false);
   }, [password]);
@@ -215,7 +224,7 @@ export default function PlayersTab({ password }: { password: string }) {
         <>
           <PersonalListsPanel password={password} players={players} />
           <Suspense fallback={null}><AgentsPanel password={password} players={players} /></Suspense>
-          <PlayersKey players={players} stages={stages} gameStarted={gameStarted} />
+          <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
           <PlayersFilters value={filter} onChange={setFilter} stages={stages} paths={paths} shown={filterPlayers(players, filter).length} total={players.length} />
           <div className="space-y-3">
             {picked.length > 0 && <BulkStageGrant stages={stages} ids={picked} password={password} onDone={() => { setPicked([]); load(); }} />}
@@ -228,6 +237,7 @@ export default function PlayersTab({ password }: { password: string }) {
                 paths={paths}
                 canSetAccess={gameStarted || iAmFounder}
                 gameStarted={gameStarted}
+                canGiveFounder={founderRoleOpen && iAmFounder}
                 picked={picked.includes(p.id)}
                 onPick={(on) => setPicked((s) => (on ? [...s, p.id] : s.filter((x) => x !== p.id)))}
                 onAccess={(role) => draftOf(p.id, { role })}

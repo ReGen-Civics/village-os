@@ -90,6 +90,14 @@ describe("a village with no founder left", () => {
     expect(document.body.textContent).not.toContain("Wren Ashby");
   });
 
+  it("WHILE THE ROLE CAN STILL BE GIVEN, the line names that way: an administrator gives it (Rye, 2026-11-28)", () => {
+    card(vote({ nobodyCanOpen: { waitingOn: [], issuing: true, mayBeGiven: true } }));
+    expect(screen.getByTestId("start-nobody-can-open").textContent).toBe(
+      "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries.",
+    );
+    expect(screen.queryByRole("button", { name: /Ask the village/ })).toBeNull();
+  });
+
   it("founders who never signed in are named, and signing in once is the way", () => {
     card(vote({ nobodyCanOpen: { waitingOn: ["Wren", "Ida"], issuing: true } }));
     expect(screen.getByTestId("start-nobody-can-open").textContent).toBe(
