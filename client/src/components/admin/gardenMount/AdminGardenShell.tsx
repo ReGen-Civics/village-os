@@ -43,7 +43,7 @@ import { useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
-import { useReviewInbox } from "@/components/reviewInbox/useReviewInbox";
+import { useLanterns } from "./useLanterns";
 import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -99,21 +99,25 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   const rowLabel = useId();
 
   const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
-  // THE HALL'S LANTERN is the one count: the decisions waiting on this person, as the review list's own read
-  // says it (`counts.decisions`). Read on the grounds only. A read that failed is said, never shown as quiet.
-  const inbox = useReviewInbox(ground === null);
-  const hallWaiting = inbox.load.phase === "ready" ? inbox.counts.decisions : null;
-  const hallUnknown = inbox.load.phase === "failed";
+  // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
+  // read says them (`byPlace`, shared/gardenLanterns.ts). Together they are `counts.decisions`. Read on the grounds
+  // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
+  // no split: the whole count then lights the Hall, as before.
+  const lanterns = useLanterns(ground === null);
+  const waitingAt = (place: GardenPlaceKey): number => {
+    if (lanterns.phase !== "ready") return 0;
+    if (!lanterns.split) return place === "hall" ? lanterns.decisions : 0;
+    return lanterns.byPlace[place] ?? 0;
+  };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
     const first = firstOnGround(tabs, place, groups);
     const lead = GROUND_LEADS[place];
+    const count = waitingAt(place);
     const waiting =
-      place !== "hall"
-        ? {}
-        : hallWaiting && hallWaiting > 0
-          ? { waiting: hallWaiting }
-          : hallUnknown
+      count > 0
+        ? { waiting: count }
+        : lanterns.phase === "failed" && place === "hall"
             ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
             : {};
     if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };

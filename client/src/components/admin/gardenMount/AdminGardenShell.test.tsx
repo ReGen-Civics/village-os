@@ -14,11 +14,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
 const asked: boolean[] = [];
-let inbox: { phase: "loading" | "ready" | "failed"; decisions: number } = { phase: "ready", decisions: 0 };
-vi.mock("@/components/reviewInbox/useReviewInbox", () => ({
-  useReviewInbox: (enabled: boolean) => {
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number> } = { phase: "ready", decisions: 0 };
+vi.mock("./useLanterns", () => ({
+  useLanterns: (enabled: boolean) => {
     asked.push(enabled);
-    return { load: { phase: inbox.phase }, counts: { decisions: inbox.decisions, applications: 0, blocked: 0, unknown: [], waiting: inbox.decisions } };
+    if (inbox.phase !== "ready") return { phase: inbox.phase };
+    // A server that sends no split lights the Hall with the whole count, as the review list's one count.
+    return inbox.byPlace
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, split: false };
   },
 }));
 
@@ -144,6 +148,15 @@ describe("home: the grounds", () => {
     inbox = { phase: "ready", decisions: 0 };
     show();
     expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+  });
+
+  it("lights each place with its own share of the one count, and a place with none stays dark", () => {
+    inbox = { phase: "ready", decisions: 7, byPlace: { hall: 4, gate: 2, store: 1 } };
+    show();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).toContain("4");
+    expect(screen.getByRole("button", { name: /The Gate/ }).textContent).toContain("2");
+    expect(screen.getByRole("button", { name: /The Store/ }).textContent).toContain("1");
+    for (const dark of [/The Library/, /The Tower/, /The Greenhouse/]) expect(screen.getByRole("button", { name: dark }).textContent).not.toMatch(/\d/);
   });
 
   it("says so when the count did not load, and never shows the Hall as quiet", () => {
