@@ -357,9 +357,9 @@ describe("what the garden's stylesheet promises a host page", () => {
     });
 
     it("bounds the map's WIDTH by the height the window has left, so the land keeps its shape and the whole map scales together", () => {
-      expect(flat).toMatch(/\.gd-grounds \{\s*container-type: inline-size;\s*max-width: max\(44rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\)\) \* 10 \/ 9\)\);\s*margin-inline: auto;/);
+      expect(flat).toMatch(/\.gd-grounds \{\s*container-type: inline-size;\s*max-width: max\(38rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\)\) \* 10 \/ 9\)\);\s*margin-inline: auto;/);
       // The land's own shape and the pictures' sizing are untouched: nothing is squeezed by height.
-      expect(flat).toMatch(/\.gd-land \{\s*aspect-ratio: 10 \/ 9;\s*min-height: 44rem;/);
+      expect(flat).toMatch(/\.gd-land \{\s*aspect-ratio: 10 \/ 9;\s*min-height: 34rem;/);
       expect(flat).toContain("calc(var(--gd-w) * 1cqw)");
     });
 
@@ -442,7 +442,7 @@ describe("what the garden's stylesheet promises a host page", () => {
     });
 
     it("gives the land back the height the picker's line takes, so the picker never pushes the map under the fold", () => {
-      expect(flat).toMatch(/\n\.gd-grounds\[data-picker="true"\] \{\s*max-width: max\(44rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\) - 1\.75rem\) \* 10 \/ 9\)\);\s*\}/);
+      expect(flat).toMatch(/\n\.gd-grounds\[data-picker="true"\] \{\s*max-width: max\(38rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\) - 1\.75rem\) \* 10 \/ 9\)\);\s*\}/);
       // The row above the land: the heading where it starts, the picker where it ends, wrapping where there is no room.
       expect(everywhere).toMatch(/\n\.gd-grounds-head \{\s*display: flex;\s*flex-wrap: wrap;\s*align-items: flex-end;\s*justify-content: space-between;/);
     });
