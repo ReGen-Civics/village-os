@@ -15,7 +15,6 @@ import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { GARDEN_DRAWS_MODULES } from "./useGardenDial";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
-import { withHallRow } from "@/components/admin/hall/hallRow";
 import { DOOR_NEVER_OPENS, DOOR_PAGE, REGISTERED_FIRST, GROUND_FIRST, GROUND_LEADS, tabOfDoor, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
 
 const GROUNDS = GARDEN_PLACE_KEYS as readonly string[];
@@ -136,8 +135,7 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
 
 describe("the page a door opens", () => {
   it("a place's named page is a tab of that place, and the door opens it when the person may", () => {
-    // The groups Admin hands the garden: the menu's, with the rows only the garden draws (hall/hallRow.ts).
-    const all = withHallRow(navGroups(true), true);
+    const all = navGroups(true);
     for (const [ground, key] of Object.entries(DOOR_PAGE)) {
       expect(groundOfTab(ADMIN_TABS, key!), key).toBe(ground);
       expect(firstOnGround(ADMIN_TABS, ground as never, all), ground).toBe(key);

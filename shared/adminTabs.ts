@@ -40,9 +40,6 @@ const entry = (key: string, area: AreaId, place: AdminPlace, name: string, help:
 
 export const ADMIN_TABS: AdminTabEntry[] = [
   entry("home", "today", "fire", "Home", "What needs you now, and the six areas."),
-  // The Hall's waiting list in the garden (command-centre-rework/design/HALL.md 2.2). Never in the old rail: with the
-  // garden off its address lands on /admin/review, the same list on its own page.
-  entry("hall", "inbox", "hall", "Waiting on you", "Everything waiting on you, from every queue, in one list."),
   entry("submissions", "inbox", "hall", "All forms", "Requests people sent, such as a visit or a wish to join."),
   entry("portal-visitors", "inbox", "gate", "Portal visitors", "Everyone who entered the portal, and who asked for updates."),
   entry("feedback", "inbox", "hall", "Feedback", "Notes people sent about the village."),

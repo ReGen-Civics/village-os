@@ -81,7 +81,7 @@ describe("the outside pages", () => {
   });
 
   it("lists in a row only the pages that open on their own", () => {
-    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/admin/review", "/governance/work", "/governance/decisions", "/forum"]);
+    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions", "/forum"]);
     expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
   });
 
@@ -89,7 +89,6 @@ describe("the outside pages", () => {
     const doors = GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages).filter((p) => p.door);
     expect(doors.length).toBeGreaterThan(10);
     for (const d of doors) {
-      expect(d.href, d.path).toBeTruthy();
       expect(outsidePageAt(d.path), `${d.path} is a door and must not be drawn inside a place`).toBeNull();
       expect(outsidePaths()).not.toContain(d.path);
       // The member's page itself is untouched: it carries no garden gate.
@@ -112,7 +111,7 @@ describe("the outside pages", () => {
       path = redirects.get(path) ?? path;
       if (NOT_MOUNTED[path]) continue;
       // A home is a page drawn inside its place, or a door to it in its place's row.
-      const door = GARDEN_OUTSIDE_PAGES.some((m) => m.pages.some((p) => p.door && p.path === path));
+      const door = GARDEN_OUTSIDE_PAGES.some((m) => m.pages.some((p) => p.door && pathMatches(p.path, path)));
       if (!outsidePageAt(path) && !door) homeless.push(`${a.id} -> ${a.path}`);
     }
     expect(homeless).toEqual([]);

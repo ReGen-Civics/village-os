@@ -59,8 +59,6 @@ import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
-// The Hall's waiting list in the garden (components/admin/hall/, command-centre-rework/design/HALL.md).
-const HallPlace = lazy(() => import("@/components/admin/hall/HallPlace"));
 // The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
 const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
@@ -91,11 +89,10 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
-import { HALL_TAB, withHallRow } from "@/components/admin/hall/hallRow";
-import { hallFromReview, reviewFromHall } from "@/components/admin/hall/hallAddress";
+import { hallFromReview } from "@/components/admin/hall/hallAddress";
 import { OUTSIDE_TAB, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7733,16 +7730,28 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
-  // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect), so Admin
-  // reads the search through the router and redraws (gardenOutside/outsideAddress.ts). The review list goes on to the Hall.
+  // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect, a
+  // view's own links), so Admin reads the search through the router and redraws (gardenOutside/outsideAddress.ts).
   const adminSearch = useSearch();
   const [, adminNavigate] = useLocation();
-  const toHall = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
-    if (toHall?.path !== "/admin/review") return;
-    adminNavigate(hallFromReview(toHall.search ? `?${toHall.search}` : ""), { replace: true });
-    setActiveTabState(HALL_TAB);
-  }, [toHall?.path, toHall?.search]); // eslint-disable-line react-hooks/exhaustive-deps
+    const seen = viewFromSearch(adminSearch);
+    if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
+  }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
+  // has a `page` view on that view (its old address, ?tab=outside, keeps working).
+  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  useEffect(() => {
+    if (!movesTo) return;
+    const place = movesTo.found?.place;
+    const to = movesTo.path === "/admin/review"
+      ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "")
+      : place && hasView(place as GardenPlaceKey, "page") ? `${viewAddress(place as GardenPlaceKey, "page", { page: movesTo.href })}${window.location.hash}` : null;
+    if (!to) return;
+    adminNavigate(to, { replace: true });
+    setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
+    setTabNamed(false);
+  }, [movesTo?.href]); // eslint-disable-line react-hooks/exhaustive-deps
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7798,21 +7807,18 @@ export default function Admin() {
 
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
-  // In the garden the Hall's waiting list is a row beside All forms (hall/hallRow.ts); the old rail never shows it.
-  const shownGroups = withHallRow(limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role)), garden);
+  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
   // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
   // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
   if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
-  // Outside the garden the Hall's address is the review list's own page, with the same view and search.
-  if (activeTab === HALL_TAB && !garden) return <Redirect to={reviewFromHall(window.location.search)} replace />;
   // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
   // review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
-  if (outside?.path === "/admin/review") return null;
+  if (outside && (outside.path === "/admin/review" || (outside.found && hasView(outside.found.place as GardenPlaceKey, "page")))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
@@ -7877,7 +7883,6 @@ export default function Admin() {
       <VillageAnswers password={password} />
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
-      {activeTab === HALL_TAB && <Suspense fallback={null}><HallPlace /></Suspense>}
       {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
       {activeTab === "submissions" && <SubmissionsTab password={password} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}

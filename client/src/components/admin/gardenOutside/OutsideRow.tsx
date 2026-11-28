@@ -10,7 +10,15 @@ import { useLingui } from "@lingui/react/macro";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import { outsideRow } from "@shared/gardenOutsidePages";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
+import { hasView, viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { gardenAddressOf } from "./outsideAddress";
+
+/** Where a page's link goes inside the garden: its place's own `page` view where the place has one, else the old address. */
+function insideAddress(place: GardenPlaceKey, href: string): string {
+  if (!hasView(place, "page")) return gardenAddressOf(href);
+  const at = href.indexOf("#");
+  return `${viewAddress(place, "page", { page: at < 0 ? href : href.slice(0, at) })}${at < 0 ? "" : href.slice(at)}`;
+}
 
 export default function OutsideRow({ place, current }: { place: GardenPlaceKey; current: string | null }) {
   const { t } = useLingui();
@@ -24,7 +32,7 @@ export default function OutsideRow({ place, current }: { place: GardenPlaceKey; 
         return (
           <Link
             key={p.path}
-            href={p.door ? p.href! : gardenAddressOf(p.href!)}
+            href={p.door ? p.href! : insideAddress(place, p.href!)}
             aria-current={here ? "page" : undefined}
             data-garden-row={p.door ? "door" : "page"}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}

@@ -66,7 +66,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
     place: "hall",
     pages: [
-      { path: "/admin/review", label: "Review", href: "/admin/review" },
+      // The Hall's own views are the review list (components/admin/hall/place.ts): not listed again here.
+      { path: "/admin/review", label: "Review" },
       { path: "/admin/proposals", label: "Proposed changes" },
       { path: "/governance/work", label: "Approvals", href: "/governance/work" },
       { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
@@ -108,6 +109,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     pages: [
       // The Greenhouse's own builder draws the Module Library and each module's panel in place (?tab=modules).
       { path: "/modules", label: "Module Library", href: "/admin?tab=modules", door: true },
+      // One module's page, with its steward's settings and dials: reached from the library, not listed twice.
+      { path: "/modules/:id", label: "A module", door: true },
       { path: "/network", label: "Network", href: "/network", module: "network", ledger: "I15" },
       { path: "/map", label: "Map editor", href: "/map", module: "map", door: true, ledger: "I11" },
       { path: "/places", label: "Place photos", href: "/places", module: "places", door: true, ledger: "I12" },

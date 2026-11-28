@@ -1,31 +1,24 @@
 /**
  * THE HALL'S ADDRESSES (command-centre-rework/design/HALL.md 2.2). Pure.
  *
- *   in the garden   /admin?tab=hall, carrying the review list's own words: view, find, tags, kind
- *   garden off      /admin?tab=hall lands on /admin/review with the same words, so no link sent is lost
+ *   in the garden   /admin?place=hall&view=<waiting|held|decided|batches>, carrying the review list's own words:
+ *                   find, tags, kind
+ *   garden off      the place's `whenOff` (place.ts): /admin/review with the same view
  */
-export const HALL_ADDRESS = "/admin?tab=hall";
-const CARRIED = ["view", "find", "tags", "kind"] as const;
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 
-/** The words of a review address that the list reads, as a query fragment ("&view=held"), or "". */
-function carried(search: string): string {
+const VIEWS = ["waiting", "held", "decided", "batches"] as const;
+const CARRIED = ["find", "tags", "kind"] as const;
+
+/** The review list's address (/admin/review?<search>) as the Hall's view, for a person in the garden. */
+export function hallFromReview(search: string): string {
   const from = new URLSearchParams(search);
-  const to = new URLSearchParams();
+  const asked = from.get("view");
+  const view = (VIEWS as readonly string[]).includes(asked ?? "") ? asked! : "waiting";
+  const params: Record<string, string> = {};
   for (const k of CARRIED) {
     const v = from.get(k);
-    if (v) to.set(k, v);
+    if (v) params[k] = v;
   }
-  const s = to.toString().replace(/%2C/g, ",");
-  return s ? `&${s}` : "";
-}
-
-/** /admin/review?<search> as the Hall's address, for a person in the garden. */
-export function hallFromReview(search: string): string {
-  return `${HALL_ADDRESS}${carried(search)}`;
-}
-
-/** /admin?tab=hall&<search> as the review page's address, for a person who is not in the garden. */
-export function reviewFromHall(search: string): string {
-  const q = carried(search);
-  return q ? `/admin/review?${q.slice(1)}` : "/admin/review";
+  return viewAddress("hall", view, params).replace(/%2C/g, ",");
 }

@@ -13,7 +13,6 @@
  */
 export const FROZEN_ACT_IDS: readonly string[] = [
   "tab.home",
-  "tab.hall",
   "tab.submissions",
   "tab.portal-visitors",
   "tab.feedback",
