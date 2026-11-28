@@ -13,6 +13,7 @@ import { authToken } from "@/lib/gameApi";
 import { CONTRIBUTION_MAX } from "@shared/moonRenewal";
 import { mayAsk } from "@/lib/myCapabilities";
 import { BTN_PRIMARY, FIELD, TILE } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 interface Card {
   assignmentId: string;
@@ -122,7 +123,7 @@ export default function RoleCarryOn() {
           <label className="mt-3 block text-sm font-medium text-foreground" htmlFor={`rco-${c.assignmentId}`}>
             <Trans>What you will contribute next moon</Trans>
           </label>
-          <textarea
+          <GrowingTextField
             id={`rco-${c.assignmentId}`}
             className={`mt-1 ${FIELD}`}
             rows={3}

@@ -18,6 +18,7 @@ import { FileText, ImagePlus, Trash2 } from "lucide-react";
 import { authToken, gameFetch, type QuestClaim } from "@/lib/gameApi";
 import { prepareImageForUpload } from "@/lib/imagePrep";
 import { useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface StepSubmissionView {
   id: string;
@@ -105,7 +106,7 @@ function StepAdd({ questId, index, onAdded }: { questId: string; index: number; 
     <div className="mt-3 space-y-2" data-step-add={index}>
       <label className="block text-xs text-muted-foreground">
         {t({ message: "Add a few words for this step", context: "quest step: the words box" })}
-        <textarea
+        <GrowingTextField
           value={words}
           onChange={(e) => setWords(e.target.value)}
           rows={2}

@@ -32,6 +32,7 @@ import { guideNameAtSentenceStart } from "@shared/guideName";
 import { EYEBROW, HINT } from "@/components/journey/look";
 import { groupFind, rankFind, weakFind, type FindEntry, type FindGuideAnswer, type FindGuideLimit, type FindIndex, type FindKind, type FindPick } from "@shared/findAnything";
 import { FIND_ROSTER_URL, findCode, findCodePath, withRoster, type RosterPerson } from "@shared/findAdmin";
+import MicInput from "@/components/form/MicInput";
 
 export const INDEX_URL = "/api/search/index";
 export const GUIDE_URL = "/api/search/guide";
@@ -339,7 +340,7 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
 
           <div className={`flex items-center gap-2 border-b px-3 py-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring ${look.edge}`}>
             <Search aria-hidden="true" className={`size-5 shrink-0 ${look.icon}`} />
-            <input
+            <MicInput
               ref={input}
               type="text"
               enterKeyHint="go"

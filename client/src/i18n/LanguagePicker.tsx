@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { autonym, LOCALES, type LocaleTier } from "@shared/i18nLocales";
 import { directionOf } from "@shared/i18nDirection";
 import { useLocale } from "./LocaleProvider";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The language selector in the top banner (internal spec i18n, US2; §8 R31,
@@ -149,7 +150,7 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
           onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         >
           <div className="p-3 border-b border-gray-100 flex items-center gap-2">
-            <input
+            <MicInput
               ref={box}
               role="combobox"
               aria-expanded="true"

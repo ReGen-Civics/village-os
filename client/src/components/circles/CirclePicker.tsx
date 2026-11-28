@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { SEARCH_ABOVE, groupCircles, matchCircles, soleOperatingId, withAnchor, type PickableCircle } from "@shared/circlePicker";
 import { circleLabel } from "./CircleName";
+import MicInput from "@/components/form/MicInput";
 
 export interface CirclePickerProps {
   circles: readonly (PickableCircle & { anchor?: boolean })[];
@@ -58,7 +59,7 @@ export default function CirclePicker({ circles, value, onChange, id, className, 
   return (
     <div>
       {searching && (
-        <input
+        <MicInput
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}

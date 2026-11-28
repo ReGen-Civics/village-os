@@ -16,6 +16,7 @@ import {
   type MapSkin,
 } from "@shared/mapSkin";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * Admin, Make This Yours, step 6: how the Living Map draws this village.
@@ -214,6 +215,7 @@ export default function MapSkinPanel() {
           aria-label={label}
           className="h-9 w-12 rounded border border-gray-200 cursor-pointer"
         />
+        {/* textbox-ok: a hex colour beside its picker, never spoken */}
         <input
           value={skin[key]}
           onChange={(e) => set({ [key]: e.target.value } as Partial<MapSkin>)}
@@ -294,7 +296,7 @@ export default function MapSkinPanel() {
 
         <div>
           <label className="block text-sm font-medium text-gray-900 mb-1.5" htmlFor="skin-words"><Trans context="MapSkinPanel, label">Your land, in words</Trans></label>
-          <input
+          <MicInput
             id="skin-words"
             value={skin.words}
             onChange={(e) => set({ words: e.target.value.slice(0, 160) })}

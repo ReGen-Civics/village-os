@@ -38,6 +38,7 @@ import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
 import type { SeraPay, StoredEstimate } from "@/lib/seraPay";
+import MicInput from "@/components/form/MicInput";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
 type ModelRead = { model: ValuationModel; eeMeaningWritten: boolean; tokenNames: Record<string, string>; payDoor?: PayDoor };
@@ -280,7 +281,7 @@ export default function RolePayWithEngine({
           )}
           <label className="block">
             <span className={label}>{reason === "Other" ? t({ message: "Say why", context: "role pay" }) : t({ message: "A note (optional)", context: "role pay" })}</span>
-            <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
+            <MicInput className={field} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <button type="button" disabled={figure === null} onClick={() => void save()} className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white hover:bg-teal-deep-dark disabled:opacity-40">
             <Trans context="role pay">Set this role's pay</Trans>

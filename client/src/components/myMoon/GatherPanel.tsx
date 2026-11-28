@@ -21,6 +21,8 @@ import {
 import * as api from "./moonApi";
 import { ERROR, INPUT, LABEL, MUTED, SMALL_BTN, Section } from "./moonUi";
 import { useMoonWords } from "@/components/myMoon/moonWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export interface GatherPanelProps {
   cycleId: string;
@@ -148,7 +150,7 @@ export default function GatherPanel({ cycleId, editable, sera, reload }: GatherP
         <div className="flex flex-col gap-2">
           <label className={LABEL}>
             {MW.myMoon.pastePack}
-            <textarea value={pack} rows={6} onChange={(e) => { setPack(e.target.value); setPreview(null); }} className={`${INPUT} font-mono text-xs`} />
+            <GrowingTextField value={pack} rows={6} onChange={(e) => { setPack(e.target.value); setPreview(null); }} className={`${INPUT} font-mono text-xs`} />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={SMALL_BTN} disabled={!pack.trim() || busy !== null} onClick={previewPack}>{MW.pack.preview}</button>
@@ -175,7 +177,7 @@ export default function GatherPanel({ cycleId, editable, sera, reload }: GatherP
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className={`${LABEL} flex-1`}>
           {MW.moon.addItem}
-          <input value={newText} disabled={!editable} placeholder={MW.myMoon.newItemPlaceholder} onChange={(e) => setNewText(e.target.value)} className={INPUT} />
+          <MicInput value={newText} disabled={!editable} placeholder={MW.myMoon.newItemPlaceholder} onChange={(e) => setNewText(e.target.value)} className={INPUT} />
         </label>
         <button type="button" className={SMALL_BTN} disabled={!editable || !newText.trim() || busy !== null} onClick={addByHand}>{MW.moon.addItem}</button>
       </div>
