@@ -7891,6 +7891,7 @@ export default function Admin() {
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
           rowsFor={(place, at) => (place === "greenhouse" ? <Suspense fallback={null}><GreenhouseViews tabs={TAB_TABLE} groups={shownGroups} personKey={personKey} {...at} /></Suspense> : null)}
+          settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={<>{header}{helper}<UndoBar /></>}
         >

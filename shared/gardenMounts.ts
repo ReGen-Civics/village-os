@@ -36,10 +36,9 @@ export interface GardenMount {
 
 /**
  * Tabs in the table whose address does not open inside Admin: Admin sends the visitor to the page itself, as it does
- * today. None, in the garden: the Module Library's address (`?tab=modules`) leaves for the public library (/modules)
- * only in the old shell, and opens the Greenhouse in place for a person in the garden (design GREENHOUSE.md, D1).
+ * today. The Module Library opens the library (/modules), which is public.
  */
-export const LEAVES_ADMIN: readonly string[] = [];
+export const LEAVES_ADMIN: readonly string[] = ["modules"];
 
 /** The pages beside Admin that open inside a place, by place. Empty until a page is moved into its place. */
 const PAGES: Partial<Record<AdminPlace, readonly string[]>> = {};

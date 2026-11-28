@@ -14,21 +14,22 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
 const asked: boolean[] = [];
-let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number> } = { phase: "ready", decisions: 0 };
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number>; firstAt?: Record<string, string> } = { phase: "ready", decisions: 0 };
 vi.mock("./useLanterns", () => ({
   useLanterns: (enabled: boolean) => {
     asked.push(enabled);
     if (inbox.phase !== "ready") return { phase: inbox.phase };
     // A server that sends no split lights the Hall with the whole count, as the review list's one count.
     return inbox.byPlace
-      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, split: true }
-      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, split: false };
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, firstAt: inbox.firstAt ?? {}, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, firstAt: {}, split: false };
   },
 }));
 
 import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 import { rowsOnGround as rowsOf } from "./groundTabs";
 import { ADMIN_TABS } from "@shared/adminTabs";
 
@@ -91,7 +92,7 @@ describe("home: the grounds", () => {
     }
     // A door opens the first page the menu shows behind it.
     fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
-    expect(onOpenTab).toHaveBeenCalledWith(rowsOnGround("store", MENU)[0].key);
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
   });
 
   it("gives the map a block to fill, so the land never collapses to no width", () => {
@@ -266,6 +267,20 @@ describe("the way to the old admin dashboard, and back", () => {
 });
 
 describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
+  it("a lit Hall opens on its first waiting decision's page, old tab keys settled by Admin", () => {
+    inbox = { phase: "ready", decisions: 2, byPlace: { hall: 2 }, firstAt: { hall: "/admin?tab=forum-moderation" } };
+    const { onOpenTab } = show({ settle: (k: string) => (k === "forum-moderation" ? "reports" : k) });
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+
+  it("a place's first waiting decision made outside Admin leaves the door on the place's own page", () => {
+    inbox = { phase: "ready", decisions: 1, byPlace: { store: 1 }, firstAt: { store: "/governance/treasury#cash" } };
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
+  });
+
   it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
     const { onOpenTab } = show();
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
@@ -281,5 +296,34 @@ describe("a place can name its door's page and draw its own row (the places rebu
     cleanup();
     show({ tab: "ledger", rowsFor });
     expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
+  });
+});
+
+describe("the quick row: every page of a place one press from the map", () => {
+  it("each place's rooms are the pages this person may open there, never the door that leaves Admin, and a room opens its tab", () => {
+    // The lens is kept in the page's own memory as well as the browser's: an earlier test chose the Desk.
+    forgetPageCopy();
+    const { container, onOpenTab } = show();
+    const roomsOf = (place: string): HTMLButtonElement[] => {
+      const wrap = Array.from(container.querySelectorAll<HTMLElement>(".gd-place-wrap")).find((w) => w.firstElementChild?.getAttribute("data-place") === place);
+      return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
+    };
+    expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
+    expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label);
+    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+});
+
+describe("what a place shows after its row (the pages beside Admin)", () => {
+  it("is drawn after the row and before the page, only for the place it names", () => {
+    const afterRow = (place: string) => (place === "stage" ? <p data-testid="board-off">The Village board is switched off.</p> : null);
+    show({ tab: "milestones", afterRow });
+    const after = screen.getByTestId("board-off");
+    const page = screen.getByTestId("page");
+    expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", afterRow });
+    expect(screen.queryByTestId("board-off")).toBeNull();
   });
 });

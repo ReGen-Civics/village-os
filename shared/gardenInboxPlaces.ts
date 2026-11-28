@@ -13,7 +13,7 @@
  */
 import type { InboxSource } from "./reviewInboxSources";
 import type { GardenPlaceKey } from "./gardenArt";
-import { LISTED_NOT_COUNTED, type InboxItem } from "./reviewInbox";
+import { LISTED_NOT_COUNTED, orderInbox, type InboxItem } from "./reviewInbox";
 
 export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // The Hall: review and proposals.
@@ -66,6 +66,19 @@ export function decisionsByPlace(all: readonly Pick<InboxItem, "source" | "block
     if (LISTED_NOT_COUNTED.includes(i.source) || i.blocked) continue;
     const place = LANTERN_OF[i.source];
     out[place] = (out[place] ?? 0) + 1;
+  }
+  return out;
+}
+
+/**
+ * Where each place's first waiting decision is decided, in the list's one order (what lapses first, then the oldest):
+ * a lit place's door opens there, so the garden takes a person straight to the work its lantern counts.
+ */
+export function firstAtByPlace(all: readonly InboxItem[]): Partial<Record<GardenPlaceKey, string>> {
+  const out: Partial<Record<GardenPlaceKey, string>> = {};
+  for (const i of orderInbox(all.filter((x) => !LISTED_NOT_COUNTED.includes(x.source) && !x.blocked))) {
+    const place = LANTERN_OF[i.source];
+    if (!(place in out)) out[place] = i.decideAt;
   }
   return out;
 }

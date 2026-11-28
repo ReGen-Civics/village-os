@@ -45,7 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
-import { decisionsByPlace } from "../../shared/gardenLanterns";
+import { decisionsByPlace, firstAtByPlace } from "../../shared/gardenInboxPlaces";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -153,16 +153,22 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
   const answers = await Promise.all(INBOX_READS.map(async (r) => ({ r, a: r.adminDoor && !opensAdmin ? NO_ADMIN_DOOR : await read(r.path) })));
   const states = new Map<InboxSource, SectionState[]>();
   const items = new Map<InboxSource, Map<string, InboxItem>>();
+  // Rows a queue's own route holds beyond the ones it sent (it stops at a read limit), by source.
+  const beyond = new Map<InboxSource, number>();
   for (const { r, a } of answers) {
     const state = stateOfStatus(a.status);
     let got: InboxItem[] = [];
+    let more: Partial<Record<InboxSource, number>> = {};
     if (state === "ok") {
       try {
         got = r.read(a.body);
+        more = r.unlisted?.(a.body) ?? {};
       } catch {
         got = [];
+        more = {};
       }
     }
+    for (const [source, n] of Object.entries(more) as [InboxSource, number][]) if (n > 0) beyond.set(source, (beyond.get(source) ?? 0) + n);
     for (const source of r.sources) {
       states.set(source, [...(states.get(source) ?? []), state]);
       const bucket = items.get(source) ?? new Map<string, InboxItem>();
@@ -175,7 +181,8 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
     const s = states.get(source);
     if (!s) continue;
     const state: SectionState = s.includes("failed") ? "failed" : s.includes("ok") ? "ok" : s.includes("refused") ? "refused" : "off";
-    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []) });
+    const unlisted = beyond.get(source);
+    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []), ...(unlisted ? { unlisted } : {}) });
   }
   if (facts) await markBlocked(sections, facts);
   return sections;
@@ -255,8 +262,10 @@ export function register(app: Express, deps: Deps): void {
       counts: { ...paged.counts, waiting: paged.waiting },
       // The same decisions by the page each is decided on, for a number drawn on one door (`decisionsByDoor`).
       byDoor: paged.byDoor,
-      // The same decisions by the garden's place each belongs to (shared/gardenLanterns.ts): the lanterns on the grounds.
+      // The same decisions by the garden's place each belongs to (shared/gardenInboxPlaces.ts): the lanterns on the grounds.
       byPlace: decisionsByPlace(mergeSections(read)),
+      // And where each place's first waiting decision is made: a lit place's door opens there.
+      firstAt: firstAtByPlace(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });

@@ -112,7 +112,7 @@ export default function HomeBase({
   const decisions = counted ? counted.decisions : null;
   // What the list holds beside the count: with any of it, Home does not say nothing is waiting.
   const beside = counted ? counted.blocked + counted.applications + counted.unknown.length : 0;
-  const glance = settled ? glanceSentence(decisions, facts.rows, beside) : null;
+  const glance = settled ? glanceSentence(decisions, facts.rows, beside, counted ? counted.unknown.length : 0) : null;
   const needs = settled ? needsFrom(counted ? counted.waiting + counted.unknown.length : null, facts.blocking) : null;
 
   // What changed since THIS person last looked on this device, said once a visit. The look is kept with whose it

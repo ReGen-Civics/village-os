@@ -45,7 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, R
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
+import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -70,6 +70,8 @@ export interface AdminGardenShellProps {
   onOpenTab: (tab: string) => void;
   /** Back to the grounds. */
   onHome: () => void;
+  /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
+  settle?: (key: string) => string;
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
@@ -84,6 +86,11 @@ export interface AdminGardenShellProps {
    * inside the same frame, and the page itself is still `children`.
    */
   rowsFor?: (place: GardenPlaceKey, at: { tab: string | null; onOpenTab: (tab: string) => void }) => ReactNode | null;
+  /**
+   * What a place shows after its row of tabs: the pages beside Admin that open from it (shared/gardenOutsidePages.ts),
+   * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
+   */
+  afterRow?: (place: GardenPlaceKey) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
@@ -99,7 +106,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -109,7 +116,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
 
   const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
   // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
-  // read says them (`byPlace`, shared/gardenLanterns.ts). Together they are `counts.decisions`. Read on the grounds
+  // read says them (`byPlace`, shared/gardenInboxPlaces.ts). Together they are `counts.decisions`. Read on the grounds
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
@@ -120,7 +127,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
-    const first = firstOnGround(tabs, place, groups);
+    // A lit place opens where its first waiting decision is made, when that is one of its own pages; else its named page.
+    const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
+    const first = waitingAtPage ?? firstOnGround(tabs, place, groups);
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     const waiting =
@@ -129,7 +138,12 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
         : lanterns.phase === "failed" && place === "hall"
             ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
             : {};
-    if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };
+    // The quick row (#1911's Place `rooms`): every page this person may open here, one press from the map on a desktop,
+    // in the menu's order, never a tab whose address leaves Admin.
+    const rooms = rowsOnGround(tabs, place, groups)
+      .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
+      .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) }));
+    if (first) return { place, ...waiting, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...waiting, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
@@ -162,7 +176,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
           <section
             aria-label={t({ message: "The grounds", context: "admin garden, home" })}
             className="block p-4 sm:p-6"
-            style={{ ["--gd-grounds-above" as string]: "13rem" }}
+            style={{ ["--gd-grounds-above" as string]: "19rem" }}
             data-garden-home={lens}
           >
             {lens === "grounds" ? <Grounds className="w-full" places={places} /> : <Desk className="w-full" places={places} />}
@@ -200,6 +214,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
                 })}
               </nav>
             ))}
+            {ground ? afterRow?.(ground) ?? null : null}
             <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
               {children}
             </div>
