@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS } from "@shared/agentAdmin";
 import { AWAITING_INSTRUCTION_CHECK, CLOSED_NOW, OPENED_BY_RULING } from "@shared/valueRoutes";
 import { fullAccessDecision } from "@shared/agentFullAccess";
-import { buildShelves, refusedOnOpenShelf, routeToday } from "./shelves";
+import { buildShelves, FULL_ACCESS_OPENS, openShelfToday, routeToday } from "./shelves";
 
 const shelves = buildShelves(DEFAULT_AGENT_ADMIN_PATHS, { leadApprovedWrites: true });
 
@@ -32,8 +32,17 @@ describe("the shelves", () => {
     expect(routeToday("PUT /api/admin/member-tasks/access/:userId", DEFAULT_AGENT_ADMIN_PATHS, { leadApprovedWrites: true }).listed).toBe("open");
     // A middle-shelf route the path pattern names is refused today, whatever the shelf is called.
     expect(routeToday("POST /api/admin/tokens/:slug/mint", DEFAULT_AGENT_ADMIN_PATHS, { leadApprovedWrites: true }).listed).toBe("refused");
-    const d = refusedOnOpenShelf(shelves);
+    const d = openShelfToday(shelves);
     expect(d.total).toBe(AWAITING_INSTRUCTION_CHECK.length);
-    expect(d.listed).toBeGreaterThan(0);
+    expect(d.refusedListed).toBeGreaterThan(0);
+  });
+
+  it("names exactly the shelf routes the full-access decision opens, with the shipped list", () => {
+    const every = [...CLOSED_NOW, ...AWAITING_INSTRUCTION_CHECK, ...OPENED_BY_RULING.map((o) => o.route)];
+    const opened = every.filter((route) => {
+      const [m, p] = route.split(" ");
+      return fullAccessDecision(m, p.replace(/:[A-Za-z0-9]+/g, "x"), DEFAULT_AGENT_ADMIN_PATHS, null, { leadApprovedWrites: true, applicantDataOpen: false, fullAccess: true, readsOpen: false }).ok;
+    });
+    expect(opened.slice().sort()).toEqual([...FULL_ACCESS_OPENS].sort());
   });
 });

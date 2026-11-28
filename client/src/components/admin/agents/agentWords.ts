@@ -203,23 +203,26 @@ export function useAgentWords() {
     closedNowRuling: t({ message: "The founder, 28 Nov 2026: the six admin routes no rule named before, and a vote, which is a person's own act.", context: "Agents section, the ruling that closed these routes" }),
     moneyKeysGap: t({ message: "The seven money powers an agent account never holds are kept in the server's code. This page cannot read that list yet.", context: "Agents section, a list the page cannot read" }),
     registryGap: t({ message: "The registry's rules for each place (what a person alone may press) are not on this tree yet, so they are not listed.", context: "Agents section, a list the page cannot read" }),
-    shelfOpen: t({ message: "Open to an agent today, and marked for a recorded instruction when that exists", context: "Agents section, the middle shelf" }),
-    shelfOpenLine: (n: number) =>
+    shelfOpen: (n: number) =>
+      t({ message: `${n} routes that can move value, left as they are`, context: "Agents section, the middle shelf's heading, with its count" }),
+    shelfOpenLine: (n: number, refused: number, reaches: number) =>
       t({
-        message: `These ${n} routes can move value. The founder ruled they stay open to agents. The record of a person's instruction is not built, and nothing here waits for it: each route says what the connector does with it today.`,
-        context: "Agents section, the middle shelf's line",
+        message: `The founder left these ${n} routes as they are. Today the connector refuses an agent on the agents' list ${refused} of the ${n}, and the full-access role's agent reaches ${reaches}.`,
+        context: "Agents section, the middle shelf's first line, every number computed",
       }),
-    shelfOpenRuling: t({ message: "The founder, 28 Nov 2026: \"NO leave them open to agents.\"", context: "Agents section, the ruling that keeps the middle shelf open" }),
-    shelfOpenDiffers: (listed: number, total: number) =>
-      t({
-        message: `Today the connector still refuses ${listed} of these ${total} to an agent on the agents' list, through the rules and the list that were there before. Nothing new closed them.`,
-        context: "Agents section, where today differs from open",
-      }),
-    todayListed: (state: string) => t({ message: `Listed agent: ${state}`, context: "Agents section, a route's state today for an agent on the list" }),
-    fullAccessGap: t({
-      message: "For the full-access role's agent, the full-access floor decides each route at the call. This page does not draw that yet.",
-      context: "Agents section, the full-access state is not drawn",
+    shelfOpenRuling: t({ message: "The founder, 28 Nov 2026: \"NO leave them open to agents.\"", context: "Agents section, the ruling that left the middle shelf as it is" }),
+    shelfOpenMarked: t({
+      message: "Each is marked for a recorded instruction when that record exists. The record is not built, and nothing here waits for it.",
+      context: "Agents section, the middle shelf's mark",
     }),
+    countedFrom: t({
+      message: "Counted by the connector's own decision for an agent on this village's list. The full-access count is the platform's tested list for the shipped agents' list, because the full-access decision is too heavy to carry on this page.",
+      context: "Agents section, where the shelf's numbers come from",
+    }),
+    fullReaches: t({ message: "The full-access role's agent reaches", context: "Agents section, a list of routes" }),
+    todayListed: (state: string) => t({ message: `Listed agent: ${state}`, context: "Agents section, a route's state today for an agent on the list" }),
+    todayFull: (state: string) => t({ message: `Full-access agent: ${state}`, context: "Agents section, a route's state today for the full-access agent" }),
+    foldCount: (area: string, n: number) => t({ message: `${area}, ${n} route${n === 1 ? "" : "s"}`, context: "Agents section, a folded group of routes" }),
     openToday: t({ message: "open today", context: "Agents section, a route's state" }),
     refusedToday: t({ message: "refused today", context: "Agents section, a route's state" }),
     adminRequestOnly: t({

@@ -7,7 +7,7 @@
  */
 import { AgentsFrame } from "./frame";
 import { isRefused, useAgentPaths } from "./agentReads";
-import { buildShelves, refusedOnOpenShelf, type RouteToday } from "./shelves";
+import { buildShelves, openShelfToday, type RouteToday } from "./shelves";
 import { useAgentWords, type AgentWords } from "./agentWords";
 import type { PersonMode } from "@shared/agentAdmin";
 
@@ -17,6 +17,7 @@ function Today({ r, w }: { r: RouteToday; w: AgentWords }) {
     <>
       <span className="agents-route">{r.route}</span>
       <span className="agents-pill" data-today-listed={r.listed}>{w.todayListed(word(r.listed))}</span>
+      <span className="agents-pill" data-today-full={r.fullAccess}>{w.todayFull(word(r.fullAccess))}</span>
     </>
   );
 }
@@ -47,7 +48,7 @@ export default function MayView({ token }: { token: string }) {
           (() => {
             const doc = { paths: Array.isArray(paths.body.document?.paths) ? (paths.body.document.paths as any[]) : [] };
             const s = buildShelves(doc, { leadApprovedWrites: paths.body.leadApprovedWrites?.on === true });
-            const differs = refusedOnOpenShelf(s);
+            const today = openShelfToday(s);
             return (
               <>
                 <article className="agents-card" data-shelf="person" aria-labelledby="shelf-person">
@@ -61,29 +62,43 @@ export default function MayView({ token }: { token: string }) {
                       </li>
                     ))}
                   </ul>
-                  <p className="kit-label">{w.closedNowTitle}</p>
                   <p className="kit-small">{w.closedNowRuling}</p>
-                  <ul className="agents-shelf-list">
-                    {s.personAlone.closedNow.map((r) => (
-                      <li key={r.route} data-closed={r.route}>
-                        <Today r={r} w={w} />
-                      </li>
-                    ))}
-                  </ul>
+                  <details className="agents-fold" data-fold="closed-now">
+                    <summary>{w.foldCount(w.closedNowTitle, s.personAlone.closedNow.length)}</summary>
+                    <ul className="agents-shelf-list">
+                      {s.personAlone.closedNow.map((r) => (
+                        <li key={r.route} data-closed={r.route}>
+                          <Today r={r} w={w} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                   <p className="agents-gap">{w.moneyKeysGap}</p>
                   <p className="agents-gap">{w.registryGap}</p>
                 </article>
 
                 <article className="agents-card" data-shelf="open" aria-labelledby="shelf-open">
-                  <h3 id="shelf-open" className="agents-h3">{w.shelfOpen}</h3>
-                  <p className="kit-text">{w.shelfOpenLine(differs.total)}</p>
+                  <h3 id="shelf-open" className="agents-h3">{w.shelfOpen(today.total)}</h3>
+                  <p className="kit-text" data-open-line="">{w.shelfOpenLine(today.total, today.refusedListed, today.fullReaches.length)}</p>
                   <p className="kit-small">{w.shelfOpenRuling}</p>
-                  {differs.listed > 0 ? <p className="agents-gap" data-differs="">{w.shelfOpenDiffers(differs.listed, differs.total)}</p> : null}
+                  <p className="kit-small">{w.shelfOpenMarked}</p>
+                  {today.fullReaches.length > 0 ? (
+                    <>
+                      <p className="kit-label">{w.fullReaches}</p>
+                      <ul className="agents-shelf-list">
+                        {today.fullReaches.map((r) => (
+                          <li key={r.route}>
+                            <span className="agents-route">{r.route}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                  <p className="agents-gap">{w.countedFrom}</p>
                   <p className="kit-small">{w.adminRequestOnly}</p>
-                  <p className="agents-gap">{w.fullAccessGap}</p>
                   {s.openMarked.map((g) => (
-                    <div key={g.area}>
-                      <p className="kit-label">{g.area}</p>
+                    <details key={g.area} className="agents-fold" data-fold={g.area}>
+                      <summary>{w.foldCount(g.area, g.routes.length)}</summary>
                       <ul className="agents-shelf-list">
                         {g.routes.map((r) => (
                           <li key={r.route} data-open={r.route}>
@@ -91,7 +106,7 @@ export default function MayView({ token }: { token: string }) {
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </details>
                   ))}
                 </article>
 
@@ -131,15 +146,17 @@ export default function MayView({ token }: { token: string }) {
                       </li>
                     ))}
                   </ul>
-                  <p className="kit-label">{w.leadTitle}</p>
                   <p className="kit-small">{s.leadApproved.on ? w.leadOn : w.leadOff}</p>
-                  <ul className="agents-shelf-list">
-                    {s.leadApproved.routes.map((e) => (
-                      <li key={`${e.kind} ${e.method} ${e.path}`}>
-                        <span className="agents-route">{`${e.method} ${e.path}`}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <details className="agents-fold" data-fold="lead-approved">
+                    <summary>{w.foldCount(w.leadTitle, s.leadApproved.routes.length)}</summary>
+                    <ul className="agents-shelf-list">
+                      {s.leadApproved.routes.map((e) => (
+                        <li key={`${e.kind} ${e.method} ${e.path}`}>
+                          <span className="agents-route">{`${e.method} ${e.path}`}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 </article>
               </>
             );

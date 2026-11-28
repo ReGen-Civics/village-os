@@ -12,13 +12,27 @@
  * TODAY is never assumed from the shelf a list puts a route on: it is the connector's own decision for that route
  * (adminRequestDecision), the same pure function the server runs at every `admin_request` call, with this village's
  * list as the agent-admin-paths read gives it. The full-access role's agent is decided by fullAccessDecision, which
- * reads the platform's whole variable table (about 60 KB in this chunk), so the page does not draw that column and
- * says so; shelves.test.ts pins what it would say.
+ * reads the platform's whole variable table (about 60 KB in this chunk), so it is not run here: FULL_ACCESS_OPENS
+ * names the routes on these shelves it opens with the shipped list, and shelves.test.ts runs fullAccessDecision over
+ * every route on every shelf and fails by name when the code and this list part. The page says where it comes from.
  */
 import { ALWAYS_A_PERSON, LEAD_APPROVED_WRITES, SHIPPED_AGENT_READS, adminRequestDecision, type AgentAdminPathsDoc, type PersonMode } from "@shared/agentAdmin";
 import { AWAITING_INSTRUCTION_CHECK, CLOSED_NOW, OPENED_BY_RULING, type OpenedByRuling } from "@shared/valueRoutes";
 
 export type Today = "open" | "refused";
+
+/**
+ * Of the routes on the three shelves, the ones fullAccessDecision opens to the full-access role's agent, with the
+ * shipped agents' list. Pinned by shelves.test.ts against the decision itself, so it cannot drift from the code.
+ */
+export const FULL_ACCESS_OPENS: readonly string[] = [
+  "POST /api/admin/org/drafts/:id/publish",
+  "PUT /api/admin/submissions/:id/status",
+  "PUT /api/admin/circles/:id",
+  "POST /api/admin/seasons/roll",
+  "PUT /api/admin/events/:id",
+  "DELETE /api/admin/events/:id",
+];
 
 export interface RouteToday {
   route: string;
@@ -26,6 +40,8 @@ export interface RouteToday {
   path: string;
   /** What the connector does today for an agent held to the village's list. */
   listed: Today;
+  /** What it does today for the full-access role's agent (FULL_ACCESS_OPENS). */
+  fullAccess: Today;
   /** The connector's own words when it refuses the listed agent. */
   refusedWords: string | null;
 }
@@ -42,7 +58,7 @@ export function routeToday(route: string, doc: AgentAdminPathsDoc, opts: { leadA
   const { method, path, concrete } = split(route);
   const o = { leadApprovedWrites: opts.leadApprovedWrites, applicantDataOpen: false };
   const listed = adminRequestDecision(method, concrete, doc, null, o);
-  return { route, method, path, listed: listed.ok ? "open" : "refused", refusedWords: listed.ok ? null : listed.words };
+  return { route, method, path, listed: listed.ok ? "open" : "refused", fullAccess: FULL_ACCESS_OPENS.includes(route) ? "open" : "refused", refusedWords: listed.ok ? null : listed.words };
 }
 
 /** The area a route belongs to, for grouping: the first word after /api/admin/ or /api/. */
@@ -86,8 +102,8 @@ export function buildShelves(doc: AgentAdminPathsDoc, opts: { leadApprovedWrites
   };
 }
 
-/** How many routes on the middle shelf the connector refuses today to an agent on the list: where today differs from "open". */
-export function refusedOnOpenShelf(s: Shelves): { listed: number; total: number } {
+/** On the middle shelf: how many routes, how many the connector refuses a listed agent, and which the full-access role's agent reaches. */
+export function openShelfToday(s: Shelves): { total: number; refusedListed: number; fullReaches: RouteToday[] } {
   const all = s.openMarked.flatMap((g) => g.routes);
-  return { listed: all.filter((r) => r.listed === "refused").length, total: all.length };
+  return { total: all.length, refusedListed: all.filter((r) => r.listed === "refused").length, fullReaches: all.filter((r) => r.fullAccess === "open") };
 }
