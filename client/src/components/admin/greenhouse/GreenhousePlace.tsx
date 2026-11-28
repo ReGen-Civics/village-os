@@ -16,3 +16,6 @@ export default function GreenhousePlace() {
     </div>
   );
 }
+
+/** The row of views and rooms, from this same chunk so the Greenhouse is one fetch. */
+export { default as GreenhouseViews } from "./GreenhouseViews";

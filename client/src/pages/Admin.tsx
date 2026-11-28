@@ -63,6 +63,7 @@ const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/Admin
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 // The Greenhouse (components/admin/greenhouse): drawn on ?tab=modules for a person in the garden only.
 const GreenhousePlace = lazy(() => import("@/components/admin/greenhouse/GreenhousePlace"));
+const GreenhouseViews = lazy(() => import("@/components/admin/greenhouse/GreenhousePlace").then((m) => ({ default: m.GreenhouseViews })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -7889,6 +7890,7 @@ export default function Admin() {
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
+          rowsFor={(place, at) => (place === "greenhouse" ? <Suspense fallback={null}><GreenhouseViews tabs={TAB_TABLE} groups={shownGroups} personKey={personKey} {...at} /></Suspense> : null)}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={<>{header}{helper}<UndoBar /></>}
         >
