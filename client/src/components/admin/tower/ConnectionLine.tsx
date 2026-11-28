@@ -7,7 +7,8 @@
  * It says whether the key is set and never anything of the key.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BTN_NOTICE, BTN_SECONDARY, HINT, LINK } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, LINK } from "@/components/journey/look";
+import { KitAct, KitTells } from "@/components/kit/KitAct";
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { SenderEditor } from "@/components/admin/comms/CommsSetupEditors";
@@ -96,19 +97,24 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
           <SenderEditor data={data} password={password} apply={apply} />
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {state.kind === "not-connected" && !state.sends ? (
+      {state.kind === "not-connected" && !state.sends ? (
+        <div>
           <button type="button" onClick={onOpenConnection} className={BTN_NOTICE}>{words.openConnection}</button>
-        ) : (
+        </div>
+      ) : (
+        <KitAct kind="everyday" does={words.lineTestDoes} told={words.testTold} line={words.lineTestLine}>
           <button type="button" disabled={busy || !data.me?.email} onClick={() => void act("/admin/comms/settings/test", "POST", {}, words.testNotSentLine)} className={BTN_NOTICE}>
             {busy ? words.sending : words.sendTest}
           </button>
-        )}
-        <button type="button" disabled={busy} aria-describedby="tower-pause-hint" onClick={() => void act("/admin/comms/settings", "PUT", { paused: !paused }, words.notSaved)} className={BTN_SECONDARY}>
+        </KitAct>
+      )}
+      {/* Pause all keeps the full panel before the press (TOWER.md, Settled: Full panel). */}
+      <div className="space-y-2">
+        <KitTells does={paused ? words.resumeDoes : words.pauseDoes} told={words.pauseTold} />
+        <button type="button" disabled={busy} onClick={() => void act("/admin/comms/settings", "PUT", { paused: !paused }, words.notSaved)} className={BTN_SECONDARY}>
           {paused ? words.resume : words.pauseAll}
         </button>
       </div>
-      <p id="tower-pause-hint" className={HINT}>{words.pauseHint}</p>
       {state.kind === "not-connected" && !state.sends && <p className="text-sm text-foreground">{words.joinLine}</p>}
       {refused && <p role="alert" className="text-sm text-destructive">{refused}</p>}
     </section>

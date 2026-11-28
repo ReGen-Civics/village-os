@@ -88,15 +88,13 @@ describe("Needs you", () => {
 describe("Connection", () => {
   beforeEach(() => window.history.replaceState({}, "", "/admin?tab=tower&view=connection"));
 
-  it("puts the six required steps first, says only whether a key is set, and checks the key's rights by the existing route", async () => {
+  it("puts the six required steps first, shows which key is saved by its last four as today, and checks the key's rights by the existing route", async () => {
     server();
     render(<TowerPlace password="pw" onOpenTab={() => {}} />);
-    const page = await screen.findByText("A sending key is set. It is never shown here.");
-    expect(page).toBeTruthy();
+    expect(await screen.findByText(`Saved here, ending in ${SECRET_TAIL}.`)).toBeTruthy();
     expect(screen.getByText("Paste it here, never into a chat with any AI.")).toBeTruthy();
     expect(screen.getByText("3 of 6")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask Resend what this key may do" })).toBeTruthy();
-    expect(document.body.textContent).not.toContain(SECRET_TAIL);
   });
 
   it("opens each dial kept elsewhere by its own address", async () => {
@@ -113,40 +111,55 @@ describe("the one row", () => {
   it("draws the Tower's own pages on one line, folds the rooms behind More rooms, and opens a room by its own key", () => {
     const opened: string[] = [];
     render(<TowerViews rooms={rooms} tab="tower" onOpenTab={(t) => opened.push(t)} />);
-    expect(screen.getByRole("button", { name: "The desk" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("button", { name: "Connection" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Letters" })).toBeNull();
+    expect(screen.getByRole("link", { name: "The desk" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Connection" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Letters" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More rooms" }));
-    fireEvent.click(screen.getByRole("button", { name: "Letters" }));
+    fireEvent.click(screen.getByRole("link", { name: "Letters" }));
     expect(opened).toEqual(["comms-letters"]);
   });
 
   it("opens Connection inside the Tower, and More rooms lists every room", () => {
     const opened: string[] = [];
     render(<TowerViews rooms={rooms} tab="tower" onOpenTab={(t) => opened.push(t)} />);
-    fireEvent.click(screen.getByRole("button", { name: "Connection" }));
+    fireEvent.click(screen.getByRole("link", { name: "Connection" }));
     expect(opened).toEqual(["tower"]);
     expect(new URLSearchParams(window.location.search).get("view")).toBe("connection");
+    // Opening Connection closes nothing it should not; More rooms is the kit's own control.
     const more = screen.getByRole("button", { name: "More rooms" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
     expect(more.getAttribute("aria-expanded")).toBe("true");
-    for (const r of rooms) expect(screen.getByRole("button", { name: r.label })).toBeTruthy();
+    for (const r of rooms) expect(screen.getByRole("link", { name: r.label })).toBeTruthy();
   });
 });
 
-describe("nothing in the Tower's folder holds a key", () => {
-  it("no file carries a key or a secret, and none reads a key's characters", () => {
+describe("nothing in the Tower's folder holds a key, and nothing hands one to the guide", () => {
+  it("no file carries a key or a secret, and none reaches the guide's dock or her context", () => {
     const dir = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
     const files = fs.readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f));
     expect(files.length).toBeGreaterThan(10);
     for (const f of files) {
       const text = fs.readFileSync(path.join(dir, f), "utf8");
-      expect(text, f).not.toMatch(/\bre_[A-Za-z0-9]{16,}/);
+      expect(text, f).not.toMatch(/re_[A-Za-z0-9]{16,}/);
       expect(text, f).not.toMatch(/whsec_[A-Za-z0-9+/=]{8,}/);
       if (f !== "towerViews.test.tsx") expect(text, f).not.toMatch(/RESEND_API_KEY|ANTHROPIC_API_KEY|STRIPE_SECRET/);
-      if (!f.endsWith(".test.ts") && !f.endsWith(".test.tsx")) expect(text, f).not.toMatch(/\.last4\b/);
+      if (f.endsWith(".test.ts") || f.endsWith(".test.tsx")) continue;
+      // The guide reads only what her own context hands her: no file here imports her dock or her helper.
+      expect(text, f).not.toMatch(/from\s+["'][^"']*(admin\/dock|AdminHelper|scarlet|guide)[^"']*["']/i);
+      // The key's characters are read by today's key editor only, never by a file of the Tower.
+      expect(text, f).not.toMatch(/\.last4/);
     }
+  });
+
+  it("the page never holds more of a key than its last four, which the server alone sends", async () => {
+    server();
+    window.history.replaceState({}, "", "/admin?tab=tower&view=connection");
+    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    await screen.findByText("Paste it here, never into a chat with any AI.");
+    // The settings answer carries no key value at all, only whether one is set and its last four.
+    expect(Object.keys(SETTINGS.key).sort()).toEqual(["configured", "last4", "setAt", "setBy", "source"]);
+    expect(document.body.textContent).not.toMatch(/re_[A-Za-z0-9]{8,}/);
   });
 });
 

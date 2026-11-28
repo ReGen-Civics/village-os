@@ -6,8 +6,9 @@
  * also kept. Every editor is today's, unchanged (comms/CommsSetupEditors.tsx and CommsSetupWords.tsx), over today's
  * routes. The Mail settings room stays exactly as it is.
  *
- * THE KEY IS NEVER SHOWN HERE. The key's row says only whether one is set (the server's own line for that row names
- * its last four characters, so it is not used), and its paste field stays in the Mail settings room.
+ * THE KEY. Its row is today's key editor, in place: it says whether a key is set and, as today's admin does, its last
+ * four characters, so a person can tell which key is saved (the founder, 28 Nov). The key itself is write-only on the
+ * server and never comes back to a browser; nothing in this folder hands any of it to the guide.
  */
 import { useState, type ComponentType, type ReactNode } from "react";
 import { keyIsSendOnly, type SetupItem, type SetupKey } from "@shared/comms/settings";
@@ -16,7 +17,7 @@ import ModuleSettingsSection from "@/components/admin/ModuleSettingsSection";
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, type SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import DeliveryDangerZone from "@/components/admin/comms/DeliveryDangerZone";
-import { DeliveryReportsEditor, DomainEditor, SenderEditor, type EditorProps } from "@/components/admin/comms/CommsSetupEditors";
+import { ApiKeyEditor, DeliveryReportsEditor, DomainEditor, SenderEditor, type EditorProps } from "@/components/admin/comms/CommsSetupEditors";
 import {
   ConsentWordsEditor,
   InvestorWordsEditor,
@@ -29,8 +30,9 @@ import {
 } from "@/components/admin/comms/CommsSetupWords";
 import type { TowerWords } from "./towerWords";
 
-/** The editors drawn in place. The key's field and the test are not here: the key stays in its room, the test is on the line. */
+/** The editors drawn in place, today's, unchanged. The test is not here: it is an act, on the connection line. */
 const EDITORS: Partial<Record<SetupKey, ComponentType<EditorProps>>> = {
+  "api-key": ApiKeyEditor,
   domain: DomainEditor,
   sender: SenderEditor,
   "delivery-reports": DeliveryReportsEditor,
@@ -126,10 +128,10 @@ export default function ConnectionPage({ password, words, data, apply, onOpenTab
         <ol className="space-y-3">
           {required.map((i) =>
             i.key === "api-key" ? (
-              <StepRow key={i.key} item={i} words={words} open={false}>
-                <p className="text-sm text-foreground">{data.key.configured ? words.keySet : words.keyNotSet}</p>
+              <StepRow key={i.key} item={i} words={words} open={isOpen(i)} onToggle={() => toggle(i)}>
+                <p className="text-sm text-foreground">{i.detail}</p>
                 <p className={HINT}>{words.keyPaste}</p>
-                <button type="button" onClick={() => onOpenTab("comms-settings")} className={BTN_SECONDARY}>{words.keyPasteDoor}</button>
+                {editorFor(i)}
               </StepRow>
             ) : i.key === "test-email" ? (
               <StepRow key={i.key} item={i} words={words} open={false}>

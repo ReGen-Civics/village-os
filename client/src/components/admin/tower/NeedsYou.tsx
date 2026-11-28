@@ -8,7 +8,8 @@ import type { NeedRow } from "./towerNeeds";
 import type { TowerWords } from "./towerWords";
 
 export interface NeedsYouProps {
-  rows: readonly NeedRow[] | null;
+  /** The rows; null when a read failed ("not known"); "loading" while the reads are out. */
+  rows: readonly NeedRow[] | null | "loading";
   words: TowerWords;
   onOpenTab: (tab: string) => void;
   onOpenConnection: () => void;
@@ -30,9 +31,11 @@ export default function NeedsYou({ rows, words, onOpenTab, onOpenConnection }: N
     }
   };
   return (
-    <section aria-labelledby="tower-needs" className="space-y-3" data-tower-needs={rows === null ? "unknown" : rows.length}>
+    <section aria-labelledby="tower-needs" className="space-y-3" data-tower-needs={rows === null ? "unknown" : rows === "loading" ? "loading" : rows.length}>
       <h2 id="tower-needs" className={EYEBROW}>{words.needsHeading}</h2>
-      {rows === null ? (
+      {rows === "loading" ? (
+        <p className={HINT} role="status">{words.loading}</p>
+      ) : rows === null ? (
         <p className={HINT}>{words.needsUnknown}</p>
       ) : rows.length === 0 ? (
         <p className={HINT}>{words.needsNone}</p>

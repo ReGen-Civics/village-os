@@ -13,10 +13,14 @@
  * drawn only when that confirmation exists, with the Ledger block above it. Changing a word or the choice throws the
  * check away. One send key per check, so a press made twice sends once.
  */
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { LETTER_LIMITS } from "@shared/comms/letters";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TICK } from "@/components/journey/look";
 import Trail from "@/components/journey/Trail";
+import { KitAct } from "@/components/kit/KitAct";
+import { useKitDock, useWide } from "@/components/kit/KitPage";
+import { KitTextBox } from "@/components/kit/textBox";
 import {
   createLetter,
   localToIso,
@@ -29,7 +33,6 @@ import {
   type PreviewAnswer,
 } from "@/components/admin/comms/lettersApi";
 import AudienceChoice from "./AudienceChoice";
-import ReachBlock from "./ReachBlock";
 import DeskBlocked from "./DeskBlocked";
 import { blockOfPress, type DeskBlock } from "./deskBlock";
 import { DEFAULT_AUDIENCE, audienceFrom, type AudienceValue } from "./deskAudience";
@@ -90,7 +93,11 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
-  const subjectRef = useRef<HTMLInputElement>(null);
+  const subjectRef = useRef<HTMLTextAreaElement>(null);
+  // On a phone inside the kit's page, the desk's one main act sits in the thumb dock.
+  const dock = useKitDock();
+  const wide = useWide();
+  const toDock = (node: ReactNode) => (dock && !wide ? createPortal(node, dock) : node);
   const audienceRef = useRef<HTMLSelectElement>(null);
   const pressRef = useRef<HTMLDivElement>(null);
   const atRef = useRef<HTMLInputElement>(null);
@@ -98,7 +105,9 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
   const working = useRef(false);
 
   /** Any change to the words or the choice throws the check and its confirmation away. */
-  const set = (k: keyof DeskFields) => (v: string) => {
+  const set = (k: keyof DeskFields) => (raw: string) => {
+    // A subject and a preview line are one line: a line break typed or spoken into them becomes a space.
+    const v = k === "bodyMd" ? raw : raw.replace(/[\r\n]+/g, " ");
     setFields((f) => ({ ...f, [k]: v }));
     setPreview(null);
   };
@@ -202,6 +211,14 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
     );
   }
   const stone = block ? 1 : stoneOf(fields, preview);
+  // Who it reaches, as the preview route answered it.
+  const reachLines = preview ? (
+    <>
+      <span className="block font-semibold text-foreground">{words.reach(preview.count, preview.names)}</span>
+      {preview.leftOut > 0 && <span className="block">{words.leftOut(preview.leftOut)}</span>}
+      {preview.note && <span className="block">{preview.note}</span>}
+    </>
+  ) : null;
   const goTo = (i: number) => {
     if (i === 0) subjectRef.current?.focus();
     else if (i === 1) audienceRef.current?.focus();
@@ -220,24 +237,25 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       <div className="grid gap-4" data-tower-stone="words">
         <div className="grid gap-1">
           <label htmlFor="tower-desk-subject" className={LABEL}>{words.subject}</label>
-          {/* PASS-2: becomes the shared growing text box with voice */}
-          <input ref={subjectRef} id="tower-desk-subject" autoFocus value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} className={FIELD} />
+          <KitTextBox ref={subjectRef} id="tower-desk-subject" autoFocus rows={1} value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} />
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-preheader" className={LABEL}>{words.preheader}</label>
-          {/* PASS-2: becomes the shared growing text box with voice */}
-          <input id="tower-desk-preheader" aria-describedby="tower-desk-preheader-hint" value={fields.preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => set("preheader")(e.target.value)} className={FIELD} />
+          <KitTextBox id="tower-desk-preheader" aria-describedby="tower-desk-preheader-hint" rows={1} value={fields.preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => set("preheader")(e.target.value)} />
           <p id="tower-desk-preheader-hint" className={HINT}>{words.preheaderHint}</p>
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-body" className={LABEL}>{words.body}</label>
-          {/* PASS-2: becomes the shared growing text box with voice */}
-          <textarea id="tower-desk-body" aria-describedby="tower-desk-body-hint" value={fields.bodyMd} rows={10} onChange={(e) => set("bodyMd")(e.target.value)} className={`${FIELD} font-mono`} />
+          <KitTextBox id="tower-desk-body" aria-describedby="tower-desk-body-hint" value={fields.bodyMd} rows={10} onChange={(e) => set("bodyMd")(e.target.value)} />
           <p id="tower-desk-body-hint" className={HINT}>{words.bodyHint}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onSave} className={BTN_SECONDARY}>{words.saveDraft}</button>
-          <button type="button" disabled={busy} onClick={onTest} className={BTN_SECONDARY}>{words.sendTest}</button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <KitAct kind="everyday" does={words.saveDoes} told={words.saveTold} line={words.saveLine}>
+            <button type="button" disabled={busy} onClick={onSave} className={BTN_SECONDARY}>{words.saveDraft}</button>
+          </KitAct>
+          <KitAct kind="everyday" does={words.testDoes} told={words.testTold} line={words.testLine}>
+            <button type="button" disabled={busy} onClick={onTest} className={BTN_SECONDARY}>{words.sendTest}</button>
+          </KitAct>
         </div>
       </div>
 
@@ -262,34 +280,52 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
             </div>
           )}
         </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={busy} onClick={onCheck} className={BTN_NOTICE}>{words.check}</button>
-          <span className={HINT}>{words.checkHint}</span>
-        </div>
+        {preview ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" disabled={busy} onClick={onCheck} className={BTN_SECONDARY}>{words.checkAgain}</button>
+            <span className={HINT}>{words.checkHint}</span>
+          </div>
+        ) : (
+          toDock(
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" disabled={busy} onClick={onCheck} className={BTN_NOTICE}>{words.check}</button>
+              <span className={HINT}>{words.checkHint}</span>
+            </div>,
+          )
+        )}
       </div>
 
       {preview && (
         <div ref={pressRef} className="grid gap-4 border-t border-border pt-5" data-tower-stone="send">
           {block ? (
             <>
-              {block.kind !== "nobody" && <ReachBlock preview={preview} words={words} />}
+              {block.kind !== "nobody" && <div className="space-y-1 text-sm text-foreground" data-tower-reach="">{reachLines}</div>}
               {blocked(block)}
             </>
+          ) : when === "at" && !scheduledFor ? (
+            <p className="text-sm text-foreground">{words.whenPick}</p>
           ) : (
-            <>
-              <ReachBlock preview={preview} words={words} />
-              {mail?.rehearsingTo && <p className="text-sm text-foreground">{words.rehearsing(mail.rehearsingTo)}</p>}
-              {mail?.paused && <p className="text-sm text-foreground">{words.pausedWaits}</p>}
-              {when === "at" && !scheduledFor ? (
-                <p className="text-sm text-foreground">{words.whenPick}</p>
-              ) : (
-                <div>
-                  <button type="button" disabled={busy} onClick={onSend} className={BTN_PRIMARY} data-tower-press="">
-                    {when === "at" ? words.scheduleFor(whenWords(at)) : words.sendNow(preview.count)}
-                  </button>
-                </div>
+            // The full consequence panel above the press, as a send to many keeps it: what this does, and who is told.
+            // Every number in it is the preview route's own.
+            <KitAct
+              kind="sends"
+              does={
+                <span className="block space-y-1">
+                  <span className="block">{when === "at" ? words.doesSchedule(whenWords(at)) : words.doesSend(preview.count)}</span>
+                  {mail?.rehearsingTo && <span className="block">{words.rehearsing(mail.rehearsingTo)}</span>}
+                  {mail?.paused && <span className="block">{words.pausedWaits}</span>}
+                  <span className="block">{words.cannotUndo}</span>
+                  <span className="block">{words.holds}</span>
+                </span>
+              }
+              told={<span className="block space-y-1" data-tower-reach="">{reachLines}</span>}
+            >
+              {toDock(
+                <button type="button" disabled={busy} onClick={onSend} className={BTN_PRIMARY} data-tower-press="">
+                  {when === "at" ? words.scheduleFor(whenWords(at)) : words.sendNow(preview.count)}
+                </button>,
               )}
-            </>
+            </KitAct>
           )}
           {preview.voice.length > 0 && (
             <ul className="rounded-lg border border-notice bg-notice/10 px-3 py-2 text-sm text-foreground">
