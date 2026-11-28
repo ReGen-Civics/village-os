@@ -50,6 +50,7 @@ import { runSeraTool, undoSeraAction } from "../lib/seraAgent";
 import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { loopbackPathRefused } from "../lib/loopbackPath";
 
 export const MCP_PATH = "/api/agent/v1/mcp";
 
@@ -110,7 +111,7 @@ async function asHolder(
   body?: unknown,
   opts: { asMember?: boolean } = {},
 ): Promise<RouteAnswer> {
-  if (!path.startsWith("/api/") || path.startsWith("/api/agent/")) return { status: 400, body: { error: "not a route a tool may call" } };
+  if (loopbackPathRefused(path)) return { status: 400, body: { error: "not a route a tool may call" } };
   const r = await fetch(`${loopback(port)}${path}`, {
     method,
     headers: {
