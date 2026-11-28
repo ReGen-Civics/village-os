@@ -58,6 +58,12 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     why: "Closing a ballot runs the passed kind's own outcome (routeOutcome calls the kind's execute), and some kinds release value. Not every kind was read one by one, so the route counts as moving value.",
   },
   {
+    route: "POST /api/governance/ballots/:id/vote",
+    moves: true,
+    at: "server/index.ts:23073",
+    why: "A vote that meets the count carries the ballot at once (carryAtOnceIfMet, the launch rule of 27 Nov 2026), which runs the passed kind's own outcome, as closing does. Counted as moving value.",
+  },
+  {
     route: "POST /api/governance/ballots/:id/withdraw",
     moves: true,
     at: "server/index.ts:23261",
@@ -205,6 +211,7 @@ export const AWAITING_INSTRUCTION_CHECK: readonly string[] = [
   "POST /api/feed/threads/:id/heart",
   "POST /api/game/gratitude/send",
   "POST /api/governance/ballots/:id/close",
+  "POST /api/governance/ballots/:id/vote",
   "POST /api/governance/ballots/:id/withdraw",
   "POST /api/gratitude",
   "POST /api/library/items/:id/reserve",
