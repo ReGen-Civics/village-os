@@ -16,7 +16,7 @@
  * say the speech is "sent nowhere"; say the browser's speech service turns it
  * into text.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Mic, Square } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
@@ -43,6 +43,29 @@ function policyAllowsMic(): boolean {
   }
 }
 
+/** Where this browser keeps that the first-use line has been read (one line, on the first recording only). */
+const FIRST_USE_KEY = "voice-first-use-told";
+function toldBefore(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_USE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function markTold(): void {
+  try {
+    window.localStorage.setItem(FIRST_USE_KEY, "1");
+  } catch {
+    // Nowhere to keep it: the line shows again next time, which is the safe way round.
+  }
+}
+
+/** A recording's length as a clock reads it: 0:07, 1:42. */
+export function clockOf(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
 /** The engine's error codes this button explains; any other is not said. */
 type Refusal = "blocked" | "network" | "noMic";
 function refusalOf(code: string): Refusal | null {
@@ -57,6 +80,8 @@ export default function MicButton({
   disabled,
   className = "",
   fieldName = "",
+  variant = "solid",
+  onListen,
 }: {
   /** Called with each finished phrase — append it to the draft. */
   onText: (chunk: string) => void;
@@ -65,18 +90,34 @@ export default function MicButton({
   className?: string;
   /** The field it types into, so each button has its own name (components/form/fieldName.ts). */
   fieldName?: string;
+  /** "ghost" inside a one-line field: no fill or edge at rest, the same 44px to press (components/form/MicInput.tsx). */
+  variant?: "solid" | "ghost";
+  /** Called each time listening starts (the frame's kit, wt/frame-textbox-contribution). */
+  onListen?: () => void;
 }) {
   const [listening, setListening] = useState(false);
   // The last refusal, said out loud on the button until the next try.
   const [problem, setProblem] = useState<Refusal | null>(null);
   const { t } = useLingui();
   const recRef = useRef<any>(null);
+  // How long this recording has run, for the dot and its clock.
+  const [seconds, setSeconds] = useState(0);
+  // The first recording in this browser says where the sound goes, once (the lead's extras, 28 Nov 2026).
+  const [firstUse, setFirstUse] = useState(false);
   // The latest onText without re-creating the recognizer mid-phrase.
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
   // Leaving the page must release the microphone.
   useEffect(() => () => { recRef.current?.abort?.(); }, []);
+
+  useEffect(() => {
+    if (!listening) return;
+    setSeconds(0);
+    const began = Date.now();
+    const tick = window.setInterval(() => setSeconds((Date.now() - began) / 1000), 1000);
+    return () => window.clearInterval(tick);
+  }, [listening]);
 
   if (!SR || !policyAllowsMic()) return null;
 
@@ -111,8 +152,22 @@ export default function MicButton({
     try {
       rec.start();
       setListening(true);
+      onListen?.();
+      if (!toldBefore()) {
+        setFirstUse(true);
+        markTold();
+      } else setFirstUse(false);
     } catch {
       setListening(false);
+    }
+  };
+
+  // Escape stops listening, from the keyboard, where the button has focus.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Escape" && listening) {
+      e.preventDefault();
+      e.stopPropagation();
+      stop();
     }
   };
 
@@ -127,15 +182,27 @@ export default function MicButton({
           : null;
   const label = listening ? t({ message: "Stop voice input", context: "mic button" }) : said ?? t({ message: "Speak instead of typing", context: "mic button" });
 
+  // What the browser does with the sound, said truthfully on the first recording (docs/TEXT_BOXES.md, "Privacy").
+  const firstLine = t({
+    message: "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything.",
+    context: "mic button, the first recording",
+  });
+  const ghost = variant === "ghost";
+  const rest = ghost ? "border-transparent bg-transparent text-muted-foreground hover:text-foreground" : "border-border bg-muted text-foreground hover:bg-background";
+
   // A title is invisible on a phone, so a refusal is also printed above the
-  // button. Absolutely placed, so no call site's row changes shape.
+  // button. Absolutely placed, so no call site's row changes shape. While it
+  // listens, a dot and a clock sit there instead, and the first time, the line
+  // that says where the sound goes.
   return (
     <span className="relative inline-flex shrink-0">
       <button
         type="button"
         onClick={() => (listening ? stop() : start())}
+        onKeyDown={onKeyDown}
         disabled={disabled}
         aria-label={fieldName ? `${label}: ${fieldName}` : label}
+        aria-pressed={listening}
         title={label}
         // The bar's own colours, so the button re-themes with the village and reads in both modes (QA round 1 on #1885).
         // Listening is the gold-edged button, never a second gold fill beside Send, and its ring alone moves, only
@@ -143,7 +210,7 @@ export default function MicButton({
         className={`${/\babsolute\b/.test(className) ? "" : "relative"} shrink-0 size-11 rounded-xl flex items-center justify-center border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
           listening
             ? "border-2 border-notice bg-background text-notice"
-            : "border-border bg-muted text-foreground hover:bg-background"
+            : rest
         } ${className}`}
       >
         {listening ? (
@@ -151,6 +218,16 @@ export default function MicButton({
         ) : null}
         {listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
       </button>
+      {listening && (
+        <span role="status" data-mic-recording="" className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 flex w-max max-w-64 flex-col items-end gap-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-2.5 py-1 text-xs font-medium tabular-nums text-background shadow-sm">
+            <span aria-hidden="true" className="size-2 rounded-full bg-destructive motion-safe:animate-pulse" />
+            <span className="sr-only">{t({ message: "Listening. Press stop or Escape when you are done.", context: "mic button, while recording" })}</span>
+            <span aria-hidden="true">{clockOf(seconds)}</span>
+          </span>
+          {firstUse ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
+        </span>
+      )}
       {problem && !listening && (
         <span
           role="status"
