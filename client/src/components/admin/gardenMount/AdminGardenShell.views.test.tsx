@@ -15,7 +15,7 @@ vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
   const meta = { store: { views: [{ key: "now", label: "Now" }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
   const views = (p: string) => (meta as Record<string, { views: readonly { key: string; label: string }[] }>)[p]?.views ?? [];
-  const StoreView = ({ view, token }: { view: string; token: string }) => <section data-testid="store-view">{`${view} for ${token}`}</section>;
+  const StoreView = ({ view, token, params }: { view: string; token: string; params: Record<string, string> }) => <section data-testid="store-view">{`${view} for ${token}${params.id ? ` #${params.id}` : ""}`}</section>;
   return {
     ...real,
     PLACE_META: meta,
@@ -74,7 +74,7 @@ describe("a place's own views", () => {
   });
 
   it("an open view draws on the garden's surface, with none of Admin's page under it, and the header names it", () => {
-    show({ view: { place: "store", view: "now" } });
+    show({ view: { place: "store", view: "now", params: {} } });
     expect(screen.getByTestId("store-view").textContent).toBe("now for tok");
     expect(screen.queryByTestId("page")).toBeNull();
     expect(document.querySelector("[data-garden-pages]")).toBeNull();
@@ -82,7 +82,7 @@ describe("a place's own views", () => {
   });
 
   it("its row shows its views first and its old tabs behind More rooms", () => {
-    const { onOpenTab } = show({ view: { place: "store", view: "now" } });
+    const { onOpenTab } = show({ view: { place: "store", view: "now", params: {} } });
     const row = document.querySelector("[data-place-views]")!;
     expect(row.querySelector('[data-place-view="now"]')?.getAttribute("aria-current")).toBe("page");
     const more = row.querySelector("[data-more-rooms]") as HTMLDetailsElement;
@@ -98,8 +98,24 @@ describe("a place's own views", () => {
   });
 
   it("a view the place does not declare is not drawn: the address falls to the place's tab or the grounds", () => {
-    show({ view: { place: "store", view: "nowhere" } });
+    show({ view: { place: "store", view: "nowhere", params: {} } });
     expect(screen.queryByTestId("store-view")).toBeNull();
     expect(document.querySelector("[data-garden-home]")).toBeTruthy();
+  });
+});
+
+describe("a view's own parameters, in its address", () => {
+  it("are handed to the view", () => {
+    show({ view: { place: "store", view: "now", params: { id: "7" } } });
+    expect(screen.getByTestId("store-view").textContent).toBe("now for tok #7");
+  });
+
+  it("round-trip through the address, beside place and view", async () => {
+    const { viewAddress, viewFromSearch } = await vi.importActual<typeof import("./placeKit")>("./placeKit");
+    const at = viewAddress("gate", "application", { id: "42", place: "hall" });
+    expect(at).toBe("/admin?place=gate&view=application&id=42");
+    expect(viewFromSearch(at.slice("/admin".length))).toEqual({ place: "gate", view: "application", params: { id: "42" } });
+    expect(viewFromSearch("?place=nowhere&view=x")).toBeNull();
+    expect(viewFromSearch("?place=gate&view=Bad%20Key")).toBeNull();
   });
 });
