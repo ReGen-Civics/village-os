@@ -39,11 +39,12 @@
  * `?tab=<key>` is still the whole address of a page. Its place is derived, so
  * every link ever sent still lands on its control, now inside its place.
  */
-import { useId, type ReactNode } from "react";
+import { Suspense, useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
+import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
@@ -68,6 +69,14 @@ export interface AdminGardenShellProps {
   /** The open tab, or null when the address names none: the grounds are home. */
   tab: string | null;
   onOpenTab: (tab: string) => void;
+  /**
+   * A place's own view open now (`/admin?place=<place>&view=<view>`, placeKit.ts), or null. It wins over `tab`: the
+   * place draws its view on the garden's night surface, with none of Admin's own chrome above it.
+   */
+  view?: { place: GardenPlaceKey; view: string } | null;
+  onOpenView?: (place: GardenPlaceKey, view: string) => void;
+  /** The signed-in admin's token, handed to a place's own view. */
+  token?: string;
   /** Back to the grounds. */
   onHome: () => void;
   /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
@@ -106,7 +115,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -114,7 +123,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
   const names = usePlaceNames();
   const rowLabel = useId();
 
-  const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
+  // A place's own view wins over a tab: it is that place, drawing its own page.
+  const openView = view && hasView(view.place, view.view) ? view : null;
+  const ground: GardenPlaceKey | null = openView ? openView.place : tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
+  const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
   // read says them (`byPlace`, shared/gardenInboxPlaces.ts). Together they are `counts.decisions`. Read on the grounds
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
@@ -130,6 +142,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
     // A lit place opens where its first waiting decision is made, when that is one of its own pages; else its named page.
     const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
     const first = waitingAtPage ?? firstOnGround(tabs, place, groups);
+    // A place with views of its own opens its first view (placeKit.ts), unless a waiting decision names one of its tabs.
+    const ownFirst = !waitingAtPage && onOpenView ? firstView(place) : null;
+    const subtitle = PLACE_META[place]?.subtitle;
+    const line = subtitle ? { note: words(subtitle) } : {};
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     const waiting =
@@ -140,11 +156,15 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
             : {};
     // The quick row (#1911's Place `rooms`): every page this person may open here, one press from the map on a desktop,
     // in the menu's order, never a tab whose address leaves Admin.
-    const rooms = rowsOnGround(tabs, place, groups)
-      .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
-      .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) }));
-    if (first) return { place, ...waiting, rooms, onOpen: () => onOpenTab(first) };
-    if (lead) return { place, ...waiting, href: lead };
+    const rooms = [
+      ...(onOpenView ? viewsOf(place).map((v) => ({ key: `view:${v.key}`, label: words(v.label), onOpen: () => onOpenView(place, v.key) })) : []),
+      ...rowsOnGround(tabs, place, groups)
+        .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
+        .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) })),
+    ];
+    if (ownFirst && onOpenView) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenView(place, ownFirst) };
+    if (first) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenTab(first) };
+    if (lead) return { place, ...line, ...waiting, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
@@ -163,10 +183,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
+  const views = ground && onOpenView ? viewsOf(ground) : [];
+  const viewLabel = openView ? words(viewsOf(openView.place).find((v) => v.key === openView.view)!.label) : "";
+  const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
+  // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
+  const placeTitle = ground && (ownRow || openView || views.length > 0)
+    ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
+    : null;
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(ground && ownRow ? { name: placeName, help: i18n._(GARDEN_PLACES[ground].holds) } : null) : header}
+      {typeof header === "function" ? header(placeTitle) : header}
       <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
@@ -193,7 +220,35 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
                 <p className="text-sm text-muted-foreground">{i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>
-            {ownRow ?? (rows.length > 0 && (
+            {ownRow ?? (views.length > 0 ? (
+              // A place with views of its own: its views first, its old tabs behind "More rooms", in one line.
+              <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap items-center gap-2" data-place-views="">
+                {views.map((v) => {
+                  const here = openView?.view === v.key;
+                  return (
+                    <button key={v.key} type="button" data-place-view={v.key} aria-current={here ? "page" : undefined} onClick={() => onOpenView!(ground!, v.key)}
+                      className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                      {words(v.label)}
+                    </button>
+                  );
+                })}
+                {rows.length > 0 && (
+                  <details className="relative" data-more-rooms="" open={!openView && tab !== null ? true : undefined}>
+                    <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                      <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
+                    </summary>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {rows.map(({ key, label }) => (
+                        <button key={key} type="button" data-admin-tab={key} aria-current={!openView && key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
+                          className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${!openView && key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </nav>
+            ) : rows.length > 0 && (
               <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap gap-2">
                 {rows.map(({ key, label, icon: Icon, badge }) => {
                   const here = key === tab;
@@ -215,9 +270,18 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
               </nav>
             ))}
             {ground ? afterRow?.(ground) ?? null : null}
-            <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
-              {children}
-            </div>
+            {openView && View ? (
+              // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
+              <div data-place-page={`${openView.place}:${openView.view}`}>
+                <Suspense fallback={null}>
+                  <View view={openView.view} token={token} onOpenTab={onOpenTab} onOpenView={(v) => onOpenView?.(openView.place, v)} />
+                </Suspense>
+              </div>
+            ) : (
+              <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
+                {children}
+              </div>
+            )}
           </section>
         )}
       </GardenFrame>

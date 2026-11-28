@@ -32,7 +32,8 @@ vi.mock("../lib/modules", () => ({
 
 import { ageOutStoredReads, register, SNAPSHOT_AGE_JOB } from "./saberra";
 import { registeredJobs } from "../lib/scheduler";
-import { batchLinks, heldPageIdsOf, holderNamesByRole, listAnswer, type DifferencesRead } from "../lib/seraDifferencesRead";
+import { batchLinks, heldPageIdsOf, holderNamesByRole, listAnswer, payRowsOnly, type DifferencesRead } from "../lib/seraDifferencesRead";
+import { listed } from "../../client/src/test/seraDifferences";
 import type { Difference } from "../../shared/seraDifferences";
 
 const LAND = "0".repeat(31) + "1";
@@ -152,7 +153,7 @@ describe("the count", () => {
       decides: { by: "holders", labels: ["Ops lead (Rye)"], more: 0, stewards: false, others: 0, admins: true },
       paySetBy: { by: "admins" },
       // About this reader only, outside the cache (Q5): may they read the list, and do they decide.
-      reader: { mayRead: false, decides: false },
+      reader: { mayRead: false, decides: false, maySetPay: false },
       lanes: { facts: 0, lowRisk: 0, decision: 2 },
       conflicts: 0,
       checkFirst: 2,
@@ -276,8 +277,79 @@ describe("who decides, on the count", () => {
 describe("about this reader (Q5)", () => {
   it("SAYS WHETHER THIS READER MAY READ THE LIST, by the list's own gate, and whether they decide", async () => {
     who.mayLook = true;
-    expect((await get("/api/saberra/differences/count")).body.reader).toEqual({ mayRead: true, decides: false });
-    expect((await get("/api/saberra/differences/count", bareBase)).body.reader).toEqual({ mayRead: null, decides: false });
+    expect((await get("/api/saberra/differences/count")).body.reader).toEqual({ mayRead: true, decides: false, maySetPay: false });
+    expect((await get("/api/saberra/differences/count", bareBase)).body.reader).toEqual({ mayRead: null, decides: false, maySetPay: false });
+  });
+});
+
+/**
+ * A READER WHO SETS PAY (Rye, 28 Nov 2026: "Immediately the treasurer has the power to set role pay (or any
+ * founders)"). Refused the list's own key, a reader the pay route lets through (its holder door's standing for
+ * `role.pay`) reads Sera's pay rows and nothing else. This suite's stored read holds a new circle and a new role and
+ * no pay row, so it proves the other half: nothing that is not a pay row reaches such a reader.
+ */
+describe("a reader who sets pay", () => {
+  let payServer: http.Server;
+  let payBase = "";
+  const payHolders: Record<string, string[]> = { "role.pay": [] };
+  beforeAll(async () => {
+    const app = express();
+    register(app, {
+      guardCapability,
+      getPool: (() => pool) as never,
+      authedUser,
+      mayStillSee: (async (_req: unknown, cap: string) => {
+        asked.push(`look:${cap}`);
+        return who.mayLook;
+      }) as never,
+      liveHoldersOf: async (cap: string) => payHolders[cap] ?? [],
+      capabilityCtx: (async () => ({ villageHeld: [], isAdmin: false })) as never,
+    });
+    [payServer, payBase] = await listen(app);
+  });
+  afterAll(async () => {
+    await new Promise<void>((r) => payServer.close(() => r()));
+  });
+
+  it("READS SERA'S PAY ROWS AND ONLY THEM when the list's key is not theirs and the pay route lets them through", async () => {
+    payHolders["role.pay"] = ["u-1"];
+    const r = await get("/api/saberra/differences", payBase);
+    expect(r.status).toBe(200);
+    expect(r.body.payOnly).toBe(true);
+    // A new circle and a new role wait; neither is a pay row, so neither is sent, nor counted, nor any draft or batch.
+    expect(r.body.differences).toEqual([]);
+    expect(r.body.count.total).toBe(0);
+    expect(r.body.inDraft).toEqual([]);
+    expect(r.body.heldBatches).toEqual([]);
+    expect(guardCalls).toBe(0);
+    expect((await get("/api/saberra/differences/count", payBase)).body.reader).toEqual({ mayRead: false, decides: false, maySetPay: true });
+  });
+
+  it("IS REFUSED AS BEFORE when the pay route would refuse them too", async () => {
+    payHolders["role.pay"] = ["u-someone-else"];
+    expect(await get("/api/saberra/differences", payBase)).toEqual({ status: 401, body: { error: "auth_required" } });
+    expect((await get("/api/saberra/differences/count", payBase)).body.reader).toEqual({ mayRead: false, decides: false, maySetPay: false });
+  });
+
+  it("A READER WITH THE LIST'S OWN KEY STILL READS EVERY ROW, pay holder or not", async () => {
+    who.mayLook = true;
+    payHolders["role.pay"] = ["u-1"];
+    const r = await get("/api/saberra/differences", payBase);
+    expect(r.status).toBe(200);
+    expect(r.body.payOnly).toBeUndefined();
+    expect(r.body.count.total).toBe(2);
+  });
+
+  it("KEEPS EVERY PAY ROW, counts only them, and drops every other row, draft and held batch", () => {
+    const pay = listed({ kind: "pay", field: "pay", ours: "none", sera: "stipend|1200", params: { monthlyUsd: 1200 }, subject: { name: "Cook", ourId: "r-cook" } });
+    const rename = listed({ kind: "rename", sera: "Head cook", ours: "Cook", subject: { name: "Cook", ourId: "r-cook" } });
+    const whole = { differences: [rename, pay], inDraft: [{ draftId: "d-1" }], heldBatches: ["sync-1"], count: { total: 2 } } as never;
+    const only = payRowsOnly(whole);
+    expect(only.differences).toEqual([pay]);
+    expect(only.count.total).toBe(1);
+    expect(only.inDraft).toEqual([]);
+    expect(only.heldBatches).toEqual([]);
+    expect(only.payOnly).toBe(true);
   });
 });
 
