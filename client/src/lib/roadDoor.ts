@@ -27,7 +27,7 @@
 import { useEffect, useState } from "react";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { storedText } from "@/lib/safeStorage";
+import { storedText, writeStored } from "@/lib/safeStorage";
 import { roadDoorFor } from "@shared/roadDoors";
 
 /** The garden lane's keys and dial, read here by name (equal to theirs: roadDoor.test.ts). */
@@ -56,10 +56,20 @@ function choseOld(personKey: string): boolean {
   return storedText("local", personKey ? `${DOOR_OLD_ADMIN_KEY}:${personKey}` : DOOR_OLD_ADMIN_KEY) === "1";
 }
 
-/** Where an old page sends this person on the road, or null to stay. */
-export function useOldDoor(user: { id?: unknown; role?: string | null; adminAccess?: boolean | null } | null | undefined, loading: boolean): string | null {
-  const admin = !loading && hasAdminAccess(user as never);
-  const [on, setOn] = useState<boolean>(() => storedText("local", DOOR_DIAL_KEPT) === "1");
+export type DoorDial = "on" | "off" | "unknown";
+
+/**
+ * The village's switch for an admin: "unknown" until the read answers on a device that never kept one. The answer is
+ * kept under the garden's own key, as the garden's reader keeps it, so the next page opens on it at once.
+ */
+export function useDoorDial(admin: boolean, opts: { trustKeptOff?: boolean } = {}): DoorDial {
+  // A kept "off" is trusted by the old pages (they draw as today either way) and not by the road, which would
+  // otherwise send a person away on yesterday's answer: the road waits for the read.
+  const trustKeptOff = opts.trustKeptOff !== false;
+  const [dial, setDial] = useState<DoorDial>(() => {
+    const kept = storedText("local", DOOR_DIAL_KEPT);
+    return kept === "1" ? "on" : kept === "0" && trustKeptOff ? "off" : "unknown";
+  });
   useEffect(() => {
     if (!admin) return;
     const token = authToken();
@@ -68,16 +78,26 @@ export function useOldDoor(user: { id?: unknown; role?: string | null; adminAcce
     fetch("/api/admin/variables", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
-        if (live) setOn(doorDialFrom(body) === true);
+        if (!live) return;
+        const on = doorDialFrom(body) === true;
+        writeStored("local", DOOR_DIAL_KEPT, on ? "1" : "0");
+        setDial(on ? "on" : "off");
       })
       .catch(() => {
-        if (live) setOn(false);
+        if (live) setDial("off");
       });
     return () => {
       live = false;
     };
   }, [admin]);
-  if (!admin || !on || choseOld(String(user?.id ?? ""))) return null;
+  return dial;
+}
+
+/** Where an old page sends this person on the road, or null to stay. */
+export function useOldDoor(user: { id?: unknown; role?: string | null; adminAccess?: boolean | null } | null | undefined, loading: boolean): string | null {
+  const admin = !loading && hasAdminAccess(user as never);
+  const dial = useDoorDial(admin);
+  if (!admin || dial !== "on" || choseOld(String(user?.id ?? ""))) return null;
   try {
     return roadDoorFor({
       pathname: window.location.pathname,
