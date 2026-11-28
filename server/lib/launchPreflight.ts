@@ -111,7 +111,7 @@ interface Words {
   roll: {
     enough(n: number, names: string, need: number): [string, string];
     short(n: number, names: string, need: number): [string, string];
-    away(names: string): string;
+    away(name: string, reason: "not_signed_in" | "left"): string;
   };
   stewards: {
     choose(names: string): [string, string];
@@ -181,7 +181,10 @@ const EN: Words = {
       n === 0 ? `Nobody is on the roll, and the vote needs ${need}.` : `${n} on the roll, and the vote needs ${need}: ${names}.`,
       `${n} of ${need} on the roll.`,
     ],
-    away: (names) => `Holding the founder role and not on the roll, because the account has not signed in or has left: ${names}.`,
+    away: (name, reason) =>
+      reason === "not_signed_in"
+        ? `${name} holds the founder role and has never signed in: signing in once is enough.`
+        : `${name} holds the founder role and has left the village, so that account does not count.`,
   },
   stewards: {
     choose: (names) => [`The founder who opens the vote names who carries the steward role, from: ${names}. Whoever is named and accepts holds it when the vote carries.`, `Named at the ask, from: ${names}.`],
@@ -254,7 +257,10 @@ const ES: Words = {
       n === 0 ? `No hay nadie en la lista, y la votación necesita ${need}.` : `${n} en la lista, y la votación necesita ${need}: ${names}.`,
       `${n} de ${need} en la lista.`,
     ],
-    away: (names) => `Con el rol de fundación y fuera de la lista, porque la cuenta no ha iniciado sesión o se ha ido: ${names}.`,
+    away: (name, reason) =>
+      reason === "not_signed_in"
+        ? `${name} tiene el rol de fundación y nunca ha iniciado sesión: basta con iniciar sesión una vez.`
+        : `${name} tiene el rol de fundación y ha dejado la aldea, así que esa cuenta no cuenta.`,
   },
   stewards: {
     choose: (names) => [`La persona fundadora que abre la votación nombra quién ocupa el rol de custodia, entre: ${names}. Quien sea nombrado y acepte lo ocupa cuando la votación se apruebe.`, `Se nombra al abrir, entre: ${names}.`],
@@ -324,7 +330,8 @@ export function launchPreflight(facts: PreflightFacts, lang: CarryLang = "en"): 
   const onRoll = c.roll.onIt.length;
   const enough = onRoll >= c.roll.yesNeeded;
   const rollWords = enough ? w.roll.enough(onRoll, list(c.roll.onIt.map((p) => p.name)), c.roll.yesNeeded) : w.roll.short(onRoll, list(c.roll.onIt.map((p) => p.name)), c.roll.yesNeeded);
-  const away = c.roll.notOnIt.length ? ` ${w.roll.away(list(c.roll.notOnIt.map((p) => p.name)))}` : "";
+  // Each founder who is off the roll, by name, with the one thing that would put them on it.
+  const away = c.roll.notOnIt.map((p) => ` ${w.roll.away(p.name, p.reason)}`).join("");
   add("roll", enough, true, [`${rollWords[0]}${away}`, rollWords[1]], "/admin?tab=players");
 
   // The steward list. The vote opens without one, and then nobody is seated.

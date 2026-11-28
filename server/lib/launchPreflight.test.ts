@@ -11,7 +11,7 @@ import { launchPreflight, type PreflightFacts, type PreflightId } from "./launch
 import type { CarryFacts } from "./launchCarryChanges";
 import { seasonTurnAtLaunch } from "./launchSeasonTurn";
 
-const NAMES: Record<string, string> = { rye: "Rye Cordon", rick: "Rick Broider", jess: "Jessica Lane", ana: "Ana Ruiz" };
+const NAMES: Record<string, string> = { ruth: "Ruth Fenn", wren: "Wren Ashby", ida: "Ida Kestrel", ana: "Ana Ruiz" };
 const person = (id: string) => ({ id, name: NAMES[id] });
 const SEASONS = [
   { id: "foundations", name: "Season of Foundations", startsOn: "2026-03-01", endsOn: "" },
@@ -25,7 +25,7 @@ function carry(over: Partial<CarryFacts> = {}): CarryFacts {
     launchedAt: null,
     admins: [],
     holders: { pay: [], moduleSwitch: [], orgDecide: [], tokenMint: [], steward: [] },
-    roll: { kind: "founders", yesNeeded: 3, onIt: [person("jess"), person("rick"), person("rye")], notOnIt: [] },
+    roll: { kind: "founders", yesNeeded: 3, onIt: [person("ida"), person("wren"), person("ruth")], notOnIt: [] },
     testFounders: [],
     slate: null,
     handover: ["Switch modules", "Decide the org chart"],
@@ -47,8 +47,8 @@ function ready(over: Partial<PreflightFacts> = {}): PreflightFacts {
     carriedOpen: [],
     governanceOn: true,
     voteOpen: null,
-    candidates: [person("jess"), person("rick"), person("rye")],
-    handoverChosen: { by: "Rye Cordon", on: "2026-12-20" },
+    candidates: [person("ida"), person("wren"), person("ruth")],
+    handoverChosen: { by: "Ruth Fenn", on: "2026-12-20" },
     ...over,
   };
 }
@@ -75,13 +75,13 @@ describe("a village ready to open its vote", () => {
   });
 
   it("shows the proof of each: the names, the dates, the count", () => {
-    expect(line(card, "roll").proof).toBe("3 on the roll: Jessica Lane, Rick Broider and Rye Cordon. The vote carries on 3 yeses, unless one of them says no.");
+    expect(line(card, "roll").proof).toBe("3 on the roll: Ida Kestrel, Wren Ashby and Ruth Fenn. The vote carries on 3 yeses, unless one of them says no.");
     expect(line(card, "roll").brief).toBe("3 on the roll. Needs 3 yeses.");
     expect(line(card, "season").proof).toBe("Season of Rooting begins the day the vote carries. A steward seated then holds the role until 2027-04-15.");
     expect(line(card, "stewards").proof).toBe(
-      "The founder who opens the vote names who carries the steward role, from: Jessica Lane, Rick Broider and Rye Cordon. Whoever is named and accepts holds it when the vote carries.",
+      "The founder who opens the vote names who carries the steward role, from: Ida Kestrel, Wren Ashby and Ruth Fenn. Whoever is named and accepts holds it when the vote carries.",
     );
-    expect(line(card, "handover").proof).toBe("2 powers cross to the village when the vote carries: Switch modules and Decide the org chart. Chosen by Rye Cordon on 2026-12-20.");
+    expect(line(card, "handover").proof).toBe("2 powers cross to the village when the vote carries: Switch modules and Decide the org chart. Chosen by Ruth Fenn on 2026-12-20.");
     expect(line(card, "stones").proof).toBe("Every stone that blocks the vote reads done.");
   });
 
@@ -118,10 +118,10 @@ describe("a condition the server refuses without", () => {
   });
 
   it("a roll short of its number, with who holds the founder role and is not on it", () => {
-    const card = launchPreflight(ready({ carry: carry({ roll: { kind: "founders", yesNeeded: 3, onIt: [person("rick"), person("rye")], notOnIt: [{ ...person("jess"), reason: "not_signed_in" }] } }) }));
+    const card = launchPreflight(ready({ carry: carry({ roll: { kind: "founders", yesNeeded: 3, onIt: [person("wren"), person("ruth")], notOnIt: [{ ...person("ida"), reason: "not_signed_in" }] } }) }));
     expect(card.canOpen).toBe(false);
     expect(line(card, "roll").proof).toBe(
-      "2 on the roll, and the vote needs 3: Rick Broider and Rye Cordon. Holding the founder role and not on the roll, because the account has not signed in or has left: Jessica Lane.",
+      "2 on the roll, and the vote needs 3: Wren Ashby and Ruth Fenn. Ida Kestrel holds the founder role and has never signed in: signing in once is enough.",
     );
     expect(line(card, "roll").brief).toBe("2 of 3 on the roll.");
     // Two things short is said as a number, never as a sentence about effort.
@@ -133,12 +133,12 @@ describe("a condition the server refuses without", () => {
   it("a vote already open: the card says where it stands, and offers nothing to open", () => {
     const card = launchPreflight(ready({
       voteOpen: { answered: 2, onTheRoll: 3, closesOn: "2027-01-06" },
-      carry: carry({ slate: { named: [person("rye")], accepted: ["rye"], declined: [] } }),
+      carry: carry({ slate: { named: [person("ruth")], accepted: ["ruth"], declined: [] } }),
     }));
     expect(card.canOpen).toBe(false);
     expect(card.heading).toBe("The launch vote is open.");
     expect(line(card, "door")).toMatchObject({ met: false, proof: "The vote is open now. 2 of 3 have answered, and its window ends on 2027-01-06." });
-    expect(line(card, "stewards").proof).toBe("Named on the open vote: Rye Cordon. Accepted so far: Rye Cordon.");
+    expect(line(card, "stewards").proof).toBe("Named on the open vote: Ruth Fenn. Accepted so far: Ruth Fenn.");
   });
 
   it("a vote that has carried is held once", () => {
@@ -173,7 +173,7 @@ describe("a condition the vote opens without, and what that costs", () => {
     const choseNone = launchPreflight(ready({ carry: carry({ handover: [] }) }));
     expect(line(choseNone, "handover")).toMatchObject({
       met: true,
-      proof: "No power crosses to the village at the launch. Rye Cordon chose that on 2026-12-20, and the stewards can hand each one over later.",
+      proof: "No power crosses to the village at the launch. Ruth Fenn chose that on 2026-12-20, and the stewards can hand each one over later.",
     });
   });
 
