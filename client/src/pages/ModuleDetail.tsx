@@ -22,16 +22,14 @@
  * Old admin deep links (`/admin?tab=modules&module=X&setting=Y`) arrive here as
  * `/modules/X#setting-Y`, and the panel opens that dial.
  */
-import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
-import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
-import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import NotFound from "@/pages/NotFound";
 import ModuleArt from "@/components/modules/ModuleArt";
 import ModuleHistoryStrip from "@/components/modules/ModuleHistoryStrip";
 import SuggestDial from "@/components/modules/SuggestDial";
 import TurnOnAction from "@/components/modules/TurnOnAction";
-import ModuleStewardPanel from "@/components/admin/ModuleStewardPanel";
+import { lazy, Suspense } from "react";
+import { BreathingLoader } from "@/components/natural";
 import { useAdminModules, useCatalog, useModuleHistory, viewerOf } from "@/components/modules/catalog";
 import { runningLine, switchDoor } from "@/components/modules/switchDoor";
 import { proposalHref } from "@/components/modules/switchModules";
@@ -55,7 +53,15 @@ const DATA_CLASS_PLAIN: Record<ModuleDataClass, string> = {
 
 const CARD = "mt-8 rounded-xl border border-teal-deep/30 bg-teal-deep/5 p-4 sm:p-5";
 
-function ModuleDetail() {
+/*
+ * The steward's panel, and every module's settings form inside it, loads only
+ * for a steward (size pass, 28 Nov 2026). Imported statically it was about 85
+ * KB on the first view of this page and of every page grouped with it, for
+ * every member and visitor, who never see it.
+ */
+const ModuleStewardPanel = lazy(() => import("@/components/admin/ModuleStewardPanel"));
+
+export default function ModuleDetail() {
   const [, params] = useRoute("/modules/:id");
   const id = params?.id ?? "";
   const catalyst = useCatalyst();
@@ -310,25 +316,11 @@ function ModuleDetail() {
         {viewer.mode !== "visitor" && !steward && m.on === true && (m.dialKeys ?? []).length > 0 && <SuggestDial dialKeys={m.dialKeys ?? []} />}
 
         {steward && adminRow && (
-          <ModuleStewardPanel m={adminRow} all={adminRows ?? []} extra={extra} viewer={viewer} onChanged={reloadAdmin} />
+          <Suspense fallback={<BreathingLoader />}>
+            <ModuleStewardPanel m={adminRow} all={adminRows ?? []} extra={extra} viewer={viewer} onChanged={reloadAdmin} />
+          </Suspense>
         )}
       </div>
     </Layout>
-  );
-}
-
-/*
- * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
- * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
- * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
- */
-const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
-
-export default function ModuleDetailInGarden() {
-  if (!gardenAdminAccess(useGardenAuth().user)) return <ModuleDetail />;
-  return (
-    <GardenSuspense fallback={null}>
-      <GardenDoor page={ModuleDetail} pageProps={{}} />
-    </GardenSuspense>
   );
 }

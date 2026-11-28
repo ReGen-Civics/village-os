@@ -30,6 +30,7 @@ import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { withHallRow } from "@/components/admin/hall/hallRow";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 import { rowsOnGround as rowsOf } from "./groundTabs";
 import { ADMIN_TABS } from "@shared/adminTabs";
 
@@ -297,5 +298,46 @@ describe("a place can name its door's page and draw its own row (the places rebu
     cleanup();
     show({ tab: "ledger", rowsFor });
     expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
+  });
+});
+
+describe("the quick row: every page of a place one press from the map", () => {
+  it("each place's rooms are the pages this person may open there, never the door that leaves Admin, and a room opens its tab", () => {
+    // The lens is kept in the page's own memory as well as the browser's: an earlier test chose the Desk.
+    forgetPageCopy();
+    const { container, onOpenTab } = show();
+    const roomsOf = (place: string): HTMLButtonElement[] => {
+      const wrap = Array.from(container.querySelectorAll<HTMLElement>(".gd-place-wrap")).find((w) => w.firstElementChild?.getAttribute("data-place") === place);
+      return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
+    };
+    expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
+    expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label);
+    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+});
+
+describe("what a place shows after its row (the pages beside Admin)", () => {
+  it("is drawn after the row and before the page, only for the place it names", () => {
+    const afterRow = (place: string) => (place === "stage" ? <p data-testid="board-off">The Village board is switched off.</p> : null);
+    show({ tab: "milestones", afterRow });
+    const after = screen.getByTestId("board-off");
+    const page = screen.getByTestId("page");
+    expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", afterRow });
+    expect(screen.queryByTestId("board-off")).toBeNull();
+  });
+});
+
+describe("the header inside a place that draws its own views", () => {
+  it("carries the place's name and what it holds, and a place with the generic row keeps the tab's own title", () => {
+    const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? title.name : "the tab's own title"}</div>);
+    const rowsFor = (place: string) => (place === "hall" ? <nav>the Hall's own views</nav> : null);
+    show({ tab: "submissions", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("The Hall");
+    cleanup();
+    show({ tab: "ledger", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("the tab's own title");
   });
 });

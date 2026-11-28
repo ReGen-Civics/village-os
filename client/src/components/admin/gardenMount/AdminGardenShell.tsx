@@ -45,7 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, R
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -75,7 +75,7 @@ export interface AdminGardenShellProps {
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
-  header: ReactNode;
+  header: ReactNode | ((place: { name: string; help: string } | null) => ReactNode);
   /** The class Admin's pages draw on (its night look or its light one). */
   pagesClass: string;
   /** The frame lane's two switches, for the band. Left out: the lens toggle, on the grounds. */
@@ -86,6 +86,11 @@ export interface AdminGardenShellProps {
    * inside the same frame, and the page itself is still `children`.
    */
   rowsFor?: (place: GardenPlaceKey, at: { tab: string | null; onOpenTab: (tab: string) => void }) => ReactNode | null;
+  /**
+   * What a place shows after its row of tabs: the pages beside Admin that open from it (shared/gardenOutsidePages.ts),
+   * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
+   */
+  afterRow?: (place: GardenPlaceKey) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
@@ -101,7 +106,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -133,7 +138,12 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
         : lanterns.phase === "failed" && place === "hall"
             ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
             : {};
-    if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };
+    // The quick row (#1911's Place `rooms`): every page this person may open here, one press from the map on a desktop,
+    // in the menu's order, never a tab whose address leaves Admin.
+    const rooms = rowsOnGround(tabs, place, groups)
+      .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
+      .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) }));
+    if (first) return { place, ...waiting, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...waiting, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
@@ -156,7 +166,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {header}
+      {typeof header === "function" ? header(ground && ownRow ? { name: placeName, help: i18n._(GARDEN_PLACES[ground].holds) } : null) : header}
       <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
@@ -204,6 +214,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
                 })}
               </nav>
             ))}
+            {ground ? afterRow?.(ground) ?? null : null}
             <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
               {children}
             </div>

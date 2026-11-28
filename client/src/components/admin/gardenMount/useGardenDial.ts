@@ -40,6 +40,22 @@ export const GARDEN_DIAL = "platform.admin_garden";
 export const GARDEN_DIAL_KEPT = "admin.gardenDial";
 /** This person's choice of the old admin dashboard, kept on this device under their own key. */
 export const GARDEN_OLD_ADMIN_KEY = "admin.gardenOldAdmin";
+/**
+ * WHETHER THE GARDEN DRAWS THE MODULE LIBRARY IN PLACE (`?tab=modules` inside the Greenhouse). False until the
+ * Greenhouse's own build draws it; that build sets this to true in the same change that empties LEAVES_ADMIN
+ * (shared/gardenMounts.ts), and groundTabs.test.ts holds the two together.
+ */
+export const GARDEN_DRAWS_MODULES = false;
+
+/**
+ * Whether an old `?tab=modules` address may wait for the garden instead of leaving for the public library at once.
+ * Only on a device that has already seen this village's garden switched on (its kept answer), so a member following
+ * an old link on their own device still lands on the library as today, and is never shown the admin sign-in.
+ */
+export function modulesTabWaitsForGarden(): boolean {
+  return GARDEN_DRAWS_MODULES && storedText("local", GARDEN_DIAL_KEPT) === "1";
+}
+
 /** Said on `window` when a person's choice changes, so every reader on the page answers again at once. */
 export const GARDEN_CHOICE_EVENT = "admin-garden-choice";
 
