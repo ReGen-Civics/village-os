@@ -34,7 +34,8 @@ button.
 - Each finished phrase goes in **at the caret**, whole, with a space either side where the words need one. A selection
   is **never replaced**: the words go in after it. A box nobody has put a caret in takes the words at its end.
 - **Speaking never sends, saves or submits anything.** The words land in the box, and the person reads, edits and sends.
-- While it listens the button is edged in the notice colour, shows a **recording dot and a clock** above it, and is
+- While it listens the button is edged in the notice colour, shows a **recording dot and a clock** above it (below it
+  when the room above is off-screen or under the page's pinned header), and is
   `aria-pressed`. A screen reader hears "Listening. Press stop or Escape when you are done." It works by keyboard:
   Tab to it, Enter or Space starts and stops, **Escape stops**.
 - The **first recording** in a browser says, once, where the sound goes (see "Privacy"). The line stands over the
@@ -65,6 +66,10 @@ live in `client/src/components/form/growRoom.ts`; ChatComposer and GrowingTextFi
 **The mic costs no first view.** Nothing imports `MicButton` statically: `LazyMic` stands in and fetches MicButton's own
 chunk after the page has drawn, and keeps it, so every later box draws its mic at once. The voice button's marks are
 the icons the shell already loads, and the full-screen mark is drawn inline, so the shared icon file gains nothing.
+The standard's own pieces (GrowingTextField, growRoom, spoken, fieldName and LazyMic) ship as one chunk, `text-box`
+(`TEXT_BOX_STANDARD` in `vite.config.ts`), because every page that draws a box loads all five; MicInput, which carries
+the voice rule (`voiceBelongs`), joins the key-set group of the pages that draw one-line fields. Left as rollup cut them
+they were six small files, each paying a whole 4 KB block of the dist.
 
 ## Privacy: where the sound goes
 
@@ -88,7 +93,7 @@ Measured from the code on 28 Nov 2026.
 ## Where voice is left out, and why
 
 The lead asked for "all text boxes", so the exceptions are few, mechanical, and the same in the guard and in
-`MicInput` (`client/src/components/form/voiceRule.ts`):
+`MicInput` (`voiceBelongs` in `client/src/components/form/MicInput.tsx`, also exported as `voiceRule.ts`):
 
 | Left out | Why |
 |---|---|
