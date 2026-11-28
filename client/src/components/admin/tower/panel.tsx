@@ -1,33 +1,48 @@
 /**
- * WHAT THE TOWER HANDS THE SHELL (RELEASE-1, the hand-over the garden lane proposed): its `Rail`, read lazily by place
- * key. Today `frame.tsx` imports it; when the shell mounts the page skeleton itself, that import is deleted and nothing
- * else changes. So the rail needs nothing handed in: it reads as the person who is signed in, through the same routes
- * the Tower's page reads, and opens a page by Admin's own address, the way the browser's back button does.
+ * WHAT THE TOWER HANDS THE SHELL (gardenMount/placeKit.ts, RELEASE-1 "Release 2"), loaded only when the Tower opens:
+ *
+ *   View   draws one of the Tower's own pages (place.ts names them): the desk, This week, Connection
+ *   Rail   Needs you, on the work's left (design/TOWER.md 2.7)
  *
  * The Tower has no `Dock` of its own: the desk's one main act puts itself in the kit's thumb dock (`useKitDock`).
+ * Today `frame.tsx` hands the Rail to the kit's page skeleton itself; when the shell mounts the skeleton, that import
+ * goes and the shell reads `Rail` from here.
  */
 import { useCallback } from "react";
 import { authToken } from "@/lib/gameApi";
+import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import type { OverviewPayload, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import NeedsYou from "./NeedsYou";
+import TowerPlace from "./TowerPlace";
+import { towerView } from "./place";
 import { towerNeeds } from "./towerNeeds";
 import { useRead } from "./towerReads";
 import { useTowerWords } from "./towerWords";
 
-/** Open an Admin tab by its address, through Admin's own back-and-forward handling (it asks first over unsaved edits). */
-export function openAdminAddress(search: string): void {
+/** One of the Tower's own pages. */
+export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
+  return <TowerPlace password={token} view={towerView(view)} onOpenTab={onOpenTab} onOpenView={onOpenView} />;
+}
+
+export interface RailProps {
+  onOpenTab?: (tab: string) => void;
+  onOpenView?: (view: string) => void;
+}
+
+/** Open an address inside Admin, through Admin's own back-and-forward handling (it asks first over unsaved edits). */
+function openAdminAddress(search: string): void {
   window.history.pushState({}, "", `/admin${search}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/** The Tower's rail: Needs you, only what needs a person (design/TOWER.md 2.7). */
-export function Rail() {
+/** The Tower's rail: Needs you, only what needs a person. It reads as the signed-in person, through the same routes. */
+export function Rail({ onOpenTab, onOpenView }: RailProps = {}) {
   const words = useTowerWords();
   const token = authToken() ?? "";
   const [settings] = useRead<SettingsPayload>("/admin/comms/settings", token);
   const [overview] = useRead<OverviewPayload>("/admin/comms/overview", token);
-  const open = useCallback((tab: string) => openAdminAddress(`?tab=${encodeURIComponent(tab)}`), []);
-  const openConnection = useCallback(() => openAdminAddress("?tab=tower&view=connection"), []);
+  const open = useCallback((tab: string) => (onOpenTab ? onOpenTab(tab) : openAdminAddress(`?tab=${encodeURIComponent(tab)}`)), [onOpenTab]);
+  const openConnection = useCallback(() => (onOpenView ? onOpenView("connection") : openAdminAddress("?place=tower&view=connection")), [onOpenView]);
   // Claimed only from what was read: a failed read is "not known"; the Overview answers 404 while comms is off.
   const unknown = settings.phase === "failed" || (overview.phase === "failed" && overview.status !== 404);
   const loading = settings.phase === "loading" || overview.phase === "loading";

@@ -53,7 +53,7 @@ function server(answerPreview: PreviewAnswer) {
 }
 
 async function writeAndCheck() {
-  render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+  render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
   await screen.findByRole("option", { name: "Builders" });
   fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Harvest supper" } });
   fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Friday at six." } });
@@ -79,7 +79,7 @@ describe("before the press", () => {
 
   it("draws no press before a check", async () => {
     server(preview());
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     await screen.findByRole("option", { name: "Builders" });
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Harvest supper" } });
     fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Friday at six." } });
@@ -138,7 +138,7 @@ describe("the one grouped choice", () => {
 
   it("sends the chosen path to the server as the letter's audience", async () => {
     const calls = server(preview({ count: 1, names: ["Ada"], leftOut: 0 }));
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     await screen.findByRole("option", { name: "Builders" });
     fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "path:p-builders" } });
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));

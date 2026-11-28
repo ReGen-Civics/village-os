@@ -1,6 +1,7 @@
 /**
- * THE TOWER, the garden's place for everything the village sends (design/TOWER.md). Drawn only in the garden, on
- * `/admin?tab=tower`. With the garden's switch off it is never drawn and never fetched.
+ * THE TOWER, the garden's place for everything the village sends (design/TOWER.md). Its pages are the place's own
+ * views (place.ts), drawn by the shell through panel.tsx at `/admin?place=tower&view=<view>`. With the garden's switch
+ * off they are never drawn and never fetched.
  *
  * LAYOUT (Settled since the first round: the layout standard). Every Tower page stands in `TowerFrame` (frame.tsx),
  * the kit's page skeleton: the work in two thirds, with the rail (Needs you, from panel.tsx) on its left and the
@@ -17,28 +18,28 @@ import ConnectionPage from "./ConnectionPage";
 import { blockOfRead } from "./deskBlock";
 import { TowerFrame } from "./frame";
 import { mailAroundThePress, useLettersRead, useMailSettingsRead } from "./towerReads";
-import { TOWER_TAB } from "./towerMount";
-import { openTowerView, useTowerView } from "./towerView";
+import type { TowerView } from "./place";
 import { useTowerWords } from "./towerWords";
 import ThisWeek from "./ThisWeek";
 import WriteDesk, { type WriteDeskProps } from "./WriteDesk";
 import { audienceValue, DEFAULT_AUDIENCE } from "./deskAudience";
 
-export { default as TowerViews } from "./TowerViews";
-
 export interface TowerPlaceProps {
   password: string;
+  /** The page to draw. */
+  view: TowerView;
   /** Opens one of Admin's tabs: a room, or another place's page. */
   onOpenTab: (tab: string) => void;
+  /** Opens another of the Tower's own pages. */
+  onOpenView: (view: string) => void;
 }
 
-export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
+export default function TowerPlace({ password, view, onOpenTab, onOpenView }: TowerPlaceProps) {
   const words = useTowerWords();
-  const view = useTowerView();
   const [letters, reloadLetters] = useLettersRead(password);
   const [settings, reloadSettings, applySettings] = useMailSettingsRead(password);
   const readBlock = letters.phase === "failed" ? blockOfRead(letters.status) : null;
-  const openConnection = () => openTowerView("connection", () => onOpenTab(TOWER_TAB));
+  const openConnection = () => onOpenView("connection");
   const settingsBody = settings.phase === "ready" ? settings.body : null;
   // A scheduled letter taken off the schedule to change (This week, Change it), opened on the desk with its words.
   const [changing, setChanging] = useState<NonNullable<WriteDeskProps["initial"]> | null>(null);
@@ -54,7 +55,7 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
         note: words.changing,
       });
     }
-    openTowerView("desk", () => onOpenTab(TOWER_TAB));
+    onOpenView("desk");
   };
   const alert = "rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive";
 

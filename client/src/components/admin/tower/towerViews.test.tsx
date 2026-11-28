@@ -5,13 +5,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { navGroups } from "@/components/admin/adminNavGroups";
 import TowerPlace from "./TowerPlace";
-import TowerViews from "./TowerViews";
 import { DEFAULT_COMMS_SETTINGS } from "@shared/comms/settings";
-import { towerRoomsIn } from "./towerMount";
+import { PLACE } from "./place";
+import { firstView, viewsOf } from "@/components/admin/gardenMount/placeKit";
 
 const SECRET_TAIL = "WXYZ";
 const SETTINGS = {
@@ -49,7 +48,6 @@ function server() {
   }));
 }
 
-beforeEach(() => window.history.replaceState({}, "", "/admin?tab=tower"));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -58,7 +56,7 @@ afterEach(() => {
 describe("the connection line", () => {
   it("says the connection in one sentence on the desk and on Connection, with its door", async () => {
     server();
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     expect(await screen.findByText(/^Mail goes out, and 3 setup steps are left: The sending domain, Delivery reports, Send yourself a test\./)).toBeTruthy();
     // Mail does go (a key and a sender are set), so the line never says nothing leaves, and the join line is not drawn.
     expect(screen.queryByText(/nothing leaves the village/)).toBeNull();
@@ -66,8 +64,7 @@ describe("the connection line", () => {
     const line = document.querySelector("[data-tower-line]") as HTMLElement;
     expect(within(line).getByRole("button", { name: "Send me a test" })).toBeTruthy();
     cleanup();
-    window.history.replaceState({}, "", "/admin?tab=tower&view=connection");
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
     expect(await screen.findByText(/^Mail goes out, and 3 setup steps are left/)).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Connection" })).toBeTruthy();
   });
@@ -76,7 +73,7 @@ describe("the connection line", () => {
 describe("Needs you", () => {
   it("lists only what needs a person, each with its door", async () => {
     server();
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     const needs = await screen.findByRole("region", { name: "Needs you" }).catch(() => null);
     const box = needs ?? (await screen.findByText("Needs you")).closest("section")!;
     expect(await within(box as HTMLElement).findByText(/^Mail goes out, and the setup is not finished\./)).toBeTruthy();
@@ -86,11 +83,10 @@ describe("Needs you", () => {
 });
 
 describe("Connection", () => {
-  beforeEach(() => window.history.replaceState({}, "", "/admin?tab=tower&view=connection"));
 
   it("puts the six required steps first, shows which key is saved by its last four as today, and checks the key's rights by the existing route", async () => {
     server();
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
     expect(await screen.findByText(`Saved here, ending in ${SECRET_TAIL}.`)).toBeTruthy();
     expect(screen.getByText("Paste it here, never into a chat with any AI.")).toBeTruthy();
     expect(screen.getByText("3 of 6")).toBeTruthy();
@@ -99,38 +95,17 @@ describe("Connection", () => {
 
   it("opens each dial kept elsewhere by its own address", async () => {
     server();
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
     const door = await screen.findByRole("link", { name: "notify.daily_email_cap" });
     expect(door.getAttribute("href")).toBe("/admin?tab=variables&variable=notify.daily_email_cap");
   });
 });
 
-describe("the one row", () => {
-  const rooms = towerRoomsIn(navGroups(true));
-
-  it("draws the Tower's own pages on one line, folds the rooms behind More rooms, and opens a room by its own key", () => {
-    const opened: string[] = [];
-    render(<TowerViews rooms={rooms} tab="tower" onOpenTab={(t) => opened.push(t)} />);
-    expect(screen.getByRole("link", { name: "The desk" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Connection" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Letters" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More rooms" }));
-    fireEvent.click(screen.getByRole("link", { name: "Letters" }));
-    expect(opened).toEqual(["comms-letters"]);
-  });
-
-  it("opens Connection inside the Tower, and More rooms lists every room", () => {
-    const opened: string[] = [];
-    render(<TowerViews rooms={rooms} tab="tower" onOpenTab={(t) => opened.push(t)} />);
-    fireEvent.click(screen.getByRole("link", { name: "Connection" }));
-    expect(opened).toEqual(["tower"]);
-    expect(new URLSearchParams(window.location.search).get("view")).toBe("connection");
-    // Opening Connection closes nothing it should not; More rooms is the kit's own control.
-    const more = screen.getByRole("button", { name: "More rooms" });
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more);
-    expect(more.getAttribute("aria-expanded")).toBe("true");
-    for (const r of rooms) expect(screen.getByRole("link", { name: r.label })).toBeTruthy();
+describe("the Tower's own pages, declared to the garden", () => {
+  it("are the desk, This week and Connection, and the door opens the desk", () => {
+    expect(viewsOf("tower").map((v) => v.key)).toEqual(["desk", "week", "connection"]);
+    expect(PLACE.first).toBe("desk");
+    expect(firstView("tower")).toBe("desk");
   });
 });
 
@@ -154,8 +129,7 @@ describe("nothing in the Tower's folder holds a key, and nothing hands one to th
 
   it("the page never holds more of a key than its last four, which the server alone sends", async () => {
     server();
-    window.history.replaceState({}, "", "/admin?tab=tower&view=connection");
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
     await screen.findByText("Paste it here, never into a chat with any AI.");
     // The settings answer carries no key value at all, only whether one is set and its last four.
     expect(Object.keys(SETTINGS.key).sort()).toEqual(["configured", "last4", "setAt", "setBy", "source"]);
@@ -169,7 +143,7 @@ describe("with no key", () => {
     SETTINGS.key.configured = false;
     try {
       server();
-      render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+      render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
       expect(await screen.findByText(/^Mail is not connected yet, so nothing leaves the village\./)).toBeTruthy();
       expect(screen.getByText(/^Until mail is connected, a yes to someone asking to join sends them nothing\./)).toBeTruthy();
       const line = document.querySelector("[data-tower-line]") as HTMLElement;

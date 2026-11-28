@@ -14,7 +14,7 @@ afterEach(() => {
 describe("the desk on the Tower's arrival", () => {
   it("is open, its fields are empty, and the cursor is in the subject", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     const subject = screen.getByLabelText("Subject") as HTMLInputElement;
     expect(subject.value).toBe("");
     expect(document.activeElement).toBe(subject);
@@ -24,7 +24,7 @@ describe("the desk on the Tower's arrival", () => {
   it("saves nothing until a person presses", async () => {
     const fetchSpy = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ letter: { id: "ltr_aaaaaaaaaaaaaaaaaaaaaaaa", state: "draft" } }), { status: 201 }));
     vi.stubGlobal("fetch", fetchSpy);
-    render(<TowerPlace password="pw" onOpenTab={() => {}} />);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Harvest supper" } });
     fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Friday at six." } });
     const writes = () => fetchSpy.mock.calls.filter(([, init]) => !!init?.method && init.method !== "GET");
