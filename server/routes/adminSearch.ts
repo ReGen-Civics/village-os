@@ -56,6 +56,15 @@ export async function visibleEntries(
     if (e.module && lifecycle(e.module) === "off") continue;
     if (e.modulesAny && e.modulesAny.every((id) => lifecycle(id) === "off")) continue;
     if (e.brochure && !served(e.brochure)) continue;
+    // A page that opens to a holder of one of its powers (the treasury desk) holds its acts to the same powers.
+    if (e.pageAnyOf?.length) {
+      let open = false;
+      for (const cap of e.pageAnyOf) {
+        if (!asked.has(cap)) asked.set(cap, await may(cap));
+        if ((open = !!asked.get(cap))) break;
+      }
+      if (!open) continue;
+    }
     if (e.capability) {
       if (!asked.has(e.capability)) asked.set(e.capability, await may(e.capability));
       if (!asked.get(e.capability)) continue;

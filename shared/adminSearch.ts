@@ -73,6 +73,8 @@ export interface AdminSearchEntry {
    * village serves that page, so a search never lands on the not-found page. Absent: not a story page.
    */
   brochure?: string;
+  /** The powers any one of which opens its page, as `FindPage.anyOf` names them (the treasury desk). Absent: none asked. */
+  pageAnyOf?: readonly Capability[];
 }
 
 // ── Pages: synonyms for the Admin tabs ─────────────────────────────────────

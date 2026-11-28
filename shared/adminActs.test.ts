@@ -505,7 +505,13 @@ describe("admin search reads the registry", () => {
   const entries = ADMIN_ACT_ENTRIES;
 
   it("grows from admin search: every shipped control and page is in it, word for word", () => {
-    for (const e of [...CONTROL_ENTRIES, ...OUTSIDE_ENTRIES]) expect(actSearchEntry(adminAct(e.id)!), e.id).toEqual(e);
+    // Word for word, and held to its page's own switch beside them (server/adminActsPageHold.test.ts holds that).
+    const held = new Set(["module", "brochure", "pageAnyOf"]);
+    for (const e of [...CONTROL_ENTRIES, ...OUTSIDE_ENTRIES]) {
+      const got = actSearchEntry(adminAct(e.id)!);
+      expect(got, e.id).toMatchObject(e);
+      expect(Object.keys(got).filter((k) => !(k in e) && !held.has(k)), e.id).toEqual([]);
+    }
   });
 
   it("names the key its door hands the gate, and none where the door asks only for an admin", () => {

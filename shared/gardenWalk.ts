@@ -19,7 +19,7 @@
  *
  * Pure: no I/O, no clock.
  */
-import { PERSON_ONLY_LISTS, actClass, actHref, actModule, actModulesAny, actReason, type PersonOnlyLists } from "./adminActs";
+import { PERSON_ONLY_LISTS, actBrochure, actClass, actHref, actModule, actModulesAny, actReason, type PersonOnlyLists } from "./adminActs";
 import { DIAL_ROUTE } from "./adminActs/derived";
 import type { AdminAct } from "./adminActs/types";
 import { ADMIN_PLACES } from "./adminTabs";
@@ -128,7 +128,8 @@ export function walkOf(inputs: ScoreInputs, board: Scoreboard): Walk {
       ...tierOf(a, lists),
       ledger: (a.parity ?? []).join(" "),
       partial: !!a.partial,
-      needs: actModule(a) ?? actModulesAny(a)?.join(" or ") ?? "",
+      // The switch its page is held to: its module, or the story page it is (shared/findPages.ts reads both).
+      needs: [actModule(a) ?? actModulesAny(a)?.join(" or "), actBrochure(a) ? `the story page ${actBrochure(a)}` : undefined].filter(Boolean).join(", "),
     }));
 
   const dialActs = new Map(inputs.acts.filter(isDial).map((a) => [a.route?.params?.key ?? "", a]));

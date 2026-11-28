@@ -67,6 +67,7 @@ import { CONTROL_ENTRIES, OUTSIDE_ENTRIES, adminSearchHref, type AdminSearchEntr
 import { TAB_MODULE, TAB_MODULES } from "./adminTabModules";
 import type { Capability } from "./capabilities";
 import { CAPABILITY_CONSEQUENCE } from "./draftKinds";
+import { FIND_PAGES, type FindPage } from "./findPages";
 import { VARIABLES_BY_KEY, type VariableDef } from "./gameVariables";
 import { SEEDS_BY_ID } from "./guilds";
 import { neverProposed, variableNever } from "./proposedChanges";
@@ -256,9 +257,47 @@ export function actConsequence(a: Pick<AdminAct, "power" | "holder" | "seed" | "
 
 // ── The search face ────────────────────────────────────────────────────────
 
-/** The module an act needs on: its own, or its tab's (shared/adminTabModules.ts). */
-export function actModule(a: Pick<AdminAct, "module" | "tab">): string | undefined {
-  return a.module ?? (a.tab ? TAB_MODULE[a.tab] : undefined);
+/*
+ * THE PAGE'S OWN SWITCH. An act that lands on a page beside Admin is offered only where Find anything would offer that
+ * page to the same reader: its module, and its story page, are the page's own entry in FIND_PAGES (shared/findPages.ts),
+ * read here and never typed again on the act. A page reached by a redirect answers for the page it lands on.
+ */
+
+/** The router's redirects to a page FIND_PAGES names (client/src/App.tsx): the address on the left lands on the right. */
+const REDIRECTS: Readonly<Record<string, string>> = {
+  "/decisions": "/governance/decisions",
+  "/changes": "/governance/decisions",
+  "/review": "/governance/work",
+  "/approvals": "/governance/work",
+  "/game-mechanics": "/governance/how",
+};
+
+const bare = (path: string) => path.replace(/[?#].*$/, "") || "/";
+
+/** The FIND_PAGES entry an address lands on: the same address, or the page it is a chapter of, through any redirect. */
+export function pageOfPath(path: string | undefined): FindPage | undefined {
+  if (!path || path.startsWith("/admin")) return undefined;
+  const exact = FIND_PAGES.find((p) => p.path === path);
+  if (exact) return exact;
+  const landed = REDIRECTS[bare(path)] ?? bare(path);
+  return FIND_PAGES.find((p) => p.path === landed);
+}
+
+/** The switches an act's page is held to, from that page's own entry. An act on a tab, or one that names its own, is held by those. */
+function pageHold(a: Pick<AdminAct, "tab" | "path">): { module?: string; brochure?: string; pageAnyOf?: readonly Capability[] } {
+  if (a.tab) return {};
+  const page = pageOfPath(a.path);
+  return { ...(page?.module ? { module: page.module } : {}), ...(page?.brochure ? { brochure: page.brochure } : {}), ...(page?.anyOf?.length ? { pageAnyOf: page.anyOf } : {}) };
+}
+
+/** The module an act needs on: its own, its tab's (shared/adminTabModules.ts), or its page's (shared/findPages.ts). */
+export function actModule(a: Pick<AdminAct, "module" | "tab"> & Partial<Pick<AdminAct, "path">>): string | undefined {
+  return a.module ?? (a.tab ? TAB_MODULE[a.tab] : pageHold(a).module);
+}
+
+/** The story page an act's page is, when it is one: its own, or its page's (shared/findPages.ts). */
+export function actBrochure(a: Pick<AdminAct, "brochure" | "tab"> & Partial<Pick<AdminAct, "path">>): string | undefined {
+  return a.brochure ?? pageHold(a).brochure;
 }
 
 /** The modules any one of which shows an act: only for an act with no single module, on a tab that follows several. */
@@ -272,11 +311,19 @@ export function actModulesAny(a: Pick<AdminAct, "module" | "modulesAny" | "tab">
  * search never offers a control whose route would refuse the person. A door that asks only for an admin names none.
  */
 export function actSearchEntry(a: AdminAct): AdminSearchEntry {
-  // An entry admin search already shipped keeps its own words and its own key, exactly as it was.
+  // An entry admin search already shipped keeps its own words and its own key, exactly as it was, and is held to its
+  // page's switch like every other act.
   const shipped = SHIPPED.get(a.id);
-  if (shipped) return shipped;
+  if (shipped) {
+    const held = shipped.module || shipped.modulesAny || shipped.tab ? {} : pageHold(shipped);
+    return held.module || held.brochure || held.pageAnyOf
+      ? { ...shipped, ...(held.module ? { module: held.module } : {}), ...(held.brochure && !shipped.brochure ? { brochure: held.brochure } : {}), ...(held.pageAnyOf ? { pageAnyOf: held.pageAnyOf } : {}) }
+      : shipped;
+  }
   const module = actModule(a);
   const modulesAny = actModulesAny(a);
+  const brochure = actBrochure(a);
+  const { pageAnyOf } = pageHold(a);
   return {
     id: a.id,
     kind: a.kind,
@@ -288,7 +335,8 @@ export function actSearchEntry(a: AdminAct): AdminSearchEntry {
     ...(isCapability(a.power) ? { capability: a.power } : {}),
     ...(module ? { module } : {}),
     ...(modulesAny ? { modulesAny } : {}),
-    ...(a.brochure ? { brochure: a.brochure } : {}),
+    ...(brochure ? { brochure } : {}),
+    ...(pageAnyOf ? { pageAnyOf } : {}),
   };
 }
 
