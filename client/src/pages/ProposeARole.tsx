@@ -45,7 +45,7 @@ import { LimitsAtTop } from "@/components/form/LimitSigns";
 import { attachedBytes, attachmentRoom } from "@/components/openProposal/uploadSize";
 import { sendApplication } from "@/components/openProposal/sendParts";
 import { limitProblems } from "@/components/fireflyPath/limitProblems";
-import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, clipLimitsOf, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
+import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
 import type { PieceSuggestion } from "@/components/roleCard/ShapeTheRole";
 import { MembershipAtApplication, type MembershipChoice } from "@/components/openProposal/MembershipAtApplication";
 import { AttachmentFields, linksToSend } from "@/components/openProposal/ProposalAttachments";
@@ -221,7 +221,7 @@ export default function ProposeARole() {
   const { t, i18n } = useLingui();
 
   // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first.
-  useAskBeforeLeaving(!sent && (voice.takes.length > 0 || Object.keys(voice.clips).length > 0));
+  useAskBeforeLeaving(!sent && (voice.takes.length > 0 || voice.clips.length > 0));
   useEffect(() => {
     // The role a card's Apply link (or the draft board) named: the first the village still offers.
     const wanted = new URLSearchParams(window.location.search).getAll("role").map((r) => r.trim()).filter(Boolean);
@@ -231,7 +231,7 @@ export default function ProposeARole() {
         const roles: FormRole[] = Array.isArray(d?.roles) ? d.roles : [];
         setForm(
           d?.open
-            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: clipLimitsOf(d.voice) }
+            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: applicationClipLimits(d.voice) }
             : { kind: "closed", message: String(d?.message ?? OPEN_WORDS.closed) },
         );
         if (d?.open) {
@@ -722,7 +722,7 @@ export default function ProposeARole() {
   ];
 
   // The recordings on Review & submit: whether they go (reviewExtras.ts recordingsReview).
-  const voiceReview = recordingsReview(i18n, { step: STONES.indexOf("about"), recordings: voice.takes.length + Object.keys(voice.clips).length, consent: voice.consent });
+  const voiceReview = recordingsReview(i18n, { step: STONES.indexOf("about"), recordings: voice.takes.length + voice.clips.length, consent: voice.consent });
 
   const panel = (i: number) => ({
     hidden: stone !== i,

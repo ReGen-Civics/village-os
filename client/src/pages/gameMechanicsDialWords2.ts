@@ -279,11 +279,11 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
   },
   "org.voice_clips_max": {
     label: msg({ message: "Voice clips an applicant may record beside their answers", context: "game variable org.voice_clips_max, label" }),
-    description: msg({ message: "On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.", context: "game variable org.voice_clips_max, description" }),
+    description: msg({ message: "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.", context: "game variable org.voice_clips_max, description" }),
   },
   "org.voice_clip_seconds": {
-    label: msg({ message: "Longest voice clip beside an answer", context: "game variable org.voice_clip_seconds, label" }),
-    description: msg({ message: "How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.", context: "game variable org.voice_clip_seconds, description" }),
+    label: msg({ message: "Longest voice clip outside the role application", context: "game variable org.voice_clip_seconds, label" }),
+    description: msg({ message: "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.", context: "game variable org.voice_clip_seconds, description" }),
   },
   "org.review_before_conversations": {
     label: msg({ message: "Review each application before the conversations", context: "game variable org.review_before_conversations, label" }),

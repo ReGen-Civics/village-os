@@ -319,7 +319,36 @@ describe("a clip beside an answer gets its words written down too", () => {
     // Counted as a clip on the server, apart from the takes.
     expect((posts()[0].init!.body as FormData).get("kind")).toBe("clip");
     expect(why).toBe("I keep the gate at dawn, every day.");
-    expect(voice.clips.why).toMatchObject({ words: "I keep the gate at dawn, every day.", written: true });
+    expect(voice.clips).toHaveLength(1);
+    expect(voice.clips[0]).toMatchObject({ field: "why", words: "I keep the gate at dawn, every day.", written: true });
+  });
+
+  it("records a second clip beside the same answer, keeps both, and writes each one down by itself (the lead, 28 Nov 2026)", async () => {
+    let n = 0;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:take-${++n}`, revokeObjectURL: () => {} }));
+    let voice: VoiceState = EMPTY_VOICE;
+    let why = "";
+    render(<Form seen={(v, w) => ((voice = v), (why = w))} />);
+    await settle();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Record this answer: Why" })));
+    await settle();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop: Why" })));
+    await settle();
+    // The first clip stays; the button now adds another.
+    answer = { status: 200, body: { text: "And the orchard at dusk." } };
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Record another clip: Why" })));
+    await settle();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop: Why" })));
+    await settle();
+    expect(posts()).toHaveLength(2);
+    expect(voice.clips.map((c) => [c.field, c.words, c.written])).toEqual([
+      ["why", "I keep the gate at dawn, every day.", true],
+      ["why", "And the orchard at dusk.", true],
+    ]);
+    expect(why).toBe("I keep the gate at dawn, every day. And the orchard at dusk.");
+    // Each one is named for itself, so a screen reader can tell the two apart.
+    expect(screen.getByLabelText("Your voice for this answer, clip 1: Why").tagName).toBe("AUDIO");
+    expect(screen.getByRole("button", { name: "Remove clip 2: Why" })).toBeTruthy();
   });
 
   it("with the switch off, nothing is sent until the clip's own button is pressed", async () => {

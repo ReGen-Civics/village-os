@@ -15,7 +15,7 @@ interface Sized {
 export interface VoiceParts {
   consent: boolean;
   takes: ReadonlyArray<{ blob: Sized }>;
-  clips: Readonly<Record<string, { blob: Sized }>>;
+  clips: ReadonlyArray<{ blob: Sized }>;
 }
 
 /** The bytes of everything attached that would be sent: files always, recordings and clips with the tick. */
@@ -23,7 +23,7 @@ export function attachedBytes(files: readonly Sized[], voice: VoiceParts): numbe
   const fileBytes = files.reduce((n, f) => n + f.size, 0);
   if (!voice.consent) return fileBytes;
   const takes = voice.takes.reduce((n, t) => n + t.blob.size, 0);
-  const clips = Object.values(voice.clips).reduce((n, c) => n + c.blob.size, 0);
+  const clips = voice.clips.reduce((n, c) => n + c.blob.size, 0);
   return fileBytes + takes + clips;
 }
 
@@ -52,7 +52,7 @@ export function uploadProblem(files: readonly (Sized & { name: string })[], voic
   if (big) return { kind: "fileTooBig", name: big.name };
   if (voice.consent) {
     if (voice.takes.slice(0, TAKES_MAX).some((t) => t.blob.size > TAKE_MAX_BYTES)) return { kind: "takeTooBig" };
-    if (Object.values(voice.clips).some((c) => c.blob.size > CLIP_MAX_BYTES)) return { kind: "clipTooBig" };
+    if (voice.clips.some((c) => c.blob.size > CLIP_MAX_BYTES)) return { kind: "clipTooBig" };
   }
   const over = attachedBytes(files, voice) - attachmentRoom(clipsMax);
   return over > 0 ? { kind: "tooBigTogether", over } : null;

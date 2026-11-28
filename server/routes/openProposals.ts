@@ -144,7 +144,7 @@ import { gateOf } from "../lib/roleCardProjection";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { writtenKeys } from "../../shared/termsWords";
 import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from "../../shared/proposalAttachments";
-import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, clipFieldLabel, clipLimitsOf, parseSentVoice, voiceNoteHref } from "../../shared/voiceNotes";
+import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, applicationClipLimits, parseSentVoice, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
 import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
@@ -463,8 +463,11 @@ export function register(app: Express, deps: Deps): void {
 
   /** The admin door for one recording (below). */
   const adminVoiceHref = (proposalId: string, noteId: string) => `/api/admin/open-proposals/${encodeURIComponent(proposalId)}/voice/${encodeURIComponent(noteId)}`;
-  /** How many clips beside answers, and how long each (village settings; shared/voiceNotes.ts holds the ceilings). */
-  const clipLimits = () => clipLimitsOf({ max: numberVar("org.voice_clips_max"), seconds: numberVar("org.voice_clip_seconds") });
+  /**
+   * How many clips beside answers (the village's org.voice_clips_max, held to the ceiling), and how long each: 5
+   * minutes on the application, whatever org.voice_clip_seconds says (the lead, 28 Nov 2026; shared/voiceNotes.ts).
+   */
+  const clipLimits = () => applicationClipLimits({ max: numberVar("org.voice_clips_max") });
 
   // ── The public side ───────────────────────────────────────────────────────
 
@@ -1038,7 +1041,8 @@ export function register(app: Express, deps: Deps): void {
         voice: hearer.admin && p.body.voice
           ? {
               notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, href: adminVoiceHref(p.id, n.id) })),
-              clips: (p.body.voice.clips ?? []).map((c) => ({ id: c.id, field: c.field, label: clipFieldLabel(c.field), seconds: c.seconds, words: c.words, href: adminVoiceHref(p.id, c.id) })),
+              // Every clip, several beside one answer numbered in its label (the lead, 28 Nov 2026), so each one is heard.
+              clips: servedClips(p.body.voice.clips ?? [], (id) => adminVoiceHref(p.id, id)),
               // AI transcripts an admin or a decider asked for (the lead, 17 Nov 2026), by recording id, shown marked as such.
               written: p.body.voice.written ?? {},
             }

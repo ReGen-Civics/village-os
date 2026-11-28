@@ -3186,7 +3186,7 @@ export const VARIABLES: VariableDef[] = [
     category: "The village's people",
     label: "Voice clips an applicant may record beside their answers",
     description:
-      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
+      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
     type: "integer",
     // Doubled by the lead, 19 Nov 2026: shared/applyLimits.ts CLIPS_DEFAULT and CLIPS_CEILING, held equal by applyLimits.test.ts.
     default: "24",
@@ -3197,11 +3197,13 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.voice_clip_seconds",
     category: "The village's people",
-    label: "Longest voice clip beside an answer",
+    label: "Longest voice clip outside the role application",
     description:
-      "How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.",
+      "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.",
     type: "integer",
-    default: "60",
+    // 3 minutes (the lead, 28 Nov 2026): shared/applyLimits.ts CLIP_SECONDS_DEFAULT, held equal by applyLimits.test.ts.
+    // The role application does not read it: its clips run APPLICATION_CLIP_SECONDS, the take's 5 minutes.
+    default: "180",
     min: 10,
     max: 180,
     unit: "seconds",

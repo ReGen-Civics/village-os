@@ -46,7 +46,7 @@
  * Pure, so the page and the server import it alike.
  */
 
-import { APPLY_TEXT, CLIP_MAX_BYTES, CLIP_SECONDS_CEILING, CLIP_SECONDS_DEFAULT, CLIPS_CEILING, CLIPS_DEFAULT, TAKE_MAX_BYTES, TAKE_MAX_SECONDS, TAKES_MAX } from "./applyLimits";
+import { APPLICATION_CLIP_SECONDS, APPLY_TEXT, CLIP_MAX_BYTES, CLIP_SECONDS_CEILING, CLIP_SECONDS_DEFAULT, CLIPS_CEILING, CLIPS_DEFAULT, CLIPS_PER_ANSWER, TAKE_MAX_BYTES, TAKE_MAX_SECONDS, TAKES_MAX } from "./applyLimits";
 
 export const VOICE_NOTES_MAX = TAKES_MAX;
 export const VOICE_NOTE_MAX_SECONDS = TAKE_MAX_SECONDS;
@@ -81,17 +81,25 @@ export interface VoiceNote {
 
 /*
  * CLIPS BESIDE ANSWERS (Rye, 14 Nov 2026: "they can do micro recordings for each
- * answer"). Each written answer may carry one short recording of the applicant
+ * answer"). Each written answer may carry short recordings of the applicant
  * saying it; its words go into that answer as they speak. Same tick, same
- * folder, same deletion and the same deciders as the main voice note. How many
- * and how long are village settings (org.voice_clips_max, org.voice_clip_seconds);
- * the numbers below are the platform's ceilings and defaults.
+ * folder, same deletion and the same deciders as the main voice note.
+ *
+ * SEVERAL ON ONE ANSWER (the lead, 28 Nov 2026: "when people want to do more
+ * they can add multiple clips to any text or question"): record again and the
+ * new clip joins the ones already there, up to VOICE_CLIPS_PER_ANSWER beside one
+ * answer, each counted toward the application's clip count
+ * (org.voice_clips_max). Each runs up to VOICE_APPLICATION_CLIP_SECONDS, the
+ * take's 5 minutes, whatever the village's clip length (org.voice_clip_seconds)
+ * says; the numbers below are the platform's ceilings and defaults.
  */
 export const VOICE_CLIPS_CEILING = CLIPS_CEILING;
 export const VOICE_CLIP_SECONDS_CEILING = CLIP_SECONDS_CEILING;
 export const VOICE_CLIPS_DEFAULT = CLIPS_DEFAULT;
 export const VOICE_CLIP_SECONDS_DEFAULT = CLIP_SECONDS_DEFAULT;
 export const VOICE_CLIP_MAX_BYTES = CLIP_MAX_BYTES;
+export const VOICE_CLIPS_PER_ANSWER = CLIPS_PER_ANSWER;
+export const VOICE_APPLICATION_CLIP_SECONDS = APPLICATION_CLIP_SECONDS;
 /**
  * The words kept with one clip. A clip writes into the answer it sits beside, and the longest answer is "Why you,
  * and why now" (shared/openProposals.ts OPEN_WHY_MAX), so a clip keeps at least that many; voiceNotes.test.ts
@@ -104,7 +112,8 @@ export interface VoiceClipLimits {
   max: number;
   seconds: number;
 }
-export const DEFAULT_CLIP_LIMITS: VoiceClipLimits = { max: VOICE_CLIPS_DEFAULT, seconds: VOICE_CLIP_SECONDS_DEFAULT };
+/** The application's limits before the server has said the village's count: the default count, and 5 minutes a clip. */
+export const DEFAULT_CLIP_LIMITS: VoiceClipLimits = { max: VOICE_CLIPS_DEFAULT, seconds: VOICE_APPLICATION_CLIP_SECONDS };
 
 /**
  * Limits as read from a setting or a response, held to the ceilings. Never throws. This is where a village's
@@ -123,10 +132,23 @@ export function clipLimitsOf(raw: unknown): VoiceClipLimits {
 }
 
 /**
- * Which answer a clip belongs to. A closed set, so a clip's key never becomes a
- * path or free words on anybody's page: the answers a decider reads.
+ * The role application's clip limits: the village's count, held as `clipLimitsOf` holds it, and 5 minutes a clip
+ * whatever the village's clip length says (the lead, 28 Nov 2026). The server tells the form these
+ * (server/routes/openProposals.ts `clipLimits`) and judges a sent clip by them; the form reads the answer through
+ * here again, so a stored clip length never shortens a clip on the application.
  */
-const CLIP_FIELD = /^(why|aim|story|based|languages|suggestion|value-(?:[1-9]|1[0-9]|2[0-4])-(?:title|done)|term-[a-z]{2,20}|reference-[1-3])$/;
+export function applicationClipLimits(raw: unknown): VoiceClipLimits {
+  return { max: clipLimitsOf(raw).max, seconds: VOICE_APPLICATION_CLIP_SECONDS };
+}
+
+/**
+ * Which answer a clip belongs to. A closed set, so a clip's key never becomes a
+ * path or free words on anybody's page: the answers a decider reads. It holds
+ * every reference row the form offers (shared/applyLimits.ts APPLY_COUNTS.references,
+ * six since 19 Nov 2026; the set stopped at three until 28 Nov 2026), so the
+ * fourth to sixth "how you know them" take clips as the first three do.
+ */
+const CLIP_FIELD = /^(why|aim|story|based|languages|suggestion|value-(?:[1-9]|1[0-9]|2[0-4])-(?:title|done)|term-[a-z]{2,20}|reference-[1-6])$/;
 export const isClipField = (v: unknown): v is string => typeof v === "string" && CLIP_FIELD.test(v);
 
 /** The answer a clip belongs to, as the deciders read it. */
@@ -145,6 +167,28 @@ export function clipFieldLabel(field: string): string {
     suggestion: "A suggestion for the role card",
   };
   return named[field] ?? "An answer";
+}
+
+/**
+ * Each clip's label as the deciders read it, in the order the clips were sent, numbered where one answer carries
+ * several: "Why you, and why now (clip 2 of 3)".
+ */
+export function clipLabels(clips: ReadonlyArray<{ field: string }>): string[] {
+  const total = new Map<string, number>();
+  for (const c of clips) total.set(c.field, (total.get(c.field) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return clips.map((c) => {
+    const n = (seen.get(c.field) ?? 0) + 1;
+    seen.set(c.field, n);
+    const of = total.get(c.field) ?? 1;
+    return of > 1 ? `${clipFieldLabel(c.field)} (clip ${n} of ${of})` : clipFieldLabel(c.field);
+  });
+}
+
+/** The clips as the deciders' pages and Admin serve them: every one, each with its numbered label and its door. */
+export function servedClips(clips: ReadonlyArray<VoiceClip>, href: (id: string) => string): Array<{ id: string; field: string; label: string; seconds: number; words: string; href: string }> {
+  const labels = clipLabels(clips);
+  return clips.map((c, i) => ({ id: c.id, field: c.field, label: labels[i], seconds: c.seconds, words: c.words, href: href(c.id) }));
 }
 
 /** A kept clip: a recording, the answer it belongs to, and the words heard while it ran. */
@@ -256,12 +300,14 @@ export const VOICE_WORDS = {
   // Clips beside answers.
   clipRecord: "Record this answer",
   clipStop: "Stop",
-  clipAgain: "Record again",
+  clipAnother: "Record another clip",
   clipRemove: "Remove clip",
   clipLabel: "Your voice for this answer",
   clipsFull: (max: number) => `You've recorded ${max} clips, the most one application holds. Remove one to record another.`,
+  clipsFullHere: `This answer has ${VOICE_CLIPS_PER_ANSWER} clips, the most one answer holds. Remove one to record another.`,
   tooManyClips: (max: number) => `Send up to ${max} clips beside your answers.`,
-  clipTooLong: (seconds: number) => `Keep each clip under ${seconds} seconds.`,
+  tooManyClipsHere: `Send up to ${VOICE_CLIPS_PER_ANSWER} clips beside one answer.`,
+  clipTooLong: (seconds: number) => (seconds % 60 === 0 ? `Keep each clip under ${seconds / 60} minutes.` : `Keep each clip under ${seconds} seconds.`),
   noTranscribe: "This phone can't write down your words while it records. Your recording is fine; use the mic on each answer for the text.",
   micBlocked: "The microphone is blocked for this site. Allow it in your browser settings, or type your answers.",
   noMic: "No microphone was found on this device. Typing works just as well.",
@@ -318,13 +364,15 @@ export function parseSentVoice(
   if (seconds.length !== recordings || seconds.some((n) => !Number.isFinite(n) || n <= 0 || n > VOICE_NOTE_MAX_SECONDS + 5)) {
     return { ok: false, error: VOICE_WORDS.tooLong };
   }
-  // Clips: one per answer, each naming an answer the form has, within the village's count and length.
+  // Clips: each naming an answer the form has, up to VOICE_CLIPS_PER_ANSWER beside one answer (the lead, 28 Nov
+  // 2026), within the village's count and the application's length.
   if (clipCount > limits.max || rawClips.length !== clipCount) return { ok: false, error: VOICE_WORDS.tooManyClips(limits.max) };
   const clips: SentClip[] = [];
   for (const c of rawClips) {
     const one = c && typeof c === "object" ? (c as Record<string, unknown>) : {};
     const s = Number(one.seconds);
-    if (!isClipField(one.field) || clips.some((x) => x.field === one.field)) return { ok: false, error: VOICE_WORDS.wrongType };
+    if (!isClipField(one.field)) return { ok: false, error: VOICE_WORDS.wrongType };
+    if (clips.filter((x) => x.field === one.field).length >= VOICE_CLIPS_PER_ANSWER) return { ok: false, error: VOICE_WORDS.tooManyClipsHere };
     if (!Number.isFinite(s) || s <= 0 || s > limits.seconds + 5) return { ok: false, error: VOICE_WORDS.clipTooLong(limits.seconds) };
     // Refused whole when too long, never kept cut (the ops request of 19 Nov 2026: never cut silently).
     const words = String(typeof one.words === "string" ? one.words : "").trim();
