@@ -87,7 +87,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { viewAddress, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import { viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7736,10 +7736,10 @@ export default function Admin() {
     window.scrollTo({ top: 0 });
   }, []);
   // A place's own view opens by its address, which a person can bookmark and share.
-  const openView = useCallback((place: GardenPlaceKey, view: string) => {
+  const openView = useCallback((place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}) => {
     if (!confirmLeave()) return;
-    window.history.pushState({}, "", viewAddress(place, view));
-    setViewNamed({ place, view });
+    window.history.pushState({}, "", viewAddress(place, view, params));
+    setViewNamed({ place, view, params });
     setTabNamed(false);
     window.scrollTo({ top: 0 });
   }, []);
@@ -7911,7 +7911,8 @@ export default function Admin() {
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
-          view={viewNamed}
+          // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
+          view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
           onOpenView={openView}
           token={password}
           onOpenTab={setActiveTab}

@@ -10,7 +10,8 @@
  *   panel.tsx   loaded only when the place is open, in its own chunk: `View` (draws one of its views), `Rail` and
  *               `Dock` (the kit's KitPage rail and dock). Any of the three may be left out.
  *
- * A view has an address a person can bookmark and share: `/admin?place=<place>&view=<view>`. In the garden it opens
+ * A view has an address a person can bookmark and share: `/admin?place=<place>&view=<view>`, plus any parameters of
+ * its own (one application, one module, one dial: `&id=...`), which the view reads as `params`. In the garden it opens
  * that view; with the garden off, or for a place that does not declare that view, Admin opens the place's first old
  * tab instead (Admin.tsx), so the link still lands where that person can work.
  *
@@ -37,6 +38,12 @@ export interface PlaceMeta {
   first?: string;
   /** The plaque's line under the place's name. Left out: what the place holds. */
   subtitle?: PlaceWords;
+  /**
+   * Old Admin tabs this place now draws as one of its views, tab key to view key: `{ modules: "shelf" }`. In the
+   * garden an old address (`?tab=modules&module=x`) opens that view, the rest of its address handed over as params,
+   * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.
+   */
+  serves?: Readonly<Record<string, string>>;
 }
 
 /** What a place's panel.tsx may export, all optional. */
@@ -49,10 +56,12 @@ export interface PlaceParts {
 export interface PlaceViewProps {
   /** The view to draw: one of the place's own keys. */
   view: string;
+  /** The rest of the view's address, beside place and view (or an old tab's address, beside tab). */
+  params: Readonly<Record<string, string>>;
   /** The signed-in admin's token, for the place's own reads. */
   token: string;
   onOpenTab: (tab: string) => void;
-  onOpenView: (view: string) => void;
+  onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
 }
 
 const VIEW_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -122,16 +131,45 @@ export function hasPanel(place: GardenPlaceKey): boolean {
   return PANEL_OF.has(place);
 }
 
-/** A view's address as Admin reads it: `?place=<place>&view=<view>`, or null when the address names none. */
-export function viewFromSearch(search: string): { place: GardenPlaceKey; view: string } | null {
+/** A view open in the garden: its place, its key, and the rest of its address. */
+export interface OpenView {
+  place: GardenPlaceKey;
+  view: string;
+  params: Readonly<Record<string, string>>;
+}
+
+const restOf = (q: URLSearchParams, drop: readonly string[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  q.forEach((v, k) => { if (!drop.includes(k)) out[k] = v; });
+  return out;
+};
+
+/** A view's address as Admin reads it: `?place=<place>&view=<view>&...`, or null when the address names none. */
+export function viewFromSearch(search: string): OpenView | null {
   const q = new URLSearchParams(search);
   const place = q.get("place");
   const view = q.get("view");
   if (!place || !view || !(GARDEN_PLACE_KEYS as readonly string[]).includes(place) || !VIEW_KEY.test(view)) return null;
-  return { place: place as GardenPlaceKey, view };
+  return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
 }
 
-/** The address of a place's view. */
-export function viewAddress(place: GardenPlaceKey, view: string): string {
-  return `/admin?place=${place}&view=${encodeURIComponent(view)}`;
+/** The address of a place's view, with its own parameters. */
+export function viewAddress(place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}): string {
+  const q = new URLSearchParams({ place, view });
+  for (const [k, v] of Object.entries(params)) if (k !== "place" && k !== "view") q.set(k, v);
+  return `/admin?${q.toString()}`;
+}
+
+/** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
+export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string }>> = Object.fromEntries(
+  (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>
+    Object.entries(meta.serves ?? {}).filter(([, view]) => (meta.views ?? []).some((v) => v.key === view)).map(([tab, view]) => [tab, { place, view }] as const),
+  ),
+);
+
+/** In the garden, the view an old tab's address now opens, with the rest of that address as params; else null. */
+export function viewForTab(tab: string, search: string): OpenView | null {
+  const served = SERVED_BY_TAB[tab];
+  if (!served) return null;
+  return { ...served, params: restOf(new URLSearchParams(search), ["tab"]) };
 }
