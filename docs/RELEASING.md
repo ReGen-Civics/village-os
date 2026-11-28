@@ -266,10 +266,11 @@ A push run that finished without success (red, cancelled, timed out) refuses
 the tag whatever the pull request's run says. The push run still runs exactly
 as before, and main-red.yml and `:edge` still follow it; it only stops gating
 the tag. The tag's message and the run's summary say which proof passed.
-`release.yml`'s "Require a green ci run" step does not read this proof: it
-still refuses a tagged commit with no green run of its own, so a release
-tagged on the train's run is dispatched again (`gh workflow run release.yml
---ref vX.Y.Z`) once the push run is green. `release-train-land.yml`
+`release.yml`'s "Require a green ci run" step, finding no green run on the
+tagged commit, asks the same question through the same function
+(`scripts/tag-release-check.mjs --ci-proof-only`), so a tag made on the
+train's run publishes without waiting, and the two checks cannot drift.
+`release-train-land.yml`
 still tags only after ci passes on main; dispatching `tag-release.yml` is the
 way to tag sooner. The reasoning in full is in the header of
 `scripts/tag-release-check.mjs`. Otherwise, if the push run is red or still
@@ -291,8 +292,9 @@ A prerelease is still tagged by hand, step 5 below.
 ## The procedure
 
 1. **Get the commit green.** CI has to have passed on the exact commit you are
-   about to tag. The workflow asks GitHub whether it did and refuses to publish
-   if it did not.
+   about to tag, or, for a merge commit, on its pull request's own run of
+   exactly the same tree (the train's own run, above). The workflow asks
+   GitHub whether it did and refuses to publish if it did not.
 2. **Run the rollback check by hand** against the previous release tag, as
    above. Doing it here rather than discovering it in the workflow saves a
    round trip.
