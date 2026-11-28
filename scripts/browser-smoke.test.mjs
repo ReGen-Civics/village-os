@@ -29,6 +29,10 @@ const o = parseArgs(["--base-url", "https://staging.example/", "--browsers", "we
 expect("parses the options", o.baseUrl === "https://staging.example" && o.browsers.join() === "webkit" && o.requireApply && o.token === "t" && o.whyChars === 3600, JSON.stringify(o));
 const d = parseArgs([], {});
 expect("defaults to both engines, every key route and a 7500-character why", d.browsers.join() === "chromium,webkit" && d.routes === DEFAULT_ROUTES && d.whyChars === 7500 && DEFAULT_ROUTES.includes("/propose-a-role"), JSON.stringify(d));
+// The garden's doors step takes its admin from the environment, and is skipped (not failed) without one unless required.
+const g = parseArgs(["--base-url", "https://staging.example/", "--require-garden"], { SMOKE_GARDEN_EMAIL: "a@village.example.test", SMOKE_GARDEN_PASSWORD: "pw" });
+expect("reads the garden's admin and whether the step is required", g.requireGarden && g.gardenAdmin?.email === "a@village.example.test" && g.gardenAdmin?.password === "pw", JSON.stringify(g));
+expect("no garden admin and not required: the step has nothing to sign in as and is not required", d.gardenAdmin === null && d.requireGarden === false, JSON.stringify(d));
 const a = longAnswer(7500);
 expect("the long answer is exactly as long as asked and reads like a person", a.length === 7500 && /María/.test(a) && a.split(". ").length > 40);
 
