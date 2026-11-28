@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
 // Nineteen icons left this list when navGroups and CONTENT_SECTIONS moved to
 // client/src/components/admin/: they were the nav's icons, not this file's.
 import CirclePicker from "@/components/circles/CirclePicker";
@@ -84,6 +84,7 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
+import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7605,6 +7606,15 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
  * checklist becomes a record. Its rule and words are components/admin/launchBanner.ts,
  * which reads the launch facts and shares the journey's one read of the checklist.
  */
+/**
+ * The launch strip's two lines, for the garden's band. Read HERE, in Admin's own chunk, and handed to the garden:
+ * imported by the garden's chunk too, the strip's read had two importers and the build moved it into a chunk
+ * members download.
+ */
+function WithLaunchLines({ password, children }: { password: string; children: (lines: ReturnType<typeof useLaunchBanner>) => ReactNode }) {
+  return <>{children(useLaunchBanner(password))}</>;
+}
+
 function LaunchBanner({ password }: { password: string }) {
   const lines = useLaunchBanner(password);
   if (!lines) return null;
@@ -7746,6 +7756,8 @@ export default function Admin() {
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
+      // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
+      grounds={garden && !tabNamed}
       userName={user?.name ?? ""}
       // In the garden the look is night and is not switched: its light look is not built yet.
       night={garden || night}
@@ -7855,10 +7867,12 @@ export default function Admin() {
   if (garden) {
     return (
       <Suspense fallback={null}>
+        <WithLaunchLines password={password}>{(launch) => (
         <AdminGardenShell
           personKey={String(user?.id ?? "")}
           villageName={villageName}
-          token={password}
+          tabs={TAB_TABLE}
+          launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
@@ -7868,6 +7882,7 @@ export default function Admin() {
         >
           {pages}
         </AdminGardenShell>
+        )}</WithLaunchLines>
       </Suspense>
     );
   }

@@ -34,9 +34,8 @@ import { useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
-import { useLaunchBanner } from "@/components/admin/launchBanner";
 import { useReviewInbox } from "@/components/reviewInbox/useReviewInbox";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround } from "./groundTabs";
+import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -46,8 +45,14 @@ export interface AdminGardenShellProps {
   personKey: string;
   /** The village's name, for the band when nothing else is to be said. */
   villageName: string;
-  /** The signed-in person's token, for the band's read of where the village stands. */
-  token: string;
+  /** The table of admin tabs (shared/adminTabs.ts), handed in: this chunk never imports it (groundTabs.ts says why). */
+  tabs: TabTable;
+  /**
+   * Where the village stands on the road to launch, in the launch strip's own two lines, or null when it has
+   * nothing to say. Admin reads it and hands it in: imported here, the strip's read gained a second importer and
+   * the build moved it into a chunk members download.
+   */
+  launch: { short: string; full: string } | null;
   /** The menu's groups as the rail would draw them now: a module that is off and the simple view already applied. */
   groups: readonly NavGroup[];
   /** The open tab, or null when the address names none: the grounds are home. */
@@ -76,14 +81,13 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, pagesClass, switches, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, header, pagesClass, switches, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens, setLens } = useGardenLens();
   const names = usePlaceNames();
-  const launch = useLaunchBanner(token);
   const rowLabel = useId();
 
-  const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tab) ?? "fire");
+  const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
   // THE HALL'S LANTERN is the one count: the decisions waiting on this person, as the review list's own read
   // says it (`counts.decisions`). Read on the grounds only. A read that failed is said, never shown as quiet.
   const inbox = useReviewInbox(ground === null);
@@ -91,7 +95,7 @@ function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, p
   const hallUnknown = inbox.load.phase === "failed";
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
-    const first = firstOnGround(place, groups);
+    const first = firstOnGround(tabs, place, groups);
     const lead = GROUND_LEADS[place];
     const waiting =
       place !== "hall"
@@ -116,7 +120,7 @@ function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, p
   );
 
   const placeName = ground ? names.nameOf(ground) : "";
-  const rows = ground ? rowsOnGround(ground, groups) : [];
+  const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
 
   return (
     <div className="min-h-screen" data-admin-garden="">

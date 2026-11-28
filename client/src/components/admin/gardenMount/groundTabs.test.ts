@@ -6,6 +6,8 @@
  * from shared/adminTabs.ts, so a tab added there has a door the same day, and
  * this file fails the day one has none or a place leads nowhere.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_PLACES, ADMIN_TABS } from "@shared/adminTabs";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
@@ -18,12 +20,12 @@ describe("every admin tab has a door on the grounds", () => {
   it("each tab opens in exactly one of the ten places", () => {
     expect(ADMIN_TABS.length).toBeGreaterThan(60);
     for (const tab of ADMIN_TABS) {
-      const ground = groundOfTab(tab.key);
+      const ground = groundOfTab(ADMIN_TABS, tab.key);
       expect(ground, tab.key).not.toBeNull();
       expect(GROUNDS, tab.key).toContain(ground);
     }
     // Behind the ten doors, taken together, is every tab once: none left out and none behind two.
-    const behind = GARDEN_PLACE_KEYS.flatMap((g) => tabsOnGround(g).map((t) => t.key));
+    const behind = GARDEN_PLACE_KEYS.flatMap((g) => tabsOnGround(ADMIN_TABS, g).map((t) => t.key));
     expect(behind.slice().sort()).toEqual(ADMIN_TABS.filter((t) => !t.sameAs).map((t) => t.key).sort());
     expect(new Set(behind).size).toBe(behind.length);
   });
@@ -34,22 +36,32 @@ describe("every admin tab has a door on the grounds", () => {
     expect(groundOf("frame")).toBe("fire");
     expect(groundOf("store")).toBe("store");
     // The guide's one tab today, and Home, are both behind the Fire's door.
-    expect(tabsOnGround("fire").map((t) => t.key)).toEqual(expect.arrayContaining(["home", "brain"]));
+    expect(tabsOnGround(ADMIN_TABS, "fire").map((t) => t.key)).toEqual(expect.arrayContaining(["home", "brain"]));
+  });
+
+  it("imports the tab table's types only, so the garden's chunk adds no importer to it", () => {
+    // A runtime import here moved the admin tab table into a chunk that loads at boot on every route.
+    const source = fs.readFileSync(path.resolve(__dirname, "groundTabs.ts"), "utf8");
+    const shell = fs.readFileSync(path.resolve(__dirname, "AdminGardenShell.tsx"), "utf8");
+    for (const code of [source, shell]) {
+      const imports = code.split(/\r?\n/).filter((l) => /^import\b/.test(l) && /@shared\/adminTabs|adminAreas|launchBanner/.test(l));
+      for (const line of imports) expect(line, line).toMatch(/^import type\b/);
+    }
   });
 
   it("a word that is no tab's key has no door", () => {
-    expect(groundOfTab("constructor")).toBeNull();
-    expect(groundOfTab("")).toBeNull();
-    expect(groundOfTab("no-such-tab")).toBeNull();
+    expect(groundOfTab(ADMIN_TABS, "constructor")).toBeNull();
+    expect(groundOfTab(ADMIN_TABS, "")).toBeNull();
+    expect(groundOfTab(ADMIN_TABS, "no-such-tab")).toBeNull();
   });
 
   it("no place is a dead end: it holds a tab, or it says where it leads", () => {
     for (const ground of GARDEN_PLACE_KEYS) {
       const leads = GROUND_LEADS[ground];
-      expect(tabsOnGround(ground).length > 0 || typeof leads === "string", ground).toBe(true);
+      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string", ground).toBe(true);
     }
     // The Ceiba is the road to launch, on its own page until the road is mounted.
-    expect(tabsOnGround("ceiba")).toEqual([]);
+    expect(tabsOnGround(ADMIN_TABS, "ceiba")).toEqual([]);
     expect(GROUND_LEADS.ceiba).toBe("/journey-to-launch");
   });
 });
@@ -60,7 +72,7 @@ describe("what a person sees behind a door is the menu's own rows", () => {
   it("every row the menu shows is behind exactly one door, so nothing the rail reaches is lost", () => {
     for (const groups of [menu(false), menu(true)]) {
       const shown = Array.from(new Set(groups.flatMap((g) => g.items.map((i) => i.key))));
-      const behind = GARDEN_PLACE_KEYS.flatMap((g) => rowsOnGround(g, groups).map((i) => i.key));
+      const behind = GARDEN_PLACE_KEYS.flatMap((g) => rowsOnGround(ADMIN_TABS, g, groups).map((i) => i.key));
       expect(behind.slice().sort()).toEqual(shown.slice().sort());
       expect(new Set(behind).size).toBe(behind.length);
     }
@@ -69,18 +81,18 @@ describe("what a person sees behind a door is the menu's own rows", () => {
   it("a row the menu hides is hidden behind its door too, and a door with nothing to open says so", () => {
     const all = menu(true);
     const withoutLedger: NavGroup[] = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== "ledger") }));
-    expect(rowsOnGround("store", all).map((i) => i.key)).toContain("ledger");
-    expect(rowsOnGround("store", withoutLedger).map((i) => i.key)).not.toContain("ledger");
-    expect(firstOnGround("store", all)).toBe(rowsOnGround("store", all)[0].key);
-    expect(firstOnGround("store", [])).toBeNull();
-    expect(firstOnGround("ceiba", all)).toBeNull();
+    expect(rowsOnGround(ADMIN_TABS, "store", all).map((i) => i.key)).toContain("ledger");
+    expect(rowsOnGround(ADMIN_TABS, "store", withoutLedger).map((i) => i.key)).not.toContain("ledger");
+    expect(firstOnGround(ADMIN_TABS, "store", all)).toBe(rowsOnGround(ADMIN_TABS, "store", all)[0].key);
+    expect(firstOnGround(ADMIN_TABS, "store", [])).toBeNull();
+    expect(firstOnGround(ADMIN_TABS, "ceiba", all)).toBeNull();
   });
 
   it("keeps the menu's order and the menu's own words", () => {
     const all = menu(true);
     const order = all.flatMap((g) => g.items.map((i) => i.key));
     for (const ground of GARDEN_PLACE_KEYS) {
-      const rows = rowsOnGround(ground, all);
+      const rows = rowsOnGround(ADMIN_TABS, ground, all);
       expect(rows.map((r) => order.indexOf(r.key)), ground).toEqual(rows.map((r) => order.indexOf(r.key)).slice().sort((a, b) => a - b));
       for (const r of rows) expect(all.flatMap((g) => g.items).find((i) => i.key === r.key)?.label, r.key).toBe(r.label);
     }

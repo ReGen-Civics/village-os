@@ -64,3 +64,15 @@ msgstr "El jardín se dibuja de noche. Su aspecto claro todavía no está hecho.
 msgctxt "admin garden, the Hall when its count did not load"
 msgid "What waits here is not known right now."
 msgstr "Ahora mismo no se sabe qué espera aquí."
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "Every admin page lives in a place here. Open one to work there."
+msgstr "Cada página de admin vive en un lugar de aquí. Abra uno para trabajar allí."

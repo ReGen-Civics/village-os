@@ -11,7 +11,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
-vi.mock("@/components/admin/launchBanner", () => ({ useLaunchBanner: () => launch }));
 let launch: { short: string; full: string } | null = null;
 // The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
 const asked: boolean[] = [];
@@ -26,7 +25,10 @@ vi.mock("@/components/reviewInbox/useReviewInbox", () => ({
 import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
-import { rowsOnGround } from "./groundTabs";
+import { rowsOnGround as rowsOf } from "./groundTabs";
+import { ADMIN_TABS } from "@shared/adminTabs";
+
+const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<typeof rowsOf>[2]) => rowsOf(ADMIN_TABS, ground, groups);
 
 const MENU = navGroups(true);
 
@@ -42,7 +44,8 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
     <AdminGardenShell
       personKey="u1"
       villageName="Willow Bend"
-      token="t"
+      tabs={ADMIN_TABS}
+      launch={launch}
       groups={MENU}
       tab={null}
       onOpenTab={onOpenTab}
