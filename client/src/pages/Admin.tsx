@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
 // Nineteen icons left this list when navGroups and CONTENT_SECTIONS moved to
 // client/src/components/admin/: they were the nav's icons, not this file's.
 import CirclePicker from "@/components/circles/CirclePicker";
@@ -59,6 +59,8 @@ import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
+// "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
+const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -83,7 +85,8 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import { useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
+import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7605,6 +7608,15 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
  * checklist becomes a record. Its rule and words are components/admin/launchBanner.ts,
  * which reads the launch facts and shares the journey's one read of the checklist.
  */
+/**
+ * The launch strip's two lines, for the garden's band. Read HERE, in Admin's own chunk, and handed to the garden:
+ * imported by the garden's chunk too, the strip's read had two importers and the build moved it into a chunk
+ * members download.
+ */
+function WithLaunchLines({ password, children }: { password: string; children: (lines: ReturnType<typeof useLaunchBanner>) => ReactNode }) {
+  return <>{children(useLaunchBanner(password))}</>;
+}
+
 function LaunchBanner({ password }: { password: string }) {
   const lines = useLaunchBanner(password);
   if (!lines) return null;
@@ -7704,8 +7716,11 @@ export default function Admin() {
   });
   useEffect(() => { writeStored("local", "admin.navOpen", navOpen ? "1" : "0"); }, [navOpen]);
   const [night, setNight] = useState<boolean>(() => readAdminNight());
-  // The village's dial for the garden. Off, unknown or unreadable: the shell below, exactly as it is today.
-  const garden = useGardenDial(password);
+  // Whether this person is in the garden: the village's dial is on and they have not chosen the old admin.
+  // Off, unknown or unreadable: the shell below, exactly as it is today.
+  const personKey = String(user?.id ?? "");
+  const gardenNow = useInGarden(password, personKey);
+  const garden = gardenNow.inGarden;
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7729,7 +7744,9 @@ export default function Admin() {
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
   const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
-  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra") {
+  // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
+  // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
+  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
@@ -7741,11 +7758,14 @@ export default function Admin() {
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
-  const header = (
+  const headerFor = (title: { name: string; help: string } | null = null) => (
     <AdminHeader
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
+      // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
+      grounds={garden && !tabNamed}
+      title={title}
       userName={user?.name ?? ""}
       // In the garden the look is night and is not switched: its light look is not built yet.
       night={garden || night}
@@ -7759,6 +7779,7 @@ export default function Admin() {
   );
   const helper = (
     <AdminHelperHost
+      garden={garden}
       open={helperOpen}
       setOpen={setHelperOpen}
       password={password}
@@ -7780,7 +7801,8 @@ export default function Admin() {
       {/* The Go-live card (L1): mounts once, above whichever panel is
           open, keyed by the open tab's module. It also feeds the nav
           filter, so the rail and the card ride one fetch. */}
-      <TourCard wait={activeTab === "home"} />
+      {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
+      {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
@@ -7855,19 +7877,24 @@ export default function Admin() {
   if (garden) {
     return (
       <Suspense fallback={null}>
+        <WithLaunchLines password={password}>{(launch) => (
         <AdminGardenShell
-          personKey={String(user?.id ?? "")}
+          personKey={personKey}
           villageName={villageName}
-          token={password}
+          tabs={TAB_TABLE}
+          launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
+          onSeeOldAdmin={gardenNow.seeOldAdmin}
+          settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
-          header={<>{header}{helper}<UndoBar /></>}
+          header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}
         >
           {pages}
         </AdminGardenShell>
+        )}</WithLaunchLines>
       </Suspense>
     );
   }
@@ -7877,8 +7904,11 @@ export default function Admin() {
       {/* S64: the journey banner. Every admin sees the road to launch at the
           top of every admin visit until a founder marks the village launched —
           then it retires itself. */}
+      {gardenNow.switchOn && gardenNow.oldChosen && (
+        <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
+      )}
       <LaunchBanner password={password} />
-      {header}
+      {headerFor()}
       {helper}
 
       <div className="flex w-full">

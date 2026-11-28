@@ -56,11 +56,29 @@ msgstr "Páginas en {placeName}"
 # needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
 #: client/src/components/admin/AdminHeader.tsx
 msgctxt "admin header, the garden has no light look yet"
-msgid "The garden is drawn at night. Its light look is not built yet."
-msgstr "El jardín se dibuja de noche. Su aspecto claro todavía no está hecho."
+msgid "The garden is night only for now. For the light look, see the old admin dashboard."
+msgstr "Por ahora el jardín es solo de noche. Para el aspecto claro, vea el panel de admin anterior."
 
 # needs-native-review: the Hall on the grounds when its count did not load, 28 Nov 2026
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx
 msgctxt "admin garden, the Hall when its count did not load"
 msgid "What waits here is not known right now."
 msgstr "Ahora mismo no se sabe qué espera aquí."
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "Every admin page lives in a place here. Open one to work there."
+msgstr "Cada página de admin vive en un lugar de aquí. Abra uno para trabajar allí."
+
+# needs-native-review: the Letters page's door to the mail setup, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
+msgid "Open Comms Settings"
+msgstr "Abrir la configuración de comunicaciones"

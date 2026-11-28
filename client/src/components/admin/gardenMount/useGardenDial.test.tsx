@@ -8,8 +8,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { VARIABLES } from "@shared/gameVariables";
-import { GARDEN_DIAL, GARDEN_DIAL_KEPT, gardenDialFrom, useGardenDial } from "./useGardenDial";
+import { ADMIN_GARDEN_DEFAULT, VARIABLES } from "@shared/gameVariables";
+import { GARDEN_DIAL, GARDEN_DIAL_KEPT, chooseOldAdmin, gardenDialFrom, inGardenNow, oldAdminChosen, oldAdminKey, useGardenDial, useInGarden } from "./useGardenDial";
 
 const answer = (value: unknown, extra: Record<string, unknown> = {}) => ({
   categories: [
@@ -43,7 +43,9 @@ describe("the dial itself", () => {
     const dial = VARIABLES.find((v) => v.key === GARDEN_DIAL);
     expect(dial).toBeTruthy();
     expect(dial?.type).toBe("boolean");
-    expect(dial?.default).toBe("false");
+    // Its default is one constant, so shipping it on is a one-line change; today it ships off.
+    expect(dial?.default).toBe(ADMIN_GARDEN_DEFAULT);
+    expect(ADMIN_GARDEN_DEFAULT).toBe("false");
   });
 
   it("is on only when the village's answer says true", () => {
@@ -91,5 +93,61 @@ describe("as Admin reads it", () => {
     expect(screen.getByTestId("dial").textContent).toBe("garden");
     await waitFor(() => expect(screen.getByTestId("dial").textContent).toBe("today"));
     expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0");
+  });
+});
+
+function Person({ token, who }: { token: string | null; who?: string }) {
+  const g = useInGarden(token, who);
+  return (
+    <div>
+      <p data-testid={`in-${who ?? "anyone"}`}>{g.inGarden ? "garden" : "old"}</p>
+      <button type="button" onClick={g.seeOldAdmin}>old {who}</button>
+      <button type="button" onClick={g.returnToGarden}>back {who}</button>
+    </div>
+  );
+}
+
+describe("is this person in the garden right now", () => {
+  it("is the village's switch and this person's choice, in one rule", () => {
+    expect(inGardenNow(true, false)).toBe(true);
+    expect(inGardenNow(true, true)).toBe(false);
+    expect(inGardenNow(false, false)).toBe(false);
+    expect(inGardenNow(false, true)).toBe(false);
+  });
+
+  it("keeps each person's choice under their own key on this device", () => {
+    chooseOldAdmin("u1", true);
+    expect(oldAdminChosen("u1")).toBe(true);
+    expect(oldAdminChosen("u2")).toBe(false);
+    expect(localStorage.getItem(oldAdminKey("u1"))).toBe("1");
+    chooseOldAdmin("u1", false);
+    expect(oldAdminChosen("u1")).toBe(false);
+  });
+
+  it("with the switch on, a person who chose the old admin is out of the garden until they return, and nobody else is moved", async () => {
+    serve({ status: 200, body: answer("true") });
+    render(<><Person token="t" who="u1" /><Person token="t" who="u2" /></>);
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("garden"));
+    expect(screen.getByTestId("in-u2").textContent).toBe("garden");
+    screen.getByRole("button", { name: "old u1" }).click();
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("old"));
+    expect(screen.getByTestId("in-u2").textContent).toBe("garden");
+    screen.getByRole("button", { name: "back u1" }).click();
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("garden"));
+  });
+
+  it("with the switch off, nobody is in the garden whatever they chose", async () => {
+    chooseOldAdmin("u1", false);
+    serve({ status: 200, body: answer("false") });
+    render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0"));
+    expect(screen.getByTestId("in-u1").textContent).toBe("old");
+  });
+
+  it("a reader the variables route refuses is never in the garden", async () => {
+    serve({ status: 403, body: { error: "admin only" } });
+    render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0"));
+    expect(screen.getByTestId("in-u1").textContent).toBe("old");
   });
 });

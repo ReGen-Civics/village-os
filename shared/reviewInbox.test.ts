@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decisionCounts, decisionsByDoor, doorPath, fromForms, LISTED_NOT_COUNTED } from "./reviewInbox";
-import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus } from "./reviewInbox";
+import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus, unlistedFromReviewQueue } from "./reviewInbox";
 import type { InboxItem } from "./reviewInbox";
 
 const connector = {
@@ -248,6 +248,46 @@ describe("one list", () => {
     expect(capped.sections[0]).toMatchObject({ count: INBOX_ROWS_MAX + 5, more: false, capped: true });
     // Below the cap, more is still offered and nothing is marked capped.
     expect(pageInbox(many(INBOX_ROWS_MAX + 5)).sections[0]).toEqual({ source: "quest", state: "ok", count: INBOX_ROWS_MAX + 5, atLeast: INBOX_ROWS_MAX + 5, blocked: 0, more: true });
+  });
+
+  it("A QUEUE WHOSE OWN READ STOPPED AT ITS LIMIT counts what it holds, not what it sent (polish after train 148: 612 ideas counted 500)", () => {
+    const sent = Array.from({ length: 500 }, (_, k) => row(`quest:q${k}`));
+    const cut = [{ source: "quest" as const, state: "ok" as const, items: sent, unlisted: 112 }];
+    // The number is the queue's true one; the rows that can ever be listed are the ones sent.
+    const first = pageInbox(cut);
+    expect(first.sections[0]).toEqual({ source: "quest", state: "ok", count: 612, atLeast: 500, blocked: 0, more: true });
+    expect(first.waiting).toBe(612);
+    expect(first.counts.decisions).toBe(612);
+    // Asking for every row brings the 500 there are, and then the page is told the list stops: no Show more that does nothing.
+    const all = pageInbox(cut, rowsAsked("quest:612"));
+    expect(all.items).toHaveLength(500);
+    expect(all.sections[0]).toMatchObject({ count: 612, atLeast: 500, more: false, capped: true });
+    // Without the rows left out, the same queue is what it always was.
+    expect(pageInbox([{ source: "quest", state: "ok", items: sent }]).sections[0]).toEqual({ source: "quest", state: "ok", count: 500, atLeast: 500, blocked: 0, more: true });
+    // A queue that did not load has no number at all, whatever it was told it left out.
+    expect(pageInbox([{ source: "quest", state: "failed", items: [], unlisted: 112 }]).sections[0]).toMatchObject({ count: null, atLeast: 0 });
+    // The one count adds the rows left out, for a queue that is counted and for one that is listed and never counted.
+    expect(decisionCounts(sent, cut)).toEqual({ decisions: 612, applications: 0, blocked: 0, unknown: [] });
+    const apps = [row("application:a1")];
+    expect(decisionCounts(apps, [{ source: "application", state: "ok", unlisted: 4 }])).toEqual({ decisions: 0, applications: 5, blocked: 0, unknown: [] });
+    expect(decisionCounts(sent, [{ source: "quest", state: "failed", unlisted: 112 }]).decisions).toBe(500);
+  });
+
+  it("the review queue says how many it holds beyond the rows it sent, and an older answer says nothing is left out", () => {
+    const body = (totals: unknown) => ({
+      batches: [{ batchId: "eb_1", items: [{ id: "ep_1", kind: "role.proposed", payload: { name: "Water Steward" }, receivedAt: "2026-11-19T00:00:00.000Z" }] }],
+      quests: [{ id: "qp_1", prose: { title: "Seed library" } }, { id: "qp_2", prose: { title: "Compost" } }],
+      ...(totals === undefined ? {} : { totals }),
+    });
+    expect(unlistedFromReviewQueue(body({ proposals: 1, quests: 2 }))).toEqual({ intake: 0, quest: 0 });
+    expect(unlistedFromReviewQueue(body({ proposals: 501, quests: 612 }))).toEqual({ intake: 500, quest: 610 });
+    // A total below what was sent (a row decided between the two reads), a missing one and a nonsense one say nothing.
+    expect(unlistedFromReviewQueue(body({ proposals: 0, quests: 1 }))).toEqual({ intake: 0, quest: 0 });
+    for (const bad of [undefined, null, "x", { quests: "many" }, {}]) expect(unlistedFromReviewQueue(body(bad))).toEqual({ intake: 0, quest: 0 });
+    for (const bad of [null, 5, "x"]) expect(unlistedFromReviewQueue(bad)).toEqual({ intake: 0, quest: 0 });
+    // The route that feeds both queues names how to read it.
+    const read = INBOX_READS.find((r) => r.path === "/api/review/queue");
+    expect(read?.unlisted).toBe(unlistedFromReviewQueue);
   });
 
   it("Sera's one row is still found by the id of a batch her differences came in on", () => {
