@@ -180,6 +180,12 @@ try {
     assert.match(windowsReason(" FAIL  server/tagRelease.test.ts\nSyntaxError: Invalid or unexpected token", "win32"), /CRLF shebang/);
     assert.strictEqual(windowsReason("Error: spawnSync pnpm ENOENT", "linux"), null);
     assert.strictEqual(windowsReason("at C:\\repo\\scripts\\run-self-tests.mjs:12", "win32"), null);
+    assert.strictEqual(windowsReason("  PASS  CRLF alone is not an edit\n  FAIL  a real one", "win32"), null, "a passing test's title is not evidence");
+    // A known Windows failure is named only for its own file and its own failure text.
+    const empty = "AssertionError: The input did not match the regular expression /1 finding\\(s\\) in 1 file\\(s\\)/. Input:\n        ''";
+    assert.match(windowsReason(empty, "win32", "check-admin-affordances.test.mjs"), /import\.meta\.url/);
+    assert.strictEqual(windowsReason(empty, "win32", "another.test.mjs"), null);
+    assert.strictEqual(windowsReason("AssertionError: 2 findings, expected 1", "win32", "check-admin-affordances.test.mjs"), null);
     const fails = selfTestFailures("ok    a.test.mjs  fine\nFAIL  b.test.mjs  boom\n        b's reason\nok    c.test.mjs  fine\n");
     assert.deepStrictEqual(fails.map((f) => f.file), ["b.test.mjs"]);
     assert.match(fails[0].text, /b's reason/);

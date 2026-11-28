@@ -45,7 +45,8 @@
  * what they compare (the header says when the tree is dirty). It runs on your
  * Node, which on this project's dev boxes is three majors from CI's 22. And on
  * Windows, a failure whose output carries a known Windows-only signature (CRLF
- * line endings, a spawn without a shell, a kill signal, a locked file) is shown
+ * line endings, a spawn without a shell, a kill signal, a locked file), or that
+ * matches a failure already traced to Windows (KNOWN_WINDOWS_FAILURES), is shown
  * as "FAIL (Windows only?)" with that reason. It is still a FAIL and still sets
  * the exit code: a guess about the platform is not a pass.
  *
@@ -437,15 +438,37 @@ export function planSteps(job, ctx) {
 
 const WINDOWS_SIGNS = [
   [/spawn(?:Sync)? \S+ (?:ENOENT|EINVAL)|spawn EINVAL|is not recognized as an internal or external command/, "a child process spawned without a shell, which Windows cannot do for pnpm.cmd, npx.cmd or a script"],
-  [/\\r(?![A-Za-z0-9_])|\r(?!\n)|\bCRLF\b/, "line endings: core.autocrlf checks files out with CRLF here, and CI's checkout is LF"],
+  [/\\r(?![A-Za-z0-9_])|\r(?!\n)/, "line endings: core.autocrlf checks files out with CRLF here, and CI's checkout is LF"],
   [/SyntaxError: Invalid or unexpected token/, "a CRLF shebang: vitest cannot import a script whose first line core.autocrlf turned into #!...\\r"],
   [/\bSIG(?:TERM|KILL|INT|HUP)\b|killed by signal|kill ESRCH/, "a kill signal: Windows has no POSIX signals, so a kill ends a process without one"],
   [/\bE(?:BUSY|PERM)\b[^\n]*\b(?:unlink|rmdir|rename|scandir|open)\b/, "a locked file: Windows will not delete or rename a file that is still open"],
 ];
 
-/** The Windows-only reason a failure's output suggests, or null. */
-export function windowsReason(out, platform = process.platform) {
+/**
+ * Self-tests whose failure on Windows was traced to the platform and whose
+ * output carries no signature of it, each matched on its own failure text so a
+ * different failure of the same file is not excused. Diagnosed 2026-11-28 on
+ * b2b14cf0, whose parent's ci run (5b9e670c) passed both on Linux. Not fixed
+ * here: this list only names them.
+ */
+const KNOWN_WINDOWS_FAILURES = [
+  {
+    file: "check-admin-affordances.test.mjs",
+    out: /1 finding\\\(s\\\) in 1 file\\\(s\\\)\/\. Input:\s*''/,
+    why: "check-admin-affordances.mjs runs main() only when import.meta.url equals `file://${process.argv[1]}`, which a Windows path never does, so the spawned guard prints nothing",
+  },
+  {
+    file: "check-generated-docs-untouched.test.mjs",
+    out: /group .* does not split on/,
+    why: "line endings: the test reads generated-docs.yml with /^concurrency:\\n/, which a CRLF checkout never matches",
+  },
+];
+
+/** The Windows-only reason a failure's output suggests, or null. `file` names a failing self-test. */
+export function windowsReason(out, platform = process.platform, file = null) {
   if (platform !== "win32") return null;
+  const known = KNOWN_WINDOWS_FAILURES.find((k) => k.file === file && k.out.test(out));
+  if (known) return `${known.why} (a known Windows failure)`;
   for (const [re, why] of WINDOWS_SIGNS) {
     const m = re.exec(out);
     if (m) return `${why} (output: "${m[0].replace(/\r/g, "\\r").trim()}")`;
@@ -807,7 +830,10 @@ export async function main(argv) {
       if (r.selfTests?.length) {
         for (const f of r.selfTests) {
           console.log(`    ${f.file}${f.windows ? `: Windows only? ${f.windows}` : ""}`);
-          for (const l of tail(f.text)) console.log(`      | ${l}`);
+          // From the first error line, which is the reason; a tail is mostly the error object.
+          const lines = tail(f.text, Infinity);
+          const at = lines.findIndex((l) => /\b\w*Error\b|\bFAIL\b/.test(l) && !/^FAIL {2}/.test(l));
+          for (const l of (at === -1 ? lines.slice(-15) : lines.slice(at, at + 15))) console.log(`      | ${l}`);
         }
       } else for (const l of tail(r.out ?? "")) console.log(`    | ${l}`);
       if (r.log) console.log(`    full log: ${r.log}`);
@@ -910,7 +936,7 @@ export async function main(argv) {
       continue;
     }
     const why = res.timedOut ? `timed out after ${secs(timeoutMs)} (the job's timeout-minutes)` : res.code === null ? `killed by signal ${res.signal}` : `exit ${res.code}`;
-    const selfTests = selfTestFailures(res.out).map((f) => ({ ...f, windows: windowsReason(f.text) }));
+    const selfTests = selfTestFailures(res.out).map((f) => ({ ...f, windows: windowsReason(f.text, process.platform, f.file) }));
     const windows = selfTests.length ? (selfTests.every((f) => f.windows) ? "every failing self-test has a Windows-only signature" : null) : windowsReason(res.out);
     record(windows ? "FAIL (Windows only?)" : "FAIL", {
       ms: res.ms,
