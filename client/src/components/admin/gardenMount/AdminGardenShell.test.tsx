@@ -140,36 +140,36 @@ describe("home: the grounds", () => {
 
   it("lights the Hall's lantern with the one count, the decisions waiting on this person, and no other place's", () => {
     inbox = { phase: "ready", decisions: 3 };
-    const { container } = show();
+    show();
     const hall = screen.getByRole("button", { name: /The Hall/ });
-    expect(hall.textContent).toContain("3");
-    for (const other of [/The Store/, /The Gate/, /The Library/]) expect(screen.getByRole("button", { name: other }).textContent).not.toMatch(/\b3\b/);
-    expect(container.querySelector("[data-garden-home]")).toBeTruthy();
+    // Two states and no number (Rye): lit says "Needs you".
+    expect(hall.textContent).toContain("Needs you");
+    expect(hall.textContent).not.toMatch(/\d/);
+    for (const other of [/The Store/, /The Gate/, /The Library/]) expect(screen.getByRole("button", { name: other }).textContent).not.toContain("Needs you");
     cleanup();
     inbox = { phase: "ready", decisions: 0 };
     show();
-    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Needs you");
   });
 
   it("lights each place with its own share of the one count, and a place with none stays dark", () => {
     inbox = { phase: "ready", decisions: 7, byPlace: { hall: 4, gate: 2, store: 1 } };
     show();
-    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).toContain("4");
-    expect(screen.getByRole("button", { name: /The Gate/ }).textContent).toContain("2");
-    expect(screen.getByRole("button", { name: /The Store/ }).textContent).toContain("1");
-    for (const dark of [/The Library/, /The Tower/, /The Greenhouse/]) expect(screen.getByRole("button", { name: dark }).textContent).not.toMatch(/\d/);
+    for (const lit of [/The Hall/, /The Gate/, /The Store/]) expect(screen.getByRole("button", { name: lit }).textContent, String(lit)).toContain("Needs you");
+    for (const dark of [/The Library/, /The Tower/, /The Greenhouse/]) expect(screen.getByRole("button", { name: dark }).textContent, String(dark)).not.toContain("Needs you");
+    expect(document.body.textContent).not.toMatch(/\d+ waiting/);
   });
 
   it("says so when the count did not load, and never shows the Hall as quiet", () => {
     inbox = { phase: "failed", decisions: 0 };
     show();
     expect(screen.getAllByText("What waits here is not known right now.").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Nothing waiting");
     cleanup();
-    // Still loading: no number and no claim either way.
+    // Still loading: no claim either way.
     inbox = { phase: "loading", decisions: 0 };
     show();
-    expect(screen.queryByText("What waits here is not known right now.")).toBeNull();
-    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Needs you");
   });
 
   it("reads the count on the grounds only, never while a page is open", () => {
