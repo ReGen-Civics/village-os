@@ -25,3 +25,24 @@ chunk graph, and the arithmetic for the two numbers): run it on the tree a numbe
 The allowance steps DOWN when the old admin shell is retired: `scripts/admin-shell-step-down.json`
 records that page and its weight, its header says what to do on the day, and
 `scripts/admin-shell-step-down.test.mjs` fails until the allowance has fallen by that much.
+
+## The numbers set (28 Nov 2026)
+
+Rye approved the formula in the coordinator's session: the members' ceiling is the members' side of main plus the
+gate's 12 KB margin, and the admin allowance is the admin-only side as measured plus about 60 KB for the garden and
+up to 140 KB for the road to launch. The total is the two added, which is also his approved interim raise of the
+single ceiling.
+
+Measured on `b2b14cf0` (1.4.9 with its regenerated docs), merged into this branch, after `pnpm build` and
+`node scripts/check-dist-budget.mjs`: members' side 7,064 KB block-charged across 211 files, admin-only 832 KB in
+6 files, total 7,896 KB; the old admin shell's chunk 732 KB.
+
+| | Formula | Set |
+|---|---|---|
+| `MAX_MEMBER_DIST_KB` | 7,064 + 12 | 7,076 |
+| `MAX_ADMIN_DIST_KB` | 832 + 60 + 140 | 1,032 |
+| `MAX_TOTAL_DIST_KB` | 7,076 + 1,032 | 8,108 |
+
+The members' side has only the 12 KB margin, so a change that adds bytes to a member's page needs room made first.
+The admin allowance steps down by the old shell's measured weight when the old admin is retired (review set for
+12 Dec 2026; `scripts/admin-shell-step-down.json`).
