@@ -177,6 +177,7 @@ try {
     assert.match(windowsReason("Error: spawnSync pnpm ENOENT", "win32"), /without a shell/);
     assert.match(windowsReason("expected 'a\\r' to equal 'a'", "win32"), /line endings/);
     assert.match(windowsReason("FAIL  x.test.mjs\n        (killed by signal SIGTERM)", "win32"), /kill signal/);
+    assert.match(windowsReason(" FAIL  server/tagRelease.test.ts\nSyntaxError: Invalid or unexpected token", "win32"), /CRLF shebang/);
     assert.strictEqual(windowsReason("Error: spawnSync pnpm ENOENT", "linux"), null);
     assert.strictEqual(windowsReason("at C:\\repo\\scripts\\run-self-tests.mjs:12", "win32"), null);
     const fails = selfTestFailures("ok    a.test.mjs  fine\nFAIL  b.test.mjs  boom\n        b's reason\nok    c.test.mjs  fine\n");

@@ -410,7 +410,7 @@ export function planSteps(job, ctx) {
     }
     if (ctx.fast && (category !== "guard" || needsBuild)) {
       const why = needsBuild && category === "guard" ? "measures the build" : `${category} step${detail ? `: ${detail}` : ""}`;
-      return { ...plan, how: "skip", reason: `--fast (${why})`, fastSkip: true };
+      return { ...plan, how: "skip", reason: `--fast: ${why}`, fastSkip: true };
     }
 
     const argv = nodeArgv(command);
@@ -438,6 +438,7 @@ export function planSteps(job, ctx) {
 const WINDOWS_SIGNS = [
   [/spawn(?:Sync)? \S+ (?:ENOENT|EINVAL)|spawn EINVAL|is not recognized as an internal or external command/, "a child process spawned without a shell, which Windows cannot do for pnpm.cmd, npx.cmd or a script"],
   [/\\r(?![A-Za-z0-9_])|\r(?!\n)|\bCRLF\b/, "line endings: core.autocrlf checks files out with CRLF here, and CI's checkout is LF"],
+  [/SyntaxError: Invalid or unexpected token/, "a CRLF shebang: vitest cannot import a script whose first line core.autocrlf turned into #!...\\r"],
   [/\bSIG(?:TERM|KILL|INT|HUP)\b|killed by signal|kill ESRCH/, "a kill signal: Windows has no POSIX signals, so a kill ends a process without one"],
   [/\bE(?:BUSY|PERM)\b[^\n]*\b(?:unlink|rmdir|rename|scandir|open)\b/, "a locked file: Windows will not delete or rename a file that is still open"],
 ];
