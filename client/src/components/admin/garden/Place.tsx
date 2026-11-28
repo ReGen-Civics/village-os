@@ -54,7 +54,7 @@
  *
  * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026: no task takes more
  * steps than on the old rail). Given `rooms`, an open place on the Grounds'
- * map shows its rooms as a row of links over its own building, on hover and
+ * map shows its rooms as a row of links under its plaque, on hover and
  * on keyboard focus, so any room is one press from the map. Tab reaches the
  * place; the arrow keys walk its rooms (Home and End too); Enter opens one;
  * Escape puts focus back on the place and folds the row. A screen reader
