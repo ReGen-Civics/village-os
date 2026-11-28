@@ -74,7 +74,18 @@ export function rowsOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: rea
   return out;
 }
 
-/** The first tab a person may open behind a door, or null when the menu shows them none there. */
+/**
+ * THE PAGE A PLACE'S DOOR OPENS, where the place names one. Read before the menu's order, so the number on a door
+ * matches what is behind it: the Hall's lantern counts what waits, and its door opens a list of what waits, never the
+ * first tab in the menu (which was Compare proposals, a page with no list). A place not named here opens its first
+ * row. A tab named here that this person may not open is passed over the same way.
+ */
+export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = { hall: "submissions" };
+
+/** The tab a person's door opens: the place's own named page if they may open it, else the first the menu shows them there, or null. */
 export function firstOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: readonly NavGroup[]): string | null {
-  return rowsOnGround(tabs, ground, groups)[0]?.key ?? null;
+  const rows = rowsOnGround(tabs, ground, groups);
+  const named = GROUND_FIRST[ground];
+  if (named && rows.some((r) => r.key === named)) return named;
+  return rows[0]?.key ?? null;
 }

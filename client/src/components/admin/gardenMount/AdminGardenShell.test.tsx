@@ -267,3 +267,22 @@ describe("the way to the old admin dashboard, and back", () => {
     expect(onReturn).toHaveBeenCalledOnce();
   });
 });
+
+describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
+  it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+  });
+
+  it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {
+    const rowsFor = vi.fn((place: string) => (place === "hall" ? <nav data-testid="hall-row">the Hall's own row</nav> : null));
+    show({ tab: "submissions", rowsFor });
+    expect(screen.getByTestId("hall-row")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: /Pages in/ })).toBeNull();
+    expect(screen.getByTestId("page")).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", rowsFor });
+    expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
+  });
+});

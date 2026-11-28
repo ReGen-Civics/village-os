@@ -14,7 +14,7 @@ import { GARDEN_MOUNTS, LEAVES_ADMIN, gardenPlaceOf } from "@shared/gardenMounts
 import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
-import { GROUND_LEADS, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
+import { GROUND_FIRST, GROUND_LEADS, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
 
 const GROUNDS = GARDEN_PLACE_KEYS as readonly string[];
 
@@ -128,5 +128,18 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
   it("the tabs that leave Admin are the ones Admin sends away", () => {
     // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
     expect(LEAVES_ADMIN).toEqual(["modules"]);
+  });
+});
+
+describe("the page a door opens", () => {
+  it("a place's named page is a tab of that place, and the door opens it when the person may", () => {
+    const all = navGroups(true);
+    for (const [ground, key] of Object.entries(GROUND_FIRST)) {
+      expect(groundOfTab(ADMIN_TABS, key!), key).toBe(ground);
+      expect(firstOnGround(ADMIN_TABS, ground as never, all), ground).toBe(key);
+    }
+    // Not shown to this person: the door opens the first page they may open instead.
+    const without = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== GROUND_FIRST.hall) }));
+    expect(firstOnGround(ADMIN_TABS, "hall", without)).toBe(rowsOnGround(ADMIN_TABS, "hall", without)[0]?.key ?? null);
   });
 });

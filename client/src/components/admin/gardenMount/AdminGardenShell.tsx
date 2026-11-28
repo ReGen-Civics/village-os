@@ -77,6 +77,12 @@ export interface AdminGardenShellProps {
   pagesClass: string;
   /** The frame lane's two switches, for the band. Left out: the lens toggle, on the grounds. */
   switches?: ReactNode;
+  /**
+   * A place's own row of pages, drawn in place of the generic row of tabs. Return null for a place that has none, and
+   * the generic row is drawn. For the places being rebuilt one by one (the Hall first): each draws its pages its own way
+   * inside the same frame, and the page itself is still `children`.
+   */
+  rowsFor?: (place: GardenPlaceKey, at: { tab: string | null; onOpenTab: (tab: string) => void }) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
@@ -92,7 +98,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens, setLens } = useGardenLens();
   const names = usePlaceNames();
@@ -138,6 +144,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
 
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
+  const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
 
   return (
     <div className="min-h-screen" data-admin-garden="">
@@ -168,7 +175,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
                 <p className="text-sm text-muted-foreground">{i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>
-            {rows.length > 0 && (
+            {ownRow ?? (rows.length > 0 && (
               <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap gap-2">
                 {rows.map(({ key, label, icon: Icon, badge }) => {
                   const here = key === tab;
@@ -188,7 +195,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
                   );
                 })}
               </nav>
-            )}
+            ))}
             <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
               {children}
             </div>
