@@ -1,0 +1,166 @@
+/*
+ * THE AGENTS SECTION'S OWN LOOK: only what no utility class the app already uses can say. Imported by this folder's
+ * own files, so it travels with the section's chunk and never reaches the stylesheet every member page loads. No new
+ * colour: every value reads the kit's names (kit.css), which read the garden's night tokens inside `.garden`.
+ *
+ * The layout (the work in two thirds, the rail, the side panel's third) is the kit's page skeleton (frame.tsx).
+ */
+
+/* The night ground under the section's work, inside whatever sheet the shell draws around a page. */
+.agents-ground {
+  border-radius: 1rem;
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .agents-ground {
+    padding: 1.5rem;
+  }
+}
+
+.agents-head {
+  margin-bottom: 1rem;
+}
+.agents-stack > * + * {
+  margin-top: 1.25rem;
+}
+.agents-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--kit-ink);
+}
+.agents-h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--kit-ink);
+}
+
+/* One honest line where the record holds nothing: set apart, never alarming. */
+.agents-gap {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--kit-line);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--kit-soft);
+}
+.agents-alert {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--kit-warn);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--kit-warn);
+}
+
+/* A card: one agent, one shelf. */
+.agents-card {
+  padding: 1rem;
+  border: 1px solid var(--kit-line);
+  border-radius: 0.75rem;
+  background-color: var(--kit-surface);
+  color: var(--kit-ink);
+}
+.agents-card > * + * {
+  margin-top: 0.5rem;
+}
+.agents-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+@media (min-width: 640px) {
+  .agents-facts {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}
+.agents-facts dt {
+  font-weight: 600;
+  color: var(--kit-soft);
+}
+.agents-facts dd {
+  margin: 0;
+}
+
+/* The filters, on the rail. */
+.agents-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--kit-ink);
+}
+.agents-filters summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agents-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.agents-chips legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  color: var(--kit-soft);
+}
+.agents-chip {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--kit-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  color: var(--kit-ink);
+  cursor: pointer;
+}
+.agents-chip[aria-pressed="true"] {
+  border-color: var(--kit-gold);
+  color: var(--kit-gold);
+}
+.agents-chip:focus-visible {
+  outline: 2px solid var(--kit-ring);
+  outline-offset: 2px;
+}
+
+/* A route on a shelf: the address as the code holds it, until each route has its plain words. */
+.agents-route {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.agents-shelf-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.agents-shelf-list > li + li {
+  margin-top: 0.375rem;
+}
+.agents-pill {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--kit-line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--kit-soft);
+}
+.agents-ask {
+  padding: 0.75rem;
+  border: 1px solid var(--kit-gold);
+  border-radius: 0.75rem;
+}
+.agents-ask > * + * {
+  margin-top: 0.5rem;
+}
