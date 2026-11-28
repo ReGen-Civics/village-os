@@ -1,0 +1,258 @@
+/**
+ * NOTHING MOVES VALUE WITHOUT A PERSON'S PRESS, held over every route the server registers (security fix,
+ * 28 Nov 2026). The interim Rye ruled closes the six uncovered routes now; every other route that moves value is
+ * named in a list until the recorded-instruction check covers it, and a new one fails here (shared/valueRoutes.ts).
+ *
+ * The connector's money rule (ALWAYS_A_PERSON, shared/agentAdmin.ts) was a pattern on a route's PATH. A path does not
+ * always say that value moves behind it, and six admin routes reached the ledger under paths the pattern never
+ * named: an admin could put them on the agent path list, and the list's own check let them through. The rule now
+ * also names every route whose HANDLER can reach a ledger posting (shared/valueRoutes.ts).
+ *
+ * This file is what keeps that true as routes arrive. It reads every route's handler again
+ * (server/testkit/valueRoutes.ts), and it FAILS CLOSED:
+ *
+ *   - a route whose path the reader cannot read fails here;
+ *   - a route the scan cannot decide (a call it cannot follow names a function that reaches the ledger) fails here
+ *     until a person reads it and lists it in VALUE_DECIDED_BY_HAND, either way, with the line that decides it;
+ *   - a new route that reaches the ledger fails here until the table is written again, and from then on every agent
+ *     is refused it;
+ *   - every route in the table is asked of the connector under EVERY setting (listed on the village's path list,
+ *     confirmed by the agent, the lead-approved writes on, full access on, reads open, the Anchor's approval
+ *     recorded), and a single answer that is not a refusal fails here.
+ *
+ * The only routes that move value and stay open to an agent are the ones a dated ruling opened, each with its
+ * ruling's words and the lead-approved check that keeps its value branch shut (OPENED_BY_RULING).
+ *
+ * Reads files and needs no database. The permission matrix (server/permissionMatrix.routes.e2e.test.ts) holds
+ * what people may do; nothing here changes it.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { AWAITING_INSTRUCTION_CHECK, CLOSED_NOW, OPENED_BY_RULING, VALUE_DECIDED_BY_HAND, VALUE_ROUTES_DERIVED, namesValueRoute, valueRoutesFound, valueRoutesNamed } from "../shared/valueRoutes";
+import {
+  ALWAYS_A_PERSON,
+  DEFAULT_AGENT_ADMIN_PATHS,
+  LEAD_APPROVED_WRITES,
+  SHIPPED_AGENT_READS,
+  adminRequestDecision,
+  alwaysAPerson,
+  effectiveAgentAdminPaths,
+  leadApprovedEntry,
+  parseAgentAdminPaths,
+  type AgentAdminPathsDoc,
+} from "../shared/agentAdmin";
+import { fullAccessDecision } from "../shared/agentFullAccess";
+import { MCP_TOOLS } from "./lib/agentMcp";
+import { derivedTableSource, scanValueRoutes } from "./testkit/valueRoutes";
+
+const ROOT = process.cwd();
+const scan = scanValueRoutes(ROOT);
+const HOW = "Run `npx tsx scripts/value-routes.ts --write` and commit shared/valueRoutesDerived.ts.";
+
+/** A concrete path for a pattern: every `:name` filled the way a real call fills it. */
+const concrete = (pattern: string) => pattern.replace(/:[A-Za-z][A-Za-z0-9]*/g, "r1");
+const split = (route: string) => ({ method: route.slice(0, route.indexOf(" ")), path: route.slice(route.indexOf(" ") + 1) });
+const key = (method: string, p: string) => `${method} ${p}`;
+
+/** The six admin routes the path pattern missed, found on 28 Nov 2026. */
+const FOUND_ON_28_NOV = [
+  "POST /api/admin/library/adjust",
+  "POST /api/admin/library/sweep",
+  "POST /api/admin/stays/adjust",
+  "POST /api/admin/stays/post-nights",
+  "POST /api/admin/org-redemptions/:id/confirm",
+  "POST /api/admin/org-redemptions/:id/refuse",
+];
+
+describe("the scan reads every route, and says when it cannot decide one", () => {
+  it("reads the path of every route the server registers", () => {
+    expect(scan.routes).toBeGreaterThan(1000);
+    expect(scan.unreadPaths, "A route whose path the reader cannot read cannot be held to the money rule. Give it a path the reader reads (server/testkit/getRoutes.ts).").toEqual([]);
+  });
+
+  it("starts from the ledger's own posting functions, the two every movement goes through among them", () => {
+    expect(scan.posts).toEqual(expect.arrayContaining(["postTransfer", "postTransferPair"]));
+  });
+
+  it("finds the routes it was written for, each with the chain of names that leads to the ledger", () => {
+    const found = new Map(scan.moves.map((m) => [key(m.method, m.path), m.via]));
+    expect(found.get("POST /api/admin/library/adjust")).toEqual(["postTransfer"]);
+    for (const r of FOUND_ON_28_NOV) expect(found.has(r), r).toBe(true);
+    // A route that moves nothing is not in it.
+    expect(found.has("GET /api/admin/variables")).toBe(false);
+  });
+
+  it("fails on a route it could not decide until a person has read it and listed it", () => {
+    const listed = new Set(VALUE_DECIDED_BY_HAND.map((d) => d.route));
+    const open = scan.undecided.filter((u) => !listed.has(key(u.method, u.path))).map((u) => `${key(u.method, u.path)} (${u.file}:${u.line}) calls ${Object.entries(u.where).map(([n, w]) => `${n}: ${w}`).join("; ")}`);
+    expect(open, "Read each handler, then list it in VALUE_DECIDED_BY_HAND (shared/valueRoutes.ts) with the line that decides it. Listing it as moving value is always safe.").toEqual([]);
+  });
+
+  it("keeps no decision for a route the scan now decides by itself, or that is gone", () => {
+    const undecided = new Set(scan.undecided.map((u) => key(u.method, u.path)));
+    expect(VALUE_DECIDED_BY_HAND.filter((d) => !undecided.has(d.route)).map((d) => d.route)).toEqual([]);
+  });
+
+  it("holds a route decided as moving nothing to what its call can be: none of them reaches the ledger", () => {
+    for (const d of VALUE_DECIDED_BY_HAND.filter((x) => !x.moves)) {
+      expect(d.onlyCalls?.length, d.route).toBeGreaterThan(0);
+      for (const name of d.onlyCalls ?? []) expect(scan.reach(name), `${d.route}: ${name}`).toBe("does not");
+    }
+  });
+
+  it("may decide a call inside shared/ without following it, because shared/ never imports server code", () => {
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) && /from\s+["'][^"']*\bserver\//.test(fs.readFileSync(full, "utf8"))) offenders.push(path.relative(ROOT, full));
+      }
+    };
+    walk(path.join(ROOT, "shared"));
+    expect(offenders).toEqual([]);
+  });
+
+  it("is the table the money rule reads, written from this scan", () => {
+    const committed = fs.readFileSync(path.join(ROOT, "shared", "valueRoutesDerived.ts"), "utf8").replace(/\r\n/g, "\n");
+    expect(committed, HOW).toBe(derivedTableSource(scan.moves));
+    expect(Object.keys(VALUE_ROUTES_DERIVED).length).toBe(scan.moves.length);
+  });
+});
+
+describe("every route that can move value has a place, and a new one cannot arrive open", () => {
+  it("puts each in exactly one list: closed now, awaiting the instruction check, or opened by a ruling", () => {
+    const lists = [CLOSED_NOW, AWAITING_INSTRUCTION_CHECK, OPENED_BY_RULING.map((o) => o.route)];
+    const found = valueRoutesFound();
+    const nowhere = found.filter((r) => !lists.some((l) => l.includes(r)));
+    expect(nowhere, "A route that moves value arrived. Put it in CLOSED_NOW unless a person decides otherwise (shared/valueRoutes.ts).").toEqual([]);
+    const twice = found.filter((r) => lists.filter((l) => l.includes(r)).length > 1);
+    expect(twice).toEqual([]);
+    // And no list keeps a route that no longer moves value, or is gone.
+    for (const l of lists) expect(l.filter((r) => !found.includes(r))).toEqual([]);
+  });
+
+  it("closes the six now, as Rye ruled (28 Nov 2026), and names nothing else", () => {
+    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV].sort());
+    expect(valueRoutesNamed()).toEqual([...CLOSED_NOW].sort());
+  });
+});
+
+describe("every route the rule closes is refused to an agent, under every setting", () => {
+  const named = valueRoutesNamed();
+
+  it("names the six routes the path pattern missed", () => {
+    for (const r of FOUND_ON_28_NOV) {
+      const { method, path: p } = split(r);
+      expect(namesValueRoute(method, concrete(p)), r).toBe(true);
+      expect(alwaysAPerson(method, concrete(p))?.key, r).toBe("money");
+    }
+  });
+
+  it("refuses each one at every door an agent has: saving it on the path list, calling it from the list, and full access", () => {
+    const answered: string[] = [];
+    for (const r of named) {
+      const { method, path: p } = split(r);
+      const call = concrete(p);
+      // An admin tries to put it on the village's list, the lead-approved writes on.
+      const save = parseAgentAdminPaths({ paths: [{ method, path: p, confirm: "agent", label: "A value route" }] }, { leadApprovedWrites: true });
+      if (save.ok) answered.push(`${r}: saved on the path list`);
+      // A list that already holds it (stored before this fix), confirmed by the agent itself.
+      const doc: AgentAdminPathsDoc = { paths: [{ method: method as never, path: p, confirm: "agent", label: "A value route" }] };
+      for (const opts of [{}, { leadApprovedWrites: true }, { leadApprovedWrites: true, applicantDataOpen: true }]) {
+        const d = adminRequestDecision(method, call, doc, null, opts);
+        if (d.ok || d.code !== "always_a_person") answered.push(`${r}: the list answered ${d.ok ? "yes" : d.code} with ${JSON.stringify(opts)}`);
+      }
+      // The full-access role's agent, every switch on.
+      for (const opts of [{ fullAccess: true }, { fullAccess: true, readsOpen: true, leadApprovedWrites: true, applicantDataOpen: true }]) {
+        for (const list of [doc, { paths: [] }]) {
+          const d = fullAccessDecision(method, call, list, null, opts);
+          if (d.ok) answered.push(`${r}: full access answered yes with ${JSON.stringify(opts)}${list.paths.length ? " and the path listed" : ""}`);
+        }
+      }
+    }
+    expect(answered).toEqual([]);
+  });
+
+  it("says why in the rule's own words", () => {
+    const money = ALWAYS_A_PERSON.find((r) => r.key === "money")!;
+    expect(money.mode).toBe("always");
+    expect(money.words).toMatch(/moves value on the ledger/);
+  });
+
+  it("is reached by no connector tool through the tool's own routes", () => {
+    const opened = new Set(OPENED_BY_RULING.map((o) => o.route));
+    const reached = MCP_TOOLS.flatMap((t) => t.routes.filter((r) => !opened.has(r) && namesValueRoute(split(r).method, concrete(split(r).path))).map((r) => `${t.name}: ${r}`));
+    expect(reached).toEqual([]);
+  });
+});
+
+describe("what a ruling opened stays open, and only as the ruling opened it", () => {
+  it("opens each such route as its ruling opened it: a lead-approved kind's body check, or a question for the founder", () => {
+    const source = ["agentAdmin.ts", "agentFullAccess.ts"].map((f) => fs.readFileSync(path.join(ROOT, "shared", f), "utf8")).join("\n").replace(/\s*\*\s*/g, " ");
+    for (const o of OPENED_BY_RULING) {
+      const { method, path: p } = split(o.route);
+      // It moves value, or it would not need opening.
+      expect(Object.prototype.hasOwnProperty.call(VALUE_ROUTES_DERIVED, o.route) || VALUE_DECIDED_BY_HAND.some((d) => d.route === o.route && d.moves), o.route).toBe(true);
+      expect(namesValueRoute(method, concrete(p)), o.route).toBe(false);
+      if (o.leadApproved) expect(leadApprovedEntry(method, concrete(p))?.kind, o.route).toBe(o.leadApproved);
+      // Where nothing keeps the value branch shut, the question is written down for the founder.
+      else expect(o.forTheFounder?.length ?? 0, o.route).toBeGreaterThan(20);
+      // The ruling's words are the ones the rules' own files quote.
+      expect(source).toContain(o.words);
+    }
+  });
+
+  it("opens no route that moves value in its whole purpose: every one opened moves value only on a branch", () => {
+    // The routes found on 28 Nov exist only to move value, and none of them may ever be opened here.
+    const opened = new Set(OPENED_BY_RULING.map((o) => o.route));
+    expect(FOUND_ON_28_NOV.filter((r) => opened.has(r))).toEqual([]);
+    expect(FOUND_ON_28_NOV.filter((r) => AWAITING_INSTRUCTION_CHECK.includes(r))).toEqual([]);
+  });
+
+  it("changes nothing an agent was given: the shipped list, the shipped reads and the lead-approved writes", () => {
+    for (const e of [...DEFAULT_AGENT_ADMIN_PATHS.paths, ...SHIPPED_AGENT_READS, ...LEAD_APPROVED_WRITES]) {
+      expect(namesValueRoute(e.method, concrete(e.path)), `${e.method} ${e.path}`).toBe(false);
+    }
+    for (const e of DEFAULT_AGENT_ADMIN_PATHS.paths) expect(adminRequestDecision(e.method, concrete(e.path), DEFAULT_AGENT_ADMIN_PATHS, null).ok, `${e.method} ${e.path}`).toBe(true);
+  });
+
+  it("keeps a village's stored list working when one of its paths turns out to move value", () => {
+    const stored = {
+      paths: [
+        { method: "GET", path: "/api/admin/member-tasks/access", confirm: "agent", label: "Who has a task board" },
+        { method: "POST", path: "/api/admin/library/adjust", confirm: "person", label: "Library credits" },
+      ],
+    };
+    // The list as it stood would not save today.
+    expect(parseAgentAdminPaths(stored).ok).toBe(false);
+    // Read back, it keeps its other paths, and the value route is gone from it.
+    expect(effectiveAgentAdminPaths(stored).paths.map((e) => `${e.method} ${e.path}`)).toEqual(["GET /api/admin/member-tasks/access"]);
+  });
+});
+
+/**
+ * NOTHING HIDDEN: every route that moves value, with whether an agent can still reach it and why. The interim closes
+ * six; the rest stay as the connector's rules already had them until the express-instruction design lands (Rye,
+ * 28 Nov 2026: "Agents can move value if expressly told to do so and recording the instructions and source of
+ * instruction"). This prints the whole picture into the test's own output and holds its shape.
+ */
+describe("every value route, and whether an agent can still reach it", () => {
+  const why = (route: string): string => {
+    const { method, path: p } = split(route);
+    if (CLOSED_NOW.includes(route)) return "closed now (the interim, 28 Nov 2026)";
+    const opened = OPENED_BY_RULING.find((o) => o.route === route);
+    if (opened) return `open by a dated ruling (${opened.ruling})`;
+    const rule = alwaysAPerson(method, concrete(p), null, { applicantDataOpen: true });
+    if (rule && ALWAYS_A_PERSON.find((r) => r.key === rule.key)?.mode === "always") return `refused already by the "${rule.key}" rule`;
+    return "open until the express-instruction design";
+  };
+
+  it("gives every one a reason, and the six are closed", () => {
+    const table = valueRoutesFound().map((r) => `${r}: ${why(r)}`);
+    console.log(`Value routes and an agent's reach (${table.length}):\n  ${table.join("\n  ")}`);
+    expect(table.length).toBe(valueRoutesFound().length);
+    for (const r of FOUND_ON_28_NOV) expect(why(r)).toMatch(/^closed now/);
+  });
+});
