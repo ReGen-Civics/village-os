@@ -39,6 +39,9 @@ export function KitRooms({ label, rooms, current, onOpen, className = "" }: KitR
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const wrap = useRef<HTMLElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  // Where the folded rooms open: under More rooms, kept inside the row's width.
+  const [left, setLeft] = useState(0);
   const first = rooms.filter((r) => r.redrawn);
   const folded = rooms.filter((r) => !r.redrawn);
   const inFolded = folded.some((r) => r.key === current);
@@ -87,7 +90,16 @@ export function KitRooms({ label, rooms, current, onOpen, className = "" }: KitR
         {folded.length ? (
             <button
               type="button"
-              onClick={() => setOpen((was) => !was)}
+              ref={more}
+              onClick={() => {
+                const button = more.current;
+                const row = wrap.current;
+                if (button && row) {
+                  const from = button.getBoundingClientRect().left - row.getBoundingClientRect().left;
+                  setLeft(Math.max(0, Math.min(from, row.clientWidth - 192)));
+                }
+                setOpen((was) => !was);
+              }}
               aria-expanded={open}
               aria-controls={menuId}
               data-kit-more-rooms=""
@@ -103,7 +115,7 @@ export function KitRooms({ label, rooms, current, onOpen, className = "" }: KitR
       </div>
       {/* The folded rooms open under the row, outside its scroll, so they are never clipped. */}
       {open && folded.length ? (
-        <div id={menuId} data-kit-more-rooms-list="" className="kit-rooms-folded">
+        <div id={menuId} data-kit-more-rooms-list="" className="kit-rooms-folded" style={{ left }}>
           {folded.map((room) => link(room))}
         </div>
       ) : null}

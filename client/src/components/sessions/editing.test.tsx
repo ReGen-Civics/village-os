@@ -12,7 +12,7 @@
  * server.
  */
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   ENTRY_LABELS,
@@ -54,6 +54,12 @@ import Proposal from "./Proposal";
 import { forgetDrafts } from "./roomUi";
 import StageActions from "./StageActions";
 import TensionCatcher from "./TensionCatcher";
+import { preloadMic } from "@/components/form/LazyMic";
+
+// The mic's chunk is fetched after a box draws (form/LazyMic.tsx); fetched once here, every box draws it at once.
+beforeAll(async () => {
+  await preloadMic();
+});
 
 type Rec = { door: keyof RoomActions; args: unknown[] };
 let log: Rec[];

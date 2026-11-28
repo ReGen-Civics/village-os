@@ -64,8 +64,8 @@ msgstr "estás aquí"
 # needs-native-review: the shared kit's trail of stones, 28 Nov 2026
 #: client/src/components/kit/KitPieces.tsx
 msgctxt "shared kit, a stone on the trail, read aloud after its name"
-msgid "ahead"
-msgstr "por delante"
+msgid "to come"
+msgstr "por venir"
 
 # needs-native-review: the shared kit's rooms row, 28 Nov 2026
 #: client/src/components/kit/KitRooms.tsx
@@ -171,3 +171,16 @@ msgstr "Enviado. Su registro todavía no se pudo leer."
 msgctxt "shared kit, the slip: reads the record back again"
 msgid "Read again"
 msgstr "Leer de nuevo"
+
+# needs-native-review: the shared kit's trail of stones, 28 Nov 2026
+#. placeholder {who}: who or what the stone waits on, e.g. "Ada's co-sign"
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail that waits on someone else, e.g. Waits on Ada's co-sign"
+msgid "Waits on {who}"
+msgstr "Espera a {who}"
+
+# needs-native-review: the shared kit's trail of stones, 28 Nov 2026
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail that waits, when the caller named nobody"
+msgid "Waits on someone else"
+msgstr "Espera a otra persona"

@@ -2,6 +2,7 @@
  * THE SHARED KIT (PASS-2, 28 Nov 2026). Import from the FILES, not from this barrel (README.md): a barrel import once
  * pulled the whole garden onto the members' side. This list is the kit's table of contents.
  */
+export { SidePanel, type SidePanelProps } from "./SidePanel";
 export { KitPage, useKitDock, useWide, WIDE_QUERY, type KitPageProps } from "./KitPage";
 export { KitTextBox, KitComposer } from "./textBox";
 export {

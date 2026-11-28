@@ -328,9 +328,9 @@ export function KitSlip({ title, moves, told, undo, power, fields = [], actLabel
                   {field.label}
                 </label>
                 {field.kind === "reason" ? (
-                  <KitTextBox id={id} value={values[field.key]} onChange={(e) => set(e.target.value)} required={field.required} disabled={busy} />
+                  <KitTextBox id={id} value={values[field.key]} onChange={(e) => set(e.target.value)} required={field.required} disabled={busy} data-kit-reason="" />
                 ) : (
-                  <input
+                  <input /* textbox-ok: a slip's plain field takes no voice by the Store's rule (a bank reference, a date, a figure, a key) */
                     id={id}
                     type={field.type ?? "text"}
                     inputMode={field.inputMode}

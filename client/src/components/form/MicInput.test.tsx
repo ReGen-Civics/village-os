@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
- * A mic on every free-text answer of the public application (Rye, 14 Nov 2026:
- * "in each spot there's a simple and obvious way to click voice to text").
- * The speech engine is faked; MicButton reads it when its module loads, so it
- * is put on the window before anything is imported.
+ * The standard one-line field (docs/TEXT_BOXES.md): a drop-in `<input>` with the voice button as a small trailing
+ * button (Rye, 14 Nov 2026: "in each spot there's a simple and obvious way to click voice to text"; the lead, 28 Nov
+ * 2026: "all text boxes should also have the voice to text option across the whole site").
+ * The speech engine is faked; MicButton reads it when its module loads, so it is put on the window before anything
+ * is imported. The mic's chunk is fetched after the field draws, so each test waits for it.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -45,31 +46,71 @@ afterEach(() => {
   lastEngine = null;
 });
 
-function Line({ max }: { max?: number }) {
-  const [v, setV] = useState("I bring");
-  return <MicInput aria-label="Aim" maxLength={max} value={v} onChange={setV} />;
+function Line({ max, start = "I bring" }: { max?: number; start?: string }) {
+  const [v, setV] = useState(start);
+  return <MicInput aria-label="Aim" maxLength={max} value={v} onChange={(e) => setV(e.target.value)} className="w-full rounded-lg border" />;
 }
 
-describe("a one-line answer you can speak into", () => {
-  it("appends each finished phrase to what is written", () => {
+const field = () => screen.getByLabelText("Aim") as HTMLInputElement;
+const speak = async () => fireEvent.click(await screen.findByRole("button", { name: "Speak instead of typing: Aim" }));
+
+describe("a one-line field you can speak into", () => {
+  it("adds each finished phrase at the end of a field nobody has put a caret in, through the page's own onChange", async () => {
     render(<Line />);
-    fireEvent.click(screen.getByRole("button", { name: "Speak instead of typing: Aim" }));
+    await speak();
     say("seed to every household");
-    expect((screen.getByLabelText("Aim") as HTMLInputElement).value).toBe("I bring seed to every household");
+    expect(field().value).toBe("I bring seed to every household");
   });
 
-  it("never cuts what was said, whatever the field's limit (the ops request of 19 Nov 2026)", () => {
+  it("puts the words at the caret, and never replaces a selection", async () => {
+    render(<Line start="I bring" />);
+    const box = field();
+    act(() => box.focus());
+    box.setSelectionRange(1, 1);
+    await speak();
+    say("really");
+    expect(field().value).toBe("I really bring");
+    // "bring" selected: the words go in after it, the selection is kept.
+    field().setSelectionRange(9, 14);
+    say("seeds");
+    expect(field().value).toBe("I really bring seeds");
+  });
+
+  it("never cuts what was said, whatever the field's limit (the ops request of 19 Nov 2026)", async () => {
     render(<Line max={12} />);
-    fireEvent.click(screen.getByRole("button", { name: "Speak instead of typing: Aim" }));
+    await speak();
     say("seed to every household");
-    expect((screen.getByLabelText("Aim") as HTMLInputElement).value).toBe("I bring seed to every household");
+    expect(field().value).toBe("I bring seed to every household");
     expect(spokenInto("", "hello there", 5)).toBe("hello there");
     expect(spokenInto("a", "b")).toBe("a b");
   });
 
-  it("puts a mic on where you are based, your languages and your story line", () => {
+  it("draws no mic where voice does not belong: a password, an email, a number, a code", async () => {
+    render(
+      <div>
+        <MicInput aria-label="Secret" type="password" value="" onChange={() => {}} />
+        <MicInput aria-label="Email" type="email" value="" onChange={() => {}} />
+        <MicInput aria-label="Amount" inputMode="decimal" value="" onChange={() => {}} />
+        <MicInput aria-label="Invite" name="inviteCode" value="" onChange={() => {}} />
+        <MicInput aria-label="Name" value="" onChange={() => {}} />
+      </div>,
+    );
+    expect(await screen.findByRole("button", { name: "Speak instead of typing: Name" })).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("keeps the page's layout: a width on the field goes to its frame, and the field fills it", () => {
+    render(<MicInput aria-label="Wide" className="flex-1 rounded border px-2" value="" onChange={() => {}} />);
+    const box = screen.getByLabelText("Wide");
+    expect(box.className).toContain("w-full");
+    expect(box.className).toContain("rounded");
+    expect(box.className).not.toContain("flex-1");
+    expect(box.parentElement?.className).toContain("flex-1");
+  });
+
+  it("puts a mic on where you are based, your languages and your story line", async () => {
     render(<AboutYouFacts value={EMPTY_ABOUT_YOU} onChange={() => {}} />);
-    const mics = screen.getAllByRole("button", { name: /^Speak instead of typing/ });
+    const mics = await screen.findAllByRole("button", { name: /^Speak instead of typing/ });
     expect(mics).toHaveLength(3);
     // Each named for its own answer (a11y sweep P2-9), never three of the same.
     expect(new Set(mics.map((m) => m.getAttribute("aria-label"))).size).toBe(3);
