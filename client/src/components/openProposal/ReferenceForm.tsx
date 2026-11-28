@@ -20,6 +20,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H2, HINT, LA
 import type { wordsIn } from "@shared/applicantWords";
 import { APPLY_COUNTS } from "@shared/applyLimits";
 import { ONBOARDING_REFERENCES_MAX, parseReferenceList, REF_ALLY_MAX, REF_CONTACT_MAX, REF_HOW_MAX, REF_NAME_MAX, type ReferenceError, type ReferenceField } from "@shared/applicantOnboarding";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 type ReferenceRow = { name: string; email: string; whatsapp: string; usPhone: string; signal: string; how: string; ally: string };
 const EMPTY_ROW: ReferenceRow = { name: "", email: "", whatsapp: "", usPhone: "", signal: "", how: "", ally: "" };
@@ -59,7 +61,7 @@ export function ReferenceForm({ postUrl, words, onGiven, line, editing = false }
   const field = (i: number, key: keyof ReferenceRow, label: string, opts: { max: number; type?: string; inputMode?: "email" | "tel" | "text" } = { max: REF_CONTACT_MAX }) => (
     <label className="mt-2 block">
       <span className={LABEL}>{label}</span>
-      <input
+      <MicInput
         className={`mt-1 ${FIELD}`}
         value={rows[i][key]}
         maxLength={opts.max}
@@ -101,12 +103,12 @@ export function ReferenceForm({ postUrl, words, onGiven, line, editing = false }
             </div>
             <label className="mt-2 block">
               <span className={LABEL}>{words.how}</span>
-              <textarea rows={2} className={`mt-1 ${FIELD}`} value={r.how} maxLength={REF_HOW_MAX} onChange={(e) => set(i, "how", e.target.value)} />
+              <GrowingTextField rows={2} className={`mt-1 ${FIELD}`} value={r.how} maxLength={REF_HOW_MAX} onChange={(e) => set(i, "how", e.target.value)} />
             </label>
             <div className="mt-2">
               <label className="block">
                 <span className={LABEL}>{words.ally}</span>
-                <textarea rows={2} className={`mt-1 ${FIELD}`} value={r.ally} maxLength={REF_ALLY_MAX} onChange={(e) => set(i, "ally", e.target.value)} aria-describedby={`ref-ally-hint-${i}`} />
+                <GrowingTextField rows={2} className={`mt-1 ${FIELD}`} value={r.ally} maxLength={REF_ALLY_MAX} onChange={(e) => set(i, "ally", e.target.value)} aria-describedby={`ref-ally-hint-${i}`} />
               </label>
               <span id={`ref-ally-hint-${i}`} className={HINT}>{words.allyHint}</span>
             </div>

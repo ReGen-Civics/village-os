@@ -19,6 +19,7 @@ import { actionError } from "@/lib/actionOutcome";
 import { Check, EyeOff, Handshake, Pause, Plus, X } from "lucide-react";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useLingui, Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -449,14 +450,14 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
       />
       </VoiceArea>
-      <input
+      <MicInput
         value={why}
         onChange={(e) => setWhy(e.target.value)}
         maxLength={300}
         placeholder={t({ message: "Why it matters to you (optional)", context: "Introductions, placeholder" })}
         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
       />
-      <input
+      <MicInput
         value={topics}
         onChange={(e) => setTopics(e.target.value)}
         placeholder={t({ message: "Topics, separated by commas: food, land, music", context: "Introductions, placeholder" })}
@@ -731,7 +732,7 @@ function PolicyLine({
       </label>
       <label className="block text-sm">
         <span className="text-muted-foreground"><Trans context="Introductions, span">Only about these topics (empty means anything)</Trans></span>
-        <input
+        <MicInput
           value={topics}
           onChange={(e) => setTopics(e.target.value)}
           placeholder={t({ message: "food, land", context: "Introductions, placeholder" })}
