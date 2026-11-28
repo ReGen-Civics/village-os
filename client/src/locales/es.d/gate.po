@@ -1,0 +1,124 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=utf-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+"Language: es
+"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/place.ts, ComingIn.tsx
+msgctxt "admin gate, the first page"
+msgid "Coming in"
+msgstr "Quienes llegan"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/place.ts
+msgctxt "admin gate, the plaque's line"
+msgid "People applying for a role, and who holds what"
+msgstr "Quienes se postulan a un rol, y quién tiene qué"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the first page's lede"
+msgid "Everyone applying for a role, by role and by stage, in the order they arrived. Nobody here is scored, ranked or counted."
+msgstr "Todas las personas que se postulan a un rol, por rol y por etapa, en el orden en que llegaron. Aquí nadie recibe puntaje, clasificación ni conteo."
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, loading"
+msgid "Loading…"
+msgstr "Cargando…"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk did not load"
+msgid "The list of people applying did not load. Try again."
+msgstr "La lista de quienes se postulan no cargó. Intente de nuevo."
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, retry"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip's arrival"
+msgid "Arrived {when}"
+msgstr "Llegó el {when}"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip that waits on this reader"
+msgid "Your move"
+msgstr "Le toca a usted"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip that waits on someone else"
+msgid "Waiting on {who}"
+msgstr "Espera a {who}"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip's door"
+msgid "Open {first}'s application"
+msgstr "Abrir la postulación de {first}"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the card's door"
+msgid "Open {first}'s application"
+msgstr "Abrir la postulación de {first}"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip's door, short"
+msgid "Open"
+msgstr "Abrir"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the card's title"
+msgid "{name} for {roles}"
+msgstr "{name} para {roles}"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, nothing waits on this reader"
+msgid "Nothing waits on you right now. The oldest application is {oldFirst}'s, and it waits on {oldWho}."
+msgstr "Nada espera su respuesta ahora. La postulación más antigua es la de {oldFirst} y espera a {oldWho}."
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, nobody is applying"
+msgid "Nobody is applying right now."
+msgstr "Por ahora nadie se está postulando."
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, applications that name no role"
+msgid "Talking with us, no role named"
+msgstr "Conversando con nosotros, sin rol indicado"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a list's name"
+msgid "Applications that name no role"
+msgstr "Postulaciones sin rol indicado"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/frame.tsx
+msgctxt "admin gate, the side panel's name"
+msgid "Scarlet and Find anything"
+msgstr "Scarlet y Buscar cualquier cosa"
+
+# needs-native-review: the Gate's first page, 28 Nov 2026
+#: client/src/components/admin/gate/frame.tsx
+msgctxt "admin gate, the phone's bar"
+msgid "Ask Scarlet or find anything"
+msgstr "Pregunte a Scarlet o busque cualquier cosa"
