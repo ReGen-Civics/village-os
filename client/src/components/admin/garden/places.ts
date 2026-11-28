@@ -19,6 +19,10 @@ import { msg } from "@lingui/core/macro";
 // ten names and lines below reach the bundle uncompiled, and the first build that mounts the garden fails.
 export { i18n as gardenPlacesRuntime } from "@lingui/core";
 import type { MessageDescriptor } from "@lingui/core";
+// The runtime as a value the build keeps: precompileEnglish compiles the messages of a file that imports it
+// (client/src/i18n/precompileEnglish.ts), and a type-only import is erased before it looks. Without this line
+// the build fails the day a page imports this table: "English message(s) reached the bundle uncompiled".
+export { i18n as gardenPlacesRuntime } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 
 export { GARDEN_PLACE_KEYS, type GardenPlaceKey };
