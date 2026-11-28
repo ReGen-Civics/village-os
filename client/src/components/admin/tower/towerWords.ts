@@ -48,6 +48,86 @@ export function useTowerWords() {
       t({ message: "The desk didn't load. Reload to try again.", context: "the Tower, the desk's read failed" }),
       t({ message: "Desk didn't load. Retry.", context: "the Tower, the desk's read failed, brief" }),
     ),
+    who: t({ message: "Who it goes to", context: "the Tower, the desk, the audience choice" }),
+    whoYes: t({ message: "Everyone who said yes", context: "the Tower, the desk, a group of audiences" }),
+    whoMembers: t({ message: "Members who said yes to letters", context: "the Tower, the desk, an audience" }),
+    whoEveryone: t({ message: "Everyone who said yes to letters", context: "the Tower, the desk, an audience" }),
+    whoPath: t({ message: "People on a path", context: "the Tower, the desk, a group of audiences" }),
+    whoGathering: t({ message: "People who came to a gathering", context: "the Tower, the desk, a group of audiences" }),
+    gatheringOn: (title: string, day: string) => t({ message: `${title}, ${day}`, context: "the Tower, the desk, one gathering as an audience" }),
+    whoHint: say(
+      t({ message: "Letters reach only people who said yes to them. The next step counts them, and nothing is sent.", context: "the Tower, the desk, the audience hint" }),
+      t({ message: "Only people who said yes.", context: "the Tower, the desk, the audience hint, brief" }),
+    ),
+    onePerson: say(
+      t({ message: "Write to one person: opens Messages, where you write as yourself.", context: "the Tower, the desk, the door for one person" }),
+      t({ message: "One person: Messages.", context: "the Tower, the desk, the door for one person, brief" }),
+    ),
+    whenLabel: t({ message: "When it goes", context: "the Tower, the desk, when" }),
+    whenNow: t({ message: "Now", context: "the Tower, the desk, when: now" }),
+    whenAt: t({ message: "At a time", context: "the Tower, the desk, when: at a time" }),
+    whenField: t({ message: "Date and time", context: "the Tower, the desk, the time field" }),
+    whenPick: say(
+      t({ message: "Pick a date and time, at least one minute from now.", context: "the Tower, the desk, no time picked yet" }),
+      t({ message: "Pick a time.", context: "the Tower, the desk, no time picked yet, brief" }),
+    ),
+    check: say(t({ message: "Check who it reaches", context: "the Tower, the desk, the check button" }), t({ message: "Check", context: "the Tower, the desk, the check button, brief" })),
+    checkHint: say(t({ message: "Checking saves your draft.", context: "the Tower, the desk, the check hint" }), t({ message: "Saves your draft.", context: "the Tower, the desk, the check hint, brief" })),
+    reach: (n: number, names: readonly string[]) => {
+      const more = n - names.length;
+      const list = names.join(", ");
+      if (quiet) return t({ message: `To ${n}: ${list}.`, context: "the Tower, the desk, who it reaches, brief" });
+      if (n === 1) return t({ message: `It goes to 1 person: ${list}.`, context: "the Tower, the desk, who it reaches, one person" });
+      return more > 0
+        ? t({ message: `It goes to ${n} people: ${list} and ${more} more.`, context: "the Tower, the desk, who it reaches" })
+        : t({ message: `It goes to ${n} people: ${list}.`, context: "the Tower, the desk, who it reaches, every name shown" });
+    },
+    leftOut: (n: number) =>
+      quiet
+        ? t({ message: `${n} left out.`, context: "the Tower, the desk, who is left out, brief" })
+        : n === 1
+          ? t({ message: "1 more in this group is left out: no yes to letters, a pause, or an address that stopped taking email.", context: "the Tower, the desk, one person left out" })
+          : t({ message: `${n} more in this group are left out: no yes to letters, a pause, or an address that stopped taking email.`, context: "the Tower, the desk, who is left out" }),
+    cannotUndo: say(
+      t({ message: "A sent letter cannot be called back. A scheduled letter can be cancelled until its time.", context: "the Tower, the desk, what cannot be undone" }),
+      t({ message: "Can't be called back.", context: "the Tower, the desk, what cannot be undone, brief" }),
+    ),
+    holds: say(
+      t({ message: "This check holds for 15 minutes. Change a word and check again.", context: "the Tower, the desk, how long the check holds" }),
+      t({ message: "Holds 15 min.", context: "the Tower, the desk, how long the check holds, brief" }),
+    ),
+    nobody: say(
+      t({ message: "Nobody in this group has said yes to letters yet.", context: "the Tower, the desk, an empty audience" }),
+      t({ message: "Nobody said yes yet.", context: "the Tower, the desk, an empty audience, brief" }),
+    ),
+    sendNow: (n: number) =>
+      quiet
+        ? t({ message: `Send to ${n}`, context: "the Tower, the desk, the send button, brief" })
+        : n === 1
+          ? t({ message: "Send to 1 person now", context: "the Tower, the desk, the send button, one person" })
+          : t({ message: `Send to ${n} people now`, context: "the Tower, the desk, the send button" }),
+    scheduleFor: (when: string) => say(t({ message: `Schedule for ${when}`, context: "the Tower, the desk, the schedule button" }), t({ message: `Schedule ${when}`, context: "the Tower, the desk, the schedule button, brief" })),
+    sentLine: (posted: number, skipped: number) =>
+      quiet
+        ? skipped > 0
+          ? t({ message: `Sent to ${posted}. ${skipped} skipped.`, context: "the Tower, the desk, after a send, brief" })
+          : t({ message: `Sent to ${posted}.`, context: "the Tower, the desk, after a send with none skipped, brief" })
+        : skipped > 0
+          ? t({ message: `Thanks. Sent to ${posted} people. ${skipped} skipped, and Sent mail says why.`, context: "the Tower, the desk, after a send" })
+          : posted === 1
+            ? t({ message: "Thanks. Sent to 1 person.", context: "the Tower, the desk, after a send to one person" })
+            : t({ message: `Thanks. Sent to ${posted} people.`, context: "the Tower, the desk, after a send with none skipped" }),
+    scheduledLine: (when: string) => say(
+      t({ message: `Thanks. It goes on ${when}, to whoever has said yes by then.`, context: "the Tower, the desk, after a schedule" }),
+      t({ message: `Goes ${when}.`, context: "the Tower, the desk, after a schedule, brief" }),
+    ),
+    alreadyWent: say(
+      t({ message: "This letter already went. Sent mail has its numbers.", context: "the Tower, the desk, a send pressed twice" }),
+      t({ message: "Already sent.", context: "the Tower, the desk, a send pressed twice, brief" }),
+    ),
+    seeIt: t({ message: "See it as they will", context: "the Tower, the desk, the letter as it arrives" }),
+    sampleFor: (who: string) => t({ message: `Shown as ${who} will see it.`, context: "the Tower, the desk, whose copy the sample is" }),
+    frameTitle: t({ message: "The letter as it arrives", context: "the Tower, the desk, the sample's frame" }),
     retry: say(t({ message: "Try again", context: "the Tower, a button after a failed read" }), t({ message: "Retry", context: "the Tower, a button after a failed read, brief" })),
   };
 }
