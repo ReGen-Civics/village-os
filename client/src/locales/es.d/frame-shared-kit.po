@@ -18,3 +18,156 @@ msgstr "Abrir {panelName}"
 msgctxt "shared kit, the side panel's sheet on a phone"
 msgid "Close {panelName}"
 msgstr "Cerrar {panelName}"
+
+# needs-native-review: the shared kit's consequence panel, 28 Nov 2026
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, the consequence panel"
+msgid "What this does"
+msgstr "Qué hace esto"
+
+# needs-native-review: the shared kit's consequence panel, 28 Nov 2026
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, the consequence panel"
+msgid "Who is told"
+msgstr "A quién se le avisa"
+
+# needs-native-review: the shared kit's consequence panel, 28 Nov 2026
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, opens the full consequence panel under an everyday act"
+msgid "more"
+msgstr "más"
+
+# needs-native-review: the shared kit's consequence panel, 28 Nov 2026
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, closes the full consequence panel under an everyday act"
+msgid "less"
+msgstr "menos"
+
+# needs-native-review: the shared kit's your move card, 28 Nov 2026
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, the mark on the card for what waits on this person"
+msgid "Your move"
+msgstr "Te toca"
+
+# needs-native-review: the shared kit's trail of stones, 28 Nov 2026
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "done"
+msgstr "hecho"
+
+# needs-native-review: the shared kit's trail of stones, 28 Nov 2026
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "you are here"
+msgstr "estás aquí"
+
+# needs-native-review: the shared kit's trail of stones, 28 Nov 2026
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "ahead"
+msgstr "por delante"
+
+# needs-native-review: the shared kit's rooms row, 28 Nov 2026
+#: client/src/components/kit/KitRooms.tsx
+msgctxt "shared kit, the rooms row, the rooms not redrawn yet"
+msgid "More rooms"
+msgstr "Más salas"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#. placeholder {name}: the holder's name, e.g. "Ada's bank account"
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: a holder outside the app, such as a bank account the app only records"
+msgid "{name}, outside the app"
+msgstr "{name}, fuera de la aplicación"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the press failed with no words from the server"
+msgid "This didn't go through. Try again."
+msgstr "Esto no se completó. Inténtalo de nuevo."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "Yes, this can be undone."
+msgstr "Sí, esto se puede deshacer."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "No. This cannot be undone."
+msgstr "No. Esto no se puede deshacer."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "It is corrected only by a new line."
+msgstr "Solo se corrige con una línea nueva."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: cancels the second confirmation"
+msgid "Back"
+msgstr "Volver"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "What moves"
+msgstr "Qué se mueve"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: between where a line comes from and where it goes"
+msgid "to"
+msgstr "a"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the total for one currency or token"
+msgid "In all"
+msgstr "En total"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "Nobody is told."
+msgstr "No se le avisa a nadie."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "Can it be undone"
+msgstr "¿Se puede deshacer?"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "The power used"
+msgstr "El poder que se usa"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#. placeholder {asker}: who asked for it
+#. placeholder {askedOn}: the day they asked, in the reader's date format
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: who asked for this and when"
+msgid "Asked for by {asker}, {askedOn}"
+msgstr "Lo pidió {asker}, {askedOn}"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: what the server wrote, read back"
+msgid "Written"
+msgstr "Registrado"
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the act went through, the read-back failed"
+msgid "Sent. Its record could not be read back yet."
+msgstr "Enviado. Su registro todavía no se pudo leer."
+
+# needs-native-review: the shared kit's slip, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: reads the record back again"
+msgid "Read again"
+msgstr "Leer de nuevo"
