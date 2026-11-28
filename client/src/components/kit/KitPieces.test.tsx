@@ -43,6 +43,25 @@ describe("KitStones", () => {
     expect(screen.getByText("2 of 5 posted")).toBeTruthy();
   });
 
+  it("names who or what a waiting stone waits on", () => {
+    render(
+      <KitStones
+        label="Paying Ada"
+        stones={[
+          { label: "Drafted", state: "walked" },
+          { label: "Second signature", state: "waiting", waitsOn: "a second Treasurer" },
+          { label: "Paid", state: "ahead" },
+          { label: "Launch vote", state: "waiting" },
+        ]}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((li) => li.getAttribute("data-state"))).toEqual(["walked", "waiting", "ahead", "waiting"]);
+    expect(items[1].textContent).toContain("Waits on a second Treasurer");
+    expect(items[2].textContent).toContain("to come");
+    expect(items[3].textContent).toContain("Waits on someone else");
+  });
+
   it("lays across the top of a card", () => {
     render(<KitStones across label="Steps" stones={[{ label: "One", state: "walked" }]} />);
     expect(screen.getByRole("list", { name: "Steps" }).getAttribute("data-kit-stones")).toBe("across");

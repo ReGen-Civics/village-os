@@ -26,7 +26,7 @@ describe("KitPage", () => {
   it("lays the work at two thirds and the panel at one third from 1280, one column below", () => {
     const { container } = render(page());
     expect(container.querySelector("[data-kit-page]")!.classList.contains("kit-page")).toBe(true);
-    expect(css).toMatch(/\.kit-page \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+    expect(css).toMatch(/\.kit-page \{\s*display: grid; grid-template-columns: minmax\(0, 1fr\);/);
     expect(css).toMatch(/@media \(min-width: 80rem\) \{\s*\.kit-page \{ grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/);
     expect(screen.getByRole("heading", { name: "The Store" })).toBeTruthy();
   });
@@ -73,6 +73,57 @@ describe("KitPage", () => {
     const { container } = render(page({ rail: <nav aria-label="Ways in">Ways in</nav> }));
     expect(container.querySelector("[data-kit-rail]")).not.toBeNull();
     expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
+  });
+});
+
+describe("KitPage inside the shell", () => {
+  it("sticks under the shell's header and band, below their z-index, at every scroll position", () => {
+    const wide = css.slice(css.indexOf("@media (min-width: 80rem)"));
+    expect(wide).toMatch(/position: sticky; top: var\(--kit-sticky-top, 1rem\); z-index: 1;/);
+    expect(wide).toMatch(/height: calc\(100dvh - max\(var\(--kit-panel-top, 1rem\), var\(--kit-sticky-top, 1rem\)\) - 1rem\);/);
+  });
+
+  it("stacks a phone's foot bottom to top: the bar, the thumb dock, then the save bar on top of the measured foot", () => {
+    const heights: Record<string, number> = { "data-kit-foot": 120, "data-kit-save": 56 };
+    const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        for (const [attr, h] of Object.entries(heights)) if (this.hasAttribute(attr)) return h;
+        return 0;
+      },
+    });
+    try {
+      const { container } = render(page({ dock: <button type="button">Save the price</button>, saveBar: <button type="button">Save the hours</button> }));
+      const foot = container.querySelector("[data-kit-foot]")!;
+      expect(Array.from(foot.children).map((el) => (el.hasAttribute("data-kit-dock") ? "dock" : el.hasAttribute("data-kit-bar") ? "bar" : "?"))).toEqual(["dock", "bar"]);
+      const root = container.querySelector("[data-kit-page]") as HTMLElement;
+      expect(root.style.getPropertyValue("--kit-foot-h")).toBe("120px");
+      expect(root.style.getPropertyValue("--kit-save-h")).toBe("56px");
+      expect(container.querySelector("[data-kit-save]")!.textContent).toBe("Save the hours");
+      expect(css).toMatch(/\.kit-save \{\s*position: fixed; left: 0; right: 0; bottom: calc\(var\(--tabbar-h, 0px\) \+ var\(--kit-foot-h, 0px\)\); z-index: 41;/);
+      expect(css).toMatch(/padding-bottom: calc\(var\(--kit-foot-h, 7rem\) \+ var\(--kit-save-h, 0px\) \+ 1rem\);/);
+    } finally {
+      if (was) Object.defineProperty(HTMLElement.prototype, "offsetHeight", was);
+    }
+  });
+
+  it("draws no panel, no bar and no dark box when the panel is empty, and the work takes the whole width", () => {
+    const { container } = render(
+      <KitPage panel={null} panelName="Scarlet and Find anything" barLabel="Ask Scarlet or find anything">
+        <h1>The Greenhouse</h1>
+      </KitPage>,
+    );
+    expect(container.querySelector("[data-kit-panel]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask Scarlet or find anything" })).toBeNull();
+    expect(container.querySelector("[data-kit-page]")!.hasAttribute("data-no-panel")).toBe(true);
+    expect(css).toMatch(/\.kit-page\[data-no-panel\] \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  });
+
+  it("caps no width of its own", () => {
+    const page = css.slice(css.indexOf(".kit-page {"), css.indexOf(".kit-work {"));
+    expect(page).toMatch(/width: 100%/);
+    expect(page).not.toMatch(/max-width/);
   });
 });
 
