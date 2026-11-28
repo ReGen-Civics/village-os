@@ -19,7 +19,12 @@ vi.mock("@/components/admin/gardenOutside/OutsidePlace", () => {
   return { default: () => <p data-testid="page">in the garden</p> };
 });
 
-import { inGarden, KEPT_DIAL, KEPT_OLD_ADMIN, triesGarden } from "./inGarden";
+import { inGarden } from "./inGarden";
+import { KEPT_DIAL, KEPT_OLD_ADMIN, triesGarden } from "@/components/admin/gardenOutside/OutsideDoor";
+import { hasAdminAccess } from "@/lib/adminAccess";
+
+/** The two questions together, as a person meets them: may they open Admin, then the door's own. */
+const tries = (user: Parameters<typeof hasAdminAccess>[0]) => hasAdminAccess(user) && triesGarden();
 
 function Page({ word }: { word: string }) {
   return <p data-testid="page">{word}</p>;
@@ -53,21 +58,21 @@ describe("inGarden", () => {
 
   it("tries the garden only for a person who may open Admin, on a device not told the dial is off", () => {
     localStorage.setItem(KEPT_DIAL, "1");
-    expect(triesGarden(PEOPLE.admin)).toBe(true);
-    expect(triesGarden(PEOPLE.founder)).toBe(true);
-    expect(triesGarden(PEOPLE["a power group with admin access"])).toBe(true);
-    expect(triesGarden(PEOPLE["a steward"])).toBe(false);
-    expect(triesGarden(PEOPLE["a circle's lead"])).toBe(false);
-    expect(triesGarden(PEOPLE["a guest"])).toBe(false);
-    expect(triesGarden(null)).toBe(false);
+    expect(tries(PEOPLE.admin)).toBe(true);
+    expect(tries(PEOPLE.founder)).toBe(true);
+    expect(tries(PEOPLE["a power group with admin access"])).toBe(true);
+    expect(tries(PEOPLE["a steward"])).toBe(false);
+    expect(tries(PEOPLE["a circle's lead"])).toBe(false);
+    expect(tries(PEOPLE["a guest"])).toBe(false);
+    expect(tries(null)).toBe(false);
     localStorage.setItem(KEPT_OLD_ADMIN, "1");
-    expect(triesGarden(PEOPLE.admin)).toBe(false);
+    expect(tries(PEOPLE.admin)).toBe(false);
     localStorage.removeItem(KEPT_OLD_ADMIN);
     localStorage.setItem(KEPT_DIAL, "0");
-    expect(triesGarden(PEOPLE.admin)).toBe(false);
+    expect(tries(PEOPLE.admin)).toBe(false);
     localStorage.removeItem(KEPT_DIAL);
-    expect(triesGarden(PEOPLE.admin)).toBe(true);
-    expect(triesGarden(PEOPLE["a steward"])).toBe(false);
+    expect(tries(PEOPLE.admin)).toBe(true);
+    expect(tries(PEOPLE["a steward"])).toBe(false);
   });
 
   for (const who of ["a steward", "a circle's lead", "a guest"] as const) {
@@ -86,16 +91,17 @@ describe("inGarden", () => {
     expect(screen.getByTestId("page").textContent).toBe("today");
   });
 
-  it("draws the page itself for an admin while the dial is off, and for one who chose the old admin", () => {
+  it("draws the page itself for an admin while the dial is off, and for one who chose the old admin", async () => {
     auth.user = PEOPLE.admin;
     localStorage.setItem(KEPT_DIAL, "0");
     render(<Wrapped word="today" />);
-    expect(screen.getByTestId("page").textContent).toBe("today");
+    expect((await screen.findByTestId("page")).textContent).toBe("today");
     cleanup();
     localStorage.setItem(KEPT_DIAL, "1");
     localStorage.setItem(KEPT_OLD_ADMIN, "1");
     render(<Wrapped word="today" />);
-    expect(screen.getByTestId("page").textContent).toBe("today");
+    expect((await screen.findByTestId("page")).textContent).toBe("today");
+    expect(fetch).not.toHaveBeenCalled();
     expect(frameLoaded.count).toBe(0);
   });
 

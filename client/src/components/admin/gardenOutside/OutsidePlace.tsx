@@ -33,7 +33,7 @@ import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { groundOf } from "@/components/admin/gardenMount/groundTabs";
 import { BrochureSwitch, PageSwitch, useBrochureSwitches } from "@/components/admin/pages/PageSwitches";
 import { outsidePageAt, outsideRow, type OutsidePage } from "@shared/gardenOutsidePages";
-import { KEPT_OLD_ADMIN } from "@/lib/inGarden";
+import { KEPT_OLD_ADMIN } from "./OutsideDoor";
 import "./gardenOutside.css";
 
 export interface OutsidePlaceProps {
