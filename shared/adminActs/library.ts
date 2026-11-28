@@ -5,7 +5,7 @@
  * Each row's power is what its own handler asks (read on 27 Nov 2026). A page's words are one document whose shape
  * its own page spec holds, so those rows name the route and are marked partial until their fields are listed.
  */
-import { DELETE, PATCH, POST, PUT, bool, file, list, long, num, text, inPlace } from "./types";
+import { DELETE, GET, PATCH, POST, PUT, bool, file, list, long, num, text, inPlace } from "./types";
 
 const CONTENT = "/api/admin/content/:section";
 
@@ -320,5 +320,81 @@ export const LIBRARY_ACTS = inPlace("library", [
     synonyms: ["public line", "canvas public", "public canvas"],
     route: PUT("/api/canvas/public/:block"),
     partial: true,
+  },
+  // ── Words, translations and the look (read 28 Nov 2026) ──────────────────
+  {
+    id: "library.look.preview", tab: "setup", power: "admin",
+    title: "Compare the stored look with the live one",
+    help: "The look the village saved beside the one its pages show now.",
+    synonyms: ["brand preview", "compare look", "stored look"],
+    route: GET("/api/admin/brand/preview"),
+  },
+  {
+    id: "library.look.resync", tab: "setup", power: "admin", holder: "story.tell",
+    title: "Reload the look from storage",
+    help: "Read the village's saved look again and show it on every page.",
+    synonyms: ["resync brand", "reload look"],
+    route: POST("/api/admin/brand/resync"),
+  },
+  {
+    id: "library.stock-art.remove", tab: "setup", power: "story.tell",
+    title: "Remove a stock face",
+    help: "Take a replaced stock face away, so the characters use the platform's own again.",
+    synonyms: ["remove stock art", "remove face"],
+    route: DELETE("/api/admin/characters/stock-art/:slot"),
+  },
+  {
+    id: "library.conflict.save", parity: ["C6"], path: "/governance", power: "admin",
+    title: "Write the conflict agreement",
+    help: "The agreement every member keeps when people disagree.",
+    synonyms: ["conflict agreement", "disagreements", "conflict"],
+    route: PUT("/api/admin/conflict-agreement"),
+    partial: true,
+  },
+  {
+    id: "library.translations.read", tab: "pages", power: "story.tell",
+    title: "Read a page's translations",
+    help: "The words of a page in each language, and which a machine drafted.",
+    synonyms: ["translations", "languages", "translated words"],
+    route: GET("/api/admin/content-translations"),
+  },
+  {
+    id: "library.translations.save", tab: "pages", power: "story.tell",
+    title: "Save a translation",
+    help: "Write a page's words in another language yourself.",
+    synonyms: ["save translation", "translate"],
+    route: PUT("/api/admin/content-translations"),
+    partial: true,
+  },
+  {
+    id: "library.translations.remove", tab: "pages", power: "story.tell",
+    title: "Remove a translation",
+    help: "Take one translation away, so the page shows its own words.",
+    synonyms: ["remove translation", "delete translation"],
+    route: DELETE("/api/admin/content-translations"),
+    partial: true,
+  },
+  {
+    id: "library.translations.approve", tab: "pages", power: "story.tell",
+    title: "Approve a machine translation",
+    help: "Say a translation a machine drafted reads right, so it shows.",
+    synonyms: ["approve translation", "check translation"],
+    route: POST("/api/admin/content-translations/approve"),
+    partial: true,
+  },
+  {
+    id: "library.translations.draft", tab: "pages", power: "story.tell",
+    title: "Draft missing translations by machine",
+    help: "Have a machine draft every translation a page is missing. Each waits for a person to approve it.",
+    synonyms: ["draft translations", "machine translate", "missing translations"],
+    route: POST("/api/admin/content-translations/draft"),
+  },
+  {
+    id: "library.site-pull.words", tab: "setup", power: "admin", holder: "operator.config",
+    title: "Pull words and pictures from an old site",
+    help: "Read the village's old website at an address, so its words can fill the pages.",
+    synonyms: ["site pull", "old website", "copy old site"],
+    route: POST("/api/admin/site-pull"),
+    fields: [text("url", "The old site's address")],
   },
 ]);

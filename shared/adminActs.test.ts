@@ -168,6 +168,8 @@ const ASKED_IN: Readonly<Record<string, string>> = {
   // The accounts' door is one constant, `ORG_ACCOUNT`, set to `operator.config` at the top of the file.
   "POST /api/admin/org-accounts": "server/routes/orgAccounts.ts",
   "PUT /api/admin/org-accounts/:orgRoleId": "server/routes/orgAccounts.ts",
+  "POST /api/admin/org-accounts/:orgRoleId/services": "server/routes/orgAccounts.ts",
+  "DELETE /api/admin/org-accounts/:orgRoleId/services/:kind/:id": "server/routes/orgAccounts.ts",
   // `powerAssignGate` is made by `makePowerAssignGate`, which asks for `power.assign`, the holder alone.
   "PUT /api/admin/roles/:id/capabilities": "server/routes/seatPowerGroups.ts",
   // A quest claim's consent and its repair path ask `consentActor`, which stays in server/index.ts and arrives as a

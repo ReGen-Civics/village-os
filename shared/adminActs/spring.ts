@@ -130,4 +130,26 @@ export const SPRING_ACTS = inPlace("spring", [
     synonyms: ["download the data", "village data", "export file"],
     route: GET("/api/governance/village-export/:ballotId/download"),
   },
+  // ── What is failing, read by an operator (read 28 Nov 2026) ──────────────
+  {
+    id: "spring.failures.audit", tab: "failures", power: "admin",
+    title: "Read the admin audit trail",
+    help: "Who changed what in Admin, and when.",
+    synonyms: ["audit trail", "admin audit", "who changed what"],
+    route: GET("/api/admin/audit"),
+  },
+  {
+    id: "spring.failures.crashes", parity: ["A10"], path: "/village-health", power: "admin",
+    title: "See pages that crashed in browsers",
+    help: "The pages that broke in a member's browser, with how often.",
+    synonyms: ["client crashes", "browser errors", "page crashes"],
+    route: GET("/api/admin/client-crashes"),
+  },
+  {
+    id: "spring.failures.capacity", tab: "failures", power: "operator.recover",
+    title: "See the server's capacity",
+    help: "How much room the server has left for work and storage.",
+    synonyms: ["server capacity", "disk space", "load"],
+    route: GET("/api/admin/server-capacity"),
+  },
 ]);

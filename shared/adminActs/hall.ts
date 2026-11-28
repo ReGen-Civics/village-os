@@ -500,4 +500,35 @@ export const HALL_ACTS = inPlace("hall", [
     route: POST("/api/forum/threads/:id/decide"),
     fields: [text("outcome", "Outcome")],
   },
+  // ── More of the deciders' work (read 28 Nov 2026) ────────────────────────
+  {
+    id: "hall.queue.claims-attention", parity: ["H3", "A5"], path: WORK, power: "admin",
+    title: "See quest claims that need attention",
+    help: "Finished quest work that has waited too long, or whose payment did not post.",
+    synonyms: ["claims attention", "stuck claims"],
+    route: GET("/api/admin/quest-claims/attention"),
+  },
+  {
+    id: "hall.queue.resolve-connector", parity: ["H3"], path: WORK, power: "admin",
+    title: "Mark a connector proposal as taken",
+    help: "Say what became of something a connector proposed.",
+    synonyms: ["connector proposal", "resolve proposal"],
+    route: POST("/api/agent-proposals/:id/resolve"),
+    fields: [text("status", "What became of it")],
+  },
+  {
+    id: "hall.memory.answer-differences", parity: ["H3"], path: REVIEW, power: "intake.moderate",
+    title: "Answer the memory's differences",
+    help: "Keep the village's side or the memory's, difference by difference.",
+    synonyms: ["differences", "sync differences", "keep ours"],
+    route: POST("/api/saberra/differences/answer"),
+    fields: [text("act", "Keep which side"), list("items", "The differences")],
+  },
+  {
+    id: "hall.memory.undo-differences", parity: ["H3"], path: REVIEW, power: "intake.moderate",
+    title: "Undo answers to the memory's differences",
+    help: "Take back the answers you gave to the memory's differences.",
+    synonyms: ["undo differences", "take back answers"],
+    route: POST("/api/saberra/differences/undo"),
+  },
 ]);

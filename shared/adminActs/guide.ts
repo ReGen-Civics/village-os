@@ -5,7 +5,7 @@
  *
  * Each row's power is what its own handler asks (read on 27 Nov 2026).
  */
-import { POST, PUT, list, long, inPlace } from "./types";
+import { GET, POST, PUT, list, long, inPlace } from "./types";
 
 export const GUIDE_ACTS = inPlace("guide", [
   {
@@ -66,5 +66,13 @@ export const GUIDE_ACTS = inPlace("guide", [
     title: "Set up your guide first",
     help: "A notice at the top of Home and Make this yours while no guide can answer. It leads to the guide's key.",
     synonyms: ["ai setup", "guide key", "set up the guide", "no guide"],
+  },
+  // ── The guide's own shelf (read 28 Nov 2026) ─────────────────────────────
+  {
+    id: "guide.brain.knowledge", tab: "brain", power: "admin",
+    title: "See what the guide knows",
+    help: "The shelf of knowledge, the module contracts and the calls the guide has read.",
+    synonyms: ["guide knowledge", "what the guide knows", "knowledge shelf"],
+    route: GET("/api/admin/assistant/knowledge"),
   },
 ]);

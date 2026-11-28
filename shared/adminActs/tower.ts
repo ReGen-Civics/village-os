@@ -487,4 +487,19 @@ export const TOWER_ACTS = inPlace("tower", [
     route: POST("/api/events/:id/time-poll/invite"),
     partial: true,
   },
+  {
+    id: "tower.mail.status", tab: "comms-overview", power: "comms.manage",
+    title: "See whether mail is working",
+    help: "Whether the village's mail service is set and answering.",
+    synonyms: ["mail status", "is mail working"],
+    route: GET("/api/admin/comms/status"),
+  },
+  {
+    id: "tower.calendar.gathering-settings", parity: ["A35"], path: "/season", power: "event.manage",
+    title: "Change a season gathering's settings",
+    help: "How one of the season's gatherings runs.",
+    synonyms: ["gathering settings", "season gathering"],
+    route: PUT("/api/season-places/gatherings/:eventId/settings"),
+    partial: true,
+  },
 ]);

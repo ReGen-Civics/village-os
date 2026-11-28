@@ -4,7 +4,7 @@
  *
  * The board's routes ask for an admin (server/routes/journey.ts: `isJourney` is `isAdmin`). Read on 27 Nov 2026.
  */
-import { DELETE, POST, PUT, list, long, num, text, inPlace, type AdminAct } from "./types";
+import { DELETE, GET, POST, PUT, list, long, num, text, inPlace, type AdminAct } from "./types";
 
 const BOARD = "/project-history";
 
@@ -123,5 +123,27 @@ export const STAGE_ACTS = onTheBoard(inPlace("stage", [
     title: "The board's quick links",
     help: "A fixed list of doors to other pages, on the board.",
     synonyms: ["quick links", "shortcuts", "doors"],
+  },
+  // ── Meeting templates (read 28 Nov 2026) ─────────────────────────────────
+  {
+    id: "stage.templates.archive", parity: ["H2"], path: "/sessions", power: "session.template",
+    title: "Archive a meeting template",
+    help: "Put a meeting template away. Meetings already held keep it.",
+    synonyms: ["archive template", "retire template"],
+    route: POST("/api/session-templates/:id/archive"),
+  },
+  {
+    id: "stage.templates.copy", parity: ["H2"], path: "/sessions", power: "session.template",
+    title: "Copy a meeting template",
+    help: "Start a new meeting template from an old one.",
+    synonyms: ["copy template", "duplicate template"],
+    route: POST("/api/session-templates/:id/duplicate"),
+  },
+  {
+    id: "stage.sessions.card", parity: ["H2"], path: "/sessions", power: "admin",
+    title: "Open a meeting's card",
+    help: "The card one meeting shares: who came, what was decided and what is next.",
+    synonyms: ["session card", "meeting card"],
+    route: GET("/api/session-card/:sessionId"),
   },
 ]));
