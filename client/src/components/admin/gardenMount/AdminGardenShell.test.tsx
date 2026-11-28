@@ -251,12 +251,9 @@ describe("the way to the old admin dashboard, and back", () => {
     }
   });
 
-  it("the lens toggle sits in the band's switches on the grounds, and not inside a place", () => {
+  it("the band's switches carry the lens toggle, the frame lane's GardenSwitches", () => {
     show();
     expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
-    cleanup();
-    show({ tab: "ledger" });
-    expect(screen.queryByTestId("garden-band-switches")).toBeNull();
   });
 
   it("the old shell's row says Return to the garden and hands the press back", async () => {

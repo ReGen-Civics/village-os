@@ -41,9 +41,10 @@
  */
 import { useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
+import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -100,7 +101,9 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 /** Inside <Garden>, where the lens and the place names are a person's own. */
 function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
-  const { lens, setLens } = useGardenLens();
+  const { lens } = useGardenLens();
+  // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
+  const guideAt = useGuideInGarden();
   const names = usePlaceNames();
   const rowLabel = useId();
 
@@ -137,7 +140,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
-      switches={switches ?? (ground === null ? <LensToggle lens={lens} onChange={setLens} /> : undefined)}
+      // The band's switches: "Guide first" or "Dashboard" (only while the dock is on), then the Grounds or the Desk.
+      switches={switches ?? <GardenSwitches />}
       exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
     />
   );
@@ -149,7 +153,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   return (
     <div className="min-h-screen" data-admin-garden="">
       {header}
-      <GardenFrame band={band} dock={dock} dockState={dock ? "docked" : "closed"}>
+      <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
           // item with auto margins in a flex column is not stretched, so the land had no width and every building

@@ -7776,6 +7776,7 @@ export default function Admin() {
   );
   const helper = (
     <AdminHelperHost
+      garden={garden}
       open={helperOpen}
       setOpen={setHelperOpen}
       password={password}
