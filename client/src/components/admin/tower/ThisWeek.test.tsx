@@ -98,14 +98,15 @@ describe("the acts, each asked in the page", () => {
 
   it("Change it says the send is cancelled before the press, then opens the letter on the desk with its words", async () => {
     const calls = server();
-    const views: string[] = [];
-    const { rerender } = render(<TowerPlace password="pw" view="week" onOpenTab={() => {}} onOpenView={(v) => views.push(v)} />);
+    const opened: Array<{ view: string; params?: Readonly<Record<string, string>> }> = [];
+    const { rerender } = render(<TowerPlace password="pw" view="week" onOpenTab={() => {}} onOpenView={(view, params) => opened.push({ view, params })} />);
     fireEvent.click(await screen.findByRole("button", { name: "Change it" }));
     expect(screen.getByText("This cancels the scheduled send. Nothing goes out until you schedule it again.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Yes, change it" }));
-    await waitFor(() => expect(views).toEqual(["desk"]));
+    await waitFor(() => expect(opened).toEqual([{ view: "desk", params: { letter: LETTER } }]));
     expect(writes(calls).map((c) => c.url.replace(/^.*\/api/, ""))).toEqual([`/admin/comms/letters/${LETTER}/cancel`]);
-    rerender(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={(v) => views.push(v)} />);
+    // The desk's address names the letter, so the link opens it with its words.
+    rerender(<TowerPlace password="pw" view="desk" params={{ letter: LETTER }} onOpenTab={() => {}} onOpenView={() => {}} />);
     expect(((await screen.findByLabelText("Subject")) as HTMLTextAreaElement).value).toBe("Harvest supper");
     expect((screen.getByLabelText("The letter") as HTMLTextAreaElement).value).toBe("Friday at six.");
   });

@@ -11,8 +11,6 @@
  *
  * The eight rooms (Calendar and the seven comms tabs) stay today's pages, whole, and open inside the Tower as they did.
  */
-import { useState } from "react";
-import { fetchLetters } from "@/components/admin/comms/lettersApi";
 import ConnectionLine from "./ConnectionLine";
 import ConnectionPage from "./ConnectionPage";
 import { blockOfRead } from "./deskBlock";
@@ -30,32 +28,35 @@ export interface TowerPlaceProps {
   view: TowerView;
   /** Opens one of Admin's tabs: a room, or another place's page. */
   onOpenTab: (tab: string) => void;
-  /** Opens another of the Tower's own pages. */
-  onOpenView: (view: string) => void;
+  /** Opens another of the Tower's own pages, with its address's parameters. */
+  onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /** The view's own parameters: on the desk, `letter` names a draft or a letter taken off the schedule to change. */
+  params?: Readonly<Record<string, string>>;
 }
 
-export default function TowerPlace({ password, view, onOpenTab, onOpenView }: TowerPlaceProps) {
+export default function TowerPlace({ password, view, onOpenTab, onOpenView, params = {} }: TowerPlaceProps) {
   const words = useTowerWords();
   const [letters, reloadLetters] = useLettersRead(password);
   const [settings, reloadSettings, applySettings] = useMailSettingsRead(password);
   const readBlock = letters.phase === "failed" ? blockOfRead(letters.status) : null;
   const openConnection = () => onOpenView("connection");
   const settingsBody = settings.phase === "ready" ? settings.body : null;
-  // A scheduled letter taken off the schedule to change (This week, Change it), opened on the desk with its words.
-  const [changing, setChanging] = useState<NonNullable<WriteDeskProps["initial"]> | null>(null);
-  const changeLetter = async (id: string) => {
-    const a = await fetchLetters(password);
+  // A letter named in the desk's address (`&letter=<id>`): a draft, or one taken off the schedule to change it
+  // (This week, Change it). It opens on the desk with its words, so the link can be passed on. A letter that has gone
+  // or is scheduled is not editable, and the desk opens empty.
+  const named = params.letter ?? "";
+  const found = named && letters.phase === "ready" ? letters.body.letters.find((x) => x.id === named && (x.state === "draft" || x.state === "cancelled")) : undefined;
+  const changing: WriteDeskProps["initial"] = found
+    ? {
+        id: found.id,
+        fields: { subject: found.subject, preheader: found.preheader ?? "", bodyMd: found.bodyMd },
+        audience: found.audience ? audienceValue(found.audience) : DEFAULT_AUDIENCE,
+        note: found.state === "cancelled" ? words.changing : "",
+      }
+    : null;
+  const changeLetter = (id: string) => {
     reloadLetters();
-    const l = a.ok ? a.body.letters.find((x) => x.id === id) : undefined;
-    if (l) {
-      setChanging({
-        id: l.id,
-        fields: { subject: l.subject, preheader: l.preheader ?? "", bodyMd: l.bodyMd },
-        audience: l.audience ? audienceValue(l.audience) : DEFAULT_AUDIENCE,
-        note: words.changing,
-      });
-    }
-    onOpenView("desk");
+    onOpenView("desk", { letter: id });
   };
   const alert = "rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive";
 
@@ -72,7 +73,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView }: To
           onOpenConnection={openConnection}
         />
         {view === "week" ? (
-          <ThisWeek password={password} words={words} onOpenTab={onOpenTab} onChangeLetter={(id) => void changeLetter(id)} />
+          <ThisWeek password={password} words={words} onOpenTab={onOpenTab} onChangeLetter={changeLetter} />
         ) : view === "connection" ? (
           settingsBody ? (
             <ConnectionPage password={password} words={words} data={settingsBody} apply={applySettings} onOpenTab={onOpenTab} />
@@ -84,6 +85,9 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView }: To
         ) : (
           <>
             {letters.phase === "failed" && !readBlock && <p role="alert" className={alert}>{words.failed}</p>}
+            {named && letters.phase === "loading" ? (
+              <p className="text-sm text-muted-foreground" role="status">{words.loading}</p>
+            ) : (
             <WriteDesk
               key={changing?.id ?? "new"}
               initial={changing}
@@ -91,7 +95,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView }: To
               words={words}
               letters={letters.phase === "ready" ? letters.body : null}
               onSent={() => {
-                setChanging(null);
+                if (named) onOpenView("desk");
                 reloadLetters();
               }}
               readBlock={readBlock}
@@ -99,6 +103,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView }: To
               onOpenTab={onOpenTab}
               onOpenConnection={openConnection}
             />
+            )}
           </>
         )}
       </div>

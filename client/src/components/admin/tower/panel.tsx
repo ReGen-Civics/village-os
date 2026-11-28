@@ -20,8 +20,8 @@ import { useRead } from "./towerReads";
 import { useTowerWords } from "./towerWords";
 
 /** One of the Tower's own pages. */
-export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
-  return <TowerPlace password={token} view={towerView(view)} onOpenTab={onOpenTab} onOpenView={onOpenView} />;
+export function View({ view, token, onOpenTab, onOpenView, params }: PlaceViewProps) {
+  return <TowerPlace password={token} view={towerView(view)} params={params} onOpenTab={onOpenTab} onOpenView={onOpenView} />;
 }
 
 export interface RailProps {
