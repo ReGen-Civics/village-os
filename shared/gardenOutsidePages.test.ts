@@ -57,8 +57,11 @@ describe("the outside pages", () => {
     for (const file of gatedFiles) {
       const text = pageText(file);
       expect(text.includes(`${GARDEN_GATE_IMPORTS}\n`), `${file} lacks the gate's imports`).toBe(true);
-      expect(text.endsWith(gardenGate(file)), `${file} has drifted from shared/gardenOutsideGate.ts`).toBe(true);
-      expect(text).toContain(`\nfunction ${file}() {`);
+      // The page's own function, by its own name (ChangeRequest.tsx names it ChangeRequestPage).
+      const fn = text.match(/\nexport default function (\w+)InGarden\(\) \{/)?.[1] ?? "";
+      expect(fn, `${file} has no gated default export`).not.toBe("");
+      expect(text.endsWith(gardenGate(fn)), `${file} has drifted from shared/gardenOutsideGate.ts`).toBe(true);
+      expect(text).toContain(`\nfunction ${fn}() {`);
       expect(text.match(/^export default /gm)?.length).toBe(1);
     }
     // The by-person test's page is gated by the same text.
@@ -80,8 +83,21 @@ describe("the outside pages", () => {
   });
 
   it("lists in a row only the pages that open on their own", () => {
-    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/admin/review", "/governance/work", "/governance/decisions"]);
-    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history"]);
+    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/admin/review", "/governance/work", "/governance/decisions", "/forum"]);
+    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
+  });
+
+  it("keeps a door a door: a member's page is listed in its place and never drawn inside it", () => {
+    const doors = GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages).filter((p) => p.door);
+    expect(doors.length).toBeGreaterThan(10);
+    for (const d of doors) {
+      expect(d.href, d.path).toBeTruthy();
+      expect(outsidePageAt(d.path), `${d.path} is a door and must not be drawn inside a place`).toBeNull();
+      expect(outsidePaths()).not.toContain(d.path);
+      // The member's page itself is untouched: it carries no garden gate.
+      const file = [...lazyPages].find(([c]) => routes.some(([p, rc]) => p === d.path && rc === c))?.[1];
+      if (file) expect(gatedFiles, `${file} is a member page and stays as it is`).not.toContain(file);
+    }
   });
 
   it("leaves no admin route outside the garden", () => {

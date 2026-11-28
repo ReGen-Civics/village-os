@@ -24,6 +24,9 @@
  * engine's to compute, and a page that guessed at them would eventually show a
  * member a number the close route did not agree with.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
@@ -141,7 +144,7 @@ export function appliedToShow(
 export const DECISION_METHOD_TIPS = METHOD_TIP;
 export const DECISION_WEIGHT_TIPS = WEIGHT_MODE_TIP;
 
-export default function Decision() {
+function Decision() {
   const noun = useDecisionNoun();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -847,5 +850,21 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function DecisionInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <Decision />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={Decision} pageProps={{}} />
+    </GardenSuspense>
   );
 }

@@ -8,6 +8,9 @@
  * allows. Reads and acts are in `useDraftPage`; the pieces are in components/orgDraft, so a later visual layer
  * restyles them without touching either.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -208,7 +211,7 @@ function Actions({ view, decide, acts, onSaid }: { view: DraftView; decide: Deci
   );
 }
 
-export default function OrgDraft() {
+function OrgDraft() {
   const { draftId = "" } = useParams<{ draftId: string }>();
   const { load, acts } = useDraftPage(draftId);
   const { i18n, t } = useLingui();
@@ -362,5 +365,21 @@ export default function OrgDraft() {
         {body}
       </main>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function OrgDraftInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <OrgDraft />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={OrgDraft} pageProps={{}} />
+    </GardenSuspense>
   );
 }

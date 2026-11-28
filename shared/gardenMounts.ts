@@ -46,7 +46,7 @@ export const LEAVES_ADMIN: readonly string[] = ["modules"];
  * each as its route path, so a page is named once.
  */
 const PAGES: Partial<Record<AdminPlace, readonly string[]>> = Object.fromEntries(
-  GARDEN_OUTSIDE_PAGES.map((m) => [m.place, m.pages.map((p) => p.path)]),
+  GARDEN_OUTSIDE_PAGES.map((m) => [m.place, m.pages.filter((p) => !p.door).map((p) => p.path)]),
 );
 
 /** What the garden on /admin opens inside each of the ten places, derived from the tab table. */

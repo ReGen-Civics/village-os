@@ -38,6 +38,15 @@ export interface OutsidePage {
   module?: string;
   /** The story page the page is (shared/brochure.ts): the place says so when the village does not serve it. */
   brochure?: string;
+  /**
+   * A DOOR, not a mount: a member's page that carries a steward's or an admin's control among a member's own things
+   * (the wallet's redemptions, the profile's moon review, the roles list's waiting lists). The page stays exactly as
+   * it is, for everyone; the place's row carries a door to it for a person who may use it. Its `path` is the page's
+   * route, its `href` where the door opens. Never drawn inside the place, and never counted as mounted.
+   */
+  door?: true;
+  /** The parity ledger's row for the control this entry homes, where the ledger's section I names one. */
+  ledger?: string;
 }
 
 /** One place and the outside pages that open inside it. */
@@ -50,8 +59,8 @@ export interface OutsideMount {
  * The outside pages by place. The order is the row's order.
  *
  * Not here, on purpose: the road to launch (`/journey-to-launch`, `/setup-game`) is the road lane's, and it moves
- * into the Ceiba by its own work. A member page that carries a steward's control among a member's own things
- * (the wallet, the profile, the roles list, the season) stays a member page: an admin reads it as a member does.
+ * into the Ceiba by its own work. A member page that carries a steward's control among a member's own things stays
+ * a member page, for everyone; its place lists a door to it (`door: true`, command-centre-rework/WEAVE.md list (a)).
  */
 export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
@@ -62,6 +71,10 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/governance/work", label: "Approvals", href: "/governance/work" },
       { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
       { path: "/review/structure/:batchId", label: "Structure review" },
+      { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
+      { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
+      { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
+      { path: "/forum", label: "Forum proposals", href: "/forum", module: "forum", door: true, ledger: "I23" },
     ],
   },
   {
@@ -72,6 +85,10 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/open-proposals/:id/references", label: "An application's references" },
       { path: "/role-applications/:id", label: "A role application" },
       { path: "/powers", label: "Powers", href: "/powers" },
+      { path: "/roles", label: "Roles and waiting lists", href: "/roles", door: true, ledger: "I9" },
+      { path: "/season", label: "Role renewals", href: "/season#plan", door: true, ledger: "I10" },
+      { path: "/map/circles", label: "How the village holds power", href: "/map/circles", door: true, ledger: "I13" },
+      { path: "/rites", label: "Door requests", href: "/rites", module: "rites", door: true, ledger: "I24" },
     ],
   },
   {
@@ -79,6 +96,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     pages: [
       { path: "/governance/treasury", label: "Treasury", href: "/governance/treasury" },
       { path: "/admin/mint", label: "Mint", href: "/admin/mint" },
+      { path: "/wallet", label: "Redemptions", href: "/wallet", door: true, ledger: "I16" },
+      { path: "/profile", label: "Moon review", href: "/profile", door: true, ledger: "I17" },
+      { path: "/funding-rounds", label: "Funding pots", href: "/funding-rounds", module: "funding-rounds", door: true, ledger: "I18" },
     ],
   },
   {
@@ -86,12 +106,32 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     pages: [
       { path: "/modules", label: "Module Library", href: "/modules" },
       { path: "/modules/:id", label: "A module" },
-      { path: "/network", label: "Network", href: "/network", module: "network" },
+      { path: "/network", label: "Network", href: "/network", module: "network", ledger: "I15" },
+      { path: "/map", label: "Map editor", href: "/map", module: "map", door: true, ledger: "I11" },
+      { path: "/places", label: "Place photos", href: "/places", module: "places", door: true, ledger: "I12" },
+      { path: "/season-places/circles", label: "Season places", href: "/season-places/circles", module: "season-places", door: true, ledger: "I14" },
+      { path: "/governance/how", label: "Rule changes", href: "/governance/how", door: true, ledger: "I19" },
+      { path: "/quests", label: "Quests on the board", href: "/quests", door: true, ledger: "I22" },
     ],
   },
   {
     place: "stage",
-    pages: [{ path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history" }],
+    pages: [
+      { path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history", ledger: "I27" },
+      { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
+    ],
+  },
+  {
+    place: "library",
+    pages: [{ path: "/governance", label: "Agreements and public lines", href: "/governance", door: true, ledger: "I20" }],
+  },
+  {
+    place: "tower",
+    pages: [{ path: "/events", label: "Event check-in", href: "/events", module: "events", door: true, ledger: "I21" }],
+  },
+  {
+    place: "spring",
+    pages: [{ path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" }],
   },
 ];
 
@@ -106,7 +146,7 @@ export function pathMatches(pattern: string, path: string): boolean {
 /** The place an address opens inside, with its page's row, or null when no outside page answers it. */
 export function outsidePageAt(path: string, mounts: readonly OutsideMount[] = GARDEN_OUTSIDE_PAGES): { place: AdminPlace; page: OutsidePage } | null {
   for (const m of mounts) {
-    for (const page of m.pages) if (pathMatches(page.path, path)) return { place: m.place, page };
+    for (const page of m.pages) if (!page.door && pathMatches(page.path, path)) return { place: m.place, page };
   }
   return null;
 }
@@ -116,7 +156,7 @@ export function outsideRow(place: AdminPlace, mounts: readonly OutsideMount[] = 
   return mounts.filter((m) => m.place === place).flatMap((m) => m.pages.filter((p) => p.href));
 }
 
-/** Every route path the list names, for the router's test. */
+/** Every route path the list MOUNTS (doors left out), for the router's test and the garden's mounts. */
 export function outsidePaths(mounts: readonly OutsideMount[] = GARDEN_OUTSIDE_PAGES): string[] {
-  return mounts.flatMap((m) => m.pages.map((p) => p.path));
+  return mounts.flatMap((m) => m.pages.filter((p) => !p.door).map((p) => p.path));
 }

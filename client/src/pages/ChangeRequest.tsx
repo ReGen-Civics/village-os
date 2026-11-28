@@ -20,6 +20,9 @@
  * may go to the vote. The page's own words go through Lingui (spec i18n US6.1),
  * with a context on every short one so a translator can tell them apart.
  */
+import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -776,7 +779,7 @@ function DetailPage({ id }: { id: string }) {
   );
 }
 
-export default function ChangeRequestPage() {
+function ChangeRequestPage() {
   const [, params] = useRoute("/governance/decisions/changes/:id");
   const id = params?.id ?? "";
   return (
@@ -791,5 +794,21 @@ export default function ChangeRequestPage() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+/*
+ * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
+ * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
+ * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ */
+const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+
+export default function ChangeRequestPageInGarden() {
+  if (!gardenAdminAccess(useGardenAuth().user)) return <ChangeRequestPage />;
+  return (
+    <GardenSuspense fallback={null}>
+      <GardenDoor page={ChangeRequestPage} pageProps={{}} />
+    </GardenSuspense>
   );
 }
