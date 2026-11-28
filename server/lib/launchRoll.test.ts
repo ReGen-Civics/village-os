@@ -25,7 +25,7 @@ const depsFor = (people: FounderRecord[], opts: { absent?: string[]; left?: stri
 const BEFORE_START =
   "The way through: a founder gives the Founder access to more people on their card in Admin, People, or sets the launch to ask every member in the governance settings.";
 const WHILE_ISSUING =
-  "The way through: nobody new can be given the founder role now that this village is issuing, so the village changes who the launch asks, by a vote at its highest tier that every member answers.";
+  "The way through: nobody new can be given the founder role now that this village has launched, so the village changes who the launch asks, by a vote at its highest tier that every member answers.";
 
 describe("the launch roll as shipped: the founders", () => {
   it("is the founders and nobody else, each frozen at one", async () => {
@@ -135,12 +135,23 @@ describe("no village is left without a path (Rye, 2026-11-06)", () => {
     expect(launchRollProblem(roll)?.endsWith(BEFORE_START)).toBe(true);
   });
 
-  it("once a village is issuing, nobody new is made a founder, so the path is the village's highest vote", async () => {
-    // Amora's shape: issuing since before the vote existed, and short of three founders.
+  it("while a village is issuing with its vote still ahead, a founder can still give the role, and the dial is the village's (Rye, 2026-11-28)", async () => {
+    // The first village's shape: issuing since before the vote existed, and short of three founders.
     const roll = await launchRollNow(depsFor(twoFounders));
-    const told = launchRollProblem(roll, { founderPowerStands: false });
-    expect(told?.endsWith(WHILE_ISSUING)).toBe(true);
-    expect(told).not.toContain("gives the Founder access");
+    const told = launchRollProblem(roll, { founderPowerStands: false, founderMayBeGiven: true });
+    expect(told?.endsWith(
+      "The way through: a founder gives the Founder access to more people on their card in Admin, People, which stays open until the launch vote has carried. Or the village changes who the launch asks, by a vote at its highest tier that every member answers.",
+    )).toBe(true);
+    // The dial closed to the panel when issuance began, so the settings are not offered as a way.
+    expect(told).not.toContain("governance settings");
+  });
+
+  it("once a village has launched, nobody new is made a founder, so the path is the village's highest vote", async () => {
+    const roll = await launchRollNow(depsFor(twoFounders));
+    for (const told of [launchRollProblem(roll, { founderPowerStands: false, founderMayBeGiven: false }), launchRollProblem(roll, { founderPowerStands: false })]) {
+      expect(told?.endsWith(WHILE_ISSUING)).toBe(true);
+      expect(told).not.toContain("gives the Founder access");
+    }
   });
 
   it("a village that asks EVERY MEMBER has those four on the roll, each at one, and may open", async () => {

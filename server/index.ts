@@ -219,7 +219,7 @@ import { register as registerLaunchCarryChanges } from "./routes/launchCarryChan
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
-import { isRatifying, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
+import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
 import { insertSlate } from "./repos/stewardSlate";
 import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
@@ -8510,24 +8510,41 @@ async function startServer() {
     // refusal off its shared `code`. Answering the launch-state refusal first
     // would hand one of them a 409 carrying a different sentence and no code.
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (!founderStands && role === "founder") {
-      return res.status(409).json({
-        error:
-          "The founder role ended when this village started its Game, so nobody new can be made one. An administrator is the most this can set.",
-      });
-    }
     const fromRole = target.role ?? "member";
+    /*
+     * A FOUNDER MAY GIVE THE FOUNDER ROLE UNTIL THE LAUNCH VOTE HAS CARRIED
+     * (Rye, 2026-11-28). It used to close the moment issuance began. A village
+     * that was issuing before the vote existed, and was short of the founders
+     * its launch counts, could then never name another. `voteStillAhead` is
+     * the fact (server/lib/launchRatify.ts): true until a launch vote carries.
+     *
+     * Only a founder gives it. Before issuance that was already so, because
+     * only a founder may change any role. Once issuance has begun an admin
+     * changes member and admin access, and the founder role stays a founder's
+     * to give for as long as the window is open.
+     */
+    const voteStillAhead = founderStands || (await launchVoteStillAhead(getPool()));
+    if (role === "founder" && fromRole !== "founder") {
+      if (!voteStillAhead) {
+        return res.status(409).json({
+          error:
+            "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set.",
+        });
+      }
+      if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
+    }
     // R104: never raise an account whose address nobody proved without saying so (lib/founderGrant.ts).
     const unprovedRaise = isUnprovedRaise(fromRole, role, target as any);
     if (unprovedRaise && req.body?.addressUnprovedOk !== true) return res.status(409).json(UNPROVED_RAISE_REFUSAL);
-    if (founderStands) {
-      if (fromRole === "founder" && role !== "founder") {
-        const founders = (await members.all()).filter((u: any) => u.role === "founder");
-        if (founders.length <= 1) {
-          return res.status(409).json({ error: "The last founder cannot be demoted" });
-        }
+    // The last founder stays a founder while the vote is still ahead: opening it is a founder's act, and a
+    // village with no founder could never hold it. This guard used to end when issuance began.
+    if (voteStillAhead && fromRole === "founder" && role !== "founder") {
+      const founders = (await members.all()).filter((u: any) => u.role === "founder");
+      if (founders.length <= 1) {
+        return res.status(409).json({ error: "The last founder cannot be demoted" });
       }
-    } else if (adminReaches(fromRole) && !adminReaches(role)) {
+    }
+    if (!founderStands && adminReaches(fromRole) && !adminReaches(role)) {
       const reach = await accountsWithAdminReach();
       if (reach.length <= 1) {
         return res.status(409).json({
@@ -12483,7 +12500,7 @@ async function startServer() {
       issuingSince: ratify.issuingSince,
       onTheRoll: roll.electorate.length,
       // Short of its number: how many more, who is on it, who is not, and the way through.
-      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: powerStands, noWayThrough: noOpener !== null }),
+      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: powerStands, founderMayBeGiven: await launchVoteStillAhead(getPool()), noWayThrough: noOpener !== null }),
       // Nobody can open the vote today, and why. The card says so in place of a way through, and draws no button.
       nobodyCanOpen: noOpener,
       // Who the launch asks (`founders` as shipped, or `members`), and who that is by name.
@@ -13727,7 +13744,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const rule = launchRule();
     const roll = await launchRoll();
     const electorate = roll.electorate;
-    const rollNotReady = launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()) }) ?? rollProblem(VILLAGE_LAUNCH, electorate, rule.yesNeeded, roll.kind);
+    const rollNotReady = launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()), founderMayBeGiven: await launchVoteStillAhead(getPool()) }) ?? rollProblem(VILLAGE_LAUNCH, electorate, rule.yesNeeded, roll.kind);
     if (rollNotReady) return res.status(409).json({ error: rollNotReady, onTheRoll: electorate.length, founders: roll.founders, notOnTheRoll: roll.notOnTheRoll });
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));
@@ -20191,7 +20208,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
        */
       gameStart: await (async () => {
         const g = await readGameStart(getPool());
-        return { started: g.started, startedAt: g.startedAt, ballotId: g.ballotId };
+        // `founderRoleOpen`: a founder may still give the founder role (true until a launch vote has carried).
+        return { started: g.started, startedAt: g.startedAt, ballotId: g.ballotId, founderRoleOpen: await launchVoteStillAhead(getPool()) };
       })(),
     });
   });

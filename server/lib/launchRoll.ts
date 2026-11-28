@@ -153,6 +153,13 @@ export interface LaunchRollStanding {
    * opening the vote, and there is no founder to open it.
    */
   noWayThrough?: boolean;
+  /**
+   * Whether a founder may still GIVE the founder role: true until a launch
+   * vote has carried (`launchVoteStillAhead`, server/lib/launchRatify.ts; Rye,
+   * 2026-11-28). It outlasts `founderPowerStands` in a village that is issuing
+   * and has not held its vote. Absent reads as `founderPowerStands`.
+   */
+  founderMayBeGiven?: boolean;
 }
 
 /**
@@ -185,7 +192,7 @@ export function launchRollProblem(roll: LaunchRoll, standing: LaunchRollStanding
     );
   }
   const asked = standing.villageMin === undefined ? LAUNCH_YES_HEADS : launchMinElectorate(standing.villageMin);
-  if (!standing.noWayThrough) parts.push(wayThrough(roll.kind, standing.founderPowerStands !== false, asked));
+  if (!standing.noWayThrough) parts.push(wayThrough(roll.kind, standing.founderPowerStands !== false, asked, standing.founderMayBeGiven ?? standing.founderPowerStands !== false));
   return parts.join(" ");
 }
 
@@ -233,7 +240,7 @@ export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean)
  * gives the role and sets the dials; after it, nobody new is made a founder
  * and the launch's two settings move only by the village's highest vote.
  */
-function wayThrough(kind: LaunchRollKind, founderPowerStands: boolean, asked: number): string {
+function wayThrough(kind: LaunchRollKind, founderPowerStands: boolean, asked: number, founderMayBeGiven: boolean): string {
   if (kind === "members") {
     // Three is the floor nothing lowers (R67), so at three the only way is more people.
     if (asked <= LAUNCH_YES_HEADS) return "The way through: more members join. A launch needs three people.";
@@ -241,9 +248,14 @@ function wayThrough(kind: LaunchRollKind, founderPowerStands: boolean, asked: nu
       ? "The way through: more members join, or a founder lowers how many the launch asks in the governance settings, never below three."
       : "The way through: more members join, or the village lowers how many the launch asks, never below three, by a vote at its highest tier.";
   }
-  return founderPowerStands
-    ? "The way through: a founder gives the Founder access to more people on their card in Admin, People, or sets the launch to ask every member in the governance settings."
-    : "The way through: nobody new can be given the founder role now that this village is issuing, so the village changes who the launch asks, by a vote at its highest tier that every member answers.";
+  if (founderPowerStands) {
+    return "The way through: a founder gives the Founder access to more people on their card in Admin, People, or sets the launch to ask every member in the governance settings.";
+  }
+  // Issuing, with the vote still ahead: the founder role can still be given, and the dial has passed to the village.
+  if (founderMayBeGiven) {
+    return "The way through: a founder gives the Founder access to more people on their card in Admin, People, which stays open until the launch vote has carried. Or the village changes who the launch asks, by a vote at its highest tier that every member answers.";
+  }
+  return "The way through: nobody new can be given the founder role now that this village has launched, so the village changes who the launch asks, by a vote at its highest tier that every member answers.";
 }
 
 /** What the frozen document says about how an answer is counted. */
