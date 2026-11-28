@@ -23,6 +23,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/components/admin/AdminGate", () => ({ default: () => <div data-testid="gate" /> }));
 
 import Admin from "./Admin";
+import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 
 const asked: string[] = [];
 function serve(answer: unknown) {
@@ -54,11 +55,11 @@ afterEach(() => {
 const placeEl = (key: string) => document.querySelector<HTMLElement>(`[data-place="${key}"]`);
 
 describe("Admin(): a member without an admin sign-in, the garden on", () => {
-  it("a treasurer sees all ten places, the Store and the Gate open as doors to their own pages, the rest closed", async () => {
+  it("a treasurer sees every place, the Store and the Gate open as doors to their own pages, the rest closed", async () => {
     serve({ on: true, member: true, places: ["gate", "store"], doors: { gate: "/profile", store: "/governance/treasury#desks" } });
     render(<Admin />);
     await waitFor(() => expect(document.querySelector("[data-member-garden]")).toBeTruthy());
-    expect(document.querySelectorAll("[data-place]").length).toBe(10);
+    expect(document.querySelectorAll("[data-place]").length).toBe(GARDEN_PLACE_KEYS.length);
     expect(placeEl("store")?.getAttribute("href")).toBe("/governance/treasury#desks");
     expect(placeEl("gate")?.getAttribute("href")).toBe("/profile");
     for (const closed of ["hall", "library", "greenhouse", "tower", "spring", "stage", "fire"]) {
@@ -74,7 +75,7 @@ describe("Admin(): a member without an admin sign-in, the garden on", () => {
     serve({ on: true, member: true, places: [], doors: {} });
     render(<Admin />);
     await waitFor(() => expect(document.querySelector("[data-member-garden]")).toBeTruthy());
-    expect(document.querySelectorAll(".gd-closed").length).toBe(10);
+    expect(document.querySelectorAll(".gd-closed").length).toBe(GARDEN_PLACE_KEYS.length);
   });
 
   it("asks the server only its own answer: no admin route is read for a member's garden", async () => {
