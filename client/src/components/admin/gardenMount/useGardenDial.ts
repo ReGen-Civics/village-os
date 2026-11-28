@@ -103,6 +103,12 @@ export function gardenDialFrom(body: unknown): boolean | null {
 
 /** The village's switch. False until known, and when it cannot be read. */
 export function useGardenDial(token: string | null): boolean {
+  return useGardenDialState(token).on;
+}
+
+/** The village's switch, and whether this page has heard the village's own answer yet (or its read failed). */
+export function useGardenDialState(token: string | null): { on: boolean; known: boolean } {
+  const [known, setKnown] = useState(false);
   const [on, setOn] = useState<boolean>(() => storedText("local", GARDEN_DIAL_KEPT) === "1");
   useEffect(() => {
     if (!token) return;
@@ -116,15 +122,16 @@ export function useGardenDial(token: string | null): boolean {
         const next = answer === true;
         writeStored("local", GARDEN_DIAL_KEPT, next ? "1" : "0");
         setOn(next);
+        setKnown(true);
       })
       .catch(() => {
-        if (live) setOn(false);
+        if (live) { setOn(false); setKnown(true); }
       });
     return () => {
       live = false;
     };
   }, [token]);
-  return on;
+  return { on, known };
 }
 
 export interface InGarden {
@@ -134,6 +141,8 @@ export interface InGarden {
   switchOn: boolean;
   /** This person chose the old admin dashboard on this device. */
   oldChosen: boolean;
+  /** The village's own answer has arrived (or its read failed): `switchOn` is no longer the kept one. */
+  known: boolean;
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device. */
   seeOldAdmin: () => void;
   /** "Return to the garden": this person comes back. */
@@ -145,7 +154,7 @@ export interface InGarden {
  * people on one device each keep their own choice.
  */
 export function useInGarden(token: string | null, personKey?: string): InGarden {
-  const switchOn = useGardenDial(token);
+  const { on: switchOn, known } = useGardenDialState(token);
   const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey));
   useEffect(() => {
     setOldChosen(oldAdminChosen(personKey));
@@ -159,5 +168,5 @@ export function useInGarden(token: string | null, personKey?: string): InGarden 
   }, [personKey]);
   const seeOldAdmin = useCallback(() => chooseOldAdmin(personKey, true), [personKey]);
   const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
-  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, seeOldAdmin, returnToGarden };
+  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, seeOldAdmin, returnToGarden };
 }

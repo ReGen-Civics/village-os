@@ -214,7 +214,7 @@ import { runSeasonReminders } from "./lib/seasonReminders";
 import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
-import { freezeLaunchSeason, frozenLaunchSeason } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
+import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
@@ -12568,10 +12568,14 @@ async function startServer() {
        * that missed its participation is part of the journey and the page
        * says so, so nobody has to wonder whether the last attempt happened.
        */
-      past: (await ballotsFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))
+      past: await withLaunchHeld((await ballotsFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))
         .filter((b) => b.status !== "open")
-        .map((b) => ({ id: b.id, status: b.status, closedAt: b.closedAt, outcomeNote: b.outcomeNote })),
+        .map((b) => ({ id: b.id, status: b.status, closedAt: b.closedAt, outcomeNote: b.outcomeNote }))),
     };
+  }
+  /** The launch card's history, with each vote that carried and was refused at the carry saying so (launchHeldOf). */
+  async function withLaunchHeld<T extends { id: string; outcomeNote: string | null }>(rows: T[]): Promise<Array<T & { held: string | null }>> {
+    return Promise.all(rows.map(async (r) => ({ ...r, held: await launchHeldOf(getPool(), r.id) })));
   }
 
   // What changes when the launch vote carries, and who it reaches. Read-only (server/routes/launchCarryChanges.ts).
@@ -22091,9 +22095,15 @@ Send an empty drafts array when you are still listening. A role payload is {name
         const plan = seasonTurnAsNamed(getSeasonConfig().seasons, civilDateKey(new Date(), seasonState().timezone), namedSeason);
         if ("refused" in plan) {
           out.held = `${plan.refused} So the Game has not started: a launch does only what its document said. Open the vote again, and its new document will name the season as the calendar holds it now.`;
+          out.heldTitle = "Carried, and the Game has not started";
           out.proposerTold = b.openedBy;
-          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: ballotLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held` });
-          await notifyAdmins("governance", `A carried launch vote was held over its season: ${b.title}`, `bal:${b.id}:launch-season-held-admins`);
+          // Kept beside the ballot, so every reader says it carried and the Game did not start, and why.
+          await recordLaunchHeld(getPool(), b.id, out.held);
+          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held` });
+          // Every admin and founder once, with the reason and the step, and never the proposer a second time.
+          for (const a of (await members.all()).filter((u: any) => (u.role === "admin" || u.role === "founder") && String(u.id) !== String(b.openedBy))) {
+            await notify({ userId: a.id, type: "governance", title: `The launch vote carried, and the Game has not started: ${b.title}`, body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held-admins:${a.id}` });
+          }
           void recordEvent(getPool(), { kind: "audit", text: `launch:held-season:${b.id}`, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" });
           return out;
         }
@@ -22608,6 +22618,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0219: the judgement line, beside the proposal at the moment of deciding.
       purposeAlignment: b.purposeAlignment ?? null,
       outcomeNote: b.outcomeNote,
+      // A launch vote that carried and was refused at the carry: why the Game did not start (server/lib/launchSeasonFrozen.ts).
+      launchHeld: b.subjectType === VILLAGE_LAUNCH && b.status === "passed" ? await launchHeldOf(pool, b.id) : null,
       closedBy: b.closedBy && ballotNamesItsCloser(b.subjectType) ? await nameOf(b.closedBy) : null, // red team S1: an application ballot names nobody
       closedAt: b.closedAt,
       tallies,
@@ -25384,7 +25396,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     isAdmin, authedUser, guardCapability, mayAct, mayStillSee, adminActor, getPool, members, questsRepo, circlesRepo, seasonState, notify, firstName, liveHoldersOf, boolVar, projectCurrency: () => mergedConfig().project.fiatCurrency,
   });
   registerHoldersRoutes(app, { guardCapability, getPool });
-  registerSaberraRoutes(app, { guardCapability, getPool, authedUser, mayStillSee, overLimit, members, lapseContext, isAdmin, liveHoldersOf, deciders: { roles: loadRoles, roleHolders: loadPowerHoldings, orgRoles: () => listOrgRoles(getPool()), villageHolder: async (cap: string) => { const h = (await capabilityHoldings(getPool())).find((x) => x.capability === cap); return h ? { roleId: String(h.holderRoleId), roleName: String(h.holderRoleName ?? h.holderRoleId) } : null; } } });
+  registerSaberraRoutes(app, { guardCapability, getPool, authedUser, mayStillSee, overLimit, members, lapseContext, isAdmin, liveHoldersOf, capabilityCtx, deciders: { roles: loadRoles, roleHolders: loadPowerHoldings, orgRoles: () => listOrgRoles(getPool()), villageHolder: async (cap: string) => { const h = (await capabilityHoldings(getPool())).find((x) => x.capability === cap); return h ? { roleId: String(h.holderRoleId), roleName: String(h.holderRoleName ?? h.holderRoleId) } : null; } } });
   registerRoleMeasuresRoutes(app, { getPool, authedUser, isAdmin, overLimit, lapseContext });
   registerErasureQueueRoutes(app, { guardCapability, getPool, erasureDeps, authedUser });
   registerFailedActionsRoutes(app, { isAdmin, getPool, notifyAdmins, erasureDeps });

@@ -40,3 +40,21 @@ export async function frozenLaunchSeason(pool: Pool, ballotId: string): Promise<
   const named = doc.named as NamedTurn | null | undefined;
   return named && typeof named === "object" && (named.kind === "turn" || named.kind === "began_that_day" || named.kind === "none") ? named : null;
 }
+
+/**
+ * A LAUNCH VOTE THAT CARRIED AND WAS REFUSED AT THE CARRY (above): the reason,
+ * kept beside its ballot so the decision page, the launch card's history and
+ * the notices say that it carried and the Game did not start, and why. The
+ * ballot itself stays `passed`, because it did. One document per ballot.
+ */
+export const LAUNCH_HELD_KEY_PREFIX = "launch-held:";
+
+export async function recordLaunchHeld(pool: Pool | PoolConnection, ballotId: string, sentence: string, at: Date = new Date()): Promise<void> {
+  await writeConfigDocument(pool, `${LAUNCH_HELD_KEY_PREFIX}${ballotId}`, { ballotId, sentence, heldAt: at.toISOString() });
+}
+
+/** Why this launch ballot carried and the Game did not start, or null. */
+export async function launchHeldOf(pool: Pool, ballotId: string): Promise<string | null> {
+  const doc = await readConfigDocument<{ ballotId?: unknown; sentence?: unknown }>(pool, `${LAUNCH_HELD_KEY_PREFIX}${ballotId}`);
+  return doc && String(doc.ballotId ?? "") === ballotId && typeof doc.sentence === "string" && doc.sentence.trim() ? doc.sentence : null;
+}

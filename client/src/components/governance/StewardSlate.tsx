@@ -66,10 +66,13 @@ export default function StewardSlate({
   slate,
   onAnswer,
   busy,
+  refused = false,
 }: {
   slate: StewardSlateData;
   onAnswer: (accept: boolean) => Promise<void>;
   busy: boolean;
+  /** The vote carried and was refused at the carry, so nobody was seated. */
+  refused?: boolean;
 }) {
   const mine = slate.members.find((m) => m.mine) ?? null;
   const accepted = slate.members.filter((m) => m.answer === "accepted").length;
@@ -124,7 +127,9 @@ export default function StewardSlate({
           has to add up a list of chips. A slate everybody declined is the one
           state a member most needs before they vote, and it is one sentence. */}
       <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-        {accepted === 0 && declined === slate.members.length
+        {refused
+          ? "This vote carried and the Game has not started, so nobody was seated. The vote is opened again to seat anybody."
+          : accepted === 0 && declined === slate.members.length
           ? "Everybody named has declined, so this vote seats nobody and the role starts empty."
           : accepted === 0
             ? "Nobody has accepted yet. Whoever accepts before this vote closes is seated when it carries."

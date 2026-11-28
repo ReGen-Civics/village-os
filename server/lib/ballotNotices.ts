@@ -146,7 +146,7 @@ export interface CloseOutcomeNotice {
   outcome: CloseOutcome;
   binds: boolean;
   outcomeNote: string | null;
-  routing: { held: string | null; proposerTold: string | null; landingFailed?: "retrying" | "stalled" };
+  routing: { held: string | null; proposerTold: string | null; landingFailed?: "retrying" | "stalled"; heldTitle?: string };
   /** Whoever proposed the subject, told of a failed landing even when off the roll. */
   proposerId: string | null;
 }
@@ -157,6 +157,8 @@ export async function tellRollTheOutcome(deps: RollNoticeDeps, input: CloseOutco
   const notYet = binds && outcome === "passed" && !!routing.landingFailed;
   const notYetTitle = `Carried, not yet in effect: ${b.title}`;
   const notYetBody = [input.outcomeNote, routing.held].filter((s): s is string => !!s && !!s.trim()).join("\n\n");
+  // Carried and refused at the carry, by design: say so, with the reason, and never "Carried" alone.
+  const refused = binds && outcome === "passed" && !!routing.heldTitle && !!routing.held;
   const notifyRoll = (ballot: { id: string }, notice: RollNotice) => notifyRollRows(deps, ballot, notice);
   const rung = await notifyRoll(b, {
     type: !binds
@@ -171,13 +173,17 @@ export async function tellRollTheOutcome(deps: RollNoticeDeps, input: CloseOutco
         ? `Closed without quorum: ${b.title}`
         : outcome === "passed"
           ? binds
-            ? (notYet ? notYetTitle : `Carried: ${b.title}`)
+            ? refused
+              ? `${routing.heldTitle}: ${b.title}`
+              : (notYet ? notYetTitle : `Carried: ${b.title}`)
             : `The village would have said yes: ${b.title}`
           : binds
             ? `Did not pass: ${b.title}`
             : `The village would have said no: ${b.title}`,
     body: binds
-      ? (notYet ? notYetBody : input.outcomeNote)
+      ? refused
+        ? String(routing.held)
+        : (notYet ? notYetBody : input.outcomeNote)
       : `${input.outcomeNote ?? ""}\n\nThis was an advisory vote. Nothing changed on its own.`.trim(),
     keySuffix: "outcome",
     except: [routing.proposerTold],
