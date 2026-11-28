@@ -373,9 +373,11 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(gardenCss.match(/@media/g)).toHaveLength(1);
     });
 
-    it("stands over the place's own building, inside its own column, from the top of the building down", () => {
+    it("stands under the place's plaque, inside its own column, and never over the painting the door is", () => {
       const row = /\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{([^}]*)\}/.exec(fullMap)?.[1] ?? "";
-      expect(row).toMatch(/position: absolute;\s*top: 0;\s*left: 0;\s*right: 0;/);
+      // Flush under the place: a press on the building or the plaque is always the door's.
+      expect(row).toMatch(/position: absolute;\s*top: 100%;\s*left: 0;\s*right: 0;/);
+      expect(row).not.toMatch(/top: 0;|bottom:/);
       expect(row).toMatch(/flex-wrap: wrap;/);
       expect(row).toMatch(/background-color: var\(--garden-wood\);/);
       // The column is the place's own: the wrapper fills it and no wider.

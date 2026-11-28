@@ -10,17 +10,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, split: true }) }));
+vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
 vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
-  const meta = { store: { views: [{ key: "now", label: "Now" }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
-  const views = (p: string) => (meta as Record<string, { views: readonly { key: string; label: string }[] }>)[p]?.views ?? [];
+  const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
+  const all = (p: string) => (meta as Record<string, { views: readonly { key: string; label: string; hidden?: boolean }[] }>)[p]?.views ?? [];
+  const views = (p: string, withHidden = false) => all(p).filter((v) => withHidden || !v.hidden);
   const StoreView = ({ view, token, params }: { view: string; token: string; params: Record<string, string> }) => <section data-testid="store-view">{`${view} for ${token}${params.id ? ` #${params.id}` : ""}`}</section>;
   return {
     ...real,
     PLACE_META: meta,
     viewsOf: views,
-    hasView: (p: string, v: string | null | undefined) => !!v && views(p).some((x) => x.key === v),
+    hasView: (p: string, v: string | null | undefined) => !!v && views(p, true).some((x) => x.key === v),
     firstView: (p: string) => views(p)[0]?.key ?? null,
     lazyPart: (p: string, part: string) => (p === "store" && part === "View" ? StoreView : null),
   };
@@ -117,5 +118,17 @@ describe("a view's own parameters, in its address", () => {
     expect(viewFromSearch(at.slice("/admin".length))).toEqual({ place: "gate", view: "application", params: { id: "42" } });
     expect(viewFromSearch("?place=nowhere&view=x")).toBeNull();
     expect(viewFromSearch("?place=gate&view=Bad%20Key")).toBeNull();
+  });
+});
+
+describe("a view opened only by its address", () => {
+  it("is in neither the row nor the quick row, and still opens by its address", () => {
+    const { container } = show();
+    expect(Array.from(container.querySelectorAll(".gd-room")).map((b) => b.textContent)).not.toContain("One payout");
+    cleanup();
+    show({ view: { place: "store", view: "payout", params: { id: "9" } } });
+    expect(screen.getByTestId("store-view").textContent).toBe("payout for tok #9");
+    expect(document.querySelector('[data-place-view="payout"]')).toBeNull();
+    expect(screen.getByTestId("header").textContent).toContain("The Store: One payout");
   });
 });
