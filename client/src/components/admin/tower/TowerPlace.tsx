@@ -10,6 +10,8 @@
  *
  * The eight rooms (Calendar and the seven comms tabs) stay today's pages, whole, and open inside the Tower as they did.
  */
+import { useState } from "react";
+import { fetchLetters } from "@/components/admin/comms/lettersApi";
 import ConnectionLine from "./ConnectionLine";
 import ConnectionPage from "./ConnectionPage";
 import { blockOfRead } from "./deskBlock";
@@ -18,7 +20,9 @@ import { mailAroundThePress, useLettersRead, useMailSettingsRead } from "./tower
 import { TOWER_TAB } from "./towerMount";
 import { openTowerView, useTowerView } from "./towerView";
 import { useTowerWords } from "./towerWords";
-import WriteDesk from "./WriteDesk";
+import ThisWeek from "./ThisWeek";
+import WriteDesk, { type WriteDeskProps } from "./WriteDesk";
+import { audienceValue, DEFAULT_AUDIENCE } from "./deskAudience";
 
 export { default as TowerViews } from "./TowerViews";
 
@@ -36,6 +40,22 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
   const readBlock = letters.phase === "failed" ? blockOfRead(letters.status) : null;
   const openConnection = () => openTowerView("connection", () => onOpenTab(TOWER_TAB));
   const settingsBody = settings.phase === "ready" ? settings.body : null;
+  // A scheduled letter taken off the schedule to change (This week, Change it), opened on the desk with its words.
+  const [changing, setChanging] = useState<NonNullable<WriteDeskProps["initial"]> | null>(null);
+  const changeLetter = async (id: string) => {
+    const a = await fetchLetters(password);
+    reloadLetters();
+    const l = a.ok ? a.body.letters.find((x) => x.id === id) : undefined;
+    if (l) {
+      setChanging({
+        id: l.id,
+        fields: { subject: l.subject, preheader: l.preheader ?? "", bodyMd: l.bodyMd },
+        audience: l.audience ? audienceValue(l.audience) : DEFAULT_AUDIENCE,
+        note: words.changing,
+      });
+    }
+    openTowerView("desk", () => onOpenTab(TOWER_TAB));
+  };
   const alert = "rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive";
 
   return (
@@ -50,7 +70,9 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
           reload={reloadSettings}
           onOpenConnection={openConnection}
         />
-        {view === "connection" ? (
+        {view === "week" ? (
+          <ThisWeek password={password} words={words} onOpenTab={onOpenTab} onChangeLetter={(id) => void changeLetter(id)} />
+        ) : view === "connection" ? (
           settingsBody ? (
             <ConnectionPage password={password} words={words} data={settingsBody} apply={applySettings} onOpenTab={onOpenTab} />
           ) : settings.phase === "failed" ? (
@@ -62,10 +84,15 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
           <>
             {letters.phase === "failed" && !readBlock && <p role="alert" className={alert}>{words.failed}</p>}
             <WriteDesk
+              key={changing?.id ?? "new"}
+              initial={changing}
               password={password}
               words={words}
               letters={letters.phase === "ready" ? letters.body : null}
-              onSent={reloadLetters}
+              onSent={() => {
+                setChanging(null);
+                reloadLetters();
+              }}
               readBlock={readBlock}
               mail={mailAroundThePress(settings, words.rehearsalAdmins)}
               onOpenTab={onOpenTab}

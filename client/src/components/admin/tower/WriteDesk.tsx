@@ -80,18 +80,20 @@ export interface WriteDeskProps {
   onOpenTab?: (tab: string) => void;
   /** Opens the Tower's Connection. Left out, the Mail settings room. */
   onOpenConnection?: () => void;
+  /** A letter taken off the schedule to change it (This week, Change it): it opens on the desk with its words. */
+  initial?: { id: string; fields: DeskFields; audience: AudienceValue; note: string } | null;
 }
 
-export default function WriteDesk({ password, words, letters, onSent, readBlock = null, mail = null, onOpenTab = () => {}, onOpenConnection }: WriteDeskProps) {
-  const [fields, setFields] = useState<DeskFields>(EMPTY_FIELDS);
-  const [choice, setChoice] = useState<AudienceValue>(DEFAULT_AUDIENCE);
+export default function WriteDesk({ password, words, letters, onSent, readBlock = null, mail = null, onOpenTab = () => {}, onOpenConnection, initial = null }: WriteDeskProps) {
+  const [fields, setFields] = useState<DeskFields>(initial?.fields ?? EMPTY_FIELDS);
+  const [choice, setChoice] = useState<AudienceValue>(initial?.audience ?? DEFAULT_AUDIENCE);
   const [when, setWhen] = useState<"now" | "at">("now");
   const [at, setAt] = useState("");
-  const [id, setId] = useState<string | null>(null);
+  const [id, setId] = useState<string | null>(initial?.id ?? null);
   const [preview, setPreview] = useState<PreviewAnswer | null>(null);
   const [sendKey, setSendKey] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initial?.note ?? "");
   const [problems, setProblems] = useState<string[]>([]);
   const subjectRef = useRef<HTMLTextAreaElement>(null);
   // On a phone inside the kit's page, the desk's one main act sits in the thumb dock.

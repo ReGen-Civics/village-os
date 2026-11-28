@@ -4,7 +4,7 @@
  * today's tabs folded behind "More rooms" at the end of the one line. A room whose module is off is not drawn, because
  * the rooms are the menu's own rows for this person.
  *
- * This week, Automatic and Record join the first part of the row when their slices land.
+ * Automatic and Record join the first part of the row when their slices land.
  */
 import type { NavItem } from "@/components/admin/adminNavGroups";
 import { KitRooms, type KitRoom } from "@/components/kit/KitRooms";
@@ -27,6 +27,7 @@ export default function TowerViews({ rooms, tab, onOpenTab }: TowerViewsProps) {
   const view = useTowerView();
   const own: Array<{ view: TowerView; label: string; href: string }> = [
     { view: "desk", label: words.viewDesk, href: `/admin?tab=${TOWER_TAB}` },
+    { view: "week", label: words.viewWeek, href: `/admin?tab=${TOWER_TAB}&view=week` },
     { view: "connection", label: words.viewConnection, href: `/admin?tab=${TOWER_TAB}&view=connection` },
   ];
   const row: KitRoom[] = [

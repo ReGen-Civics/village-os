@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 
-export const TOWER_VIEWS = ["desk", "connection"] as const;
+export const TOWER_VIEWS = ["desk", "week", "connection"] as const;
 export type TowerView = (typeof TOWER_VIEWS)[number];
 
 /** Said on `window` when the Tower's page changes without a navigation, so every reader answers again at once. */
