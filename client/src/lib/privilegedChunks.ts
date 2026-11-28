@@ -55,10 +55,10 @@ export const PRIVILEGED_PAGE = /client[\\/]src[\\/]pages[\\/](?:Treasury|Admin|M
 export const PRIVILEGED_COMPONENT = /client[\\/]src[\\/]components[\\/](?:admin[\\/](?:MintDesk|CashPayoutsTab)|myMoon[\\/]PayBoard|roleCard[\\/]Waitlist(?:Admin|Letter)|treasury[\\/][^\\/]+)\.tsx$/;
 
 /**
- * The guide's dock, the Admin Garden, the garden's mount, its pages beside Admin and the Hall, by their folders: every
- * file in them, the stylesheet included. And the tables of theirs that live in `shared/`.
+ * The guide's dock, the Admin Garden and the garden's mount, by their folders: every file in them, the
+ * stylesheet included. And the one table of theirs that lives in `shared/`.
  */
-export const ADMIN_ONLY_HOME = /client[\\/]src[\\/]components[\\/]admin[\\/](?:dock|garden|gardenMount|gardenOutside|hall)[\\/]|shared[\\/](?:gardenArt|gardenOutsidePages|gardenOutsideGate)\.ts$/;
+export const ADMIN_ONLY_HOME = /client[\\/]src[\\/]components[\\/]admin[\\/](?:dock|garden|gardenMount)[\\/]|shared[\\/]gardenArt\.ts$/;
 
 /** Whether this module may join a shared page or component group at all. */
 export function mayJoinSharedGroup(id: string): boolean {
