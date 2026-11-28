@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `8dae0a53abcd48f3`, which regenerating reproduces.
+It describes the sources at fingerprint `1b6890095d1565b9`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -502,26 +502,31 @@ What a village publishes, read from the route registrations. The door on each ro
 | POST | `/api/governance/advisory` | signed in | none |
 | GET | `/api/governance/agreements` | signed in | none |
 | POST | `/api/governance/agreements` | signed in | none |
+| POST | `/api/governance/applications/:ref/booked` | signed in | none |
 | DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | anyone, including a stranger | none |
 | GET | `/api/governance/applications/:ref/conversation-notes/:id/file` | signed in | none |
 | POST | `/api/governance/applications/:ref/final-conversation` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/first-reply` | signed in | none |
 | POST | `/api/governance/applications/:ref/guide-notes` | anyone, including a stranger | none |
+| POST | `/api/governance/applications/:ref/interviews/:id/booked` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/notes` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/score` | signed in | none |
 | POST | `/api/governance/applications/:ref/proposal` | signed in | none |
 | POST | `/api/governance/applications/:ref/recuse` | signed in | none |
 | POST | `/api/governance/applications/:ref/references` | signed in | none |
+| POST | `/api/governance/applications/:ref/references/:id/claim` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/references/:id/notes` | anyone, including a stranger | none |
-| POST | `/api/governance/applications/:ref/references/:id/owner` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/references/ask` | anyone, including a stranger | none |
 | GET | `/api/governance/applications/:ref/references/mine` | signed in | none |
 | GET | `/api/governance/applications/:ref/scorecards` | signed in | none |
 | POST | `/api/governance/applications/:ref/shortlist` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/split` | signed in | none |
+| POST | `/api/governance/applications/:ref/start-now` | anyone, including a stranger | none |
 | GET | `/api/governance/applications/:ref/status` | signed in | none |
 | POST | `/api/governance/applications/:ref/terms` | signed in | none |
+| POST | `/api/governance/applications/:ref/to-circle` | signed in | none |
 | GET | `/api/governance/applications/:ref/walkthrough` | signed in | none |
+| POST | `/api/governance/applications/:ref/withdraw` | signed in | none |
 | GET | `/api/governance/ballots` | anyone, including a stranger | none |
 | GET | `/api/governance/ballots/:id` | administrator | none |
 | POST | `/api/governance/ballots/:id/close` | capability | `proposal.decide` |
@@ -590,7 +595,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-104 routes: 90 under the governance prefix and 14 under the mechanics prefix. 18 of them answer a stranger, 5 ask for a named power, and 0 could not be classified from the code by this reader.
+109 routes: 95 under the governance prefix and 14 under the mechanics prefix. 20 of them answer a stranger, 5 ask for a named power, and 0 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -1126,7 +1131,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "8dae0a53abcd48f3",
+  "commit": "1b6890095d1565b9",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2223,6 +2228,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "file": "server/routes/governanceAgreements.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/booked",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
+    },
+    {
       "method": "DELETE",
       "path": "/api/governance/applications/:ref/conversation-notes/:id",
       "door": "anyone, including a stranger",
@@ -2253,6 +2265,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "POST",
       "path": "/api/governance/applications/:ref/guide-notes",
+      "door": "anyone, including a stranger",
+      "capability": null,
+      "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/interviews/:id/booked",
       "door": "anyone, including a stranger",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
@@ -2294,14 +2313,14 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     },
     {
       "method": "POST",
-      "path": "/api/governance/applications/:ref/references/:id/notes",
+      "path": "/api/governance/applications/:ref/references/:id/claim",
       "door": "anyone, including a stranger",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
     },
     {
       "method": "POST",
-      "path": "/api/governance/applications/:ref/references/:id/owner",
+      "path": "/api/governance/applications/:ref/references/:id/notes",
       "door": "anyone, including a stranger",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
@@ -2342,6 +2361,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "file": "server/routes/applicationReview.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/start-now",
+      "door": "anyone, including a stranger",
+      "capability": null,
+      "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/governance/applications/:ref/status",
       "door": "signed in",
@@ -2356,11 +2382,25 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "file": "server/routes/applicationReview.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/to-circle",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/governance/applications/:ref/walkthrough",
       "door": "signed in",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/withdraw",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
     },
     {
       "method": "GET",
