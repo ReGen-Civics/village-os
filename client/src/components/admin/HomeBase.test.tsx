@@ -132,6 +132,9 @@ describe("home", () => {
     serve({ inbox: answer });
     show();
     await waitFor(() => expect(count()).toBe("At least 1 decision waiting on you. 1 queue did not load, so its number is unknown."));
+    // Home's top sentence says the same: a floor, never the firm "1 decision" (polish after train 148, P1).
+    expect(screen.getByText(/^At least 1 decision, /)).toBeTruthy();
+    expect(screen.queryByText(/^1 decision, /)).toBeNull();
   });
 
   it("when no queue that loaded holds a decision and some did not load, the number is said to be unknown, never zero and never nothing", async () => {
@@ -140,6 +143,11 @@ describe("home", () => {
     serve({ inbox: answer });
     show();
     await waitFor(() => expect(count()).toBe("How many decisions wait on you is unknown. 2 queues did not load, so their numbers are unknown."));
+    // Home's top sentence prints no number it does not have: not "0 decisions", and not "nothing is waiting".
+    // Two places say it: the top sentence and the one count under it.
+    expect(screen.getAllByText(/^How many decisions wait on you is unknown\. /)).toHaveLength(2);
+    expect(screen.queryByText(/^0 decisions/)).toBeNull();
+    expect(screen.queryByText(/^Nothing is waiting, and every connection is fine\./)).toBeNull();
     expect(screen.queryByText("Nothing is waiting on you.")).toBeNull();
     expect(screen.queryByText("Nothing on the review list is waiting on you.")).toBeNull();
     expect(screen.queryByText("All clear")).toBeNull();
