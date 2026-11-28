@@ -4,11 +4,12 @@
  * every colour is a token on the components.
  */
 
-/* The work takes the left two thirds of a desktop screen; the right third is the shared side panel's (PASS-2). */
+/*
+ * The work takes the left of a desktop screen and leaves the right third to the shared side panel (PASS-2). Admin's
+ * own page column already stops at max-w-5xl from the left, which is that share at 1440, so the Tower adds no width
+ * rule of its own: a second one inside it left the reading column a quarter of the screen.
+ */
 @media (min-width: 1024px) {
-  .tower-place {
-    max-width: 66%;
-  }
   /* A rail of 16rem that stays in place beside the reading column. */
   .tower-columns {
     grid-template-columns: 16rem minmax(0, 1fr);

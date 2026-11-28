@@ -7,8 +7,9 @@
  * of about 18rem that stays in place (Needs you) and a reading column of at most 44rem (the desk, or Connection). On
  * a phone one column: the line, Needs you, then the page.
  *
- * PASS-2 (28 Nov): the work takes about two thirds of a desktop screen, from the left. The right third is left empty
- * of the Tower's own content: the shared side panel (Find anything and Scarlet) goes there, built by the frame lane.
+ * PASS-2 (28 Nov): the work takes the left of a desktop screen, inside Admin's own page column (max-w-5xl), and the
+ * right third holds nothing of the Tower's: the shared side panel (Find anything and Scarlet) goes there, built by the
+ * frame lane.
  *
  * The eight rooms (Calendar and the seven comms tabs) stay today's pages, whole, and open inside the Tower as they did.
  */
@@ -56,7 +57,7 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
   };
 
   return (
-    <div className="tower-place w-full space-y-6" data-tower-place={view}>
+    <div className="w-full space-y-6" data-tower-place={view}>
       <ConnectionLine
         password={password}
         words={words}
