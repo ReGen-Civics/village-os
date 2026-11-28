@@ -277,6 +277,47 @@
   z-index: 2;
 }
 
+/*
+ * THE QUICK ROW: a place's rooms, one press from the map. Drawn only on the map (the container rule below), on hover
+ * and on keyboard focus, over the place's own building and inside its own column, so it never covers a neighbouring
+ * place's door. Where the places are rows (a phone) it is never drawn: a tap on the place, then a room, is the old
+ * shell's two presses. The wrapper is there only when the shell passes rooms.
+ */
+.gd-place-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gd-rooms {
+  display: none;
+}
+.gd-room {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: var(--garden-gold-lit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gd-room:hover {
+  border-color: var(--garden-gold);
+}
+.gd-room:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 1px;
+}
+.gd-places > li:has(> .gd-place-wrap[data-rooms-open="true"]) {
+  z-index: 2;
+}
+
 /* ---------- The Grounds ---------- */
 .gd-grounds {
   container-type: inline-size;
@@ -475,6 +516,32 @@
     max-width: 100%;
     margin-top: 0.375rem;
   }
+  /* The quick row: the place's column, the row over its own building, from the top of the building down. */
+  .gd-place-wrap {
+    align-items: center;
+    width: 100%;
+    pointer-events: none;
+  }
+  .gd-place-wrap > * {
+    pointer-events: auto;
+  }
+  .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.3125rem;
+    list-style: none;
+    border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
+    border-radius: 0.625rem;
+    background-color: var(--garden-wood);
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
+  }
   .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
       drop-shadow(0 0 22px color-mix(in srgb, var(--garden-lantern-lit) 50%, transparent))
@@ -568,6 +635,11 @@
     max-width: 100%;
     height: auto;
     filter: var(--gd-sprite-dim, ) drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+  }
+  /* A place with rooms keeps the small map's look: its door centred in its column. */
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place-wrap {
+    align-items: center;
+    width: 100%;
   }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
     display: none;

@@ -44,7 +44,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gardenGroundUrl } from "@shared/gardenArt";
 import { GroundPicker, useGardenGround } from "./groundPick";
-import Place, { type GardenHolders } from "./Place";
+import Place, { type GardenHolders, type GardenRoom } from "./Place";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
 import "./garden.css";
 
@@ -68,6 +68,8 @@ export interface GardenPlaceState {
   holders?: GardenHolders;
   /** On a closed place, the way to ask to hold it. Given, the place carries an "Ask to hold this" button. */
   onAsk?: () => void;
+  /** The place's rooms (`rowsFor(place)` in the shell): its quick row on the map, each room one press away. */
+  rooms?: ReadonlyArray<GardenRoom>;
 }
 
 export interface GroundsProps {

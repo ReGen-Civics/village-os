@@ -19,7 +19,7 @@ export type { GardenDock, GardenDockState, GardenFrameProps } from "./frame";
 export { default as StatusBand } from "./StatusBand";
 export type { StatusBandAction, StatusBandProps } from "./StatusBand";
 export { default as Place, Lantern } from "./Place";
-export type { GardenHolders, LanternProps, PlaceProps } from "./Place";
+export type { GardenHolders, GardenRoom, LanternProps, PlaceProps } from "./Place";
 export { default as SteppingStones } from "./SteppingStones";
 export type { SteppingStonesProps, Stone, StoneState } from "./SteppingStones";
 export { default as Circle } from "./Circle";

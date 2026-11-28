@@ -28,6 +28,16 @@ msgctxt "garden place closed to this person, the button that asks for it, brief"
 msgid "Ask to hold"
 msgstr "Pedirlo"
 
+# needs-native-review: a garden place's quick row of rooms, 28 Nov 2026
+msgctxt "garden place, the list of its rooms"
+msgid "Rooms in {place}"
+msgstr "Salas de {place}"
+
+# needs-native-review: a garden place's quick row of rooms, 28 Nov 2026
+msgctxt "garden place, the list of its rooms, brief"
+msgid "Rooms"
+msgstr "Salas"
+
 # needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
 msgctxt "garden place holders"
 msgid "Held by {list}."

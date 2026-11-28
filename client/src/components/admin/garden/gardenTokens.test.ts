@@ -354,6 +354,43 @@ describe("what the garden's stylesheet promises a host page", () => {
     });
   });
 
+  /**
+   * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026: no task takes more steps than on the old rail). Drawn only on
+   * the map, over the place's own building and inside its own column, on the plaque's wood.
+   */
+  describe("the quick row", () => {
+    const flat = gardenCss.replace(/\r\n/g, "\n");
+    const everywhere = flat.replace(/@(?:container|media)[^{]*\{[\s\S]*?\n\}\n/g, "");
+    const fullMap = flat.slice(flat.indexOf("@container (min-width: 38rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 38rem)")));
+    const smallMap = flat.slice(flat.indexOf("@container (min-width: 28rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 28rem)")));
+
+    it("is never drawn where the places are rows (a phone): only the full map's container rule draws it", () => {
+      expect(everywhere).toMatch(/\n\.gd-rooms \{\s*display: none;\s*\}/);
+      expect(everywhere).not.toMatch(/\.gd-rooms \{[^}]*display: flex/);
+      expect(fullMap).toMatch(/\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{[^}]*display: flex;/);
+      expect(smallMap).not.toContain(".gd-rooms");
+      expect(gardenCss.match(/@media/g)).toHaveLength(1);
+    });
+
+    it("stands over the place's own building, inside its own column, from the top of the building down", () => {
+      const row = /\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{([^}]*)\}/.exec(fullMap)?.[1] ?? "";
+      expect(row).toMatch(/position: absolute;\s*top: 0;\s*left: 0;\s*right: 0;/);
+      expect(row).toMatch(/flex-wrap: wrap;/);
+      expect(row).toMatch(/background-color: var\(--garden-wood\);/);
+      // The column is the place's own: the wrapper fills it and no wider.
+      expect(fullMap).toMatch(/\.gd-place-wrap \{\s*align-items: center;\s*width: 100%;/);
+    });
+
+    it("draws each room in the place name's gold on the wood, a finger's width tall, with a ring for focus", () => {
+      expect(rule(".gd-room").color).toBe("var(--garden-gold-lit)");
+      expect(rule(".gd-room")["min-height"]).toBe("2rem");
+      expect(rule(".gd-room:focus-visible").outline).toBe("2px solid var(--garden-gold-lit)");
+      expect(contrastRatio(token("gold-lit"), token("wood"))).toBeGreaterThanOrEqual(TEXT);
+      expect(contrastRatio(token("gold"), token("wood"))).toBeGreaterThanOrEqual(MARK);
+      for (const sel of [".gd-rooms", ".gd-room", ".gd-place-wrap"]) expect(Object.keys(rule(sel)).join(" "), sel).not.toMatch(/transition|animation/);
+    });
+  });
+
   it("fills and ticks a walked stone, so it never reads as an empty box", () => {
     expect(rule('[data-state="walked"] > .gd-stone')["background-color"]).toContain("var(--garden-stone-walked)");
     expect(rule('[data-state="walked"] > .gd-stone::after')["border-width"]).toBe("0 2px 2px 0");

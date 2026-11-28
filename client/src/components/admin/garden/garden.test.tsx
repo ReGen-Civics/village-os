@@ -1903,3 +1903,120 @@ describe("a place closed to you", () => {
     expect(container.querySelector("[style*='animation'], [style*='transition']")).toBeNull();
   });
 });
+
+/**
+ * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026): on the old rail any admin tab is one press, and no task in the
+ * garden may take more. On hover and on keyboard focus a place on the map shows its rooms, each one press away.
+ */
+describe("the quick row", () => {
+  const hallRooms = [
+    { key: "apps", label: "Applications", href: "/admin/apps" },
+    { key: "props", label: "Proposals", href: "/admin/proposals" },
+    { key: "minutes", label: "Minutes", onOpen: vi.fn() },
+  ];
+  const hall = () => screen.getByRole("link", { name: "The Hall, 3 waiting" });
+  const wrap = () => hall().parentElement as HTMLElement;
+  const row = () => screen.getByRole("list", { name: "Rooms in The Hall" });
+
+  it("is drawn only where the shell passes rooms: a place without them is exactly as it was", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" />);
+    expect(hall().parentElement?.classList.contains("gd-place-wrap")).toBe(false);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("lists the rooms after the place, each a link or a button, named in the shell's words", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    // The place first, then its rooms as a list: the order a screen reader hears them.
+    expect(wrap().firstElementChild).toBe(hall());
+    expect(wrap().lastElementChild).toBe(row());
+    const links = within(row()).getAllByRole("link");
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Applications", "/admin/apps"],
+      ["Proposals", "/admin/proposals"],
+    ]);
+    fireEvent.click(within(row()).getByRole("button", { name: "Minutes" }));
+    expect(hallRooms[2].onOpen).toHaveBeenCalledTimes(1);
+    // Out of the tab order: Tab goes on to the next place, the arrows walk the row.
+    for (const room of Array.from(row().querySelectorAll<HTMLElement>(".gd-room"))) expect(room.tabIndex).toBe(-1);
+  });
+
+  it("opens on hover and on keyboard focus, and folds when the pointer and the focus leave", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    fireEvent.mouseEnter(wrap());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    fireEvent.mouseLeave(wrap());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    act(() => hall().focus());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    act(() => hall().blur());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+  });
+
+  it("walks the rooms with the arrow keys, Home and End, and Escape puts focus back on the place", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    act(() => hall().focus());
+    const rooms = Array.from(row().querySelectorAll<HTMLElement>(".gd-room"));
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    fireEvent.keyDown(rooms[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rooms[1]);
+    fireEvent.keyDown(rooms[1], { key: "End" });
+    expect(document.activeElement).toBe(rooms[2]);
+    fireEvent.keyDown(rooms[2], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    fireEvent.keyDown(rooms[0], { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(hall());
+    fireEvent.keyDown(hall(), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rooms[2]);
+    fireEvent.keyDown(rooms[2], { key: "Home" });
+    expect(document.activeElement).toBe(rooms[0]);
+    // Focus stays inside the place, so the row stays open while the arrows walk it.
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    fireEvent.keyDown(rooms[0], { key: "Escape" });
+    expect(document.activeElement).toBe(hall());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    // An arrow brings it back.
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+  });
+
+  it("opens a room with Enter, as the link it is", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    act(() => hall().focus());
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    const first = document.activeElement as HTMLElement;
+    // A real link with its own address: Enter on a focused link follows it, with no handler of ours in the way.
+    expect(first.tagName).toBe("A");
+    expect(first.getAttribute("href")).toBe("/admin/apps");
+    const enter = fireEvent.keyDown(first, { key: "Enter" });
+    expect(enter).toBe(true); // not prevented
+  });
+
+  it("is never drawn on a closed place, nor on the Desk", () => {
+    show(
+      <>
+        <Place place="store" closed rooms={hallRooms} holders={{ roles: [], byDefaultOnly: true }} />
+        <Desk places={[{ place: "hall", waiting: 3, href: "/admin/review", rooms: hallRooms }]} />
+      </>,
+    );
+    expect(screen.queryByRole("list", { name: /Rooms/ })).toBeNull();
+    expect(document.querySelector(".gd-rooms, .gd-place-wrap")).toBeNull();
+  });
+
+  it("comes through the Grounds from the place state, and says its name briefly in brief and quiet", () => {
+    localStorage.setItem(GARDEN_SPEAKING_KEY, "quiet");
+    show(<Grounds places={[{ place: "hall", waiting: 3, href: "/admin/review", rooms: hallRooms }]} />);
+    expect(screen.getByRole("list", { name: "Rooms" })).toBeTruthy();
+  });
+
+  it("stays still under reduced motion: it reads no motion setting and starts nothing", () => {
+    const matchMedia = vi.fn((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const { container } = show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    fireEvent.mouseEnter(wrap());
+    expect(matchMedia).not.toHaveBeenCalled();
+    expect(container.querySelector("[style*='animation'], [style*='transition']")).toBeNull();
+  });
+});
