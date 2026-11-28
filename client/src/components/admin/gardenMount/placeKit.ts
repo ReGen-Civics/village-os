@@ -30,6 +30,8 @@ export interface PlaceView {
   /** The view's key in the address (`view=`): lowercase letters, digits and hyphens. */
   key: string;
   label: PlaceWords;
+  /** Opened only by its address (one application, one module's page): no button in the place's row or quick row. */
+  hidden?: boolean;
 }
 
 export interface PlaceMeta {
@@ -62,7 +64,7 @@ export interface PlaceMeta {
 /** What a place's panel.tsx may export, all optional. */
 export interface PlaceParts {
   View?: ComponentType<PlaceViewProps>;
-  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string) => void }>;
+  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
   Dock?: ComponentType<{ tab: string | null; view: string | null }>;
 }
 
@@ -95,14 +97,15 @@ export const PLACE_META: Partial<Record<GardenPlaceKey, PlaceMeta>> = Object.fro
     .map(([place, meta]) => [place, { ...meta, views: (meta.views ?? []).filter((v) => VIEW_KEY.test(v.key)) }]),
 );
 
-/** The place's own views, in order: empty for a place that declares none. */
-export function viewsOf(place: GardenPlaceKey): readonly PlaceView[] {
-  return PLACE_META[place]?.views ?? [];
+/** The place's own views, in order: empty for a place that declares none. Hidden views are left out unless asked for. */
+export function viewsOf(place: GardenPlaceKey, withHidden = false): readonly PlaceView[] {
+  const all = PLACE_META[place]?.views ?? [];
+  return withHidden ? all : all.filter((v) => !v.hidden);
 }
 
 /** Whether a place declares this view. */
 export function hasView(place: GardenPlaceKey, view: string | null | undefined): view is string {
-  return !!view && viewsOf(place).some((v) => v.key === view);
+  return !!view && viewsOf(place, true).some((v) => v.key === view);
 }
 
 /** The view a place's door opens, or null when the place has no views of its own. */

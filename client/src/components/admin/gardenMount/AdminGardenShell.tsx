@@ -188,7 +188,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
   const views = ground && onOpenView ? viewsOf(ground) : [];
-  const viewLabel = openView ? words(viewsOf(openView.place).find((v) => v.key === openView.view)!.label) : "";
+  const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
