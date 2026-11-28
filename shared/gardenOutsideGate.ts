@@ -2,24 +2,35 @@
  * THE ONE SHAPE OF AN OUTSIDE PAGE'S GARDEN GATE, as text (the Admin Garden, the outside pages).
  *
  * Each admin page that lives outside /admin (shared/gardenOutsidePages.ts) ends with the same few lines: its own
- * function stays exactly as it was, under its own name, and the module's default export draws it inside its garden
- * place for a person who may open Admin, and draws the page itself for everyone else, with nothing more fetched.
+ * function stays exactly as it was, under its own name, and the module's default export sends a person who is in the
+ * garden to the same page's address INSIDE the garden, `/admin?tab=outside&page=<its path and search>#<its hash>`, replacing the history
+ * entry so Back still works. Admin draws the page there, inside its place (components/admin/gardenOutside/). Everybody
+ * else gets the page itself, with nothing more fetched.
  *
- * WHY IN EACH PAGE'S OWN FILE, AND NOT ONE SHARED WRAPPER. The front door's first view, "/ (story pages off)", is held
- * at 226 KB (scripts/route-first-view.json) and the build before this change already measures 226.0: the main chunk
- * has no byte to spare. Measured, a shared wrapper either sat in the main chunk or became a chunk of its own, and the
- * main chunk then listed it (or a second module per page) beside every page it loads; both went over. Here the gate
- * uses only names the main chunk already hands to pages (React's lazy and Suspense, `useAuth`, `hasAdminAccess`),
- * so the main chunk is the same, and each page's chunk carries the lines.
+ * "In the garden" here is read from what the browser already holds, the same three facts the garden's own reader
+ * keeps (components/admin/gardenMount/useGardenDial.ts; gardenOutsidePages.test.ts holds the keys equal):
+ *   the person may open Admin                     `hasAdminAccess(user)`
+ *   the village's garden dial was last seen on     localStorage `admin.gardenDial` is "1"
+ *   this person has not chosen the old admin       localStorage `admin.gardenOldAdmin:<id>` is not "1"
+ * On /admin itself the gate never sends anywhere: that is where Admin draws the page.
+ *
+ * WHY THESE LINES, AND NOTHING FROM THE ADMIN FOLDER. Each of these pages is a route a member can open, so by the size
+ * pass's rule (guard-admin-chunks, scripts/admin-on-member.json) everything it reaches, lazily or not, is member code,
+ * and the members' side may not grow for the garden. The gate uses only names every page already has (wouter's
+ * Redirect, `useAuth`, `hasAdminAccess`) and the browser's own storage, so a member's files are what they were. The
+ * garden reaches the page from the admin side instead, which costs members nothing.
  *
  * gardenOutsidePages.test.ts holds every gardened page to this text, so the copies cannot drift.
  *
  * Pure: no I/O, no clock.
  */
 
+/** The address prefix of an outside page inside the garden. */
+export const GARDEN_OUTSIDE_ADDRESS = "/admin?tab=outside&page=";
+
 /** The import lines a gardened page adds, aliased so they never meet the page's own names. */
 export const GARDEN_GATE_IMPORTS = [
-  `import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";`,
+  `import { Redirect as GardenRedirect } from "wouter";`,
   `import { useAuth as useGardenAuth } from "@/contexts/AuthContext";`,
   `import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";`,
 ].join("\n");
@@ -28,19 +39,24 @@ export const GARDEN_GATE_IMPORTS = [
 export function gardenGate(page: string): string {
   return `
 /*
- * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
- * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
- * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
+ * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
+ * shared/gardenOutsideGate.ts says why they are here and what they read.
  */
-const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+function gardenKept(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 export default function ${page}InGarden() {
-  if (!gardenAdminAccess(useGardenAuth().user)) return <${page} />;
-  return (
-    <GardenSuspense fallback={null}>
-      <GardenDoor page={${page}} pageProps={{}} />
-    </GardenSuspense>
-  );
+  const user = useGardenAuth().user;
+  const here = window.location.pathname + window.location.search;
+  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(\`admin.gardenOldAdmin:\${user?.id ?? ""}\`) !== "1";
+  if (inGarden) return <GardenRedirect to={\`/admin?tab=outside&page=\${encodeURIComponent(here)}\${window.location.hash}\`} replace />;
+  return <${page} />;
 }
 `;
 }

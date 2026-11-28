@@ -104,8 +104,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
     place: "greenhouse",
     pages: [
-      { path: "/modules", label: "Module Library", href: "/modules" },
-      { path: "/modules/:id", label: "A module" },
+      // The Greenhouse's own builder draws the Module Library and each module's panel in place (?tab=modules).
+      { path: "/modules", label: "Module Library", href: "/admin?tab=modules", door: true },
       { path: "/network", label: "Network", href: "/network", module: "network", ledger: "I15" },
       { path: "/map", label: "Map editor", href: "/map", module: "map", door: true, ledger: "I11" },
       { path: "/places", label: "Place photos", href: "/places", module: "places", door: true, ledger: "I12" },

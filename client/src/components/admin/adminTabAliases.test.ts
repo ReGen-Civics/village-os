@@ -16,11 +16,14 @@ import { ACCESS_TASKS_LINK } from "../../../../server/lib/roleAccess";
 import { ADMIN_TABS, tabFromSearch } from "./adminAreas";
 import { navGroups } from "./adminNavGroups";
 import { withHallRow } from "./hall/hallRow";
+import { OUTSIDE_TAB } from "./gardenOutside/outsideAddress";
 import { LEFT_ADMIN, MOVED_TABS, leftAdminTarget, settleTabAddress, settledSearch, tabLanding } from "./adminTabAliases";
 
 const ROOT = path.resolve(__dirname, "../../../..");
 // The menu's tabs, with the rows only the garden draws (the Hall's waiting list, components/admin/hall/hallRow.ts).
-const NAV_KEYS = new Set([...navGroups(false), ...withHallRow(navGroups(true), true)].flatMap((g) => g.items.map((i) => i.key)));
+// `outside`: a page beside Admin inside its place (gardenOutside/outsideAddress.ts); Admin draws it in the garden and sends
+// anyone else to the page itself, so it always lands.
+const NAV_KEYS = new Set([...[...navGroups(false), ...withHallRow(navGroups(true), true)].flatMap((g) => g.items.map((i) => i.key)), OUTSIDE_TAB]);
 
 /** What an address opens: the Admin tab and the settled query, or the page outside Admin. */
 function landing(address: string): { tab?: string; search?: string; outside?: string } {

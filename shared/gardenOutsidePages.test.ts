@@ -16,7 +16,7 @@ const pageText = (file: string) => readFileSync(resolve(PAGES, file + ".tsx"), "
 /** The router's lazy pages: component name to page file (client/src/pages/<file>.tsx). */
 const lazyPages = new Map([...app.matchAll(/^const (\w+) = (?:lazyPage|brochurePage)\(\(\) => import\("\.\/pages\/(\w+)"\)\);/gm)].map((m) => [m[1], m[2]] as const));
 /** The page files that carry the garden's gate. */
-const gatedFiles = readdirSync(PAGES).filter((f) => f.endsWith(".tsx") && pageText(f.replace(/\.tsx$/, "")).includes("const GardenDoor = gardenLazy(")).map((f) => f.replace(/\.tsx$/, ""));
+const gatedFiles = readdirSync(PAGES).filter((f) => f.endsWith(".tsx") && pageText(f.replace(/\.tsx$/, "")).includes("\nfunction gardenKept(")).map((f) => f.replace(/\.tsx$/, ""));
 /** The router's components whose page carries the gate. */
 const wrapped = [...lazyPages].filter(([, file]) => gatedFiles.includes(file)).map(([c]) => c);
 /** Every route that draws a component: [path, component]. */
@@ -64,17 +64,15 @@ describe("the outside pages", () => {
       expect(text).toContain(`\nfunction ${fn}() {`);
       expect(text.match(/^export default /gm)?.length).toBe(1);
     }
-    // The by-person test's page is gated by the same text.
-    const fixture = readFileSync(resolve(__dirname, "../client/src/components/admin/gardenOutside/gateFixture.tsx"), "utf8").replace(/\r\n/g, "\n");
-    expect(fixture.includes(`${GARDEN_GATE_IMPORTS}\n`) && fixture.endsWith(gardenGate("Fixture"))).toBe(true);
   });
 
   it("finds the place of an address, with its parts", () => {
     expect(outsidePageAt("/admin/review?kind=claim")?.place).toBe("hall");
     expect(outsidePageAt("/review/structure/abc")?.place).toBe("hall");
     expect(outsidePageAt("/open-proposals/12#terms")?.place).toBe("gate");
-    expect(outsidePageAt("/modules/forum")?.place).toBe("greenhouse");
-    expect(outsidePageAt("/modules")?.page.label).toBe("Module Library");
+    // The Module Library is a door: the Greenhouse's own builder draws it in place.
+    expect(outsidePageAt("/modules/forum")).toBeNull();
+    expect(outsidePageAt("/admin/role-progress")?.page.label).toBe("Role progress");
     expect(outsidePageAt("/governance/treasury#desks")?.place).toBe("store");
     expect(outsidePageAt("/project-history")?.place).toBe("stage");
     expect(outsidePageAt("/governance")).toBeNull();
@@ -112,7 +110,9 @@ describe("the outside pages", () => {
       let path = a.path.replace(/[?#].*$/, "");
       path = redirects.get(path) ?? path;
       if (NOT_MOUNTED[path]) continue;
-      if (!outsidePageAt(path)) homeless.push(`${a.id} -> ${a.path}`);
+      // A home is a page drawn inside its place, or a door to it in its place's row.
+      const door = GARDEN_OUTSIDE_PAGES.some((m) => m.pages.some((p) => p.door && p.path === path));
+      if (!outsidePageAt(path) && !door) homeless.push(`${a.id} -> ${a.path}`);
     }
     expect(homeless).toEqual([]);
   });

@@ -33,7 +33,7 @@
  * nothing until a person accepts it. A change accepted before that release, or one of a kind that is never put back,
  * says why in one plain line (shared/proposalPutBack.ts).
  */
-import { lazy as gardenLazy, Suspense as GardenSuspense } from "react";
+import { Redirect as GardenRedirect } from "wouter";
 import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -596,17 +596,22 @@ function ProposedChanges() {
 }
 
 /*
- * THE ADMIN GARDEN: with the village's garden dial on, a person who may open Admin finds this page inside its garden
- * place (shared/gardenOutsidePages.ts); everybody else gets the page itself, with nothing more fetched. The same
- * lines end every gardened page: shared/gardenOutsideGate.ts says why they are here.
+ * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
+ * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
+ * shared/gardenOutsideGate.ts says why they are here and what they read.
  */
-const GardenDoor = gardenLazy(() => import("@/components/admin/gardenOutside/OutsideDoor"));
+function gardenKept(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 export default function ProposedChangesInGarden() {
-  if (!gardenAdminAccess(useGardenAuth().user)) return <ProposedChanges />;
-  return (
-    <GardenSuspense fallback={null}>
-      <GardenDoor page={ProposedChanges} pageProps={{}} />
-    </GardenSuspense>
-  );
+  const user = useGardenAuth().user;
+  const here = window.location.pathname + window.location.search;
+  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1";
+  if (inGarden) return <GardenRedirect to={`/admin?tab=outside&page=${encodeURIComponent(here)}${window.location.hash}`} replace />;
+  return <ProposedChanges />;
 }

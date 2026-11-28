@@ -1,0 +1,49 @@
+/**
+ * The outside pages inside the garden, Admin's side: the address, the loaders, and the gate's keys.
+ */
+import { describe, expect, it } from "vitest";
+import { GARDEN_DIAL_KEPT, oldAdminKey } from "@/components/admin/gardenMount/useGardenDial";
+import { gardenGate, GARDEN_GATE_IMPORTS, GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
+import { GARDEN_OUTSIDE_PAGES, outsidePaths } from "@shared/gardenOutsidePages";
+import { ADMIN_TABS } from "@shared/adminTabs";
+import { OUTSIDE_TAB, gardenAddressOf, outsideOf, withOutsideTab } from "./outsideAddress";
+import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
+
+describe("an outside page inside the garden", () => {
+  it("has one loader per mounted page, and none for a door", () => {
+    expect(Object.keys(OUTSIDE_PAGE_LOADERS).sort()).toEqual([...outsidePaths()].sort());
+    for (const d of GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages).filter((p) => p.door)) expect(OUTSIDE_PAGE_LOADERS[d.path]).toBeUndefined();
+  });
+
+  it("reads the same keys the garden's own reader keeps", () => {
+    const gate = gardenGate("Page");
+    expect(gate).toContain(`gardenKept("${GARDEN_DIAL_KEPT}") === "1"`);
+    expect(oldAdminKey("42")).toBe("admin.gardenOldAdmin:42");
+    expect(gate).toContain("gardenKept(`admin.gardenOldAdmin:${user?.id ?? \"\"}`)");
+    expect(gate).toContain(GARDEN_OUTSIDE_ADDRESS.replace(/\?/g, "?"));
+    expect(GARDEN_OUTSIDE_ADDRESS).toBe(`/admin?tab=${OUTSIDE_TAB}&page=`);
+  });
+
+  it("imports nothing from the admin folder into a member's page", () => {
+    expect(`${GARDEN_GATE_IMPORTS}\n${gardenGate("Page")}`).not.toMatch(/components\/admin|import\(/);
+  });
+
+  it("goes there and back with the page's path, search and hash", () => {
+    const to = gardenAddressOf("/open-proposals/12?view=refs#terms");
+    expect(to).toBe("/admin?tab=outside&page=%2Fopen-proposals%2F12%3Fview%3Drefs#terms");
+    const open = outsideOf(to.split("#")[0].slice("/admin".length));
+    expect(open).toMatchObject({ href: "/open-proposals/12?view=refs", path: "/open-proposals/12", search: "view=refs" });
+    expect(open?.found?.place).toBe("gate");
+    expect(outsideOf("?tab=outside&page=https%3A%2F%2Fexample.test")).toBeNull();
+    expect(outsideOf("?tab=outside&page=%2F%2Fexample.test")).toBeNull();
+    expect(outsideOf("?tab=outside")).toBeNull();
+  });
+
+  it("places the open page in its place for the shell, and only while one is open", () => {
+    const open = outsideOf(`?page=${encodeURIComponent("/governance/treasury")}`);
+    const tabs = withOutsideTab(ADMIN_TABS, open);
+    expect(tabs.find((t) => t.key === OUTSIDE_TAB)).toMatchObject({ place: "store", name: "Treasury" });
+    expect(withOutsideTab(ADMIN_TABS, null)).toBe(ADMIN_TABS);
+    expect(ADMIN_TABS.some((t) => t.key === OUTSIDE_TAB)).toBe(false);
+  });
+});

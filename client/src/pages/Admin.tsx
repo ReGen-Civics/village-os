@@ -61,6 +61,9 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // The Hall's waiting list in the garden (components/admin/hall/, command-centre-rework/design/HALL.md).
 const HallPlace = lazy(() => import("@/components/admin/hall/HallPlace"));
+// The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
+const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
@@ -89,7 +92,8 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { HALL_TAB, withHallRow } from "@/components/admin/hall/hallRow";
-import { reviewFromHall } from "@/components/admin/hall/hallAddress";
+import { hallFromReview, reviewFromHall } from "@/components/admin/hall/hallAddress";
+import { OUTSIDE_TAB, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7757,6 +7761,11 @@ export default function Admin() {
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
   // Outside the garden the Hall's address is the review list's own page, with the same view and search.
   if (activeTab === HALL_TAB && !garden) return <Redirect to={reviewFromHall(window.location.search)} replace />;
+  // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
+  // review list is the Hall's own page.
+  const outside = activeTab === OUTSIDE_TAB ? outsideOf(window.location.search) : null;
+  if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
+  if (outside?.path === "/admin/review") return <Redirect to={hallFromReview(outside.search ? `?${outside.search}` : "")} replace />;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
@@ -7822,6 +7831,7 @@ export default function Admin() {
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
       {activeTab === HALL_TAB && <Suspense fallback={null}><HallPlace /></Suspense>}
+      {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
       {activeTab === "submissions" && <SubmissionsTab password={password} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
       {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
@@ -7889,7 +7899,8 @@ export default function Admin() {
         <AdminGardenShell
           personKey={personKey}
           villageName={villageName}
-          tabs={TAB_TABLE}
+          tabs={withOutsideTab(TAB_TABLE, outside)}
+          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} /></Suspense>}
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
