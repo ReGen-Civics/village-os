@@ -45,7 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, R
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, type TabTable } from "./groundTabs";
+import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -70,6 +70,8 @@ export interface AdminGardenShellProps {
   onOpenTab: (tab: string) => void;
   /** Back to the grounds. */
   onHome: () => void;
+  /** An old tab key to the tab that holds it now (adminTabAliases.ts `tabLanding`). Left out: keys are taken as they are. */
+  settle?: (key: string) => string;
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
@@ -99,7 +101,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -120,7 +122,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, on
   };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
-    const first = firstOnGround(tabs, place, groups);
+    // A lit place opens where its first waiting decision is made, when that is one of its own pages; else its named page.
+    const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
+    const first = waitingAtPage ?? firstOnGround(tabs, place, groups);
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
     const waiting =

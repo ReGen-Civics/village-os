@@ -80,12 +80,46 @@ export function rowsOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: rea
  * first tab in the menu (which was Compare proposals, a page with no list). A place not named here opens its first
  * row. A tab named here that this person may not open is passed over the same way.
  */
-export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = { hall: "submissions" };
+export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
+  fire: "home",
+  // The forms people send, the Hall's oldest queue (a lit Hall opens on its first waiting item instead).
+  hall: "submissions",
+  // The org chart: roles, who holds them, and each role's pay.
+  gate: "org-chart",
+  library: "pages",
+  // What the village needs switched on, never the Module Library door (it leaves for the public /modules).
+  greenhouse: "needs-admin",
+  // Cash to pay out, the Store's waiting money.
+  store: "cash-payouts",
+  tower: "comms-letters",
+  // What failed, the Spring's waiting work.
+  spring: "failures",
+  stage: "milestones",
+};
+
+/**
+ * Tabs whose address leaves Admin for a page of its own (shared/gardenMounts.ts LEAVES_ADMIN, held equal by a test). A
+ * door never opens one: pressing a place never takes a person out of the garden. It stays in the place's row.
+ */
+export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set(["modules"]);
 
 /** The tab a person's door opens: the place's own named page if they may open it, else the first the menu shows them there, or null. */
 export function firstOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: readonly NavGroup[]): string | null {
   const rows = rowsOnGround(tabs, ground, groups);
   const named = GROUND_FIRST[ground];
   if (named && rows.some((r) => r.key === named)) return named;
-  return rows[0]?.key ?? null;
+  return rows.find((r) => !DOOR_NEVER_OPENS.has(r.key))?.key ?? null;
+}
+
+/**
+ * The tab a waiting decision's page names, when that page is an Admin tab inside this place that this person may open,
+ * else null. `settle` turns an old tab key into the tab that holds it now (adminTabAliases.ts, handed in by Admin).
+ */
+export function tabOfDoor(decideAt: string, ground: GardenPlaceKey, tabs: TabTable, groups: readonly NavGroup[], settle: (key: string) => string): string | null {
+  const [path, query = ""] = decideAt.split("#")[0].split("?");
+  if (path !== "/admin") return null;
+  const asked = new URLSearchParams(query).get("tab");
+  if (!asked) return null;
+  const tab = settle(asked);
+  return rowsOnGround(tabs, ground, groups).some((r) => r.key === tab) ? tab : null;
 }

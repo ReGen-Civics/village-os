@@ -45,7 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
-import { decisionsByPlace } from "../../shared/gardenLanterns";
+import { decisionsByPlace, firstAtByPlace } from "../../shared/gardenLanterns";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -257,6 +257,8 @@ export function register(app: Express, deps: Deps): void {
       byDoor: paged.byDoor,
       // The same decisions by the garden's place each belongs to (shared/gardenLanterns.ts): the lanterns on the grounds.
       byPlace: decisionsByPlace(mergeSections(read)),
+      // And where each place's first waiting decision is made: a lit place's door opens there.
+      firstAt: firstAtByPlace(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });
