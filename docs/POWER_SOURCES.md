@@ -398,6 +398,22 @@ the order of building; each step names what it changes and what its proof shows.
    power holder who does not hold `role.pay` meet 403 where they met the handler's 404.
 6. **The default holder** (2.6). The proof names every power that becomes "held by default" and
    every steward who gains it that way.
+7. **Agent powers becomes a power, `agent.powers`** (the lead, 28 Nov 2026, directly; the overseer's
+   agents design, P1 and P3). It starts after step 3a. Its parts:
+   - **Seeded so nobody gains or loses on the day.** The first landing seeds every holder as
+     today, and the proof tool's diff is empty.
+   - **Who holds it from the start:** the org's Ops roles and Tech lead roles, by role; founders
+     before launch; stewards by title.
+   - **No badge may carry it** (`BADGE_GRANTABLE` false).
+   - **Giving it or taking it away** is a tier 2 village vote ("Not the highest village vote, I
+     suggest tier 2, but also the roles that are responsible for the org"), and also an act of
+     those responsible roles.
+   - **Every agent account names the one person it answers to.**
+   - **The held stop** (item 22, approved): a stopped agent account gets no new key and no sign-in
+     until a person lifts it, recorded with who stopped it, why and who lifted it.
+
+   The mint of an agent's admin key then asks the one gate for `agent.powers` in place of the
+   admin check. That is a permission change, and its matrix lines go in its pull request.
 
 **The way back, for every step.** The tables are expand-only and stay. A reader moved onto the read
 moves back by reverting its pull request; the previous release never reads the new tables, so a
