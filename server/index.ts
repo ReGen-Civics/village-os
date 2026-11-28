@@ -214,7 +214,8 @@ import { runSeasonReminders } from "./lib/seasonReminders";
 import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
-import { register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
+import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
+import { register as registerLaunchPreflight } from "./routes/launchPreflight";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
@@ -12520,7 +12521,10 @@ async function startServer() {
   }
 
   // What changes when the launch vote carries, and who it reaches. Read-only (server/routes/launchCarryChanges.ts).
-  registerLaunchCarryChanges(app, { isAdmin, getPool, members, launchRoll, launchRule, liveHoldersOf, loadRoles, loadPowerHoldings, isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET), seasons: () => getSeasonConfig().seasons, today: () => seasonState().today, timezone: () => seasonState().timezone, currency: () => mergedConfig().project.fiatCurrency || null });
+  const carryReadDeps = { isAdmin, getPool, members, launchRoll, launchRule, liveHoldersOf, loadRoles, loadPowerHoldings, isPresent: (u: any) => isPresentMember(u, AUTH_TOKEN_SECRET), seasons: () => getSeasonConfig().seasons, today: () => seasonState().today, timezone: () => seasonState().timezone, currency: () => mergedConfig().project.fiatCurrency || null };
+  registerLaunchCarryChanges(app, carryReadDeps);
+  // The pre-flight card: every condition for opening the vote, with its proof. Read-only (server/routes/launchPreflight.ts).
+  registerLaunchPreflight(app, { isAdmin, getPool, carryFacts: () => carryFacts(carryReadDeps), launchStatus: () => launchStatus(getPool(), launchDeps), governanceOn: () => LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members });
 
   app.get("/api/admin/launch", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });

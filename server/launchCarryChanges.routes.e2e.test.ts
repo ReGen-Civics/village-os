@@ -46,6 +46,8 @@ const BASE = `http://localhost:${PORT}`;
 const ADMIN = "launchcarry-admin";
 const PASSWORD = "LaunchCarryTest123!";
 const ROUTE = "/api/admin/launch/carry-changes";
+const PREFLIGHT = "/api/admin/launch/preflight";
+const condition = (json: any, id: string) => (json?.conditions ?? []).find((c: any) => c.id === id);
 
 let child: ChildProcess | undefined;
 let testDb: TestDb | undefined;
@@ -201,6 +203,13 @@ describe.skipIf(!DB_CONFIGURED)("who may read the list", () => {
     expect((await call("GET", ROUTE)).status).toBe(200);
     expect((await call("GET", ROUTE, { token: anaToken })).status).toBe(200);
   });
+
+  it("and the pre-flight card answers the same people", async () => {
+    expect((await call("GET", PREFLIGHT, { token: null })).status).toBe(401);
+    expect((await call("GET", PREFLIGHT, { token: tamToken })).status).toBe(401);
+    expect((await call("GET", PREFLIGHT)).status).toBe(200);
+    expect((await call("GET", PREFLIGHT, { token: anaToken })).status).toBe(200);
+  });
 });
 
 describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
@@ -209,6 +218,8 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     for (let i = 0; i < 3; i++) {
       expect((await call("GET", ROUTE)).status).toBe(200);
       expect((await call("GET", `${ROUTE}?lang=es`)).status).toBe(200);
+      expect((await call("GET", PREFLIGHT)).status).toBe(200);
+      expect((await call("GET", `${PREFLIGHT}?lang=es`)).status).toBe(200);
     }
     expect(await fingerprint()).toBe(before);
   });
@@ -249,6 +260,27 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     );
   });
 
+  it("THE PRE-FLIGHT CARD says the vote can be opened, and shows the proof of each condition", async () => {
+    const card = (await call("GET", PREFLIGHT)).json;
+    expect(card?.canOpen).toBe(true);
+    expect(card?.heading).toBe("Every condition the vote needs is met. A founder can open it.");
+    expect(card?.conditions.map((c: any) => c.id)).toEqual(["door", "stones", "governance", "roll", "stewards", "season", "handover"]);
+    // The roll, by name: the three founders, the test account among them.
+    expect(condition(card, "roll")).toMatchObject({ met: true, blocks: true });
+    expect(condition(card, "roll").proof).toMatch(/^3 on the roll: .*Integration QA.*\. The vote carries on 3 yeses, unless one of them says no\.$/);
+    expect(condition(card, "stones")).toMatchObject({ met: true, blocks: true });
+    expect(condition(card, "governance")).toMatchObject({ met: true, blocks: true });
+    // Nobody has chosen what the launch hands over. The vote opens without it, and the card says what that costs.
+    expect(condition(card, "handover")).toMatchObject({ met: false, blocks: false, brief: "Not chosen." });
+    expect(condition(card, "season").met).toBe(true);
+    // The card carries the list of what the carry changes, so one read shows both.
+    expect(card?.changes?.kind).toBe("first");
+    expect(card?.changes?.changes.map((c: any) => c.id)).toContain("module-switch");
+    // And the route agrees with the card: the vote opens. (It is opened for real two cases down.)
+    const es = (await call("GET", `${PREFLIGHT}?lang=es`)).json;
+    expect(es?.heading).toBe("Se cumplen todas las condiciones que la votación necesita. Una persona fundadora puede abrirla.");
+  });
+
   it("answers in Spanish when asked", async () => {
     const es = (await call("GET", `${ROUTE}?lang=es`)).json;
     expect(change(es, "module-switch")).toMatchObject({ title: "Activar un módulo", today: "Cualquier administración activa un módulo." });
@@ -266,6 +298,12 @@ describe.skipIf(!DB_CONFIGURED)("with the vote open", () => {
 
     const out = (await call("GET", ROUTE)).json;
     expect(change(out, "stewards").after).toContain("Named: Mara Fenn. Accepted so far: nobody.");
+    // The card said the vote could open, and it did. Now it says the vote is open, and offers nothing to open.
+    const card = (await call("GET", PREFLIGHT)).json;
+    expect(card?.canOpen).toBe(false);
+    expect(card?.heading).toBe("The launch vote is open.");
+    expect(condition(card, "door").proof).toMatch(/^The vote is open now\. 0 of 3 have answered, and its window ends on \d{4}-\d{2}-\d{2}\.$/);
+    expect(condition(card, "stewards").proof).toBe("Named on the open vote: Mara Fenn. Accepted so far: nobody.");
     expect(change(out, "stewards").holds).toEqual([]);
     expect(out?.attention.find((a: any) => a.id === "nobody-accepted")?.accounts).toEqual([{ id: founderId, name: "Mara Fenn" }]);
     // The list names one founder. The other three set pay today as admins, and the read says so by name (Rye, 2026-11-28).
@@ -322,6 +360,10 @@ describe.skipIf(!DB_CONFIGURED)("the vote carries, and the list is held to its w
     expect(out?.changes).toEqual([]);
     expect(out?.attention).toEqual([]);
     expect(out?.summary).toMatch(/^The launch carried on \d{4}-\d{2}-\d{2}\. Nothing is left to change\.$/);
+    const card = (await call("GET", PREFLIGHT)).json;
+    expect(card?.canOpen).toBe(false);
+    expect(card?.heading).toBe("The launch vote has carried.");
+    expect(condition(card, "door").proof).toMatch(/^The vote carried on \d{4}-\d{2}-\d{2}\. It is held once\.$/);
     expect(out?.admins.every((a: any) => a.loses.length === 0)).toBe(true);
   });
 });
