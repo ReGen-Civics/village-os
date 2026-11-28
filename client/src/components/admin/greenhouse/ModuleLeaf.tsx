@@ -14,7 +14,7 @@ import ConsentCard from "@/components/modules/ConsentCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import TurnOnAction from "@/components/modules/TurnOnAction";
 import ModuleHistoryStrip, { historySentence } from "@/components/modules/ModuleHistoryStrip";
-import { useModuleHistory } from "@/components/modules/catalog";
+import { useHistoryRead } from "./moduleReads";
 import type { CatalogModule } from "@/components/modules/ModuleCard";
 import { authToken } from "@/lib/gameApi";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
@@ -82,7 +82,7 @@ export interface ModuleLeafProps {
 export default function ModuleLeaf(props: ModuleLeafProps) {
   const { module: c, words, viewer } = props;
   const w = words.leaf;
-  const { history } = useModuleHistory(c.id, true);
+  const history = useHistoryRead(c.id);
   const events = useModuleEvents(c.id);
   const [everyOpen, setEveryOpen] = useState(false);
   const places = usePlaceNames();
@@ -198,8 +198,8 @@ export default function ModuleLeaf(props: ModuleLeafProps) {
       {props.dials}
 
       <section aria-labelledby={`gh-history-${c.id}`} className="flex flex-col gap-2">
-        {history && history.events.length > 0 ? (
-          <ModuleHistoryStrip events={history.events} />
+        {history && history.length > 0 ? (
+          <ModuleHistoryStrip events={history} />
         ) : (
           <>
             <h3 id={`gh-history-${c.id}`} className={EYEBROW}>{w.historyHeading}</h3>

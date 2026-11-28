@@ -39,7 +39,7 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
     <div id={dialAnchor(d.key)} data-greenhouse-dial={d.key} className={`rounded-xl border bg-card ${open ? "border-notice/60" : "border-border"}`}>
       <button type="button" aria-expanded={open} onClick={() => onToggle(d.key)} className="flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left">
         <span className="min-w-0 flex-1 font-medium text-foreground">{d.label || d.key}</span>
-        <span className={`max-w-[50%] truncate text-sm ${changed ? "font-semibold text-notice" : "text-muted-foreground"}`}>
+        <span className={`gh-dial-value truncate text-sm ${changed ? "font-semibold text-notice" : "text-muted-foreground"}`}>
           {d.type === "longtext" ? "" : shown}
           {d.unit && d.type !== "longtext" ? ` ${d.unit}` : ""}
         </span>

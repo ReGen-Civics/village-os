@@ -13,7 +13,9 @@ import { useState } from "react";
 import SaveBar from "@/components/SaveBar";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
-import { EYEBROW, FIELD } from "@/components/journey/look";
+import { EYEBROW } from "@/components/journey/look";
+import { KitTextBox } from "@/components/kit";
+import { GreenhouseFrame } from "./frame";
 import Shelf, { useShelfModules } from "./Shelf";
 import ModuleLeaf from "./ModuleLeaf";
 import DialsView, { DialCards, useDials } from "./DialsView";
@@ -33,18 +35,23 @@ export interface GreenhousePlaceProps {
 
 const moduleHref = (id: string) => `/admin?tab=modules&module=${encodeURIComponent(id)}`;
 
-/** The rail's finder: typing opens the Dials view with the words, and the cursor carries on there. */
-function FindADial({ words, onOpenTab }: { words: GreenhouseWords; onOpenTab: (tab: string) => void }) {
+/**
+ * The shelf's rail (RELEASE-1's `Rail`): Find a dial. Typing opens the Dials view with the words, and the cursor
+ * carries on there.
+ */
+export function Rail({ words, onOpenTab }: { words: GreenhouseWords; onOpenTab: (tab: string) => void }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="gh-rail-sticky flex flex-col gap-1">
       <label htmlFor="gh-find-rail" className="text-sm font-semibold text-foreground">{words.dials.find}</label>
-      {/* PASS-2: becomes the shared growing text box with voice */}
-      <input
+      {/* PASS-2: becomes the shared growing text box with voice (KitTextBox already; the swap is the kit's one file) */}
+      <KitTextBox
         id="gh-find-rail"
-        type="search"
+        rows={1}
         placeholder={words.dials.placeholder}
         autoComplete="off"
-        className={`${FIELD} text-base`}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.preventDefault();
+        }}
         onChange={(e) => {
           const q = e.target.value;
           if (q.trim()) goTo(onOpenTab, "variables", { q });
@@ -81,43 +88,48 @@ export default function GreenhousePlace({ password, tabs, groups, onOpenTab, vie
 
   if (view === "dials") {
     return (
-      <div data-greenhouse="dials">
-        <DialsView password={password} words={words} launched={launched} onOpenTab={onOpenTab} />
-      </div>
+      <GreenhouseFrame>
+        <div data-greenhouse="dials">
+          <DialsView password={password} words={words} launched={launched} onOpenTab={onOpenTab} />
+        </div>
+      </GreenhouseFrame>
     );
   }
 
   const moduleId = paramOf(search, "module");
   const openModule = (id: string) => goTo(onOpenTab, "modules", { module: id });
   const leafModule = moduleId ? shelf.modules?.find((m) => m.id === moduleId) : undefined;
+  const backToShelf = () => goTo(onOpenTab, "modules", { view: "shelf" });
 
   if (moduleId) {
+    const names = (
+      <nav aria-label={words.shelf.shelfList} className="gh-rail-sticky hidden lg:block">
+        <button type="button" onClick={backToShelf} className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-notice underline underline-offset-2">
+          {words.leaf.back}
+        </button>
+        <ul className="flex max-h-[80vh] flex-col gap-1 overflow-y-auto">
+          {(shelf.modules ?? []).map((m) => (
+            <li key={m.id}>
+              <a
+                href={moduleHref(m.id)}
+                aria-current={m.id === moduleId ? "page" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openModule(m.id);
+                }}
+                className={`flex min-h-[44px] items-center rounded-lg border px-3 text-sm ${m.id === moduleId ? "border-notice text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              >
+                {m.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
     return (
-      <div data-greenhouse="leaf" className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label={words.shelf.shelfList} className="hidden lg:block">
-          <button type="button" onClick={() => goTo(onOpenTab, "modules", { view: "shelf" })} className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-notice underline underline-offset-2">
-            {words.leaf.back}
-          </button>
-          <ul className="sticky top-4 flex max-h-[80vh] flex-col gap-1 overflow-y-auto">
-            {(shelf.modules ?? []).map((m) => (
-              <li key={m.id}>
-                <a
-                  href={moduleHref(m.id)}
-                  aria-current={m.id === moduleId ? "page" : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openModule(m.id);
-                  }}
-                  className={`flex min-h-[44px] items-center rounded-lg border px-3 text-sm ${m.id === moduleId ? "border-notice text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-                >
-                  {m.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="flex max-w-3xl flex-col gap-4">
-          <button type="button" onClick={() => goTo(onOpenTab, "modules", { view: "shelf" })} className="inline-flex min-h-[44px] items-center self-start text-sm font-medium text-notice underline underline-offset-2 lg:hidden">
+      <GreenhouseFrame rail={names}>
+        <div data-greenhouse="leaf" className="flex max-w-3xl flex-col gap-4">
+          <button type="button" onClick={backToShelf} className="inline-flex min-h-[44px] items-center self-start text-sm font-medium text-notice underline underline-offset-2 lg:hidden">
             {words.leaf.back}
           </button>
           {!shelf.modules ? null : leafModule ? (
@@ -143,19 +155,16 @@ export default function GreenhousePlace({ password, tabs, groups, onOpenTab, vie
             <p className="text-sm text-muted-foreground">{words.leaf.unknown}</p>
           )}
         </div>
-      </div>
+      </GreenhouseFrame>
     );
   }
 
   return (
-    <div data-greenhouse="shelf" className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-        <FindADial words={words} onOpenTab={onOpenTab} />
-      </aside>
-      <div className="max-w-3xl">
+    <GreenhouseFrame rail={<Rail words={words} onOpenTab={onOpenTab} />}>
+      <div data-greenhouse="shelf" className="max-w-3xl">
         <Shelf words={words} state={shelf} hrefOf={moduleHref} onOpen={openModule} />
       </div>
-    </div>
+    </GreenhouseFrame>
   );
 }
 

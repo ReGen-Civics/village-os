@@ -7,7 +7,7 @@
  */
 import { useMemo } from "react";
 import BreathingLoader from "@/components/natural/BreathingLoader";
-import { useAdminModules, useCatalog, viewerOf } from "@/components/modules/catalog";
+import { useAdminRows, useCatalogRead, viewerOf } from "./moduleReads";
 import type { LibraryViewer } from "@shared/moduleSwitch";
 import Fireflies from "@/components/admin/garden/Fireflies";
 import { gardenSpriteUrl } from "@shared/gardenArt";
@@ -18,11 +18,11 @@ import type { GreenhouseWords } from "./greenhouseWords";
 
 /** The catalog's rows with each module's readiness from the steward's rows. */
 export function useShelfModules(): { modules: TileModule[] | null; all: Record<string, unknown>[] | null; failed: boolean; reload: () => void; viewer: LibraryViewer } {
-  const { data, failed, reload } = useCatalog();
-  const { all, reload: reloadRows } = useAdminModules(true);
+  const { data, failed, reload } = useCatalogRead();
+  const { all, reload: reloadRows } = useAdminRows();
   const modules = useMemo(() => {
     if (!data) return null;
-    const ready = new Map((all ?? []).map((r: { id: string; ready?: unknown }) => [r.id, r.ready]));
+    const ready = new Map((all ?? []).map((r) => [String(r.id), r.ready]));
     return data.modules.map((m) => ({ ...m, ready: (ready.get(m.id) as TileModule["ready"]) ?? null })) as TileModule[];
   }, [data, all]);
   return { modules, all, failed, reload: () => { reload(); reloadRows(); }, viewer: viewerOf(data) };

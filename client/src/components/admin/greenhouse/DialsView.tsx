@@ -9,17 +9,37 @@
  *
  * `useDials` is shared with the module leaf, so a module's dials there are these same cards.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { isMetaSetting } from "@shared/ballotSubjects";
-import { BTN_SECONDARY, EYEBROW, FIELD, H2, HINT, LEDE } from "@/components/journey/look";
+import { BTN_SECONDARY, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
+import { KitTextBox } from "@/components/kit";
+import { ADMIN_HEADER_ID } from "@/components/admin/AdminHelperHost";
 import { changedDials, dialsByKind, dialsByModule, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 import DialCard, { dialAnchor } from "./DialCard";
 import { goTo, paramOf, useGreenhouseSearch } from "./greenhouseNav";
 import type { GreenhouseWords } from "./greenhouseWords";
+
+/**
+ * Admin's own header is sticky at the top, so Find a dial sticks just under it (`--gh-header`, greenhouse.css): measured,
+ * since the header's height changes with the width and the words in it.
+ */
+function useHeaderOffset(target: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const header = document.getElementById(ADMIN_HEADER_ID);
+    const el = target.current;
+    if (!header || !el) return;
+    const set = () => el.style.setProperty("--gh-header", `${header.getBoundingClientRect().height}px`);
+    set();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(set);
+    watch.observe(header);
+    return () => watch.disconnect();
+  }, [target]);
+}
 
 /** The one read of every dial, its drafts and its save, for a view or a leaf. */
 export function useDials(password: string) {
@@ -83,7 +103,9 @@ export default function DialsView({ password, words, launched, onOpenTab }: { pa
   const focus = paramOf(search, "variable");
   const [query, setQuery] = useState(() => paramOf(window.location.search, "q") ?? "");
   const [openKey, setOpenKey] = useState<string | null>(focus);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useHeaderOffset(bar);
 
   // Typing in the shelf's finder opens this view with the words; the cursor carries on where it was.
   useEffect(() => {
@@ -141,17 +163,19 @@ export default function DialsView({ password, words, launched, onOpenTab }: { pa
         <p className={LEDE}>{w.lede}</p>
       </header>
 
-      <div className="sticky top-0 z-10 flex flex-col gap-2 bg-background/95 py-2">
+      <div ref={bar} className="gh-find-bar flex flex-col gap-2 py-2">
         <label htmlFor="gh-find" className="text-sm font-semibold text-foreground">{w.find}</label>
-        {/* PASS-2: becomes the shared growing text box with voice */}
-        <input
+        {/* PASS-2: becomes the shared growing text box with voice (KitTextBox already; the swap is the kit's one file) */}
+        <KitTextBox
           id="gh-find"
           ref={field}
-          type="search"
+          rows={1}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
           placeholder={w.placeholder}
-          className={`${FIELD} text-base`}
           autoComplete="off"
         />
         <p role="status" className={HINT} data-greenhouse-match="">
