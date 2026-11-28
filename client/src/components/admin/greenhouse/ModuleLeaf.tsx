@@ -24,7 +24,7 @@ import { usePlaceNames } from "@/components/admin/garden/placeNames";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H2, HINT, LINK } from "@/components/journey/look";
 import { LIFECYCLE_ORDER, type LibraryViewer } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
-import { rungBarred, useModuleSwitch } from "./useModuleSwitch";
+import { rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
 import { MODULE_PAGE, MODULE_PLACE, roomsOf, STORE_VALUE_TOOLS } from "./leafDoors";
 import type { GreenhouseWords } from "./greenhouseWords";
 

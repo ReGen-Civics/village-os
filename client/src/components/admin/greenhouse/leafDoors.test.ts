@@ -8,7 +8,7 @@ import { TAB_MODULE } from "@shared/adminTabModules";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { MODULES_BY_ID } from "@shared/modules";
 import { MODULE_PAGE, MODULE_PLACE, roomsOf, STORE_VALUE_TOOLS } from "./leafDoors";
-import { rungBarred } from "./useModuleSwitch";
+import { rungBarred } from "@/components/modules/useModuleSwitch";
 
 describe("a leaf's doors", () => {
   it("opens every tab that follows a module from that module's leaf, once", () => {

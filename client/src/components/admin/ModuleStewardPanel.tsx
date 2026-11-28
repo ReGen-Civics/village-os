@@ -45,7 +45,7 @@ import { GoLiveCard } from "@/components/modules/GoLiveCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import ConsentCard from "@/components/modules/ConsentCard";
 // The switch itself (its moves, the menu step, the consent turn): one hook, shared with the Greenhouse leaf.
-import { LIFECYCLE_HINT, LIFECYCLE_LABEL, asLifecycle, rungBarred, useModuleSwitch } from "@/components/admin/greenhouse/useModuleSwitch";
+import { LIFECYCLE_HINT, LIFECYCLE_LABEL, asLifecycle, rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
 // "In the menu as" and "Where" while a module is turned on (the lead, 27 Nov 2026), with the menu's rules, in its own chunk.
 const MenuPlaceStep = lazy(() => import("@/components/admin/MenuPlaceStep"));
 import { POOL_REASON_COPY, TIER_PILL } from "@shared/moduleCatalog";
