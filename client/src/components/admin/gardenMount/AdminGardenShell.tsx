@@ -86,6 +86,11 @@ export interface AdminGardenShellProps {
    * inside the same frame, and the page itself is still `children`.
    */
   rowsFor?: (place: GardenPlaceKey, at: { tab: string | null; onOpenTab: (tab: string) => void }) => ReactNode | null;
+  /**
+   * What a place shows after its row of tabs: the pages beside Admin that open from it (shared/gardenOutsidePages.ts),
+   * or a page's own off-state line in place of a link that would 404. Admin passes it; the shell draws it as given.
+   */
+  afterRow?: (place: GardenPlaceKey) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
@@ -101,7 +106,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -209,6 +214,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
                 })}
               </nav>
             ))}
+            {ground ? afterRow?.(ground) ?? null : null}
             <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
               {children}
             </div>

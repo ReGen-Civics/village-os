@@ -314,3 +314,16 @@ describe("the quick row: every page of a place one press from the map", () => {
     expect(onOpenTab).toHaveBeenCalledWith("reports");
   });
 });
+
+describe("what a place shows after its row (the pages beside Admin)", () => {
+  it("is drawn after the row and before the page, only for the place it names", () => {
+    const afterRow = (place: string) => (place === "stage" ? <p data-testid="board-off">The Village board is switched off.</p> : null);
+    show({ tab: "milestones", afterRow });
+    const after = screen.getByTestId("board-off");
+    const page = screen.getByTestId("page");
+    expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", afterRow });
+    expect(screen.queryByTestId("board-off")).toBeNull();
+  });
+});
