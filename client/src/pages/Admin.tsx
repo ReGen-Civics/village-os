@@ -37,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
@@ -7735,6 +7735,16 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect), so Admin
+  // reads the search through the router and redraws (gardenOutside/outsideAddress.ts). The review list goes on to the Hall.
+  const adminSearch = useSearch();
+  const [, adminNavigate] = useLocation();
+  const toHall = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  useEffect(() => {
+    if (toHall?.path !== "/admin/review") return;
+    adminNavigate(hallFromReview(toHall.search ? `?${toHall.search}` : ""), { replace: true });
+    setActiveTabState(HALL_TAB);
+  }, [toHall?.path, toHall?.search]); // eslint-disable-line react-hooks/exhaustive-deps
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7789,9 +7799,9 @@ export default function Admin() {
   if (activeTab === HALL_TAB && !garden) return <Redirect to={reviewFromHall(window.location.search)} replace />;
   // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
   // review list is the Hall's own page.
-  const outside = activeTab === OUTSIDE_TAB ? outsideOf(window.location.search) : null;
+  const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
-  if (outside?.path === "/admin/review") return <Redirect to={hallFromReview(outside.search ? `?${outside.search}` : "")} replace />;
+  if (outside?.path === "/admin/review") return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
@@ -7939,7 +7949,7 @@ export default function Admin() {
           onSeeOldAdmin={gardenNow.seeOldAdmin}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
-          header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}
+          header={(title) => <>{headerFor(outside?.found ? { name: outside.found.page.label, help: "" } : title)}{helper}<UndoBar /></>}
         >
           {pages}
         </AdminGardenShell>
