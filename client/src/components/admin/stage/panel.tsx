@@ -12,15 +12,16 @@ import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import StageFrame from "./frame";
 import StoryLine from "./StoryLine";
 import FaceView from "./FaceView";
+import BoardView from "./BoardView";
 import { useStageWords } from "./stageWords";
 
-export function View({ view, onOpenTab }: PlaceViewProps) {
+export function View({ view, token, onOpenTab }: PlaceViewProps) {
   const words = useStageWords();
   return (
     <StageFrame>
       <StoryLine words={words} />
       <div className="flex min-w-0 flex-col gap-4" data-stage-view-open={view}>
-        <FaceView words={words} onOpenTab={onOpenTab} />
+        {view === "board" ? <BoardView password={token} words={words} onOpenTab={onOpenTab} /> : <FaceView words={words} onOpenTab={onOpenTab} />}
       </div>
     </StageFrame>
   );

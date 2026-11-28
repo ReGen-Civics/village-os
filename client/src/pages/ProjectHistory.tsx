@@ -20,7 +20,7 @@ import {
   type DeliveryStatus,
   type PlanTask,
 } from "@shared/commandCentrePlan";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, FormEvent, type ComponentType, type ReactNode, type TextareaHTMLAttributes } from "react";
 import Layout from "@/components/Layout";
 import { Link } from "wouter";
 // The economics view lives with the Journey components now, because this page
@@ -313,6 +313,64 @@ function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function ProjectHistory() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [journeyPassword, setJourneyPassword] = useState<string>("");
+  if (!authenticated) {
+    return <PasswordGate onUnlock={(pw) => { setJourneyPassword(pw); setAuthenticated(true); }} />;
+  }
+  return (
+    <Layout>
+      <VillageBoardBody token={journeyPassword} />
+    </Layout>
+  );
+}
+
+/** The board's views, by the name its rail gives each. */
+export type BoardViewId = ViewId;
+
+/**
+ * WHAT THE BOARD HOLDS, for a frame of its own: the same state, the same writes and the same views this page draws,
+ * read from the same `GET /api/journey/state`. The Stage (components/admin/stage) arranges these inside the garden;
+ * this page never imports the Stage. Nothing here decides who may read the board: every read and write asks the
+ * server's own gate, as it always has.
+ */
+export interface VillageBoard {
+  villageName: string;
+  fill: (text: string) => string;
+  /** The name an admin is signed in as, for the working documents' note. */
+  signedInAs: string;
+  loading: boolean;
+  /** True once the server has answered with a plan. */
+  planLoaded: boolean;
+  plan: CommandCentrePlan;
+  planDraft: CommandCentrePlan | null;
+  setPlanDraft: (plan: CommandCentrePlan | null) => void;
+  startEditingPlan: () => void;
+  activeView: ViewId;
+  setActiveView: (view: ViewId) => void;
+  /** The open view, its plan editor and the line about the last write: what the page draws in its main column. */
+  mainContent: ReactNode;
+  counts: { tasks: number; confirmed: number; delivered: number; openDecisions: number; decisions: number; openTopics: number };
+  resources: ResourceLink[];
+  editingResources: boolean;
+  setEditingResources: (on: boolean) => void;
+  resourceDraft: ResourceLink[];
+  setResourceDraft: (rows: ResourceLink[]) => void;
+  saveResources: () => void;
+  quickLinks: { emoji: string; title: string; url: string }[];
+}
+
+export interface VillageBoardBodyProps {
+  /** The admin's session token: the board's reads and writes carry it, as the page's always have. */
+  token: string;
+  /** The free-text box the views draw. The page draws a plain one; the Stage hands in the shared kit's. */
+  TextArea?: ComponentType<TextareaHTMLAttributes<HTMLTextAreaElement>> | "textarea";
+  /** A frame of the caller's own. Left out, the board is drawn exactly as this page draws it. */
+  arrange?: (board: VillageBoard) => ReactNode;
+}
+
+/** The board itself: its state, its writes and its views. The page above is this, inside the site's shell. */
+export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea", arrange }: VillageBoardBodyProps) {
   const catalyst = useCatalyst();
   const villageName = useVillageName();
   const pageVars = usePageVars();
@@ -320,8 +378,6 @@ export default function ProjectHistory() {
   const fill = (text: string) => fillVars(text, pageVars ?? { village: villageName });
   const buckets = buildBuckets(villageName);
   const pageOff = useStoryPageOffAlone(); /* a story page switched off on its own leaves the quick links */ const QUICK_LINKS = buildQuickLinks(villageName, pageVars?.commitment ?? "membership agreement").filter((l) => !pageOff(l.url));
-  const [authenticated, setAuthenticated] = useState(false);
-  const [journeyPassword, setJourneyPassword] = useState<string>("");
   const journeyHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${journeyPassword}`,
@@ -391,7 +447,6 @@ export default function ProjectHistory() {
   // Load server state once the gate opens (S2: reads are auth-gated now too —
   // the tracker was publicly readable while only writes checked auth).
   useEffect(() => {
-    if (!authenticated) return;
     fetch(`${API_BASE}/api/journey/state`, { headers: journeyHeaders() })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data: Partial<JourneyState>) => {
@@ -415,9 +470,9 @@ export default function ProjectHistory() {
         setWriteNote("The tracker could not load from the server. Reload the page to try again.");
         setLoadingState(false);
       });
-    // journeyPassword is set together with `authenticated`, so this re-fires
-    // exactly once, when the gate opens.
-  }, [authenticated]);
+    // The body is drawn once the gate opens, with the token it opened with, so
+    // this fires exactly once, when the gate opens.
+  }, [journeyPassword]);
 
   /**
    * THE ONE-TIME MOVE OF THIS BROWSER'S OWNER CHOICES TO THE SERVER.
@@ -745,300 +800,9 @@ export default function ProjectHistory() {
     (d) => getEffectiveState(d.id, d, serverState.checkboxes) === 1
   ).length;
 
-  if (!authenticated) {
-    return <PasswordGate onUnlock={(pw) => { setJourneyPassword(pw); setAuthenticated(true); }} />;
-  }
-
-  return (
-    <Layout>
-      {/* ── Page Header ─────────────────────────────────────────────────── */}
-      <div className="bg-teal-band text-white py-8">
-        <div className="container">
-          <div className="flex items-center gap-3 mb-2">
-            <TreePine className="w-6 h-6 text-amber-on-band" />
-            <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">Internal Tool</span>
-          </div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
-            Command Centre
-          </h1>
-          {/* The intro line is the plan's own, so an admin edits it here with
-              the rest of the plan. The pointer to Journey to Launch is
-              navigation and stays put. */}
-          {planDraft ? (
-            <div className="max-w-2xl mb-3">
-              <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
-                Intro line
-              </label>
-              <textarea
-                id="plan-intro"
-                value={planDraft.intro}
-                maxLength={PLAN_LIMITS.intro}
-                rows={2}
-                onChange={(e) => setPlanDraft({ ...planDraft, intro: e.target.value })}
-                className="w-full text-sm px-3 py-2 rounded-lg bg-card text-foreground border border-white outline-none resize-y font-sans"
-              />
-              <p className="text-white text-[11px] text-right">{Array.from(planDraft.intro).length}/{PLAN_LIMITS.intro}</p>
-            </div>
-          ) : null}
-          <p className="text-white text-sm max-w-2xl mb-6 break-words">
-            {!planDraft && serverState.plan.intro ? `${fill(serverState.plan.intro)} ` : ""}
-            For what's left before launch, see{" "}
-            <Link href="/journey-to-launch" className="text-amber-on-band underline">Journey to Launch</Link>.
-          </p>
-          {planLoaded && !planDraft && <EmptyPlanNote plan={serverState.plan} />}
-
-          {/* Working documents, written by an admin and stored behind the
-              admin gate. Empty until somebody adds one, so a fresh village
-              inherits nobody else's links. */}
-          <div className="mb-6">
-            {editingResources ? (
-              <div className="bg-card rounded-xl p-4 max-w-2xl">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Working documents
-                </p>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Sheets, docs and boards this team works from. They are stored with the rest of this tracker and shown
-                  only to whoever is signed in as {catalyst.aName}. Nothing here is built into the site, so a village that clones this platform starts with an empty list.
-                </p>
-                <div className="space-y-2">
-                  {resourceDraft.map((r, i) => (
-                    <div key={`resource-row-${i}`} className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        value={r.label}
-                        placeholder="What it is"
-                        aria-label={`Name for link ${i + 1}`}
-                        onChange={(e) =>
-                          setResourceDraft((prev) =>
-                            prev.map((row, j) => (j === i ? { ...row, label: e.target.value } : row)),
-                          )
-                        }
-                        className="sm:w-48 shrink-0 text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
-                      />
-                      <input
-                        type="url"
-                        value={r.url}
-                        placeholder="https://"
-                        aria-label={`Web address for link ${i + 1}`}
-                        onChange={(e) =>
-                          setResourceDraft((prev) =>
-                            prev.map((row, j) => (j === i ? { ...row, url: e.target.value } : row)),
-                          )
-                        }
-                        className="flex-1 text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
-                      />
-                      <button
-                        onClick={() => setResourceDraft((prev) => prev.filter((_, j) => j !== i))}
-                        className="shrink-0 px-3 py-2 text-xs rounded-lg bg-muted text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-                        aria-label={`Remove ${r.label || "this link"}`}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  <button
-                    onClick={() => setResourceDraft((prev) => [...prev, { label: "", url: "" }])}
-                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                  >
-                    Add a link
-                  </button>
-                  <button
-                    onClick={saveResources}
-                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
-                  >
-                    <Save className="w-3 h-3" />
-                    Save links
-                  </button>
-                  <button
-                    onClick={() => setEditingResources(false)}
-                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                {serverState.resources.map((r, i) => (
-                  <a
-                    key={`resource-${i}-${r.url}`}
-                    href={r.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-white/15 text-white hover:bg-white/25 transition-colors"
-                  >
-                    <FileText className="w-4 h-4" />
-                    {r.label}
-                    <ExternalLink className="w-3 h-3 opacity-70" />
-                  </a>
-                ))}
-                {/* Held back until the server has answered. An admin whose
-                    village HAS links would otherwise be told, for a moment,
-                    that it has none. */}
-                {!loadingState && (
-                  <button
-                    onClick={() => {
-                      setResourceDraft(
-                        serverState.resources.length > 0
-                          ? serverState.resources.map((r) => ({ ...r }))
-                          : [{ label: "", url: "" }],
-                      );
-                      setEditingResources(true);
-                    }}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border border-white/40 text-white hover:bg-white/15 transition-colors"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    {serverState.resources.length > 0 ? "Edit links" : "Add the documents this team works from"}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Progress Bar - weighted: delivered=50%, confirmed=100% */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-white text-xs">Launch progress</span>
-            <div className="flex-1 max-w-xs bg-white/20 rounded-full h-2 min-w-24">
-              <div
-                className="bg-amber h-2 rounded-full transition-all duration-500"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <span className="text-amber-on-band text-sm font-semibold">{progressPct}%</span>
-            <span className="text-white text-xs">
-              {deliveredCount} with {villageName} · {confirmedCount} confirmed
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Body ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row min-h-screen bg-muted">
-
-        {/* ── Sidebar ───────────────────────────────────────────────────── */}
-        {/* A fixed 224px rail beside the content leaves about 145px at 393px, and
-            the content column then wrapped every word onto its own line and cut
-            text mid-word: "Pending items that need attentio", "WHAT ST". It is an
-            internal tool, and it was still the one route on the site where content
-            was unreadable. Below md the rail becomes a full-width strip that
-            scrolls sideways on its own, and the content gets the whole viewport. */}
-          <aside className="w-full md:w-56 shrink-0 bg-card border-b md:border-b-0 md:border-r border-border md:sticky md:top-0 md:h-screen overflow-y-auto">
-          {/* Timeline nav */}
-          <div className="p-3 space-y-1">
-            <button
-              onClick={() => setActiveView("timeline")}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeView === "timeline"
-                  ? "bg-teal-deep text-white"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <Calendar className="w-4 h-4 shrink-0" />
-              <span>Timeline</span>
-              {activeView === "timeline" && <ChevronRight className="w-3 h-3 ml-auto" />}
-            </button>
-            <button
-              onClick={() => setActiveView("kanban")}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeView === "kanban"
-                  ? "bg-teal-deep text-white"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4 shrink-0" />
-              <span>Kanban</span>
-              {activeView === "kanban" && <ChevronRight className="w-3 h-3 ml-auto" />}
-            </button>
-            <button
-              onClick={() => setActiveView("decisions")}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeView === "decisions"
-                  ? "bg-teal-deep text-white"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Decisions</span>
-              {activeView === "decisions" ? (
-                <ChevronRight className="w-3 h-3 ml-auto" />
-              ) : (
-                (() => {
-                  const openCount = DECISIONS.filter(
-                    (dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open"
-                  ).length;
-                  return openCount > 0 ? (
-                    <span className="ml-auto text-xs bg-gold text-white font-bold px-1.5 py-0.5 rounded-full">
-                      {openCount}
-                    </span>
-                  ) : null;
-                })()
-              )}
-            </button>
-            <button
-              onClick={() => setActiveView("discussion")}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeView === "discussion"
-                  ? "bg-teal-deep text-white"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <StickyNote className="w-4 h-4 shrink-0" />
-              <span>Discussion</span>
-              {activeView === "discussion" ? (
-                <ChevronRight className="w-3 h-3 ml-auto" />
-              ) : (
-                (() => {
-                  const openCount = discussions.filter((t) => !t.resolved).length;
-                  return openCount > 0 ? (
-                    <span className="ml-auto text-xs bg-teal-deep text-white font-bold px-1.5 py-0.5 rounded-full">
-                      {openCount}
-                    </span>
-                  ) : null;
-                })()
-              )}
-            </button>
-            <button
-              onClick={() => setActiveView("economics")}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeView === "economics"
-                  ? "bg-teal-deep text-white"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <Pines className="w-4 h-4 shrink-0" />
-              <span>Economics</span>
-              {activeView === "economics" && <ChevronRight className="w-3 h-3 ml-auto" />}
-            </button>
-          </div>
-
-          {/* Quick Links to live pages */}
-          <div className="px-3 pb-1 mt-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">
-              Quick Links
-            </p>
-          </div>
-          <div className="px-3 mb-4 space-y-0.5">
-            {QUICK_LINKS.map((p) => (
-              <a
-                key={`quicklink-${p.url}`}
-                href={p.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:bg-muted transition-colors"
-              >
-                <span>{p.emoji}</span>
-                <span className="text-left leading-tight truncate flex-1">{p.title}</span>
-                <ExternalLink className="w-3 h-3 text-muted-foreground shrink-0" />
-              </a>
-            ))}
-          </div>
-
-        </aside>
-
-        {/* ── Main Content ──────────────────────────────────────────────── */}
-        <main className="flex-1 overflow-auto p-6 md:p-8">
+  // ── The main column: the line about the last write, the plan's edit bar, and the open view.
+  const mainContent = (
+    <>
           {/* Sits above every view, because a write can be started from any of
               them and the sentence has to survive a view switch. */}
           {writeNote && (
@@ -1272,7 +1036,7 @@ export default function ProjectHistory() {
 
                                     {isEditingThisNote ? (
                                       <div className="space-y-2">
-                                        <textarea
+                                        <TextArea
                                           value={noteDraft}
                                           onChange={(e) => setNoteDraft(e.target.value)}
                                           autoFocus
@@ -1578,7 +1342,7 @@ export default function ProjectHistory() {
                                 </div>
                                 <div>
                                   <label className="text-xs font-semibold text-muted-foreground block mb-1">Notes / rationale</label>
-                                  <textarea
+                                  <TextArea
                                     value={decisionDraft.notes}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, notes: e.target.value }))}
                                     placeholder="Context, rationale, or next steps..."
@@ -1675,7 +1439,7 @@ export default function ProjectHistory() {
 
                   <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block">Add a topic</label>
-                    <textarea
+                    <TextArea
                       value={newTopic}
                       onChange={(e) => setNewTopic(e.target.value)}
                       placeholder="What needs to be discussed?"
@@ -1765,8 +1529,332 @@ export default function ProjectHistory() {
               {activeView === "economics" && <EconomicsView headers={journeyHeaders} />}
             </>
           )}
+    </>
+  );
+
+  if (arrange) {
+    const openDecisions = DECISIONS.filter((dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open").length;
+    return (
+      <>
+        {arrange({
+          villageName,
+          fill,
+          signedInAs: catalyst.aName,
+          loading: loadingState,
+          planLoaded,
+          plan: serverState.plan,
+          planDraft,
+          setPlanDraft,
+          startEditingPlan,
+          activeView,
+          setActiveView,
+          mainContent,
+          counts: { tasks: allDeliverables.length, confirmed: confirmedCount, delivered: deliveredCount, openDecisions, decisions: DECISIONS.length, openTopics: discussions.filter((t) => !t.resolved).length },
+          resources: serverState.resources,
+          editingResources,
+          setEditingResources,
+          resourceDraft,
+          setResourceDraft,
+          saveResources: () => void saveResources(),
+          quickLinks: QUICK_LINKS,
+        })}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {/* ── Page Header ─────────────────────────────────────────────────── */}
+      <div className="bg-teal-band text-white py-8">
+        <div className="container">
+          <div className="flex items-center gap-3 mb-2">
+            <TreePine className="w-6 h-6 text-amber-on-band" />
+            <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">Internal Tool</span>
+          </div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
+            Command Centre
+          </h1>
+          {/* The intro line is the plan's own, so an admin edits it here with
+              the rest of the plan. The pointer to Journey to Launch is
+              navigation and stays put. */}
+          {planDraft ? (
+            <div className="max-w-2xl mb-3">
+              <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
+                Intro line
+              </label>
+              <textarea
+                id="plan-intro"
+                value={planDraft.intro}
+                maxLength={PLAN_LIMITS.intro}
+                rows={2}
+                onChange={(e) => setPlanDraft({ ...planDraft, intro: e.target.value })}
+                className="w-full text-sm px-3 py-2 rounded-lg bg-card text-foreground border border-white outline-none resize-y font-sans"
+              />
+              <p className="text-white text-[11px] text-right">{Array.from(planDraft.intro).length}/{PLAN_LIMITS.intro}</p>
+            </div>
+          ) : null}
+          <p className="text-white text-sm max-w-2xl mb-6 break-words">
+            {!planDraft && serverState.plan.intro ? `${fill(serverState.plan.intro)} ` : ""}
+            For what's left before launch, see{" "}
+            <Link href="/journey-to-launch" className="text-amber-on-band underline">Journey to Launch</Link>.
+          </p>
+          {planLoaded && !planDraft && <EmptyPlanNote plan={serverState.plan} />}
+
+          {/* Working documents, written by an admin and stored behind the
+              admin gate. Empty until somebody adds one, so a fresh village
+              inherits nobody else's links. */}
+          <div className="mb-6">
+            {editingResources ? (
+              <div className="bg-card rounded-xl p-4 max-w-2xl">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                  Working documents
+                </p>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Sheets, docs and boards this team works from. They are stored with the rest of this tracker and shown
+                  only to whoever is signed in as {catalyst.aName}. Nothing here is built into the site, so a village that clones this platform starts with an empty list.
+                </p>
+                <div className="space-y-2">
+                  {resourceDraft.map((r, i) => (
+                    <div key={`resource-row-${i}`} className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={r.label}
+                        placeholder="What it is"
+                        aria-label={`Name for link ${i + 1}`}
+                        onChange={(e) =>
+                          setResourceDraft((prev) =>
+                            prev.map((row, j) => (j === i ? { ...row, label: e.target.value } : row)),
+                          )
+                        }
+                        className="sm:w-48 shrink-0 text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
+                      />
+                      <input
+                        type="url"
+                        value={r.url}
+                        placeholder="https://"
+                        aria-label={`Web address for link ${i + 1}`}
+                        onChange={(e) =>
+                          setResourceDraft((prev) =>
+                            prev.map((row, j) => (j === i ? { ...row, url: e.target.value } : row)),
+                          )
+                        }
+                        className="flex-1 text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
+                      />
+                      <button
+                        onClick={() => setResourceDraft((prev) => prev.filter((_, j) => j !== i))}
+                        className="shrink-0 px-3 py-2 text-xs rounded-lg bg-muted text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                        aria-label={`Remove ${r.label || "this link"}`}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button
+                    onClick={() => setResourceDraft((prev) => [...prev, { label: "", url: "" }])}
+                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                  >
+                    Add a link
+                  </button>
+                  <button
+                    onClick={saveResources}
+                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
+                  >
+                    <Save className="w-3 h-3" />
+                    Save links
+                  </button>
+                  <button
+                    onClick={() => setEditingResources(false)}
+                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                {serverState.resources.map((r, i) => (
+                  <a
+                    key={`resource-${i}-${r.url}`}
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-white/15 text-white hover:bg-white/25 transition-colors"
+                  >
+                    <FileText className="w-4 h-4" />
+                    {r.label}
+                    <ExternalLink className="w-3 h-3 opacity-70" />
+                  </a>
+                ))}
+                {/* Held back until the server has answered. An admin whose
+                    village HAS links would otherwise be told, for a moment,
+                    that it has none. */}
+                {!loadingState && (
+                  <button
+                    onClick={() => {
+                      setResourceDraft(
+                        serverState.resources.length > 0
+                          ? serverState.resources.map((r) => ({ ...r }))
+                          : [{ label: "", url: "" }],
+                      );
+                      setEditingResources(true);
+                    }}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border border-white/40 text-white hover:bg-white/15 transition-colors"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    {serverState.resources.length > 0 ? "Edit links" : "Add the documents this team works from"}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Progress Bar - weighted: delivered=50%, confirmed=100% */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-white text-xs">Launch progress</span>
+            <div className="flex-1 max-w-xs bg-white/20 rounded-full h-2 min-w-24">
+              <div
+                className="bg-amber h-2 rounded-full transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className="text-amber-on-band text-sm font-semibold">{progressPct}%</span>
+            <span className="text-white text-xs">
+              {deliveredCount} with {villageName} · {confirmedCount} confirmed
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Body ────────────────────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row min-h-screen bg-muted">
+
+        {/* ── Sidebar ───────────────────────────────────────────────────── */}
+        {/* A fixed 224px rail beside the content leaves about 145px at 393px, and
+            the content column then wrapped every word onto its own line and cut
+            text mid-word: "Pending items that need attentio", "WHAT ST". It is an
+            internal tool, and it was still the one route on the site where content
+            was unreadable. Below md the rail becomes a full-width strip that
+            scrolls sideways on its own, and the content gets the whole viewport. */}
+          <aside className="w-full md:w-56 shrink-0 bg-card border-b md:border-b-0 md:border-r border-border md:sticky md:top-0 md:h-screen overflow-y-auto">
+          {/* Timeline nav */}
+          <div className="p-3 space-y-1">
+            <button
+              onClick={() => setActiveView("timeline")}
+              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                activeView === "timeline"
+                  ? "bg-teal-deep text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>Timeline</span>
+              {activeView === "timeline" && <ChevronRight className="w-3 h-3 ml-auto" />}
+            </button>
+            <button
+              onClick={() => setActiveView("kanban")}
+              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                activeView === "kanban"
+                  ? "bg-teal-deep text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4 shrink-0" />
+              <span>Kanban</span>
+              {activeView === "kanban" && <ChevronRight className="w-3 h-3 ml-auto" />}
+            </button>
+            <button
+              onClick={() => setActiveView("decisions")}
+              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                activeView === "decisions"
+                  ? "bg-teal-deep text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Decisions</span>
+              {activeView === "decisions" ? (
+                <ChevronRight className="w-3 h-3 ml-auto" />
+              ) : (
+                (() => {
+                  const openCount = DECISIONS.filter(
+                    (dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open"
+                  ).length;
+                  return openCount > 0 ? (
+                    <span className="ml-auto text-xs bg-gold text-white font-bold px-1.5 py-0.5 rounded-full">
+                      {openCount}
+                    </span>
+                  ) : null;
+                })()
+              )}
+            </button>
+            <button
+              onClick={() => setActiveView("discussion")}
+              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                activeView === "discussion"
+                  ? "bg-teal-deep text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <StickyNote className="w-4 h-4 shrink-0" />
+              <span>Discussion</span>
+              {activeView === "discussion" ? (
+                <ChevronRight className="w-3 h-3 ml-auto" />
+              ) : (
+                (() => {
+                  const openCount = discussions.filter((t) => !t.resolved).length;
+                  return openCount > 0 ? (
+                    <span className="ml-auto text-xs bg-teal-deep text-white font-bold px-1.5 py-0.5 rounded-full">
+                      {openCount}
+                    </span>
+                  ) : null;
+                })()
+              )}
+            </button>
+            <button
+              onClick={() => setActiveView("economics")}
+              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                activeView === "economics"
+                  ? "bg-teal-deep text-white"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <Pines className="w-4 h-4 shrink-0" />
+              <span>Economics</span>
+              {activeView === "economics" && <ChevronRight className="w-3 h-3 ml-auto" />}
+            </button>
+          </div>
+
+          {/* Quick Links to live pages */}
+          <div className="px-3 pb-1 mt-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">
+              Quick Links
+            </p>
+          </div>
+          <div className="px-3 mb-4 space-y-0.5">
+            {QUICK_LINKS.map((p) => (
+              <a
+                key={`quicklink-${p.url}`}
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:bg-muted transition-colors"
+              >
+                <span>{p.emoji}</span>
+                <span className="text-left leading-tight truncate flex-1">{p.title}</span>
+                <ExternalLink className="w-3 h-3 text-muted-foreground shrink-0" />
+              </a>
+            ))}
+          </div>
+
+        </aside>
+
+        {/* ── Main Content ──────────────────────────────────────────────── */}
+        <main className="flex-1 overflow-auto p-6 md:p-8">
+          {mainContent}
         </main>
       </div>
-    </Layout>
+    </>
   );
 }
