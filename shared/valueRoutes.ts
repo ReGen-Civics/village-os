@@ -158,7 +158,7 @@ export const OPENED_BY_RULING: readonly OpenedByRuling[] = [
   },
 ];
 
-/** The routes the money rule names now (Rye, 28 Nov 2026): the six admin routes that moved value under no rule. */
+/** The routes the money rule names now (Rye, 28 Nov 2026): the six admin routes that moved value under no rule, and a vote. */
 export const CLOSED_NOW: readonly string[] = [
   "POST /api/admin/library/adjust",
   "POST /api/admin/library/sweep",
@@ -166,6 +166,9 @@ export const CLOSED_NOW: readonly string[] = [
   "POST /api/admin/stays/post-nights",
   "POST /api/admin/org-redemptions/:id/confirm",
   "POST /api/admin/org-redemptions/:id/refuse",
+  // Found in composition with train 150, which carries a ballot at once when a vote meets the count. Voting is a
+  // person's own act, and no ruling lets an agent vote (the coordinator, 28 Nov 2026): closed under every setting.
+  "POST /api/governance/ballots/:id/vote",
 ];
 
 /**
@@ -211,7 +214,6 @@ export const AWAITING_INSTRUCTION_CHECK: readonly string[] = [
   "POST /api/feed/threads/:id/heart",
   "POST /api/game/gratitude/send",
   "POST /api/governance/ballots/:id/close",
-  "POST /api/governance/ballots/:id/vote",
   "POST /api/governance/ballots/:id/withdraw",
   "POST /api/gratitude",
   "POST /api/library/items/:id/reserve",

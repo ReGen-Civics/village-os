@@ -133,8 +133,9 @@ describe("every route that can move value has a place, and a new one cannot arri
     for (const l of lists) expect(l.filter((r) => !found.includes(r))).toEqual([]);
   });
 
-  it("closes the six now, as Rye ruled (28 Nov 2026), and names nothing else", () => {
-    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV].sort());
+  it("closes the six now, as Rye ruled (28 Nov 2026), and a ballot's vote, and names nothing else", () => {
+    // The vote was found in composition with train 150: voting is a person's own act, and no ruling lets an agent vote.
+    expect([...CLOSED_NOW].sort()).toEqual([...FOUND_ON_28_NOV, "POST /api/governance/ballots/:id/vote"].sort());
     expect(valueRoutesNamed()).toEqual([...CLOSED_NOW].sort());
   });
 });
