@@ -433,3 +433,34 @@ describe("the walk list is the scoreboard turned to face a person", () => {
     expect(rows.filter((r) => r.startsWith("3 setting,")).length).toBe(walk.settings.length);
   });
 });
+
+/**
+ * THE SCOREBOARD MEASURES THE DECLARATION, SO THE DECLARATION MUST MATCH THE BUILD (28 Nov 2026). On a tree whose
+ * /admin drew 65 tabs inside their places, shared/gardenMounts.ts named none, and Functions read 0 of 195: the build
+ * was ahead of the word the counts are read from. The garden's mount puts every tab inside the place its row of
+ * ADMIN_TABS names (components/admin/gardenMount/groundTabs.ts), so once Admin draws the mount, the declaration must
+ * name every such tab under that place. Before the mount exists in the tree this asserts nothing, and says so.
+ */
+describe("the mount declaration names every tab the build mounts", () => {
+  const admin = fs.readFileSync(path.join(ROOT, "client", "src", "pages", "Admin.tsx"), "utf8");
+  const mounted = /import\(\s*["']@\/components\/admin\/gardenMount\/AdminGardenShell["']\s*\)/.test(admin);
+  /** Every tab the mount draws inside a place: each tab of the table that is no other tab's old address. */
+  const drawn = ADMIN_TABS.filter((t) => !t.sameAs).map((t) => ({ key: t.key, place: t.place }));
+  const missing = (mounts: typeof GARDEN_MOUNTS) =>
+    drawn.filter((t) => !mounts.some((m) => m.place === t.place && m.tabs.includes(t.key))).map((t) => `${t.key} (${t.place})`);
+
+  it("fails when Admin draws the garden and a tab it draws is not declared in its place", () => {
+    if (!mounted) {
+      // Nothing to hold yet: the garden is not drawn on /admin in this tree.
+      expect(GARDEN_MOUNTS.length).toBeGreaterThanOrEqual(0);
+      return;
+    }
+    expect(missing(GARDEN_MOUNTS), "Declare each in shared/gardenMounts.ts from the same table the mount reads (ADMIN_TABS[].place).").toEqual([]);
+  });
+
+  it("would name every tab when nothing is declared, and none when each is (a control on the check itself)", () => {
+    expect(missing([])).toHaveLength(drawn.length);
+    const all = ADMIN_PLACES.map((place) => ({ place, tabs: drawn.filter((t) => t.place === place).map((t) => t.key), pages: [] as string[] }));
+    expect(missing(all)).toEqual([]);
+  });
+});
