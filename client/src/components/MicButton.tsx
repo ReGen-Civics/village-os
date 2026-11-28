@@ -69,6 +69,25 @@ export function clockOf(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Whether `need` pixels above an element are out of sight: above the visible screen, or under something pinned there
+ * (the page's header), which the element itself does not sit inside.
+ */
+export function noRoomAbove(el: HTMLElement | null, need: number): boolean {
+  if (!el || typeof document === "undefined") return false;
+  const r = el.getBoundingClientRect();
+  const top = window.visualViewport?.offsetTop ?? 0;
+  const y = r.top - need;
+  if (y < top) return true;
+  const over = typeof document.elementFromPoint === "function" ? document.elementFromPoint(r.left + r.width / 2, y) : null;
+  for (let p = over; p && p !== document.body; p = p.parentElement) {
+    if (p.contains(el)) return false;
+    const pos = getComputedStyle(p).position;
+    if (pos === "fixed" || pos === "sticky") return true;
+  }
+  return false;
+}
+
 /** The engine's error codes this button explains; any other is not said. */
 type Refusal = "blocked" | "network" | "noMic";
 function refusalOf(code: string): Refusal | null {
@@ -107,12 +126,28 @@ export default function MicButton({
   const [seconds, setSeconds] = useState(0);
   // The first recording in this browser says where the sound goes, once (the lead's extras, 28 Nov 2026).
   const [firstUse, setFirstUse] = useState(false);
+  // The dot, the clock and the first-use line sit above the button, or below it where above is off-screen or under
+  // the page's pinned header (a box at the very top of a scrolled page).
+  const host = useRef<HTMLSpanElement>(null);
+  const [below, setBelow] = useState(false);
   // The latest onText without re-creating the recognizer mid-phrase.
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
   // Leaving the page must release the microphone.
   useEffect(() => () => { recRef.current?.abort?.(); }, []);
+
+  useEffect(() => {
+    if (!listening) return;
+    const place = () => setBelow(noRoomAbove(host.current, firstUse ? 150 : 40));
+    place();
+    window.addEventListener("scroll", place, { passive: true, capture: true });
+    window.visualViewport?.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, { capture: true });
+      window.visualViewport?.removeEventListener("resize", place);
+    };
+  }, [listening, firstUse]);
 
   // The first-use line stands over the box's corner, so it steps aside after a few seconds and the words can be seen landing.
   useEffect(() => {
@@ -205,7 +240,7 @@ export default function MicButton({
   // listens, a dot and a clock sit there instead, and the first time, the line
   // that says where the sound goes.
   return (
-    <span className="relative inline-flex shrink-0">
+    <span ref={host} className="relative inline-flex shrink-0">
       <button
         type="button"
         onClick={() => (listening ? stop() : start())}
@@ -229,7 +264,7 @@ export default function MicButton({
         {listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
       </button>
       {listening && (
-        <span role="status" data-mic-recording="" className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 flex w-max max-w-64 flex-col items-end gap-1">
+        <span role="status" data-mic-recording="" className={`pointer-events-none absolute right-0 z-10 flex w-max max-w-64 flex-col items-end gap-1 ${below ? "top-full mt-2" : "bottom-full mb-2"}`}>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-2.5 py-1 text-xs font-medium tabular-nums text-background shadow-sm">
             <span aria-hidden="true" className="size-2 rounded-full bg-destructive motion-safe:animate-pulse" />
             <span className="sr-only">{t({ message: "Listening. Press stop or Escape when you are done.", context: "mic button, while recording" })}</span>
@@ -241,7 +276,7 @@ export default function MicButton({
       {problem && !listening && (
         <span
           role="status"
-          className="absolute bottom-full right-0 mb-2 w-56 rounded-lg bg-stone-800 px-3 py-2 text-xs leading-snug text-white shadow-lg z-10"
+          className={`absolute right-0 w-56 rounded-lg bg-stone-800 px-3 py-2 text-xs leading-snug text-white shadow-lg z-10 ${below ? "top-full mt-2" : "bottom-full mb-2"}`}
         >
           {said}
         </span>

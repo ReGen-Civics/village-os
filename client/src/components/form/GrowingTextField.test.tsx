@@ -175,6 +175,29 @@ describe("the parts", () => {
     expect(splitLayout("rounded border").sized).toBe(false);
   });
 
+  it("puts the recording dot below the mic when the room above is off-screen or under a pinned header", async () => {
+    const { noRoomAbove } = await import("@/components/MicButton");
+    const at = (top: number) => {
+      const el = document.createElement("span");
+      el.getBoundingClientRect = () => ({ top, left: 10, width: 44, height: 44, bottom: top + 44, right: 54, x: 10, y: top, toJSON: () => ({}) }) as DOMRect;
+      document.body.appendChild(el);
+      return el;
+    };
+    expect(noRoomAbove(at(20), 40)).toBe(true);
+    expect(noRoomAbove(at(500), 40)).toBe(false);
+    // A pinned header over the spot above the mic.
+    const header = document.createElement("header");
+    header.style.position = "fixed";
+    document.body.appendChild(header);
+    const was = document.elementFromPoint;
+    document.elementFromPoint = () => header;
+    try {
+      expect(noRoomAbove(at(120), 40)).toBe(true);
+    } finally {
+      document.elementFromPoint = was;
+    }
+  });
+
   it("keeps voice off passwords, codes, keys, cards, bank numbers and numbers", () => {
     for (const f of [{ type: "password" }, { type: "number" }, { inputMode: "numeric" as const }, { autoComplete: "one-time-code" }, { name: "apiKey" }, { id: "card-number" }, { name: "bankAccount" }, { name: "pin" }]) {
       expect(voiceBelongs(f)).toBe(false);

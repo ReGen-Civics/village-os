@@ -34,3 +34,9 @@ msgstr "Escribir en pantalla completa"
 msgctxt "text box: leaves the full-screen writing view"
 msgid "Done"
 msgstr "Listo"
+
+# needs-native-review: the companion welcome's line beside the mic, now naming no company, 28 Nov 2026
+#: client/src/components/companionWelcome/welcomeKit.tsx
+msgctxt "companion welcome, the mic"
+msgid "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works."
+msgstr "El micrófono usa el servicio de voz de su navegador para convertir lo que dice en texto, y puede enviar el sonido a la empresa que lo opera. Escribir siempre funciona."
