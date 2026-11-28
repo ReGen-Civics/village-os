@@ -33,6 +33,23 @@ describe("the old /admin/proposals address", () => {
     expect(foldedProposalsAddress("?find=%20%20", "#")).toBe("/admin/review?view=batches");
   });
 
+  it("a hash that is not valid percent-encoding opens the page as if it had none, and never throws", () => {
+    // `#%` and a cut multi-byte sequence made decodeURIComponent throw, and the page showed "This page didn't load".
+    for (const bad of ["#%", "%", "#%E0%A4%A", "#B-71%", "#%ZZ"]) {
+      expect(() => foldedProposalsAddress("", bad), bad).not.toThrow();
+      expect(foldedProposalsAddress("", bad), bad).toBe("/admin/review?view=batches");
+    }
+    // The search in the address still wins, and a good encoded anchor still decodes.
+    expect(foldedProposalsAddress("?find=B-9", "#%")).toBe("/admin/review?view=batches&find=B-9");
+    expect(foldedProposalsAddress("", "#B%2D71")).toBe("/admin/review?view=batches&find=B-71");
+  });
+
+  it("the page at the old address with a malformed hash still goes to the Batches view, not to the failure page", async () => {
+    window.history.replaceState(null, "", "/admin/proposals#%");
+    render(<ProposedChanges />);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/admin/review?view=batches", { replace: true }));
+  });
+
   it("the page at the old address goes there at once, replacing itself in history", async () => {
     window.history.replaceState(null, "", "/admin/proposals?find=B-71.2");
     render(<ProposedChanges />);

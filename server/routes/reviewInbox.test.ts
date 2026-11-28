@@ -13,7 +13,8 @@
 import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { register } from "./reviewInbox";
+import { pageInbox } from "../../shared/reviewInbox";
+import { readInbox, register } from "./reviewInbox";
 
 type Answer = { status: number; body: unknown };
 
@@ -343,5 +344,30 @@ describe("the deciders' read shows each person exactly what their own queues sho
     for (const i of [...r.body.waiting, ...r.body.yours, ...r.body.closingSoon]) expect(Object.keys(i).sort()).toEqual(["closesAt", "href", "id", "kind", "state", "title"]);
     const text = JSON.stringify(r.body);
     for (const leak of ["Ana Applicant", "Ben Raiser", "Ben's note", "Cy Author", "tally", "myWeight", "boom", "cash.pay", "history", "Cast a vote"]) expect(text, leak).not.toContain(leak);
+  });
+});
+
+describe("a queue whose route stopped at its read limit is counted at what it holds (polish after train 148)", () => {
+  const sentIdeas = Array.from({ length: 500 }, (_, n) => ({ id: `qp_${n}`, prose: { title: `Idea ${n}` }, receivedAt: "2026-11-18T00:00:00.000Z" }));
+  const answer = (totals: unknown) => async (path: string) =>
+    path === "/api/review/queue" ? { status: 200, body: { batches: [], quests: sentIdeas, ...(totals === undefined ? {} : { totals }) } } : { status: 404, body: null };
+
+  it("carries the rows left out on the section, and the one count and the page count them", async () => {
+    const sections = await readInbox(answer({ proposals: 0, quests: 612 }));
+    const quest = sections.find((s) => s.source === "quest");
+    expect(quest?.items).toHaveLength(500);
+    expect(quest?.unlisted).toBe(112);
+    // The queue that was never cut says nothing was left out.
+    expect(sections.find((s) => s.source === "intake")?.unlisted).toBeUndefined();
+    const paged = pageInbox(sections);
+    expect(paged.sections.find((s) => s.source === "quest")).toMatchObject({ count: 612, atLeast: 500, more: true });
+    expect(paged.counts.decisions).toBe(612);
+  });
+
+  it("an answer with no totals, or totals no larger than what was sent, leaves the count at the rows sent", async () => {
+    for (const totals of [undefined, null, { quests: 500 }, { quests: 3 }]) {
+      const quest = (await readInbox(answer(totals))).find((s) => s.source === "quest");
+      expect(quest?.unlisted, JSON.stringify(totals)).toBeUndefined();
+    }
   });
 });

@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the review list, what a press of Show all brings from a queue longer than one read sends, 28 Nov 2026
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: more rows of one kind"
+msgid "Show the first {n}"
+msgstr "Mostrar los primeros {n}"

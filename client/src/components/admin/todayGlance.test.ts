@@ -33,6 +33,32 @@ describe("today in one glance", () => {
     expect(glanceSentence(0, fine, 2)).toBe("0 decisions, everything else is fine.");
   });
 
+  it("never prints a count it does not have: with a queue unknown the number is a floor, or is said to be unknown", () => {
+    const fine = connectionRows({
+      cards: [
+        { module: "email", health: [{ verdict: "working" }] },
+        { module: "payments", health: [{ verdict: "quiet" }] },
+        { module: "events", health: [{ verdict: "quiet" }] },
+        { module: "saberra", health: [{ verdict: "working" }] },
+      ],
+    });
+    const broken = connectionRows({ cards: [{ module: "saberra", health: [{ verdict: "failing" }] }] });
+    // A floor: the same words the one count uses everywhere else (reviewInbox/DecisionsLine).
+    expect(glanceSentence(3, fine, 1, 1)).toBe("At least 3 decisions, everything else is fine.");
+    expect(glanceSentence(1, fine, 1, 1)).toBe("At least 1 decision, everything else is fine.");
+    expect(glanceSentence(3, broken, 1, 2)).toBe("At least 3 decisions, 1 connection is broken right now.");
+    // No queue that loaded holds a decision and some did not load: no number at all, and never "nothing is waiting".
+    expect(glanceSentence(0, fine, 1, 1)).toBe("How many decisions wait on you is unknown. Everything else is fine.");
+    expect(glanceSentence(0, broken, 1, 1)).toBe("How many decisions wait on you is unknown. 1 connection is broken right now.");
+    expect(glanceSentence(0, connectionRows({}), 1, 1)).toBe("How many decisions wait on you is unknown. Every connection needs you.");
+    // Even when a caller passes nothing in `alsoListed`, an unknown queue is never a firm zero.
+    expect(glanceSentence(0, fine, 0, 1)).not.toContain("Nothing is waiting");
+    expect(glanceSentence(0, fine, 0, 1)).not.toMatch(/^0 decisions/);
+    // Nothing unknown: the sentences are the ones they always were.
+    expect(glanceSentence(3, fine, 0, 0)).toBe("3 decisions, everything else is fine.");
+    expect(glanceSentence(0, fine, 0, 0)).toBe("Nothing is waiting, and every connection is fine.");
+  });
+
   it("keeps the last look on this device and never calls the network", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     expect(sinceLastVisit(null, 2)).toBe("First look on this device.");

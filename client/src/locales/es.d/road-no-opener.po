@@ -1,0 +1,24 @@
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, nobody can open the vote: between the last two names"
+msgid "or"
+msgstr "o"
+
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#. placeholder {who}: the founder accounts that have never signed in, by name
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, nobody can open the vote until a founder signs in"
+msgid "Nobody can open this vote until {who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough."
+msgstr "Nadie puede abrir esta votación hasta que {who} inicie sesión. Abrirla le corresponde a una persona fundadora, y ninguna ha iniciado sesión todavía. Basta con iniciar sesión una vez."
+
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, nobody can open the vote: no founder, the village is issuing"
+msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Since the village started issuing, nobody new can be made a founder, and changing who the launch asks does not change who may open it."
+msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación. Desde que la aldea empezó a emitir, nadie nuevo puede recibir ese rol, y cambiar a quién pregunta el lanzamiento no cambia quién puede abrirla."
+
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, nobody can open the vote: no founder"
+msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role."
+msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación."
