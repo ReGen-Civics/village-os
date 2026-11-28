@@ -1,0 +1,20 @@
+# needs-native-review: the shared kit's page skeleton, 28 Nov 2026
+#. placeholder {panelName}: the side panel's name, e.g. "Scarlet and Find anything"
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's fold control"
+msgid "Fold {panelName} away"
+msgstr "Plegar {panelName}"
+
+# needs-native-review: the shared kit's page skeleton, 28 Nov 2026
+#. placeholder {panelName}: the side panel's name, e.g. "Scarlet and Find anything"
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's fold control"
+msgid "Open {panelName}"
+msgstr "Abrir {panelName}"
+
+# needs-native-review: the shared kit's page skeleton, 28 Nov 2026
+#. placeholder {panelName}: the side panel's name, e.g. "Scarlet and Find anything"
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's sheet on a phone"
+msgid "Close {panelName}"
+msgstr "Cerrar {panelName}"

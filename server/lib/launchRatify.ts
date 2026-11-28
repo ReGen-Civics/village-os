@@ -40,7 +40,7 @@
  */
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { readGameStart, type GameStart } from "./gameStart";
-import { launchedByBallotIdOf } from "./launch";
+import { launchedAtOf, launchedByBallotIdOf } from "./launch";
 
 export interface RatifyStanding {
   /** A launch ballot may open on this village although it is already issuing. */
@@ -76,6 +76,32 @@ export function isRatifying(gameStart: GameStart, ballotId: string): boolean {
 export function issuingSinceDay(issuingSince: string | null | undefined): string {
   const iso = String(issuingSince ?? "");
   return /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : "";
+}
+
+/**
+ * THE LAUNCH VOTE IS STILL AHEAD OF THIS VILLAGE.
+ *
+ * True for a village that has not started its Game, and for one that was
+ * issuing before the vote existed and has no launch on record: the two villages
+ * `POST /api/admin/launch/propose` will open a vote for. False once a launch
+ * vote has carried, and for a village marked launched by the old one-press act,
+ * which the propose route also refuses (`launchVoteBlocked`).
+ *
+ * WHAT READS IT: who may be given the founder role. Rye, 28 Nov 2026, ruled
+ * that a founder may give the founder role until the launch vote has carried.
+ * Before that ruling the role closed the moment issuance began
+ * (`founderPowerStands`), which left a village that was already issuing and
+ * short of three founders with no way to name a third. The launch counts
+ * founders, so the window in which a founder can be named has to stay open
+ * for as long as the vote that counts them is still ahead.
+ *
+ * It widens nothing else. Every other power `founderPowerStands` ends at the
+ * start of issuance still ends there.
+ */
+export async function launchVoteStillAhead(pool: Pool | PoolConnection): Promise<boolean> {
+  const standing = await ratifyStanding(pool);
+  if (!standing.gameStart.started) return true;
+  return standing.mayRatify && (await launchedAtOf(pool as Pool)) === null;
 }
 
 /**

@@ -36,6 +36,8 @@ import { proposalHref } from "@/components/modules/switchModules";
 import { toggleInBasket, useBasket } from "@/components/modules/planBasket";
 import { useCatalyst } from "@/lib/gameApi";
 import { POOL_REASON_COPY } from "@shared/moduleCatalog";
+import { moduleNameInMenu } from "@shared/moduleMenu";
+import { useVillageMenu } from "@/hooks/useVillageMenu";
 import type { ModuleDataClass } from "@shared/modules";
 import { ArrowLeft} from "lucide-react";
 import { CouncilCircle } from "@/components/sacred/living";
@@ -71,7 +73,9 @@ export default function ModuleDetail() {
   const { all: adminRows, extra, reload: reloadAdmin } = useAdminModules(!!steward);
   const { history } = useModuleHistory(id, !!viewer && viewer.mode !== "visitor");
   const basket = useBasket();
-  useCrumbLeaf(data?.modules.find((x) => x.id === id)?.name); // the last crumb (components/nav/Breadcrumbs.tsx)
+  // The name the menu shows (a village's rename, live once it saves), else the catalogue's.
+  const menuName = moduleNameInMenu(id, useVillageMenu().labels);
+  useCrumbLeaf(menuName ?? data?.modules.find((x) => x.id === id)?.name); // the last crumb (components/nav/Breadcrumbs.tsx)
 
   if (failed) {
     return (
@@ -126,7 +130,7 @@ export default function ModuleDetail() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-3xl font-bold text-foreground">{m.name}</h1>
+          <h1 className="font-display text-3xl font-bold text-foreground">{menuName ?? m.name}</h1>
           {m.core && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wide">
               <Trans context="ModuleDetail, span">Always on
