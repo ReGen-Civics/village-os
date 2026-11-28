@@ -18,7 +18,11 @@ const words = (s: string) =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-export function voiceBelongs(field: { type?: string; inputMode?: string; autoComplete?: string; name?: string; id?: string }): boolean {
+export function voiceBelongs(field: { type?: string; inputMode?: string; autoComplete?: string; name?: string; id?: string; tabIndex?: number; maxLength?: number }): boolean {
+  // Kept off the keyboard path (a honeypot, a field the page fills itself): no button to reach.
+  if (field.tabIndex === -1) return false;
+  // Four characters or fewer is a code (a currency, a type, initials).
+  if (typeof field.maxLength === "number" && field.maxLength > 0 && field.maxLength <= 4) return false;
   if (field.type && NO_VOICE_TYPES.has(field.type)) return false;
   if (field.inputMode && NO_VOICE_MODES.has(field.inputMode)) return false;
   if (field.autoComplete && field.autoComplete.split(/\s+/).some((v) => NO_VOICE_AUTOCOMPLETE.test(v))) return false;

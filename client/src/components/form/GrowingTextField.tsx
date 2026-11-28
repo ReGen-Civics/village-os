@@ -17,12 +17,13 @@
  *
  * The browser's speech service does the listening; MicButton says where the sound goes.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 import LazyMic from "./LazyMic";
 import { caretPlaced, speakInto, typeInto } from "./spoken";
 import { useFieldName } from "./fieldName";
-import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, growHeight, keepSendInView, panelRoom, revealCaret, splitLayout, visibleRoom } from "./growRoom";
+import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, frameDisplay, growHeight, keepSendInView, panelRoom, revealCaret, splitLayout, visibleRoom } from "./growRoom";
 
 export { splitLayout } from "./growRoom";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -43,7 +44,7 @@ const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARR
 export function useGrowingBox(
   ref: RefObject<HTMLTextAreaElement | null>,
   frame: RefObject<HTMLElement | null>,
-  { value, within, share = SHARE, full = false }: { value?: unknown; within?: RefObject<HTMLElement | null>; share?: number; full?: boolean } = {},
+  { value, within, share = SHARE }: { value?: unknown; within?: RefObject<HTMLElement | null>; share?: number } = {},
 ): () => void {
   // The page's own height for the empty box (rows, h-*, min-h-*), read before the first fit.
   const floor = useRef(0);
@@ -52,14 +53,6 @@ export function useGrowingBox(
     if (!el) return;
     const hold = frame.current;
     if (!floor.current && !el.style.height && el.offsetHeight > 0) floor.current = el.offsetHeight;
-    if (full && hold) {
-      // Full screen: the box takes what the frame leaves it.
-      const room = hold.clientHeight - (el.offsetTop - hold.offsetTop) - 12;
-      el.style.height = `${Math.max(88, room)}px`;
-      el.style.overflowY = "auto";
-      revealCaret(el);
-      return;
-    }
     // Hold the frame's height while the box is measured, so the page under it never jumps.
     if (hold) hold.style.minHeight = `${hold.offsetHeight}px`;
     el.style.overflowY = "hidden";
@@ -79,7 +72,7 @@ export function useGrowingBox(
     if (hold) hold.style.minHeight = "";
     // Being written in: the box's foot stays above the keyboard and the tab bar.
     if (hold && hold.contains(document.activeElement)) keepSendInView(hold);
-  }, [ref, frame, within, share, full]);
+  }, [ref, frame, within, share]);
 
   useLayoutEffect(fit, [value, fit]);
 
@@ -132,6 +125,145 @@ function FullIcon() {
   );
 }
 
+/**
+ * WRITE FULL SCREEN, on a phone, once a box is long (the lead's extras, 28 Nov 2026): three rows, or grown past about
+ * three lines. A corner button opens a plain screen, drawn over the whole page (a portal, so no card's transform can
+ * pin it inside the card), sized to the visual viewport so the keyboard never covers it: the box's name, Done, and a
+ * box holding the same words with the voice button. Every keystroke and every spoken phrase is written through to the
+ * page's own box the way typing is, so the page's onChange runs as usual. Escape or Done comes back to the page's box,
+ * with the caret where it was left. Shared by GrowingTextField and VoiceArea.
+ */
+export function useWriteFullScreen(
+  box: RefObject<HTMLTextAreaElement | null>,
+  { enabled = true, rows, value, fieldName, quiet }: { enabled?: boolean; rows?: number; value?: unknown; fieldName: string; quiet?: boolean },
+) {
+  const { t } = useLingui();
+  const [full, setFull] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    setLong(Boolean(enabled && el && isNarrow() && ((rows ?? 2) >= 3 || el.offsetHeight >= 100)));
+  }, [box, value, rows, enabled]);
+  const label = t({ message: "Write full screen", context: "text box: opens the box full screen on a phone" });
+  const corner =
+    long && !quiet && !full ? (
+      <button
+        type="button"
+        onClick={() => setFull(true)}
+        aria-label={fieldName ? `${label}: ${fieldName}` : label}
+        title={label}
+        className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <FullIcon />
+      </button>
+    ) : null;
+  const overlay = full && box.current ? <FullScreenWriter source={box.current} name={fieldName} onClose={() => setFull(false)} /> : null;
+  return { full, long, corner, overlay };
+}
+
+const FULL_FIELD =
+  "block h-full w-full min-w-0 resize-none whitespace-pre-wrap break-words rounded-xl border border-border bg-background px-3 py-2.5 pr-12 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function FullScreenWriter({ source, name, onClose }: { source: HTMLTextAreaElement; name: string; onClose: () => void }) {
+  const { t } = useLingui();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [place, setPlace] = useState<CSSProperties>({ top: 0, height: "100dvh" });
+  // Drawn at the page's root, the screen takes the colours of the box it came from, so a night card stays night.
+  const [look] = useState(() => lookOf(source));
+  const close = useCallback(() => {
+    const el = ref.current;
+    onClose();
+    try {
+      source.focus();
+      if (el) source.setSelectionRange(el.selectionStart, el.selectionEnd);
+    } catch {
+      // The page's box keeps its own caret.
+    }
+  }, [onClose, source]);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) {
+      el.value = source.value;
+      el.focus();
+      const at = placedCaret(source);
+      el.setSelectionRange(at[0], at[1]);
+      revealCaret(el);
+    }
+    const vv = window.visualViewport;
+    const fit = () => setPlace({ top: vv?.offsetTop ?? 0, height: vv?.height ?? window.innerHeight });
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    return () => {
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+    };
+  }, [source]);
+  const done = t({ message: "Done", context: "text box: leaves the full-screen writing view" });
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={name || t({ message: "Write full screen", context: "text box: opens the box full screen on a phone" })} className="fixed inset-x-0 z-[100] flex flex-col gap-2 bg-background p-3" style={{ ...place, backgroundColor: look.page, color: look.ink }} data-text-full-screen="">
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-medium">{name}</span>
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t({ message: "Done writing full screen", context: "text box: leaves the full-screen writing view" })}
+          className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {done}
+        </button>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <textarea
+          ref={ref}
+          aria-label={name || undefined}
+          maxLength={source.maxLength > 0 ? source.maxLength : undefined}
+          onInput={(e) => typeInto(source, e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            close();
+          }}
+          className={FULL_FIELD}
+          style={{ backgroundColor: look.box, color: look.ink, borderColor: look.edge }}
+        />
+        <span className="absolute bottom-1 right-1">
+          <LazyMic onText={(chunk) => ref.current && speakInto(ref.current, chunk)} fieldName={name} />
+        </span>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** The colours a box is drawn in, and the first solid colour behind it: what the full screen wears. */
+function lookOf(el: HTMLElement): { page?: string; box?: string; ink?: string; edge?: string } {
+  try {
+    const own = getComputedStyle(el);
+    const solid = (c: string) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+    let page: string | undefined;
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const bg = getComputedStyle(p).backgroundColor;
+      if (solid(bg)) {
+        page = bg;
+        break;
+      }
+    }
+    return { page, box: solid(own.backgroundColor) ? own.backgroundColor : page, ink: own.color, edge: own.borderTopColor };
+  } catch {
+    return {};
+  }
+}
+
+/** Where the page's box had its caret, or its end when nobody put one there. */
+function placedCaret(el: HTMLTextAreaElement): [number, number] {
+  try {
+    return [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
+  } catch {
+    return [el.value.length, el.value.length];
+  }
+}
+
 export type GrowingTextFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   ref?: Ref<HTMLTextAreaElement>;
   /** The voice button in the corner. On unless the page says otherwise. */
@@ -169,67 +301,19 @@ export default function GrowingTextField({
   onKeyDown,
   ...rest
 }: GrowingTextFieldProps) {
-  const { t } = useLingui();
   const own = useRef<HTMLTextAreaElement | null>(null);
   const setRef = useJoinedRef(own, theirRef);
-  const frame = useRef<HTMLDivElement>(null);
-  const [full, setFull] = useState(false);
-  const [long, setLong] = useState(false);
+  const frame = useRef<HTMLSpanElement>(null);
   const fieldName = useFieldName(own);
-  const fit = useGrowingBox(own, frame, { value: rest.value, within, share, full });
-
-  // A long box on a phone offers full screen: three lines' worth, or the page asked for three rows.
-  useLayoutEffect(() => {
-    const el = own.current;
-    setLong(Boolean(fullScreen && el && isNarrow() && ((rows ?? 2) >= 3 || el.offsetHeight >= 100)));
-  }, [rest.value, rows, fullScreen]);
-
-  // Full screen follows the visual viewport, so the keyboard never covers the box.
-  const [screenBox, setScreenBox] = useState<CSSProperties | null>(null);
-  useEffect(() => {
-    if (!full) {
-      setScreenBox(null);
-      return;
-    }
-    const vv = window.visualViewport;
-    const place = () => setScreenBox({ top: vv?.offsetTop ?? 0, height: vv?.height ?? window.innerHeight });
-    place();
-    vv?.addEventListener("resize", place);
-    vv?.addEventListener("scroll", place);
-    own.current?.focus();
-    return () => {
-      vv?.removeEventListener("resize", place);
-      vv?.removeEventListener("scroll", place);
-    };
-  }, [full]);
-  useLayoutEffect(fit, [screenBox, fit]);
-
-  // THE DRAFT PER PLACE. Read once into an empty box, written on every change, dropped when the box is emptied.
-  const userId = useOptionalAuth()?.user?.id;
-  const key = draftKey ? draftKeyFor(userId, `field:${draftKey}`) : null;
-  useEffect(() => {
-    const el = own.current;
-    if (!key || !el || el.value) return;
-    const kept = readDraft(key);
-    if (kept) typeInto(el, kept);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  useEffect(() => {
-    if (key && rest.value !== undefined) writeDraft(key, String(rest.value ?? ""));
-  }, [key, rest.value]);
-  useEffect(() => {
-    const el = own.current;
-    if (!key || !el || rest.value !== undefined) return;
-    const keep = () => writeDraft(key, el.value);
-    el.addEventListener("input", keep);
-    return () => el.removeEventListener("input", keep);
-  }, [key, rest.value]);
+  const quiet = rest.disabled || rest.readOnly;
+  const screen = useWriteFullScreen(own, { enabled: fullScreen, rows, value: rest.value, fieldName, quiet });
+  const long = screen.long;
+  useGrowingBox(own, frame, { value: rest.value, within, share });
 
   const { outer, inner, sized } = splitLayout(className);
   const heard = (chunk: string) => {
     if (own.current) speakInto(own.current, chunk);
   };
-  const quiet = rest.disabled || rest.readOnly;
   const shown = prepared && prepared.value.trim() && prepared.source.trim() ? prepared : null;
 
   const box = (
@@ -243,65 +327,59 @@ export default function GrowingTextField({
         if (frame.current) keepSendInView(frame.current);
         onFocus?.(e);
       }}
-      onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (e.key === "Escape" && full) {
-          e.preventDefault();
-          setFull(false);
-        }
-        onKeyDown?.(e);
-      }}
+      onKeyDown={onKeyDown}
       data-text-field=""
-      className={`block min-h-11 max-w-full ${sized || full ? "w-full" : ""} min-w-0 resize-none whitespace-pre-wrap break-words ${mic || long ? "pr-12" : ""} ${inner}`}
+      className={`block min-h-11 max-w-full ${sized ? "w-full" : ""} min-w-0 resize-none whitespace-pre-wrap break-words ${mic || long ? "pr-12" : ""} ${inner}`}
     />
   );
 
-  const fullLabel = full
-    ? t({ message: "Done writing full screen", context: "text box: leaves the full-screen writing view" })
-    : t({ message: "Write full screen", context: "text box: opens the box full screen on a phone" });
-
   return (
-    <div
+    <span
       ref={frame}
-      className={full ? "fixed inset-x-0 z-[70] flex flex-col gap-2 bg-background p-3" : `relative ${sized ? "" : "inline-block max-w-full align-top"} ${outer} ${frameClassName}`}
-      style={full ? (screenBox ?? { top: 0, height: "100dvh" }) : undefined}
-      role={full ? "dialog" : undefined}
-      aria-modal={full ? true : undefined}
-      aria-label={full ? fieldName || fullLabel : undefined}
+      data-text-frame=""
+      className={`relative ${frameDisplay(outer, sized)} ${outer} ${frameClassName}`}
       data-prepared={shown ? (String(rest.value ?? "") === shown.value ? "as-prepared" : "edited") : undefined}
       data-prepared-source={shown ? shown.source : undefined}
     >
-      {full ? (
-        <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-sm font-medium text-foreground">{fieldName}</span>
-          <button
-            type="button"
-            onClick={() => setFull(false)}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t({ message: "Done", context: "text box: leaves the full-screen writing view" })}
-          </button>
-        </div>
-      ) : null}
-      <div className={full ? "relative min-h-0 flex-1" : "relative"}>
+      <span className="relative block">
         {box}
-        {long && !quiet && !full ? (
-          <button
-            type="button"
-            onClick={() => setFull(true)}
-            aria-label={fieldName ? `${fullLabel}: ${fieldName}` : fullLabel}
-            title={fullLabel}
-            className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <FullIcon />
-          </button>
-        ) : null}
+        {screen.corner}
         {mic && !quiet ? (
           <span className="absolute bottom-1 right-1">
             <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} />
           </span>
         ) : null}
-      </div>
+      </span>
       {footer}
-    </div>
+      {screen.overlay}
+      {draftKey ? <DraftKeeper box={own} draftKey={draftKey} value={rest.value} /> : null}
+    </span>
   );
+}
+
+/**
+ * THE DRAFT PER PLACE, drawn only where a page asks for one (`draftKey`), so a box without one never reads who is
+ * signed in. Read once into an empty box, written on every change, dropped when the box is emptied; kept under the
+ * member's id in this tab only, never for a visitor (chat/chatDraft.ts), and cleared at sign-out.
+ */
+function DraftKeeper({ box, draftKey, value }: { box: RefObject<HTMLTextAreaElement | null>; draftKey: string; value: unknown }) {
+  const userId = useOptionalAuth()?.user?.id;
+  const key = draftKeyFor(userId, `field:${draftKey}`);
+  useEffect(() => {
+    const el = box.current;
+    if (!key || !el || el.value) return;
+    const kept = readDraft(key);
+    if (kept) typeInto(el, kept);
+  }, [key, box]);
+  useEffect(() => {
+    if (key && value !== undefined) writeDraft(key, String(value ?? ""));
+  }, [key, value]);
+  useEffect(() => {
+    const el = box.current;
+    if (!key || !el || value !== undefined) return;
+    const keep = () => writeDraft(key, el.value);
+    el.addEventListener("input", keep);
+    return () => el.removeEventListener("input", keep);
+  }, [key, value, box]);
+  return null;
 }

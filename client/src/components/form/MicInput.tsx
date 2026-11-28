@@ -12,7 +12,7 @@ import { useCallback, useRef, type InputHTMLAttributes, type Ref } from "react";
 import LazyMic from "./LazyMic";
 import { caretPlaced, speakInto } from "./spoken";
 import { useFieldName } from "./fieldName";
-import { splitLayout } from "./growRoom";
+import { frameDisplay, splitLayout } from "./growRoom";
 import { voiceBelongs } from "./voiceRule";
 
 export { spokenInto } from "./spoken";
@@ -42,7 +42,7 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
     if (own.current) speakInto(own.current, chunk);
   };
   return (
-    <div className={`relative ${sized ? "" : "inline-block max-w-full align-middle"} ${outer} ${frameClassName}`}>
+    <span data-text-frame="" className={`relative ${frameDisplay(outer, sized, "align-middle")} ${outer} ${frameClassName}`}>
       <input
         ref={setRef}
         {...rest}
@@ -57,6 +57,6 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
           <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} variant="ghost" />
         </span>
       ) : null}
-    </div>
+    </span>
   );
 }

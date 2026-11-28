@@ -60,6 +60,9 @@ function markTold(): void {
   }
 }
 
+/** How long the first-use line stays up on the first recording. */
+const FIRST_USE_MS = 9000;
+
 /** A recording's length as a clock reads it: 0:07, 1:42. */
 export function clockOf(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -110,6 +113,13 @@ export default function MicButton({
 
   // Leaving the page must release the microphone.
   useEffect(() => () => { recRef.current?.abort?.(); }, []);
+
+  // The first-use line stands over the box's corner, so it steps aside after a few seconds and the words can be seen landing.
+  useEffect(() => {
+    if (!firstUse) return;
+    const hide = window.setTimeout(() => setFirstUse(false), FIRST_USE_MS);
+    return () => window.clearTimeout(hide);
+  }, [firstUse]);
 
   useEffect(() => {
     if (!listening) return;
