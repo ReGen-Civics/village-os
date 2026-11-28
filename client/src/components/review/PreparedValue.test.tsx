@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import PreparedForReview, { isPrepared } from "./PreparedValue";
+import { useRef } from "react";
+import PreparedForReview, { isPrepared, useArriveTogether } from "./PreparedValue";
 
 function motion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({
@@ -113,6 +114,75 @@ describe("PreparedForReview", () => {
       </PreparedForReview>,
     );
     expect(scroll).not.toHaveBeenCalled();
+  });
+});
+
+describe("arrive, block and sourceLine", () => {
+  it("with arrive={false} two wrappers call no scrollIntoView, and one shared arrival scrolls once", () => {
+    motion(false);
+    const scroll = vi.fn();
+    (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView = scroll;
+    const prepared = { value: "1,200", source: "Sera" };
+    function Both() {
+      const ref = useRef<HTMLDivElement>(null);
+      useArriveTogether(ref, prepared);
+      return (
+        <div ref={ref} data-testid="both">
+          <PreparedForReview prepared={prepared} target="value" arrive={false}>
+            <output>1,200</output>
+          </PreparedForReview>
+          <PreparedForReview prepared={prepared} target="accept" arrive={false}>
+            <button type="button">Accept</button>
+          </PreparedForReview>
+        </div>
+      );
+    }
+    render(<Both />);
+    expect(screen.getAllByTestId("fireflies")).toHaveLength(2);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
+    expect(scroll.mock.contexts[0]).toBe(screen.getByTestId("both"));
+  });
+
+  it("block renders the host at full width and tells the lights", () => {
+    motion(false);
+    render(
+      <PreparedForReview prepared={PREPARED} target="value" block>
+        <input aria-label="Pay" className="w-full" />
+      </PreparedForReview>,
+    );
+    const host = document.querySelector("[data-prepared-target]") as HTMLElement;
+    expect(host.className).toContain("block w-full");
+    expect(host.className).not.toContain("inline-block");
+    expect(document.querySelector('.nk-ff-host[data-block="true"]')).not.toBeNull();
+  });
+
+  it("is inline by default", () => {
+    motion(false);
+    render(
+      <PreparedForReview prepared={PREPARED} target="value">
+        <output>1,200</output>
+      </PreparedForReview>,
+    );
+    expect((document.querySelector("[data-prepared-target]") as HTMLElement).className).toContain("inline-block");
+    expect(document.querySelector('.nk-ff-host[data-block="false"]')).not.toBeNull();
+  });
+
+  it("sourceLine={false} leaves the line off and still needs the source", () => {
+    motion(false);
+    const { rerender } = render(
+      <PreparedForReview prepared={PREPARED} target="value" sourceLine={false}>
+        <output>1,200</output>
+      </PreparedForReview>,
+    );
+    expect(screen.getByTestId("fireflies")).toBeTruthy();
+    expect(screen.queryByText(/Prepared by/)).toBeNull();
+    rerender(
+      <PreparedForReview prepared={{ value: "1,200", source: "" }} target="value" sourceLine={false}>
+        <output>1,200</output>
+      </PreparedForReview>,
+    );
+    expect(screen.queryByTestId("fireflies")).toBeNull();
   });
 });
 
