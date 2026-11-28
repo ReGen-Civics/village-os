@@ -161,6 +161,7 @@ function seedItem(s: SeedState, rows: ReadonlyMap<string, LaunchItemStatus>, mod
     weight: s.need,
     ...(module ? { module } : {}),
     ...(s.launchRequirement ? { row: s.launchRequirement } : {}),
+    seed: { grants: s.consequence, cost: s.cost, undo: s.undo, byHand: s.byHand, keystone: s.keystone, hosting: s.bootstrap },
   };
 }
 

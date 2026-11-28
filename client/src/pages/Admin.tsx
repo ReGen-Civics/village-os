@@ -6866,7 +6866,7 @@ function BrandImageField({
 
 /* Exported for client/src/pages/Admin.setupWizard.test.tsx, which is the only
    caller outside this file. The Admin shell below still renders it directly. */
-export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SetupWizard({ password, onOpenTab, onOpenHelper, only }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void; only?: readonly string[] }) { const { t } = useLingui(); const show = (k: string) => !only || only.includes(k); // `only`: a stone of the road draws just its own steps (components/road/StoneControls.tsx). One line: Admin.tsx's length is ratcheted
   const [brand, setBrand] = useState<any>(null);
   const [defaults, setDefaults] = useState<any>(null);
   const [savingSection, setSavingSection] = useState<string | null>(null);
@@ -6972,7 +6972,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
 
   return (
     <div>
-      <div className="mb-6">
+      {!only && <div className="mb-6">
         {/* Once every step is done this stops being an onboarding wizard and
             becomes the place you come back to — so it changes posture, not just
             its name. The steps stay editable either way. */}
@@ -7003,13 +7003,13 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
             <Trans context="Admin, button">Re-run the setup walkthrough
           </Trans></button>
         )}
-      </div>
+      </div>}
 
       {/* A project from ReGen Civics brings its file here. Identity goes into the boxes below, unsaved (ProfileImportDoor.tsx). */}
-      <GuideSetupStep {...step} password={password} status={needsSetup.guide.status} onRead={needsSetup.guide.reread} onOpenHelper={onOpenHelper} />
-      <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />
+      {show("guide") && <GuideSetupStep {...step} password={password} status={needsSetup.guide.status} onRead={needsSetup.guide.reread} onOpenHelper={onOpenHelper} />}
+      {show("identity") && <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />}
 
-      <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle="What your project is called.">
+      {show("identity") && <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle="What your project is called.">
         <div className="grid md:grid-cols-2 gap-4 mb-4">
           {/* catalystName is a LABEL and not a role: renaming it changes no permission (see client/src/lib/gameApi.ts).
               It is deliberately NOT one of the measured Identity fields in setupProgress.ts, because it ships with a
@@ -7062,15 +7062,15 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
             value stays exactly where it is; nothing reads it, and this screen
             no longer adds to it. */}
         <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">Instantly updates the game layer (profile, recognition, season banner, pulse). Page marketing copy is edited under Content below.</Trans></p>
-      </SetupSection>
+      </SetupSection>}
 
       {/* 0219: the sentence every later change is judged against, and the one
           launch requirement a founder can only answer in their own words. */}
-      <PurposeStatementPanel password={password} />
+      {show("needs") && <PurposeStatementPanel password={password} />}
 
-      <NeedsSetupStep {...step} onOpenTab={onOpenTab} summary={needsSetup.summary} />
+      {show("needs") && <NeedsSetupStep {...step} onOpenTab={onOpenTab} summary={needsSetup.summary} />}
 
-      <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle="Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.">
+      {show("images") && <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle="Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.">
         <div className="grid md:grid-cols-3 gap-4 mb-4">
           {imageField("hero", "Homepage hero")}
           {imageField("investorHero", "Investor hero")}
@@ -7095,9 +7095,9 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
         <IdentityPackPanel password={password} />
         <MenuPanel password={password} />
         <NoticeWordsPanel password={password} />
-      </SetupSection>
+      </SetupSection>}
 
-      <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle="The editable figures on your site.">
+      {show("numbers") && <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle="The editable figures on your site.">
         <p className="text-sm text-gray-600 mb-3">
           <Trans context="Admin, p">Village dues live in the Settings tab, and so do the land and money figures the
           investor page and the master plan show. Every one of them ships blank. A blank figure
@@ -7106,9 +7106,9 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
         <button onClick={() => onOpenTab("settings")} className="px-4 py-2 bg-white border border-gray-200 text-teal-deep rounded-lg text-sm font-medium hover:bg-gray-50">
           <Trans context="Admin, button">Open Settings →
         </Trans></button>
-      </SetupSection>
+      </SetupSection>}
 
-      <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle="Rewrite the words, questions, milestones, and quests for your project.">
+      {show("content") && <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle="Rewrite the words, questions, milestones, and quests for your project.">
         <div className="space-y-2">
           {SETUP_CONTENT_EDITORS.map((c) => (
             <div key={c.tab} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg px-4 py-2.5">
@@ -7125,7 +7125,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
         {/* The five character classes are content too, and until now the only
             way to reword them was a redeploy of the seed. */}
         <ArchetypesPanel password={password} />
-      </SetupSection>
+      </SetupSection>}
 
       {/*
         * THE EDITORS LEFT THIS PAGE ON 2026-09-23. A founder styling their
@@ -7139,7 +7139,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
         * three). The step stays because a missing step six reads as one
         * somebody forgot.
         */}
-      <SetupSection {...step} id="map" title={t({ message: "Map & styling", context: "Admin, title" })} subtitle="How the Living Map draws your land. The editors live on the map itself.">
+      {show("map") && <SetupSection {...step} id="map" title={t({ message: "Map & styling", context: "Admin, title" })} subtitle="How the Living Map draws your land. The editors live on the map itself.">
         <p className="text-sm text-gray-600 mb-4">
           <Trans context="Admin, p">Your colours, the welcome walk and the village's own words for roads, water and zones are all
           edited on the map. Open the land and use the Village Settings button on the map's dock: the map
@@ -7151,9 +7151,9 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
         >
           {wizard.mapOn ? "Open the map" : "Switch the map on first"}
         </Link>
-      </SetupSection>
+      </SetupSection>}
 
-      <SetupSection {...step} id="technical" title={t({ message: "Go live", context: "Admin, title" })} subtitle="One-time technical setup, for you, your developer or your own AI assistant.">
+      {show("technical") && <SetupSection {...step} id="technical" title={t({ message: "Go live", context: "Admin, title" })} subtitle="One-time technical setup, for you, your developer or your own AI assistant.">
         <ol className="space-y-4 text-sm text-gray-700">
           <li>
             <p className="font-medium text-gray-900"><Trans context="Admin, p">1. Run the published image</Trans></p>
@@ -7186,7 +7186,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: s
             <p className="text-gray-500">See <code>START_HERE.md</code> and <code>docs/PROVISIONING.md</code> in the Village OS repository, and <code>AGENTS.md</code> for your AI assistant.</p>
           </li>
         </ol>
-      </SetupSection>
+      </SetupSection>}
       <SaveBar count={brandChanges} onSave={saveBrandBar} onDiscard={() => setBrand((b: any) => ({ ...b, project: savedBrand.project, images: savedBrand.images }))} />
     </div>
   );

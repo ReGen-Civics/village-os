@@ -40,6 +40,19 @@ export interface RoadItem {
   declinable?: boolean;
   /** A launch row: the instant a person confirmed or declined it. */
   answeredAt?: string;
+  /** A seed: what the setup game says under it. */
+  seed?: {
+    /** What planting it grants. */
+    grants: string;
+    cost: string;
+    undo: string;
+    /** How it is planted by hand, where it can be. */
+    byHand: string | null;
+    /** A keystone: after launch it takes a second founder's yes. */
+    keystone: boolean;
+    /** Set on the hosting service, before the village can start. */
+    hosting: boolean;
+  };
 }
 
 export type RoadConditionId = "door" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover" | "claimed";
