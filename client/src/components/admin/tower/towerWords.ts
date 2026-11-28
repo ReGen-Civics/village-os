@@ -12,6 +12,69 @@ export function useTowerWords() {
   const { t } = useLingui();
   const { quiet } = useGuideSpeaking();
   const say = (full: string, brief: string) => (quiet ? brief : full);
+  /** Who a kind of email reaches, by the kind's own rule (shared/comms/kinds.ts). */
+  const kindWho = (kind: string): string => {
+    switch (kind) {
+      case "essential":
+        return t({ message: "The one person it is about. Essential mail goes whatever they chose.", context: "the Tower, who gets essential mail" });
+      case "events":
+        return t({ message: "People at the gathering who said yes to gathering emails.", context: "the Tower, who gets gathering emails" });
+      case "paths":
+        return t({ message: "People on the path who said yes to path emails.", context: "the Tower, who gets path emails" });
+      case "letters":
+        return t({ message: "People who said yes to letters.", context: "the Tower, who gets letters" });
+      case "notices":
+        return t({ message: "Members who chose to have their notices by email.", context: "the Tower, who gets notice emails" });
+      default:
+        return t({ message: "The people it is for, as each one chose.", context: "the Tower, who gets an email of another kind" });
+    }
+  };
+  /** A kind of email, named for a person. */
+  const kindName = (kind: string): string => {
+    switch (kind) {
+      case "essential":
+        return t({ message: "Essential", context: "the Tower, a kind of email" });
+      case "events":
+        return t({ message: "Gatherings", context: "the Tower, a kind of email" });
+      case "paths":
+        return t({ message: "Paths", context: "the Tower, a kind of email" });
+      case "letters":
+        return t({ message: "Letters", context: "the Tower, a kind of email" });
+      case "notices":
+        return t({ message: "Notices", context: "the Tower, a kind of email" });
+      default:
+        return kind;
+    }
+  };
+  /** What became of one email, said plainly. */
+  const statusName = (status: string): string => {
+    switch (status) {
+      case "queued":
+        return t({ message: "Waiting to go", context: "the Tower, the record, an email's status" });
+      case "sending":
+        return t({ message: "Sending", context: "the Tower, the record, an email's status" });
+      case "sent":
+        return t({ message: "Sent", context: "the Tower, the record, an email's status" });
+      case "delivered":
+        return t({ message: "Delivered", context: "the Tower, the record, an email's status" });
+      case "bounced":
+        return t({ message: "Bounced", context: "the Tower, the record, an email's status" });
+      case "complained":
+        return t({ message: "Marked as spam", context: "the Tower, the record, an email's status" });
+      case "failed":
+        return t({ message: "Failed", context: "the Tower, the record, an email's status" });
+      case "skipped":
+        return t({ message: "Not sent", context: "the Tower, the record, an email's status" });
+      case "expired":
+        return t({ message: "Too late, not sent", context: "the Tower, the record, an email's status" });
+      case "rehearsed":
+        return t({ message: "Sent to the rehearsal inbox", context: "the Tower, the record, an email's status" });
+      case "cancelled":
+        return t({ message: "Cancelled", context: "the Tower, the record, an email's status" });
+      default:
+        return status;
+    }
+  };
 
   return {
     quiet,
@@ -354,6 +417,74 @@ export function useTowerWords() {
     cancelEmailAsk: t({ message: "Cancel this email? It will not be sent, and this cannot be undone.", context: "the Tower, this week, the ask before cancelling a queued email" }),
     cancelEmailYes: t({ message: "Yes, cancel this email", context: "the Tower, this week, cancel a queued email" }),
     emailCancelled: say(t({ message: "It will not be sent.", context: "the Tower, this week, a queued email cancelled" }), t({ message: "Not sent.", context: "the Tower, this week, a queued email cancelled, brief" })),
+    // Automatic (2.5, the shelf): every message the village sends by itself.
+    viewAutomatic: t({ message: "Automatic", context: "the Tower, a page" }),
+    autoHeading: say(t({ message: "Sent by itself", context: "the Tower, automatic heading" }), t({ message: "Automatic", context: "the Tower, automatic heading, brief" })),
+    autoLede: say(
+      t({ message: "Every message the village sends without a press: what starts it, who gets it, its words, and when it last went.", context: "the Tower, automatic lede" }),
+      t({ message: "Sent without a press.", context: "the Tower, automatic lede, brief" }),
+    ),
+    autoJourneys: t({ message: "Journeys", context: "the Tower, automatic, the journeys group" }),
+    autoOthers: t({ message: "The village's other emails", context: "the Tower, automatic, emails sent as things happen" }),
+    autoBrief: t({ message: "The weekly brief", context: "the Tower, automatic, the weekly brief group" }),
+    autoCode: t({ message: "Written in code, shown as they arrive", context: "the Tower, automatic, letters written in the platform" }),
+    autoCodeLine: say(
+      t({ message: "These are written in the platform. Their words change with a platform update.", context: "the Tower, automatic, letters written in the platform" }),
+      t({ message: "Platform words.", context: "the Tower, automatic, letters written in the platform, brief" }),
+    ),
+    autoOn: t({ message: "On", context: "the Tower, automatic, a message that is on" }),
+    autoOff: t({ message: "Off", context: "the Tower, automatic, a message that is off" }),
+    autoAlways: t({ message: "Always on", context: "the Tower, automatic, a message with no switch of its own" }),
+    autoAlwaysLine: t({ message: "It has no switch of its own. Pause all holds it, except essential mail.", context: "the Tower, automatic, why a message has no switch" }),
+    autoTrigger: (what: string) => t({ message: `Starts: ${what}`, context: "the Tower, automatic, what starts a message" }),
+    autoSteps: (steps: string) => t({ message: `Steps: ${steps}`, context: "the Tower, automatic, a journey's steps by timing" }),
+    autoOnNow: (n: number) => (n === 1 ? t({ message: "1 person on it now", context: "the Tower, automatic, one person on a journey" }) : t({ message: `${n} people on it now`, context: "the Tower, automatic, people on a journey" })),
+    autoLast: (when: string) => t({ message: `Last went: ${when}`, context: "the Tower, automatic, when a kind of email last went" }),
+    autoNever: t({ message: "Last went: not in the record yet", context: "the Tower, automatic, a kind of email with no email in the record" }),
+    autoLastShared: t({ message: "Every journey shares one line in the record, so this is the last journey email of any journey.", context: "the Tower, automatic, why a journey's last email is shared" }),
+    turnOn: t({ message: "Turn on", context: "the Tower, automatic, turn a journey on" }),
+    turnOff: t({ message: "Turn off", context: "the Tower, automatic, turn a journey off" }),
+    onDoes: t({ message: "Turns the journey on. Its emails go to the people it is for, at the times its steps say, from now on.", context: "the Tower, automatic, what Turn on does" }),
+    offDoes: t({ message: "Turns the journey off. No email of it goes while it is off. Turning it on again starts it afresh for people who arrive from then.", context: "the Tower, automatic, what Turn off does" }),
+    offLine: say(t({ message: "No email of it goes while it is off. Nobody is told.", context: "the Tower, automatic, Turn off in one line" }), t({ message: "Stops it. Nobody told.", context: "the Tower, automatic, Turn off in one line, brief" })),
+    nobodyTold: t({ message: "Nobody is told.", context: "the Tower, automatic, who is told of a switch" }),
+    turnedOn: t({ message: "Thanks. It is on.", context: "the Tower, automatic, a journey turned on" }),
+    turnedOff: t({ message: "It is off. No email of it goes until it is on again.", context: "the Tower, automatic, a journey turned off" }),
+    editWords: t({ message: "Edit the words", context: "the Tower, automatic, a door to a message's words" }),
+    openJourney: t({ message: "Open the journey", context: "the Tower, automatic, a door to one journey" }),
+    whoKind: kindWho,
+    kindName,
+    statusName,
+    autoFailed: say(t({ message: "Automatic didn't load. Try again.", context: "the Tower, automatic did not load" }), t({ message: "Didn't load. Retry.", context: "the Tower, automatic did not load, brief" })),
+    autoCommsOff: t({ message: "Journeys and the village's other emails show here when Village Comms is on.", context: "the Tower, automatic with comms off" }),
+    // The Record (2.5): what went to whom.
+    viewRecord: t({ message: "Record", context: "the Tower, a page" }),
+    recordHeading: say(t({ message: "What went to whom", context: "the Tower, the record heading" }), t({ message: "Record", context: "the Tower, the record heading, brief" })),
+    recordLede: say(
+      t({ message: "Every email the village wrote: what it was, who it went to, when, and what became of it. Read only.", context: "the Tower, the record lede" }),
+      t({ message: "Every email, read only.", context: "the Tower, the record lede, brief" }),
+    ),
+    recordKind: t({ message: "Kind", context: "the Tower, the record, the kind filter" }),
+    recordStatus: t({ message: "What became of it", context: "the Tower, the record, the status filter" }),
+    recordFrom: t({ message: "From", context: "the Tower, the record, the first day" }),
+    recordTo: t({ message: "To", context: "the Tower, the record, the last day" }),
+    recordSearch: t({ message: "Address or subject", context: "the Tower, the record, the search field" }),
+    recordAll: t({ message: "All", context: "the Tower, the record, no filter" }),
+    recordApply: t({ message: "Show", context: "the Tower, the record, apply the filters" }),
+    recordEmpty: t({ message: "No email matches.", context: "the Tower, the record, nothing matches" }),
+    recordMore: t({ message: "Next page", context: "the Tower, the record, the next page" }),
+    recordBack: t({ message: "Previous page", context: "the Tower, the record, the previous page" }),
+    recordCount: (shown: number, total: number) => t({ message: `${shown} of ${total}`, context: "the Tower, the record, how many are shown" }),
+    recordByPerson: t({ message: "A person's press", context: "the Tower, the record, an email someone sent" }),
+    recordByItself: t({ message: "Sent by itself", context: "the Tower, the record, an email the village sent by itself" }),
+    recordOpen: t({ message: "Open it as sent", context: "the Tower, the record, open one email" }),
+    recordClose: t({ message: "Close", context: "the Tower, the record, close one email" }),
+    recordNoWords: t({ message: "Its words were not kept: essential mail is never kept, and other mail only for as long as the village's record setting says.", context: "the Tower, the record, an email whose words were not kept" }),
+    recordFailed: say(t({ message: "The record didn't load. Try again.", context: "the Tower, the record did not load" }), t({ message: "Didn't load. Retry.", context: "the Tower, the record did not load, brief" })),
+    recordCannot: say(
+      t({ message: "The record cannot show who pressed send on a letter, what reached a member's bell without an email, or the words of essential mail, which are never kept.", context: "the Tower, the record, what it cannot show" }),
+      t({ message: "Not shown: who pressed, bell-only notices, essential mail's words.", context: "the Tower, the record, what it cannot show, brief" }),
+    ),
     seeIt: t({ message: "See it as they will", context: "the Tower, the desk, the letter as it arrives" }),
     sampleFor: (who: string) => t({ message: `Shown as ${who} will see it.`, context: "the Tower, the desk, whose copy the sample is" }),
     frameTitle: t({ message: "The letter as it arrives", context: "the Tower, the desk, the sample's frame" }),

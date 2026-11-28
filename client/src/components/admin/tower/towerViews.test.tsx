@@ -102,8 +102,8 @@ describe("Connection", () => {
 });
 
 describe("the Tower's own pages, declared to the garden", () => {
-  it("are the desk, This week and Connection, and the door opens the desk", () => {
-    expect(viewsOf("tower").map((v) => v.key)).toEqual(["desk", "week", "connection"]);
+  it("open the desk first", () => {
+    expect(viewsOf("tower").map((v) => v.key)).toEqual(["desk", "week", "automatic", "record", "connection"]);
     expect(PLACE.first).toBe("desk");
     expect(firstView("tower")).toBe("desk");
   });

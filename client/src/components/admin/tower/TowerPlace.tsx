@@ -19,6 +19,8 @@ import { mailAroundThePress, useLettersRead, useMailSettingsRead } from "./tower
 import type { TowerView } from "./place";
 import { useTowerWords } from "./towerWords";
 import ThisWeek from "./ThisWeek";
+import Automatic from "./Automatic";
+import RecordView from "./Record";
 import WriteDesk, { type WriteDeskProps } from "./WriteDesk";
 import { audienceValue, DEFAULT_AUDIENCE } from "./deskAudience";
 
@@ -72,7 +74,11 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
           reload={reloadSettings}
           onOpenConnection={openConnection}
         />
-        {view === "week" ? (
+        {view === "automatic" ? (
+          <Automatic password={password} words={words} onOpenTab={onOpenTab} />
+        ) : view === "record" ? (
+          <RecordView key={new URLSearchParams(params as Record<string, string>).toString()} password={password} words={words} params={params} onOpenView={onOpenView} />
+        ) : view === "week" ? (
           <ThisWeek password={password} words={words} onOpenTab={onOpenTab} onChangeLetter={changeLetter} />
         ) : view === "connection" ? (
           settingsBody ? (
