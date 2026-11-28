@@ -591,6 +591,83 @@ describe("what is left, said without a score", () => {
 });
 
 /*
+ * WHO READS THE CHECKLIST, AND WHO ANSWERS ITS ROWS (27 Nov 2026).
+ *
+ * The page opens for whoever may use admin, and that includes a member whose
+ * admin access comes from a power group (`hasAdminAccess`,
+ * client/src/lib/adminAccess.ts): the server already lets them read
+ * `/api/admin/launch`. And whoever reads a row may answer it. Rye, 27 Nov 2026,
+ * on marking a row done, taking that back and declining: "Admins can too". So
+ * `POST /api/admin/launch/confirm` asks the admin gate and nothing narrower,
+ * and the row's two answers are drawn for an admin, a group holder and a
+ * founder alike. Opening the vote, the steward list and the hand-over stay a
+ * founder's, and their own tests hold that.
+ */
+describe("who reads the checklist, and who answers its rows", () => {
+  const DECLINABLE = {
+    ...STATUS.items[0],
+    id: "issuance-cap",
+    title: "Name what the village may issue in a moon",
+    detail: "Not answered yet",
+    checkKey: "issuance-cap",
+    declinable: true,
+  };
+  /** A row the server checks by itself: nobody answers it by hand, so it carries no answer button. */
+  const OBSERVED = { ...STATUS.items[0], id: "admin-identities", title: "Every admin signs in as themselves", checkKey: "admin-identities" };
+  const BOTH = { ...STATUS, items: [STATUS.items[0], DECLINABLE, OBSERVED] };
+  const page = {
+    "/api/admin/launch": { status: 200, body: BOTH },
+    "/api/admin/launch/steward-candidates": { status: 200, body: { candidates: [], powerCount: 0 } },
+    "/api/admin/launch/confirm": { status: 200, body: { success: true, status: BOTH } },
+  };
+  const groupHolder = { id: "u3", name: "Gia", role: "member", adminAccess: true };
+  const admin = { id: "u1", name: "Rye", role: "admin", adminAccess: true };
+  const founder = { id: "u4", name: "Fen", role: "founder", adminAccess: true };
+
+  it("gives a member whose admin access comes from a power group the whole checklist", async () => {
+    auth.current = { user: groupHolder, loading: false };
+    answer(page);
+    draw();
+    await waitFor(() => expect(screen.getByText(/Take one backup/i)).toBeTruthy());
+    expect(calls[0].url).toBe("/api/admin/launch");
+    expect(screen.getByRole("button", { name: /run the test/i })).toBeTruthy();
+  });
+
+  it("still keeps a plain member off the checklist, whatever else their account carries", () => {
+    auth.current = { user: { id: "u2", name: "Wren", role: "member", adminAccess: false }, loading: false };
+    draw();
+    expect(screen.queryByText(/Take one backup/i)).toBeNull();
+    expect(calls.map((c) => c.url), "no admin read on a member's page").toEqual([]);
+  });
+
+  it("offers an admin, a group holder and a founder both answers, and sends each answer to the server", async () => {
+    for (const user of [admin, groupHolder, founder]) {
+      auth.current = { user, loading: false };
+      calls.length = 0;
+      answer(page);
+      const drawn = draw();
+      await waitFor(() => expect(screen.getByText(/Take one backup/i)).toBeTruthy());
+      const sent = () =>
+        calls.filter((c) => c.url === "/api/admin/launch/confirm").map((c) => JSON.parse(String(c.init?.body ?? "{}")));
+      // One answer button on each row somebody answers by hand, and none on the row the server checks itself.
+      expect(screen.getAllByRole("button", { name: "Mark done" }).length, user.role).toBe(1);
+      expect(screen.getAllByRole("button", { name: "Decline" }).length, user.role).toBe(1);
+      expect(screen.getByText(/Every admin signs in/i).closest("li")?.querySelector("button"), user.role).toBeNull();
+      // Nobody is told the answer is somebody else's.
+      expect(screen.queryByText(/Only a founder/i), user.role).toBeNull();
+
+      // The first row is a manual one, so it carries the confirmation. The second may be declined.
+      fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
+      await waitFor(() => expect(sent(), user.role).toEqual([{ id: "backups-drilled", done: true }]));
+
+      fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+      await waitFor(() => expect(sent(), user.role).toEqual([{ id: "backups-drilled", done: true }, { id: "issuance-cap", done: "declined" }]));
+      drawn.unmount();
+    }
+  });
+});
+
+/*
  * EACH CONTROL READS THE FACT ITS OWN SERVER DOOR READS (shared/launchFacts.ts).
  *
  * "Launched" was never one fact. A village migration 0112 recorded is issuing
@@ -621,7 +698,7 @@ describe("the page offers only what the server would allow", () => {
   const candidates = { "/api/admin/launch/steward-candidates": { status: 200, body: { candidates: [], powerCount: 0 } } };
   const FACTS_URL = "/api/admin/launch/facts";
 
-  it("gives a village that is issuing with no vote held its plain name, its rows, and no button the server refuses", async () => {
+  it("gives a village that is issuing with no vote held its plain name, its rows, and its Start the Game vote", async () => {
     auth.current = { user: founder, loading: false };
     answer({
       "/api/admin/launch": { status: 200, body: ready },
@@ -632,14 +709,17 @@ describe("the page offers only what the server would allow", () => {
     await waitFor(() => expect(screen.getByTestId("start-already-issuing")).toBeTruthy());
     expect(screen.getByTestId("journey-standing").textContent).toBe("Where the village stands: Issuing and vote not held");
     const told = screen.getByTestId("start-already-issuing");
-    // In the village's own word for its tokens (the generic word while no config names one), and with no promise of "yet".
-    expect(told.textContent).toContain("This village is already issuing tokens, and no launch vote has carried, so this page cannot open the vote.");
-    expect(told.textContent).not.toMatch(/\byet\b/);
-    // It does not end in a dead end: the village can change this by its own vote, and the sentence points to where.
-    expect(told.textContent).toContain("by its highest vote");
-    expect(screen.getByRole("link", { name: "Open the game mechanics" }).getAttribute("href")).toBe("/governance/how#game-mechanics");
-    // The dead button: Start the Game used to show here, and POST /launch/propose answered 409.
-    expect(screen.queryByRole("button", { name: "Ask the village" })).toBeNull();
+    // In the village's own word for its tokens (the generic word while no config names one). It says what does
+    // not restart and what begins, and never that issuance starts.
+    expect(told.textContent).toContain("This village has been issuing tokens since");
+    expect(told.textContent).toContain("and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in.");
+    expect(told.textContent).not.toMatch(/ratif/i);
+    expect(told.textContent).not.toMatch(/issuance (starts|turns on|opens)/i);
+    // The server lets this village hold its vote once (server/lib/launchRatify.ts), so the page offers the button
+    // it used to hide. The dead end is gone the other way: there is no "cannot open the vote" sentence left.
+    expect(told.textContent).not.toContain("cannot open the vote");
+    const ask = screen.getByRole("button", { name: "Ask the village" });
+    await waitFor(() => expect((ask as HTMLButtonElement).disabled).toBe(false));
     // Its checklist is still open, so its rows can still be answered.
     expect(screen.getByRole("button", { name: /mark done/i })).toBeTruthy();
     expect(calls.find((c) => c.url === FACTS_URL)?.init?.headers?.Authorization, "the facts read carries the token").toBe("Bearer a-token");

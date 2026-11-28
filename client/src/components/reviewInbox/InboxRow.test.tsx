@@ -10,7 +10,10 @@ afterEach(() => cleanup());
 
 describe("a row on the one list", () => {
   it("says when an agent's proposal lapses if nobody decides it", () => {
-    render(<ul><InboxRow item={{ ...base, key: "agent:seating:s1", lapsesAt: "2026-11-27T00:00:00.000Z" }} /></ul>);
+    // Midday on Nov 27 in the machine's own zone: the row says the reader's local date, and midnight UTC is still
+    // Nov 26 west of Greenwich (Hawaii), so a UTC midnight here failed on any machine not on UTC.
+    const lapsesAt = new Date(2026, 10, 27, 12).toISOString();
+    render(<ul><InboxRow item={{ ...base, key: "agent:seating:s1", lapsesAt }} /></ul>);
     expect(screen.getByTestId("lapses-agent:seating:s1").textContent).toBe("Lapses on Nov 27 if nobody decides it");
   });
 

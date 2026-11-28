@@ -19,9 +19,11 @@ import { matchesFind, normalizeCode } from "./proposedChanges";
 import { draftPageHref } from "./orgDraftView";
 import { APPROVALS_HREF, expiresAt } from "./approvalInbox";
 import { changeRequestHref } from "./changeRequestAddress";
+import { waitingKind } from "./seraWaiting";
+import { formKindWords, needsAction } from "./formsWaiting";
 
-import { INBOX_ORDER, INBOX_SOURCES, type InboxSource } from "./reviewInboxSources";
-export { INBOX_ORDER, INBOX_SOURCES, type InboxSource };
+import { INBOX_ORDER, INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, SERA_ROW_KEY, type InboxSource } from "./reviewInboxSources";
+export { INBOX_ORDER, INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, SERA_ROW_KEY, type InboxSource };
 
 export interface InboxItem {
   /** `<source>:<the queue's own id>`. Unique across the list. */
@@ -43,6 +45,28 @@ export interface InboxItem {
    * Absent for everything that waits until somebody decides it.
    */
   lapsesAt?: string | null;
+  /**
+   * How many decisions this ONE row stands for, when a queue is gone through as one list (Sera's differences, the hall
+   * relief of 27 Nov 2026). Absent on a row that is one thing.
+   */
+  holds?: number;
+  /**
+   * BLOCKED: it cannot be applied as the village stands (an org chart draft naming a role that no longer exists).
+   * How many of its changes are blocked, and the first one in its queue's own words: what it would do, and why it
+   * cannot. Set by the server half for the items a person's own reads already listed; absent when nothing blocks it.
+   */
+  blocked?: InboxBlocked | null;
+  /**
+   * Other ids a search finds this row by, when one row stands for many things: Sera's row answers to the id of every
+   * batch its differences came in on, as each of her rows did before they became one (QA, 28 Nov 2026).
+   */
+  finds?: string[];
+}
+
+export interface InboxBlocked {
+  count: number;
+  reads: string | null;
+  why: string;
 }
 
 /** How one queue answered: `ok` with its items, `refused` (not this reader's), `off` (its module is off), `failed`. */
@@ -52,6 +76,13 @@ export interface InboxSection {
   source: InboxSource;
   state: SectionState;
   items: InboxItem[];
+  /**
+   * How many rows this queue holds beyond the ones its own read sent. A queue's own route stops at the most it will
+   * send (the review queue sends 500 of each kind), so a queue longer than that, counted from what it sent, counts
+   * short. Absent when the read sent every row, which is nearly always. These rows are counted and never listed: the
+   * list stops at what the read sent, and says so.
+   */
+  unlisted?: number;
 }
 
 
@@ -62,6 +93,18 @@ export interface InboxRead {
   path: string;
   sources: readonly InboxSource[];
   read: (body: unknown) => InboxItem[];
+  /**
+   * For a route that stops at a read limit and says how many its queues really hold: the rows it holds beyond the ones
+   * `read` returned, by source (`InboxSection.unlisted`). Absent for a route that sends every row.
+   */
+  unlisted?: (body: unknown) => Partial<Record<InboxSource, number>>;
+  /**
+   * These rows are decided on a tab of Admin, and the queue's own read lets in people who cannot open Admin. Such a
+   * person is shown no row and no count from it: the row's door would open a page with nothing to press (QA, 28 Nov
+   * 2026: a moderator of intake who is not an admin met three invitation rows that led nowhere). This only ever
+   * narrows. For everybody who can open Admin the queue's own gate still decides, as it does for every queue.
+   */
+  adminDoor?: true;
 }
 
 /** What an HTTP status means for a section. A 404 is a module that is off (the Sera read mounts behind its module). */
@@ -96,7 +139,7 @@ export function fromConnector(body: unknown): InboxItem[] {
       summary: line(c.summary, "A proposed change"),
       filedAt: str(c.at),
       batch: c.batchId ? { key: `connector:${c.batchId}`, code: str(c.batchCode), title: str(batch?.title) } : null,
-      decideAt: "/admin/proposals",
+      decideAt: "/admin/review",
       touchesPerson: false,
     }];
   });
@@ -145,6 +188,21 @@ export function fromReviewQueue(body: unknown): { intake: InboxItem[]; quest: In
     }];
   });
   return { intake, quest };
+}
+
+/**
+ * The rows the review queue holds beyond the ones it sent. Each of its lists stops at the most one read sends (500), and
+ * the route says how many each queue really holds in `totals`; counting only what was sent made a longer queue count
+ * short. A body with no `totals` (an older server) says nothing is left out.
+ */
+export function unlistedFromReviewQueue(body: unknown): Partial<Record<InboxSource, number>> {
+  const totals = obj(obj(body)?.totals);
+  const sent = fromReviewQueue(body);
+  const beyond = (total: unknown, listed: number): number => {
+    const n = Number(total);
+    return Number.isFinite(n) && n > listed ? Math.floor(n - listed) : 0;
+  };
+  return { intake: beyond(totals?.proposals, sent.intake.length), quest: beyond(totals?.quests, sent.quest.length) };
 }
 
 /** Finished work waiting for a witness (`GET /api/admin/quest-claims`, which answers every claim: only `submitted` waits). */
@@ -207,23 +265,37 @@ export function fromAgentWaiting(body: unknown): InboxItem[] {
   return [...drafts, ...seatings];
 }
 
-/** Sera's differences (`GET /api/saberra/differences`), each with its one sentence and the batch it came in on. */
+/**
+ * Sera's differences (`GET /api/saberra/differences`) as ONE row (the hall relief, 27 Nov 2026: 159 of the 185 rows on
+ * the live list were these, each a door to another page). The row holds what waits for a person by the list's own rule
+ * (shared/seraWaiting.ts: every decision and conflict, and the small changes), so its number is the number the list
+ * itself says. Facts, and what is ahead here, wait for nobody and are not counted. The row opens the list where a
+ * person ticks and takes. Pay and new roles are in that list too; the list confirms those one at a time, as before.
+ * Dated by its oldest waiting difference, so it takes its place in the order like anything else.
+ */
 export function fromSeraDifferences(body: unknown): InboxItem[] {
-  return list(obj(body)?.differences).flatMap((x) => {
+  const waiting = list(obj(body)?.differences).flatMap((x) => {
     const d = obj(x);
     if (!d || !str(d.key)) return [];
-    return [{
-      key: `sera:${d.key}`,
-      source: "sera" as const,
-      kind: String(d.kind ?? "difference"),
-      code: null,
-      summary: line(obj(d.words)?.sentence, "A difference Sera noticed"),
-      filedAt: str(obj(d.source)?.editedAt),
-      batch: d.batchId ? { key: `intake:${d.batchId}`, code: null, title: null } : null,
-      decideAt: "/review",
-      touchesPerson: false,
-    }];
+    const kind = waitingKind({ state: d.state as never, lane: d.lane as never });
+    return kind === "toDecide" || kind === "small" ? [d] : [];
   });
+  if (!waiting.length) return [];
+  const oldest = waiting.map((d) => str(obj(d.source)?.editedAt)).filter((v): v is string => !!v).sort()[0] ?? null;
+  const n = waiting.length;
+  return [{
+    key: SERA_ROW_KEY,
+    source: "sera" as const,
+    kind: "difference_list",
+    code: null,
+    summary: n === 1 ? line(obj(waiting[0].words)?.sentence, "A difference Sera noticed") : `${n} differences Sera noticed`,
+    filedAt: oldest,
+    batch: null,
+    decideAt: "/review",
+    touchesPerson: false,
+    holds: n,
+    finds: Array.from(new Set(waiting.map((d) => str(d.batchId)).filter((v): v is string => !!v))).slice(0, 50),
+  }];
 }
 
 // ── Every other queue a person decides from ─────────────────────────────────
@@ -464,9 +536,92 @@ export function fromOrgDrafts(body: unknown): InboxItem[] {
   });
 }
 
+/**
+ * `GET /api/admin/submissions` (an admin's read): the forms people sent that nobody has answered yet, by the rule the
+ * admin's own lists use (shared/formsWaiting.ts). Each is named by the KIND of form and the day it came, never by
+ * who sent it: the form's own page, behind its own gate, is where a person reads that. Until the one count (27 Nov
+ * 2026) Home counted these as "requests" beside this list, so the two never added up.
+ */
+export function fromForms(body: unknown): InboxItem[] {
+  return list(body).flatMap((x) => {
+    const f = obj(x);
+    const id = str(f?.id);
+    if (!f || !id || !needsAction(typeof f.status === "string" ? f.status : null)) return [];
+    const kind = typeof f.type === "string" && f.type.trim() ? f.type : "request";
+    return [{ key: `form:${id}`, source: "form" as const, kind: `form_${kind}`, code: null, summary: line(formKindWords(kind), "A form to answer"), filedAt: str(f.submittedAt), batch: null, decideAt: "/admin?tab=submissions", touchesPerson: true }];
+  });
+}
+
+// ── The queues that sat on pages of their own (the running garden, 27 Nov 2026) ─────────────────────────────────
+//
+// Reports, departures and invitation requests each had a page and were on no list, so a person had to remember to
+// look. Each is read here as every queue is: its OWN route, as the person, behind its own gate. A report is about
+// somebody's words, a departure and an invitation request are about a person, so each row says what KIND of thing
+// waits and when it arrived, and never who it is about, who sent it or what was said. Its own page shows that.
+
+/** A row's id as text, whether its queue keeps a number or a string. */
+const idOf = (v: unknown): string | null => (typeof v === "number" && Number.isFinite(v) ? String(v) : str(v));
+
+/** `GET /api/admin/forum/reports` (an admin's read): the open reports on forum threads, by the thread's title. */
+export function fromForumReports(body: unknown): InboxItem[] {
+  return list(body).flatMap((x) => {
+    const r = obj(x);
+    const id = idOf(r?.id);
+    if (!r || !id || (r.status && r.status !== "open")) return [];
+    const title = str(r.threadTitle);
+    return [{ key: `report:forum:${id}`, source: "report" as const, kind: `forum_report_${String(r.severity ?? "report")}`, code: null, summary: line(title ? `A report on the thread: ${title}` : "", "A report on a forum thread"), filedAt: str(r.at), batch: null, decideAt: "/admin?tab=forum-moderation", touchesPerson: true }];
+  });
+}
+
+/**
+ * `GET /api/admin/messages/reports` (an admin's read): the open reports on messages. That read carries the message
+ * itself, because a moderator has to judge it; none of it is kept here. The row says a message was reported.
+ */
+export function fromMessageReports(body: unknown): InboxItem[] {
+  return list(body).flatMap((x) => {
+    const r = obj(x);
+    const id = idOf(r?.id);
+    if (!r || !id || (r.status && r.status !== "open")) return [];
+    return [{ key: `report:message:${id}`, source: "report" as const, kind: "message_report", code: null, summary: "A reported message", filedAt: str(r.at), batch: null, decideAt: "/admin?tab=message-reports", touchesPerson: true }];
+  });
+}
+
+/** `GET /api/places/reports` (`map.curatePhotos`): the open reports on photographs of places. */
+export function fromPlaceReports(body: unknown): InboxItem[] {
+  return list(obj(body)?.reports).flatMap((x) => {
+    const r = obj(x);
+    const id = idOf(r?.id);
+    if (!r || !id || (r.status && r.status !== "open")) return [];
+    return [{ key: `photo:${id}`, source: "photo" as const, kind: `photo_report_${String(r.kind ?? "report")}`, code: null, summary: "A reported photograph of a place", filedAt: str(r.at), batch: null, decideAt: "/places#reports", touchesPerson: true }];
+  });
+}
+
+/**
+ * `GET /api/admin/exits` (an admin's read, which answers every departure ever): only those still open or being
+ * settled. By its stage, never by who is leaving.
+ */
+export function fromExits(body: unknown): InboxItem[] {
+  return list(obj(body)?.exits).flatMap((x) => {
+    const e = obj(x);
+    const id = idOf(e?.id);
+    if (!e || !id || (e.status !== "open" && e.status !== "settling")) return [];
+    return [{ key: `exit:${id}`, source: "exit" as const, kind: `exit_${String(e.kind ?? "voluntary")}_${String(e.status)}`, code: null, summary: e.status === "settling" ? "A departure being settled" : "A departure waiting to be settled", filedAt: str(e.openedAt), batch: null, decideAt: "/admin?tab=exits-admin", touchesPerson: true }];
+  });
+}
+
+/** `GET /api/admin/visitors/invitations` (`intake.moderate`): visitors who asked to be invited, by the day they asked. */
+export function fromInviteRequests(body: unknown): InboxItem[] {
+  return list(obj(body)?.requests).flatMap((x) => {
+    const r = obj(x);
+    const id = idOf(r?.visitorId);
+    if (!r || !id) return [];
+    return [{ key: `invite:${id}`, source: "invite" as const, kind: "invite_request", code: null, summary: "A visitor asks to be invited", filedAt: str(r.requestedAt), batch: null, decideAt: "/admin?tab=portal-visitors", touchesPerson: true }];
+  });
+}
+
 export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/proposals", sources: ["connector"], read: fromConnector },
-  { path: "/api/review/queue", sources: ["intake", "quest"], read: (b) => { const r = fromReviewQueue(b); return [...r.intake, ...r.quest]; } },
+  { path: "/api/review/queue", sources: ["intake", "quest"], read: (b) => { const r = fromReviewQueue(b); return [...r.intake, ...r.quest]; }, unlisted: unlistedFromReviewQueue },
   { path: "/api/admin/quest-claims", sources: ["claim"], read: fromClaims },
   { path: "/api/approval-inbox", sources: ["approval", "agent"], read: fromApprovals },
   { path: "/api/agent-proposals/waiting", sources: ["agent"], read: fromAgentWaiting },
@@ -490,14 +645,41 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/hidden-map/vouch-queue", sources: ["vouch"], read: fromVouches },
   { path: "/api/review/erasure", sources: ["erasure"], read: fromErasure },
   { path: "/api/admin/open-proposals", sources: ["open"], read: fromOpenProposalDesk },
+  { path: "/api/admin/submissions", sources: ["form"], read: fromForms },
+  { path: "/api/admin/forum/reports", sources: ["report"], read: fromForumReports },
+  { path: "/api/admin/messages/reports", sources: ["report"], read: fromMessageReports },
+  { path: "/api/places/reports", sources: ["photo"], read: fromPlaceReports },
+  { path: "/api/admin/exits", sources: ["exit"], read: fromExits },
+  { path: "/api/admin/visitors/invitations", sources: ["invite"], read: fromInviteRequests, adminDoor: true },
 ];
 
 // ── One list ────────────────────────────────────────────────────────────────
 
 /**
+ * THE ORDER OF THE LIST, one rule wherever it is drawn (the hall relief, 27 Nov 2026):
+ *   0. what is BLOCKED comes first: it needs a hand before anybody can decide it, and a page that says "2 blocked"
+ *      must show them without a press (QA, 28 Nov 2026: a blocked draft sat behind Show more);
+ *   1. then what lapses undecided, soonest lapse first: a real deadline is the only clock on this list;
+ *   2. then everything that carries a date, oldest first;
+ *   3. then what carries no date, in the order its own queue lists it. Its queue keeps no time, and nothing here
+ *      invents one, so it never jumps ahead of something that has waited a known time.
+ * Nothing in this order reads who filed an item or who it is about: a seating and an application sit where their
+ * arrival puts them.
+ */
+export function orderInbox(items: readonly InboxItem[]): InboxItem[] {
+  const lapsing = items.filter((i) => i.lapsesAt);
+  const dated = items.filter((i) => !i.lapsesAt && i.filedAt);
+  const undated = items.filter((i) => !i.lapsesAt && !i.filedAt);
+  lapsing.sort((a, b) => a.lapsesAt!.localeCompare(b.lapsesAt!) || a.key.localeCompare(b.key));
+  dated.sort((a, b) => a.filedAt!.localeCompare(b.filedAt!) || a.key.localeCompare(b.key));
+  const ordered = [...lapsing, ...dated, ...undated];
+  // Blocked first, each part keeping the order above.
+  return [...ordered.filter((i) => i.blocked), ...ordered.filter((i) => !i.blocked)];
+}
+
+/**
  * The sections as one list: an item two queues both list (an agent's seating or role change is on the approvals read
- * and the agent read) appears once, under the first section that read it. Oldest first; an item whose queue keeps no
- * time goes after those that do, in its queue's own order.
+ * and the agent read) appears once, under the first section that read it. In the list's one order (`orderInbox`).
  */
 export function mergeSections(sections: readonly InboxSection[]): InboxItem[] {
   const seen = new Set<string>();
@@ -511,10 +693,181 @@ export function mergeSections(sections: readonly InboxSection[]): InboxItem[] {
       out.push(item);
     }
   }
-  const timed = out.filter((i) => i.filedAt);
-  const untimed = out.filter((i) => !i.filedAt);
-  timed.sort((a, b) => a.filedAt!.localeCompare(b.filedAt!) || a.key.localeCompare(b.key));
-  return [...timed, ...untimed];
+  return orderInbox(out);
+}
+
+/** One queue on the list, as the server answers it: its state, how many wait, and whether more rows can be asked for. */
+export interface InboxSectionAnswer {
+  source: InboxSource;
+  state: SectionState;
+  /**
+   * How many rows wait in this queue. NULL WHEN THE QUEUE DID NOT LOAD: its number is not known, and a page says
+   * "unknown", never zero. `atLeast` is then what the reads that did answer listed.
+   * The queue's TRUE number, also when its own read stopped at a limit of its own and listed fewer rows than it holds.
+   */
+  count: number | null;
+  /**
+   * The rows the read sent: all that can ever be listed. Below `count` when the queue's read was cut (`unlisted`), and
+   * a page says what "Show all" will really bring from this, never from `count`.
+   */
+  atLeast: number;
+  /** How many of its rows are blocked (cannot be applied as the village stands). */
+  blocked: number;
+  /** Whether rows past the ones sent wait to be asked for (`?rows=<queue>:<how many>`). */
+  more: boolean;
+  /**
+   * Set when the queue holds more rows than one read will ever send (`INBOX_ROWS_MAX`), or more than its own route sent
+   * (`InboxSection.unlisted`) and every row sent is already listed. Then `more` is false: asking again brings nothing,
+   * so a page offers no Show more and sends the person to the queue's own page for the rest.
+   */
+  capped?: true;
+}
+
+/**
+ * `?rows=structure:20,quest:30`: how many rows of a queue to send, for the queues a person opened past their first
+ * page. A word that names no queue is dropped; a number is held between one page and `INBOX_ROWS_MAX`.
+ */
+export function rowsAsked(raw: unknown): Map<InboxSource, number> {
+  const out = new Map<InboxSource, number>();
+  if (typeof raw !== "string") return out;
+  for (const part of raw.slice(0, 600).split(",")) {
+    const [name, n] = part.split(":");
+    const source = (INBOX_SOURCES as readonly string[]).includes(name) ? (name as InboxSource) : null;
+    const rows = Math.floor(Number(n));
+    if (source && Number.isFinite(rows)) out.set(source, Math.min(INBOX_ROWS_MAX, Math.max(INBOX_PAGE, rows)));
+  }
+  return out;
+}
+
+/**
+ * THE ONE COUNT: DECISIONS WAITING ON YOU (the Admin Garden plan, 27 Nov 2026: "One count, defined once. Applications
+ * are listed and never counted.").
+ *
+ * Defined here and nowhere else. The server works it out per person, on every read, from that person's own queues
+ * (server/routes/reviewInbox.ts), and every page that says a number says this one: Admin Home, and /admin/review.
+ *
+ *   decisions     every row waiting on this person that they can decide: one per item, one for a list that is gone
+ *                 through as one (Sera's differences), across every queue that answered.
+ *   applications  LISTED, NEVER COUNTED: a person's application for a role, and a proposal from outside the village
+ *                 for one. Each is shown in arrival order on its own row and its own page, and applicants are
+ *                 never added up. (A form to answer is a request, and is a decision like any other.)
+ *   blocked       rows that cannot be applied as the village stands. They need a hand before anyone can decide them,
+ *                 so they are said beside the count and are not in it.
+ *   unknown       the queues that did not load. With any, `decisions` is a floor: say "at least".
+ *
+ * NEVER CACHED ACROSS PEOPLE: nothing here or in the route keeps a count between requests. The answer is `no-store`,
+ * and a page that remembers a count on a device remembers whose it was (client/src/components/admin/todayGlance.ts).
+ */
+export interface DecisionCounts {
+  decisions: number;
+  applications: number;
+  blocked: number;
+  unknown: InboxSource[];
+}
+
+/** The queues that are applications: listed on the page, in arrival order, and left out of the count. */
+export const LISTED_NOT_COUNTED: readonly InboxSource[] = ["application", "open"];
+
+/**
+ * The rows each queue holds beyond the ones its read sent (`InboxSection.unlisted`), by source, for the queues that
+ * answered. Counted and never listed.
+ */
+function unlistedBySource(sections: readonly Pick<InboxSection, "source" | "state" | "unlisted">[]): Map<InboxSource, number> {
+  const out = new Map<InboxSource, number>();
+  for (const s of sections) {
+    if (s.state === "failed" || !s.unlisted || s.unlisted < 0) continue;
+    out.set(s.source, (out.get(s.source) ?? 0) + Math.floor(s.unlisted));
+  }
+  return out;
+}
+
+/**
+ * The one count, from every item waiting on a person (one row per item) and each queue's state. A queue whose read was
+ * cut at its limit adds the rows it did not send: they are decisions (or applications, for the two queues listed and
+ * never counted) like the ones that were. They cannot be known to be blocked, so none is said to be.
+ */
+export function decisionCounts(all: readonly InboxItem[], sections: readonly Pick<InboxSection, "source" | "state" | "unlisted">[]): DecisionCounts {
+  const listed = all.filter((i) => LISTED_NOT_COUNTED.includes(i.source));
+  const counted = all.filter((i) => !LISTED_NOT_COUNTED.includes(i.source));
+  let moreDecisions = 0;
+  let moreApplications = 0;
+  unlistedBySource(sections).forEach((n, source) => {
+    if (LISTED_NOT_COUNTED.includes(source)) moreApplications += n;
+    else moreDecisions += n;
+  });
+  return {
+    decisions: counted.filter((i) => !i.blocked).length + moreDecisions,
+    applications: listed.length + moreApplications,
+    blocked: counted.filter((i) => i.blocked).length,
+    unknown: sections.filter((s) => s.state === "failed").map((s) => s.source),
+  };
+}
+
+/** The page an item is decided on, without its search or its anchor: `/governance/work#approvals` is `/governance/work`. */
+export const doorPath = (decideAt: string): string => decideAt.split(/[?#]/)[0] || "/";
+
+/**
+ * THE ONE COUNT, BY DOOR: the same decisions, keyed by the page each is decided on.
+ *
+ * A number drawn on a door has to equal what is listed behind that door (the coordinator's rule for the menu,
+ * 28 Nov 2026: a member saw "2" on a row that opened a page listing neither of the two). `decisions` is the number
+ * for a page that lists every decision. A door that opens one page reads its own entry here, and the page behind it
+ * lists exactly those. Nothing is counted twice and nothing is left out: every value added together is `decisions`.
+ * Applications and blocked rows are in neither, as in the one count.
+ */
+export function decisionsByDoor(all: readonly InboxItem[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const i of all) {
+    if (LISTED_NOT_COUNTED.includes(i.source) || i.blocked) continue;
+    const door = doorPath(i.decideAt);
+    out[door] = (out[door] ?? 0) + 1;
+  }
+  return out;
+}
+
+export interface InboxPaged {
+  sections: InboxSectionAnswer[];
+  /** The rows sent: each queue's first page, or as many as were asked for, in the list's one order. */
+  items: InboxItem[];
+  /** How many rows wait across every queue that answered, applications and blocked rows among them. */
+  waiting: number;
+  blocked: number;
+  /** The one count a page says (`decisionCounts`). */
+  counts: DecisionCounts;
+  /** The same decisions by the page each is decided on (`decisionsByDoor`), for a number drawn on one door. */
+  byDoor: Record<string, number>;
+}
+
+/**
+ * The list a page is sent: every queue's state and number, and the FIRST PAGE of each queue's rows (`INBOX_PAGE`), or
+ * as many as `rows` asks for that queue. One row per item across queues (`mergeSections`), then each queue's rows in
+ * the list's one order (`orderInbox`), cut there. The numbers count every item, sent or not.
+ */
+export function pageInbox(sections: readonly InboxSection[], rows: ReadonlyMap<InboxSource, number> = new Map()): InboxPaged {
+  const all = mergeSections(sections);
+  const by = new Map<InboxSource, InboxItem[]>();
+  for (const item of all) by.set(item.source, [...(by.get(item.source) ?? []), item]);
+  const sent = new Set<string>();
+  const answers = sections.map((s): InboxSectionAnswer => {
+    const queue = by.get(s.source) ?? [];
+    const show = rows.get(s.source) ?? INBOX_PAGE;
+    for (const item of queue.slice(0, show)) sent.add(item.key);
+    // Rows the queue's own read left out (it stops at a limit of its own): counted, never listed.
+    const unlisted = s.state === "failed" ? 0 : Math.max(0, Math.floor(s.unlisted ?? 0));
+    return {
+      source: s.source,
+      state: s.state,
+      count: s.state === "failed" ? null : queue.length + unlisted,
+      // What the read sent, which is how many rows can ever be listed, however many the queue holds.
+      atLeast: queue.length,
+      blocked: queue.filter((i) => i.blocked).length,
+      // Past the cap nothing more can be asked for: say so, and never offer a press that does nothing.
+      more: queue.length > show && show < INBOX_ROWS_MAX,
+      ...((queue.length > show && show >= INBOX_ROWS_MAX) || (unlisted > 0 && show >= queue.length) ? { capped: true as const } : {}),
+    };
+  });
+  const unlistedAll = Array.from(unlistedBySource(sections).values()).reduce((a, n) => a + n, 0);
+  return { sections: answers, items: all.filter((i) => sent.has(i.key)), waiting: all.length + unlistedAll, blocked: all.filter((i) => i.blocked).length, counts: decisionCounts(all, sections), byDoor: decisionsByDoor(all) };
 }
 
 /**
@@ -529,7 +882,8 @@ export function findInInbox(items: readonly InboxItem[], raw: string): InboxItem
     // The id is the key's last part: `agent:seating:<id>` carries the kind between the source and the id.
     const id = i.key.slice(i.key.lastIndexOf(":") + 1);
     const batchId = i.batch ? i.batch.key.slice(i.batch.key.indexOf(":") + 1) : null;
-    return matchesFind(q, { id, code: i.code, batchId, batchCode: i.batch?.code ?? null });
+    // A row that stands for many things is found by each id it answers to (Sera's row, by its batches).
+    return matchesFind(q, { id, code: i.code, batchId, batchCode: i.batch?.code ?? null }) || (i.finds ?? []).some((other) => matchesFind(q, { id: other, code: null, batchId: other, batchCode: null }));
   });
 }
 

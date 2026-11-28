@@ -95,8 +95,12 @@ function PageTitle() {
   const config = useGameConfig();
   const village = config?.project?.name ?? "";
   const commitment = config?.project?.commitmentName ?? "";
-  // The village's own menu names for its story pages, so a tab reads what the menu reads (one name per page).
-  const names = useMemo(() => Object.fromEntries(Object.entries((config as { site?: { menu?: Record<string, { label?: string }> } } | null)?.site?.menu ?? {}).map(([h, w]) => [h, String(w?.label ?? "")])), [config]);
+  // The village's own names, so a tab reads what the menu reads (one name per page): its story pages' names, and the
+  // names it gave its menu entries (Admin, Menu, or chosen when a module was turned on), which the menu draws first.
+  const names = useMemo(() => {
+    const c = config as { site?: { menu?: Record<string, { label?: string }> }; menu?: { labels?: Record<string, string> } } | null;
+    return { ...Object.fromEntries(Object.entries(c?.site?.menu ?? {}).map(([h, w]) => [h, String(w?.label ?? "")])), ...(c?.menu?.labels ?? {}) };
+  }, [config]);
   const favicon = String(config?.images?.favicon ?? "").trim();
   // Each story page's own switch rides the same config (Admin, Pages).
   const switches = useMemo(() => (config ? { brochurePages: config.brochurePages, brochureHidden: config.brochureHidden, brochureOpen: config.brochureOpen } : null), [config]);
@@ -276,6 +280,7 @@ const RequestMembership = lazyPage(() => import("./pages/RequestMembership"));
 const ProposeARole = lazyPage(() => import("./pages/ProposeARole"));
 const ConfirmProposal = lazyPage(() => import("./pages/ProposeARole").then((m) => ({ default: m.ConfirmProposal })));
 const OpenProposal = lazyPage(() => import("./pages/OpenProposal"));
+const ApplicationReferences = lazyPage(() => import("./pages/ApplicationReferences"));
 const ApplicationStatus = lazyPage(() => import("./pages/ApplicationStatus"));
 const YourPath = lazyPage(() => import("./pages/YourPath")); // the whole path, unrolled (the Root)
 const Feed = lazyPage(() => import("./pages/Feed"));
@@ -565,6 +570,7 @@ function Router() {
       <Route path="/propose" component={Propose} />
       {/* One application to hold roles, on terms. Members only, behind terms.read. */}
       <Route path="/role-applications/:id" component={SeatApplication} />
+      <Route path="/open-proposals/:id/references" component={ApplicationReferences} />
       <Route path="/open-proposals/:id" component={OpenProposal} />
       {/* How roles are going folded into Circles & Roles (27 Nov 2026): each circle's page carries its own, the circles page all of them. */}
       <Route path="/role-measures">{() => <Redirect to={`/admin/role-progress#role-measures`} replace />}</Route>

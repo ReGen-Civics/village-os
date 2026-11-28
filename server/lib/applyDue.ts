@@ -183,6 +183,11 @@ export interface CloseRouting {
   outcome?: "passed" | "failed" | "no_quorum";
   /** Set when a landing due at the close threw, naming the shape it waits in (`server/lib/atCloseLanding.ts`). */
   landingFailed?: "retrying" | "stalled";
+  /**
+   * Set when the vote carried and its closer refused to act, by design (a launch whose calendar no longer matches its
+   * document). The roll's notice then uses this title and `held` as its body, never "Carried".
+   */
+  heldTitle?: string;
 }
 
 /**

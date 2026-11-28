@@ -144,6 +144,7 @@ export default function DecisionOutcome({
   /** What the close actually changed. Empty is normal and says so. */
   applied,
   held,
+  refused = null,
   /** True only in the session that just closed it, so the moment is rare. */
   fresh = false,
   /** The countdown, once the page has read it. Absent renders exactly as before. */
@@ -152,10 +153,13 @@ export default function DecisionOutcome({
   ballot: Ballot;
   applied?: string[];
   held?: string | null;
+  /** A launch vote that carried and was refused at the carry, by design: why the Game did not start. */
+  refused?: string | null;
   fresh?: boolean;
   landing?: Landing | null;
 }) {
-  const o = outcomeFor(ballot.status, landing);
+  const refusedHere = ballot.status === "passed" && !!refused;
+  const o = refusedHere ? { ...outcomeFor(ballot.status, landing), word: "Carried, and the Game has not started", law: false } : outcomeFor(ballot.status, landing);
   const counting = ballot.status === "passed" && landing?.landingStatus === "pending" && !!landing.landsAt && !o.law;
   const Icon = o.icon;
   const closedOn = ballot.closedAt
@@ -186,6 +190,10 @@ export default function DecisionOutcome({
         {ballot.status === "passed" && landing?.notYetInEffect && (
           <p className="mt-3 text-sm font-semibold text-foreground">{landing.notYetInEffect}</p>
         )}
+
+        {refusedHere ? (
+          <p className="mt-3 text-sm font-semibold text-foreground" data-testid="decision-launch-held">{refused}</p>
+        ) : null}
 
         {/* The human sentence, at the size the sentence deserves. */}
         {ballot.outcomeNote ? (
