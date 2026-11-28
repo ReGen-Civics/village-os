@@ -1,20 +1,7 @@
 /**
- * THE SHARED KIT'S TEXT BOX AND VOICE (PASS-2, 28 Nov 2026), offered to the text box standard lane
- * (wt/text-box-standard), which builds the one site-wide component.
+ * THE SHARED KIT (PASS-2, 28 Nov 2026): the pieces every place of the Admin Garden, and later every member page, is
+ * built from. A place imports these and adds no skeleton, panel or composer of its own. README.md beside this file has
+ * one example per piece.
  */
-export {
-  KitComposer,
-  KitTextBox,
-  KitInput,
-  KitChat,
-  KIT_FIELD_CLASS,
-  KIT_SEND_CLASS,
-  type KitComposerProps,
-  type KitTextBoxProps,
-  type KitInputProps,
-  type KitChatProps,
-  type KitSendResult,
-} from "./KitComposer";
-export { MicMark, StopMark, MIC_MARKS, VoiceFirstUse, useVoiceFirstUse, useVoiceFirstUseLine, VOICE_TOLD_KEY } from "./KitVoice";
-export { voiceAllowed, type VoiceFieldFacts } from "./voiceRule";
-export { kitCeiling, measureCeiling, GROW_SHARE, KEEP_SHARE, type CeilingInput } from "./growth";
+export { KitPage, type KitPageProps } from "./KitPage";
+export { KitTextBox, KitComposer } from "./textBox";

@@ -20,7 +20,7 @@
  * The draft itself is the call site's (useChatDraft in ./chatDraft keeps it
  * per conversation), so a closed panel opens on the same words.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type TextareaHTMLAttributes } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Send } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import MicButton from "@/components/MicButton";
@@ -186,34 +186,12 @@ export default function ChatComposer({
   enterSends: enterSendsHere = true,
   minRows = 1,
   follow,
-  shape = "chat",
-  ceiling,
-  micMarks,
-  onListen,
-  fieldProps,
 }: {
   id: string;
   value: string;
   onChange: (next: string) => void;
-  /** Called by Enter on a desk and by the Send button. The call site clears the draft when it has sent. Unused in the field shape. */
-  onSend?: () => void;
-  /**
-   * "chat" (the default): the box with its Send button. "field": a plain free-text box with the microphone at its
-   * corner and no Send; Enter always adds a line (the shared kit's growing text box, components/kit/).
-   */
-  shape?: "chat" | "field";
-  /**
-   * The tallest the box may be, measured by the caller from whatever holds it (the shared kit: two thirds of its
-   * holder, and the conversation above keeps a third). `below` is the height of the buttons' row when it sits under
-   * the box. When it returns a number it replaces the panel share; the visible screen still caps it.
-   */
-  ceiling?: (below: number) => number | undefined;
-  /** The microphone's own marks (the shared kit draws them inline). */
-  micMarks?: { idle: ReactNode; listening: ReactNode };
-  /** Called each time the microphone starts listening. */
-  onListen?: () => void;
-  /** Extra attributes for the box itself (inputMode, autoComplete, aria-describedby, name). */
-  fieldProps?: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "id" | "ref">;
+  /** Called by Enter on a desk and by the Send button. The call site clears the draft when it has sent. */
+  onSend: () => void;
   /** The box's name, shown or read (`labelClassName`, sr-only unless the page shows it). */
   label: ReactNode;
   labelClassName?: string;
@@ -262,10 +240,6 @@ export default function ChatComposer({
   // The latest words, so two phrases finished in one breath both land.
   const latest = useRef(value);
   latest.current = value;
-  // The caller's ceiling, read at each fit without re-creating the fit.
-  const ceilingRef = useRef(ceiling);
-  ceilingRef.current = ceiling;
-  const field = shape === "field";
 
   const fit = useCallback(() => {
     const el = ref.current;
@@ -283,12 +257,7 @@ export default function ChatComposer({
       const panel = panelHeight(within?.current);
       const room = visibleRoom(hold ?? el);
       const panelShare = window.innerWidth < 640 ? PANEL_SHARE_NARROW : PANEL_SHARE;
-      const own = ceilingRef.current?.(below);
-      const cap =
-        own !== undefined && Number.isFinite(own)
-          ? Math.max(MIN_HEIGHT, Math.floor(Math.min((room.bottom - room.top - below) * SHARE, own)))
-          : composerCap(room.bottom - room.top - below, panel ? panel - below : undefined, SHARE, panelShare);
-      const { height, scrolls } = fitTo(natural, cap);
+      const { height, scrolls } = fitTo(natural, composerCap(room.bottom - room.top - below, panel ? panel - below : undefined, SHARE, panelShare));
       el.style.height = `${height}px`;
       el.style.overflowY = scrolls ? "auto" : "hidden";
       // Writing at the end: the newest line stays in sight inside the box.
@@ -345,7 +314,7 @@ export default function ChatComposer({
   const over = maxLength ? Math.max(0, value.length - maxLength) : 0;
   const canSend = !busy && !disabled && value.trim().length > 0 && over === 0;
   const send = () => {
-    if (canSend && !field) onSend?.();
+    if (canSend) onSend();
   };
   const heard = (chunk: string) => {
     const next = appendSpoken(latest.current, chunk);
@@ -366,40 +335,6 @@ export default function ChatComposer({
     </p>
   ) : null;
 
-  const micButton = (extra = "") =>
-    mic ? <MicButton className={extra} onText={heard} disabled={disabled} fieldName={fieldName} marks={micMarks} onListen={onListen} /> : null;
-
-  if (field) {
-    // The plain free-text box: the microphone in its corner, no Send, Enter adds a line.
-    return (
-      <div className={className}>
-        <label htmlFor={id} className={labelClassName}>
-          {label}
-        </label>
-        <div ref={row} className="relative">
-          <textarea
-            {...fieldProps}
-            ref={ref}
-            id={id}
-            rows={minRows}
-            value={value}
-            maxLength={maxLength}
-            disabled={disabled}
-            placeholder={placeholder}
-            aria-describedby={[fieldProps?.["aria-describedby"], near ? countId : ""].filter(Boolean).join(" ") || undefined}
-            aria-invalid={over ? true : fieldProps?.["aria-invalid"]}
-            onChange={(e) => onChange(e.target.value)}
-            data-chat-composer=""
-            data-composer-shape="field"
-            className={`min-h-11 w-full min-w-0 resize-none whitespace-pre-wrap break-words ${mic ? "pr-14" : ""} ${fieldClassName}`}
-          />
-          {micButton("absolute bottom-1 right-1")}
-        </div>
-        {count}
-      </div>
-    );
-  }
-
   return (
     <div className={`@container ${className}`}>
       <label htmlFor={id} className={labelClassName}>
@@ -412,7 +347,6 @@ export default function ChatComposer({
         className={beside ? "flex flex-row items-end gap-2" : "flex flex-col gap-2 @min-[22rem]:flex-row @min-[22rem]:items-end"}
       >
         <textarea
-          {...fieldProps}
           ref={ref}
           id={id}
           rows={minRows}
@@ -438,7 +372,7 @@ export default function ChatComposer({
           className={`min-h-11 w-full min-w-0 resize-none whitespace-pre-wrap break-words ${beside ? "flex-1" : "@min-[22rem]:flex-1"} ${fieldClassName}`}
         />
         <div ref={tools} className="flex shrink-0 items-end justify-end gap-2">
-          {micButton()}
+          {mic ? <MicButton onText={heard} disabled={disabled} fieldName={fieldName} /> : null}
           <button type="button" onClick={send} disabled={!canSend} aria-label={sendText ? undefined : sendLabel} className={sendClassName}>
             {sendText ?? <Send className="h-4 w-4" aria-hidden="true" />}
           </button>
