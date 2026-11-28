@@ -16,3 +16,39 @@ msgstr "El jardín en Admin"
 msgctxt "game variable platform.admin_garden, description"
 msgid "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what."
 msgstr "Dibuja Admin como el jardín: los terrenos son el inicio, y cada página de admin se abre dentro de su lugar. Apagado, Admin se ve y funciona exactamente como hoy. Cambia cómo se dibuja Admin para quienes administran y nada sobre quién puede hacer qué."
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place with no page for this person"
+msgid "Nothing here is open to you."
+msgstr "Aquí no hay nada abierto para usted."
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band when the village has no name"
+msgid "Admin"
+msgstr "Admin"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band's door"
+msgid "See the road to launch"
+msgstr "Ver el camino al lanzamiento"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, home"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, back to home"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's pages"
+msgid "Pages in {placeName}"
+msgstr "Páginas en {placeName}"
