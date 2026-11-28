@@ -33,7 +33,7 @@ import { BTN_SECONDARY, HINT, LABEL, TILE } from "@/components/journey/look";
 import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 
-const SetupWizard = lazy(() => import("@/pages/Admin").then((m) => ({ default: m.SetupWizard })));
+const SetupWizard = lazy(() => import("@/components/admin/SetupWizard").then((m) => ({ default: m.SetupWizard })));
 const WaitingKeys = lazy(() => import("@/components/setupGame/WaitingKeys"));
 const TestRun = lazy(() => import("@/components/journey/TestRun").then((m) => ({ default: m.TestRun })));
 const HandOverPowers = lazy(() => import("@/components/governance/HandOverPowers"));
@@ -45,8 +45,8 @@ const VoteHere = lazy(() => import("./VoteHere"));
 /** The wizard's steps each stone draws, by the wizard's own keys (shared/roadStones.ts, WIZARD_STEP_STONES). */
 export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = {
   name: ["identity", "images"],
-  purpose: ["needs", "map"],
-  modules: ["content"],
+  purpose: ["needs"],
+  modules: ["content", "map"],
   connect: ["guide"],
   money: ["numbers"],
   rehearse: ["technical"],

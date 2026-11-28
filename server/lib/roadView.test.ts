@@ -101,10 +101,10 @@ describe("what holds the vote back", () => {
   it("THE FOUR OPEN ROWS: four stones not walked, the first of them current, and the vote ahead", () => {
     const view = roadView(input({ open: FOUR }));
     expect(stateOf(view)).toEqual({
-      host: "walked",
+      host: "current",
       claim: "walked",
       name: "walked",
-      purpose: "current",
+      purpose: "ahead",
       modules: "walked",
       agreements: "ahead",
       people: "walked",
@@ -112,14 +112,14 @@ describe("what holds the vote back", () => {
       connect: "walked",
       money: "ahead",
       honour: "walked",
-      rehearse: "ahead",
+      rehearse: "walked",
       handover: "walked",
       vote: "ahead",
     });
-    expect(view.current).toBe("purpose");
+    expect(view.current).toBe("host");
     expect(view.walked).toBe(9);
     expect(view.blocking).toBe(4);
-    for (const id of ["purpose", "agreements", "money", "rehearse"]) expect(view.stones.find((s) => s.id === id)!.blocking, id).toBe(1);
+    for (const id of ["host", "purpose", "agreements", "money"]) expect(view.stones.find((s) => s.id === id)!.blocking, id).toBe(1);
     expect(view.vote).toEqual({ carried: false, open: false, canOpen: false });
   });
 
@@ -265,7 +265,7 @@ describe("seeds, needs and the wizard's steps", () => {
       ["images", "name", "door"],
       ["numbers", "money", "door"],
       ["content", "modules", "door"],
-      ["map", "purpose", "door"],
+      ["map", "modules", "door"],
       ["technical", "rehearse", "door"],
     ]);
     expect(steps.find((s) => s.id === "identity")?.fields).toContain("project.name");

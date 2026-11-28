@@ -93,7 +93,7 @@ describe("every launch row has a stone", () => {
     expect(stoneOfLaunchRow({ id: "gps-written" }).stone).toBe("purpose");
     expect(stoneOfLaunchRow({ id: "closing-policy-named" }).stone).toBe("agreements");
     expect(stoneOfLaunchRow({ id: "issuance-cap" }).stone).toBe("money");
-    expect(stoneOfLaunchRow({ id: "backups-drilled" }).stone).toBe("rehearse");
+    expect(stoneOfLaunchRow({ id: "backups-drilled" }).stone).toBe("host");
   });
 
   it("a row nobody has placed is still on the road, on the stone for the group the old page drew it in", () => {
@@ -115,7 +115,7 @@ describe("every seed has a stone", () => {
       expect(stoneOfSeed(s), s.id).toEqual({ stone: stoneOfLaunchRow({ id: s.launchRequirement! }).stone, placed: "row" });
     }
     // The line that used to be easy to get wrong: the backup token is a host variable, and its proof is the drill.
-    expect(stoneOfSeed(SEEDS.find((s) => s.id === "backup-export-token")!).stone).toBe("rehearse");
+    expect(stoneOfSeed(SEEDS.find((s) => s.id === "backup-export-token")!).stone).toBe("host");
   });
 
   it("no line names a seed that is gone, and none repeats a seed its row already places", () => {

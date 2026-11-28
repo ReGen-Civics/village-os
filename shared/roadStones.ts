@@ -92,13 +92,16 @@ export const LAUNCH_ROW_STONES: Readonly<Record<string, RoadStoneId>> = {
   "village-secrets-key": "host",
   "session-secret": "host",
   "site-address": "host",
+  // The backup drill is a host fact first, and re-proved in the Spring after launch (WEAVE.md list (b), 28 Nov).
+  "backups-drilled": "host",
   // Claim: the first founder exists.
   "founder-appointed": "claim",
   // Name it: name, token names, timezone, currency, look.
   "brand-basics": "name",
   "brand-token-names": "name",
-  "village-timezone": "name",
-  "village-currency": "name",
+  // The timezone goes with the first season it belongs to, and the currency with the money (WEAVE.md).
+  "village-timezone": "modules",
+  "village-currency": "money",
   // Say what it is for: purpose statement, needs, welcome and walk.
   "gps-written": "purpose",
   "welcome-walk": "purpose",
@@ -106,12 +109,14 @@ export const LAUNCH_ROW_STONES: Readonly<Record<string, RoadStoneId>> = {
   "modules-decided": "modules",
   "season-seeded": "modules",
   "starter-quests": "modules",
-  "governance-on-for-members": "modules",
+
   // Agree how you decide and part: exit terms, closing policy, conflict door, canvas.
   "exit-policy-terms": "agreements",
   "closing-policy-named": "agreements",
   "conflict-door": "agreements",
   "canvas-on-record": "agreements",
+  // Opening governance to members is how the village decides, so it sits with the agreements (WEAVE.md).
+  "governance-on-for-members": "agreements",
   // Bring your first people: everybody with a login of their own.
   "admin-identities": "people",
   // Seat the people: terms for roles that pay cash.
@@ -129,9 +134,8 @@ export const LAUNCH_ROW_STONES: Readonly<Record<string, RoadStoneId>> = {
   // Set the money: somewhere for the pool token to go, the issuance cap.
   "pool-token-spendable": "money",
   "issuance-cap": "money",
-  // Rehearse: the backup and restore drill, the village's own domain.
-  "custom-domain": "rehearse",
-  "backups-drilled": "rehearse",
+  // The village's own domain is a connection (WEAVE.md). Rehearse holds the test run and the practice launch.
+  "custom-domain": "connect",
 };
 
 /** Rows the module catalogue generates, placed by how their id starts. */
@@ -171,8 +175,9 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "member-secrets-key": "host",
   "trusted-proxy-hops": "host",
   "error-webhook-url": "host",
-  "dns-root": "host",
+
   // Connect: every outside service the village talks to.
+  "dns-root": "connect",
   "resend-account": "connect",
   "resend-setup-key": "connect",
   "email-from": "connect",
@@ -228,6 +233,8 @@ export const NEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "season-places/dated-seasons": "modules",
   "hypha/dho-address": "modules",
   "hypha/first-contract": "modules",
+  "comms/consent-words": "modules",
+  "saberra/service-address": "modules",
   // Seat the people: a power somebody has to hold.
   "funding-rounds/pot-holder": "seating",
   "places/registry-keeper": "seating",
@@ -239,8 +246,7 @@ export const NEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "comms/sender": "connect",
   "comms/postal-address": "connect",
   "comms/test-email": "connect",
-  "comms/consent-words": "connect",
-  "saberra/service-address": "connect",
+
 };
 
 export function stoneOfNeed(moduleId: string, needId: string): Placed {
@@ -264,7 +270,7 @@ export const WIZARD_STEP_STONES = {
   images: { stone: "name", label: "Pictures" },
   numbers: { stone: "money", label: "Numbers" },
   content: { stone: "modules", label: "Content" },
-  map: { stone: "purpose", label: "Map & styling" },
+  map: { stone: "modules", label: "Map & styling" },
   technical: { stone: "rehearse", label: "Go live" },
 } as const satisfies Record<string, { stone: RoadStoneId; label: string }>;
 

@@ -129,20 +129,22 @@ describe("the dock and the garden never ride a shared group, and neither does a 
     expect(opensPrivileged(lazyImportsOf(src("components", "admin", "dock", "JourneyGuide.tsx")))).toBe(true);
   });
 
-  it("keeps a route page that draws the dock or the garden in a file of its own: the road to launch does", () => {
+  it("keeps a route page that draws the dock or the garden in a file of its own: the road to launch does, at /admin/road", () => {
     expect(drawsAdminOnly([])).toBe(false);
     expect(drawsAdminOnly(["/repo/client/src/components/treasury/deskLooks.tsx", "/repo/client/src/components/admin/MintDesk.tsx"])).toBe(false);
     expect(drawsAdminOnly(["/repo/client/src/components/admin/dock/JourneyGuide.tsx"])).toBe(true);
     expect(drawsAdminOnly(["C:\\repo\\client\\src\\components\\admin\\garden\\index.ts"])).toBe(true);
-    const road = src("pages", "JourneyToLaunch.tsx");
+    // The road to launch draws the garden from its own page under /admin (29 Nov 2026), named Admin* so it keeps its own file.
+    const road = src("pages", "AdminRoad.tsx");
     expect(drawsAdminOnly(staticImportsOf(road))).toBe(true);
-    // By its name the road would join a page group; before this rule it stood alone only by its weight.
-    expect(mayJoinSharedGroup(road)).toBe(true);
+    expect(mayJoinSharedGroup(road)).toBe(false);
+    // The old launch page, a member's page, draws neither now: its guide is the member's own launch guide.
+    expect(drawsAdminOnly(staticImportsOf(src("pages", "JourneyToLaunch.tsx")))).toBe(false);
     // A member page draws neither.
     expect(drawsAdminOnly(staticImportsOf(src("pages", "Roles.tsx")))).toBe(false);
   });
 
-  it("no module outside the two folders imports them, but the host, the road and the dock itself", () => {
+  it("no module outside the two folders imports a file inside them by path, but the host (the road imports the garden's index)", () => {
     const outside: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -157,7 +159,7 @@ describe("the dock and the garden never ride a shared group, and neither does a 
       }
     };
     walk(src());
-    expect(outside.sort()).toEqual(["components/admin/AdminHelperHost.tsx", "pages/JourneyToLaunch.tsx"]);
+    expect(outside.sort()).toEqual(["components/admin/AdminHelperHost.tsx"]);
   });
 });
 
@@ -165,8 +167,8 @@ describe("admin-only code is decided from the router and the import graph", () =
   const app = fs.readFileSync(path.join(process.cwd(), "client", "src", "App.tsx"), "utf8");
   const routes = lazyRoutesFromApp(app);
 
-  it("reads the admin roots off App.tsx: /admin and /admin/mint, never a page a non-admin opens", () => {
-    expect(adminRootPages(routes)).toEqual(["pages/Admin", "pages/Mint"]);
+  it("reads the admin roots off App.tsx: /admin, /admin/mint and the road at /admin/road, never a page a non-admin opens", () => {
+    expect(adminRootPages(routes)).toEqual(["pages/Admin", "pages/AdminRoad", "pages/Mint"]);
     for (const p of ["/journey-to-launch", "/setup-game", "/admin/review", "/admin/proposals", "/admin/role-progress"]) expect(isAdminRoute(p), p).toBe(false);
     expect(isAdminRoute("/admin")).toBe(true);
     expect(isAdminRoute("/admin/mint")).toBe(true);
