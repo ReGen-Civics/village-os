@@ -257,3 +257,13 @@ describe("Admin(): a place's view address with the garden off", () => {
     expect(garden()).toBeNull();
   });
 });
+
+describe("Admin(): a place's view never reads as the grounds", () => {
+  it("with a view's address open in the garden, the header does not say the grounds", async () => {
+    serve("on");
+    window.history.replaceState({}, "", "/admin?place=tower&view=desk");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(screen.queryByRole("heading", { level: 1, name: "The grounds" })).toBeNull();
+  });
+});

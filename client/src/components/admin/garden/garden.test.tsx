@@ -3,7 +3,7 @@
  * THE GARDEN'S PIECES, RENDERED: each one's accessible name and its states.
  *
  * What these hold, piece by piece: a place says the whole of itself to a screen
- * reader ("The Hall, 3 waiting") and its lantern follows what waits; the
+ * reader ("The Hall, needs you") and its lantern follows what waits; the
  * stepping stones are an ordered list with exactly one current step; fireflies
  * are decoration, around one child, and only where the caller asks; the circle
  * keeps the caller's order; the seed says its count in words and never as a
@@ -116,19 +116,38 @@ describe("StatusBand", () => {
 describe("Place and its lantern", () => {
   it("is a link whose name says the place and what waits, with its lantern lit", () => {
     show(<Place place="hall" waiting={3} href="/admin/review" />);
-    const link = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const link = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(link.getAttribute("href")).toBe("/admin/review");
     expect(link.getAttribute("data-lit")).toBe("true");
     expect(link.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
     expect(link.querySelector(".gd-lantern")?.getAttribute("aria-hidden")).toBe("true");
-    expect(within(link).getByText("3 waiting")).toBeTruthy();
+    expect(within(link).getByText("Needs you")).toBeTruthy();
+    // A lit plaque says "Needs you", never a number (the two-state lantern ruling).
+    expect(link.textContent).not.toMatch(/\d/);
     expect(link.querySelector("img")?.getAttribute("src")).toBe(gardenSpriteUrl("hall"));
     expect(link.querySelector("img")?.getAttribute("alt")).toBe("");
   });
 
-  it("says one thing waiting as plainly as many", () => {
+  it("says one thing waiting the same as many: needs you", () => {
     show(<Place place="gate" waiting={1} href="/x" />);
-    expect(screen.getByRole("link", { name: "The Gate, 1 waiting" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "The Gate, needs you" })).toBeTruthy();
+  });
+
+  it("takes the lantern's three states from the shell, and the state wins over a count", () => {
+    const lit = show(<Place place="hall" lantern="lit" href="/x" />);
+    expect(screen.getByRole("link", { name: "The Hall, needs you" }).getAttribute("data-lantern")).toBe("lit");
+    lit.unmount();
+    const dark = show(<Place place="hall" lantern="dark" waiting={5} href="/x" />);
+    const quiet = screen.getByRole("link", { name: "The Hall" });
+    expect(quiet.getAttribute("data-lit")).toBe("false");
+    expect(quiet).toHaveAccessibleDescription(expect.stringContaining("Nothing waiting."));
+    dark.unmount();
+    show(<Place place="hall" lantern="unknown" href="/x" />);
+    const unread = screen.getByRole("link", { name: "The Hall" });
+    expect(unread.getAttribute("data-lit")).toBe("false");
+    expect(unread.getAttribute("data-lantern")).toBe("unknown");
+    expect(unread).toHaveAccessibleDescription(expect.stringContaining("What waits here is not known right now."));
+    expect(unread).not.toHaveAccessibleDescription(expect.stringContaining("Nothing waiting."));
   });
 
   it("is dark when nothing waits, and says what the place holds", () => {
@@ -159,7 +178,7 @@ describe("Place and its lantern", () => {
   it("is a button when it opens something in place, and the same component is the Desk's row", () => {
     const onOpen = vi.fn();
     show(<Place place="fire" lens="desk" waiting={2} note="Three steps for you" onOpen={onOpen} current />);
-    const button = screen.getByRole("button", { name: "The Fire, 2 waiting" });
+    const button = screen.getByRole("button", { name: "The Fire, needs you" });
     expect(button.getAttribute("data-lens")).toBe("desk");
     expect(button.getAttribute("aria-current")).toBe("page");
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("Three steps for you");
@@ -367,7 +386,7 @@ describe("Grounds", () => {
       // Nothing is sized in pixels inline, so the map can never be wider than the room it is given.
       expect(li.getAttribute("style")).not.toMatch(/\d+px/);
     }
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     expect(within(map).getByRole("link", { name: "The Stage, not built yet" })).toBeTruthy();
     expect(within(map).getAllByRole("link").every((a) => a.getAttribute("data-lens") === "grounds")).toBe(true);
   });
@@ -428,13 +447,13 @@ describe("Grounds", () => {
       expect(li.style.getPropertyValue("--gd-y")).toBe(String(GARDEN_PLACES[place].y));
     }
     // The plaque shows less, and the place still says all of it: what waits, and that a place is not built yet.
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     const unbuilt = within(map).getByRole("link", { name: "The Stage, not built yet" });
     expect(unbuilt.getAttribute("data-scaffolding")).toBe("true");
     expect(unbuilt.querySelector("img")?.getAttribute("src")).toBe(gardenSpriteUrl("stage", true));
     expect(unbuilt.querySelector(".gd-lantern")).toBeNull();
     // A lit place keeps its lantern, which is all the compact plaque shows beside the name.
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" }).querySelector('.gd-lantern[data-lit="true"]')).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" }).querySelector('.gd-lantern[data-lit="true"]')).toBeTruthy();
   });
 
   it("COMPACT: inside the frame with the dock expanded, the Grounds needs no prop: the frame's own state asks", () => {
@@ -459,7 +478,7 @@ describe("Desk", () => {
     expect(rows).toHaveLength(10);
     expect(rows.every((a) => a.getAttribute("data-lens") === "desk")).toBe(true);
     expect(rows.map((a) => a.getAttribute("data-place"))).toEqual([...GARDEN_PLACE_KEYS]);
-    expect(within(desk).getByRole("link", { name: "The Hall, 3 waiting" }).getAttribute("aria-current")).toBe("page");
+    expect(within(desk).getByRole("link", { name: "The Hall, needs you" }).getAttribute("aria-current")).toBe("page");
     expect(rows.filter((a) => a.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
 });
@@ -839,7 +858,7 @@ describe("a place always says what it holds", () => {
 
   it("keeps what it holds as the description when the count takes the plaque's one line", () => {
     show(<Place place="hall" waiting={3} href="/admin?tab=review" />);
-    const hall = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const hall = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(described(hall)).toBe(i18n._(GARDEN_PLACES.hall.holds));
     // Said to a screen reader, not drawn a second time on the plaque.
     expect(document.getElementById(hall.getAttribute("aria-describedby")!)?.className).toContain("sr-only");
@@ -863,7 +882,7 @@ describe("a place always says what it holds", () => {
     expect(holds.textContent).toBe(i18n._(GARDEN_PLACES.library.holds));
     expect(holds.className).not.toContain("sr-only");
     expect(holds.hidden).toBe(false);
-    const gate = screen.getByRole("link", { name: "The Gate, 2 waiting" });
+    const gate = screen.getByRole("link", { name: "The Gate, needs you" });
     expect(document.getElementById(gate.getAttribute("aria-describedby")!)?.className ?? "").not.toContain("sr-only");
     expect(described(gate)).toBe(i18n._(GARDEN_PLACES.gate.holds));
   });
@@ -1396,7 +1415,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
       expect(plaque.querySelectorAll(".gd-lantern"), key).toHaveLength(1);
     }
     expect(places.filter((p) => p.querySelector('.gd-lantern[data-lit="true"]')).map((p) => p.getAttribute("data-place"))).toEqual(["fire", "hall"]);
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     expect(within(map).getByRole("link", { name: "The Library", description: "Words and agreements Nothing waiting." })).toBeTruthy();
 
     // THE LAND ITSELF. Its picture is a layer in the stylesheet, which has no error to raise here, so what holds
@@ -1537,7 +1556,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
       </>,
     );
     // Lit: the name says what waits.
-    const lit = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const lit = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(lit.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
     expect(lit).toHaveAccessibleDescription(i18n._(GARDEN_PLACES.hall.holds));
 
@@ -1872,7 +1891,7 @@ describe("a place closed to you", () => {
 
   it("leaves an open place exactly as it was", () => {
     show(<Place place="hall" waiting={3} href="/admin/review" />);
-    const link = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const link = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(link.getAttribute("data-closed")).toBeNull();
     expect(link.classList.contains("gd-closed")).toBe(false);
     expect(link.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
@@ -1884,7 +1903,7 @@ describe("a place closed to you", () => {
       { place: "store", closed: true, holders: byName, onAsk: () => {}, href: "/admin/cash" },
     ];
     show(<Grounds places={places} />);
-    expect(screen.getByRole("link", { name: "The Hall, 2 waiting" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     expect(closedPlace()).toBeTruthy();
     expect(screen.queryByRole("link", { name: /The Store/ })).toBeNull();
     cleanup();
@@ -1914,7 +1933,7 @@ describe("the quick row", () => {
     { key: "props", label: "Proposals", href: "/admin/proposals" },
     { key: "minutes", label: "Minutes", onOpen: vi.fn() },
   ];
-  const hall = () => screen.getByRole("link", { name: "The Hall, 3 waiting" });
+  const hall = () => screen.getByRole("link", { name: "The Hall, needs you" });
   const wrap = () => hall().parentElement as HTMLElement;
   const row = () => screen.getByRole("list", { name: "Rooms in The Hall" });
 
