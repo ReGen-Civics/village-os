@@ -163,6 +163,10 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
       return (
         <>
           {wizard}
+          {/* Rye, 2026-11-27: letters reach only the people who said yes to them, and a founder hears that before launch. */}
+          <p className={HINT} data-road-letters-consent="">
+            {t({ message: "The village's letters reach only the members who said yes to letters. Anybody who has not said yes gets none, however the email is set up.", context: "road to launch, the Connect stone: who letters reach" })}
+          </p>
           <Block title={t({ message: "The village's email", context: "road to launch, the Spring plot on its stone" })} testId="spring">
             <SpringHere />
           </Block>

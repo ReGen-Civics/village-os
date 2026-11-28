@@ -17,14 +17,16 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { GARDEN_EXIT, GardenFrame, SeedOfLife, StatusBand, SteppingStones, ViewSwitch, useGardenDock, type Stone } from "@/components/admin/garden";
+import { GARDEN_EXIT, SeedOfLife, StatusBand } from "@/components/admin/garden";
+import { KitList, KitRow, type KitStone } from "@/components/kit/KitPieces";
 import { useLaunchBanner } from "@/components/admin/launchBanner";
-import { H2, HINT, LABEL, LEDE, TAB, TAB_ON, TILE } from "@/components/journey/look";
+import { H2, HINT, LABEL, LEDE, LINK, TAB, TAB_ON, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { OLD_LAUNCH_PATH, OLD_SETUP_PATH, ROAD_LIST_VIEW, oldPageHref } from "@shared/roadDoors";
 import { ROAD_PATH, roadStonePath, type RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 import RoadDock from "./RoadDock";
+import { RoadKitFrame } from "./frame";
 import { WaitingKeysHere } from "./StoneControls";
 import StonePage from "./StonePage";
 import { useRoad } from "./roadData";
@@ -52,7 +54,6 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
   const road = useRoad(token, i18n.locale);
   const words = useRoadWords();
   const village = useVillageName("");
-  const dock = useGardenDock();
   const launch = useLaunchBanner(token);
   const villageName = village || t({ message: "The village", context: "road to launch, where the village has no name of its own yet" });
 
@@ -60,7 +61,6 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
     <StatusBand
       label={launch ? launch.short : villageName}
       sentence={launch ? launch.full : undefined}
-      switches={<ViewSwitch dock={dock} />}
       exit={
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
@@ -75,9 +75,15 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
   );
 
   const view = road.view;
+  // The trail of fourteen stones, on the kit page's rail on every page of the road.
+  const trail: KitStone[] = view
+    ? view.stones.map((s) => ({ key: s.id, label: words.name(s.id), state: s.state, note: words.detail(s, view) || undefined }))
+    : [];
   return (
     <div className="min-h-screen" data-road="">
-      <GardenFrame band={band} dock={<RoadDock view={view} words={words} />} dockState={dock.state}>
+      {band}
+      <RoadKitFrame trail={trail}>
+        <RoadDock view={view} words={words} />
         {road.failed && !view ? (
           <p role="alert" className="p-4 text-sm text-destructive sm:p-6">
             <Trans context="road to launch, the read failed">The road did not load. Reload to try again.</Trans>
@@ -91,7 +97,7 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
         ) : (
           <RoadHome view={view} words={words} village={villageName} />
         )}
-      </GardenFrame>
+      </RoadKitFrame>
     </div>
   );
 }
@@ -111,13 +117,6 @@ function RoadHome({ view, words, village }: { view: RoadView; words: RoadWords; 
     }
   };
 
-  const stones: Stone[] = view.stones.map((s) => ({
-    id: s.id,
-    label: words.name(s.id),
-    state: s.state,
-    detail: words.detail(s, view) || undefined,
-    href: roadStonePath(s.id),
-  }));
   const label = t({ message: "The road to launch", context: "road to launch, the page's name" });
 
   return (
@@ -145,7 +144,25 @@ function RoadHome({ view, words, village }: { view: RoadView; words: RoadWords; 
         </button>
       </div>
 
-      {list ? <EveryItem view={view} words={words} /> : <SteppingStones stones={stones} label={label} fireflies />}
+      {list ? (
+        <EveryItem view={view} words={words} />
+      ) : (
+        <KitList label={label}>
+          {view.stones.map((s) => (
+            <KitRow
+              key={s.id}
+              current={s.state === "current"}
+              title={`${s.n}. ${words.name(s.id)}`}
+              line={[words.state(s.state === "walked" ? "done" : "open"), words.detail(s, view)].filter(Boolean).join(" · ")}
+              end={
+                <Link href={roadStonePath(s.id)} className={LINK} data-road-open={s.id}>
+                  {t({ message: "Open", context: "road to launch, open a stone from the road" })}
+                </Link>
+              }
+            />
+          ))}
+        </KitList>
+      )}
     </section>
   );
 }

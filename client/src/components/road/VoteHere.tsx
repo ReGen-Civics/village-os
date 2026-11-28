@@ -18,6 +18,7 @@ import type { StewardCandidate } from "@/components/governance/StewardSlatePicke
 import StartTheGame, { type LaunchVote } from "@/components/launch/StartTheGame";
 import { HINT, LABEL, TILE } from "@/components/journey/look";
 import { readLaunchFacts } from "@/lib/launchReads";
+import { KitTells } from "@/components/kit/KitAct";
 import type { LaunchFactsAnswer } from "@shared/launchFacts";
 
 interface Preflight {
@@ -96,6 +97,15 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
             ))}
           </ul>
         </div>
+      ) : null}
+      {status && !carried ? (
+        <KitTells
+          does={t({ message: "Opens the village's vote on starting the Game. It carries the moment enough founders on its roll have said yes, unless one of them has said no, and it cannot be undone once it carries: the season turns, the founders named take the steward role, and the founder role ends.", context: "road to launch, what opening the launch vote does" })}
+          told={[
+            t({ message: "Every founder on the vote's roll, by a notice that the vote is open", context: "road to launch, who is told when the launch vote opens" }),
+            t({ message: "The whole village, on its pulse", context: "road to launch, who is told when the launch vote opens" }),
+          ]}
+        />
       ) : null}
       {status ? (
         <StartTheGame
