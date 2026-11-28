@@ -78,6 +78,7 @@ import LookPanel from "@/components/LookPanel";
 import IdentityPackPanel from "@/components/IdentityPackPanel";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import FeedbackShot from "@/components/admin/FeedbackShot";
+import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
@@ -7561,6 +7562,7 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
         <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. Members send it from the guide's panel in the corner (Share feedback), or from the footer's Report a Bug link.</Trans></p>
       ) : (
         <div className="space-y-3 max-w-3xl">
+          <FeedbackCut shown={(data?.items ?? []).length} total={data?.totals?.all} />
           {(data?.items ?? []).map((f: any) => (
             <div key={f.id} className="bg-white border border-gray-100 rounded-xl p-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">

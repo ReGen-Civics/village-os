@@ -619,6 +619,17 @@ export function fromInviteRequests(body: unknown): InboxItem[] {
   });
 }
 
+/**
+ * The feedback nobody has read beyond the items the route sent. `GET /api/admin/feedback` sends the newest 300 of every
+ * status, so unread items behind 300 newer ones were never counted; the route now says how many wait in `totals.waiting`.
+ * A body with no `totals` (an older server) says nothing is left out.
+ */
+export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource, number>> {
+  const waiting = Number(obj(obj(body)?.totals)?.waiting);
+  const sent = fromFeedback(body).length;
+  return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
+}
+
 export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/proposals", sources: ["connector"], read: fromConnector },
   { path: "/api/review/queue", sources: ["intake", "quest"], read: (b) => { const r = fromReviewQueue(b); return [...r.intake, ...r.quest]; }, unlisted: unlistedFromReviewQueue },
@@ -641,7 +652,7 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/planting-requests", sources: ["cosign"], read: fromPlanting },
   { path: "/api/admin/letter-drafts", sources: ["letter"], read: fromLetters },
   { path: "/api/admin/drafts", sources: ["assistant"], read: fromAssistantDrafts },
-  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback },
+  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback, unlisted: unlistedFromFeedback },
   { path: "/api/hidden-map/vouch-queue", sources: ["vouch"], read: fromVouches },
   { path: "/api/review/erasure", sources: ["erasure"], read: fromErasure },
   { path: "/api/admin/open-proposals", sources: ["open"], read: fromOpenProposalDesk },
