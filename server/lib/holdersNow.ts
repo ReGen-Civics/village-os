@@ -42,7 +42,7 @@
  */
 import { STAGE_UNLOCKS, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { isVoteAward } from "./badges";
-import { grantMayCarry, type GrantRow } from "./powerSources";
+import { ACCOUNT_TITLE_POWERS, grantMayCarry, type GrantRow } from "./powerSources";
 import { leftEmptyByRemoval, liveHoldersOfCapability } from "./roleGrants";
 
 /** What the caller knows and this file does not: the caches, and the badge rows. */
@@ -74,6 +74,8 @@ export interface HolderReads {
    * a steward holds by title.
    */
   grantRows(): Promise<readonly GrantRow[]>;
+  /** The founder accounts, who hold `role.pay` by name (`ACCOUNT_TITLE_POWERS`, Q29). Required for the same reason. */
+  founderIds(): Promise<readonly string[]>;
 }
 
 /** The group id a person's grants are counted under. Never a real group, and never reported as one. */
@@ -100,6 +102,14 @@ async function grantPlane(
     const id = `${GRANT_GROUP(g.userId)}:${g.id}`;
     holdings.push({ roleId: id, userId: g.userId, termEndsAt: g.endsAt });
     roles.push({ id, capabilities: [g.capability] });
+  }
+  // What a founder holds by name, with no row and no end date: the same rule, the same stand-in shape.
+  for (const userId of await reads.founderIds()) {
+    const named = (ACCOUNT_TITLE_POWERS.founder ?? []).filter((capability) => grantMayCarry({ capability }, { villageHeld: held, agent: agents.has(String(userId)) }));
+    if (named.length === 0) continue;
+    const id = `${GRANT_GROUP(String(userId))}:founder`;
+    holdings.push({ roleId: id, userId: String(userId), termEndsAt: null });
+    roles.push({ id, capabilities: named });
   }
   return { holdings, roles };
 }

@@ -99,7 +99,13 @@ describe("a snapshot built from rows: one plane at a time", () => {
   it("names the title for an admin and a founder, on a key the village does not hold", async () => {
     const s = await buildPowerSnapshot(village());
     expect(power(s, "u-iris", "role.pay")?.sources.map((x) => x.kind)).toEqual(["title"]);
-    expect(power(s, "u-tomas", "role.pay")?.sources).toEqual([{ kind: "title", ref: "founder", since: null, until: null }]);
+    // A founder holds role.pay twice over: the title's short-circuit, and by name (Q29), which the pay door counts.
+    expect(power(s, "u-tomas", "role.pay")?.sources).toEqual([
+      { kind: "title", ref: "founder", since: null, until: null },
+      { kind: "title", ref: "founder", via: "by name", since: null, until: null },
+    ]);
+    expect(power(s, "u-tomas", "role.pay")?.counted).toBe(true);
+    expect(power(s, "u-tomas", "library.keep")?.sources).toEqual([{ kind: "title", ref: "founder", since: null, until: null }]);
     // The counter leaves the title out by design, and that is not reported as a disagreement.
     expect(power(s, "u-iris", "role.pay")?.counted).toBe(false);
     expect(s.disagreements.filter((d) => d.userId === "u-iris" || d.userId === "u-tomas")).toEqual([]);
@@ -180,15 +186,17 @@ describe("a snapshot built from rows: one plane at a time", () => {
     expect(s.disagreements).toEqual([]);
   });
 
-  it("records the holder's door: open to the title before launch, shut after it while a steward sits", async () => {
+  it("records the holder's door: open to the title before launch, shut after it while a steward sits, and a founder holds pay by name", async () => {
     const before = await buildPowerSnapshot(village());
-    expect(power(before, "u-tomas", "role.pay")?.standing).toBe("admin-before-launch");
+    expect(power(before, "u-iris", "role.pay")?.standing).toBe("admin-before-launch");
+    expect(power(before, "u-tomas", "role.pay")?.standing).toBe("holder");
     const seated = [...village().holdings, { id: "h5", roleId: "steward", userId: "u-pell", grantedBy: "bal-launch", grantedAt: PAST, termEndsAt: AHEAD, seasonId: "s-2026" }];
     const after = await buildPowerSnapshot(village({ holdings: seated, context: { ...village().context, launched: true, gameStarted: true } }));
     expect(after.context.stewardSeatHolders).toEqual(["u-pell"]);
-    // A founder who holds no role carrying role.pay is refused by the pay door after launch: the question for the lead.
+    // An admin who holds no role carrying role.pay is refused by the pay door after launch; a founder holds it by name (Q29).
+    expect(power(after, "u-iris", "role.pay")?.standing).toBeNull();
     expect(power(after, "u-tomas", "role.pay")?.held).toBe(true);
-    expect(power(after, "u-tomas", "role.pay")?.standing).toBeNull();
+    expect(power(after, "u-tomas", "role.pay")?.standing).toBe("holder");
     expect(power(after, "u-noor", "role.pay")?.standing).toBe("holder");
     expect(power(after, "u-pell", "role.pay")?.standing).toBe("holder");
   });

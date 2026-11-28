@@ -222,7 +222,7 @@ import { raisedHandTerm } from "./lib/raisedHandTerm";
 import { resolveSeatTerm, type SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
 import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
-import { namedGrantCapabilitiesFor } from "./lib/powerSources";
+import { accountTitlePowers, namedGrantCapabilitiesFor } from "./lib/powerSources";
 import { liveGrantRows } from "./repos/powerSources";
 import { OG_HEIGHT, OG_WIDTH, register as registerQuestRoutes } from "./routes/quests";
 import { bellQuestClaimed, makeQuestNextStep } from "./lib/questNextStep";
@@ -719,7 +719,7 @@ import {
   treasuryStock,
   upsertSettings,
 } from "./lib/exchange";
-import { hasAnyRealUser, usersRepo } from "./repos/users";
+import { catalystUserIds, hasAnyRealUser, usersRepo } from "./repos/users";
 import { distributionsForMember, gratitudeCyclesRepo, gratitudeDistributionsRepo, gratitudeLogRepo } from "./repos/gratitude";
 import { grantsForMember, portraitsForMember } from "./repos/characterPortraits";
 import { charactersForMember } from "./repos/playerCharacters";
@@ -3248,6 +3248,7 @@ const holderReads: HolderReads = {
   villageHeld: () => villageHeldCapabilities(getPool()),
   agentIds: () => agentAccountIds(getPool()), // an agent is never counted as a holder (docs/POWER_SOURCES.md, 2.9)
   grantRows: () => liveGrantRows(getPool()), // a title's or a direct grant's powers count like a role's (docs/POWER_SOURCES.md 2.3)
+  founderIds: () => catalystUserIds(getPool()), // a founder holds role.pay by name (docs/POWER_SOURCES.md, Q29)
 };
 const liveHoldersOf = (capability: string): Promise<string[]> => liveHoldersNow(holderReads, capability);
 const powerAssignGate = makePowerAssignGate({ authedUser, capabilityCtx, liveHoldersOf });
@@ -3287,7 +3288,7 @@ async function capabilityCtx(user: any) {
     stageIndex: stageIndex(await stageOf(user)),
     stageIndexOf: stageIndex,
     // A title's or a direct grant's powers join the role plane, judged by the same step (docs/POWER_SOURCES.md 2.3).
-    roleCapabilities: agent ? [] : [...roleCapabilitiesFor(user.id), ...(await namedGrantCapabilitiesFor(getPool(), String(user.id), { villageHeld: held, agent }))],
+    roleCapabilities: agent ? [] : [...roleCapabilitiesFor(user.id), ...(await namedGrantCapabilitiesFor(getPool(), String(user.id), { villageHeld: held, agent })), ...accountTitlePowers(user.role, { villageHeld: held, agent })],
     badgeCapabilities: agent ? [] : badgeCapabilities,
     // R157: on a key the village holds, only an award a vote made counts.
     badgeVoteCapabilities: agent ? [] : badgeVoteCapabilities,

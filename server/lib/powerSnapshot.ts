@@ -82,7 +82,7 @@ import { capabilityHoldings } from "./capabilityHolding";
 import { readGameStart } from "./gameStart";
 import { holderStanding } from "./holderDoor";
 import { liveHoldersNow, type HolderReads } from "./holdersNow";
-import { grantCounts, namedGrantCapabilities, type GrantRow } from "./powerSources";
+import { accountTitlePowers, grantCounts, namedGrantCapabilities, type GrantRow } from "./powerSources";
 import { liveGrantRows } from "../repos/powerSources";
 import { effectiveLifecycle, loadModuleSettings } from "./modules";
 import { launchedByVote } from "./orgDraftDecide";
@@ -159,6 +159,7 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
     villageHeld: async () => villageHeld,
     agentIds: async () => input.users.filter((u) => u.isAgent).map((u) => u.id),
     grantRows: async () => input.grants,
+    founderIds: async () => input.users.filter((u) => u.role === "founder").map((u) => u.id),
   };
   const counted = new Map<string, Set<string>>();
   for (const cap of ALL_CAPABILITIES) counted.set(cap, new Set(await liveHoldersNow(reads, cap)));
@@ -191,6 +192,8 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
     const grantCtx = { villageHeld, agent, now };
     const myGrants = input.grants.filter((g) => g.userId === user.id);
     for (const c of namedGrantCapabilities(myGrants, grantCtx)) roleCaps.add(c);
+    const titleNamed = accountTitlePowers(user.role, grantCtx);
+    for (const c of titleNamed) roleCaps.add(c);
     // The stage plane is left out: every key a stage can open reads "none" here.
     const noStage: Partial<Record<Capability, string>> = {};
     for (const k of Object.keys(STAGE_UNLOCKS) as Capability[]) noStage[k] = "none";
@@ -240,6 +243,7 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
             ...(!via ? { grantedBy: (h as SnapshotHoldingRow).grantedBy ?? null } : {}),
           });
         }
+        if (titleNamed.includes(cap)) sources.push({ kind: "title", ref: user.role, via: "by name", since: null, until: null });
         for (const g of myGrants) {
           if (!grantCounts(g, grantCtx)) continue;
           const direct = g.capability === cap;

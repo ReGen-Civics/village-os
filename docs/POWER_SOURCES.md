@@ -390,9 +390,12 @@ the order of building; each step names what it changes and what its proof shows.
 4. **The readers** in section 3 move onto the one read, one per pull request. The proof for
    each: the diff is empty, and the permission matrix is identical unless that pull request
    names a route.
-5. **Role pay, one door** (Q29): the founder title carries `role.pay` by name, and the role save
-   and role create refuse a pay field from anybody the pay route refuses. Its permission matrix
-   lines are listed in its pull request.
+5. **Role pay, one door** (Q29): the founder title carries `role.pay` by name
+   (`ACCOUNT_TITLE_POWERS`, `server/lib/powerSources.ts`), read by the gate, the holder count and
+   the snapshot, and the role save and role create ask the pay route's own door (`holderDoor` for
+   `role.pay`) first when the body carries a pay field (`server/routes/org.ts`). The permission
+   matrix probes the role save with a pay field, and one row moves: an admin-access group and a
+   power holder who does not hold `role.pay` meet 403 where they met the handler's 404.
 6. **The default holder** (2.6). The proof names every power that becomes "held by default" and
    every steward who gains it that way.
 

@@ -62,6 +62,20 @@ export function grantCounts(row: Pick<GrantRow, "capability" | "endsAt">, ctx: G
   return grantMayCarry(row, ctx) && !holdingHasLapsed({ termEndsAt: row.endsAt }, ctx.now ?? new Date());
 }
 
+/**
+ * THE POWERS AN ACCOUNT TITLE CARRIES BY NAME, with no row (docs/POWER_SOURCES.md, Q29; the lead, 28 Nov 2026:
+ * "Immediately the treasurer has the power to set role pay (or any founders)"). A founder holds `role.pay` as a
+ * named holder, so the pay door (`holderDoor`) lets them through after launch too, where the admin short-circuit
+ * alone would not. It lasts while the account is a founder's, and it obeys every rule a grant does: never an
+ * agent's, never a key the village holds.
+ */
+export const ACCOUNT_TITLE_POWERS: Readonly<Record<string, readonly string[]>> = { founder: ["role.pay"] };
+
+/** What this account role carries by name, for this person, now. */
+export function accountTitlePowers(role: unknown, ctx: Omit<GrantContext, "now">): string[] {
+  return (ACCOUNT_TITLE_POWERS[String(role ?? "")] ?? []).filter((capability) => grantMayCarry({ capability }, ctx));
+}
+
 /** The powers one person's live grants carry, deduplicated, for the gate's role plane. */
 export function namedGrantCapabilities(rows: readonly GrantRow[], ctx: GrantContext): string[] {
   return Array.from(new Set(rows.filter((r) => grantCounts(r, ctx)).map((r) => r.capability))).sort();

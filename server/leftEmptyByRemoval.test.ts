@@ -109,6 +109,7 @@ describe("the wire the holding route calls", () => {
     roles: () => ROLES,
     agentIds: async () => agents,
     grantRows: async () => grants,
+    founderIds: async () => [] as string[],
   });
   const grant = (userId: string, capability: string, over: Partial<GrantRow> = {}): GrantRow => ({
     id: `g-${userId}-${capability}`, userId, capability, sourceKind: "title", titleId: `t-${userId}`, title: "steward",
@@ -121,6 +122,12 @@ describe("the wire the holding route calls", () => {
     const titled = reads([row("steward-circle", "ana")], [], [], [grant("cy", SEAT)]);
     expect(await leftEmptyByRemovalNow(titled, [SEAT], {})).toEqual({});
     expect(await liveHoldersNow(titled, SEAT)).toEqual(["ana", "cy"]);
+  });
+
+  it("counts a founder as holding role.pay by name, and never an agent founder", async () => {
+    const r: HolderReads = { ...reads([], [], ["bot-f"]), founderIds: async () => ["fay", "bot-f"] };
+    expect(await liveHoldersNow(r, "role.pay")).toEqual(["fay"]);
+    expect(await liveHoldersNow(r, SEAT)).toEqual([]);
   });
 
   it("leaves out a grant the gate never reads: the veto, an ended date, an agent's, a key that may not move", async () => {

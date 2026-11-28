@@ -329,7 +329,7 @@
     "POST /api/admin/org/relations": [401, 401, 400, 400, 400, 400],
     "DELETE /api/admin/org/relations/:id": [401, 401, 404, 404, 404, 404],
     "POST /api/admin/org/roles": [401, 401, 200, 200, 200, 200],
-    "PUT /api/admin/org/roles/:id": [401, 401, 404, 404, 404, 404],
+    "PUT /api/admin/org/roles/:id": [401, 401, 403, 403, 404, 404],
     "POST /api/admin/org/roles/:id/holders": [401, 401, 404, 401, 404, 404],
     "DELETE /api/admin/org/seatings/:id": [401, 401, 404, 401, 404, 404],
     "PATCH /api/admin/org/seatings/:id": [401, 401, 400, 401, 400, 400],

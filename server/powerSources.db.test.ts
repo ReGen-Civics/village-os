@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { liveGrantRows, liveGrantRowsFor } from "./repos/powerSources";
-import { NEVER_BY_GRANT, grantCounts, namedGrantCapabilities, namedGrantCapabilitiesFor, type GrantRow } from "./lib/powerSources";
+import { ACCOUNT_TITLE_POWERS, NEVER_BY_GRANT, accountTitlePowers, grantCounts, namedGrantCapabilities, namedGrantCapabilitiesFor, type GrantRow } from "./lib/powerSources";
 import { readPowerSnapshot } from "./lib/powerSnapshot";
 import { sourceKey } from "./lib/powerSnapshotDiff";
 
@@ -42,6 +42,15 @@ describe("which grants carry a power", () => {
     expect(grantCounts(row("library.keep"), { ...ctx, agent: true })).toBe(false);
     // CONTROL: the same row for a person, on a key the village has not taken on.
     expect(grantCounts(row("library.keep"), ctx)).toBe(true);
+  });
+
+  it("a founder holds role.pay by name, and nothing else; never an agent, never on a key the village holds (Q29)", () => {
+    expect(ACCOUNT_TITLE_POWERS).toEqual({ founder: ["role.pay"] });
+    expect(accountTitlePowers("founder", ctx)).toEqual(["role.pay"]);
+    expect(accountTitlePowers("admin", ctx)).toEqual([]);
+    expect(accountTitlePowers("member", ctx)).toEqual([]);
+    expect(accountTitlePowers("founder", { ...ctx, agent: true })).toEqual([]);
+    expect(accountTitlePowers("founder", { ...ctx, villageHeld: ["role.pay"] })).toEqual([]);
   });
 
   it("a direct grant past its end date carries nothing, decided on read", () => {
