@@ -39,6 +39,14 @@ export interface LaunchVote {
   ratifying?: boolean;
   /** The instant issuance began, which a ratifying vote never moves. */
   issuingSince?: string | null;
+  /**
+   * Nobody can open this vote today: opening it is a founder's act and no
+   * founder can sign in (server/lib/launchRoll.ts, `nobodyCanOpen`). The card
+   * says so in place of a way through and draws no button. `waitingOn` names
+   * founder accounts that have never signed in, and is empty when nobody holds
+   * the role. Absent on an older server, and null when somebody can open it.
+   */
+  nobodyCanOpen?: { waitingOn: string[]; issuing: boolean } | null;
   unityPct: number | null;
   quorumPct: number | null;
   minElectorate: number | null;
@@ -112,7 +120,9 @@ export default function StartTheGame({
   const alreadyIssuing = !!vote?.ratifying || (!!facts && facts.issuing && !facts.voteCarried && !facts.checklistFrozen);
   const issuingSince = vote?.issuingSince ?? facts?.issuingSince ?? null;
   const issuingDay = issuingSince ? new Date(issuingSince).toLocaleDateString() : "";
-  const canAsk = !!status.readyToLaunch && !shortOfPeople && !governanceOff && !running && isFounder && !cannotBeAsked;
+  // Nobody can open it today: one plain line, no way through and no button (the composed review of train 149, B1).
+  const nobody = !running ? vote?.nobodyCanOpen ?? null : null;
+  const canAsk = !!status.readyToLaunch && !shortOfPeople && !governanceOff && !running && isFounder && !cannotBeAsked && !nobody;
 
   return (
     <section
@@ -148,7 +158,8 @@ export default function StartTheGame({
               .
             </Trans>)}</p>
           )}
-          {!cannotBeAsked && (<>
+          {nobody && !cannotBeAsked && <NobodyCanOpenLine nobody={nobody} />}
+          {!cannotBeAsked && !nobody && (<>
           {!running && !status.readyToLaunch && shortOfPeople && (
             <p className="text-xs text-stone-700 mt-1 max-w-md">{vote?.tooFew}</p>
           )}
@@ -175,7 +186,7 @@ export default function StartTheGame({
           >
             <Trans context="StartTheGame, Link">Open the vote
           </Trans></Link>
-        ) : cannotBeAsked ? null : (
+        ) : cannotBeAsked || nobody ? null : (
           <button
             onClick={onAsk}
             disabled={!canAsk || busy}
@@ -197,7 +208,7 @@ export default function StartTheGame({
           {refusal}
         </p>
       )}
-      {!running && isFounder && !cannotBeAsked && <StewardSlatePicker candidates={candidates} powerCount={powerCount} chosen={slate} onToggle={onToggleSlate} disabled={busy} />}
+      {!running && isFounder && !cannotBeAsked && !nobody && <StewardSlatePicker candidates={candidates} powerCount={powerCount} chosen={slate} onToggle={onToggleSlate} disabled={busy} />}
 
       {/*
         * Every time this village has asked before. A vote that closed without
@@ -225,5 +236,25 @@ export default function StartTheGame({
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * THE LEDGER'S LINE FOR A VILLAGE THAT CANNOT OPEN ITS VOTE: what is true, why,
+ * and the one thing that would change it where there is one. Plain and exact,
+ * with no image (lanes\VOICE.md, "The Ledger").
+ */
+function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing: boolean } }) {
+  const { t } = useLingui();
+  const names = nobody.waitingOn;
+  const who = names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} ${t({ message: "or", context: "StartTheGame, nobody can open the vote: between the last two names" })} ${names[names.length - 1]}`;
+  return (
+    <p data-testid="start-nobody-can-open" className="text-xs text-stone-700 mt-1 max-w-md">
+      {names.length > 0
+        ? t({ message: `Nobody can open this vote until ${who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough.`, context: "StartTheGame, nobody can open the vote until a founder signs in" })
+        : nobody.issuing
+          ? t({ message: "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Since the village started issuing, nobody new can be made a founder, and changing who the launch asks does not change who may open it.", context: "StartTheGame, nobody can open the vote: no founder, the village is issuing" })
+          : t({ message: "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role.", context: "StartTheGame, nobody can open the vote: no founder" })}
+    </p>
   );
 }
