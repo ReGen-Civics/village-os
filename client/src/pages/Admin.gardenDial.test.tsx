@@ -244,3 +244,26 @@ describe("Admin(): the Module Library's old address and the garden", () => {
     await waitFor(() => expect(here()).toBe("/modules"));
   });
 });
+
+describe("Admin(): a place's view address with the garden off", () => {
+  it("lands on that place's first old tab, in place, so a shared link still opens where the person can work", async () => {
+    serve("off");
+    window.history.replaceState({}, "", "/admin?place=store&view=now");
+    render(<Admin />);
+    await waitFor(() => expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/));
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const { ADMIN_TABS } = await import("@shared/adminTabs");
+    expect(ADMIN_TABS.find((t) => t.key === tab)?.place).toBe("store");
+    expect(garden()).toBeNull();
+  });
+});
+
+describe("Admin(): a place's view never reads as the grounds", () => {
+  it("with a view's address open in the garden, the header does not say the grounds", async () => {
+    serve("on");
+    window.history.replaceState({}, "", "/admin?place=tower&view=desk");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(screen.queryByRole("heading", { level: 1, name: "The grounds" })).toBeNull();
+  });
+});

@@ -4,11 +4,13 @@
  * `lens` prop.
  *
  * The lantern is lit when something waits there and dark when it is quiet.
- * What waits is said as a plain number in words ("3 waiting"), never a badge.
+ * A lit lantern says "Needs you", never a number (Rye's two-state lantern
+ * ruling, 28 Nov 2026): how many wait is said in the strip and inside the
+ * place, never on the map.
  * A part of the village that is not built yet stands under scaffolding.
  *
  * It is a link (`href`) or a button (`onOpen`), and its accessible name says
- * the whole of it: "The Hall, 3 waiting".
+ * the whole of it: "The Hall, needs you".
  *
  * A REAL LANTERN IS NEVER MISTAKEN FOR A PAINTED ONE (the grounds behind the
  * places carry small painted lanterns, the founder, 28 Nov 2026: "We can keep
@@ -18,9 +20,12 @@
  *      with the name. It is never drawn on the land or on the building.
  *   2. It has exactly two states, lit and dark. A place under scaffolding has
  *      no lantern at all.
- *   3. Its state is said in words: lit is in the place's name ("3 waiting"),
+ *   3. Its state is said in words: lit is in the place's name ("needs you"),
  *      dark is in its description ("Nothing waiting."). A screen reader never
- *      has to see the light.
+ *      has to see the light. Where the shell cannot read what waits
+ *      (`lantern: "unknown"`) the lantern stays dark and the description says
+ *      so ("What waits here is not known right now."), so a failed read never
+ *      passes for a quiet place.
  *
  * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026: the garden opens for people who
  * hold some powers, and a place they hold no power in is closed to them, "not
@@ -49,7 +54,7 @@
  *
  * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026: no task takes more
  * steps than on the old rail). Given `rooms`, an open place on the Grounds'
- * map shows its rooms as a row of links over its own building, on hover and
+ * map shows its rooms as a row of links under its plaque, on hover and
  * on keyboard focus, so any room is one press from the map. Tab reaches the
  * place; the arrow keys walk its rooms (Home and End too); Enter opens one;
  * Escape puts focus back on the place and folds the row. A screen reader
@@ -59,13 +64,13 @@
  */
 import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { Link } from "wouter";
-import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenSpriteUrl } from "@shared/gardenArt";
 import type { GardenLens } from "./lens";
 import { usePlaceNames } from "./placeNames";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
 import { useGardenWords } from "./speaking";
+import "./gardenScope.css";
 import "./garden.css";
 
 /** Who holds a place, as the shell knows it. Every word here is the shell's: the frame never invents a name. */
@@ -98,6 +103,9 @@ export function Lantern({ lit, label, className = "" }: LanternProps) {
   return <span className={`gd-lantern ${className}`.trim()} data-lit={lit ? "true" : "false"} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />;
 }
 
+/** The lantern's state as the shell reads it (shared/gardenLanterns.ts `lanternOf`): the same three words. */
+export type PlaceLantern = "lit" | "dark" | "unknown";
+
 export interface PlaceProps {
   /** Which of the ten places. */
   place: GardenPlaceKey;
@@ -105,7 +113,9 @@ export interface PlaceProps {
   name?: string;
   /** "grounds": the painted building over its plaque. "desk": a compact row. */
   lens?: GardenLens;
-  /** How many things wait here. Above zero lights the lantern. */
+  /** The lantern, as the shell reads it. Given, it wins over `waiting`. */
+  lantern?: PlaceLantern;
+  /** How many things wait here, where the shell has no `lantern`: above zero lights it. The number is never drawn. */
   waiting?: number;
   /** One line in the caller's own words. Left out, the place says what it holds. */
   note?: string;
@@ -138,7 +148,7 @@ export interface GardenRoom {
   onOpen?: () => void;
 }
 
-export default function Place({ place, name, lens = "grounds", waiting = 0, note, scaffolding = false, href, onOpen, current = false, closed = false, holders, onAsk, rooms, className = "" }: PlaceProps) {
+export default function Place({ place, name, lens = "grounds", lantern, waiting = 0, note, scaffolding = false, href, onOpen, current = false, closed = false, holders, onAsk, rooms, className = "" }: PlaceProps) {
   const { t, i18n } = useLingui();
   const names = usePlaceNames();
   const words = useGardenWords();
@@ -225,20 +235,20 @@ export default function Place({ place, name, lens = "grounds", waiting = 0, note
   }
 
   const shown = name ?? names.nameOf(place);
-  const count = scaffolding || !Number.isFinite(waiting) ? 0 : Math.max(0, Math.floor(waiting));
-  const lit = count > 0;
+  const state: PlaceLantern = lantern ?? (Number.isFinite(waiting) && Math.floor(waiting) > 0 ? "lit" : "dark");
+  const lit = !scaffolding && state === "lit";
+  const unknown = !scaffolding && state === "unknown";
   const detail = note ?? i18n._(GARDEN_PLACES[place].holds);
-  const waitingWords = lit ? t({ message: plural(count, { one: "# waiting", other: "# waiting" }), context: "garden place, things waiting" }) : "";
   const label = scaffolding
     ? t({ message: `${shown}, not built yet`, context: "garden place, its name read aloud" })
     : lit
-      ? t({ message: `${shown}, ${plural(count, { one: "# waiting", other: "# waiting" })}`, context: "garden place, its name read aloud" })
+      ? t({ message: `${shown}, needs you`, context: "garden place with something waiting, its name read aloud" })
       : shown;
 
-  // A lantern that is there and not lit. Lit is already in the name ("3 waiting"); dark is said in the description.
+  // A lantern that is there and not lit. Lit is already in the name ("needs you"); dark and unknown are said in the description.
   const dark = !scaffolding && !lit;
 
-  // The second line is the detail when the first is taken by the count or the scaffolding; the Desk has room for it always, the Grounds only for the caller's own words.
+  // The second line is the detail when the first is taken by "Needs you" or the scaffolding; the Desk has room for it always, the Grounds only for the caller's own words.
   const firstIsDetail = dark;
   const showSecond = !firstIsDetail && (note !== undefined || lens === "desk");
 
@@ -254,14 +264,14 @@ export default function Place({ place, name, lens = "grounds", waiting = 0, note
         <span className="gd-place-name font-display text-base">{shown}</span>
         <span className="gd-place-line text-xs">
           {scaffolding ? null : <Lantern lit={lit} />}
-          {scaffolding ? <Trans context="garden place">Not built yet</Trans> : lit ? <span>{waitingWords}</span> : <span id={detailId}>{detail}</span>}
+          {scaffolding ? <Trans context="garden place">Not built yet</Trans> : lit ? <Trans context="garden place, its lantern is lit">Needs you</Trans> : <span id={detailId}>{detail}</span>}
         </span>
         {showSecond ? (
           <span id={detailId} className="block text-xs text-muted-foreground">
             {detail}
           </span>
         ) : firstIsDetail ? null : (
-          // The plaque on the Grounds has room for one line, and the count or the scaffolding took it. What the place
+          // The plaque on the Grounds has room for one line, and "Needs you" or the scaffolding took it. What the place
           // holds is still said: a screen reader hears it as the place's description.
           <span id={detailId} className="sr-only">
             {detail}
@@ -270,7 +280,11 @@ export default function Place({ place, name, lens = "grounds", waiting = 0, note
         {dark ? (
           // Hidden from sight and from the reading order, and still what the description points at: a dark lantern, in words.
           <span id={lanternId} hidden>
-            <Trans context="garden place, its lantern is dark">Nothing waiting.</Trans>
+            {unknown ? (
+              <Trans context="garden place, what waits there could not be read">What waits here is not known right now.</Trans>
+            ) : (
+              <Trans context="garden place, its lantern is dark">Nothing waiting.</Trans>
+            )}
           </span>
         ) : null}
       </span>
@@ -282,6 +296,7 @@ export default function Place({ place, name, lens = "grounds", waiting = 0, note
     "data-place": place,
     "data-lens": lens,
     "data-lit": lit ? "true" : "false",
+    "data-lantern": scaffolding ? undefined : state,
     "data-scaffolding": scaffolding ? "true" : "false",
     "aria-label": label,
     "aria-describedby": dark ? `${detailId} ${lanternId}` : detailId,

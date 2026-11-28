@@ -52,7 +52,8 @@ export interface LaunchVote {
   minElectorate: number | null;
   why: string | null;
   openBallot: { id: string; title: string; closesAt: string; electorateCount: number; voted: number } | null;
-  past: Array<{ id: string; status: string; closedAt: string | null; outcomeNote: string | null }>;
+  /** `held`: the vote carried and was refused at the carry, with the reason the Game did not start. */
+  past: Array<{ id: string; status: string; closedAt: string | null; outcomeNote: string | null; held?: string | null }>;
 }
 
 /**
@@ -127,7 +128,7 @@ export default function StartTheGame({
   return (
     <section
       className={`rounded-xl border p-5 ${
-        status.readyToLaunch && !shortOfPeople ? "bg-teal-deep/5 border-teal-deep/30" : "bg-white border-stone-200"
+        status.readyToLaunch && !shortOfPeople && !(vote?.nobodyCanOpen && !vote?.openBallot) ? "bg-teal-deep/5 border-teal-deep/30" : "bg-white border-stone-200"
       }`}
     >
       <div className="flex items-center gap-3 flex-wrap justify-between">
@@ -142,7 +143,13 @@ export default function StartTheGame({
             <p data-testid={alreadyIssuing ? "start-already-issuing" : undefined} className="text-xs text-stone-700 mt-1 max-w-md">
               {alreadyIssuing && (
                 <>
-                  {issuingDay ? (
+                  {nobody ? (
+                    issuingDay ? (
+                      <Trans context="StartTheGame, a village already issuing that nobody can open the vote for">This village has been issuing {tokens} since {issuingDay}, and that does not restart.</Trans>
+                    ) : (
+                      <Trans context="StartTheGame, a village already issuing that nobody can open the vote for">This village is already issuing {tokens}, and that does not restart.</Trans>
+                    )
+                  ) : issuingDay ? (
                     <Trans context="StartTheGame, a village already issuing">This village has been issuing {tokens} since {issuingDay}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in.</Trans>
                   ) : (
                     <Trans context="StartTheGame, a village already issuing">This village is already issuing {tokens}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in.</Trans>
@@ -223,14 +230,16 @@ export default function StartTheGame({
                 {p.closedAt ? new Date(p.closedAt).toLocaleDateString() : "Closed"}
               </Link>
               {": "}
-              {p.status === "no_quorum"
+              {p.held
+                ? t({ message: "carried, and the Game has not started", context: "StartTheGame, a past launch vote refused at the carry" })
+                : p.status === "no_quorum"
                 ? t({ message: "too few on the roll said yes", context: "StartTheGame, a past launch vote" })
                 : p.status === "withdrawn"
                   ? "called off"
                   : p.status === "failed"
                     ? "did not carry"
                     : p.status}
-              {p.outcomeNote ? `. ${p.outcomeNote}` : ""}
+              {p.held ? `. ${p.held}` : p.outcomeNote ? `. ${p.outcomeNote}` : ""}
             </li>
           ))}
         </ul>
@@ -251,7 +260,7 @@ function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing:
   return (
     <p data-testid="start-nobody-can-open" className="text-xs text-foreground mt-1 max-w-md">
       {names.length > 0
-        ? t({ message: `Nobody can open this vote until ${who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough.`, context: "StartTheGame, nobody can open the vote until a founder signs in" })
+        ? t({ message: `Nobody can open this vote until ${who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in puts that founder on the roll and lets them open it once the roll has enough people.`, context: "StartTheGame, nobody can open the vote until a founder signs in" })
         : nobody.issuing && nobody.mayBeGiven
           ? t({ message: "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries.", context: "StartTheGame, nobody can open the vote: no founder, an admin can give the role" })
         : nobody.issuing

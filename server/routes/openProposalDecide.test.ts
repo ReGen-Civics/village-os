@@ -45,7 +45,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadVariables } from "../lib/variables";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { consentClosesAt, CONSENT_WORDS } from "../../shared/roleProposalConsent";
-import { DECIDE_WORDS, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
+import { DECIDE_WORDS, fullProposalLinkPath, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { userParty } from "../../shared/alignments";
@@ -936,8 +936,9 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(tried.body.error).toBe("conversation_first");
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // A member who does not decide makes no link.
-      expect((await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, ANA.id)).status).toBe(403);
-      const made = await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, FOUNDER.id);
+      // D3: the path the page posts to (WayInNote.tsx), so a page naming a door nothing serves fails here.
+      expect((await call("POST", fullProposalLinkPath(id), {}, ANA.id)).status).toBe(403);
+      const made = await call("POST", fullProposalLinkPath(id), {}, FOUNDER.id);
       expect(made.status, JSON.stringify(made.body)).toBe(200);
       const url = new URL(made.body.url);
       expect(url.origin).toBe(new URL(ORIGIN).origin);
@@ -949,7 +950,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(form.body.open).toBe(true);
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
-      expect((await call("POST", `/api/governance/open-proposals/${full.id}/full-proposal-link`, {}, FOUNDER.id)).status).toBe(409);
+      expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
       expect((await page(full.id, FOUNDER.id)).body.proposal.kind).toBeNull();
     });
   });

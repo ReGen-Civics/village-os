@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a lit plaque says "Needs you", the two-state lantern ruling, 28 Nov 2026
+msgctxt "garden place, its lantern is lit"
+msgid "Needs you"
+msgstr "Le necesita"
+
+# needs-native-review: a lit plaque says "Needs you", the two-state lantern ruling, 28 Nov 2026
+msgctxt "garden place with something waiting, its name read aloud"
+msgid "{shown}, needs you"
+msgstr "{shown}, le necesita"
+
+# needs-native-review: a lantern the shell could not read, 28 Nov 2026
+msgctxt "garden place, what waits there could not be read"
+msgid "What waits here is not known right now."
+msgstr "Ahora mismo no se sabe qué espera aquí."

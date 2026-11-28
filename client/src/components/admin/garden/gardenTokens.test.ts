@@ -22,7 +22,8 @@ import { GARDEN_EXIT } from "./oldAdmin";
 import { GARDEN_PLACES, PLACE_NAME_MAX, tidyPlaceName } from "./places";
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const gardenCss = strip(readFileSync(path.resolve(__dirname, "garden.css"), "utf8"));
+// The scope's tokens live in gardenScope.css, the pieces' rules in garden.css: read as one, scope first.
+const gardenCss = strip(["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n"));
 const indexCss = readFileSync(path.resolve(__dirname, "../../../index.css"), "utf8");
 
 /** The `.garden { ... }` block's custom properties, in the order written. */
@@ -372,9 +373,11 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(gardenCss.match(/@media/g)).toHaveLength(1);
     });
 
-    it("stands over the place's own building, inside its own column, from the top of the building down", () => {
+    it("stands under the place's plaque, inside its own column, and never over the painting the door is", () => {
       const row = /\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{([^}]*)\}/.exec(fullMap)?.[1] ?? "";
-      expect(row).toMatch(/position: absolute;\s*top: 0;\s*left: 0;\s*right: 0;/);
+      // Flush under the place: a press on the building or the plaque is always the door's.
+      expect(row).toMatch(/position: absolute;\s*top: 100%;\s*left: 0;\s*right: 0;/);
+      expect(row).not.toMatch(/top: 0;|bottom:/);
       expect(row).toMatch(/flex-wrap: wrap;/);
       expect(row).toMatch(/background-color: var\(--garden-wood\);/);
       // The column is the place's own: the wrapper fills it and no wider.
@@ -598,5 +601,32 @@ describe("the way to the old admin, and back: readable in the band and outside t
     expect(TOKENS["--ring"]).toBe("var(--garden-gold)");
     expect(contrastRatio(token("ink"), token("band"))).toBeGreaterThanOrEqual(TEXT);
     expect(contrastRatio(token("gold"), token("band"))).toBeGreaterThanOrEqual(MARK);
+  });
+});
+
+/*
+ * THE SCOPE TRAVELS ALONE (28 Nov 2026). The guide's dock imports Garden.tsx on the road to launch, a member route,
+ * so whatever Garden.tsx imports is paid on the members' side. It imports gardenScope.css only; the pieces import
+ * garden.css themselves, so a new look for a place or the Grounds never rides the road.
+ */
+describe("the garden's scope and its pieces are two stylesheets", () => {
+  const read = (f: string) => readFileSync(path.resolve(__dirname, f), "utf8");
+  const cssImports = (f: string) => Array.from(read(f).matchAll(/^import\s+["']\.\/([\w.-]+\.css)["'];?\s*$/gm), (m) => m[1]);
+
+  it("Garden.tsx imports the scope's stylesheet and never the pieces'", () => {
+    expect(cssImports("Garden.tsx")).toEqual(["gardenScope.css"]);
+  });
+
+  it("the scope holds the tokens, the plaque and the circle, and garden.css none of their own rules", () => {
+    const scope = strip(read("gardenScope.css"));
+    const pieces = strip(read("garden.css"));
+    for (const rule of [".garden {", ".gd-plaque {", ".gd-ring {"]) {
+      expect(scope, rule).toContain(rule);
+      expect(pieces.split("\n").some((l) => l.startsWith(rule)), rule).toBe(false);
+    }
+  });
+
+  it("a piece that draws the plaque or the circle imports the scope's stylesheet itself", () => {
+    for (const f of ["Place.tsx", "Circle.tsx"]) expect(cssImports(f), f).toEqual(["gardenScope.css", "garden.css"]);
   });
 });
