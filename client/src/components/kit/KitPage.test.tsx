@@ -110,13 +110,16 @@ describe("KitPage inside the shell", () => {
 
   it("draws no panel, no bar and no dark box when the panel is empty, and the work takes the whole width", () => {
     const { container } = render(
-      <KitPage panel={null} panelName="Scarlet and Find anything" barLabel="Ask Scarlet or find anything">
+      <KitPage panel={null} panelName="Scarlet and Find anything" barLabel="Ask Scarlet or find anything" onFoldChange={() => {}} folded>
         <h1>The Greenhouse</h1>
       </KitPage>,
     );
     expect(container.querySelector("[data-kit-panel]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask Scarlet or find anything" })).toBeNull();
     expect(container.querySelector("[data-kit-page]")!.hasAttribute("data-no-panel")).toBe(true);
+    expect(container.querySelector("[data-kit-fold]")).toBeNull();
+    expect(container.querySelector("[data-kit-page]")!.hasAttribute("data-folded")).toBe(false);
+    expect(container.querySelector("[data-kit-foot]")!.querySelector("[data-kit-bar]")).toBeNull();
     expect(css).toMatch(/\.kit-page\[data-no-panel\] \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   });
 
