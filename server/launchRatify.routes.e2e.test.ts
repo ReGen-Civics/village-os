@@ -240,7 +240,6 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     expect(tooFew).toContain(
       "The way through: a founder gives the Founder access to more people on their card in Admin, People, which stays open until the launch vote has carried. Or the village changes who the launch asks, by a vote at its highest tier that every member answers.",
     );
-    expect(tooFew).not.toContain("gives the Founder access");
     // Two founders can sign in, so somebody can open it, and the card names the way through (finding B1 of train 149's review).
     expect(facts.json?.vote?.nobodyCanOpen).toBeNull();
     // And the public read the People tab asks says the same thing: the role is still open, though the Game reads started.
@@ -252,12 +251,12 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     expect(String(refused.json?.error)).toContain("One more founding member");
     expect(String(refused.json?.error), "it is refused for its roll, and no longer for being started").not.toContain("already started its Game");
 
-    // THE FIRST WAY. An admin who is no founder may set access in a village that is issuing, and may not give this role.
+    // THE FIRST WAY. Any founder may give the founder role until the vote carries, and an admin may too (Rye, 2026-11-28).
     expect((await call("PUT", `/api/admin/users/${tamId}/role`, { body: { role: "admin", addressUnprovedOk: true } })).status).toBe(200);
     const byAdmin = await call("PUT", `/api/admin/users/${idaId}/role`, { token: tamToken, body: { role: "founder", addressUnprovedOk: true } });
-    expect(byAdmin.status, JSON.stringify(byAdmin.json)).toBe(403);
-    expect(String(byAdmin.json?.error)).toBe("Only a founder can give the founder role");
-    // A founder may, and the roll is then enough.
+    expect(byAdmin.status, JSON.stringify(byAdmin.json)).toBe(200);
+    // And a founder may: Ida back to member, then given by the founder. The roll is then enough.
+    expect((await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "member" } })).status).toBe(200);
     const given = await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
     expect(given.status, JSON.stringify(given.json)).toBe(200);
     const three = await call("GET", "/api/admin/launch");
@@ -277,8 +276,8 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
       await new Promise((r) => setTimeout(r, 150));
     }
     expect(givings).toContain(`founder:given:${idaId}:by:${founderId}`);
-    // The admin who was refused left no such line.
-    expect(givings.some((g: string) => g.endsWith(`:by:${tamId}`))).toBe(false);
+    // The admin's giving has its own line too.
+    expect(givings).toContain(`founder:given:${idaId}:by:${tamId}`);
 
     // THE LAST FOUNDER STAYS ONE while the vote is still ahead: opening it is a founder's act.
     for (const id of [idaId, wrenId]) expect((await call("PUT", `/api/admin/users/${id}/role`, { body: { role: "member" } })).status).toBe(200);

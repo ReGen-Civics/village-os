@@ -221,16 +221,23 @@ export function launchRollProblem(roll: LaunchRoll, standing: LaunchRollStanding
 export interface NobodyCanOpen {
   /** Founder accounts that have never signed in. Empty when nobody holds the role at all. */
   waitingOn: string[];
-  /** The village is issuing, so nobody new can be made a founder (R90). */
+  /** The village is issuing, so only an administrator may change roles. */
   issuing: boolean;
+  /**
+   * The founder role can still be given: the launch vote has not carried (Rye,
+   * 2026-11-28). In a village that is issuing an administrator may give it, so
+   * there is a way to a founder who can open the vote. Absent reads as false.
+   */
+  mayBeGiven?: boolean;
 }
 
-export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean): NobodyCanOpen | null {
+export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean, mayBeGiven = false): NobodyCanOpen | null {
   if (founders.kind !== "founders") throw new Error("nobodyCanOpen reads the roll of founders, whatever roll the village chose");
   if (founders.founders.length > 0) return null;
   return {
     waitingOn: founders.notOnTheRoll.filter((f) => f.reason === "not_signed_in").map((f) => f.name),
     issuing: !founderPowerStands,
+    mayBeGiven,
   };
 }
 

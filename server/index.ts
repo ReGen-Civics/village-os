@@ -518,6 +518,7 @@ import {
   ballotsNeedingAttention,
   castVote,
   closeBallot,
+  takeBackLaunchYes,
   electorateOf,
   fileObjection,
   objectionsFor,
@@ -8532,7 +8533,8 @@ async function startServer() {
             "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.",
         });
       }
-      if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
+      // Any founder, and an admin too (Rye, 2026-11-28: "a single founder can make any new founder before launch"). Before
+      // issuance only a founder changes any role (the check at the top of this route), which stays.
     }
     // R104: never raise an account whose address nobody proved without saying so (lib/founderGrant.ts).
     const unprovedRaise = isUnprovedRaise(fromRole, role, target as any);
@@ -8554,6 +8556,12 @@ async function startServer() {
       }
     }
     await members.update(target.id, (u: any) => { u.role = role; });
+    // A FOUNDER STOOD DOWN BEFORE THE VOTE CARRIES LOSES THEIR YES (Rye, 2026-11-28). Only a yes: a no stays standing.
+    if (voteStillAhead && fromRole === "founder" && role !== "founder" && launchRule().roll === "founders") {
+      for (const ballotId of await takeBackLaunchYes(getPool(), target.id)) {
+        void recordEvent(getPool(), { kind: "audit", text: `launch:yes-taken-back:${ballotId}:${target.id}:by:${actor.id}`, actorUserId: actor.id, entityType: "ballot", entityRef: ballotId, audience: "admin" });
+      }
+    }
     // ONE LINE FOR EACH GIVING OF THE FOUNDER ROLE, naming who received it and who gave it. The line below it
     // records every change of access; this one is the record a village reads when it asks who its founders are
     // and who made them so. There is no limit on how many a village has (Rye, 2026-11-28).
@@ -12514,7 +12522,7 @@ async function startServer() {
     const ratify = await ratifyStanding(getPool());
     // Who may OPEN it is the founders, whoever the roll is (server/lib/launchRoll.ts, `nobodyCanOpen`).
     const powerStands = await founderPowerStands(getPool());
-    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands);
+    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands, await launchVoteStillAhead(getPool()));
     return { governanceOn: LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members,
       // An issuing village that never held its vote may hold ONE ratifying vote (server/lib/launchRatify.ts).
       // It never restarts issuance, and `issuingSince` is the day that does not move.

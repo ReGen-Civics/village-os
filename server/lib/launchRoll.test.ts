@@ -189,7 +189,9 @@ describe("NOBODY CAN OPEN THE VOTE (the composed review of train 149, finding B1
 
   it("a village with no founder left: nobody can open it, and the sentence names no way through", async () => {
     const founders = await launchRollNow(depsFor(issuingNoFounder), "founders");
-    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: [], issuing: true });
+    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: [], issuing: true, mayBeGiven: false });
+    // While the vote is still ahead the founder role can be given (Rye, 2026-11-28), and the read says so.
+    expect(nobodyCanOpen(founders, false, true)).toEqual({ waitingOn: [], issuing: true, mayBeGiven: true });
     // The short-of-founders line still states the fact, and promises nothing.
     const said = launchRollProblem(founders, { founderPowerStands: false, noWayThrough: true });
     expect(said).toContain("No founding member is on the roll today.");
@@ -204,16 +206,16 @@ describe("NOBODY CAN OPEN THE VOTE (the composed review of train 149, finding B1
     expect(launchRollProblem(members, { founderPowerStands: false })).toBeNull();
     // The opener is read off the founders, whatever roll the village chose.
     expect(() => nobodyCanOpen(members, false)).toThrow(/roll of founders/);
-    expect(nobodyCanOpen(await launchRollNow(depsFor(issuingNoFounder), "founders"), false)).toEqual({ waitingOn: [], issuing: true });
+    expect(nobodyCanOpen(await launchRollNow(depsFor(issuingNoFounder), "founders"), false)).toEqual({ waitingOn: [], issuing: true, mayBeGiven: false });
   });
 
   it("founder accounts that never signed in are named, since one of them signing in is the way", async () => {
     const people = [person("u-1", "Wren Ashby", "founder"), person("u-2", "Ida Kestrel", "founder"), person("u-3", "Tam Reyes", "member")];
     const founders = await launchRollNow(depsFor(people, { absent: ["u-1", "u-2"] }), "founders");
-    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: ["Wren", "Ida"], issuing: true });
+    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: ["Wren", "Ida"], issuing: true, mayBeGiven: false });
     // One who left is not a way: only the one who never signed in is named.
     const oneLeft = await launchRollNow(depsFor(people, { absent: ["u-2"], left: ["u-1"] }), "founders");
-    expect(nobodyCanOpen(oneLeft, true)).toEqual({ waitingOn: ["Ida"], issuing: false });
+    expect(nobodyCanOpen(oneLeft, true)).toEqual({ waitingOn: ["Ida"], issuing: false, mayBeGiven: false });
   });
 
   it("a founder who can sign in can open it, so there is nothing to say", async () => {

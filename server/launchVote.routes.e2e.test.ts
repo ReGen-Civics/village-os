@@ -520,16 +520,15 @@ describe.skipIf(!DB_CONFIGURED)("a village sets itself up alone, and can issue n
   it("the head count is the village's own dial, held at the floor of three (Rye, 2026-11-06; D3)", async () => {
     const set = (value: string) => call("PUT", "/api/admin/variables/governance.launch_min_electorate", { body: { value } });
     expect((await set("0")).status, "never below one").toBeGreaterThanOrEqual(400);
-    expect((await set("2")).status).toBe(200);
-    try {
-      const status = await call("GET", "/api/admin/launch");
-      expect(status.json?.vote?.minElectorate, "LAUNCH_MIN_ELECTORATE_FLOOR holds the dial at three").toBe(3);
-      expect(String(status.json?.vote?.tooFew), "two on the roll is still one short").toContain("One more founding member");
-      const early = await call("POST", "/api/admin/launch/propose");
-      expect(early.status).toBe(409);
-    } finally {
-      expect((await set("3")).status).toBe(200);
-    }
+    // BELOW THREE IS REFUSED IN THE FORM, in words (Rye, 2026-11-28). It used to be stored and never applied.
+    const two = await set("2");
+    expect(two.status).toBe(400);
+    expect(String(two.json?.error)).toBe("The launch vote needs at least three yeses, so this number cannot be below three.");
+    const status = await call("GET", "/api/admin/launch");
+    expect(status.json?.vote?.minElectorate).toBe(3);
+    expect(String(status.json?.vote?.tooFew), "two on the roll is still one short").toContain("One more founding member");
+    expect((await call("POST", "/api/admin/launch/propose")).status).toBe(409);
+    expect((await set("3")).status).toBe(200);
     // Control: back at the default, the same two are one short again.
     const again = await call("GET", "/api/admin/launch");
     expect(again.json?.vote?.minElectorate).toBe(3);
@@ -819,6 +818,17 @@ describe.skipIf(!DB_CONFIGURED)("a no that holds, is withdrawn, and the third ye
 
     // A FOUNDER MAY CHANGE YES TO NO UNTIL IT CARRIES, and back again.
     expect((await vote(running.id, wrenToken, "no", true)).json?.carried).toBe(false);
+    expect((await vote(running.id, wrenToken, "yes", true)).json?.carried).toBe(false);
+
+    // A FOUNDER STOOD DOWN BEFORE THE VOTE CARRIES LOSES THEIR YES (Rye, 2026-11-28), and cannot answer while the role is not theirs.
+    expect((await call("PUT", `/api/admin/users/${wrenId}/role`, { body: { role: "member" } })).status).toBe(200);
+    const [wrenAnswers] = await pool.query<any[]>("SELECT choice FROM ballot_votes WHERE ballot_id = ? AND user_id = ?", [running.id, wrenId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect(wrenAnswers).toEqual([]);
+    const offTheRole = await vote(running.id, wrenToken, "yes", true);
+    expect(offTheRole.status).toBe(409);
+    expect(String(offTheRole.json?.error)).toContain("You no longer hold the founder role");
+    // Given the role back (any founder may, until the carry), she answers again.
+    expect((await call("PUT", `/api/admin/users/${wrenId}/role`, { body: { role: "founder", addressUnprovedOk: true } })).status).toBe(200);
     expect((await vote(running.id, wrenToken, "yes", true)).json?.carried).toBe(false);
 
     // IDA WITHDRAWS HER NO BY SAYING YES. That is the third yes with no no
