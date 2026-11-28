@@ -24,7 +24,7 @@ export function useGreenhouseWords() {
       shelf: t({ message: "Shelf", context: "greenhouse, the view of every module" }),
       dials: t({ message: "Dials", context: "greenhouse, the view of every dial" }),
       season: t({ message: "Season", context: "greenhouse, the view of the season" }),
-      more: t({ message: "More", context: "greenhouse, the row's other pages" }),
+      more: t({ message: "More rooms", context: "greenhouse, the row's other pages" }),
       rooms: {
         "quests-admin": t({ message: "Quests", context: "greenhouse room" }),
         "seasons-patterns": t({ message: "Season shapes", context: "greenhouse room" }),

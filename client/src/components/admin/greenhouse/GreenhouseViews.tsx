@@ -2,8 +2,10 @@
  * THE GREENHOUSE'S ONE ROW OF PAGES, drawn in the shell's `rowsFor` slot in place of its generic row of tabs
  * (design GREENHOUSE.md, 2.3, 2.13 and step 2 of 5.3).
  *
- * Shelf, Dials and Season, then a thin rule and the rooms, then More for the ground's other pages. On a phone the
- * three views stay in the row and the rest sit under More. The pill you are on is lit, gold edged. Every pill opens an
+ * One line: Shelf, Dials and Season first, then "More rooms", which holds the rooms (Quests, Season shapes and the rest)
+ * and the ground's other pages (the founder's second pass on the look, PASS-2: the new views first, the old tabs folded
+ * behind "More rooms"). The same on a phone and a desktop. The pill you are on is lit, gold edged; More rooms is lit
+ * while one of its pages is open. Every pill opens an
  * existing tab, so every page keeps its own route and its own gate; this row decides nothing about who may open what.
  *
  * THE REMEMBERED RETURN. The row keeps the last Greenhouse page this person had, in their own browser
@@ -79,21 +81,8 @@ export default function GreenhouseViews({ tabs, groups, tab, onOpenTab, personKe
             {viewLabel[v.id]}
           </button>
         ))}
-        {model.rooms.length > 0 && <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-border lg:inline-block" />}
-        {model.rooms.map((r) => (
-          <button key={r} type="button" data-admin-tab={r} aria-current={tab === r ? "page" : undefined} onClick={() => go(r)} className={`${pill(tab === r)} hidden lg:inline-flex`}>
-            {labelOf(r)}
-          </button>
-        ))}
         {roomsAndMore.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={moreOpen}
-            aria-controls={moreId}
-            onClick={() => setMoreOpen((o) => !o)}
-            // On a wide screen the rooms are in the row, so More holds only the ground's other pages.
-            className={`${pill(!!tab && (model.more.includes(tab) || (model.more.length === 0 && model.rooms.includes(tab))))} ${model.more.length === 0 ? "lg:hidden" : ""}`}
-          >
+          <button type="button" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((o) => !o)} className={pill(!!tab && roomsAndMore.includes(tab))}>
             {words.row.more}
           </button>
         )}
@@ -107,7 +96,7 @@ export default function GreenhouseViews({ tabs, groups, tab, onOpenTab, personKe
           }}
         >
           {roomsAndMore.map((k) => (
-            <li key={k} className={model.rooms.includes(k) ? "lg:hidden" : ""}>
+            <li key={k}>
               <button type="button" data-admin-tab={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)} className={pill(tab === k)}>
                 {labelOf(k)}
               </button>

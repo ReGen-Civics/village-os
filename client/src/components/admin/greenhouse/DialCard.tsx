@@ -1,0 +1,98 @@
+/**
+ * ONE DIAL, ONE CARD, used everywhere a dial is shown in the Greenhouse: the one list and its module's leaf
+ * (design GREENHOUSE.md, 2.6). Every part is said before any press: its name and key, what it changes, now and the
+ * default, when it lands, who may change it, then the control. Nothing is written here: a change waits on the save
+ * bar, which writes through the dial's own route.
+ *
+ * Closed, a card is one row: its name, its value and its path line. Open, it shows the rest and its control.
+ */
+import { stalemateWarningFor } from "@shared/ballotSubjects";
+import { FIELD } from "@/components/journey/look";
+import type { DialRow, InterimPath } from "./dials";
+import type { GreenhouseWords } from "./greenhouseWords";
+
+export const dialAnchor = (key: string) => `gh-dial-${key}`;
+
+export interface DialCardProps {
+  dial: DialRow;
+  /** The value typed and not saved, or undefined. */
+  draft: string | undefined;
+  onDraft: (key: string, value: string) => void;
+  open: boolean;
+  onToggle: (key: string) => void;
+  path: InterimPath;
+  /** The names of the modules that own it, where the card is drawn outside their leaf. */
+  owners?: string;
+  words: GreenhouseWords;
+}
+
+export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path, owners, words }: DialCardProps) {
+  const w = words.dials;
+  const value = draft ?? d.value;
+  const changed = draft !== undefined && draft !== d.value;
+  const shown = d.type === "boolean" ? (String(value) === "true" ? w.on : w.off) : d.type === "choice" ? (d.choices?.find((c) => c.value === value)?.label ?? value) : value;
+  const ceiling = stalemateWarningFor(d.key, value);
+  const controlId = `${dialAnchor(d.key)}-control`;
+  const pathLine = <p className={`text-sm leading-relaxed ${path === "binds" ? "border-l-2 border-notice pl-3 text-foreground" : "text-muted-foreground"}`}>{w.path[path]}</p>;
+
+  return (
+    <div id={dialAnchor(d.key)} data-greenhouse-dial={d.key} className={`rounded-xl border bg-card ${open ? "border-notice/60" : "border-border"}`}>
+      <button type="button" aria-expanded={open} onClick={() => onToggle(d.key)} className="flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left">
+        <span className="min-w-0 flex-1 font-medium text-foreground">{d.label || d.key}</span>
+        <span className={`max-w-[50%] truncate text-sm ${changed ? "font-semibold text-notice" : "text-muted-foreground"}`}>
+          {d.type === "longtext" ? "" : shown}
+          {d.unit && d.type !== "longtext" ? ` ${d.unit}` : ""}
+        </span>
+      </button>
+      {!open && <div className="px-4 pb-2">{pathLine}</div>}
+      {open && (
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          <p className="font-mono text-xs text-muted-foreground">{d.key}</p>
+          {d.description && <p className="text-sm leading-relaxed text-muted-foreground">{d.description}</p>}
+          {owners && <p className="text-xs text-muted-foreground">{w.ownedBy(owners)}</p>}
+          <p className="text-sm text-foreground">{d.isDefault ? w.atDefault(String(d.default)) : w.nowDefault(String(d.value), String(d.default))}</p>
+          <p className="text-sm text-muted-foreground">{d.applyTiming === "cycle-close" ? w.atClose : w.atOnce}</p>
+          {pathLine}
+          <label htmlFor={controlId} className="sr-only">{d.label || d.key}</label>
+          <div className="flex flex-wrap items-center gap-2">
+            {d.type === "boolean" ? (
+              <select id={controlId} value={String(value)} onChange={(e) => onDraft(d.key, e.target.value)} className={`${FIELD} w-auto`}>
+                <option value="true">{w.on}</option>
+                <option value="false">{w.off}</option>
+              </select>
+            ) : d.type === "choice" ? (
+              <select id={controlId} value={value} onChange={(e) => onDraft(d.key, e.target.value)} className={`${FIELD} w-auto max-w-full`}>
+                {(d.choices ?? []).map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            ) : d.type === "longtext" ? (
+              <textarea id={controlId} value={value} rows={6} onChange={(e) => onDraft(d.key, e.target.value)} className={FIELD} />
+            ) : (
+              <input
+                id={controlId}
+                type={d.type === "text" ? "text" : "number"}
+                value={value}
+                min={d.min}
+                max={d.max}
+                step={d.type === "decimal" || d.type === "percentage" ? "0.01" : "1"}
+                onChange={(e) => onDraft(d.key, e.target.value)}
+                className={`${FIELD} ${d.type === "text" ? "" : "w-40"}`}
+              />
+            )}
+            {(!d.isDefault || (draft !== undefined && draft !== String(d.default))) && (
+              <button type="button" onClick={() => onDraft(d.key, String(d.default))} className="min-h-[44px] rounded-lg border border-border px-3 text-sm text-muted-foreground hover:text-foreground">
+                {w.backToDefault(String(d.default))}
+              </button>
+            )}
+          </div>
+          {ceiling && (
+            <p role="status" className="rounded-lg border border-notice/60 px-3 py-2 text-sm text-foreground">
+              {ceiling}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

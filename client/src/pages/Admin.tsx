@@ -7866,7 +7866,7 @@ export default function Admin() {
       {activeTab === "ledger" && <LedgerTab password={password} />}
       {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
       {activeTab === "cycles" && <CyclesTab password={password} />}
-      {activeTab === "variables" && <VariablesTab password={password} />}
+      {activeTab === "variables" && (garden ? <Suspense fallback={null}><GreenhousePlace view="dials" password={password} tabs={TAB_TABLE} groups={shownGroups} onOpenTab={setActiveTab} /></Suspense> : <VariablesTab password={password} />)}
       {activeTab === "season" && <SeasonTab password={password} />}
       {activeTab === "settings" && <SettingsTab password={password} />}
       {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}

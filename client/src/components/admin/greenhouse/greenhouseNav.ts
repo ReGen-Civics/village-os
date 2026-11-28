@@ -65,6 +65,8 @@ export function goTo(onOpenTab: (tab: string) => void, tab: string, params: Gree
     if (next === before) return;
     window.history[opts.replace ? "replaceState" : "pushState"]({}, "", `${window.location.pathname}${next}`);
     window.dispatchEvent(new Event(GREENHOUSE_MOVED));
+    // A new page starts at its own beginning, as a tab change does in Admin; a filter keeps the place.
+    if (!opts.replace) window.scrollTo({ top: 0 });
     return;
   }
   // Admin's own move keeps every word of the query, so the Greenhouse's are taken off first.
