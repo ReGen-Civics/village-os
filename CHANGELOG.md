@@ -40,6 +40,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.9 (2026-11-28)
+
+### What changed for your village
+
+- **The applicant's journey, part 3.** One email at each stage with the next step and who acts, in the village's frame with a button to the applicant's page. The applicant's page and profile card show the same next step, with "I've booked it" for a call, a way to refine the proposal at every stage, and a quiet way to withdraw. After the final conversation the applicant sends the proposal to the anchor circle, which is asked for consent only then. Reference contacts stay with the interviewers and the people who place roles. A role card's "Apply by" date sets when applications are reviewed. A role taken through the conversations starts on the first all-hands day on or after the next season begins, or at adoption when the welcoming role says so. An undecided application closes after 90 days.
+- **Sera's pay suggestions open the role's own pay control.** A pay row in Sera's list opens that role's pay setter, one role at a time, and "who sets pay" names the people who hold that power. Nothing is prefilled and nothing saves without the person's own press.
+- **Three plainer lines.** The empty Quest Board, the empty live room and the Module Library's opening line read in one voice.
+- **Under the hood.** The Admin Garden's band and its switches arrive as pieces nothing uses yet, and a timer on How we work together is cancelled when the page closes.
+
+### What you must do
+
+Nothing. To use the stage emails, the village's email must be set up as before. The welcoming role, the all-hands day, time and link, and the reminder days are village variables with defaults.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.8 is safe.
+
+---
+
 ## 1.4.8 (2026-11-28)
 
 ### What changed for your village
