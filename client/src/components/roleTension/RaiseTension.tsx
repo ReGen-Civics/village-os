@@ -22,6 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, COUNTER, HINT, LABEL, TEXTBOX } from "@/components/sessions/roomUi";
 import { roleTensionsUrl, TENSION_COPY, TENSION_LIMITS, TENSION_REFUSALS } from "@shared/roleTensions";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** The server's own sentence when it sent one, or the plain fallback. */
 const refusalOf = (body: unknown): string => {
@@ -110,7 +111,7 @@ export default function RaiseTension({ roleId, roleName, mayRaise: known }: { ro
             <p id={hintId} className={`${HINT} mt-0.5`}>
               {TENSION_COPY.hint}
             </p>
-            <textarea
+            <GrowingTextField
               id={boxId}
               rows={4}
               value={text}

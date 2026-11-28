@@ -77,6 +77,7 @@ import {
 } from "@/components/governance/governanceApi";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * WHAT EACH METHOD MEANS, and its authority is `BALLOT_METHODS` in
@@ -639,7 +640,7 @@ export default function Decision() {
                     <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                       <Trans context="Decision, p">The roll was told this vote was open and will be told it is not. This sentence is what they read.
                     </Trans></p>
-                    <textarea
+                    <GrowingTextField
                       id="withdraw-reason"
                       rows={3}
                       value={withdrawReason}

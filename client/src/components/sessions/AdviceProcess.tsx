@@ -34,6 +34,7 @@ import AdviceCard from "./AdviceCard";
 import { adviceCall } from "./adviceCall";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT, LABEL, PANEL } from "./roomUi";
 import { useHash } from "./useHash";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** How often the lists are read again while the page is in view. */
 const REREAD_MS = 60_000;
@@ -89,13 +90,13 @@ function AskForm({
         <label htmlFor="advice-intent" className={LABEL}>
           {ADVICE_COPY.intentLabel}
         </label>
-        <textarea id="advice-intent" className={`mt-1 ${INPUT} min-h-[4rem]`} maxLength={ADVICE_LIMITS.intent} value={intent} onChange={(e) => setIntent(e.target.value)} />
+        <GrowingTextField id="advice-intent" className={`mt-1 ${INPUT} min-h-[4rem]`} maxLength={ADVICE_LIMITS.intent} value={intent} onChange={(e) => setIntent(e.target.value)} />
       </div>
       <div>
         <label htmlFor="advice-context" className={LABEL}>
           {ADVICE_COPY.contextLabel}
         </label>
-        <textarea id="advice-context" className={`mt-1 ${INPUT} min-h-[4rem]`} maxLength={ADVICE_LIMITS.context} value={context} onChange={(e) => setContext(e.target.value)} />
+        <GrowingTextField id="advice-context" className={`mt-1 ${INPUT} min-h-[4rem]`} maxLength={ADVICE_LIMITS.context} value={context} onChange={(e) => setContext(e.target.value)} />
       </div>
       <div>
         <p className={LABEL}>{ADVICE_COPY.decideByLabel}</p>
