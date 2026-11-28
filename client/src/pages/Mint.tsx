@@ -16,9 +16,6 @@
  * tokens are backgrounds and never foregrounds, and a tint set on an element is
  * the backdrop for the text on that element.
  */
-import { Redirect as GardenRedirect } from "wouter";
-import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
-import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
 import Layout from "@/components/Layout";
 import NotFound from "@/pages/NotFound";
 import { Link } from "wouter";
@@ -131,7 +128,7 @@ const TRIGGER_WORDS: Record<string, string> = {
   "stay.work_exchange": "A work exchange for a stay",
 };
 
-function Mint() {
+export default function Mint() {
   const { t } = useLingui();
   const { user, loading } = useAuth();
   const [view, setView] = useState<View | null>(null);
@@ -645,25 +642,4 @@ function Mint() {
       </div>
     </Layout>
   );
-}
-
-/*
- * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
- * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
- * shared/gardenOutsideGate.ts says why they are here and what they read.
- */
-function gardenKept(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export default function MintInGarden() {
-  const user = useGardenAuth().user;
-  const here = window.location.pathname + window.location.search;
-  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1";
-  if (inGarden) return <GardenRedirect to={`/admin?tab=outside&page=${encodeURIComponent(here)}${window.location.hash}`} replace />;
-  return <Mint />;
 }

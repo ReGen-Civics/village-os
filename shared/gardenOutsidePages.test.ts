@@ -100,7 +100,8 @@ describe("the outside pages", () => {
 
   it("leaves no admin route outside the garden", () => {
     const adminRoutes = routes.map(([p]) => p).filter((p) => p.startsWith("/admin/"));
-    for (const p of adminRoutes) expect(outsidePageAt(p), `${p} has no place`).not.toBeNull();
+    const doors = new Set(GARDEN_OUTSIDE_PAGES.flatMap((m) => m.pages.filter((p) => p.door).map((p) => p.path)));
+    for (const p of adminRoutes) expect(outsidePageAt(p) !== null || doors.has(p), `${p} has no place`).toBe(true);
   });
 
   it("leaves no page an admin act or search entry opens homeless", () => {

@@ -22,7 +22,6 @@ export const OUTSIDE_PAGE_LOADERS: Readonly<Record<string, Page>> = {
   "/role-applications/:id": lazy(() => import("@/pages/SeatApplication")),
   "/powers": lazy(() => import("@/pages/Powers")),
   "/governance/treasury": lazy(() => import("@/pages/GovernanceTreasury")),
-  "/admin/mint": lazy(() => import("@/pages/Mint")),
   "/network": lazy(() => import("@/pages/Network")),
   "/project-history": lazy(() => import("@/pages/ProjectHistory")),
 };

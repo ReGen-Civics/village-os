@@ -95,7 +95,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     place: "store",
     pages: [
       { path: "/governance/treasury", label: "Treasury", href: "/governance/treasury" },
-      { path: "/admin/mint", label: "Mint", href: "/admin/mint" },
+      // An admin route: the size pass's guard holds its chunk back from members only while the router alone imports it,
+      // so the garden reaches it by a door until that rule lets an admin-only importer through.
+      { path: "/admin/mint", label: "Mint", href: "/admin/mint", door: true },
       { path: "/wallet", label: "Redemptions", href: "/wallet", door: true, ledger: "I16" },
       { path: "/profile", label: "Moon review", href: "/profile", door: true, ledger: "I17" },
       { path: "/funding-rounds", label: "Funding pots", href: "/funding-rounds", module: "funding-rounds", door: true, ledger: "I18" },
