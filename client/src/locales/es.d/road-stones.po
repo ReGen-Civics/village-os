@@ -1,0 +1,734 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Agree how you decide and part"
+msgstr "Acuerden cómo deciden y cómo se despiden"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Claim stone is walked"
+msgid "{village} has a founder."
+msgstr "{village} tiene una persona fundadora."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the agreements stone is walked"
+msgid "{village} has said how someone leaves and what closing means."
+msgstr "{village} ha dicho cómo se sale y qué significa cerrar."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The village's tokens, where the pool's token can go, and the cap on what one moon can issue."
+msgstr "Los tokens de la aldea, adónde puede ir el token del fondo y el tope de lo que una luna puede emitir."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The outside services the village talks to: email, the guide, sign-in and payments."
+msgstr "Los servicios externos con los que habla la aldea: correo, la guía, el inicio de sesión y los pagos."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, an optional item"
+msgid "Optional"
+msgstr "Opcional"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, while the road is being read"
+msgid "Reading the road."
+msgstr "Leyendo el camino."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, an item's link"
+msgid "Do it here"
+msgstr "Hágalo aquí"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the view switch"
+msgid "Stones"
+msgstr "Piedras"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Opens here"
+msgstr "Se abre aquí"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the vote stone when it can be opened"
+msgid "Every condition is met. A founder can open it."
+msgstr "Se cumplen todas las condiciones. Una persona fundadora puede abrirla."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the first people stone is walked"
+msgid "{village} has the people its launch vote needs."
+msgstr "{village} tiene a las personas que necesita la votación del lanzamiento."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the view switch"
+msgid "Every item"
+msgstr "Cada punto"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Rehearse stone is walked"
+msgid "{village} has taken a backup and restored it once."
+msgstr "{village} hizo una copia de seguridad y la restauró una vez."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "What members gave before the Game began, recorded so the launch can honour it."
+msgstr "Lo que las personas miembros aportaron antes de que empezara el Juego, registrado para que el lanzamiento lo honre."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Done"
+msgstr "Hecho"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the launch vote has carried"
+msgid "The Game has begun. Happy birthday, {village}."
+msgstr "El Juego ha comenzado. Feliz cumpleaños, {village}."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: here.n
+#. placeholder {1}: view.total
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, where a stone is on the road"
+msgid "Stone {0} of {1}"
+msgstr "Piedra {0} de {1}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the way to the old setup game"
+msgid "See the old setup game"
+msgstr "Ver el antiguo juego de preparación"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the page's name"
+msgid "The road to launch"
+msgstr "El camino al lanzamiento"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a stone's module needs"
+msgid "What the modules you run need"
+msgstr "Lo que necesitan los módulos que usa"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Spring plot on its stone"
+msgid "The village's email"
+msgstr "El correo de la aldea"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Not knowable here"
+msgstr "No se puede saber desde aquí"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the money stone is walked"
+msgid "{village}'s token has somewhere to go, and its cap is decided."
+msgstr "El token de {village} tiene adónde ir, y su tope está decidido."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the warm words of a finish"
+msgid "Beautiful work."
+msgstr "Qué hermoso trabajo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, under the list view"
+msgid "Each stone's own page holds the controls for what is listed under it."
+msgstr "La página propia de cada piedra tiene los controles de lo que aparece debajo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Declined, on the record"
+msgstr "Rechazado, dejando constancia"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The first founder account. Claiming the village makes it, and the shared setup password is spent."
+msgstr "La primera cuenta fundadora. Reclamar la aldea la crea, y la contraseña de preparación compartida se gasta."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the hand-over on its stone"
+msgid "Hand the powers to the village"
+msgstr "Entregar los poderes a la aldea"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Claim stone"
+msgid "The village is claimed at its own claim page, which stays open to anyone with the village's setup link and asks nobody to sign in."
+msgstr "La aldea se reclama en su propia página de reclamo, que queda abierta para quien tenga el enlace de preparación de la aldea y no pide a nadie iniciar sesión."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a stone's launch rows"
+msgid "What the launch asks for here"
+msgstr "Lo que el lanzamiento pide aquí"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the canvas is off"
+msgid "Governance Canvas is off."
+msgstr "El Lienzo de Gobernanza está apagado."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, the stone page's way back and on"
+msgid "Along the road"
+msgstr "A lo largo del camino"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The village's name, its token's name, its timezone, its currency and its look."
+msgstr "El nombre de la aldea, el nombre de su token, su zona horaria, su moneda y su aspecto."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: words.name(view.current)
+#: client/src/components/road/RoadDock.tsx
+msgctxt "road to launch, the guide's door to the stone to stand on"
+msgid "Open {0}"
+msgstr "Abrir {0}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing while the vote is open"
+msgid "The launch vote is open. The founders are answering it now."
+msgstr "La votación del lanzamiento está abierta. Las personas fundadoras la están respondiendo ahora."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadDock.tsx
+msgctxt "road to launch, the guide's slot while the road is read"
+msgid "Reading the road."
+msgstr "Leyendo el camino."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing while the vote is open, brief"
+msgid "The launch vote is open."
+msgstr "La votación del lanzamiento está abierta."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The modules this village runs, its first season and its starter Quests."
+msgstr "Los módulos que usa esta aldea, su primera temporada y sus Misiones iniciales."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing: the stone to stand on"
+msgid "{n, plural, one {Next is {stoneName}. # thing there holds the vote back.} other {Next is {stoneName}. # things there hold the vote back.}}"
+msgstr "{n, plural, one {Sigue {stoneName}. # cosa allí detiene la votación.} other {Sigue {stoneName}. # cosas allí detienen la votación.}}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Say what it is for"
+msgstr "Digan para qué es"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, undo a declined launch row"
+msgid "Undo the decline"
+msgstr "Deshacer el rechazo"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "A practice run, a backup taken and restored once, and the village's own domain."
+msgstr "Un ensayo, una copia de seguridad hecha y restaurada una vez, y el dominio propio de la aldea."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Name it"
+msgstr "Pónganle nombre"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, undo a launch row marked done"
+msgid "Take that back"
+msgstr "Retirar eso"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Setup Wizard's steps on a stone"
+msgid "Make this yours"
+msgstr "Hágalo suyo"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Partly done"
+msgstr "Hecho en parte"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Host"
+msgstr "Alojamiento"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Hand over"
+msgstr "Entregar"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the vote stone while the vote is open"
+msgid "The vote is open."
+msgstr "La votación está abierta."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, an item that blocks"
+msgid "holds the vote back"
+msgstr "detiene la votación"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the vote on its stone"
+msgid "Start the Game"
+msgstr "Empezar el Juego"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, under a stone's name"
+msgid "{n, plural, one {# thing here holds the vote back.} other {# things here hold the vote back.}}"
+msgstr "{n, plural, one {# cosa aquí detiene la votación.} other {# cosas aquí detienen la votación.}}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "Everything the hosting service holds for this village. Set it in one sitting, then restart once."
+msgstr "Todo lo que el servicio de alojamiento guarda para esta aldea. Defínanlo de una sola vez y luego reinicien una vez."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the canvas on its stone"
+msgid "Governance Canvas"
+msgstr "Lienzo de Gobernanza"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The vote that starts the Game. See every condition and what changes, then ask the founders."
+msgstr "La votación que empieza el Juego. Vea cada condición y qué cambia, y luego consulte a las personas fundadoras."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/SpringHere.tsx
+msgctxt "road to launch, while the Spring plot is read"
+msgid "Reading the village's keys."
+msgstr "Leyendo las llaves de la aldea."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, a stone that asks nothing that blocks"
+msgid "Nothing on this stone holds the vote back."
+msgstr "Nada en esta piedra detiene la votación."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Claim"
+msgstr "Reclamar"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Bring your first people"
+msgstr "Traigan a sus primeras personas"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the vote stone before it can be opened"
+msgid "Opens when nothing on the road holds it back."
+msgstr "Se abre cuando nada en el camino la detiene."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, where an item comes from"
+msgid "Key or account"
+msgstr "Llave o cuenta"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: words.name(after.id)
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, the stone after"
+msgid "On to {0}"
+msgstr "Seguir a {0}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing when the vote can be opened, brief"
+msgid "The vote can be opened."
+msgstr "La votación puede abrirse."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the founder's stance before the Game starts, brief"
+msgid "Yours to set until the Game starts. After that, only a village vote changes it."
+msgstr "Suyo para definir hasta que empiece el Juego. Después, solo una votación de la aldea lo cambia."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "The vote carries it"
+msgstr "La votación lo decide"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a row that blocks"
+msgid "Holds the vote back"
+msgstr "Detiene la votación"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "What the village is for, the needs it means to meet, and the welcome a newcomer walks through."
+msgstr "Para qué es la aldea, las necesidades que quiere atender y la bienvenida que recorre una persona recién llegada."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Open"
+msgstr "Abierto"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the way to the old launch page"
+msgid "See the old launch page"
+msgstr "Ver la antigua página de lanzamiento"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "Who holds which role, and the terms for roles that pay."
+msgstr "Quién tiene cada rol y las condiciones de los roles que pagan."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing once the vote carried"
+msgid "Every stone is walked. The road is now the record of how the Game began."
+msgstr "Todas las piedras están recorridas. El camino es ahora el registro de cómo empezó el Juego."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "The people the launch vote counts. Invite them, and see who is on the roll."
+msgstr "Las personas que cuenta la votación del lanzamiento. Invítelas y vea quién está en la lista."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, where an item comes from"
+msgid "Setup step"
+msgstr "Paso de preparación"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, where an item comes from"
+msgid "Module need"
+msgstr "Necesidad de un módulo"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the purpose stone is walked"
+msgid "{village} now says what it's for."
+msgstr "{village} ya dice para qué es."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the economics on its stone"
+msgid "Village economics"
+msgstr "Economía de la aldea"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing when the vote can be opened"
+msgid "Every stone before the vote is walked. Read what changes when it carries, then open it when the founders are ready."
+msgstr "Todas las piedras previas a la votación están recorridas. Lea qué cambia cuando se aprueba y ábrala cuando las personas fundadoras estén listas."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the vote stone once the vote carried"
+msgid "Carried."
+msgstr "Aprobada."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: item.seed.cost
+#. placeholder {1}: item.seed.undo
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a key's cost and undo"
+msgid "Cost: {0} Undo: {1}"
+msgstr "Costo: {0} Deshacer: {1}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "How the village decides, how someone leaves, what closing means, and where a conflict goes."
+msgstr "Cómo decide la aldea, cómo se sale, qué significa cerrar y adónde va un conflicto."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, attest a launch row"
+msgid "Mark done"
+msgstr "Marcar como hecho"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, decline a launch row"
+msgid "Decline, on the record"
+msgstr "Rechazar, dejando constancia"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, a stone with no item in the list view"
+msgid "Nothing is listed here yet."
+msgstr "Aún no hay nada aquí."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Choose what runs stone is walked"
+msgid "{village} has chosen what it runs, and its members can vote."
+msgstr "{village} eligió lo que usa, y sus personas miembros pueden votar."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the view switch"
+msgid "How the road is shown"
+msgstr "Cómo se muestra el camino"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, the read failed"
+msgid "The road did not load. Reload to try again."
+msgstr "El camino no cargó. Recargue para intentar de nuevo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, how many stones are left"
+msgid "{n, plural, =0 {No stones to go.} =1 {One stone to go.} =2 {Two stones to go.} =3 {Three stones to go.} =4 {Four stones to go.} =5 {Five stones to go.} =6 {Six stones to go.} =7 {Seven stones to go.} =8 {Eight stones to go.} =9 {Nine stones to go.} =10 {Ten stones to go.} =11 {Eleven stones to go.} =12 {Twelve stones to go.} =13 {Thirteen stones to go.} other {# stones to go.}}"
+msgstr "{n, plural, =0 {No quedan piedras.} =1 {Queda una piedra.} one {Queda una piedra.} =2 {Quedan dos piedras.} =3 {Quedan tres piedras.} =4 {Quedan cuatro piedras.} =5 {Quedan cinco piedras.} =6 {Quedan seis piedras.} =7 {Quedan siete piedras.} =8 {Quedan ocho piedras.} =9 {Quedan nueve piedras.} =10 {Quedan diez piedras.} =11 {Quedan once piedras.} =12 {Quedan doce piedras.} =13 {Quedan trece piedras.} other {Quedan # piedras.}}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, the Honour what came before stone before its table exists"
+msgid "The table of what members gave before the Game began is not built yet. Nothing on this stone holds the vote back."
+msgstr "La tabla de lo que las personas miembros aportaron antes de que empezara el Juego aún no está construida. Nada en esta piedra detiene la votación."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "The vote"
+msgstr "La votación"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Connect"
+msgstr "Conectar"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Seat the people"
+msgstr "Den lugar a las personas"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Claim stone's link"
+msgid "Open the claim page"
+msgstr "Abrir la página de reclamo"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, under a walked stone's name"
+msgid "{r, plural, one {Walked. # recommended thing is still open.} other {Walked. # recommended things are still open.}}"
+msgstr "{r, plural, one {Recorrida. # cosa recomendada sigue abierta.} other {Recorrida. # cosas recomendadas siguen abiertas.}}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, while a stone's control loads"
+msgid "Opening."
+msgstr "Abriendo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a row's answer did not arrive"
+msgid "That did not reach the village. Try again."
+msgstr "Eso no llegó a la aldea. Intente de nuevo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the test run on its stone"
+msgid "The test run"
+msgstr "El ensayo"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadDock.tsx
+msgctxt "road to launch, open the launch guide"
+msgid "Ask the guide"
+msgstr "Preguntar a la guía"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: words.name(before.id)
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, the stone before"
+msgid "Back to {0}"
+msgstr "Volver a {0}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the canvas is off, its link"
+msgid "Turn it on in Modules"
+msgstr "Enciéndalo en Módulos"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the guide's one thing: the stone to stand on, brief"
+msgid "{n, plural, one {{stoneName}: # open.} other {{stoneName}: # open.}}"
+msgstr "{n, plural, one {{stoneName}: # abierto.} other {{stoneName}: # abiertos.}}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, where an item comes from"
+msgid "Launch requirement"
+msgstr "Requisito del lanzamiento"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Honour what came before"
+msgstr "Honren lo que vino antes"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a key's details"
+msgid "What it grants"
+msgstr "Lo que otorga"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, an item's state"
+msgid "Planted, not proven"
+msgstr "Sembrado, sin comprobar"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/VoteHere.tsx
+msgctxt "road to launch, while the vote stone is read"
+msgid "Reading where the vote stands."
+msgstr "Leyendo cómo va la votación."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, a stone's seeds"
+msgid "Keys and accounts"
+msgstr "Llaves y cuentas"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Host stone is walked"
+msgid "{village}'s host holds what the vote needs."
+msgstr "El alojamiento de {village} tiene lo que necesita la votación."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, the founder's stance before the Game starts"
+msgid "Tonight this is yours to set. Once the Game starts it belongs to the village, and only a village vote can change it."
+msgstr "Esta noche le toca definirlo. Cuando empiece el Juego pasa a ser de la aldea, y solo una votación de la aldea puede cambiarlo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Set the money"
+msgstr "Definan el dinero"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadDock.tsx
+msgctxt "road to launch, the guide's slot"
+msgid "Your guide"
+msgstr "Su guía"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Connect stone is walked"
+msgid "Every connection the vote needs is made."
+msgstr "Se hicieron todas las conexiones que necesita la votación."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what a stone is for"
+msgid "What the launch hands to the village, and who is put forward to hold it."
+msgstr "Lo que el lanzamiento entrega a la aldea y quién se propone para sostenerlo."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Choose what runs stone"
+msgid "Choose what runs, in the Module Library"
+msgstr "Elegir lo que se usa, en la Biblioteca de Módulos"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, back to the road"
+msgid "The road"
+msgstr "El camino"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#. placeholder {0}: item.seed.byHand
+#: client/src/components/road/StonePage.tsx
+msgctxt "road to launch, how a key is set by hand"
+msgid "By hand: {0}"
+msgstr "A mano: {0}"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Choose what runs"
+msgstr "Elijan lo que se usa"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, where the village has no name of its own yet"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, what is true once the Name it stone is walked"
+msgid "{village} has its name and its timezone."
+msgstr "{village} ya tiene su nombre y su zona horaria."
+
+# needs-native-review: the road to launch, 28 Nov 2026
+#: client/src/components/road/roadWords.ts
+msgctxt "road to launch, stone name"
+msgid "Rehearse"
+msgstr "Ensayen"
