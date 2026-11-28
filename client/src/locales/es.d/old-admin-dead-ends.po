@@ -180,7 +180,7 @@ msgid "Working..."
 msgstr "Trabajando..."
 
 # needs-native-review: a refused dial save opens the way to propose, 28 Nov 2026
-#: client/src/components/admin/dialDoors.tsx
+#: client/src/components/dials/dialDoors.tsx
 msgctxt "dial editor: the door a refused save opens, to write a proposal for that dial"
 msgid "Propose the change to the village"
 msgstr "Proponer el cambio a la aldea"

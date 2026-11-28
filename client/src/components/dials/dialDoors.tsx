@@ -14,7 +14,8 @@
  * that says "propose" or "raise it as a proposal". The sentence is shown as the server wrote it, and under it the
  * link to where a proposal for that dial is written.
  *
- * Admin only: no member page imports this file, and it draws no icon.
+ * Lives outside components/admin because ModuleSettingsSection.tsx, which rides a module page (scripts/admin-on-member.json),
+ * imports it; it is small, draws no icon and reads nothing a member could not. Only admin editors render it.
  */
 import { Trans } from "@lingui/react/macro";
 import { dialLink } from "@shared/comms/memberView";

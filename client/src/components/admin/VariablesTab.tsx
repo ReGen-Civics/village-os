@@ -45,7 +45,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
-import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/admin/dialDoors";
+import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/dials/dialDoors";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 

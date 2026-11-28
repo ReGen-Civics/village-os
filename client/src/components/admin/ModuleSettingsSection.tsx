@@ -35,7 +35,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { toast } from "sonner";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
-import { ProposeInstead, proposesInstead } from "@/components/admin/dialDoors";
+import { ProposeInstead, proposesInstead } from "@/components/dials/dialDoors";
 import HyphaModulePanel, { HYPHA_PANEL_KEYS } from "@/components/admin/HyphaModulePanel";
 import {
   AutomationConfigEditor,
