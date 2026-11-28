@@ -223,6 +223,14 @@
    */
   max-width: max(44rem, calc((100dvh - var(--gd-grounds-above, 10rem)) * 10 / 9));
   margin-inline: auto;
+  /*
+   * NEVER ZERO WIDE, whatever the parent is. A size container has no width of its own content, and an item with
+   * auto side margins inside a flex column is not stretched, so without this the land collapsed to nothing inside
+   * a host whose column is `flex flex-col` (28 Nov 2026). It fills its room up to the bound above. A host whose
+   * height above the map is not unknown sets `--gd-grounds-above`; an unknown one falls back to the default.
+   */
+  width: 100%;
+  min-width: min(100%, 20rem);
 }
 /* With the ground picker drawn, the row above the land is taller by the picker's own line. The land gives that
    height back, so the foot of the map stays where it was and the picker never pushes it under the fold. */
