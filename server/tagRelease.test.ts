@@ -530,8 +530,13 @@ function ciJobNames(ciYml: string) {
 describe("the floor of nine is ci.yml's own jobs", () => {
   it("names exactly the jobs ci.yml runs, shards included", () => {
     const ciYml = fs.readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
-    expect([...ciJobNames(ciYml)].sort()).toEqual([...REQUIRED_JOB_NAMES].sort());
-    expect(REQUIRED_JOB_NAMES).toHaveLength(9);
+    const defined = ciJobNames(ciYml);
+    // The reading found the matrix, so a parse that missed it cannot pass.
+    expect(defined.filter((n) => /^test \(\d+\/\d+\)$/.test(n)).length).toBeGreaterThan(1);
+    expect(
+      [...defined].sort(),
+      "ci.yml's jobs are not REQUIRED_CI_JOBS. A job added to ci.yml, renamed or removed must be added to or taken from REQUIRED_CI_JOBS in scripts/tag-release-check.mjs, so the train's own run counts exactly the jobs a green is",
+    ).toEqual([...REQUIRED_JOB_NAMES].sort());
   });
 });
 
