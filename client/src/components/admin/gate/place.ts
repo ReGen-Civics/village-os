@@ -8,8 +8,15 @@
  * The lantern is the shell's: the kinds that light it come from shared/gardenInboxPlaces.ts (intake, application,
  * invite, hand and erasure waiting on a person), so this file declares none of its own (`lights` is left out).
  */
+// A VALUE import of the runtime, used below: the build compiles the English of a file that imports it and skips a file
+// that only uses `msg` (client/src/i18n/precompileEnglish.ts), and an uncompiled message in the bundle fails the build
+// ("English message(s) reached the bundle uncompiled", found on the Gate's first build, 28 Nov 2026).
+import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+
+/** The language the plaque's words are drawn in (the shell translates the descriptors below through the same runtime). */
+export const gateLocale = (): string => i18n.locale;
 
 export const PLACE: PlaceMeta = {
   views: [{ key: "coming-in", label: msg({ message: "Coming in", context: "admin gate, the first page" }) }],
