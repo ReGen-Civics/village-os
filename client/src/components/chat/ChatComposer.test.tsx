@@ -8,7 +8,7 @@
  * off, drafts kept per signed-in member and cleared at sign-out, and the
  * journal's Enter kept for new lines.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 
@@ -26,6 +26,12 @@ vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.
 import ChatComposer, { composerCap, enterSends, fitTo, MIN_HEIGHT } from "./ChatComposer";
 import { readDraft, useChatDraft } from "./chatDraft";
 import { forgetChatDrafts } from "./draftStore";
+import { preloadMic } from "@/components/form/LazyMic";
+
+// The mic's chunk is fetched after a box draws (form/LazyMic.tsx); fetched once here, every box draws it at once.
+beforeAll(async () => {
+  await preloadMic();
+});
 
 /** jsdom lays nothing out: a line is 24px and the padding 20px, so the box's scrollHeight follows its lines. */
 const LINE = 24;
