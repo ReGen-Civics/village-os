@@ -13,9 +13,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { personalKey, recall, remember } from "@/components/admin/garden/gardenMemory";
-import { rowsOnGround, type TabTable } from "@/components/admin/gardenMount/groundTabs";
+import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
 import { goTo, returnTo, useGreenhouseSearch } from "./greenhouseNav";
-import { greenhouseRow, openedBare, returnAddress } from "./greenhouseRow";
+import { greenhouseRow, openedBare, returnAddress, rowsOnPlace } from "./greenhouseRow";
 import { useGreenhouseWords } from "./greenhouseWords";
 
 /** Where the row keeps a person's last Greenhouse page. */
@@ -41,7 +41,7 @@ export default function GreenhouseViews({ tabs, groups, tab, onOpenTab, personKe
   const search = useGreenhouseSearch();
   const moreId = useId();
   const [moreOpen, setMoreOpen] = useState(false);
-  const rows = rowsOnGround(tabs, "greenhouse", groups);
+  const rows = rowsOnPlace(tabs, "greenhouse", groups);
   const open = rows.map((r) => r.key);
   const labelOf = (key: string) => words.row.rooms[key] ?? rows.find((r) => r.key === key)?.label ?? key;
   const model = greenhouseRow(open);

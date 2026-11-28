@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_TABS } from "@shared/adminTabs";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { rowsOnGround } from "@/components/admin/gardenMount/groundTabs";
-import { greenhouseRow, openedBare, returnAddress, ROOMS, VIEWS } from "./greenhouseRow";
+import { greenhouseRow, openedBare, returnAddress, ROOMS, rowsOnPlace, VIEWS } from "./greenhouseRow";
+import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { searchFor } from "./greenhouseNav";
 
 const open = rowsOnGround(ADMIN_TABS, "greenhouse", navGroups(true)).map((r) => r.key);
@@ -56,5 +57,15 @@ describe("the remembered return", () => {
 
   it("a view's address names the view, so a pill is never sent elsewhere by the return", () => {
     for (const v of VIEWS) expect(openedBare(searchFor("?tab=home", v.tab, v.params)), v.id).toBe(false);
+  });
+});
+
+describe("the Greenhouse's own reading of the menu's rows", () => {
+  it("is the mount's reading on every ground but the Fire (which also lists the guide's tabs), for the full and the simple menu", () => {
+    for (const full of [true, false]) {
+      for (const place of GARDEN_PLACE_KEYS.filter((p) => p !== "fire")) {
+        expect(rowsOnPlace(ADMIN_TABS, place, navGroups(full)).map((r) => r.key), place).toEqual(rowsOnGround(ADMIN_TABS, place, navGroups(full)).map((r) => r.key));
+      }
+    }
   });
 });

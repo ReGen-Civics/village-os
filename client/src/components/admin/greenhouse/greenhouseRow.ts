@@ -9,6 +9,8 @@
  * Each view lives on a tab that already exists, so every old address still lands on its page: the shelf on the Module
  * Library's tab, the dials on Game Mechanics', the season on the Season tab's.
  */
+import type { AdminPlace, AdminTabEntry } from "@shared/adminTabs";
+import type { NavGroup, NavItem } from "@/components/admin/adminNavGroups";
 import type { GreenhouseParams } from "./greenhouseNav";
 
 export type ViewId = "shelf" | "dials" | "season";
@@ -65,4 +67,24 @@ export function openedBare(search: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The menu's rows on one ground, in the menu's order: what a person may open there now. The same reading as
+ * `rowsOnGround` in gardenMount/groundTabs.ts, kept here because importing that file from the Greenhouse's chunk splits
+ * it into a file of its own, a whole 4 KB block of the dist budget for 573 bytes. greenhouseRow.test.ts holds the two
+ * equal on every ground.
+ */
+export function rowsOnPlace(tabs: readonly AdminTabEntry[], place: AdminPlace, groups: readonly NavGroup[]): NavItem[] {
+  const placeOf = new Map(tabs.map((t) => [t.key, t.place]));
+  const seen = new Set<string>();
+  const out: NavItem[] = [];
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (seen.has(item.key) || placeOf.get(item.key) !== place) continue;
+      seen.add(item.key);
+      out.push(item);
+    }
+  }
+  return out;
 }

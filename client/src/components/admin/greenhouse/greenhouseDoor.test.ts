@@ -12,6 +12,7 @@ import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { firstOnGround } from "@/components/admin/gardenMount/groundTabs";
 import { modulesTabIsGreenhouse, modulesTabLeavesAdmin } from "./greenhouseAddress";
+import { DOOR_FIRST } from "./door";
 
 describe("the Greenhouse door", () => {
   it("opens the Module Library's tab, which is a Greenhouse tab", () => {
@@ -20,6 +21,9 @@ describe("the Greenhouse door", () => {
     expect(gardenPlaceOf({ tab: "modules" })).toBe("greenhouse");
     // No folded-tab redirect takes the address away either.
     expect(leftAdminTarget("modules")).toBeNull();
+    // The garden lane's door.ts convention names the same page, a tab of this place.
+    expect(DOOR_FIRST).toBe("modules");
+    expect(ADMIN_TABS.find((t) => t.key === DOOR_FIRST)?.place).toBe("greenhouse");
   });
 
   it("in the garden, opens the Greenhouse in place and never leaves Admin", () => {
