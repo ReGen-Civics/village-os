@@ -87,7 +87,7 @@ function inboxAnswer(items: { source: string; blocked?: unknown }[], over: Recor
   return { sections, items, counts: { ...counts, decisions: counts.decisions + (waiting - items.length), waiting } };
 }
 
-function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown } = {}) {
+function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown; deeper?: unknown[] } = {}) {
   const changes = (opts.changes ?? [OPT_1, OPT_2, PAGE]) as any[];
   const calls: Call[] = [];
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -105,6 +105,8 @@ function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: 
       }
       if (url.startsWith("/api/admin/review/find")) return opts.find ? json(opts.find.status, opts.find.body) : json(404, { error: "not_found", code: null });
       if (url === "/api/admin/proposals" && method === "GET") return json(200, { timezone: "UTC", batches: [], changes, decided: [DECIDED] });
+      // Find looks further back: the same read asked for more decisions (polish after train 148, D4).
+      if (url === "/api/admin/proposals?decided=500" && method === "GET") return json(200, { timezone: "UTC", batches: [], changes, decided: opts.deeper ?? [DECIDED] });
       if (url === "/api/admin/proposals/held") return json(200, { held: HELD });
       if (url === "/api/admin/proposals/check") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true }] });
       if (url === "/api/admin/proposals/accept") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true, otherChosen: ["pc_1"] }] });
@@ -199,6 +201,57 @@ describe("deciding on /admin/review", () => {
     const said = await screen.findByTestId("found-decided");
     expect(said.textContent).toBe("B-5 was decided on Nov 2. It is under Decided. Open Decided");
     expect(within(said).getByRole("link").getAttribute("href")).toBe("/admin/review?view=decided");
+  });
+
+  // ── Polish after train 148, D4: Find looks past the page's own 40 decisions, and says where it looked. ──
+  const OLD = { ...DECIDED, id: "pc_ancient", code: "B-12.1", batchCode: "B-12", batchId: "pcb_12", summary: "An older decision about the roles page.", at: "2026-09-01T10:00:00.000Z" };
+
+  it("finds a code older than the history the page was sent, by reading further back once, and says it is under Decided", async () => {
+    const calls = stub({ find: { status: 404, body: { error: "not_found", code: "B-12" } }, deeper: [DECIDED, OLD] });
+    render(<AdminReview />);
+    await screen.findByTestId("conflict-card-pc_1");
+    fireEvent.change(screen.getByLabelText("Find by code"), { target: { value: "b12" } });
+    fireEvent.submit(screen.getByRole("search"));
+    expect((await screen.findByTestId("found-decided")).textContent).toBe("B-12 was decided on Sep 1. It is under Decided. Open Decided");
+    // The page's own read was asked for no more than it always was, and the deeper read once, for the most the server sends.
+    expect(calls.filter((c) => c.url === "/api/admin/proposals").length).toBe(1);
+    expect(calls.filter((c) => c.url === "/api/admin/proposals?decided=500")).toHaveLength(1);
+    // The history under Decided now holds it, so "under Decided" is true.
+    fireEvent.click(screen.getByTestId("tab-decided"));
+    expect(await screen.findByText(OLD.summary)).toBeTruthy();
+  });
+
+  it("a code nobody has says where it looked: what waits and the decisions it could read, never that it did not exist", async () => {
+    const calls = stub({ find: { status: 404, body: { error: "not_found", code: "B-99" } }, deeper: [DECIDED, OLD] });
+    render(<AdminReview />);
+    await screen.findByTestId("conflict-card-pc_1");
+    fireEvent.change(screen.getByLabelText("Find by code"), { target: { value: "b99" } });
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(() => expect(screen.getByText(/^No B-99 that you may see/).textContent).toBe("No B-99 that you may see, among what waits and the 2 most recent decisions."));
+    // The old sentence, which read as if the code had never existed, is gone.
+    expect(screen.queryByText(/Nothing waiting is called/)).toBeNull();
+    // One decision is said in the singular, and a second search asks no deeper (it already read the most).
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(() => expect(calls.filter((c) => c.url === "/api/admin/proposals?decided=500")).toHaveLength(1));
+  });
+
+  it("one decision is said in the singular", async () => {
+    stub({ find: { status: 404, body: { error: "not_found", code: "B-99" } }, deeper: [DECIDED] });
+    render(<AdminReview />);
+    await screen.findByTestId("conflict-card-pc_1");
+    fireEvent.change(screen.getByLabelText("Find by code"), { target: { value: "b99" } });
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(() => expect(screen.getByText(/^No B-99 that you may see/).textContent).toBe("No B-99 that you may see, among what waits and the most recent decision."));
+  });
+
+  it("a reader without the connector has no history, and the sentence says only what waits; the deeper read is never asked", async () => {
+    const calls = stub({ connector: "refused", find: { status: 404, body: { error: "not_found", code: "B-12" } } });
+    render(<AdminReview />);
+    await screen.findByText("Nothing is waiting on you.");
+    fireEvent.change(screen.getByLabelText("Find by code"), { target: { value: "b12" } });
+    fireEvent.submit(screen.getByRole("search"));
+    await waitFor(() => expect(screen.getByText(/^No B-12 that you may see/).textContent).toBe("No B-12 that you may see, among what waits."));
+    expect(calls.some((c) => c.url.startsWith("/api/admin/proposals"))).toBe(false);
   });
 
   it("a link with ?find= lands with the search made, the door the old proposals page sends people through", async () => {
@@ -446,7 +499,61 @@ describe("the Batches view: /admin/proposals folded into this page (the accepted
   });
 });
 
+describe("a view only a reader of the connector has is not kept in the address of one without it (polish after train 148, P9)", () => {
+  it("drops view=batches, held and decided from the address, and keeps what else it carries", async () => {
+    for (const [from, to] of [
+      ["?view=batches", ""],
+      ["?view=held", ""],
+      ["?view=decided&find=B-5", "?find=B-5"],
+      ["?view=batches&tags=form", "?tags=form"],
+    ] as const) {
+      stub({ connector: "refused" });
+      window.history.replaceState(null, "", `/admin/review${from}`);
+      render(<AdminReview />);
+      await screen.findByText("Nothing is waiting on you.");
+      await waitFor(() => expect(window.location.search, from).toBe(to));
+      expect(window.location.pathname).toBe("/admin/review");
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("control: a reader of the connector keeps the view in the address, and so does one on Waiting", async () => {
+    stub();
+    window.history.replaceState(null, "", "/admin/review?view=batches");
+    render(<AdminReview />);
+    await screen.findByTestId("batches-view");
+    expect(window.location.search).toBe("?view=batches");
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ connector: "refused" });
+    window.history.replaceState(null, "", "/admin/review?tags=form");
+    render(<AdminReview />);
+    await screen.findByText("Nothing is waiting on you.");
+    expect(window.location.search).toBe("?tags=form");
+  });
+});
+
 describe("a change under Waiting names its batch and links to it in the Batches view", () => {
+  // Polish after train 148, P4: the link is a full-size target, and four views fit a 375 phone without clipping.
+  it("the door to the whole batch is a full-size target, and the view tabs are padded to fit a phone", async () => {
+    stub({ changes: [PAGE] });
+    render(<AdminReview />);
+    const door = within(await screen.findByTestId("batch-of-pc_3")).getByRole("link");
+    expect(door.classList.contains("min-h-11")).toBe(true);
+    expect(door.classList.contains("inline-flex")).toBe(true);
+    // Four tabs (Waiting, Held, Decided, Batches) at 375 wide: tighter on a phone, as wide as before from `sm`.
+    for (const id of ["tab-held", "tab-decided", "tab-batches"]) {
+      const tab = screen.getByTestId(id);
+      expect(tab.classList.contains("px-3"), id).toBe(true);
+      expect(tab.classList.contains("sm:px-4"), id).toBe(true);
+      expect(tab.classList.contains("min-h-11"), id).toBe(true);
+    }
+    const nav = screen.getByRole("navigation", { name: "Views" });
+    expect(nav.classList.contains("overflow-x-auto")).toBe(true);
+    expect(nav.classList.contains("gap-1.5")).toBe(true);
+  });
+
   it("says which batch it is part of, with a door to that batch, and stays one decision", async () => {
     stub({ changes: [PAGE] });
     render(<AdminReview />);

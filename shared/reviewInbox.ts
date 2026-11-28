@@ -38,6 +38,11 @@ export interface InboxItem {
   batch: { key: string; code: string | null; title: string | null } | null;
   /** The page where it is decided today. */
   decideAt: string;
+  /**
+   * NO PAGE DECIDES THIS ROW YET: the routes that accept or decline it exist and no page calls them (a suggested edit).
+   * The row says so plainly and offers no door, never one that leads nowhere; `decideAt` is then the list it is on.
+   */
+  noDoor?: true;
   /** A seating, or anything tied to an application: shown in arrival order, never grouped or judged. */
   touchesPerson: boolean;
   /**
@@ -363,7 +368,7 @@ export function fromSuggestions(body: unknown): InboxItem[] {
   return list(obj(body)?.suggestions).flatMap((x) => {
     const g = obj(x);
     if (!g || !str(g.id) || (g.status && g.status !== "open" && g.status !== "waiting" && g.status !== "proposed")) return [];
-    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin/review", noDoor: true, touchesPerson: false }];
   });
 }
 
@@ -419,7 +424,7 @@ export function fromCycles(body: unknown): InboxItem[] {
     const c = obj(x);
     const id = str(c?.id) ?? str(c?.cycleId) ?? str(c?.cycle) ?? String(n);
     const label = str(c?.label) ?? str(c?.name) ?? str(c?.cycle) ?? null;
-    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin?tab=cycles", touchesPerson: false }];
   });
 }
 
@@ -438,7 +443,7 @@ export function fromLetters(body: unknown): InboxItem[] {
   return list(obj(body)?.letters).flatMap((x) => {
     const l = obj(x);
     if (!l || !str(l.id)) return [];
-    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin", touchesPerson: !!l.applicationRef }];
+    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin?tab=players", touchesPerson: !!l.applicationRef }];
   });
 }
 
@@ -447,7 +452,7 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
   return list(obj(body)?.drafts).flatMap((x) => {
     const d = obj(x);
     if (!d || !str(d.id)) return [];
-    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin?tab=drafts", touchesPerson: false }];
   });
 }
 
@@ -456,7 +461,7 @@ export function fromFeedback(body: unknown): InboxItem[] {
   return list(obj(body)?.items).flatMap((x) => {
     const f = obj(x);
     if (!f || f.id === undefined || f.id === null || (f.status && f.status !== "new")) return [];
-    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin?tab=feedback", touchesPerson: false }];
   });
 }
 
