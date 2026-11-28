@@ -307,6 +307,24 @@ describe.skipIf(!DB_CONFIGURED)("a vote whose season moved while it was open is 
       if (!held.length) await new Promise((r) => setTimeout(r, 150));
     }
     expect(held).toEqual([`launch:held-season:${firstBallot}`]);
+    // EVERY READER SAYS IT CARRIED AND THE GAME DID NOT START (train 150's recheck, polish 1 and 2).
+    const served = (await call("GET", `/api/governance/ballots/${firstBallot}`)).json;
+    expect(String(served?.ballot?.launchHeld ?? served?.launchHeld ?? "")).toContain("So the Game has not started");
+    const past = (await call("GET", "/api/admin/launch")).json?.vote?.past ?? [];
+    expect(String(past.find((p: any) => p.id === firstBallot)?.held ?? "")).toContain("So the Game has not started");
+    const [members] = await pool.query<any[]>("SELECT title, body FROM notifications WHERE dedupe_key LIKE ?", [`bal:${firstBallot}:outcome%`]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    for (const n of members) {
+      expect(String(n.title)).toMatch(/^Carried, and the Game has not started: /);
+      expect(String(n.body)).toContain("Open the vote again");
+    }
+    // The admins and founders, once each, with the reason and the launch page. The proposer is not told twice.
+    const [admins] = await pool.query<any[]>("SELECT user_id, body, link FROM notifications WHERE dedupe_key LIKE ?", [`bal:${firstBallot}:launch-season-held%`]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const toProposer = admins.filter((n) => String(n.user_id) === founderId);
+    expect(toProposer).toHaveLength(1);
+    for (const n of admins) {
+      expect(String(n.body)).toContain("Open the vote again");
+      expect(String(n.link)).toBe("/journey-to-launch");
+    }
   });
 });
 

@@ -132,6 +132,13 @@ describe("the stage track (six stages, the lead's order, 27 Nov 2026)", () => {
     expect(t.who).toMatch(/power to place people in roles/);
   });
 
+  it("D1: on the default path (no review first) the first reply is the act, and the shortlist follows its stamp", () => {
+    const fresh = trackOf(facts({ reviewStage: null, firstReplied: false, interviews: [{ state: "open", final: false }] }), roles);
+    expect(fresh).toMatchObject({ now: "review", primary: "first_reply", who: "Welcome Role", next: "Send the applicant a first reply." });
+    // CONTROL: once the first reply is stamped, the same application asks for the shortlist.
+    expect(trackOf(facts({ reviewStage: null, firstReplied: true, interviews: [{ state: "open", final: false }] }), roles)).toMatchObject({ now: "review", primary: "shortlist" });
+  });
+
   it("asks for the shortlist inside our review, then the first conversation with its role, before references", () => {
     // Review-first, invited: the first conversation is open and is part of our review, as the applicant's page says
     // (QA pass 2: the team was told to shortlist while the applicant was asked to book).
