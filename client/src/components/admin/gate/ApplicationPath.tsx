@@ -1,0 +1,47 @@
+/**
+ * ONE APPLICATION, INSIDE THE GATE (GATE.md 2.4, step 2 of 5.3): `/admin?place=gate&view=application&id=op-<id>`.
+ *
+ * Step 2 opens the application where the work is, with Coming in one press back. The body is the deciders' page's own
+ * (`OpenProposalBody`, split from its member layout with nothing visible changed there): the same reads, the same acts
+ * through the same routes as the person, the same words. The path's own reorganisation (its trail as the kit's stones,
+ * the Next act panel, "what this does" and "who is told" above every press) is step 3.
+ *
+ * NEVER THE OTHER WAY. The deciders' page is a route people who are not admins open, and the size pass fails the build
+ * if a file such a route can reach imports anything under `components/admin/`. So the Gate imports the page's body; the
+ * page imports nothing of the Gate (held by applicationPath.test.tsx).
+ */
+import "./gate.css";
+import type { ReactNode } from "react";
+import { Trans } from "@lingui/react/macro";
+import { OpenProposalBody } from "@/pages/OpenProposal";
+
+/** The Gate draws the page itself: no member layout around it. */
+const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
+
+/** The ref the Gate's address carries: `op-<id>` for an application from a person with no account. */
+export const opIdOf = (ref: string | undefined): string | null => (ref && ref.startsWith("op-") && ref.length > 3 ? ref.slice(3) : null);
+
+export default function ApplicationPath({ appRef, onBack }: { appRef: string | undefined; onBack: () => void }) {
+  const id = opIdOf(appRef);
+  const toMemberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
+  return (
+    <section className="gate-path" data-gate-view="application" aria-label="Application">
+      <div>
+        <button type="button" className="gate-open" onClick={onBack} data-gate-back="">
+          <Trans context="admin gate, the way back from one application">Coming in</Trans>
+        </button>
+      </div>
+      {id ? (
+        <OpenProposalBody id={id} Frame={NoLayout} back={null} world="" />
+      ) : toMemberPage ? (
+        <p className="gate-note" data-gate-member-application="">
+          <Trans context="admin gate, a member's application not drawn here yet">
+            A member's application opens on its own page for now. <a className="gate-open" href={toMemberPage}>Open it</a>
+          </Trans>
+        </p>
+      ) : (
+        <p className="gate-note" role="alert"><Trans context="admin gate, an address that names no application">This address names no application. Go back to Coming in and open one.</Trans></p>
+      )}
+    </section>
+  );
+}
