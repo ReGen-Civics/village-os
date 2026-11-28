@@ -1,21 +1,25 @@
 /**
  * MOVING ABOUT THE GREENHOUSE: its words in the address, and the one way to change them.
  *
- * `?tab=<key>` is still the whole address of a page (gardenMount/AdminGardenShell.tsx). The Greenhouse adds only words
- * of its own after it: `view`, `module`, `variable`, `kind` and `q`. Admin moves between tabs (its `setActiveTab`, which
- * asks first when edits are unsaved); the Greenhouse moves inside one tab by itself and tells its readers, so the row
- * and the page stay in step without Admin drawing again.
+ * The Greenhouse's pages are the place's own views (`/admin?place=greenhouse&view=<view>`, gardenMount/placeKit.ts),
+ * which a person can bookmark and share. A view takes no parameter of its own in the shell yet, so one module's leaf and
+ * one dial ride the same address as plain words after it: `&module=<id>`, `&variable=<key>`, and the finder's `&q=` and
+ * filters' `&kind=`. The shell opens a view (`onOpenView`, which asks first about unsaved edits); the Greenhouse moves
+ * inside one view by itself and tells its readers. An old tab (a room behind "More rooms") is Admin's to open.
  *
  * Nothing here decides who may open anything: every page keeps its own route and its own gate.
  */
 import { useSyncExternalStore } from "react";
 
+export const GREENHOUSE_PLACE = "greenhouse";
+export type GreenhouseView = "shelf" | "dials";
+
 /** The Greenhouse's own words in an address. Cleared whenever it moves, so one view never inherits another's. */
-export const GREENHOUSE_KEYS = ["view", "module", "variable", "kind", "q"] as const;
+export const GREENHOUSE_KEYS = ["module", "variable", "kind", "q"] as const;
 export type GreenhouseKey = (typeof GREENHOUSE_KEYS)[number];
 export type GreenhouseParams = Partial<Record<GreenhouseKey, string>>;
 
-/** Said on `window` when the Greenhouse moves inside one tab. */
+/** Said on `window` when the Greenhouse moves inside one view. */
 export const GREENHOUSE_MOVED = "greenhouse:address";
 
 function subscribe(onChange: () => void): () => void {
@@ -42,53 +46,64 @@ export function paramOf(search: string, key: GreenhouseKey): string | null {
   }
 }
 
-/** The query for a tab and the Greenhouse's words, with every other word of the current query kept. */
-export function searchFor(current: string, tab: string, params: GreenhouseParams = {}): string {
-  const p = new URLSearchParams(current);
-  for (const k of GREENHOUSE_KEYS) p.delete(k);
-  p.set("tab", tab);
-  for (const [k, v] of Object.entries(params)) if (v) p.set(k, v);
+/** The Greenhouse view an address names, or null. */
+export function viewOf(search: string): string | null {
+  const p = new URLSearchParams(search);
+  return p.get("place") === GREENHOUSE_PLACE ? p.get("view") : null;
+}
+
+/** A view's query with the Greenhouse's words: nothing else of the current query is kept. */
+export function viewSearch(view: string, params: GreenhouseParams = {}): string {
+  const p = new URLSearchParams();
+  p.set("place", GREENHOUSE_PLACE);
+  p.set("view", view);
+  for (const k of GREENHOUSE_KEYS) if (params[k]) p.set(k, params[k]!);
   return `?${p.toString()}`;
 }
 
-const tabOf = (search: string): string | null => new URLSearchParams(search).get("tab");
+const moved = () => window.dispatchEvent(new Event(GREENHOUSE_MOVED));
 
 /**
- * Go to a tab and a view. Inside the tab that is open, the Greenhouse moves by itself (a new history entry, or the
- * same one with `replace`). To another tab, Admin moves (`onOpenTab`, which asks first about unsaved edits); a "no"
- * there leaves the address exactly as it was.
+ * Go to a view, with the Greenhouse's words. Inside the view that is open, the Greenhouse moves by itself (a new
+ * history entry, or the same one with `replace`). To another view, the shell moves (`onOpenView`, which asks first about
+ * unsaved edits); a "no" leaves the address as it was, and a yes then takes the words.
  */
-export function goTo(onOpenTab: (tab: string) => void, tab: string, params: GreenhouseParams = {}, opts: { replace?: boolean } = {}): void {
-  const before = window.location.search;
-  const next = searchFor(before, tab, params);
-  if (tabOf(before) === tab) {
-    if (next === before) return;
+export function goView(onOpenView: (view: string) => void, view: GreenhouseView, params: GreenhouseParams = {}, opts: { replace?: boolean } = {}): void {
+  const next = viewSearch(view, params);
+  if (viewOf(window.location.search) === view) {
+    if (next === window.location.search) return;
     window.history[opts.replace ? "replaceState" : "pushState"]({}, "", `${window.location.pathname}${next}`);
-    window.dispatchEvent(new Event(GREENHOUSE_MOVED));
-    // A new page starts at its own beginning, as a tab change does in Admin; a filter keeps the place.
+    moved();
     if (!opts.replace) window.scrollTo({ top: 0 });
     return;
   }
-  // Admin's own move keeps every word of the query, so the Greenhouse's are taken off first.
-  const bare = new URLSearchParams(before);
-  for (const k of GREENHOUSE_KEYS) bare.delete(k);
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}?${bare.toString()}`);
-  onOpenTab(tab);
-  if (tabOf(window.location.search) !== tab) {
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${before}`);
-    return;
-  }
+  onOpenView(view);
+  if (viewOf(window.location.search) !== view) return;
   if (Object.values(params).some(Boolean)) {
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${searchFor(window.location.search, tab, params)}`);
-    window.dispatchEvent(new Event(GREENHOUSE_MOVED));
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}`);
+    moved();
   }
 }
 
+/** Open an old tab (a room), with none of the place's words left in its address. */
+export function goTab(onOpenTab: (tab: string) => void, tab: string): void {
+  const before = window.location.search;
+  const bare = new URLSearchParams(before);
+  for (const k of [...GREENHOUSE_KEYS, "place", "view"]) bare.delete(k);
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}?${bare.toString()}`);
+  onOpenTab(tab);
+  if (new URLSearchParams(window.location.search).get("tab") !== tab) window.history.replaceState(window.history.state, "", `${window.location.pathname}${before}`);
+}
+
 /**
- * Put back an address the Greenhouse remembered, in place of the one the door opened: no new history entry, so Back
- * still leaves the Greenhouse. Admin reads the tab again from the browser's own event.
+ * Where an old Greenhouse address lands in the garden: `?tab=modules` (with `&module=`) on the shelf, `?tab=variables`
+ * (with `&variable=`) on the dials. Null for any other address. Pure.
  */
-export function returnTo(search: string): void {
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}`);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+export function oldAddressView(search: string): string | null {
+  const p = new URLSearchParams(search);
+  const tab = p.get("tab");
+  const keep = (keys: GreenhouseKey[]) => Object.fromEntries(keys.map((k) => [k, p.get(k) ?? ""]).filter(([, v]) => v)) as GreenhouseParams;
+  if (tab === "modules") return viewSearch("shelf", keep(["module"]));
+  if (tab === "variables") return viewSearch("dials", keep(["variable"]));
+  return null;
 }

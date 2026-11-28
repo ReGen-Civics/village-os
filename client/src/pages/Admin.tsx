@@ -61,9 +61,6 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
-// The Greenhouse (components/admin/greenhouse): drawn on ?tab=modules for a person in the garden only.
-const GreenhousePlace = lazy(() => import("@/components/admin/greenhouse/GreenhousePlace"));
-const GreenhouseViews = lazy(() => import("@/components/admin/greenhouse/GreenhousePlace").then((m) => ({ default: m.GreenhouseViews })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -91,6 +88,9 @@ import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { modulesTabIsGreenhouse } from "@/components/admin/greenhouse/greenhouseAddress";
+import { GreenhouseOldAddress } from "@/components/admin/greenhouse/oldAddress";
+import { viewAddress, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7662,6 +7662,8 @@ export default function Admin() {
   const [activeTab, setActiveTabState] = useState<string>(() => tabFromSearch(window.location.search));
   // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
   const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
+  // A place's own view (`?place=<place>&view=<view>`, gardenMount/placeKit.ts): the garden draws it; it names no tab.
+  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(window.location.search));
   useEffect(() => { settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
   const tabHref = useRef(window.location.href);
@@ -7673,6 +7675,7 @@ export default function Admin() {
     if (tab !== tabFromSearch(window.location.search) && !confirmLeave()) return;
     setActiveTabState(tab);
     setTabNamed(true);
+    setViewNamed(null);
     const p = new URLSearchParams(window.location.search);
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
@@ -7691,6 +7694,7 @@ export default function Admin() {
       if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
       setActiveTabState(next);
       setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
+      setViewNamed(viewFromSearch(window.location.search));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -7730,8 +7734,28 @@ export default function Admin() {
     if (!confirmLeave()) return;
     window.history.pushState({}, "", window.location.pathname);
     setTabNamed(false);
+    setViewNamed(null);
     window.scrollTo({ top: 0 });
   }, []);
+  // A place's own view opens by its address, which a person can bookmark and share.
+  const openView = useCallback((place: GardenPlaceKey, view: string) => {
+    if (!confirmLeave()) return;
+    window.history.pushState({}, "", viewAddress(place, view));
+    setViewNamed({ place, view });
+    setTabNamed(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+  // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
+  // old tab, in place, so a shared link still lands where the person can work.
+  useEffect(() => {
+    if (!password || !viewNamed || garden || !gardenNow.known) return;
+    const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
+    if (!first) return;
+    window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
+    setActiveTabState(first);
+    setTabNamed(true);
+    setViewNamed(null);
+  }, [password, viewNamed, garden, gardenNow.known]);
   useEffect(() => { writeAdminNight(night); }, [night]);
 
   useEffect(() => {
@@ -7811,7 +7835,7 @@ export default function Admin() {
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <Suspense fallback={null}><GreenhousePlace password={password} tabs={TAB_TABLE} groups={shownGroups} onOpenTab={setActiveTab} /></Suspense> : <SeraAdminHome />)}
+      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <GreenhouseOldAddress /> : <SeraAdminHome />)}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
@@ -7868,7 +7892,7 @@ export default function Admin() {
       {activeTab === "ledger" && <LedgerTab password={password} />}
       {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
       {activeTab === "cycles" && <CyclesTab password={password} />}
-      {activeTab === "variables" && (garden ? <Suspense fallback={null}><GreenhousePlace view="dials" password={password} tabs={TAB_TABLE} groups={shownGroups} onOpenTab={setActiveTab} /></Suspense> : <VariablesTab password={password} />)}
+      {activeTab === "variables" && (garden ? <GreenhouseOldAddress /> : <VariablesTab password={password} />)}
       {activeTab === "season" && <SeasonTab password={password} />}
       {activeTab === "settings" && <SettingsTab password={password} />}
       {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
@@ -7889,10 +7913,12 @@ export default function Admin() {
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
+          view={viewNamed}
+          onOpenView={openView}
+          token={password}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
-          rowsFor={(place, at) => (place === "greenhouse" ? <Suspense fallback={null}><GreenhouseViews tabs={TAB_TABLE} groups={shownGroups} personKey={personKey} {...at} /></Suspense> : null)}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}

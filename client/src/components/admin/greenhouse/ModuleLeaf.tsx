@@ -19,13 +19,12 @@ import type { CatalogModule } from "@/components/modules/ModuleCard";
 import { authToken } from "@/lib/gameApi";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
-import { rowsOnPlace } from "./greenhouseRow";
 import { usePlaceNames } from "@/components/admin/garden/placeNames";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H2, HINT, LINK } from "@/components/journey/look";
 import { LIFECYCLE_ORDER, type LibraryViewer } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
 import { rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
-import { MODULE_PAGE, MODULE_PLACE, roomsOf, STORE_VALUE_TOOLS } from "./leafDoors";
+import { MODULE_PAGE, MODULE_PLACE, roomsOf, rowsOnPlace, STORE_VALUE_TOOLS } from "./leafDoors";
 import type { GreenhouseWords } from "./greenhouseWords";
 
 // The name and place each new menu entry takes, in its own chunk with the menu's rules (as the steward panel loads it).

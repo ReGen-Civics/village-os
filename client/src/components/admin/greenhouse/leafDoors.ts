@@ -12,6 +12,8 @@
  * control for them (the overseer, 28 Nov 2026). Pure: no I/O.
  */
 import { TAB_MODULE } from "@shared/adminTabModules";
+import type { AdminPlace, AdminTabEntry } from "@shared/adminTabs";
+import type { NavGroup, NavItem } from "@/components/admin/adminNavGroups";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 
 /** The place a module's work belongs to, where it is not the Greenhouse. */
@@ -49,4 +51,24 @@ export function roomsOf(moduleId: string): string[] {
   return Object.entries(TAB_MODULE)
     .filter(([, m]) => m === moduleId)
     .map(([tab]) => tab);
+}
+
+/**
+ * The menu's rows on one ground, in the menu's order: what a person may open there now. The same reading as
+ * `rowsOnGround` in gardenMount/groundTabs.ts, kept here because importing that file from the Greenhouse's chunk splits
+ * it into a file of its own, a whole 4 KB block of the dist budget for 573 bytes. leafDoors.test.ts holds the two
+ * equal on every ground.
+ */
+export function rowsOnPlace(tabs: readonly AdminTabEntry[], place: AdminPlace, groups: readonly NavGroup[]): NavItem[] {
+  const placeOf = new Map(tabs.map((t) => [t.key, t.place]));
+  const seen = new Set<string>();
+  const out: NavItem[] = [];
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (seen.has(item.key) || placeOf.get(item.key) !== place) continue;
+      seen.add(item.key);
+      out.push(item);
+    }
+  }
+  return out;
 }

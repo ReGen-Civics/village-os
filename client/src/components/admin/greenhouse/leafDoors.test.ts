@@ -7,7 +7,9 @@ import { ADMIN_TABS } from "@shared/adminTabs";
 import { TAB_MODULE } from "@shared/adminTabModules";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { MODULES_BY_ID } from "@shared/modules";
-import { MODULE_PAGE, MODULE_PLACE, roomsOf, STORE_VALUE_TOOLS } from "./leafDoors";
+import { MODULE_PAGE, MODULE_PLACE, roomsOf, rowsOnPlace, STORE_VALUE_TOOLS } from "./leafDoors";
+import { navGroups } from "@/components/admin/adminNavGroups";
+import { rowsOnGround } from "@/components/admin/gardenMount/groundTabs";
 import { rungBarred } from "@/components/modules/useModuleSwitch";
 
 describe("a leaf's doors", () => {
@@ -34,5 +36,15 @@ describe("the switch's dead rungs, as the steward panel has them", () => {
     expect(rungBarred({}, "members", "off", v(true, false))).toBe(true);
     expect(rungBarred({}, "members", "members", v(false, false))).toBe(false);
     expect(rungBarred({ withdrawn: { since: "2026" } }, "off", "preview", v(true, true))).toBe(true);
+  });
+});
+
+describe("the leaf's own reading of the menu's rows", () => {
+  it("is the mount's reading on every ground but the Fire (which also lists the guide's tabs), for the full and the simple menu", () => {
+    for (const full of [true, false]) {
+      for (const place of GARDEN_PLACE_KEYS.filter((p) => p !== "fire")) {
+        expect(rowsOnPlace(ADMIN_TABS, place, navGroups(full)).map((r) => r.key), place).toEqual(rowsOnGround(ADMIN_TABS, place, navGroups(full)).map((r) => r.key));
+      }
+    }
   });
 });

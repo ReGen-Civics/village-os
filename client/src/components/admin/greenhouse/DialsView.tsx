@@ -20,7 +20,7 @@ import { ADMIN_HEADER_ID } from "@/components/admin/AdminHelperHost";
 import { cardPath, changedDials, dialsByKind, dialsByModule, findDials, flattenDials, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 import DialCard, { dialAnchor } from "./DialCard";
-import { goTo, paramOf, useGreenhouseSearch } from "./greenhouseNav";
+import { goView, paramOf, useGreenhouseSearch } from "./greenhouseNav";
 import type { GreenhouseWords } from "./greenhouseWords";
 
 /**
@@ -94,7 +94,7 @@ export function DialCards({ list, state, words, launched, openKey, setOpenKey, s
 const CHIP = "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm";
 const chip = (on: boolean) => `${CHIP} ${on ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`;
 
-export default function DialsView({ password, words, launched, onOpenTab }: { password: string; words: GreenhouseWords; launched: boolean | null; onOpenTab: (tab: string) => void }) {
+export default function DialsView({ password, words, launched, onOpenView }: { password: string; words: GreenhouseWords; launched: boolean | null; onOpenView: (view: string) => void }) {
   const w = words.dials;
   const state = useDials(password);
   const search = useGreenhouseSearch();
@@ -154,7 +154,7 @@ export default function DialsView({ password, words, launched, onOpenTab }: { pa
     return state.dials;
   }, [state.dials, kind, byModule]);
 
-  const setFilter = (params: { kind?: string; module?: string }) => goTo(onOpenTab, "variables", params, { replace: true });
+  const setFilter = (params: { kind?: string; module?: string }) => goView(onOpenView, "dials", params, { replace: true });
 
   return (
     <div className="flex max-w-3xl flex-col gap-6" data-greenhouse-dials="">

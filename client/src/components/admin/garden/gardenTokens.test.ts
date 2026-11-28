@@ -22,7 +22,8 @@ import { GARDEN_EXIT } from "./oldAdmin";
 import { GARDEN_PLACES, PLACE_NAME_MAX, tidyPlaceName } from "./places";
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const gardenCss = strip(readFileSync(path.resolve(__dirname, "garden.css"), "utf8"));
+// The scope's tokens live in gardenScope.css, the pieces' rules in garden.css: read as one, scope first.
+const gardenCss = strip(["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n"));
 const indexCss = readFileSync(path.resolve(__dirname, "../../../index.css"), "utf8");
 
 /** The `.garden { ... }` block's custom properties, in the order written. */
@@ -598,5 +599,32 @@ describe("the way to the old admin, and back: readable in the band and outside t
     expect(TOKENS["--ring"]).toBe("var(--garden-gold)");
     expect(contrastRatio(token("ink"), token("band"))).toBeGreaterThanOrEqual(TEXT);
     expect(contrastRatio(token("gold"), token("band"))).toBeGreaterThanOrEqual(MARK);
+  });
+});
+
+/*
+ * THE SCOPE TRAVELS ALONE (28 Nov 2026). The guide's dock imports Garden.tsx on the road to launch, a member route,
+ * so whatever Garden.tsx imports is paid on the members' side. It imports gardenScope.css only; the pieces import
+ * garden.css themselves, so a new look for a place or the Grounds never rides the road.
+ */
+describe("the garden's scope and its pieces are two stylesheets", () => {
+  const read = (f: string) => readFileSync(path.resolve(__dirname, f), "utf8");
+  const cssImports = (f: string) => Array.from(read(f).matchAll(/^import\s+["']\.\/([\w.-]+\.css)["'];?\s*$/gm), (m) => m[1]);
+
+  it("Garden.tsx imports the scope's stylesheet and never the pieces'", () => {
+    expect(cssImports("Garden.tsx")).toEqual(["gardenScope.css"]);
+  });
+
+  it("the scope holds the tokens, the plaque and the circle, and garden.css none of their own rules", () => {
+    const scope = strip(read("gardenScope.css"));
+    const pieces = strip(read("garden.css"));
+    for (const rule of [".garden {", ".gd-plaque {", ".gd-ring {"]) {
+      expect(scope, rule).toContain(rule);
+      expect(pieces.split("\n").some((l) => l.startsWith(rule)), rule).toBe(false);
+    }
+  });
+
+  it("a piece that draws the plaque or the circle imports the scope's stylesheet itself", () => {
+    for (const f of ["Place.tsx", "Circle.tsx"]) expect(cssImports(f), f).toEqual(["gardenScope.css", "garden.css"]);
   });
 });

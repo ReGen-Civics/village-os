@@ -1,18 +1,18 @@
 /**
- * THE GREENHOUSE, the garden's place for every game control (design GREENHOUSE.md).
+ * THE GREENHOUSE, the garden's place for every game control (design GREENHOUSE.md). The body of the place's own views
+ * (panel.tsx hands it to the shell):
  *
- * Drawn only in the garden. Admin renders it on two addresses that already exist, for a person in the garden only:
+ *   ?place=greenhouse&view=shelf               what the village runs, in four rows, with the count line and the Next card
+ *   ?place=greenhouse&view=shelf&module=<id>   one module's leaf: its switch, what each rung changes, needs, dials, history, doors
+ *   ?place=greenhouse&view=dials               every dial in one list; `&variable=<key>` opens that dial's card
  *
- *   ?tab=modules              the shelf: what the village runs, in four rows, with the count line and the Next card
- *   ?tab=modules&module=<id>  one module's leaf: its switch, what each rung changes, its needs, dials, history, doors
- *   ?tab=variables            every dial in one list (`view="dials"`), and `&variable=<key>` opens that dial's card
- *
- * With the village's garden dial off this file is never fetched, and both addresses draw today's pages.
+ * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden (oldAddress.tsx). With
+ * the village's garden dial off this file is never fetched, and the old addresses draw today's pages.
  */
 import { useState } from "react";
 import SaveBar from "@/components/SaveBar";
-import type { NavGroup } from "@/components/admin/adminNavGroups";
-import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
+import { navGroups } from "@/components/admin/adminNavGroups";
+import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { EYEBROW } from "@/components/journey/look";
 import { KitTextBox } from "@/components/kit";
 import { GreenhouseFrame } from "./frame";
@@ -20,26 +20,26 @@ import Shelf, { useShelfModules } from "./Shelf";
 import ModuleLeaf from "./ModuleLeaf";
 import DialsView, { DialCards, useDials } from "./DialsView";
 import { dialAnchor } from "./DialCard";
-import { goTo, paramOf, useGreenhouseSearch } from "./greenhouseNav";
+import { goTab, goView, paramOf, useGreenhouseSearch, viewSearch } from "./greenhouseNav";
 import { useGreenhouseWords, type GreenhouseWords } from "./greenhouseWords";
 
 export interface GreenhousePlaceProps {
+  /** The view the shell opened. */
+  view: string;
   /** Admin's session token, for the admin reads and writes it already makes. */
-  password: string;
-  tabs: TabTable;
-  groups: readonly NavGroup[];
+  token: string;
   onOpenTab: (tab: string) => void;
-  /** Which view Admin's tab opens: the shelf (and leaves) on the Module Library's tab, the dials on Game Mechanics'. */
-  view?: "shelf" | "dials";
+  onOpenView: (view: string) => void;
 }
 
-const moduleHref = (id: string) => `/admin?tab=modules&module=${encodeURIComponent(id)}`;
+/** A module's leaf, by an address that can be shared. */
+const moduleHref = (id: string) => `/admin${viewSearch("shelf", { module: id })}`;
 
 /**
  * The shelf's rail (RELEASE-1's `Rail`): Find a dial. Typing opens the Dials view with the words, and the cursor
  * carries on there.
  */
-export function Rail({ words, onOpenTab }: { words: GreenhouseWords; onOpenTab: (tab: string) => void }) {
+export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpenView: (view: string) => void }) {
   return (
     <div className="gh-rail-sticky flex flex-col gap-1">
       <label htmlFor="gh-find-rail" className="text-sm font-semibold text-foreground">{words.dials.find}</label>
@@ -54,7 +54,7 @@ export function Rail({ words, onOpenTab }: { words: GreenhouseWords; onOpenTab: 
         }}
         onChange={(e) => {
           const q = e.target.value;
-          if (q.trim()) goTo(onOpenTab, "variables", { q });
+          if (q.trim()) goView(onOpenView, "dials", { q });
         }}
       />
     </div>
@@ -79,7 +79,12 @@ function LeafSaveBar({ state, words }: { state: ReturnType<typeof useDials>; wor
   return <SaveBar count={state.changed.length} onSave={state.save} onDiscard={state.discard} what={words.dials.what} />;
 }
 
-export default function GreenhousePlace({ password, tabs, groups, onOpenTab, view = "shelf" }: GreenhousePlaceProps) {
+export default function GreenhousePlace({ view, token: password, onOpenTab: openTabRaw, onOpenView }: GreenhousePlaceProps) {
+  // Every page the person may open, as the menu holds them (unfiltered: a room whose module is off still says so on
+  // its own page, and the leaf shows a module's rooms only while the module is on).
+  const tabs = TAB_TABLE;
+  const groups = navGroups(true);
+  const onOpenTab = (tab: string) => goTab(openTabRaw, tab);
   const words = useGreenhouseWords();
   const search = useGreenhouseSearch();
   const shelf = useShelfModules();
@@ -90,16 +95,16 @@ export default function GreenhousePlace({ password, tabs, groups, onOpenTab, vie
     return (
       <GreenhouseFrame>
         <div data-greenhouse="dials">
-          <DialsView password={password} words={words} launched={launched} onOpenTab={onOpenTab} />
+          <DialsView password={password} words={words} launched={launched} onOpenView={onOpenView} />
         </div>
       </GreenhouseFrame>
     );
   }
 
   const moduleId = paramOf(search, "module");
-  const openModule = (id: string) => goTo(onOpenTab, "modules", { module: id });
+  const openModule = (id: string) => goView(onOpenView, "shelf", { module: id });
   const leafModule = moduleId ? shelf.modules?.find((m) => m.id === moduleId) : undefined;
-  const backToShelf = () => goTo(onOpenTab, "modules", { view: "shelf" });
+  const backToShelf = () => goView(onOpenView, "shelf");
 
   if (moduleId) {
     const names = (
@@ -160,7 +165,7 @@ export default function GreenhousePlace({ password, tabs, groups, onOpenTab, vie
   }
 
   return (
-    <GreenhouseFrame rail={<Rail words={words} onOpenTab={onOpenTab} />}>
+    <GreenhouseFrame rail={<FindADial words={words} onOpenView={onOpenView} />}>
       <div data-greenhouse="shelf" className="max-w-3xl">
         <Shelf words={words} state={shelf} hrefOf={moduleHref} onOpen={openModule} />
       </div>
@@ -168,5 +173,3 @@ export default function GreenhousePlace({ password, tabs, groups, onOpenTab, vie
   );
 }
 
-/** The row of views and rooms, from this same chunk so the Greenhouse is one fetch. */
-export { default as GreenhouseViews } from "./GreenhouseViews";
