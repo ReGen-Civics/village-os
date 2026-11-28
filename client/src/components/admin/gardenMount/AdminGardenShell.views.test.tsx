@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, split: true }) }));
+vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
 vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
   const meta = { store: { views: [{ key: "now", label: "Now" }], first: "now", subtitle: "Money: what is owed and paid" } } as const;

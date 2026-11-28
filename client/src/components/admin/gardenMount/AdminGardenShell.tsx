@@ -44,6 +44,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
+import { gardenNeeds } from "./needs";
 import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
@@ -132,10 +133,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
+  // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
+  const needs = gardenNeeds(lanterns);
   const waitingAt = (place: GardenPlaceKey): number => {
-    if (lanterns.phase !== "ready") return 0;
-    if (!lanterns.split) return place === "hall" ? lanterns.decisions : 0;
-    return lanterns.byPlace[place] ?? 0;
+    const w = needs.waits[place];
+    return w.known ? w.waiting.length : 0;
   };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {

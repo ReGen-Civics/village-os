@@ -21,6 +21,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
+import type { InboxSource } from "@shared/reviewInboxSources";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
 export type PlaceWords = string | MessageDescriptor;
@@ -44,6 +45,12 @@ export interface PlaceMeta {
    * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.
    */
   serves?: Readonly<Record<string, string>>;
+  /**
+   * The kinds of decision that light this place's lantern (sources of the review list). Left out: the kinds the
+   * platform's table puts here (shared/gardenLanternOf.ts). The lanterns, the Fire's list and the guide's greeting
+   * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
+   */
+  lights?: readonly InboxSource[];
 }
 
 /** What a place's panel.tsx may export, all optional. */

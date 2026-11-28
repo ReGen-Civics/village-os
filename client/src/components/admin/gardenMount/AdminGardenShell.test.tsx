@@ -21,8 +21,8 @@ vi.mock("./useLanterns", () => ({
     if (inbox.phase !== "ready") return { phase: inbox.phase };
     // A server that sends no split lights the Hall with the whole count, as the review list's one count.
     return inbox.byPlace
-      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, firstAt: inbox.firstAt ?? {}, split: true }
-      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, firstAt: {}, split: false };
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, firstAt: inbox.firstAt ?? {}, bySource: {}, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, firstAt: {}, bySource: {}, split: false };
   },
 }));
 
