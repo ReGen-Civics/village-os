@@ -1,0 +1,25 @@
+/*
+ * THE TOWER'S OWN LOOK: only what no utility class the app already uses can say. Imported by the Tower's own files,
+ * so it travels with the Tower's chunk and never reaches the stylesheet every member page loads. No colour here:
+ * every colour is a token on the components.
+ */
+
+/* The work takes the left two thirds of a desktop screen; the right third is the shared side panel's (PASS-2). */
+@media (min-width: 1024px) {
+  .tower-place {
+    max-width: 66%;
+  }
+  /* A rail of 16rem that stays in place beside the reading column. */
+  .tower-columns {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .tower-rail {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* The thin rule between the Tower's own pages and More rooms. */
+.tower-rule {
+  margin-inline: 0.25rem;
+}

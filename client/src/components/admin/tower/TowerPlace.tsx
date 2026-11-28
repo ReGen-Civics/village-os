@@ -23,6 +23,7 @@ import { TOWER_TAB } from "./towerMount";
 import { openTowerView, useTowerView } from "./towerView";
 import { useTowerWords } from "./towerWords";
 import WriteDesk from "./WriteDesk";
+import "./tower.css";
 
 export { default as TowerViews } from "./TowerViews";
 
@@ -55,7 +56,7 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
   };
 
   return (
-    <div className="w-full space-y-6 lg:max-w-[66%]" data-tower-place={view}>
+    <div className="tower-place w-full space-y-6" data-tower-place={view}>
       <ConnectionLine
         password={password}
         words={words}
@@ -65,8 +66,8 @@ export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
         reload={reloadSettings}
         onOpenConnection={openConnection}
       />
-      <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
-        <aside className="lg:sticky lg:top-4">
+      <div className="tower-columns grid gap-6 lg:items-start">
+        <aside className="tower-rail">
           <NeedsYou rows={needs} words={words} onOpenTab={onOpenTab} onOpenConnection={openConnection} />
         </aside>
         <div className="min-w-0">

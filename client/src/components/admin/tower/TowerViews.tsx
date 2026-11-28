@@ -13,6 +13,7 @@ import type { NavItem } from "@/components/admin/adminNavGroups";
 import { TOWER_TAB } from "./towerMount";
 import { openTowerView, useTowerView, type TowerView } from "./towerView";
 import { useTowerWords } from "./towerWords";
+import "./tower.css";
 
 const PILL = "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium";
 const pill = (here: boolean) => `${PILL} ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`;
@@ -58,7 +59,7 @@ export default function TowerViews({ rooms, tab, onOpenTab }: TowerViewsProps) {
         })}
         {rooms.length > 0 && (
           <>
-            <span aria-hidden="true" className="mx-1 inline-block h-6 w-px bg-border" />
+            <span aria-hidden="true" className="tower-rule inline-block h-6 w-px bg-border" />
             {rooms.filter((r) => r.key === tab).map((r) => roomPill(r))}
             <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore((m) => !m)} className={pill(false)}>
               {words.more}
