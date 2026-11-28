@@ -21,7 +21,7 @@ import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Search } from "lucide-react";
 import { LeafCompass } from "@/components/sacred/livingCore";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { FIND_ANYTHING_EVENT, holdTypedAhead, setFindAnythingReady, takeTypedAhead } from "./findAnythingDoor";
+import { FIND_ANYTHING_EVENT, setFindAnythingReady } from "./findAnythingDoor";
 
 const loadDialog = () => import("./FindAnythingDialog");
 const FindAnythingDialog = lazy(loadDialog);
@@ -50,12 +50,26 @@ const subscribe = (f: () => void) => {
 };
 const snapshot = () => state;
 
+/**
+ * TYPED AHEAD. On the first press the dialog is still a chunk on its way, and the letters typed meanwhile would land
+ * on the page. From the open until the dialog's field has the focus they are held here (in onKey, the listener Ctrl K
+ * already has, since this file rides the first page and its budget, scripts/route-first-view.json), and the field
+ * starts with them. Null while nothing is held.
+ */
+let held: string | null = null;
+
+/** Stop holding and hand back what was held: the dialog's field takes the keys from here. */
+export function takeTypedAhead(): string {
+  const h = held ?? "";
+  held = null;
+  return h;
+}
+
 /** Open the search. `from` takes the focus back on close; absent, whatever has the focus now does. */
 export function openFind(from?: HTMLElement | null): void {
   if (state.open) return;
   const focused = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
-  // The dialog may still be a chunk on its way: hold what is typed until its field can take it (findAnythingDoor.ts).
-  holdTypedAhead();
+  held = "";
   setState({ open: true, owner: mounts[0] ?? null, returnTo: from ?? focused });
 }
 
@@ -65,7 +79,7 @@ export function openFind(from?: HTMLElement | null): void {
  */
 export function closeFind(opts: { returnFocus?: boolean } = {}): void {
   const back = opts.returnFocus === false ? null : state.returnTo;
-  takeTypedAhead();
+  held = null;
   setState({ open: false, owner: null, returnTo: null });
   if (back && typeof back.focus === "function") setTimeout(() => back.isConnected && back.focus(), 0);
 }
@@ -84,6 +98,11 @@ function onAsk(): void {
 const adminSearchHere = () => typeof window !== "undefined" && /^\/admin\/?$/.test(window.location.pathname);
 
 function onKey(e: KeyboardEvent): void {
+  if (held !== null && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+    held += e.key;
+    e.preventDefault();
+    return;
+  }
   if (e.defaultPrevented || e.isComposing || !isFindShortcut(e) || adminSearchHere()) return;
   // The browser's own Ctrl K is its address bar's search; on this site the keys are the site's search.
   e.preventDefault();
@@ -175,7 +194,7 @@ export function FindAnything({ className, variant = "icon" }: { className?: stri
           (variant === "row"
             ? // min-w-0: the sheet's bar is a flex row, and without it the button keeps its words' full width and the
               // bar clips them under Close, mid-letter, at 320px. With it the words truncate with an ellipsis.
-              "flex min-h-12 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-left font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              "flex min-h-12 w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-current hover:opacity-80 focus-visible:outline-2 focus-visible:outline-current")
         }
       >
