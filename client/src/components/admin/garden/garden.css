@@ -42,6 +42,10 @@
   /* The place you are in, or the stone you stand on: wood warmed by the gold. */
   --garden-warm: color-mix(in srgb, var(--garden-gold) 10%, var(--garden-wood));
 
+  /* A place closed to this person: its plaque is wood gone cold toward the band, its name the quiet ink, its edge dashed. */
+  --garden-closed-wood: color-mix(in srgb, var(--garden-band) 50%, var(--garden-wood));
+  --garden-closed-ink: var(--garden-ink-soft);
+
   /* Lanterns: lit when something waits at a place, dark when it is quiet. */
   --garden-lantern-lit: var(--garden-gold-lit);
   --garden-lantern-dark: var(--garden-line);
@@ -172,7 +176,8 @@
   width: 3.5rem;
   height: 3rem;
   object-fit: contain;
-  filter: drop-shadow(0 4px 4px color-mix(in srgb, black 50%, transparent));
+  /* `--gd-sprite-dim` is empty on an open place; a closed one names its dimming there (below). */
+  filter: var(--gd-sprite-dim, ) drop-shadow(0 4px 4px color-mix(in srgb, black 50%, transparent));
 }
 .gd-place[data-scaffolding="true"] .gd-sprite {
   opacity: 0.92;
@@ -210,6 +215,66 @@
 }
 .gd-place[data-lens="grounds"]:hover {
   border-color: var(--garden-gold);
+}
+
+/*
+ * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026): the whole painting stays, its windows dark and its colour dull. It reads
+ * as closed in grey-scale as well as in colour: the building is darker, the plaque's edge is dashed, and the plaque
+ * says "Closed to you" beside a drawn latch where an open place has its lantern. The closed place re-points three of
+ * the garden's own names for everything inside it, so every rule above (the map's, the rows', the small map's)
+ * draws it with no rule of its own: the wood is the cold wood, the name's gold is the quiet ink.
+ */
+.gd-closed {
+  --garden-wood: var(--garden-closed-wood);
+  --garden-gold-lit: var(--garden-closed-ink);
+  --gd-sprite-dim: grayscale(0.7) brightness(0.5);
+  flex-wrap: wrap;
+  border-style: dashed;
+  cursor: default;
+}
+.gd-closed .gd-plaque {
+  border-style: dashed;
+}
+.gd-latch {
+  flex: none;
+  color: var(--garden-closed-ink);
+}
+/* Who holds it: one line on the plaque's wood, shown on hover, on focus and on a tap. */
+.gd-held {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 0.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
+  border-radius: 0.5rem;
+  background-color: var(--garden-wood);
+  color: var(--garden-ink);
+  line-height: 1.35;
+  text-align: left;
+}
+.gd-held[hidden] {
+  display: none;
+}
+/* Ask to hold this: a real button, its edge the garden's gold. On the map it can stand on the brightest part of a
+   painting (the beach's sand), so a ring of the plaque's wood runs round its edge: the gold always meets the wood. */
+.gd-ask {
+  flex: none;
+  border: 1px solid var(--garden-gold);
+  background-color: var(--garden-wood);
+  box-shadow: 0 0 0 3px var(--garden-wood);
+  color: var(--garden-gold);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+/* Focus: a second gold ring, drawn on the wood ring, so it too always meets the wood. */
+.gd-ask:focus-visible {
+  outline: 2px solid var(--garden-gold);
+  outline-offset: 1px;
+}
+/* The place whose line is showing stands over its neighbours on the map. */
+.gd-places > li:has(> .gd-closed[data-open="true"]) {
+  z-index: 2;
 }
 
 /* ---------- The Grounds ---------- */
@@ -397,7 +462,18 @@
     width: clamp(3rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-dim, ) drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+  }
+  /* A closed place on the map: its button and its line stand under its plaque, and both show together, on hover, on
+     focus and on a tap, so the painting is not crowded with buttons. Where the places are rows the button always shows. */
+  .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
+    display: none;
+  }
+  .gd-place[data-lens="grounds"] > .gd-ask,
+  .gd-place[data-lens="grounds"] > .gd-held {
+    flex: none;
+    max-width: 100%;
+    margin-top: 0.375rem;
   }
   .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
@@ -491,7 +567,15 @@
     width: clamp(2.5rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-dim, ) drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+  }
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
+    display: none;
+  }
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] > :is(.gd-ask, .gd-held) {
+    flex: none;
+    max-width: 100%;
+    margin-top: 0.25rem;
   }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
@@ -649,8 +733,9 @@ button.gd-stone-row:hover {
   .gd-place .gd-sprite {
     transition: transform 200ms ease-out;
   }
-  .gd-place:hover .gd-sprite,
-  .gd-place:focus-visible .gd-sprite {
+  /* A door lifts under the hand. A closed place is no door, so it stays where it stands. */
+  .gd-place:not(.gd-closed):hover .gd-sprite,
+  .gd-place:not(.gd-closed):focus-visible .gd-sprite {
     transform: translateY(-2px);
   }
 }

@@ -23,6 +23,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { useGardenSettings } from "./Garden";
 import { personalKey, recall, remember, subscribe } from "./gardenMemory";
+import type { GardenHolders } from "./Place";
 
 /**
  * The dial's three settings (the founder, 27 Nov 2026: "quiet, at decisions,
@@ -133,6 +134,12 @@ export interface GardenWords {
   seeOldAdmin: string;
   /** On the old admin page: the way back to the garden. */
   returnToGarden: string;
+  /** On a place closed to this person, beside its latch. */
+  closed: string;
+  /** Who holds a closed place, in one line: each role with its people in brackets, or the gap where it is held only by default. Empty when there is nothing to say. */
+  holders: (holders: GardenHolders) => string;
+  /** The button on a closed place, when the shell can take the request. */
+  askToHold: string;
 }
 
 /**
@@ -140,7 +147,7 @@ export interface GardenWords {
  * or a photograph; left out, it is the clock.
  */
 export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): GardenWords {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { quiet } = useGuideSpeaking({ personKey: opts.personKey });
   const word = useNumberWord();
   const dayPart = dayPartOf((opts.now ?? new Date()).getHours());
@@ -181,10 +188,50 @@ export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): G
     );
   };
 
+  /** Several words joined the way this language joins a list: "Treasurer (Rick) and Steward (Rye)". */
+  const joined = (items: string[]) => {
+    try {
+      return new Intl.ListFormat(i18n.locale || "en", { style: "long", type: "conjunction" }).format(items);
+    } catch {
+      return items.join(", ");
+    }
+  };
+
+  const holders: GardenWords["holders"] = ({ roles, byDefaultOnly }) => {
+    const said = roles
+      .map(({ role, people }) => ({ role: role.trim(), people: people.map((p) => p.trim()).filter(Boolean) }))
+      .filter(({ role }) => role !== "")
+      .map(({ role, people }) => (people.length > 0 ? t({ message: `${role} (${joined(people)})`, context: "garden place holders, a role and the people seated in it" }) : role));
+    if (said.length === 0) {
+      return byDefaultOnly
+        ? say(
+            t({ message: "Nobody holds this place by name yet.", context: "garden place holders, held only by default, nobody named" }),
+            t({ message: "Nobody by name yet.", context: "garden place holders, held only by default, nobody named, brief" }),
+          )
+        : say(
+            t({ message: "Nobody holds this place yet.", context: "garden place holders, nobody at all" }),
+            t({ message: "No holders yet.", context: "garden place holders, nobody at all, brief" }),
+          );
+    }
+    const list = joined(said);
+    return byDefaultOnly
+      ? say(
+          t({ message: `Held by default: ${list}. Nobody holds this place by name yet.`, context: "garden place holders, held only by default" }),
+          t({ message: `By default: ${list}. Nobody by name yet.`, context: "garden place holders, held only by default, brief" }),
+        )
+      : say(
+          t({ message: `Held by ${list}.`, context: "garden place holders" }),
+          t({ message: `Holders: ${list}.`, context: "garden place holders, brief" }),
+        );
+  };
+
   return {
     quiet,
     dayPart,
     band,
+    closed: say(t({ message: "Closed to you", context: "garden place closed to this person" }), t({ message: "Closed", context: "garden place closed to this person, brief" })),
+    holders,
+    askToHold: say(t({ message: "Ask to hold this", context: "garden place closed to this person, the button that asks for it" }), t({ message: "Ask to hold", context: "garden place closed to this person, the button that asks for it, brief" })),
     legend: say(
       t({ message: "A lit lantern marks a place that needs you.", context: "garden map legend" }),
       t({ message: "Lit: needs you.", context: "garden map legend, brief" }),

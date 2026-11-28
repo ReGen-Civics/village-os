@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place closed to this person"
+msgid "Closed to you"
+msgstr "Cerrado para usted"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place closed to this person, brief"
+msgid "Closed"
+msgstr "Cerrado"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place closed to this person, its name read aloud"
+msgid "{shownName}, closed to you"
+msgstr "{shownName}, cerrado para usted"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place closed to this person, the button that asks for it"
+msgid "Ask to hold this"
+msgstr "Pedir hacerse cargo"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place closed to this person, the button that asks for it, brief"
+msgid "Ask to hold"
+msgstr "Pedirlo"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders"
+msgid "Held by {list}."
+msgstr "A cargo de {list}."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, brief"
+msgid "Holders: {list}."
+msgstr "A cargo: {list}."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, a role and the people seated in it"
+msgid "{role} ({0})"
+msgstr "{role} ({0})"
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, held only by default"
+msgid "Held by default: {list}. Nobody holds this place by name yet."
+msgstr "A cargo por defecto: {list}. Aún nadie se hace cargo de este lugar por nombre."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, held only by default, brief"
+msgid "By default: {list}. Nobody by name yet."
+msgstr "Por defecto: {list}. Aún nadie por nombre."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, held only by default, nobody named"
+msgid "Nobody holds this place by name yet."
+msgstr "Aún nadie se hace cargo de este lugar por nombre."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, held only by default, nobody named, brief"
+msgid "Nobody by name yet."
+msgstr "Aún nadie por nombre."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, nobody at all"
+msgid "Nobody holds this place yet."
+msgstr "Aún nadie se hace cargo de este lugar."
+
+# needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
+msgctxt "garden place holders, nobody at all, brief"
+msgid "No holders yet."
+msgstr "Aún sin nadie a cargo."

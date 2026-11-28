@@ -21,8 +21,33 @@
  *   3. Its state is said in words: lit is in the place's name ("3 waiting"),
  *      dark is in its description ("Nothing waiting."). A screen reader never
  *      has to see the light.
+ *
+ * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026: the garden opens for people who
+ * hold some powers, and a place they hold no power in is closed to them, "not
+ * a silhouette, I still want every user to benefit from the beautiful village
+ * look"). `closed` keeps the whole painting and dims it: its windows go dark
+ * and its colour goes dull, and its plaque says "Closed to you" beside a small
+ * drawn latch, on a dashed edge. So it reads as closed in grey-scale too, by
+ * its light, its words, its mark and its edge, never by hue alone. It never
+ * shows a lantern, and it is no link and no button: it goes nowhere.
+ *
+ * WHO HOLDS IT (`holders`): one line naming each role with its people in
+ * brackets, "Held by Treasurer (Rick).", or, where only the founders or
+ * stewards hold it by default, the gap: "Held by default: Steward (Rye).
+ * Nobody holds this place by name yet." The shell hands in the roles and the
+ * people; the frame only says them.
+ *
+ * HOW THE LINE IS REACHED. A closed place is focusable as a plain item (a
+ * group, in the tab order, never a door), and the line shows on hover, on
+ * focus and on a tap. Focus was picked over a description alone because a
+ * sighted person on a keyboard or a phone has to SEE who holds the place, and
+ * a description is heard and never shown. The same line is also the group's
+ * description, so a screen reader hears it after the name with no extra step.
+ * Escape hides it again.
+ *
+ * `onAsk` adds a real button, "Ask to hold this", on a closed place only.
  */
-import { useId, useState } from "react";
+import { useId, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { Link } from "wouter";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -30,7 +55,26 @@ import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenSpriteUrl } from "@sh
 import type { GardenLens } from "./lens";
 import { usePlaceNames } from "./placeNames";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
+import { useGardenWords } from "./speaking";
 import "./garden.css";
+
+/** Who holds a place, as the shell knows it. Every word here is the shell's: the frame never invents a name. */
+export interface GardenHolders {
+  /** Each role that holds the place, with the people seated in it. A role with nobody in it is said alone. */
+  roles: ReadonlyArray<{ role: string; people: readonly string[] }>;
+  /** True where the place is held only by default (the founders or the stewards), and nobody holds it by name yet. */
+  byDefaultOnly: boolean;
+}
+
+/** The drawn latch beside "Closed to you": the closed place's mark where an open one has its lantern. */
+function Latch() {
+  return (
+    <svg className="gd-latch" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+      <path d="M3.75 5.5V4a2.25 2.25 0 0 1 4.5 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="2.25" y="5.25" width="7.5" height="5.5" rx="1.25" fill="currentColor" />
+    </svg>
+  );
+}
 
 export interface LanternProps {
   /** Lit: something waits here. Dark: it is quiet. */
@@ -63,15 +107,99 @@ export interface PlaceProps {
   onOpen?: () => void;
   /** The place the person is in now. */
   current?: boolean;
+  /** Closed to this person: the painting stays, dimmed, with no lantern, and it is no link and no button. `href`, `onOpen` and `waiting` are then not used. */
+  closed?: boolean;
+  /** Who holds the place: one line, shown on a closed place on hover, on focus and on a tap. */
+  holders?: GardenHolders;
+  /** Given on a closed place, it carries a real button, "Ask to hold this". Not drawn on an open place. */
+  onAsk?: () => void;
   className?: string;
 }
 
-export default function Place({ place, name, lens = "grounds", waiting = 0, note, scaffolding = false, href, onOpen, current = false, className = "" }: PlaceProps) {
+export default function Place({ place, name, lens = "grounds", waiting = 0, note, scaffolding = false, href, onOpen, current = false, closed = false, holders, onAsk, className = "" }: PlaceProps) {
   const { t, i18n } = useLingui();
   const names = usePlaceNames();
+  const words = useGardenWords();
   const detailId = useId();
   const lanternId = useId();
+  const heldId = useId();
   const [missingArt, setMissingArt] = useState<string | null>(null);
+  // What shows the holders line on a closed place: a pointer over it, focus inside it, or a tap. Escape hides it.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [tapped, setTapped] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  if (closed) {
+    const shownName = name ?? names.nameOf(place);
+    const held = holders ? words.holders(holders) : "";
+    const open = held !== "" && !dismissed && (hovered || focused || tapped);
+    const src = gardenSpriteUrl(place, scaffolding);
+    const width = GARDEN_SPRITE_WIDTHS[place][scaffolding ? "scaffold" : "built"];
+    const onAskButton = (e: MouseEvent) => e.target instanceof Element && e.target.closest(".gd-ask") !== null;
+    return (
+      <div
+        role="group"
+        tabIndex={0}
+        className={`gd-place gd-closed ${className}`.trim()}
+        data-place={place}
+        data-lens={lens}
+        data-lit="false"
+        data-closed="true"
+        data-scaffolding={scaffolding ? "true" : "false"}
+        data-open={open ? "true" : "false"}
+        aria-label={t({ message: `${shownName}, closed to you`, context: "garden place closed to this person, its name read aloud" })}
+        aria-describedby={held ? heldId : undefined}
+        aria-current={current ? ("page" as const) : undefined}
+        onMouseEnter={() => {
+          setHovered(true);
+          setDismissed(false);
+        }}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => {
+          setFocused(true);
+          setDismissed(false);
+        }}
+        onBlur={(e: FocusEvent<HTMLDivElement>) => {
+          if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setFocused(false);
+        }}
+        onClick={(e: MouseEvent) => {
+          if (onAskButton(e)) return;
+          setDismissed(false);
+          setTapped((was) => !was);
+        }}
+        onKeyDown={(e: KeyboardEvent) => {
+          if (e.key === "Escape" && open) {
+            e.stopPropagation();
+            setTapped(false);
+            setDismissed(true);
+          }
+        }}
+      >
+        {missingArt === src ? null : (
+          <img className="gd-sprite" src={src} alt="" width={width} height={GARDEN_SPRITE_HEIGHT} loading="lazy" decoding="async" draggable={false} onError={() => setMissingArt(src)} />
+        )}
+        <span className="gd-plaque">
+          <span className="gd-place-name font-display text-base">{shownName}</span>
+          <span className="gd-place-line text-xs">
+            <Latch />
+            <span>{words.closed}</span>
+          </span>
+        </span>
+        {onAsk ? (
+          <button type="button" className="gd-ask inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold" onClick={onAsk}>
+            {words.askToHold}
+          </button>
+        ) : null}
+        {held ? (
+          // Hidden from sight until shown, and still the group's description: a screen reader hears it with the name.
+          <span id={heldId} className="gd-held text-xs" hidden={!open}>
+            {held}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
 
   const shown = name ?? names.nameOf(place);
   const count = scaffolding || !Number.isFinite(waiting) ? 0 : Math.max(0, Math.floor(waiting));

@@ -1737,3 +1737,169 @@ describe("the way to the old admin dashboard, and back", () => {
     expect(exitButton("Return to the garden")).toBeTruthy();
   });
 });
+
+/**
+ * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026). The garden opens for people who hold some powers, and a place they hold
+ * no power in is closed to them: the painting stays, it is no door, it never shows a lantern, and it says who holds it.
+ */
+describe("a place closed to you", () => {
+  const byName = { roles: [{ role: "Treasurer", people: ["Rick"] }], byDefaultOnly: false };
+  const byDefault = { roles: [{ role: "Steward", people: ["Rye"] }], byDefaultOnly: true };
+  const closedPlace = () => screen.getByRole("group", { name: "The Store, closed to you" });
+  const heldLine = (el: HTMLElement) => el.querySelector<HTMLElement>(".gd-held");
+
+  it("is named and closed to you, and is no link, no button and no door", () => {
+    show(<Place place="store" closed href="/admin/cash" onOpen={() => {}} waiting={4} holders={byName} />);
+    const place = closedPlace();
+    expect(place.tagName).toBe("DIV");
+    expect(place.getAttribute("href")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(place.getAttribute("data-closed")).toBe("true");
+    // A plain item in the tab order, so its holders line can be reached; never a door.
+    expect(place.tabIndex).toBe(0);
+    expect(within(place).getByText("Closed to you")).toBeTruthy();
+  });
+
+  it("never shows a lantern, whatever waits there", () => {
+    show(<Place place="store" closed waiting={4} holders={byName} />);
+    const place = closedPlace();
+    expect(place.querySelector(".gd-lantern")).toBeNull();
+    expect(place.getAttribute("data-lit")).toBe("false");
+    expect(place.textContent).not.toContain("waiting");
+    // Its mark is a drawn latch, hidden from a screen reader: the words say it.
+    expect(place.querySelector("svg.gd-latch")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the full painting: the same building, never a silhouette", () => {
+    show(<Place place="store" closed holders={byName} />);
+    const img = closedPlace().querySelector("img");
+    expect(img?.getAttribute("src")).toBe(gardenSpriteUrl("store"));
+    expect(img?.getAttribute("alt")).toBe("");
+  });
+
+  it("names the roles with their people in brackets, heard as its description and shown on focus", () => {
+    show(<Place place="store" closed holders={{ roles: [{ role: "Treasurer", people: ["Rick"] }, { role: "Archivist", people: ["Jess", "Sam"] }], byDefaultOnly: false }} />);
+    const place = closedPlace();
+    const line = heldLine(place)!;
+    expect(line.textContent).toBe("Held by Treasurer (Rick) and Archivist (Jess and Sam).");
+    expect(describedBy(place)).toEqual([line]);
+    expect(line.hidden).toBe(true);
+    fireEvent.focus(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.blur(place);
+    expect(line.hidden).toBe(true);
+  });
+
+  it("shows the line on hover and on a tap, and Escape hides it", () => {
+    show(<Place place="store" closed holders={byName} />);
+    const place = closedPlace();
+    const line = heldLine(place)!;
+    fireEvent.mouseEnter(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.mouseLeave(place);
+    expect(line.hidden).toBe(true);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
+    fireEvent.keyDown(place, { key: "Escape" });
+    expect(line.hidden).toBe(true);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(true);
+  });
+
+  it("says the gap where only founders or stewards hold it by default", () => {
+    show(<Place place="store" closed holders={byDefault} />);
+    expect(heldLine(closedPlace())?.textContent).toBe("Held by default: Steward (Rye). Nobody holds this place by name yet.");
+  });
+
+  it("says nobody plainly, and never invents a name", () => {
+    show(
+      <>
+        <Place place="store" closed holders={{ roles: [], byDefaultOnly: false }} />
+        <Place place="hall" closed holders={{ roles: [{ role: "  ", people: ["Ghost"] }, { role: "Clerk", people: [" "] }], byDefaultOnly: false }} />
+      </>,
+    );
+    expect(heldLine(closedPlace())?.textContent).toBe("Nobody holds this place yet.");
+    // A role with no name is dropped with its people; a role with nobody in it is said alone.
+    expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Held by Clerk.");
+  });
+
+  it("speaks briefly when the person asked for brief and quiet", () => {
+    localStorage.setItem(GARDEN_SPEAKING_KEY, "quiet");
+    show(
+      <>
+        <Place place="store" closed holders={byDefault} onAsk={() => {}} />
+        <Place place="hall" closed holders={byName} />
+      </>,
+    );
+    const store = closedPlace();
+    expect(within(store).getByText("Closed")).toBeTruthy();
+    expect(heldLine(store)?.textContent).toBe("By default: Steward (Rye). Nobody by name yet.");
+    expect(within(store).getByRole("button", { name: "Ask to hold" })).toBeTruthy();
+    expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Holders: Treasurer (Rick).");
+  });
+
+  it("carries the Ask button only when the shell passes onAsk, and pressing it neither opens nor hides the line", () => {
+    const onAsk = vi.fn();
+    const { rerender } = show(<Place place="store" closed holders={byName} />);
+    expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <Garden>
+          <Place place="store" closed holders={byName} onAsk={onAsk} />
+        </Garden>
+      </I18nProvider>,
+    );
+    const ask = screen.getByRole("button", { name: "Ask to hold this" });
+    fireEvent.click(ask);
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    expect(heldLine(closedPlace())?.hidden).toBe(true);
+    // Focus moving from the place onto its own button keeps the line showing.
+    fireEvent.focus(closedPlace());
+    fireEvent.blur(closedPlace(), { relatedTarget: ask });
+    expect(heldLine(closedPlace())?.hidden).toBe(false);
+  });
+
+  it("never carries the Ask button on an open place", () => {
+    show(<Place place="store" href="/admin/cash" onAsk={() => {}} holders={byName} />);
+    expect(screen.getByRole("link", { name: "The Store" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
+    expect(document.querySelector(".gd-held")).toBeNull();
+  });
+
+  it("leaves an open place exactly as it was", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" />);
+    const link = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    expect(link.getAttribute("data-closed")).toBeNull();
+    expect(link.classList.contains("gd-closed")).toBe(false);
+    expect(link.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
+  });
+
+  it("is drawn by the Grounds and the Desk from the place state the shell passes", () => {
+    const places: GardenPlaceState[] = [
+      { place: "hall", waiting: 2, href: "/admin/review" },
+      { place: "store", closed: true, holders: byName, onAsk: () => {}, href: "/admin/cash" },
+    ];
+    show(<Grounds places={places} />);
+    expect(screen.getByRole("link", { name: "The Hall, 2 waiting" })).toBeTruthy();
+    expect(closedPlace()).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /The Store/ })).toBeNull();
+    cleanup();
+    show(<Desk places={places} current="store" />);
+    expect(closedPlace().getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "Ask to hold this" })).toBeTruthy();
+  });
+
+  it("stays still under reduced motion: it reads no motion setting and starts nothing", () => {
+    const matchMedia = vi.fn((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const { container } = show(<Place place="store" closed holders={byName} onAsk={() => {}} />);
+    fireEvent.mouseEnter(closedPlace());
+    fireEvent.click(closedPlace());
+    expect(matchMedia).not.toHaveBeenCalled();
+    expect(container.querySelector("[style*='animation'], [style*='transition']")).toBeNull();
+  });
+});
