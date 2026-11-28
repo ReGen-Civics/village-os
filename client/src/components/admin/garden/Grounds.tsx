@@ -33,7 +33,7 @@
  * `compact`; the frame asks for it by itself while the guide's dock is
  * expanded (garden.css), so on a laptop the land is still seen as land beside
  * the conversation. What a plaque no longer shows is still in the place's
- * spoken name ("The Hall, 3 waiting").
+ * spoken name ("The Hall, needs you").
  *
  * DESK (lens B): the same places as a dense list.
  *

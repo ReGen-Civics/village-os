@@ -44,6 +44,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
+import { gardenNeeds } from "./needs";
 import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
@@ -132,10 +133,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // only. A read that failed is said at the Hall, never shown as a quiet garden. A server one release behind sends
   // no split: the whole count then lights the Hall, as before.
   const lanterns = useLanterns(ground === null);
+  // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
+  const needs = gardenNeeds(lanterns);
   const waitingAt = (place: GardenPlaceKey): number => {
-    if (lanterns.phase !== "ready") return 0;
-    if (!lanterns.split) return place === "hall" ? lanterns.decisions : 0;
-    return lanterns.byPlace[place] ?? 0;
+    const w = needs.waits[place];
+    return w.known ? w.waiting.length : 0;
   };
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
@@ -148,6 +150,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     const line = subtitle ? { note: words(subtitle) } : {};
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
+    // Two states and no number (Rye): the plaque says "Needs you" when lit, from the one result.
+    const lit = { lantern: needs.lantern[place] };
     const waiting =
       count > 0
         ? { waiting: count }
@@ -162,9 +166,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
         .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) })),
     ];
-    if (ownFirst && onOpenView) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenView(place, ownFirst) };
-    if (first) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenTab(first) };
-    if (lead) return { place, ...line, ...waiting, href: lead };
+    if (ownFirst && onOpenView) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
+    if (first) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenTab(first) };
+    if (lead) return { place, ...line, ...waiting, ...lit, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
@@ -184,7 +188,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
   const views = ground && onOpenView ? viewsOf(ground) : [];
-  const viewLabel = openView ? words(viewsOf(openView.place).find((v) => v.key === openView.view)!.label) : "";
+  const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
