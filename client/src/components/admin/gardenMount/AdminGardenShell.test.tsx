@@ -13,6 +13,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 
 vi.mock("@/components/admin/launchBanner", () => ({ useLaunchBanner: () => launch }));
 let launch: { short: string; full: string } | null = null;
+// The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
+const asked: boolean[] = [];
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number } = { phase: "ready", decisions: 0 };
+vi.mock("@/components/reviewInbox/useReviewInbox", () => ({
+  useReviewInbox: (enabled: boolean) => {
+    asked.push(enabled);
+    return { load: { phase: inbox.phase }, counts: { decisions: inbox.decisions, applications: 0, blocked: 0, unknown: [], waiting: inbox.decisions } };
+  },
+}));
 
 import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
@@ -51,6 +60,8 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
 beforeEach(() => {
   localStorage.clear();
   launch = null;
+  inbox = { phase: "ready", decisions: 0 };
+  asked.length = 0;
   wide(true);
 });
 afterEach(() => {
@@ -103,12 +114,39 @@ describe("home: the grounds", () => {
     expect((screen.getByRole("button", { name: /The Fire/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("lights the Hall's lantern with the decisions waiting behind it, and no other", () => {
-    const { container } = show({ hallWaiting: 3 });
-    expect(container.textContent).toContain("3");
+  it("lights the Hall's lantern with the one count, the decisions waiting on this person, and no other place's", () => {
+    inbox = { phase: "ready", decisions: 3 };
+    const { container } = show();
+    const hall = screen.getByRole("button", { name: /The Hall/ });
+    expect(hall.textContent).toContain("3");
+    for (const other of [/The Store/, /The Gate/, /The Library/]) expect(screen.getByRole("button", { name: other }).textContent).not.toMatch(/\b3\b/);
+    expect(container.querySelector("[data-garden-home]")).toBeTruthy();
     cleanup();
-    const quiet = show({ hallWaiting: 0 });
-    expect(quiet.container.querySelector("[data-garden-home]")?.textContent).not.toMatch(/\b3\b/);
+    inbox = { phase: "ready", decisions: 0 };
+    show();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+  });
+
+  it("says so when the count did not load, and never shows the Hall as quiet", () => {
+    inbox = { phase: "failed", decisions: 0 };
+    show();
+    expect(screen.getAllByText("What waits here is not known right now.").length).toBeGreaterThan(0);
+    cleanup();
+    // Still loading: no number and no claim either way.
+    inbox = { phase: "loading", decisions: 0 };
+    show();
+    expect(screen.queryByText("What waits here is not known right now.")).toBeNull();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toMatch(/\d/);
+  });
+
+  it("reads the count on the grounds only, never while a page is open", () => {
+    show();
+    expect(asked.every((on) => on === true)).toBe(true);
+    cleanup();
+    asked.length = 0;
+    show({ tab: "ledger" });
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((on) => on === false)).toBe(true);
   });
 });
 
@@ -116,7 +154,7 @@ describe("a place: the tab's home, its pages, and the page itself", () => {
   it("opens the place a tab lives in, by name, with its pages as a row and the open one marked", () => {
     const { container, onOpenTab } = show({ tab: "ledger" });
     expect(container.querySelector('[data-garden-place="store"]')).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "The Store" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "The Store" })).toBeTruthy();
     const row = screen.getByRole("navigation", { name: "Pages in The Store" });
     const pages = within(row).getAllByRole("button");
     expect(pages.map((b) => b.getAttribute("data-admin-tab"))).toEqual(rowsOnGround("store", MENU).map((r) => r.key));
@@ -149,7 +187,7 @@ describe("a place: the tab's home, its pages, and the page itself", () => {
   it("a person's own name for a place is the name shown", () => {
     localStorage.setItem("garden.placeNames:u1", JSON.stringify({ store: "The Counting House" }));
     show({ tab: "ledger" });
-    expect(screen.getByRole("heading", { level: 1 }).textContent === "The Counting House" || screen.getByRole("heading", { level: 1 }).textContent === "The Store").toBe(true);
+    expect(["The Counting House", "The Store"]).toContain(screen.getByRole("heading", { level: 2 }).textContent);
   });
 });
 

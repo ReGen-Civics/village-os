@@ -52,3 +52,15 @@ msgstr "Los terrenos"
 msgctxt "admin garden, a place's pages"
 msgid "Pages in {placeName}"
 msgstr "Páginas en {placeName}"
+
+# needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, the garden has no light look yet"
+msgid "The garden is drawn at night. Its light look is not built yet."
+msgstr "El jardín se dibuja de noche. Su aspecto claro todavía no está hecho."
+
+# needs-native-review: the Hall on the grounds when its count did not load, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the Hall when its count did not load"
+msgid "What waits here is not known right now."
+msgstr "Ahora mismo no se sabe qué espera aquí."

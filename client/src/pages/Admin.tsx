@@ -7747,8 +7747,9 @@ export default function Admin() {
       siteUrl={siteUrl}
       tab={activeTab}
       userName={user?.name ?? ""}
-      night={night}
-      onNight={setNight}
+      // In the garden the look is night and is not switched: its light look is not built yet.
+      night={garden || night}
+      onNight={garden ? undefined : setNight}
       onSignOut={() => setPassword(null)}
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
@@ -7862,7 +7863,7 @@ export default function Admin() {
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
           onHome={goGrounds}
-          pagesClass={night ? "admin-root sheet-night" : "admin-root"}
+          pagesClass="admin-root sheet-night bg-gray-50"
           header={<>{header}{helper}<UndoBar /></>}
         >
           {pages}

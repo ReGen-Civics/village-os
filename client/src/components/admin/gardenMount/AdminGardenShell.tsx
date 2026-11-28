@@ -21,6 +21,8 @@
  *   - It decides nothing about who may open anything. The rows behind a door
  *     are the menu's own, already filtered the way the rail filters them
  *     (groundTabs.ts). Every page keeps its own route and its own gate.
+ *   - It counts nothing itself. The Hall's lantern is the review list's own
+ *     one count, and no other place is given a number yet.
  *   - It draws no dock and no view switch of its own. The guide's dock and the
  *     band's two switches are the frame lane's; `dock` and `switches` are the
  *     slots they go in.
@@ -33,6 +35,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLaunchBanner } from "@/components/admin/launchBanner";
+import { useReviewInbox } from "@/components/reviewInbox/useReviewInbox";
 import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -56,8 +59,6 @@ export interface AdminGardenShellProps {
   header: ReactNode;
   /** The class Admin's pages draw on (its night look or its light one). */
   pagesClass: string;
-  /** How many decisions wait behind the Hall's door, when that is known. */
-  hallWaiting?: number | null;
   /** The frame lane's two switches, for the band. */
   switches?: ReactNode;
   /** The guide's dock. Left out, what you see takes the whole width. */
@@ -75,7 +76,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, pagesClass, hallWaiting, switches, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, pagesClass, switches, dock, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens, setLens } = useGardenLens();
   const names = usePlaceNames();
@@ -83,11 +84,23 @@ function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, p
   const rowLabel = useId();
 
   const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tab) ?? "fire");
+  // THE HALL'S LANTERN is the one count: the decisions waiting on this person, as the review list's own read
+  // says it (`counts.decisions`). Read on the grounds only. A read that failed is said, never shown as quiet.
+  const inbox = useReviewInbox(ground === null);
+  const hallWaiting = inbox.load.phase === "ready" ? inbox.counts.decisions : null;
+  const hallUnknown = inbox.load.phase === "failed";
 
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
     const first = firstOnGround(place, groups);
     const lead = GROUND_LEADS[place];
-    const waiting = place === "hall" && hallWaiting && hallWaiting > 0 ? { waiting: hallWaiting } : {};
+    const waiting =
+      place !== "hall"
+        ? {}
+        : hallWaiting && hallWaiting > 0
+          ? { waiting: hallWaiting }
+          : hallUnknown
+            ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
+            : {};
     if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...waiting, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
@@ -123,7 +136,8 @@ function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, p
                 <Trans context="admin garden, back to home">The grounds</Trans>
               </button>
               <div className="min-w-0">
-                <h1 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h1>
+                {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
+                <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
                 <p className="text-sm text-muted-foreground">{i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>

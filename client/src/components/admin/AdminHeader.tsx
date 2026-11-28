@@ -44,7 +44,8 @@ export default function AdminHeader({
   tab: string;
   userName?: string;
   night: boolean;
-  onNight: (next: boolean) => void;
+  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   extra?: ReactNode;
   /** The village default language, for the selector's ordering (dial `village.default_locale`). */
@@ -136,7 +137,8 @@ function YouMenu({
 }: {
   userName: string;
   night: boolean;
-  onNight: (next: boolean) => void;
+  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   onHelper?: () => void;
 }) {
@@ -218,6 +220,9 @@ function YouMenu({
             </div>
           )}
           <div className="border-t border-border px-3 py-3">
+            {!onNight ? (
+              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is drawn at night. Its light look is not built yet.</Trans></p>
+            ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p id={`${panelId}-night`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device dark colours">Night look</Trans></p>
@@ -234,6 +239,7 @@ function YouMenu({
                 <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${night ? "translate-x-6" : "translate-x-1"}`} />
               </button>
             </div>
+            )}
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
               <Trans>Handled today on this device: {handled}</Trans>
             </p>
