@@ -30,6 +30,8 @@ import {
 } from "@/components/admin/comms/lettersApi";
 import AudienceChoice from "./AudienceChoice";
 import ReachBlock from "./ReachBlock";
+import DeskBlocked from "./DeskBlocked";
+import { blockOfPress, type DeskBlock } from "./deskBlock";
 import { DEFAULT_AUDIENCE, audienceFrom, type AudienceValue } from "./deskAudience";
 import type { TowerWords } from "./towerWords";
 
@@ -68,9 +70,16 @@ export interface WriteDeskProps {
   letters: LettersAnswer | null;
   /** Called after a send or a schedule, so whatever reads the letters reads again. */
   onSent?: () => void;
+  /** Why the desk cannot write at all (the letters read was refused, or comms is off), or null. */
+  readBlock?: DeskBlock | null;
+  /** What the mail settings read says around the press: rehearsing to whom, paused, and who runs comms. */
+  mail?: { rehearsingTo: string | null; paused: boolean; holders: readonly string[] } | null;
+  onOpenTab?: (tab: string) => void;
+  /** Opens the Tower's Connection. Left out, the Mail settings room. */
+  onOpenConnection?: () => void;
 }
 
-export default function WriteDesk({ password, words, letters, onSent }: WriteDeskProps) {
+export default function WriteDesk({ password, words, letters, onSent, readBlock = null, mail = null, onOpenTab = () => {}, onOpenConnection }: WriteDeskProps) {
   const [fields, setFields] = useState<DeskFields>(EMPTY_FIELDS);
   const [choice, setChoice] = useState<AudienceValue>(DEFAULT_AUDIENCE);
   const [when, setWhen] = useState<"now" | "at">("now");
@@ -84,6 +93,7 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
   const subjectRef = useRef<HTMLInputElement>(null);
   const audienceRef = useRef<HTMLSelectElement>(null);
   const pressRef = useRef<HTMLDivElement>(null);
+  const atRef = useRef<HTMLInputElement>(null);
   /** Held across one press, so a second press before the screen redraws does nothing. */
   const working = useRef(false);
 
@@ -165,7 +175,33 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
       onSent?.();
     });
 
-  const stone = stoneOf(fields, preview);
+  const block = preview ? blockOfPress(letters, preview, when === "now") : null;
+  const blocked = (b: DeskBlock) => (
+    <DeskBlocked
+      block={b}
+      words={words}
+      holders={mail?.holders ?? []}
+      onOpenTab={onOpenTab}
+      onOpenConnection={onOpenConnection ?? (() => onOpenTab("comms-settings"))}
+      onChooseAgain={() => audienceRef.current?.focus()}
+      onScheduleInstead={() => {
+        setWhen("at");
+        requestAnimationFrame(() => atRef.current?.focus());
+      }}
+    />
+  );
+  // The letters routes refused this person, or comms is off: the desk says so, and draws no field it cannot save.
+  if (readBlock) {
+    return (
+      <section aria-labelledby="tower-desk" className={`${CARD_FEATURED} space-y-5`} data-tower-desk="">
+        <div className="space-y-1">
+          <h2 id="tower-desk" className={H2}>{words.heading}</h2>
+        </div>
+        {blocked(readBlock)}
+      </section>
+    );
+  }
+  const stone = block ? 1 : stoneOf(fields, preview);
   const goTo = (i: number) => {
     if (i === 0) subjectRef.current?.focus();
     else if (i === 1) audienceRef.current?.focus();
@@ -179,7 +215,7 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
         <h2 id="tower-desk" className={H2}>{words.heading}</h2>
         <p className={LEDE}>{words.lede}</p>
       </div>
-      <Trail labels={words.trail} step={stone} reached={preview?.confirmToken ? 2 : 1} onGo={goTo} barLabel={words.trailLabel} />
+      <Trail labels={words.trail} step={stone} reached={preview?.confirmToken && !block ? 2 : 1} onGo={goTo} barLabel={words.trailLabel} />
 
       <div className="grid gap-4" data-tower-stone="words">
         <div className="grid gap-1">
@@ -219,7 +255,7 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
           {when === "at" && (
             <div className="grid gap-1">
               <label htmlFor="tower-desk-at" className={LABEL}>{words.whenField}</label>
-              <input id="tower-desk-at" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className={`${FIELD} sm:w-auto`} />
+              <input ref={atRef} id="tower-desk-at" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className={`${FIELD} sm:w-auto`} />
             </div>
           )}
         </fieldset>
@@ -231,9 +267,16 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
 
       {preview && (
         <div ref={pressRef} className="grid gap-4 border-t border-border pt-5" data-tower-stone="send">
-          {preview.confirmToken ? (
+          {block ? (
+            <>
+              {block.kind !== "nobody" && <ReachBlock preview={preview} words={words} />}
+              {blocked(block)}
+            </>
+          ) : (
             <>
               <ReachBlock preview={preview} words={words} />
+              {mail?.rehearsingTo && <p className="text-sm text-foreground">{words.rehearsing(mail.rehearsingTo)}</p>}
+              {mail?.paused && <p className="text-sm text-foreground">{words.pausedWaits}</p>}
               {when === "at" && !scheduledFor ? (
                 <p className="text-sm text-foreground">{words.whenPick}</p>
               ) : (
@@ -244,8 +287,6 @@ export default function WriteDesk({ password, words, letters, onSent }: WriteDes
                 </div>
               )}
             </>
-          ) : (
-            <p className="font-semibold text-foreground" data-tower-reach="">{words.nobody}</p>
           )}
           {preview.voice.length > 0 && (
             <ul className="rounded-lg border border-notice bg-notice/10 px-3 py-2 text-sm text-foreground">

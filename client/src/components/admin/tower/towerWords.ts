@@ -125,6 +125,44 @@ export function useTowerWords() {
       t({ message: "This letter already went. Sent mail has its numbers.", context: "the Tower, the desk, a send pressed twice" }),
       t({ message: "Already sent.", context: "the Tower, the desk, a send pressed twice, brief" }),
     ),
+    howTheySayYes: say(
+      t({ message: "Members say yes in their own settings, under Email from the village. Visitors say yes when they tick the box on a public form.", context: "the Tower, the desk, how people say yes to letters" }),
+      t({ message: "Members: their settings. Visitors: a public form.", context: "the Tower, the desk, how people say yes to letters, brief" }),
+    ),
+    seeWhatMembersSee: t({ message: "See what members see", context: "the Tower, the desk, a door to the settings page where a member says yes" }),
+    chooseAnother: t({ message: "Choose another group", context: "the Tower, the desk, a door back to the audience choice" }),
+    notConnected: say(
+      t({ message: "Mail is not connected yet, so nothing can be sent or scheduled. Your draft is saved.", context: "the Tower, the desk, mail not connected" }),
+      t({ message: "Not connected. Draft saved.", context: "the Tower, the desk, mail not connected, brief" }),
+    ),
+    openConnection: t({ message: "Open Connection", context: "the Tower, a door to the mail connection" }),
+    scheduleInstead: t({ message: "Schedule it instead", context: "the Tower, the desk, after today's letter limit" }),
+    refused: (names: readonly string[]) =>
+      names.length > 0
+        ? say(
+            t({ message: `Running the village's email is an appointment, held by ${names.join(", ")}. Ask them, or ask for the power in Power groups.`, context: "the Tower, refused, with the holders' names" }),
+            t({ message: `Held by ${names.join(", ")}.`, context: "the Tower, refused, with the holders' names, brief" }),
+          )
+        : say(
+            t({ message: "Running the village's email is an appointment. Ask an admin, or ask for the power in Power groups.", context: "the Tower, refused" }),
+            t({ message: "An appointment. Ask an admin.", context: "the Tower, refused, brief" }),
+          ),
+    powerGroups: t({ message: "Power groups", context: "the Tower, a door to Power groups" }),
+    commsOff: say(
+      t({ message: "The village's letters open when Village Comms is on. Mail settings and Sent mail work now.", context: "the Tower, the comms module is off" }),
+      t({ message: "Comms is off.", context: "the Tower, the comms module is off, brief" }),
+    ),
+    moduleLibrary: t({ message: "Module Library", context: "the Tower, a door to the Module Library" }),
+    mailSettings: t({ message: "Mail settings", context: "the Tower, a door to the Mail settings room" }),
+    rehearsing: (to: string) => say(
+      t({ message: `Comms is rehearsing: this letter goes only to the rehearsal inbox, ${to}.`, context: "the Tower, the desk, comms rehearsing" }),
+      t({ message: `Rehearsing: only to ${to}.`, context: "the Tower, the desk, comms rehearsing, brief" }),
+    ),
+    rehearsalAdmins: t({ message: "the admins", context: "the Tower, the desk, the rehearsal inbox when none is set" }),
+    pausedWaits: say(
+      t({ message: "Pause all is on, so this letter waits in the queue until mail flows again.", context: "the Tower, the desk, pause all on" }),
+      t({ message: "Paused: it waits in the queue.", context: "the Tower, the desk, pause all on, brief" }),
+    ),
     seeIt: t({ message: "See it as they will", context: "the Tower, the desk, the letter as it arrives" }),
     sampleFor: (who: string) => t({ message: `Shown as ${who} will see it.`, context: "the Tower, the desk, whose copy the sample is" }),
     frameTitle: t({ message: "The letter as it arrives", context: "the Tower, the desk, the sample's frame" }),

@@ -6,10 +6,8 @@
  * Its first page is the desk: write to the village, see who it reaches, send. The eight rooms (Calendar and the seven
  * comms tabs) stay today's pages, whole, and open inside the Tower as they did.
  */
-import { useCallback, useEffect, useState } from "react";
-import type { LettersAnswer } from "@/components/admin/comms/lettersApi";
-import { commsCall } from "@/components/admin/comms/commsSettingsApi";
-import { refusal } from "@/components/admin/adminApi";
+import { blockOfRead } from "./deskBlock";
+import { mailAroundThePress, useLettersRead, useMailSettingsRead } from "./towerReads";
 import { useTowerWords } from "./towerWords";
 import WriteDesk from "./WriteDesk";
 
@@ -19,32 +17,25 @@ export interface TowerPlaceProps {
   onOpenTab: (tab: string) => void;
 }
 
-/** The letters read: the choices of path and gathering, whether mail can go, today's limit. */
-export type LettersRead = { phase: "loading" } | { phase: "ready"; body: LettersAnswer } | { phase: "failed"; status: number; error: string };
-
-export function useLettersRead(password: string): [LettersRead, () => void] {
-  const [state, setState] = useState<LettersRead>({ phase: "loading" });
-  const load = useCallback(() => {
-    let live = true;
-    // The same route the Letters room reads, with its status kept: a refusal (403) and a module that is off (404)
-    // each get their own sentence on the desk.
-    void commsCall<LettersAnswer>("/admin/comms/letters", password).then((a) => {
-      if (!live) return;
-      if (a.ok) setState({ phase: "ready", body: a.data });
-      else setState({ phase: "failed", status: a.status, error: refusal(a.data, "") });
-    });
-    return () => { live = false; };
-  }, [password]);
-  useEffect(() => load(), [load]);
-  return [state, load];
-}
-
-export default function TowerPlace({ password }: TowerPlaceProps) {
+export default function TowerPlace({ password, onOpenTab }: TowerPlaceProps) {
   const words = useTowerWords();
-  const [letters, reload] = useLettersRead(password);
+  const [letters, reloadLetters] = useLettersRead(password);
+  const [settings] = useMailSettingsRead(password);
+  const readBlock = letters.phase === "failed" ? blockOfRead(letters.status) : null;
   return (
     <div className="mx-auto w-full max-w-[44rem] space-y-6" data-tower-place="">
-      <WriteDesk password={password} words={words} letters={letters.phase === "ready" ? letters.body : null} onSent={reload} />
+      {letters.phase === "failed" && !readBlock && (
+        <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">{words.failed}</p>
+      )}
+      <WriteDesk
+        password={password}
+        words={words}
+        letters={letters.phase === "ready" ? letters.body : null}
+        onSent={reloadLetters}
+        readBlock={readBlock}
+        mail={mailAroundThePress(settings, words.rehearsalAdmins)}
+        onOpenTab={onOpenTab}
+      />
     </div>
   );
 }
