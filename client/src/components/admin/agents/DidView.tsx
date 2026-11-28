@@ -26,7 +26,7 @@ function rowTitle(r: RecordRow, w: AgentWords): string {
 }
 
 function rowLine(r: RecordRow, w: AgentWords): string {
-  const parts: string[] = [w.kinds[r.kind]];
+  const parts: string[] = [`${w.kinds[r.kind]}.`];
   if (r.kind !== "approved") parts.push(r.actorIsAgent ? w.forAgentAccount : w.forPerson(r.actorName || w.notOnRoster));
   if (r.aboutName) parts.push(w.touched(r.aboutName));
   if (r.kind === "approved") parts.push(r.approvedBy ? w.approvedBy(r.approvedBy, r.approvalNote ?? "") : w.approvedNoName);
