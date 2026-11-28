@@ -217,7 +217,7 @@ interface Words {
   title: Record<CarryChangeId, string>;
   nothingChanges: string;
   issuance: { todayFirst: string; afterFirst: string; todayIssuing(day: string): string };
-  founderPowers: { todayFirst: string; afterFirst: string; todayIssuing: string };
+  founderPowers: { todayFirst: string; afterFirst: string; todayIssuing: string; afterIssuing: string };
   voteRules: { todayFirst: string; afterFirst: string; todayIssuing: string };
   stewards: {
     todayNone: string;
@@ -294,7 +294,8 @@ const EN: Words = {
   founderPowers: {
     todayFirst: "Only a founder changes an account's access, and a founder holds the hand-over control beside the stewards.",
     afterFirst: "Any admin changes an account's access, the stewards alone hold the hand-over control, and nobody new can be given the founder role.",
-    todayIssuing: "This ended when issuance began.",
+    todayIssuing: "Admins already change an account's access, since issuance began. A founder can still give the founder role.",
+    afterIssuing: "Nobody new can be given the founder role.",
   },
   voteRules: {
     todayFirst: "An admin sets them on the panel.",
@@ -439,7 +440,8 @@ const ES: Words = {
   founderPowers: {
     todayFirst: "Solo una persona fundadora cambia el acceso de una cuenta, y una persona fundadora comparte el control de traspaso con las personas custodias.",
     afterFirst: "Cualquier administración cambia el acceso de una cuenta, solo las personas custodias tienen el control de traspaso, y a nadie más se le puede dar el rol de fundación.",
-    todayIssuing: "Esto terminó cuando empezó la emisión.",
+    todayIssuing: "Las administraciones ya cambian el acceso de una cuenta, desde que empezó la emisión. Una persona fundadora aún puede dar el rol de fundación.",
+    afterIssuing: "A nadie más se le puede dar el rol de fundación.",
   },
   voteRules: {
     todayFirst: "Una administración las fija en el panel.",
@@ -603,7 +605,8 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
 
   // ── What hangs off issuance: flips for a new village, already true for one that is issuing ──
   add("issuance", first ? "flips" : "already", first ? w.issuance.todayFirst : w.issuance.todayIssuing(issuingDay), first ? w.issuance.afterFirst : w.nothingChanges);
-  add("founder-powers", first ? "flips" : "already", first ? w.founderPowers.todayFirst : w.founderPowers.todayIssuing, first ? w.founderPowers.afterFirst : w.nothingChanges);
+  // The founder role can be given until the vote carries (Rye, 2026-11-28), so this flips for a village already issuing too.
+  add("founder-powers", "flips", first ? w.founderPowers.todayFirst : w.founderPowers.todayIssuing, first ? w.founderPowers.afterFirst : w.founderPowers.afterIssuing);
   add("vote-rules", first ? "flips" : "already", first ? w.voteRules.todayFirst : w.voteRules.todayIssuing, first ? w.voteRules.afterFirst : w.nothingChanges);
 
   // ── The steward role ──

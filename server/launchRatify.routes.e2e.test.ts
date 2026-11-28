@@ -46,7 +46,7 @@ if (!DB_CONFIGURED) {
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 
 /** This suite's port window. `scripts/check-e2e-ports.mjs` holds it apart from every other file's. */
-const PORT = 12200 + (process.pid % 250);
+const PORT = 12200 + (process.pid % 125); // the window's upper half is server/launchAgents.routes.e2e.test.ts
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "launchratify-admin";
 const PASSWORD = "LaunchRatifyTest123!";
@@ -230,27 +230,67 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     expect(mint.json?.toBalance).toBe(500);
   });
 
-  it("is short of founders, can make no more, and is told the way through", async () => {
+  it("is short of founders, is told both ways through, and a founder can still name another (Rye, 2026-11-28)", async () => {
     const facts = await call("GET", "/api/admin/launch");
     expect(facts.json?.vote?.roll).toBe("founders");
     expect(facts.json?.vote?.onTheRoll).toBe(2);
     const tooFew = String(facts.json?.vote?.tooFew);
     expect(tooFew).toContain("2 founding members are on the roll today. One more founding member");
-    // NO VILLAGE IS LEFT WITHOUT A PATH (Rye, 2026-11-06), and this one's is not a founder's any more.
+    // NO VILLAGE IS LEFT WITHOUT A PATH (Rye, 2026-11-06). Two are open to this one.
     expect(tooFew).toContain(
-      "The way through: nobody new can be given the founder role now that this village is issuing, so the village changes who the launch asks, by a vote at its highest tier that every member answers.",
+      "The way through: a founder gives the Founder access to more people on their card in Admin, People, which stays open until the launch vote has carried. Or the village changes who the launch asks, by a vote at its highest tier that every member answers.",
     );
-    expect(tooFew).not.toContain("gives the Founder access");
+    // Two founders can sign in, so somebody can open it, and the card names the way through (finding B1 of train 149's review).
+    expect(facts.json?.vote?.nobodyCanOpen).toBeNull();
+    // And the public read the People tab asks says the same thing: the role is still open, though the Game reads started.
+    const mechanics = await call("GET", "/api/game/mechanics", { token: null });
+    expect(mechanics.json?.gameStart).toMatchObject({ started: true, founderRoleOpen: true });
 
     const refused = await call("POST", "/api/admin/launch/propose");
     expect(refused.status).toBe(409);
     expect(String(refused.json?.error)).toContain("One more founding member");
     expect(String(refused.json?.error), "it is refused for its roll, and no longer for being started").not.toContain("already started its Game");
 
-    // The founder's own two doors are shut, which is why the path is a vote.
-    const mintFounder = await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
-    expect(mintFounder.status).toBe(409);
-    expect(String(mintFounder.json?.error)).toContain("founder role ended");
+    // THE FIRST WAY. Only a founder gives the founder role, until the vote carries (Rye, 2026-11-28). An admin who is no founder may set access in a village that is issuing, and may not give this role.
+    expect((await call("PUT", `/api/admin/users/${tamId}/role`, { body: { role: "admin", addressUnprovedOk: true } })).status).toBe(200);
+    const byAdmin = await call("PUT", `/api/admin/users/${idaId}/role`, { token: tamToken, body: { role: "founder", addressUnprovedOk: true } });
+    expect(byAdmin.status, JSON.stringify(byAdmin.json)).toBe(403);
+    expect(String(byAdmin.json?.error)).toBe("Only a founder can give the founder role");
+    // A founder may, with no second confirm, and the roll is then enough.
+    const given = await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
+    expect(given.status, JSON.stringify(given.json)).toBe(200);
+    const three = await call("GET", "/api/admin/launch");
+    expect(three.json?.vote?.onTheRoll).toBe(3);
+    expect(three.json?.vote?.tooFew).toBeNull();
+    // The founder row counts all three, by name. The roll's own order is the store's, so the names are compared as a set.
+    const founderRow = String(three.json?.items?.find((i: any) => i.id === "founder-appointed")?.detail);
+    expect(founderRow.startsWith("Founder: ")).toBe(true);
+    expect(founderRow.slice("Founder: ".length).split(", ").sort()).toEqual(["Ida Kestrel", "Mara Fenn", "Wren Ashby"]);
+    // ONE AUDIT LINE FOR THE GIVING, naming who received the role and who gave it.
+    const deadline = Date.now() + 10_000;
+    let givings: string[] = [];
+    while (Date.now() < deadline) {
+      const [rows] = await pool.query<any[]>("SELECT text FROM health_events WHERE kind = 'audit' AND text LIKE 'founder:given:%'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      givings = rows.map((r) => String(r.text));
+      if (givings.includes(`founder:given:${idaId}:by:${founderId}`)) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    expect(givings).toContain(`founder:given:${idaId}:by:${founderId}`);
+    // The admin who was refused left no such line.
+    expect(givings.some((g: string) => g.endsWith(`:by:${tamId}`))).toBe(false);
+
+    // THE LAST FOUNDER STAYS ONE while the vote is still ahead: opening it is a founder's act.
+    for (const id of [idaId, wrenId]) expect((await call("PUT", `/api/admin/users/${id}/role`, { body: { role: "member" } })).status).toBe(200);
+    const last = await call("PUT", `/api/admin/users/${founderId}/role`, { token: tamToken, body: { role: "member" } });
+    expect(last.status, JSON.stringify(last.json)).toBe(409);
+    expect(String(last.json?.error)).toBe("The last founder cannot be demoted");
+
+    // This village takes the OTHER way below, so it goes back to two founders and no extra admin.
+    expect((await call("PUT", `/api/admin/users/${wrenId}/role`, { body: { role: "founder", addressUnprovedOk: true } })).status).toBe(200);
+    expect((await call("PUT", `/api/admin/users/${tamId}/role`, { body: { role: "member" } })).status).toBe(200);
+    expect((await call("GET", "/api/admin/launch")).json?.vote?.onTheRoll).toBe(2);
+
+    // The panel still cannot flip who the launch asks: that dial passed to the village when issuance began.
     const flip = await call("PUT", "/api/admin/variables/governance.launch_roll", { body: { value: "members" } });
     expect(flip.status).toBe(409);
     expect(flip.json?.code).toBe("vote_rule_dial_closed_at_launch");
@@ -291,6 +331,8 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     expect(facts.json?.vote?.roll).toBe("members");
     expect(facts.json?.vote?.onTheRoll).toBe(4);
     expect(facts.json?.vote?.tooFew).toBeNull();
+    // The founders can still open it: who may open the vote is the founders, whatever the roll.
+    expect(facts.json?.vote?.nobodyCanOpen).toBeNull();
     expect(facts.json?.vote?.ratifying).toBe(true);
   });
 });
@@ -395,6 +437,14 @@ describe.skipIf(!DB_CONFIGURED)("the ratifying vote", () => {
     expect(lines).toContain(`launch:ratified-by-ballot:${ratifyingBallot}`);
     expect(lines.some((l) => l.startsWith("launch:started-by-ballot:")), "nothing records this as the vote that started issuance").toBe(false);
     expect(lines.some((l) => l.startsWith("launch:token-mint:")), "the token.mint hand-over was attempted, as at any launch").toBe(true);
+  });
+
+  it("and once it has carried, nobody new is made a founder", async () => {
+    const late = await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
+    expect(late.status, JSON.stringify(late.json)).toBe(409);
+    // The refusal says why, and what the path is now.
+    expect(String(late.json?.error)).toBe("The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.");
+    expect((await call("GET", "/api/game/mechanics", { token: null })).json?.gameStart?.founderRoleOpen).toBe(false);
   });
 
   it("is held ONCE: a second one is refused as already started", async () => {

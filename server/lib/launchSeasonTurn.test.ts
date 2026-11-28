@@ -18,7 +18,7 @@
  * real launch vote on the built server.
  */
 import { describe, expect, it, vi } from "vitest";
-import { seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch, type CalendarSaved, type TurnSeason } from "./launchSeasonTurn";
+import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch, type CalendarSaved, type TurnSeason } from "./launchSeasonTurn";
 import { civilDateInstant, resolveSeatTerm, restampsFor } from "../../shared/seatTerms";
 import { LUNAR_CLOCK } from "../../shared/cycleClock";
 import { cycleBoundsFor } from "../../shared/lunar";
@@ -330,5 +330,71 @@ describe("seasonTurnLines: what the frozen launch document says", () => {
 
   it("never names a date for the turn itself: nobody knows the day a vote carries", () => {
     for (const line of seasonTurnLines(FIRST_VILLAGE, "2026-12-20")) expect(line).not.toContain("2026-12-20");
+  });
+});
+
+describe("THE CARRY DOES WHAT THE DOCUMENT SAID (the composed review of train 149, finding B2)", () => {
+  // The reviewer's sequence: the vote opens two days before Rooting's own date, a no holds it past that date, the no is withdrawn.
+  const OPENED = "2027-01-13";
+  const CARRIED = "2027-01-16";
+  const named = namedTurnOf(seasonTurnAtLaunch(FIRST_VILLAGE, OPENED));
+
+  it("the document named Rooting and its end", () => {
+    expect(named).toEqual({ kind: "turn", to: { id: "rooting", name: "Season of Rooting", endsOn: "2027-04-15" }, from: { id: "foundations", name: "Season of Foundations", endsOn: null } });
+    expect(seasonTurnLines(FIRST_VILLAGE, OPENED)[1]).toBe("Whoever is seated as a steward by this vote holds the role for the whole of Season of Rooting, until 2027-04-15.");
+  });
+
+  it("THE CONTROL: worked out again on the day it carried, the carry would begin Bloom, a season the document never named", () => {
+    const again = seasonTurnAtLaunch(FIRST_VILLAGE, CARRIED);
+    expect(again.turned && again.to.id).toBe("bloom");
+  });
+
+  it("following the document: Rooting began by its own date, so nothing moves, and the steward holds Rooting to the end the document gave", () => {
+    const turn = seasonTurnAsNamed(FIRST_VILLAGE, CARRIED, named);
+    expect(turn).toEqual({ turned: false, reason: "began_before", day: CARRIED, running: { id: "rooting", name: "Season of Rooting", endsOn: "2027-04-15" } });
+    const term = resolveSeatTerm({ calendar: { seasons: FIRST_VILLAGE as any[], currentSeasonId: "rooting", timezone: TZ }, capAtSeasonEnd: true, now: civilDateInstant(CARRIED, TZ) as Date });
+    expect(term.ok && term.seasonId).toBe("rooting");
+    expect(term.ok && term.endsAt.getTime()).toBe((civilDateInstant("2027-04-15", TZ) as Date).getTime());
+  });
+
+  it("before the named season's own date, it begins on the launch day: the one date that moves, as before", () => {
+    const turn = seasonTurnAsNamed(FIRST_VILLAGE, "2027-01-14", named);
+    expect(turn).toEqual(seasonTurnAtLaunch(FIRST_VILLAGE, "2027-01-14"));
+    expect("turned" in turn && turn.turned && turn.to.id).toBe("rooting");
+  });
+
+  it("A RE-RUN on the launch day itself turns nothing", () => {
+    const after = seasonTurnAtLaunch(FIRST_VILLAGE, "2027-01-14");
+    const rerun = seasonTurnAsNamed(after.turned ? after.seasons : [], "2027-01-14", named);
+    expect(rerun).toMatchObject({ turned: false, reason: "began_that_day" });
+  });
+
+  it("REFUSES what it cannot do exactly: an end that moved, a season gone, a season ended, another season running", () => {
+    const moved = seasonTurnAsNamed([FOUNDATIONS, { ...ROOTING, endsOn: "2027-05-01" }, BLOOM], CARRIED, named);
+    expect(moved).toEqual({ refused: "The vote's document named Season of Rooting, until 2027-04-15, and the calendar now ends it on 2027-05-01, so a steward would not hold it to the end the document gave." });
+    expect(seasonTurnAsNamed([FOUNDATIONS, BLOOM], CARRIED, named)).toEqual({ refused: "The vote's document named Season of Rooting, until 2027-04-15 as the season the launch begins, and the calendar no longer holds it." });
+    expect(seasonTurnAsNamed(FIRST_VILLAGE, "2027-04-20", named)).toEqual({ refused: "The vote's document named Season of Rooting, until 2027-04-15, and that season ended before the vote carried." });
+    const overlap = seasonTurnAsNamed([FOUNDATIONS, ROOTING, { ...BLOOM, startsOn: "2027-01-15" }], CARRIED, named);
+    expect(overlap).toEqual({ refused: "The vote's document named Season of Rooting, until 2027-04-15, and on the day the vote carried the calendar has Season of Bloom running instead." });
+  });
+
+  it("a document that said no season turns is followed: a season added later is not turned", () => {
+    const none = namedTurnOf(seasonTurnAtLaunch([FOUNDATIONS], OPENED));
+    expect(none.kind).toBe("none");
+    expect(seasonTurnAsNamed(FIRST_VILLAGE, CARRIED, none)).toMatchObject({ turned: false, reason: "no_next_season" });
+  });
+
+  it("turnSeasonAtLaunch follows the named season and saves nothing when nothing moves", async () => {
+    const save = vi.fn(async (): Promise<CalendarSaved> => ({ ok: true, seatsMoved: { permission: 0, org: 0 } }));
+    const audit = vi.fn();
+    const out = await turnSeasonAtLaunch({ config: () => ({ seasons: FIRST_VILLAGE }), launchDay: () => CARRIED, save, audit, named });
+    expect(save).not.toHaveBeenCalled();
+    expect(out.turn).toMatchObject({ turned: false, reason: "began_before" });
+    expect(audit).toHaveBeenCalledWith("launch:season-not-turned:began_before:rooting");
+    // And a refusal reaching it is recorded, never thrown.
+    const refused = await turnSeasonAtLaunch({ config: () => ({ seasons: [FOUNDATIONS, BLOOM] }), launchDay: () => CARRIED, save, audit, named });
+    expect(refused.stored).toBe(false);
+    expect(refused.failed).toContain("no longer holds it");
+    expect(audit).toHaveBeenCalledWith("launch:season-turn-refused:rooting");
   });
 });

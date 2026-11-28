@@ -93,6 +93,32 @@
  * Pure in its first half (`seasonTurnAtLaunch`), so every case is a unit test
  * with no database, and the launch document and the admin preview read the
  * same answer the carry will act on.
+ *
+ * ── THE CARRY DOES WHAT THE DOCUMENT SAID, OR NOTHING ───────────────────────
+ *
+ * The founders vote on a frozen document, and it names the season the carry
+ * begins and the end a steward holds it to. Worked out again on the day the
+ * vote carries, the answer can be a different season: the composed review of
+ * train 149 (finding B2) opened the vote two days before the queued season's
+ * own date, held it past that date with a no, and withdrew the no. The season
+ * had begun by its own date, so the carry took the one after it and seated the
+ * steward three months beyond the end the document gave.
+ *
+ * So the answer the document was written from is kept when the vote opens
+ * (./launchSeasonFrozen.ts), and the carry follows it (`seasonTurnAsNamed`):
+ *
+ *   the named season has not begun     it begins on the launch day, the one
+ *                                       date that moves, as before
+ *   it began by its own date            nothing moves: it is already running,
+ *                                       and the steward holds it to its end
+ *   its end moved, it ended, it is      the carry is REFUSED before anything is
+ *   gone, or another season would be    recorded, and the vote must be opened
+ *   running on the launch day           again (the launch closer holds it)
+ *
+ * Moving an already-running season's start to the launch day would rewrite
+ * days the village has lived in that season, so it is not done: the season
+ * the document named is the running one from the launch day, which is what
+ * the document promised, and its end is the end it gave.
  */
 
 /** The fields of a season this reads and writes. Every other field rides through untouched. */
@@ -124,7 +150,8 @@ export type LaunchTurn =
     }
   | {
       turned: false;
-      reason: "began_that_day" | "no_next_season";
+      /** `began_before`: the season the vote's document named had begun by its own date before the vote carried. */
+      reason: "began_that_day" | "began_before" | "no_next_season";
       day: string;
       /** The season running on the launch day, or null. */
       running: (SeasonName & { endsOn: string | null }) | null;
@@ -169,6 +196,91 @@ export function seasonTurnAtLaunch(seasons: readonly TurnSeason[], day: string):
   };
 }
 
+/**
+ * WHAT THE VOTE'S DOCUMENT NAMED, kept beside the ballot when it opens
+ * (./launchSeasonFrozen.ts). It is `seasonTurnAtLaunch`'s answer on the day
+ * the vote opened, which is what `seasonTurnLines` wrote the document from.
+ */
+export type NamedTurn =
+  | { kind: "turn"; to: SeasonName & { endsOn: string | null }; from: (SeasonName & { endsOn: string | null }) | null }
+  | { kind: "began_that_day"; running: (SeasonName & { endsOn: string | null }) | null }
+  | { kind: "none"; running: (SeasonName & { endsOn: string | null }) | null };
+
+export function namedTurnOf(turn: LaunchTurn): NamedTurn {
+  if (turn.turned) return { kind: "turn", to: { id: turn.to.id, name: turn.to.name, endsOn: turn.to.endsOn }, from: turn.from };
+  if (turn.reason === "began_that_day") return { kind: "began_that_day", running: turn.running };
+  return { kind: "none", running: turn.running };
+}
+
+/** The season running on a day, chosen as `seasonState` chooses it: the latest that has begun and not ended. */
+function runningOn(seasons: readonly TurnSeason[], day: string): TurnSeason | null {
+  const begun = seasons
+    .filter((s) => DAY.test(String(s.startsOn ?? "")) && s.startsOn <= day && (!endOf(s) || day < (endOf(s) as string)))
+    .sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn)));
+  return begun.length ? begun[begun.length - 1] : null;
+}
+
+/**
+ * The turn a carry on `day` makes when it follows what the vote's document
+ * named, or why it cannot. See the header, "THE CARRY DOES WHAT THE DOCUMENT
+ * SAID, OR NOTHING". PURE.
+ *
+ * A refusal is one plain sentence about the season. The launch closer adds
+ * what it means for the vote.
+ */
+export function seasonTurnAsNamed(seasons: readonly TurnSeason[], day: string, named: NamedTurn): LaunchTurn | { refused: string } {
+  if (named.kind === "began_that_day") {
+    // That document's own line is conditional on the day the vote carries ("If it carries on a later day, the season
+    // after it begins that day"), so working it out on that day is what it said.
+    return seasonTurnAtLaunch(seasons, day);
+  }
+  if (named.kind === "none") {
+    // The document said no season turns. A season added after the vote opened is not one it named.
+    const running = runningOn(seasons, day);
+    return { turned: false, reason: "no_next_season", day, running: running ? named_(running) : null };
+  }
+
+  const want = named.to;
+  const until = want.endsOn ? `, until ${want.endsOn}` : "";
+  const season = seasons.find((s) => String(s.id) === want.id);
+  if (!season || !DAY.test(String(season.startsOn ?? ""))) {
+    return { refused: `The vote's document named ${want.name}${until} as the season the launch begins, and the calendar no longer holds it.` };
+  }
+  const endNow = endOf(season);
+  if (endNow !== want.endsOn) {
+    return {
+      refused: `The vote's document named ${want.name}${until}, and the calendar now ${endNow ? `ends it on ${endNow}` : "gives it no end date"}, so a steward would not hold it to the end the document gave.`,
+    };
+  }
+  if (endNow && endNow <= day) {
+    return { refused: `The vote's document named ${want.name}${until}, and that season ended before the vote carried.` };
+  }
+
+  // Not begun yet: it begins on the launch day, the one date that moves. Begun by its own date: nothing moves.
+  const notYet = String(season.startsOn) > day;
+  const planned = notYet ? seasons.map((s) => (s === season ? { ...s, startsOn: day } : s)) : [...seasons];
+  const running = runningOn(planned, day);
+  if (!running || String(running.id) !== want.id) {
+    return {
+      refused: `The vote's document named ${want.name}${until}, and on the day the vote carried the calendar has ${running ? named_(running).name : "no season"} running instead.`,
+    };
+  }
+  const from = runningOn(seasons, day);
+  if (!notYet) {
+    return { turned: false, reason: String(season.startsOn) === day ? "began_that_day" : "began_before", day, running: named_(season) };
+  }
+  return {
+    turned: true,
+    day,
+    from: from && String(from.id) !== want.id ? named_(from) : null,
+    to: { ...named_(season), wasToStartOn: String(season.startsOn) },
+    seasons: planned,
+  };
+}
+
+/** `named`, under a second name so the function above can use a parameter called `named`. */
+const named_ = (s: TurnSeason) => named(s);
+
 /** What the Season tab's save answers (`saveCalendar`, server/routes/seasons.ts), as far as this reads it. */
 export type CalendarSaved =
   | { ok: true; seatsMoved: { permission: number; org: number } }
@@ -183,6 +295,12 @@ export interface SeasonTurnDeps {
   save(body: { seasons: TurnSeason[] }): Promise<CalendarSaved>;
   /** The admin-only event spine. */
   audit(text: string): void;
+  /**
+   * What the vote's document named (./launchSeasonFrozen.ts). Given, the carry
+   * follows it (`seasonTurnAsNamed`). Null or absent is a vote opened before
+   * the copy existed, and the turn is worked out on the launch day as before.
+   */
+  named?: NamedTurn | null;
 }
 
 export interface SeasonTurnOutcome {
@@ -213,7 +331,14 @@ export async function turnSeasonAtLaunch(deps: SeasonTurnDeps): Promise<SeasonTu
   let config: { seasons: TurnSeason[] };
   try {
     config = deps.config();
-    turn = seasonTurnAtLaunch(config.seasons ?? [], deps.launchDay());
+    const asNamed = deps.named ? seasonTurnAsNamed(config.seasons ?? [], deps.launchDay(), deps.named) : null;
+    if (asNamed && "refused" in asNamed) {
+      // The launch closer refuses the carry before anything is recorded when this is so, so reaching here is a
+      // calendar that moved between that check and this one. The season is left as it is, and the reason recorded.
+      deps.audit(`launch:season-turn-refused:${deps.named?.kind === "turn" ? deps.named.to.id : "none"}`);
+      return { turn: { turned: false, reason: "no_next_season", day: deps.launchDay(), running: null }, stored: false, seatsMoved: null, failed: asNamed.refused };
+    }
+    turn = asNamed ?? seasonTurnAtLaunch(config.seasons ?? [], deps.launchDay());
   } catch (e) {
     console.error("[launch] the season calendar could not be read at the carry (the launch stands)", e);
     deps.audit("launch:season-turn-failed:unreadable");

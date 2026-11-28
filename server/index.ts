@@ -213,13 +213,15 @@ import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
 import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
-import { seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { register as registerLaunchPreflight } from "./routes/launchPreflight";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
-import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
+import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
-import { isRatifying, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
+import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify";
+import { founderRowDetail } from "./lib/founderRow"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
 import { insertSlate } from "./repos/stewardSlate";
 import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
@@ -517,6 +519,7 @@ import {
   ballotsNeedingAttention,
   castVote,
   closeBallot,
+  takeBackLaunchYes,
   electorateOf,
   fileObjection,
   objectionsFor,
@@ -569,6 +572,7 @@ import {
   FUNDING_DIVERGENCE,
   GOVERNANCE_MODE,
   VILLAGE_LAUNCH,
+  type LaunchRollKind,
 } from "../shared/ballotSubjects";
 import { timingOf } from "../shared/governanceKinds";
 import { CURRENCY_DECIMALS, WHOLE_UNITS } from "../shared/tokenScale";
@@ -890,6 +894,7 @@ import { exportCommsForMember, sweepIdleContacts } from "./repos/commsPeople";
 import {
   confirmManual,
   launchedAtOf,
+  launchedByBallotIdOf,
   launchStatus,
   launchVoteBlocked,
   recordLaunchCarried,
@@ -8508,24 +8513,52 @@ async function startServer() {
     // refusal off its shared `code`. Answering the launch-state refusal first
     // would hand one of them a 409 carrying a different sentence and no code.
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (!founderStands && role === "founder") {
-      return res.status(409).json({
-        error:
-          "The founder role ended when this village started its Game, so nobody new can be made one. An administrator is the most this can set.",
-      });
-    }
     const fromRole = target.role ?? "member";
+    /*
+     * A FOUNDER MAY GIVE THE FOUNDER ROLE UNTIL THE LAUNCH VOTE HAS CARRIED
+     * (Rye, 2026-11-28: "a single founder can make any new founder before
+     * launch (I can still upgrade accounts to founder on my own)"). It used to
+     * close the moment issuance began. `voteStillAhead` is the fact
+     * (server/lib/launchRatify.ts): true until a launch vote carries.
+     *
+     * ONLY A FOUNDER GIVES IT, on any village, issuing or not, and with no
+     * second founder's confirm. An admin who is not a founder never does: once
+     * issuance has begun an admin changes member and admin access, and the
+     * founder role stays a founder's to give. An issuing village with no
+     * founder left has nobody who can give it.
+     *
+     * AN AGENT ACCOUNT (`users.is_agent`) CHANGES NO ROLE AND NEVER HOLDS THE
+     * FOUNDER ROLE (the composed review of train 150): one gave itself the
+     * role and voted on the launch.
+     */
+    if (await isAgentAccount(getPool(), String(actor.id))) {
+      return res.status(403).json({ error: "An agent account does not change anyone's role." });
+    }
+    if (role === "founder" && (await isAgentAccount(getPool(), String(target.id)))) {
+      return res.status(409).json({ error: "An agent account cannot hold the founder role." });
+    }
+    const voteStillAhead = founderStands || (await launchVoteStillAhead(getPool()));
+    if (role === "founder" && fromRole !== "founder") {
+      if (!voteStillAhead) {
+        return res.status(409).json({
+          error:
+            "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.",
+        });
+      }
+      if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
+    }
     // R104: never raise an account whose address nobody proved without saying so (lib/founderGrant.ts).
     const unprovedRaise = isUnprovedRaise(fromRole, role, target as any);
     if (unprovedRaise && req.body?.addressUnprovedOk !== true) return res.status(409).json(UNPROVED_RAISE_REFUSAL);
-    if (founderStands) {
-      if (fromRole === "founder" && role !== "founder") {
-        const founders = (await members.all()).filter((u: any) => u.role === "founder");
-        if (founders.length <= 1) {
-          return res.status(409).json({ error: "The last founder cannot be demoted" });
-        }
+    // The last founder stays a founder while the vote is still ahead: opening it is a founder's act, and a
+    // village with no founder could never hold it. This guard used to end when issuance began.
+    if (voteStillAhead && fromRole === "founder" && role !== "founder") {
+      const founders = (await members.all()).filter((u: any) => u.role === "founder");
+      if (founders.length <= 1) {
+        return res.status(409).json({ error: "The last founder cannot be demoted" });
       }
-    } else if (adminReaches(fromRole) && !adminReaches(role)) {
+    }
+    if (!founderStands && adminReaches(fromRole) && !adminReaches(role)) {
       const reach = await accountsWithAdminReach();
       if (reach.length <= 1) {
         return res.status(409).json({
@@ -8534,6 +8567,25 @@ async function startServer() {
       }
     }
     await members.update(target.id, (u: any) => { u.role = role; });
+    // A FOUNDER STOOD DOWN BEFORE THE VOTE CARRIES LOSES THEIR YES (Rye, 2026-11-28). Only a yes: a no stays standing.
+    if (voteStillAhead && fromRole === "founder" && role !== "founder" && launchRule().roll === "founders") {
+      for (const ballotId of await takeBackLaunchYes(getPool(), target.id)) {
+        void recordEvent(getPool(), { kind: "audit", text: `launch:yes-taken-back:${ballotId}:${target.id}:by:${actor.id}`, actorUserId: actor.id, entityType: "ballot", entityRef: ballotId, audience: "admin" });
+      }
+    }
+    // ONE LINE FOR EACH GIVING OF THE FOUNDER ROLE, naming who received it and who gave it. The line below it
+    // records every change of access; this one is the record a village reads when it asks who its founders are
+    // and who made them so. There is no limit on how many a village has (Rye, 2026-11-28).
+    if (role === "founder" && fromRole !== "founder") {
+      void recordEvent(getPool(), {
+        kind: "audit",
+        text: `founder:given:${target.id}:by:${actor.id}`,
+        actorUserId: actor.id,
+        entityType: "user",
+        entityRef: target.id,
+        audience: "admin",
+      });
+    }
     void recordEvent(getPool(), {
       kind: "audit",
       text: `role:${fromRole}->${role}${unprovedRaise ? " (address unconfirmed)" : ""}`,
@@ -12263,9 +12315,18 @@ async function startServer() {
           : { state: "missing" as const, detail: "No per-admin identities yet. The shared password cannot attribute or revoke anyone" };
       },
       "founder-appointed": async () => {
-        const founders = (await members.all()).filter((u: any) => u.role === "founder" && isPresentMember(u, AUTH_TOKEN_SECRET));
-        if (founders.length > 0) {
-          return { state: "ok" as const, detail: `Founder: ${founders.map((f: any) => f.name ?? f.handle ?? f.id).slice(0, 3).join(", ")}` };
+        // The launch roll's own two lists, read as founders whatever roll the village chose, so this row and the
+        // roll agree on who counts. It used to print the first three who could sign in and stop (server/lib/founderRow.ts).
+        const founderRoll = await launchRollNow({
+          members: () => members.all(),
+          isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET),
+          withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
+          shortName: (name) => name,
+          votingRoll: () => votingRoll(),
+          agents: () => agentAccountIds(getPool()),
+        }, "founders");
+        if (founderRoll.founders.length > 0) {
+          return { state: "ok" as const, detail: founderRowDetail(founderRoll.founders.map((f) => f.name), founderRoll.notOnTheRoll) };
         }
         /*
          * AFTER LAUNCH, HAVING NO FOUNDER IS THE POINT (R90).
@@ -12422,14 +12483,15 @@ async function startServer() {
     yesNeeded: launchMinElectorate(numberVar("governance.launch_min_electorate")),
   });
   /** The launch roll as it stands: who the village's launch asks, present now (server/lib/launchRoll.ts). */
-  const launchRoll = () =>
+  const launchRoll = (kind: LaunchRollKind = launchRule().roll) =>
     launchRollNow({
       members: () => members.all(),
       isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET),
       withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
       shortName: firstName,
       votingRoll: () => votingRoll(),
-    }, launchRule().roll);
+      agents: () => agentAccountIds(getPool()),
+    }, kind);
   /** What carrying a ballot at once needs (server/lib/launchCarry.ts). Read at call time, like `landingDeps`. */
   const carryDeps = (): CarryDeps => ({
     pool: getPool(),
@@ -12471,6 +12533,9 @@ async function startServer() {
     const rule = launchRule();
     const roll = await launchRoll();
     const ratify = await ratifyStanding(getPool());
+    // Who may OPEN it is the founders, whoever the roll is (server/lib/launchRoll.ts, `nobodyCanOpen`).
+    const powerStands = await founderPowerStands(getPool());
+    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands);
     return { governanceOn: LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members,
       // An issuing village that never held its vote may hold ONE ratifying vote (server/lib/launchRatify.ts).
       // It never restarts issuance, and `issuingSince` is the day that does not move.
@@ -12478,7 +12543,9 @@ async function startServer() {
       issuingSince: ratify.issuingSince,
       onTheRoll: roll.electorate.length,
       // Short of its number: how many more, who is on it, who is not, and the way through.
-      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()) }),
+      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: powerStands, founderMayBeGiven: await launchVoteStillAhead(getPool()), noWayThrough: noOpener !== null }),
+      // Nobody can open the vote today, and why. The card says so in place of a way through, and draws no button.
+      nobodyCanOpen: noOpener,
       // Who the launch asks (`founders` as shipped, or `members`), and who that is by name.
       roll: roll.kind,
       founders: roll.founders,
@@ -12514,10 +12581,14 @@ async function startServer() {
        * that missed its participation is part of the journey and the page
        * says so, so nobody has to wonder whether the last attempt happened.
        */
-      past: (await ballotsFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))
+      past: await withLaunchHeld((await ballotsFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))
         .filter((b) => b.status !== "open")
-        .map((b) => ({ id: b.id, status: b.status, closedAt: b.closedAt, outcomeNote: b.outcomeNote })),
+        .map((b) => ({ id: b.id, status: b.status, closedAt: b.closedAt, outcomeNote: b.outcomeNote }))),
     };
+  }
+  /** The launch card's history, with each vote that carried and was refused at the carry saying so (launchHeldOf). */
+  async function withLaunchHeld<T extends { id: string; outcomeNote: string | null }>(rows: T[]): Promise<Array<T & { held: string | null }>> {
+    return Promise.all(rows.map(async (r) => ({ ...r, held: await launchHeldOf(getPool(), r.id) })));
   }
 
   // What changes when the launch vote carries, and who it reaches. Read-only (server/routes/launchCarryChanges.ts).
@@ -13723,7 +13794,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const rule = launchRule();
     const roll = await launchRoll();
     const electorate = roll.electorate;
-    const rollNotReady = launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()) }) ?? rollProblem(VILLAGE_LAUNCH, electorate, rule.yesNeeded, roll.kind);
+    const rollNotReady = launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()), founderMayBeGiven: await launchVoteStillAhead(getPool()) }) ?? rollProblem(VILLAGE_LAUNCH, electorate, rule.yesNeeded, roll.kind);
     if (rollNotReady) return res.status(409).json({ error: rollNotReady, onTheRoll: electorate.length, founders: roll.founders, notOnTheRoll: roll.notOnTheRoll });
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));
@@ -13751,6 +13822,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const villageName = mergedConfig().project.name;
     // Read once: the document says these words and the ballot freezes this copy (audit S3).
     const handoverSelection = (await readLaunchSelection(getPool())).capabilities;
+    // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
+    const seasonsNow = getSeasonConfig().seasons;
+    const seasonToday = seasonState().today;
     const doc = launchProposalDoc({
       villageName,
       quorumPct: dials.quorumPct,
@@ -13769,7 +13843,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // A ratifying vote says so in the frozen document, with the day issuance began.
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
-      season: seasonTurnLines(getSeasonConfig().seasons, seasonState().today),
+      season: seasonTurnLines(seasonsNow, seasonToday),
     });
 
     const result = await openBallot(getPool(), {
@@ -13791,6 +13865,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await insertSlate(conn, ballotId, slate.members.map((m) => m.id), user.id);
         // The closer moves this copy, never the live selection (audit S3).
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
+        // What the document named about the season, which the carry follows or refuses over.
+        await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
       },
     });
     if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
@@ -20182,7 +20258,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
        */
       gameStart: await (async () => {
         const g = await readGameStart(getPool());
-        return { started: g.started, startedAt: g.startedAt, ballotId: g.ballotId };
+        // `founderRoleOpen`: a founder may still give the founder role (true until a launch vote has carried).
+        return { started: g.started, startedAt: g.startedAt, ballotId: g.ballotId, founderRoleOpen: await launchVoteStillAhead(getPool()) };
       })(),
     });
   });
@@ -22020,6 +22097,33 @@ Send an empty drafts array when you are still listening. A role payload is {name
         return out;
       }
 
+      /*
+       * THE CARRY DOES WHAT THE DOCUMENT SAID ABOUT THE SEASON, OR NOTHING
+       * (the composed review of train 149, finding B2). The founders voted on a
+       * document naming the season the launch begins and the end a steward holds
+       * it to. When the calendar can no longer give exactly that, nothing is
+       * recorded, the Game does not start, and the vote is opened again, so its
+       * new document names the season as the calendar holds it. A re-run of a
+       * launch this ballot already recorded is never held here.
+       */
+      const namedSeason = await frozenLaunchSeason(getPool(), b.id);
+      if (namedSeason && (await launchedByBallotIdOf(getPool())) !== b.id) {
+        const plan = seasonTurnAsNamed(getSeasonConfig().seasons, civilDateKey(new Date(), seasonState().timezone), namedSeason);
+        if ("refused" in plan) {
+          out.held = `${plan.refused} So the Game has not started: a launch does only what its document said. Open the vote again, and its new document will name the season as the calendar holds it now.`;
+          out.heldTitle = "Carried, and the Game has not started";
+          out.proposerTold = b.openedBy;
+          // Kept beside the ballot, so every reader says it carried and the Game did not start, and why.
+          await recordLaunchHeld(getPool(), b.id, out.held);
+          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held` });
+          // Every admin and founder once, with the reason and the step, and never the proposer a second time.
+          for (const a of (await members.all()).filter((u: any) => (u.role === "admin" || u.role === "founder") && String(u.id) !== String(b.openedBy))) {
+            await notify({ userId: a.id, type: "governance", title: `The launch vote carried, and the Game has not started: ${b.title}`, body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held-admins:${a.id}` });
+          }
+          void recordEvent(getPool(), { kind: "audit", text: `launch:held-season:${b.id}`, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" });
+          return out;
+        }
+      }
       // A ratifying vote takes the second write alone: issuance is already open and its first day stands.
       const started = ratifying
         ? startBefore
@@ -22100,6 +22204,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
           return saved.ok ? { ok: true, seatsMoved: saved.seatsMoved } : { ok: false, refused: saved.refused };
         },
         audit: (text) => { void recordEvent(getPool(), { kind: "audit", text, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" }); },
+        // The season the vote's document named, which the carry follows (./lib/launchSeasonFrozen.ts).
+        named: namedSeason,
       });
       // AND THE FOUNDERS TAKE THE STEWARD'S SEAT (Rye, 2026-09-23: "Seat them
       // at launch"). server/lib/launchSeating.ts owns the term, the notices,
@@ -22528,6 +22634,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0219: the judgement line, beside the proposal at the moment of deciding.
       purposeAlignment: b.purposeAlignment ?? null,
       outcomeNote: b.outcomeNote,
+      // A launch vote that carried and was refused at the carry: why the Game did not start (server/lib/launchSeasonFrozen.ts).
+      launchHeld: b.subjectType === VILLAGE_LAUNCH && b.status === "passed" ? await launchHeldOf(pool, b.id) : null,
       closedBy: b.closedBy && ballotNamesItsCloser(b.subjectType) ? await nameOf(b.closedBy) : null, // red team S1: an application ballot names nobody
       closedAt: b.closedAt,
       tallies,
@@ -23032,7 +23140,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       getPool(), req.params.id, user.id,
       String(req.body?.choice ?? ""),
       req.body?.reason === undefined ? undefined : String(req.body.reason),
-      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
+      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), isAgent: await isAgentAccount(getPool(), String(user.id)), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
       req.body?.standsForSteward === true, // 0218: castVote honours it on the Birthing alone, and reports what it stored
     );
     if (!result.ok) return res.status(409).json({ error: result.error });

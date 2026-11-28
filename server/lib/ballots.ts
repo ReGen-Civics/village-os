@@ -653,7 +653,16 @@ export interface VoterStanding {
    * reads as no. See `FOUNDERS_ONLY_VOTE`.
    */
   notAFoundingMember?: boolean;
+  /**
+   * The account voting is an agent's (`users.is_agent`). Its vote is refused
+   * on every ballot, by whichever path it arrives (the composed review of
+   * train 150). Absent reads as no.
+   */
+  isAgent?: boolean;
 }
+
+/** What an agent account is told when it tries to vote. */
+export const AGENT_VOTE = "An agent account does not vote. Votes are cast by the people of the village";
 
 /**
  * WHAT A FORMER MEMBER IS TOLD, ON A ROLL OR OFF IT (Rye, 2026-10-30: "yes
@@ -679,6 +688,37 @@ export const LEFT_THE_VILLAGE_OBJECTION =
  * so this is the true reason and the freeze is not. Said only while the
  * village's launch asks its founding members (`VoterStanding.notAFoundingMember`).
  */
+/**
+ * WHAT A FOUNDER WHO WAS STOOD DOWN IS TOLD ON THE LAUNCH VOTE (Rye,
+ * 2026-11-28: "A founder stood down before the vote carries loses their yes").
+ * They stay on the frozen roll, so the count of who was asked does not move,
+ * and they may not answer again while the role is not theirs.
+ */
+/** The launch ballot's subject type (`VILLAGE_LAUNCH`, shared/ballotSubjects.ts). */
+const VILLAGE_LAUNCH_SUBJECT = "village_launch";
+
+export const STOOD_DOWN_LAUNCH_VOTE =
+  "You no longer hold the founder role, so you cannot answer the village's launch vote. A yes you gave was taken off it when the role was stood down";
+
+/**
+ * TAKE BACK THE YES OF A FOUNDER WHO WAS STOOD DOWN, on every open launch
+ * ballot (Rye, 2026-11-28). Only a yes: a no a founder gave stays where it is,
+ * so nobody can make the vote carry by standing a founder down. Returns the
+ * ballots a yes came off, for the audit line.
+ */
+export async function takeBackLaunchYes(pool: Pool, userId: string): Promise<string[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT v.ballot_id FROM ballot_votes v JOIN ballots b ON b.id = v.ballot_id " +
+      "WHERE b.subject_type = ? AND b.status = 'open' AND v.user_id = ? AND v.choice = 'yes'",
+    [VILLAGE_LAUNCH_SUBJECT, userId],
+  );
+  const ids = rows.map((r) => String(r.ballot_id));
+  for (const id of ids) {
+    await pool.query("DELETE FROM ballot_votes WHERE ballot_id = ? AND user_id = ? AND choice = 'yes'", [id, userId]);
+  }
+  return ids;
+}
+
 export const FOUNDERS_ONLY_VOTE =
   "Only founding members vote on the village's launch, so this vote is not open to your account. Every other vote the village holds is";
 
@@ -808,6 +848,7 @@ export async function castVote(
   // Before the roll is read: whether they are on it or not, the answer is the
   // same, and it names the real reason (`LEFT_THE_VILLAGE_VOTE`).
   if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_VOTE };
+  if (standing?.isAgent) return { ok: false, error: AGENT_VOTE };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT weight FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],
@@ -819,6 +860,8 @@ export async function castVote(
     const foundersOnly = rollIsFounders(ballot.subjectType) && standing?.notAFoundingMember === true;
     return { ok: false, error: foundersOnly ? FOUNDERS_ONLY_VOTE : offRollSentence(standing) };
   }
+  // On the roll and no longer a founder: stood down after the vote opened (Rye, 2026-11-28).
+  if (rollIsFounders(ballot.subjectType) && standing?.notAFoundingMember === true) return { ok: false, error: STOOD_DOWN_LAUNCH_VOTE };
   const cleanReason = String(reason ?? "").trim().slice(0, 2000);
   if (ballot.method === "consent" && choice === "no" && !cleanReason) {
     return { ok: false, error: "A no in consent mode is an objection, and an objection carries its reasoning. Say why" };

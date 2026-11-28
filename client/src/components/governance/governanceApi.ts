@@ -106,6 +106,8 @@ export interface Ballot {
   /** 0334: present only on a first ballot that was asked again, its re-run. */
   rerunId?: string | null;
   outcomeNote: string | null;
+  /** A launch vote that carried and was refused at the carry: why the Game did not start. Absent on other ballots. */
+  launchHeld?: string | null;
   closedBy: string | null;
   closedAt: string | null;
   tallies: { yesW: number; noW: number; abstainW: number };
