@@ -147,6 +147,12 @@ export interface LaunchRollStanding {
    * Absent reads as true, which is every village that has not started.
    */
   founderPowerStands?: boolean;
+  /**
+   * Nobody can open the vote today (`nobodyCanOpen` below). The sentence then
+   * names no way through, because every way it could name ends at a founder
+   * opening the vote, and there is no founder to open it.
+   */
+  noWayThrough?: boolean;
 }
 
 /**
@@ -179,8 +185,46 @@ export function launchRollProblem(roll: LaunchRoll, standing: LaunchRollStanding
     );
   }
   const asked = standing.villageMin === undefined ? LAUNCH_YES_HEADS : launchMinElectorate(standing.villageMin);
-  parts.push(wayThrough(roll.kind, standing.founderPowerStands !== false, asked));
+  if (!standing.noWayThrough) parts.push(wayThrough(roll.kind, standing.founderPowerStands !== false, asked));
   return parts.join(" ");
+}
+
+/**
+ * NOBODY CAN OPEN THE VOTE, and that is said plainly with its reason.
+ *
+ * Opening the launch vote is a founder's act (`POST /api/admin/launch/propose`
+ * refuses anybody whose stored role is not `founder`), whoever the launch asks.
+ * A village whose founders have all left, or been stood down after it began
+ * issuing, has nobody who can open it. Changing who the launch asks, to every
+ * member, does not change who may open it, so a sentence that offered that as
+ * a way through would be a promise the route then refuses (the composed review
+ * of train 149, finding B1). This reads that state, so the card can say it in
+ * place of the way through and draw no button.
+ *
+ * `founders` is the launch roll read as founders (`launchRollNow(deps,
+ * "founders")`) whatever roll the village chose, because who may OPEN the vote
+ * is the founders, never the roll. Null when somebody can open it: a founder
+ * who can sign in. When the only founder accounts have never signed in, they
+ * are named, since one of them signing in once is the way.
+ *
+ * It changes no permission. The cure that keeps a village from reaching this
+ * state, refusing to stand down its last founder while no launch is on record,
+ * changes who may do what and waits for Rye's word in its own pull request.
+ */
+export interface NobodyCanOpen {
+  /** Founder accounts that have never signed in. Empty when nobody holds the role at all. */
+  waitingOn: string[];
+  /** The village is issuing, so nobody new can be made a founder (R90). */
+  issuing: boolean;
+}
+
+export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean): NobodyCanOpen | null {
+  if (founders.kind !== "founders") throw new Error("nobodyCanOpen reads the roll of founders, whatever roll the village chose");
+  if (founders.founders.length > 0) return null;
+  return {
+    waitingOn: founders.notOnTheRoll.filter((f) => f.reason === "not_signed_in").map((f) => f.name),
+    issuing: !founderPowerStands,
+  };
 }
 
 /**

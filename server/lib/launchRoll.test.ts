@@ -10,7 +10,7 @@
  * are not and why, and the way through that is open to it.
  */
 import { describe, expect, it } from "vitest";
-import { FOUNDER_SEAT_WEIGHT, launchRollNow, launchRollProblem, type FounderRecord, type LaunchRollDeps } from "./launchRoll";
+import { FOUNDER_SEAT_WEIGHT, launchRollNow, launchRollProblem, nobodyCanOpen, type FounderRecord, type LaunchRollDeps } from "./launchRoll";
 
 const person = (id: string, name: string, role: string, extra: Partial<FounderRecord> = {}): FounderRecord => ({ id, name, role, ...extra });
 
@@ -170,5 +170,43 @@ describe("no village is left without a path (Rye, 2026-11-06)", () => {
     expect(launchRollProblem(roll, { villageMin: 5, founderPowerStands: false })?.endsWith(
       "The way through: more members join, or the village lowers how many the launch asks, never below three, by a vote at its highest tier.",
     )).toBe(true);
+  });
+});
+
+describe("NOBODY CAN OPEN THE VOTE (the composed review of train 149, finding B1)", () => {
+  const issuingNoFounder = [person("u-1", "Wren Ashby", "member"), person("u-2", "Ida Kestrel", "admin"), person("u-3", "Tam Reyes", "member")];
+
+  it("a village with no founder left: nobody can open it, and the sentence names no way through", async () => {
+    const founders = await launchRollNow(depsFor(issuingNoFounder), "founders");
+    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: [], issuing: true });
+    // The short-of-founders line still states the fact, and promises nothing.
+    const said = launchRollProblem(founders, { founderPowerStands: false, noWayThrough: true });
+    expect(said).toContain("No founding member is on the roll today.");
+    expect(said).not.toContain("The way through");
+    // Control: without the flag the old sentence offers the roll change, which the route then refuses.
+    expect(launchRollProblem(founders, { founderPowerStands: false })).toContain(WHILE_ISSUING);
+  });
+
+  it("AFTER THE ROLL IS CHANGED TO EVERY MEMBER, still nobody can open it: who may open it is the founders, never the roll", async () => {
+    const members = await launchRollNow(depsFor(issuingNoFounder), "members");
+    // Three on the roll, so the roll is no longer short.
+    expect(launchRollProblem(members, { founderPowerStands: false })).toBeNull();
+    // The opener is read off the founders, whatever roll the village chose.
+    expect(() => nobodyCanOpen(members, false)).toThrow(/roll of founders/);
+    expect(nobodyCanOpen(await launchRollNow(depsFor(issuingNoFounder), "founders"), false)).toEqual({ waitingOn: [], issuing: true });
+  });
+
+  it("founder accounts that never signed in are named, since one of them signing in is the way", async () => {
+    const people = [person("u-1", "Wren Ashby", "founder"), person("u-2", "Ida Kestrel", "founder"), person("u-3", "Tam Reyes", "member")];
+    const founders = await launchRollNow(depsFor(people, { absent: ["u-1", "u-2"] }), "founders");
+    expect(nobodyCanOpen(founders, false)).toEqual({ waitingOn: ["Wren", "Ida"], issuing: true });
+    // One who left is not a way: only the one who never signed in is named.
+    const oneLeft = await launchRollNow(depsFor(people, { absent: ["u-2"], left: ["u-1"] }), "founders");
+    expect(nobodyCanOpen(oneLeft, true)).toEqual({ waitingOn: ["Ida"], issuing: false });
+  });
+
+  it("a founder who can sign in can open it, so there is nothing to say", async () => {
+    const people = [person("u-1", "Wren Ashby", "founder"), person("u-3", "Tam Reyes", "member")];
+    expect(nobodyCanOpen(await launchRollNow(depsFor(people), "founders"), false)).toBeNull();
   });
 });

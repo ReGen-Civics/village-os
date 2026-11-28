@@ -241,6 +241,8 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
       "The way through: nobody new can be given the founder role now that this village is issuing, so the village changes who the launch asks, by a vote at its highest tier that every member answers.",
     );
     expect(tooFew).not.toContain("gives the Founder access");
+    // Two founders can sign in, so somebody can open it, and the card names the way through (finding B1 of train 149's review).
+    expect(facts.json?.vote?.nobodyCanOpen).toBeNull();
 
     const refused = await call("POST", "/api/admin/launch/propose");
     expect(refused.status).toBe(409);
@@ -291,6 +293,8 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     expect(facts.json?.vote?.roll).toBe("members");
     expect(facts.json?.vote?.onTheRoll).toBe(4);
     expect(facts.json?.vote?.tooFew).toBeNull();
+    // The founders can still open it: who may open the vote is the founders, whatever the roll.
+    expect(facts.json?.vote?.nobodyCanOpen).toBeNull();
     expect(facts.json?.vote?.ratifying).toBe(true);
   });
 });

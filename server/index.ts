@@ -216,7 +216,7 @@ import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
 import { register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
-import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
+import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
 import { isRatifying, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
 import { insertSlate } from "./repos/stewardSlate";
@@ -568,6 +568,7 @@ import {
   FUNDING_DIVERGENCE,
   GOVERNANCE_MODE,
   VILLAGE_LAUNCH,
+  type LaunchRollKind,
 } from "../shared/ballotSubjects";
 import { timingOf } from "../shared/governanceKinds";
 import { CURRENCY_DECIMALS, WHOLE_UNITS } from "../shared/tokenScale";
@@ -12421,14 +12422,14 @@ async function startServer() {
     yesNeeded: launchMinElectorate(numberVar("governance.launch_min_electorate")),
   });
   /** The launch roll as it stands: who the village's launch asks, present now (server/lib/launchRoll.ts). */
-  const launchRoll = () =>
+  const launchRoll = (kind: LaunchRollKind = launchRule().roll) =>
     launchRollNow({
       members: () => members.all(),
       isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET),
       withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
       shortName: firstName,
       votingRoll: () => votingRoll(),
-    }, launchRule().roll);
+    }, kind);
   /** What carrying a ballot at once needs (server/lib/launchCarry.ts). Read at call time, like `landingDeps`. */
   const carryDeps = (): CarryDeps => ({
     pool: getPool(),
@@ -12470,6 +12471,9 @@ async function startServer() {
     const rule = launchRule();
     const roll = await launchRoll();
     const ratify = await ratifyStanding(getPool());
+    // Who may OPEN it is the founders, whoever the roll is (server/lib/launchRoll.ts, `nobodyCanOpen`).
+    const powerStands = await founderPowerStands(getPool());
+    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands);
     return { governanceOn: LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members,
       // An issuing village that never held its vote may hold ONE ratifying vote (server/lib/launchRatify.ts).
       // It never restarts issuance, and `issuingSince` is the day that does not move.
@@ -12477,7 +12481,9 @@ async function startServer() {
       issuingSince: ratify.issuingSince,
       onTheRoll: roll.electorate.length,
       // Short of its number: how many more, who is on it, who is not, and the way through.
-      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: await founderPowerStands(getPool()) }),
+      tooFew: launchRollProblem(roll, { villageMin: rule.yesNeeded, founderPowerStands: powerStands, noWayThrough: noOpener !== null }),
+      // Nobody can open the vote today, and why. The card says so in place of a way through, and draws no button.
+      nobodyCanOpen: noOpener,
       // Who the launch asks (`founders` as shipped, or `members`), and who that is by name.
       roll: roll.kind,
       founders: roll.founders,
