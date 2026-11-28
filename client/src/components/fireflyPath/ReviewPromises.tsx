@@ -2,13 +2,16 @@
  * WHAT WE PROMISE, on Review & submit (the lead, 20 Nov 2026, idea 16): the paragraphs that sat under the agreements,
  * as four short lines, with the full wording behind "More". Nothing is dropped: the retention and the reply lines are
  * said whole under "More", and the AI line is shown whole, in the same words as OPEN_AI_DRAFTS, which the
- * confirmation email carries (Rye, 9 Nov 2026).
+ * confirmation email carries (Rye, 9 Nov 2026). Under the four, the line on AI in admin work (the lead, 28 Nov 2026,
+ * ./aiAdminLine.ts), said here once before Send with the role's own number of conversations.
  */
 import { useLingui } from "@lingui/react/macro";
 import { OPEN_ANONYMISE_DAYS, OPEN_CONFIRM_HOURS } from "@shared/openProposals";
+import { aiAdminLine } from "./aiAdminLine";
 
-export function ReviewPromises() {
-  const { t } = useLingui();
+/** `talks`: how many conversations the role names (0 when none). */
+export function ReviewPromises({ talks = 0 }: { talks?: number }) {
+  const { t, i18n } = useLingui();
   return (
     <div className="grid gap-2 text-sm text-muted-foreground" data-review-promises="">
       <ul className="grid list-disc gap-1 pl-5">
@@ -17,6 +20,7 @@ export function ReviewPromises() {
         <li>{t({ message: `After a no, or a yes with no account made, your name and email go after ${OPEN_ANONYMISE_DAYS} days.`, context: "founding application review, in short" })}</li>
         <li data-ai-drafts="">{t`An AI may help draft our replies to you; a person always reads and sends them, and no AI takes part in choosing.`}</li>
       </ul>
+      <p data-ai-admin="">{aiAdminLine(talks, i18n)}</p>
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-notice">{t({ message: "More", context: "founding application review, the full wording" })}</summary>
         <div className="grid gap-1 pb-1">
