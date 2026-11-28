@@ -37,6 +37,8 @@ import { register, tidyOpenProposals } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
+import { scorecardHref } from "../lib/applicationReview";
+import { walkthroughHref } from "../lib/applicantOnboarding";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -552,6 +554,14 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       // A shortlist or a final conversation has no place on a member application.
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(404);
       expect((await call("POST", `${app(id)}/final-conversation`, {}, FOUNDER.id)).status).toBe(404);
+    });
+
+    it("D2: a member application's notice links land on its page's walkthrough, never on scorecards it does not draw", async () => {
+      const id = "sa-firstrole-0002";
+      expect(scorecardHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      expect(walkthroughHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      // CONTROL: an open proposal's page draws the scorecards, and its links still land there.
+      expect(scorecardHref("op-0123456789abcdef0123")).toBe("/open-proposals/op-0123456789abcdef0123#scorecards");
     });
 
     it("CONTROL: a member who already holds a role is not asked, and their application has no walkthrough", async () => {

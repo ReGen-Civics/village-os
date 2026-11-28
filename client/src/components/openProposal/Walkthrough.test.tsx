@@ -70,6 +70,8 @@ describe("the walkthrough", () => {
     render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
     expect(await screen.findByRole("heading", { level: 2, name: ONBOARDING_WORDS.heading })).toBeTruthy();
     expect(document.querySelectorAll("[data-walk-stage]")).toHaveLength(TRACK.length);
+    // D2: the card is the `#walkthrough` a member application's notices land on (server/lib/applicationReview.ts `scorecardHref`).
+    expect(document.getElementById("walkthrough")?.hasAttribute("data-walkthrough")).toBe(true);
     expect(document.querySelector('[data-walk-stage="review"]')?.getAttribute("aria-current")).toBe("step");
     expect(screen.getByText("the holders of the power to place people in roles")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: ONBOARDING_WORDS.primary.shortlist }));
