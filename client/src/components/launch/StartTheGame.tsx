@@ -249,7 +249,7 @@ function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing:
   const names = nobody.waitingOn;
   const who = names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} ${t({ message: "or", context: "StartTheGame, nobody can open the vote: between the last two names" })} ${names[names.length - 1]}`;
   return (
-    <p data-testid="start-nobody-can-open" className="text-xs text-stone-700 mt-1 max-w-md">
+    <p data-testid="start-nobody-can-open" className="text-xs text-foreground mt-1 max-w-md">
       {names.length > 0
         ? t({ message: `Nobody can open this vote until ${who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough.`, context: "StartTheGame, nobody can open the vote until a founder signs in" })
         : nobody.issuing && nobody.mayBeGiven
