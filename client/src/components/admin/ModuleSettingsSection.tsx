@@ -35,6 +35,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { toast } from "sonner";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { ProposeInstead, proposesInstead } from "@/components/admin/dialDoors";
 import HyphaModulePanel, { HYPHA_PANEL_KEYS } from "@/components/admin/HyphaModulePanel";
 import {
   AutomationConfigEditor,
@@ -181,6 +182,10 @@ export default function ModuleSettingsSection({
   const [saving, setSaving] = useState<string | null>(null);
   /** The server's own words about a refusal, kept on the dial it refused. */
   const [refused, setRefused] = useState<Record<string, string>>({});
+  /** The refusals that said "propose instead": those dials show the way to propose under the sentence. */
+  const [toPropose, setToPropose] = useState<Record<string, true>>({});
+  const markPropose = (key: string, body: unknown) =>
+    setToPropose((p) => { const { [key]: _gone, ...rest } = p; return proposesInstead(body) ? { ...rest, [key]: true } : rest; });
   /** A deep link naming a dial this card does not hold. Said out loud. */
   const [missed, setMissed] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -258,6 +263,7 @@ export default function ModuleSettingsSection({
         body: JSON.stringify({ value }),
       });
       const d = await res.json().catch(() => ({}));
+      markPropose(dial.key, res.ok ? null : d);
       if (!res.ok) {
         const sentence = refusal(d, "That value was refused");
         setRefused((r) => ({ ...r, [dial.key]: sentence }));
@@ -302,6 +308,7 @@ export default function ModuleSettingsSection({
           body: JSON.stringify({ value: drafts[v.key] }),
         });
         const d = await res.json().catch(() => ({}));
+        markPropose(v.key, res.ok ? null : d);
         if (res.ok) {
           setRefused((r) => { const n = { ...r }; delete n[v.key]; return n; });
           return null;
@@ -548,11 +555,11 @@ export default function ModuleSettingsSection({
                       {warning}
                     </p>
                   )}
-                  {refused[v.key] && (
+                  {refused[v.key] && (toPropose[v.key] ? <ProposeInstead dialKey={v.key} sentence={refused[v.key]} /> : (
                     <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-3" role="alert">
                       {refused[v.key]}
                     </p>
-                  )}
+                  ))}
                 </div>
               );
             })}

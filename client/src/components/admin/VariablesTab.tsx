@@ -45,7 +45,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/admin/dialDoors";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /*
  * IntegrateDaoPanel USED TO LIVE HERE and is deleted rather than kept
@@ -80,11 +82,13 @@ export default function VariablesTab({ password }: { password: string }) {
   const { t } = useLingui();
   const [vars, setVars] = useState<any[]>([]);
   /** One row per module holding settings, as the variables route reports them. */
-  const [moved, setMoved] = useState<Array<{ id: string; name: string; lifecycle: string; keys: string[] }>>([]);
+  const [moved, setMoved] = useState<Array<{ id: string; name: string; core?: boolean; lifecycle: string; keys: string[] }>>([]);
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  /** A save the server answered "propose instead", by dial: its sentence, kept on the dial with the way to propose. */
+  const [toPropose, setToPropose] = useState<Record<string, string>>({});
   // A deep link to one dial: /admin?tab=variables&variable=<key>. The review
   // queue sends an admin straight to the change limit it names, and the dial
   // is scrolled to and marked once the list has loaded.
@@ -166,8 +170,14 @@ export default function VariablesTab({ password }: { password: string }) {
           headers: authHeaders(password, { "Content-Type": "application/json" }),
           body: JSON.stringify({ value: drafts[v.key] }),
         });
+        const body = res.ok ? null : await res.json().catch(() => ({}));
+        // A dial the village now decides is refused with `proposeInstead`: its card keeps the sentence and the door.
+        setToPropose((p) => {
+          const { [v.key]: _gone, ...rest } = p;
+          return body && proposesInstead(body) ? { ...rest, [v.key]: refusal(body, "Invalid value") } : rest;
+        });
         if (res.ok) return null;
-        return refusal(await res.json().catch(() => ({})), "Invalid value");
+        return refusal(body, "Invalid value");
       },
     })));
     setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
@@ -195,8 +205,21 @@ export default function VariablesTab({ password }: { password: string }) {
    * modules, so this filter reads an answer rather than deciding one, and an
    * untagged payload (an older server, or the flat array shape) leaves every
    * dial here where it has always been.
+   *
+   * THE SEARCH STILL FINDS THEM (the Admin Garden overseer's Greenhouse design,
+   * D2, 28 Nov 2026). It used to run over this page's dials alone, so "vote"
+   * found 3 of the 45 dials that say it and the count beside it divided by
+   * every dial. A match a module owns is listed under the cards with a link to
+   * where it is changed (`dialHomeOf`): its module's card, or, for a dial only
+   * core modules own, the proposal page. The count is every match over every dial.
    */
+  const matched = terms.length ? vars.filter(matches) : [];
+  const total = vars.length;
   const filtered = vars.filter((v) => !(v.modules ?? []).length).filter(matches);
+  const elsewhere: Array<{ v: any; home: DialHome }> = matched.flatMap((v) => {
+    const home = dialHomeOf(v.key, v.modules, moved);
+    return home ? [{ v, home }] : [];
+  });
   const byCategory: Record<string, any[]> = {};
   /*
    * THE CONNECTOR COMES FIRST (the lead, 2026-11-11: "move this box to the top
@@ -268,17 +291,37 @@ export default function VariablesTab({ password }: { password: string }) {
         </div>
         {search && !loading && (
           <p className="text-xs text-gray-500 mt-1.5" role="status">
-            {filtered.length === 0
+            {matched.length === 0
               // village-ok: "gratitude" and "quest" are variable KEY prefixes here
               // (gratitude.pool_per_cycle, quest.consent_cap_mode), not the name a
               // village gives its recognition token. A village that renames the token
               // keeps its keys, so useTokenName() would print a word that matches
               // nothing in this search box.
               ? `Nothing matches "${search}". Try one word, or part of a key like "gratitude" or "quest".`
-              : `${filtered.length} of ${vars.length} dial${filtered.length === 1 ? "" : "s"} match`}
+              : t({ message: plural(matched.length, { one: `# of ${total} dials matches`, other: `# of ${total} dials match` }), context: "Game Mechanics search: every match over every dial" })}
           </p>
         )}
       </div>
+      {elsewhere.length > 0 && (
+        <section aria-labelledby="dials-elsewhere" className="mb-8 rounded-xl border border-border px-4 py-3" data-dials-elsewhere>
+          <h3 id="dials-elsewhere" className="text-sm font-medium text-foreground">
+            {t({ message: plural(elsewhere.length, { one: "# match is changed on another page", other: "# matches are changed on other pages" }), context: "Game Mechanics search: the matches a module owns" })}
+          </h3>
+          <ul className="mt-2 space-y-2">
+            {elsewhere.map(({ v, home }) => (
+              <li key={v.key} className="text-sm">
+                <a href={home.href} className="font-medium text-teal-deep underline">{v.label}</a>
+                <span className="block text-xs text-muted-foreground">
+                  {home.kind === "card"
+                    ? t({ message: `Set on the ${home.moduleName} card`, context: "Game Mechanics search: where a module's dial is set" })
+                    : t({ message: "Changed by a proposal on How we work together", context: "Game Mechanics search: a dial no page edits, changed by a proposal" })}
+                  <span className="font-mono">{` · ${v.key}`}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="VariablesTab, div">Loading...</Trans></div> : (
         <div className="space-y-8">
           {categoryEntries.map(([cat, list]) => (
@@ -372,6 +415,7 @@ export default function VariablesTab({ password }: { password: string }) {
                           {ceiling}
                         </p>
                       )}
+                      {toPropose[v.key] && <ProposeInstead dialKey={v.key} sentence={toPropose[v.key]} />}
                     </div>
                   );
                 })}
@@ -380,7 +424,7 @@ export default function VariablesTab({ password }: { password: string }) {
           ))}
         </div>
       )}
-      <SaveBar count={changedDials.length} onSave={saveAll} onDiscard={() => setDrafts({})} />
+      <SaveBar count={changedDials.length} onSave={saveAll} onDiscard={() => { setDrafts({}); setToPropose({}); }} />
     </div>
   );
 }
