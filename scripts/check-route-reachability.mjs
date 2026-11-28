@@ -73,6 +73,12 @@ const ALLOWLIST = {
   // purpose. Excluded from the route list by the deriver too; belt and braces.
   "/404": "the not-found page, reached by failing to reach something else",
 
+  // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
+  // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
+  // game send an admin here (shared/roadDoors.ts), every stone links the next, and the road lists all fourteen.
+  "/admin/road": "reached through the old launch page and setup game, whose redirects build it from ROAD_PATH",
+  "/admin/road/:stone": "each stone's page, linked from the road and from its neighbours by roadStonePath(id)",
+
   // One org chart draft's page (the lead, 26 Nov 2026). Every door to it is built by `draftPageHref(id)` in
   // shared/orgDraftView.ts, because the address carries the draft's id: the review row's "Read the draft", every
   // org draft in Your work and the Find box (shared/reviewInbox.ts), and another open draft on the same role. A

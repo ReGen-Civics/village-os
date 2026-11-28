@@ -24,6 +24,9 @@ import type { RoadView } from "@shared/roadView";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { GARDEN_DIAL_KEPT, gardenDialFrom } from "@/components/admin/gardenMount/useGardenDial";
 import { storedText, writeStored } from "@/lib/safeStorage";
+import { hasAdminAccess } from "@/lib/adminAccess";
+import { authToken } from "@/lib/gameApi";
+import { roadDoorFor } from "@shared/roadDoors";
 
 export type RoadDial = "on" | "off" | "unknown";
 
@@ -105,5 +108,41 @@ export async function answerLaunchRow(token: string, id: string, done: boolean |
     return String(body?.message ?? body?.error ?? r.status);
   } catch {
     return "network";
+  }
+}
+
+/**
+ * THE PERSON CHOSE THE OLD ADMIN ("See the old admin dashboard", the garden's
+ * band). Kept in their own browser. Until the garden lane's choice lands this
+ * reads one key, and swapping to the garden lane's reader is this one function.
+ * While it is set, the old pages show for this person, these two included.
+ */
+export const OLD_ADMIN_KEPT = "admin.gardenOldAdmin";
+export function choseOldAdmin(): boolean {
+  return storedText("local", OLD_ADMIN_KEPT) === "1";
+}
+
+/** The setup game's remembered view (client/src/pages/SetupGame.tsx), read the way that page reads it. */
+function setupViewKept(): string | null {
+  return storedText("local", "setup-game:view");
+}
+
+/**
+ * WHERE AN OLD PAGE SENDS THIS PERSON ON THE ROAD, or null to stay.
+ *
+ * Only an admin or a founder is sent, only with the village's dial known to be
+ * on, and only when they have not chosen the old admin. A member keeps the old
+ * launch page, which holds the test run, the hand-over and the canvas they
+ * reach today, and a stranger keeps its sign-in. With the dial off, or not yet
+ * known, the old page draws exactly as before.
+ */
+export function useOldDoor(user: { role?: string | null; adminAccess?: boolean | null } | null | undefined, loading: boolean): string | null {
+  const admin = !loading && hasAdminAccess(user as never);
+  const dial = useRoadDial(loading ? undefined : admin ? authToken() : null);
+  if (!admin || dial !== "on" || choseOldAdmin()) return null;
+  try {
+    return roadDoorFor({ pathname: window.location.pathname, search: window.location.search, hash: window.location.hash, setupView: setupViewKept() });
+  } catch {
+    return null;
   }
 }

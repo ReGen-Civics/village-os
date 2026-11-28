@@ -85,6 +85,12 @@ export interface RoadViewInput {
   modules: readonly RoadModule[];
   /** The pre-flight card (server/lib/launchPreflight.ts). */
   preflight: { canOpen: boolean; conditions: readonly PreflightCondition[] };
+  /**
+   * The person reading: whether they stand on the member rung (the test the
+   * budgets read with), and what the village calls the agreement a member
+   * signs. Absent, the Claim stone says nothing about them.
+   */
+  you?: { member: boolean; commitment: string } | null;
 }
 
 /** Which stone a pre-flight condition is a fact about. The three left out are the card's own, on the vote. */
@@ -97,6 +103,7 @@ const CONDITION_STONES: Partial<Record<PreflightId, RoadStoneId>> = {
 
 interface Words {
   claimed: { title: string; proof(met: boolean): string; brief(met: boolean): string };
+  signed: { title(commitment: string): string; proof(met: boolean, commitment: string): string; brief(met: boolean): string };
 }
 
 const EN: Words = {
@@ -105,6 +112,14 @@ const EN: Words = {
     proof: (met) => (met ? "A founder account exists, so the shared setup password is spent." : "Nobody has claimed this village yet. Claiming it makes the first founder account."),
     brief: (met) => (met ? "Claimed." : "Not claimed yet."),
   },
+  signed: {
+    title: (c) => `You have signed the ${c}`,
+    proof: (met, c) =>
+      met
+        ? "You are a member of the village, so the budgets and every member page are open to you."
+        : `A founder plays by the same rules as every player. The budgets and the member pages open at the member rung, and you are not on it yet. Sign the ${c}, and once the village accepts your signing you are a member.`,
+    brief: (met) => (met ? "Signed and accepted." : "Not signed yet."),
+  },
 };
 
 const ES: Words = {
@@ -112,6 +127,14 @@ const ES: Words = {
     title: "Una persona fundadora ha reclamado la aldea",
     proof: (met) => (met ? "Existe una cuenta de fundación, así que la contraseña compartida de instalación ya no sirve." : "Nadie ha reclamado esta aldea todavía. Reclamarla crea la primera cuenta de fundación."),
     brief: (met) => (met ? "Reclamada." : "Sin reclamar todavía."),
+  },
+  signed: {
+    title: (c) => `Has firmado ${c}`,
+    proof: (met, c) =>
+      met
+        ? "Eres miembro de la aldea, así que los presupuestos y todas las páginas de miembros están abiertos para ti."
+        : `Una persona fundadora juega con las mismas reglas que cualquier jugador. Los presupuestos y las páginas de miembros se abren en el escalón de miembro, y todavía no estás en él. Firma ${c}, y cuando la aldea acepte tu firma serás miembro.`,
+    brief: (met) => (met ? "Firmado y aceptado." : "Sin firmar todavía."),
   },
 };
 
@@ -234,6 +257,10 @@ export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView
     if (stone === "claim") {
       const met = input.facts.claimed;
       out.push({ id: "claimed", title: w.claimed.title, met, blocks: true, proof: w.claimed.proof(met), brief: w.claimed.brief(met), fixAt: met ? null : "/claim" });
+      const you = input.you;
+      if (you) {
+        out.push({ id: "signed", title: w.signed.title(you.commitment), met: you.member, blocks: false, holdsStone: true, proof: w.signed.proof(you.member, you.commitment), brief: w.signed.brief(you.member), fixAt: you.member ? null : "/love-letter" });
+      }
     }
     for (const c of input.preflight.conditions) {
       if (CONDITION_STONES[c.id] === stone) out.push({ id: c.id, title: c.title, met: c.met, blocks: c.blocks, proof: c.proof, brief: c.brief, fixAt: c.fixAt });
@@ -247,7 +274,8 @@ export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView
     const blocking = carried ? 0 : mine.filter((it) => it.blocks).length + conditions.filter((c) => c.blocks && !c.met).length;
     const recommended = mine.filter((it) => it.source === "launch" && it.weight === "recommended" && it.state !== "done" && it.state !== "declined").length;
     const seedsOpen = mine.filter((it) => it.source === "seed" && it.weight !== "optional" && it.state === "open").length;
-    const walked = id === "vote" ? carried : blocking === 0;
+    const held = !carried && conditions.some((c) => c.holdsStone && !c.met);
+    const walked = id === "vote" ? carried : blocking === 0 && !held;
     return { id, n: i + 1, walked, blocking, recommended, seedsOpen, items: mine, conditions };
   });
 

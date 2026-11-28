@@ -273,3 +273,27 @@ describe("seeds, needs and the wizard's steps", () => {
     expect(steps.find((s) => s.id === "numbers")?.fields).toEqual([]);
   });
 });
+
+describe("THE READER'S OWN SIGNING, on the Claim stone (a founder plays by the same rules)", () => {
+  it("a founder below the member rung: the Claim stone is not walked, and the door is the membership agreement", () => {
+    const view = roadView({ ...input(), you: { member: false, commitment: "Love Letter" } });
+    const claim = view.stones.find((s) => s.id === "claim")!;
+    expect(claim.state).toBe("current");
+    const signed = claim.conditions.find((c) => c.id === "signed")!;
+    expect(signed).toMatchObject({ met: false, blocks: false, holdsStone: true, fixAt: "/love-letter", title: "You have signed the Love Letter" });
+    expect(signed.proof).toContain("Sign the Love Letter, and once the village accepts your signing you are a member.");
+    // It holds the stone and never the vote: the road's number is the vote's alone.
+    expect(view.blocking).toBe(0);
+    expect(view.vote.canOpen).toBe(true);
+  });
+
+  it("signed and accepted: the stone is walked", () => {
+    const view = roadView({ ...input(), you: { member: true, commitment: "Love Letter" } });
+    expect(view.stones.find((s) => s.id === "claim")!.state).toBe("walked");
+    expect(view.walked).toBe(13);
+  });
+
+  it("with no reader, the Claim stone says nothing about anybody", () => {
+    expect(roadView(input()).stones.find((s) => s.id === "claim")!.conditions.map((c) => c.id)).toEqual(["claimed"]);
+  });
+});

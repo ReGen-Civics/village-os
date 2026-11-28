@@ -55,7 +55,7 @@ export interface RoadItem {
   };
 }
 
-export type RoadConditionId = "door" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover" | "claimed";
+export type RoadConditionId = "door" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover" | "claimed" | "signed";
 
 /** A fact about the stone itself that no row carries. */
 export interface RoadCondition {
@@ -66,6 +66,13 @@ export interface RoadCondition {
   proof: string;
   brief: string;
   fixAt: string | null;
+  /**
+   * True when the stone is not walked until this is met, though the vote does
+   * not wait on it: the person reading has signed the membership agreement and
+   * been accepted (the Claim stone). It is about the reader, so it counts in no
+   * number of the road's.
+   */
+  holdsStone?: boolean;
 }
 
 export interface RoadStone {

@@ -12524,7 +12524,7 @@ async function startServer() {
   const carryReadDeps = { isAdmin, getPool, members, launchRoll, launchRule, liveHoldersOf, loadRoles, loadPowerHoldings, isPresent: (u: any) => isPresentMember(u, AUTH_TOKEN_SECRET), seasons: () => getSeasonConfig().seasons, today: () => seasonState().today, timezone: () => seasonState().timezone, currency: () => mergedConfig().project.fiatCurrency || null };
   registerLaunchCarryChanges(app, carryReadDeps);
   // The pre-flight card: every condition for opening the vote, with its proof. Read-only (server/routes/launchPreflight.ts).
-  registerLaunchPreflight(app, { isAdmin, getPool, carryFacts: () => carryFacts(carryReadDeps), launchStatus: () => launchStatus(getPool(), launchDeps), governanceOn: () => LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members });
+  registerLaunchPreflight(app, { isAdmin, getPool, authedUser, capabilityCtx, commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), carryFacts: () => carryFacts(carryReadDeps), launchStatus: () => launchStatus(getPool(), launchDeps), governanceOn: () => LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members });
 
   app.get("/api/admin/launch", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });

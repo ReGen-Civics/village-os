@@ -28,7 +28,7 @@ import { carryLangFrom, launchCarryChanges, type CarryFacts } from "../lib/launc
 import { readLaunchSelection } from "../lib/launchHandover";
 import { launchPreflight, type PreflightFacts } from "../lib/launchPreflight";
 import { catalystRoster } from "../repos/users";
-import { register as registerRoad } from "./road";
+import { register as registerRoad, type RoadPersonDeps } from "./road";
 
 export type PreflightDeps = Pick<AppDeps, "isAdmin" | "getPool"> & {
   /** The facts the carry list is built from (`carryFacts`, server/routes/launchCarryChanges.ts). */
@@ -72,7 +72,7 @@ export async function preflightFacts(deps: PreflightDeps, given?: LaunchStatus):
   };
 }
 
-export function register(app: Express, deps: PreflightDeps): void {
+export function register(app: Express, deps: PreflightDeps & RoadPersonDeps): void {
   // The road to launch as one list shares every one of these deps, so it is registered from here.
   registerRoad(app, deps);
   app.get("/api/admin/launch/preflight", async (req, res) => {

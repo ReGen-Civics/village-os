@@ -19,6 +19,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOldDoor } from "@/components/road/roadData";
+import { Redirect } from "wouter";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import type { DomainPanel, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import FieldNotes from "@/components/setupGame/FieldNotes";
@@ -46,6 +48,8 @@ function firstView(): View {
 export default function SetupGame() {
   const { t } = useLingui();
   const { user, loading } = useAuth();
+  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  const roadDoor = useOldDoor(user, loading);
   const isFounder = hasAdminAccess(user);
   const [view, setView] = useState<View>(firstView);
   const [map, setMap] = useState<SetupGameMap | null>(null);
@@ -94,6 +98,7 @@ export default function SetupGame() {
     window.scrollTo({ top: 0 });
   }
 
+  if (roadDoor) return <Redirect to={roadDoor} replace />;
   if (loading) {
     return (
       <Layout>
