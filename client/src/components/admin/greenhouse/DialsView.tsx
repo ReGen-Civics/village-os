@@ -17,7 +17,7 @@ import { isMetaSetting } from "@shared/ballotSubjects";
 import { BTN_SECONDARY, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
 import { KitTextBox } from "@/components/kit";
 import { ADMIN_HEADER_ID } from "@/components/admin/AdminHelperHost";
-import { changedDials, dialsByKind, dialsByModule, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
+import { cardPath, changedDials, dialsByKind, dialsByModule, findDials, flattenDials, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 import DialCard, { dialAnchor } from "./DialCard";
 import { goTo, paramOf, useGreenhouseSearch } from "./greenhouseNav";
@@ -82,7 +82,7 @@ export function DialCards({ list, state, words, launched, openKey, setOpenKey, s
           onDraft={state.draft}
           open={openKey === d.key}
           onToggle={(k) => setOpenKey(openKey === k ? null : k)}
-          path={interimPath(d, { launched, isMetaSetting })}
+          path={cardPath(d, { launched, isMetaSetting })}
           owners={showOwners && d.modules?.length ? d.modules.map((id) => state.moduleNames.get(id) ?? id).join(", ") : undefined}
           words={words}
         />

@@ -160,8 +160,26 @@ export function useGreenhouseWords() {
           t({ message: "Tonight this is yours to set. Once the Game starts it belongs to the village, and only a village vote can change it.", context: "greenhouse dial card, a dial that binds the village at launch" }),
           t({ message: "Yours to set now. Vote only after launch.", context: "greenhouse dial card, a dial that binds the village at launch, brief" }),
         ),
+        village: say(
+          t({ message: "This belongs to the village now. Only a village vote can change it. Propose the change, and the village decides.", context: "greenhouse dial card, who may change it" }),
+          t({ message: "Village vote only.", context: "greenhouse dial card, who may change it, brief" }),
+        ),
+        held: say(
+          t({ message: "Someone else holds the power to turn the village's dials. Ask them, or propose the change to the village.", context: "greenhouse dial card, who may change it" }),
+          t({ message: "Held by someone else. Ask or propose.", context: "greenhouse dial card, who may change it, brief" }),
+        ),
         "said-on-save": say(t({ message: "Who may change it is said when you save.", context: "greenhouse dial card, who may change it" }), t({ message: "Who may change it: said on save.", context: "greenhouse dial card, who may change it, brief" })),
       },
+      /** P1, with the vote that can change it later, from the dial's criticality (routine when absent). */
+      yours: (criticality?: string) =>
+        say(
+          criticality === "constitutional"
+            ? t({ message: "Yours to set. The village can change it later by the highest vote.", context: "greenhouse dial card, who may change it" })
+            : criticality === "structural"
+              ? t({ message: "Yours to set. The village can change it later by a structural vote.", context: "greenhouse dial card, who may change it" })
+              : t({ message: "Yours to set. The village can change it later by a routine vote.", context: "greenhouse dial card, who may change it" }),
+          t({ message: "Yours to set.", context: "greenhouse dial card, who may change it, brief" }),
+        ),
       backToDefault: (dflt: string) => say(t({ message: `Back to the platform default (${dflt})`, context: "greenhouse dial card" }), t({ message: "Default", context: "greenhouse dial card, brief" })),
       on: t({ message: "On", context: "greenhouse dial card, a switch" }),
       off: t({ message: "Off", context: "greenhouse dial card, a switch" }),

@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { VARIABLES_BY_KEY, applyTimingOf, ringOf } from "@shared/gameVariables";
 import { MODULES, modulesOwning } from "@shared/modules";
 import { FIRST_CATEGORIES } from "@/components/admin/VariablesTab";
-import { dialsByKind, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
+import { cardPath, dialsByKind, findDials, flattenDials, interimPath, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
 
 /** The variables answer as the server builds it (server/index.ts, GET /api/admin/variables): every dial, by category. */
@@ -102,6 +102,20 @@ describe("the path line before the press, from facts the client already has", ()
     expect(interimPath(d({ key: "governance.vote_days" }), { launched: true, isMetaSetting: meta })).toBe("said-on-save");
     expect(interimPath(d({ ring: "founder" }), { launched: null, isMetaSetting: meta })).toBe("said-on-save");
     expect(interimPath(d({}), { launched: false, isMetaSetting: meta })).toBe("said-on-save");
+  });
+});
+
+describe("the path line from the server's own path (step 6)", () => {
+  const d = (over: Partial<DialRow>): DialRow => ({ key: "x.y", label: "X", category: "Village", type: "integer", value: "1", default: "1", ...over });
+  const opts = { launched: false, isMetaSetting: () => true };
+  it("says what the write decides, and falls back to the interim reading without it", () => {
+    expect(cardPath(d({ path: "yours" }), opts)).toBe("yours");
+    expect(cardPath(d({ path: "yours-until-launch" }), opts)).toBe("binds");
+    expect(cardPath(d({ path: "village" }), opts)).toBe("village");
+    expect(cardPath(d({ path: "held" }), opts)).toBe("held");
+    expect(cardPath(d({ path: "deployment" }), opts)).toBe("host");
+    expect(cardPath(d({ path: "yours", movedToSecret: "s" }), opts)).toBe("host");
+    expect(cardPath(d({ ring: "founder" }), opts)).toBe(interimPath(d({ ring: "founder" }), opts));
   });
 });
 

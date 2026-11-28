@@ -8,7 +8,7 @@
  */
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { FIELD } from "@/components/journey/look";
-import type { DialRow, InterimPath } from "./dials";
+import type { CardPath, DialRow } from "./dials";
 import type { GreenhouseWords } from "./greenhouseWords";
 
 export const dialAnchor = (key: string) => `gh-dial-${key}`;
@@ -20,7 +20,7 @@ export interface DialCardProps {
   onDraft: (key: string, value: string) => void;
   open: boolean;
   onToggle: (key: string) => void;
-  path: InterimPath;
+  path: CardPath;
   /** The names of the modules that own it, where the card is drawn outside their leaf. */
   owners?: string;
   words: GreenhouseWords;
@@ -33,7 +33,7 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
   const shown = d.type === "boolean" ? (String(value) === "true" ? w.on : w.off) : d.type === "choice" ? (d.choices?.find((c) => c.value === value)?.label ?? value) : value;
   const ceiling = stalemateWarningFor(d.key, value);
   const controlId = `${dialAnchor(d.key)}-control`;
-  const pathLine = <p className={`text-sm leading-relaxed ${path === "binds" ? "border-l-2 border-notice pl-3 text-foreground" : "text-muted-foreground"}`}>{w.path[path]}</p>;
+  const pathLine = <p className={`text-sm leading-relaxed ${path === "binds" ? "border-l-2 border-notice pl-3 text-foreground" : "text-muted-foreground"}`}>{path === "yours" ? w.yours(d.criticality) : w.path[path]}</p>;
 
   return (
     <div id={dialAnchor(d.key)} data-greenhouse-dial={d.key} className={`rounded-xl border bg-card ${open ? "border-notice/60" : "border-border"}`}>

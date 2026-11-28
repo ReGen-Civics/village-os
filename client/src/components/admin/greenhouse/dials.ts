@@ -35,6 +35,13 @@ export interface DialRow {
   movedToSecret?: string;
   /** The modules whose cards this dial belongs on. Empty: no module owns it. */
   modules?: string[];
+  /** routine, structural or constitutional: which vote changes it (absent means routine). */
+  criticality?: string;
+  /**
+   * Who may change it, for this reader, as the save itself decides (`dialWritePath`, server/lib/dialWrite.ts). Absent on
+   * an older server, where the card falls back to what it can know without the server (interimPath).
+   */
+  path?: "held" | "deployment" | "village" | "yours-until-launch" | "yours";
 }
 
 export interface VariablesAnswer {
@@ -91,6 +98,31 @@ export function findDials(query: string, dials: readonly DialRow[], moduleNames:
 
 /** What a dial's path line says until the server sends `path` (design 2.8, "Until Q2 lands"). */
 export type InterimPath = "host" | "founders" | "binds" | "said-on-save";
+
+/** Every line a card can say about who may change it. */
+export type CardPath = InterimPath | "yours" | "village" | "held";
+
+/**
+ * The card's line: the server's own `path` (read and write never disagree), else the interim reading. A dial sealed
+ * where the village is hosted says so whatever the reader may do.
+ */
+export function cardPath(d: DialRow, opts: { launched: boolean | null; isMetaSetting: (key: string) => boolean }): CardPath {
+  if (d.movedToSecret) return "host";
+  switch (d.path) {
+    case "yours":
+      return "yours";
+    case "yours-until-launch":
+      return "binds";
+    case "village":
+      return "village";
+    case "held":
+      return "held";
+    case "deployment":
+      return "host";
+    default:
+      return interimPath(d, opts);
+  }
+}
 
 /**
  * The path line from facts the client already has, never a copy of the server's lists: the host's settings from
