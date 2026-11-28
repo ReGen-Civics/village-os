@@ -45,7 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, R
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
-import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -133,7 +133,12 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
         : lanterns.phase === "failed" && place === "hall"
             ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
             : {};
-    if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };
+    // The quick row (#1911's Place `rooms`): every page this person may open here, one press from the map on a desktop,
+    // in the menu's order, never a tab whose address leaves Admin.
+    const rooms = rowsOnGround(tabs, place, groups)
+      .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
+      .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) }));
+    if (first) return { place, ...waiting, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...waiting, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };

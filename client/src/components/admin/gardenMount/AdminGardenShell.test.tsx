@@ -29,6 +29,7 @@ vi.mock("./useLanterns", () => ({
 import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
 import { rowsOnGround as rowsOf } from "./groundTabs";
 import { ADMIN_TABS } from "@shared/adminTabs";
 
@@ -295,5 +296,21 @@ describe("a place can name its door's page and draw its own row (the places rebu
     cleanup();
     show({ tab: "ledger", rowsFor });
     expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
+  });
+});
+
+describe("the quick row: every page of a place one press from the map", () => {
+  it("each place's rooms are the pages this person may open there, never the door that leaves Admin, and a room opens its tab", () => {
+    // The lens is kept in the page's own memory as well as the browser's: an earlier test chose the Desk.
+    forgetPageCopy();
+    const { container, onOpenTab } = show();
+    const roomsOf = (place: string): HTMLButtonElement[] => {
+      const wrap = Array.from(container.querySelectorAll<HTMLElement>(".gd-place-wrap")).find((w) => w.firstElementChild?.getAttribute("data-place") === place);
+      return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
+    };
+    expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
+    expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label);
+    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
   });
 });
