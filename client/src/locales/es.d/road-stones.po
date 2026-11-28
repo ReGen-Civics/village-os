@@ -774,3 +774,45 @@ msgstr "Cada persona fundadora de la lista de la votación, con un aviso de que 
 msgctxt "road to launch, who is told when the launch vote opens"
 msgid "The whole village, on its pulse"
 msgstr "Toda la aldea, en su pulso"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, the roll counter on Bring your first people"
+msgid "{on} of {need} founders on the launch roll"
+msgstr "{on} de {need} personas fundadoras en la lista del lanzamiento"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, the roll counter on Bring your first people"
+msgid "{on} of {need} members on the launch roll"
+msgstr "{on} de {need} miembros en la lista del lanzamiento"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, a founder off the roll who never signed in"
+msgid "{0} holds the founder role and has never signed in, so that account is not on the roll yet. Signing in puts it there."
+msgstr "{0} tiene el rol de fundación y nunca ha iniciado sesión, así que esa cuenta todavía no está en la lista. Iniciar sesión la pone ahí."
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, a founder off the roll who left"
+msgid "{0} holds the founder role and has left the village, so that account does not count."
+msgstr "{0} tiene el rol de fundación y ha dejado la aldea, así que esa cuenta no cuenta."
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, how to add a founder"
+msgid "A founder gives the founder role on a person's card"
+msgstr "Una persona fundadora da el rol de fundación en la ficha de alguien"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RollHere.tsx
+msgctxt "road to launch, the link to People"
+msgid "in Admin, People"
+msgstr "en Administración, Personas"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the roll counter on its stone"
+msgid "Who the launch vote counts"
+msgstr "A quién cuenta la votación del lanzamiento"

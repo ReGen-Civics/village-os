@@ -41,6 +41,7 @@ const CanvasView = lazy(() => import("@/components/canvas/CanvasView").then((m) 
 const EconomicsView = lazy(() => import("@/components/journey/EconomicsView").then((m) => ({ default: m.EconomicsView })));
 const SpringHere = lazy(() => import("./SpringHere"));
 const VoteHere = lazy(() => import("./VoteHere"));
+const RollHere = lazy(() => import("./RollHere"));
 
 /** The wizard's steps each stone draws, by the wizard's own keys (shared/roadStones.ts, WIZARD_STEP_STONES). */
 export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = {
@@ -136,6 +137,12 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
             <Trans context="road to launch, the Claim stone's link">Open the claim page</Trans>
           </Link>
         </p>
+      );
+    case "people":
+      return (
+        <Block title={t({ message: "Who the launch vote counts", context: "road to launch, the roll counter on its stone" })} testId="roll">
+          <RollHere token={token} />
+        </Block>
       );
     case "modules":
       return (
