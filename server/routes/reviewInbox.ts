@@ -152,16 +152,22 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
   const answers = await Promise.all(INBOX_READS.map(async (r) => ({ r, a: r.adminDoor && !opensAdmin ? NO_ADMIN_DOOR : await read(r.path) })));
   const states = new Map<InboxSource, SectionState[]>();
   const items = new Map<InboxSource, Map<string, InboxItem>>();
+  // Rows a queue's own route holds beyond the ones it sent (it stops at a read limit), by source.
+  const beyond = new Map<InboxSource, number>();
   for (const { r, a } of answers) {
     const state = stateOfStatus(a.status);
     let got: InboxItem[] = [];
+    let more: Partial<Record<InboxSource, number>> = {};
     if (state === "ok") {
       try {
         got = r.read(a.body);
+        more = r.unlisted?.(a.body) ?? {};
       } catch {
         got = [];
+        more = {};
       }
     }
+    for (const [source, n] of Object.entries(more) as [InboxSource, number][]) if (n > 0) beyond.set(source, (beyond.get(source) ?? 0) + n);
     for (const source of r.sources) {
       states.set(source, [...(states.get(source) ?? []), state]);
       const bucket = items.get(source) ?? new Map<string, InboxItem>();
@@ -174,7 +180,8 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
     const s = states.get(source);
     if (!s) continue;
     const state: SectionState = s.includes("failed") ? "failed" : s.includes("ok") ? "ok" : s.includes("refused") ? "refused" : "off";
-    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []) });
+    const unlisted = beyond.get(source);
+    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []), ...(unlisted ? { unlisted } : {}) });
   }
   if (facts) await markBlocked(sections, facts);
   return sections;

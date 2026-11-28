@@ -154,6 +154,15 @@ export async function proposalsByStatus(
   return rows.map(toRow);
 }
 
+/**
+ * How many records have this status: the queue's true number, which `proposalsByStatus` cannot say once the queue is
+ * longer than the most one read sends (a page that counts what it was handed counts short).
+ */
+export async function proposalCountByStatus(pool: Pool, status: ProposalStatus): Promise<number> {
+  const [rows] = await pool.query<RowDataPacket[]>(`SELECT COUNT(*) AS n FROM external_proposals WHERE status = ?`, [status]);
+  return Number(rows[0]?.n ?? 0);
+}
+
 /** One record by id, or null when there is no such record. */
 export async function proposalRowById(pool: Pool, id: string): Promise<ExternalProposalRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>(
