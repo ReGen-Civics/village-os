@@ -251,7 +251,12 @@ const LAND_TRIES = 40;
 /** Input that means the reader has taken the page over (the same four sectionAnchor's hold listens for). */
 const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-export default function GovernanceTreasury() {
+/**
+ * THE TREASURY'S BODY, without the site's frame: the moon, the purses, the desks this reader holds and the cash
+ * budget. The member page wraps it in Layout below; the Store draws this same body inside its own frame, so the
+ * two can never drift apart.
+ */
+export function TreasuryBody() {
   const { t } = useLingui();
   const { user, token } = useAuth();
   const bearer = token ?? authToken() ?? "";
@@ -316,224 +321,231 @@ export default function GovernanceTreasury() {
   }, [suggesting]);
 
   return (
-    <Layout>
-      <div className={WORLD} data-world="night">
-        <div className="mx-auto max-w-4xl space-y-6 px-4 pb-6 pt-4 sm:space-y-8 sm:py-12 xl:max-w-[1200px]">
-          <header className="space-y-2">
-            <p className={EYEBROW}>
-              <Trans context="governance now: eyebrow, the hub's name">Governance</Trans>
+    <div className={WORLD} data-world="night">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 pb-6 pt-4 sm:space-y-8 sm:py-12 xl:max-w-[1200px]">
+        <header className="space-y-2">
+          <p className={EYEBROW}>
+            <Trans context="governance now: eyebrow, the hub's name">Governance</Trans>
+          </p>
+          {/* One name per page (27 Nov 2026): the heading says what the menu and the tab say. */}
+          <h1 className={H1}>
+            <Trans context="governance treasury: h1">Treasury</Trans>
+          </h1>
+          <p className={LEDE}>
+            <Trans context="governance treasury: lede">The village's money in one place: what it can pay this moon, and the desks that pay it.</Trans>
+          </p>
+        </header>
+        <GovernanceTabs signedIn={!!authToken()} />
+
+        {!user ? (
+          <section className={CARD} aria-labelledby="treasury-signed-out">
+            <h2 id="treasury-signed-out" className={`${H2} mb-2`}>
+              <Trans context="treasury: signed out">The treasury</Trans>
+            </h2>
+            <p className={`${HINT} mb-4`}>
+              <Trans context="treasury: signed out">Sign in to read the village's cash budget, and any treasury desk the village has given you.</Trans>
             </p>
-            {/* One name per page (27 Nov 2026): the heading says what the menu and the tab say. */}
-            <h1 className={H1}>
-              <Trans context="governance treasury: h1">Treasury</Trans>
-            </h1>
-            <p className={LEDE}>
-              <Trans context="governance treasury: lede">The village's money in one place: what it can pay this moon, and the desks that pay it.</Trans>
-            </p>
-          </header>
-          <GovernanceTabs signedIn={!!authToken()} />
-
-          {!user ? (
-            <section className={CARD} aria-labelledby="treasury-signed-out">
-              <h2 id="treasury-signed-out" className={`${H2} mb-2`}>
-                <Trans context="treasury: signed out">The treasury</Trans>
-              </h2>
-              <p className={`${HINT} mb-4`}>
-                <Trans context="treasury: signed out">Sign in to read the village's cash budget, and any treasury desk the village has given you.</Trans>
-              </p>
-              <SignInDoors next={`${TREASURY_PATH}${typeof window === "undefined" ? "" : window.location.hash}`} align="start" />
-            </section>
-          ) : (
-            <>
-              {/* The first screen: the moon, the village's purse for it, then what this reader does here. */}
-              <section id={TREASURY_SECTIONS.desks} aria-labelledby="treasury-desks" className={`${CARD_FEATURED} scroll-mt-28`} data-governance-treasury="desks">
-                <div className="flex items-center gap-4 sm:gap-6">
-                  <MoonPhase size="md" showName className="items-center" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className={EYEBROW}>
-                      <Trans context="treasury: hero eyebrow">The treasury, this moon</Trans>
-                    </p>
-                    <h2 id="treasury-desks" className={`${STATEMENT} outline-none`} data-section-focus tabIndex={-1}>
-                      {held.length > 0
-                        ? t({ message: "Your treasury desks", context: "treasury: hero, a holder of a treasury power" })
-                        : t({ message: "The village's cash, in the open", context: "treasury: hero, a member" })}
-                    </h2>
-                    {budget ? (
-                      <p className={HINT}>{t({ message: `${dayOf(budget.moon.startsOn)} to ${dayOf(budget.moon.endsOn)}`, context: "budget desk moon dates" })}</p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-6">
-                  <Purses read={budget} />
-
-                  {!known ? (
-                    <BreathingLoader />
-                  ) : held.length > 0 ? (
-                    <nav aria-label={t({ message: "Your desks", context: "treasury: the desk board, read aloud" })} className="space-y-3">
-                      <p className={HINT} data-treasury-keys>
-                        {held.length === 1
-                          ? t({ message: "The village gave you the power behind this desk by its vote.", context: "treasury: hero, a holder" })
-                          : t({ message: `The village gave you the powers behind these ${held.length} desks by its vote.`, context: "treasury: hero, a holder" })}
-                      </p>
-                      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {held.map((k, i) => {
-                          const Glyph = GLYPH[k];
-                          const section = SECTION_OF[k];
-                          return (
-                            <li key={k}>
-                              {/* The first desk is the next door: gold-edged, the one lit act on this panel. */}
-                              <a href={`#${section}`} onClick={jump(section)} className={`${DOOR} h-full py-3 ${i === 0 ? "border-notice bg-notice/10" : ""}`} data-treasury-door={k}>
-                                <span className="flex min-w-0 items-center gap-3">
-                                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-notice text-notice" aria-hidden="true">
-                                    <Glyph className="size-5" />
-                                  </span>
-                                  <span className="min-w-0">
-                                    <span className="block text-foreground">{words[k].title}</span>
-                                    <span className="block text-sm font-normal text-muted-foreground">{words[k].line}</span>
-                                  </span>
-                                </span>
-                                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-notice transition-transform group-hover:translate-x-0.5" />
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      <p className={HINT}>
-                        <a href={`#${TREASURY_SECTIONS.budget}`} onClick={jump(TREASURY_SECTIONS.budget)} className={`${LINK} inline-flex min-h-11 items-center`} data-treasury-door="budget">
-                          <Trans context="treasury: the quiet link to the budget, under a holder's desks">The cash budget, line by line</Trans>
-                        </a>
-                      </p>
-                    </nav>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      {suggestDoor ? (
-                        <button type="button" className={BTN_PRIMARY} onClick={startSuggesting} aria-expanded={suggesting} data-treasury-act="suggest">
-                          <Trans context="treasury: hero, a member's one act">Suggest a change to the budget</Trans>
-                        </button>
-                      ) : null}
-                      <a href={`#${TREASURY_SECTIONS.budget}`} onClick={jump(TREASURY_SECTIONS.budget)} className={`${LINK} inline-flex min-h-11 items-center`}>
-                        <Trans context="treasury: hero, a member's link to the lines">Read the budget, line by line</Trans>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              {open.endOfMoon ? (
-                <section id={TREASURY_SECTIONS.endOfMoon} aria-labelledby="end-of-moon-h" className="scroll-mt-28 space-y-4 [&_#pay-board]:scroll-mt-28" data-governance-treasury="end-of-moon">
-                  <SectionHead desk="endOfMoon" id="end-of-moon-h" title={words.endOfMoon.title} line={words.endOfMoon.line} />
-                  <div className={`${CARD} flex flex-col gap-5`} data-governance-treasury="end-of-moon-card">
-                  <Suspense fallback={<BreathingLoader />}>
-                    {moonReviewOn ? <ReviewQueue look={QUEUE_SHEET} /> : null}
-                    {/* Each member's cash sent from escrow and the token pay to approve; asks cash.pay or moon.approve_alone. */}
-                    <PayBoard password={bearer} className={moonReviewOn ? PAY_BOARD_SHEET : PAY_BOARD_SHEET.replace("border-t border-border pt-5", "")} />
-                    {open.cash ? (
-                      // The review's own rules (payers, village settings, the moon's rhythm), answered to the cash power: folded, last.
-                      <details className="group border-t border-border pt-5" data-governance-treasury="moon-settings">
-                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
-                          <span className="font-display text-xl text-card-foreground">
-                            <Trans context="treasury: the End of Moon review's settings, folded">End of Moon review settings</Trans>
-                          </span>
-                          <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-notice transition-transform group-open:rotate-90" />
-                        </summary>
-                        <div className="mt-4">
-                          {/* The editors read the sheet's kit from context; Admin provides none and keeps its own. */}
-                          <SettingsKitContext.Provider value={SETTINGS_SHEET_KIT}>
-                            <MoonReviewSettings password={bearer} look={CASH_SHEET} bare />
-                          </SettingsKitContext.Provider>
-                        </div>
-                      </details>
-                    ) : null}
-                  </Suspense>
-                  </div>
-                </section>
-              ) : null}
-
-              {open.cash ? (
-                <section id={TREASURY_SECTIONS.cash} aria-labelledby="cash-h" className="scroll-mt-28 space-y-4" data-governance-treasury="cash">
-                  <SectionHead desk="cash" id="cash-h" title={words.cash.title} line={words.cash.line} />
-                  <div className={CARD}>
-                    <Suspense fallback={<BreathingLoader />}>
-                      <CashPayoutsTab password={bearer} withPayBoard={false} withHeading={false} withSettings={false} look={CASH_SHEET} />
-                    </Suspense>
-                  </div>
-                </section>
-              ) : null}
-
-              {open.prices ? (
-                <section id={TREASURY_SECTIONS.prices} aria-labelledby="prices-h" className="scroll-mt-28 space-y-4" data-governance-treasury="prices">
-                  <SectionHead desk="prices" id="prices-h" title={words.prices.title} line={words.prices.line} />
-                  <div className={CARD}>
-                    <Suspense fallback={<BreathingLoader />}>
-                      <PricingDesk call={deskCall} bare look={PRICING_SHEET} />
-                    </Suspense>
-                  </div>
-                </section>
-              ) : null}
-
-              {open.mint ? (
-                <section id={TREASURY_SECTIONS.mint} aria-labelledby="mint-h" className="scroll-mt-28 space-y-4" data-governance-treasury="mint">
-                  <SectionHead desk="mint" id="mint-h" title={words.mint.title} line={words.mint.line} />
-                  <div className={CARD}>
-                    <Suspense fallback={<BreathingLoader />}>
-                      <MintSection password={bearer} />
-                    </Suspense>
-                  </div>
-                </section>
-              ) : null}
-
-              {/* Last for a holder, whose desks are the work; for a member it is the one section, straight under the moon. */}
-              <section id={TREASURY_SECTIONS.budget} aria-labelledby="cash-budget-h" className="scroll-mt-28 space-y-4" data-governance-treasury="cash-budget">
-                <SectionHead
-                  desk="budget"
-                  id="cash-budget-h"
-                  title={t({ message: "What the village can pay in cash", context: "budget page" })}
-                  line={t({ message: "Every member reads it. Whoever holds the budget power changes it.", context: "treasury: budget" })}
-                />
-                {suggesting && budget && suggestDoor ? (
-                  <div id="budget-suggest" className="scroll-mt-28">
-                    <BudgetSuggest read={budget} door={suggestDoor} bearer={bearer} look={SHEET_LOOK} onClose={() => setSuggesting(false)} />
-                  </div>
-                ) : null}
-                <Suspense fallback={<BreathingLoader />}>
-                  <BudgetDesk bearer={bearer} look={SHEET_LOOK} onRead={onBudget} showFigure={false} />
-                </Suspense>
-              </section>
-
-              {notHeld.length > 0 ? (
-                // A desk this reader does not hold: one quiet line saying who it opens for, at the desk's own anchor.
-                <section aria-labelledby="other-desks-h" className="space-y-2" data-governance-treasury="keepers">
-                  <h2 id="other-desks-h" className={EYEBROW}>
-                    {held.length > 0
-                      ? t({ message: "The other desks", context: "treasury: the desks this reader does not hold" })
-                      : t({ message: "The treasurer's desks", context: "treasury: the desks this reader does not hold" })}
-                  </h2>
-                  <p className={`${QUIET} flex items-start gap-3`}>
-                    <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
-                    <span className={HINT}>
-                      {notHeld.map((k, i) => (
-                        <span key={k}>
-                          {i > 0 ? " · " : null}
-                          {/* The desk's own anchor, so an old link to it lands on its name in this line. */}
-                          <span id={SECTION_OF[k]} className="scroll-mt-28 font-semibold text-foreground outline-none" data-treasury-locked={k}>
-                            {words[k].title}
-                          </span>
-                        </span>
-                      ))}
-                      {". "}
-                      <Trans context="treasury: who keeps the books, for a reader without these powers">Each opens for whoever holds its power, which the village gives by its vote.</Trans>{" "}
-                      <Link href="/powers" className={LINK}>
-                        <Trans context="link to the powers page">What We Look After</Trans>
-                      </Link>
-                    </span>
+            <SignInDoors next={`${TREASURY_PATH}${typeof window === "undefined" ? "" : window.location.hash}`} align="start" />
+          </section>
+        ) : (
+          <>
+            {/* The first screen: the moon, the village's purse for it, then what this reader does here. */}
+            <section id={TREASURY_SECTIONS.desks} aria-labelledby="treasury-desks" className={`${CARD_FEATURED} scroll-mt-28`} data-governance-treasury="desks">
+              <div className="flex items-center gap-4 sm:gap-6">
+                <MoonPhase size="md" showName className="items-center" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className={EYEBROW}>
+                    <Trans context="treasury: hero eyebrow">The treasury, this moon</Trans>
                   </p>
-                </section>
+                  <h2 id="treasury-desks" className={`${STATEMENT} outline-none`} data-section-focus tabIndex={-1}>
+                    {held.length > 0
+                      ? t({ message: "Your treasury desks", context: "treasury: hero, a holder of a treasury power" })
+                      : t({ message: "The village's cash, in the open", context: "treasury: hero, a member" })}
+                  </h2>
+                  {budget ? (
+                    <p className={HINT}>{t({ message: `${dayOf(budget.moon.startsOn)} to ${dayOf(budget.moon.endsOn)}`, context: "budget desk moon dates" })}</p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-6">
+                <Purses read={budget} />
+
+                {!known ? (
+                  <BreathingLoader />
+                ) : held.length > 0 ? (
+                  <nav aria-label={t({ message: "Your desks", context: "treasury: the desk board, read aloud" })} className="space-y-3">
+                    <p className={HINT} data-treasury-keys>
+                      {held.length === 1
+                        ? t({ message: "The village gave you the power behind this desk by its vote.", context: "treasury: hero, a holder" })
+                        : t({ message: `The village gave you the powers behind these ${held.length} desks by its vote.`, context: "treasury: hero, a holder" })}
+                    </p>
+                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {held.map((k, i) => {
+                        const Glyph = GLYPH[k];
+                        const section = SECTION_OF[k];
+                        return (
+                          <li key={k}>
+                            {/* The first desk is the next door: gold-edged, the one lit act on this panel. */}
+                            <a href={`#${section}`} onClick={jump(section)} className={`${DOOR} h-full py-3 ${i === 0 ? "border-notice bg-notice/10" : ""}`} data-treasury-door={k}>
+                              <span className="flex min-w-0 items-center gap-3">
+                                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-notice text-notice" aria-hidden="true">
+                                  <Glyph className="size-5" />
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block text-foreground">{words[k].title}</span>
+                                  <span className="block text-sm font-normal text-muted-foreground">{words[k].line}</span>
+                                </span>
+                              </span>
+                              <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-notice transition-transform group-hover:translate-x-0.5" />
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className={HINT}>
+                      <a href={`#${TREASURY_SECTIONS.budget}`} onClick={jump(TREASURY_SECTIONS.budget)} className={`${LINK} inline-flex min-h-11 items-center`} data-treasury-door="budget">
+                        <Trans context="treasury: the quiet link to the budget, under a holder's desks">The cash budget, line by line</Trans>
+                      </a>
+                    </p>
+                  </nav>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    {suggestDoor ? (
+                      <button type="button" className={BTN_PRIMARY} onClick={startSuggesting} aria-expanded={suggesting} data-treasury-act="suggest">
+                        <Trans context="treasury: hero, a member's one act">Suggest a change to the budget</Trans>
+                      </button>
+                    ) : null}
+                    <a href={`#${TREASURY_SECTIONS.budget}`} onClick={jump(TREASURY_SECTIONS.budget)} className={`${LINK} inline-flex min-h-11 items-center`}>
+                      <Trans context="treasury: hero, a member's link to the lines">Read the budget, line by line</Trans>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {open.endOfMoon ? (
+              <section id={TREASURY_SECTIONS.endOfMoon} aria-labelledby="end-of-moon-h" className="scroll-mt-28 space-y-4 [&_#pay-board]:scroll-mt-28" data-governance-treasury="end-of-moon">
+                <SectionHead desk="endOfMoon" id="end-of-moon-h" title={words.endOfMoon.title} line={words.endOfMoon.line} />
+                <div className={`${CARD} flex flex-col gap-5`} data-governance-treasury="end-of-moon-card">
+                <Suspense fallback={<BreathingLoader />}>
+                  {moonReviewOn ? <ReviewQueue look={QUEUE_SHEET} /> : null}
+                  {/* Each member's cash sent from escrow and the token pay to approve; asks cash.pay or moon.approve_alone. */}
+                  <PayBoard password={bearer} className={moonReviewOn ? PAY_BOARD_SHEET : PAY_BOARD_SHEET.replace("border-t border-border pt-5", "")} />
+                  {open.cash ? (
+                    // The review's own rules (payers, village settings, the moon's rhythm), answered to the cash power: folded, last.
+                    <details className="group border-t border-border pt-5" data-governance-treasury="moon-settings">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+                        <span className="font-display text-xl text-card-foreground">
+                          <Trans context="treasury: the End of Moon review's settings, folded">End of Moon review settings</Trans>
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-notice transition-transform group-open:rotate-90" />
+                      </summary>
+                      <div className="mt-4">
+                        {/* The editors read the sheet's kit from context; Admin provides none and keeps its own. */}
+                        <SettingsKitContext.Provider value={SETTINGS_SHEET_KIT}>
+                          <MoonReviewSettings password={bearer} look={CASH_SHEET} bare />
+                        </SettingsKitContext.Provider>
+                      </div>
+                    </details>
+                  ) : null}
+                </Suspense>
+                </div>
+              </section>
+            ) : null}
+
+            {open.cash ? (
+              <section id={TREASURY_SECTIONS.cash} aria-labelledby="cash-h" className="scroll-mt-28 space-y-4" data-governance-treasury="cash">
+                <SectionHead desk="cash" id="cash-h" title={words.cash.title} line={words.cash.line} />
+                <div className={CARD}>
+                  <Suspense fallback={<BreathingLoader />}>
+                    <CashPayoutsTab password={bearer} withPayBoard={false} withHeading={false} withSettings={false} look={CASH_SHEET} />
+                  </Suspense>
+                </div>
+              </section>
+            ) : null}
+
+            {open.prices ? (
+              <section id={TREASURY_SECTIONS.prices} aria-labelledby="prices-h" className="scroll-mt-28 space-y-4" data-governance-treasury="prices">
+                <SectionHead desk="prices" id="prices-h" title={words.prices.title} line={words.prices.line} />
+                <div className={CARD}>
+                  <Suspense fallback={<BreathingLoader />}>
+                    <PricingDesk call={deskCall} bare look={PRICING_SHEET} />
+                  </Suspense>
+                </div>
+              </section>
+            ) : null}
+
+            {open.mint ? (
+              <section id={TREASURY_SECTIONS.mint} aria-labelledby="mint-h" className="scroll-mt-28 space-y-4" data-governance-treasury="mint">
+                <SectionHead desk="mint" id="mint-h" title={words.mint.title} line={words.mint.line} />
+                <div className={CARD}>
+                  <Suspense fallback={<BreathingLoader />}>
+                    <MintSection password={bearer} />
+                  </Suspense>
+                </div>
+              </section>
+            ) : null}
+
+            {/* Last for a holder, whose desks are the work; for a member it is the one section, straight under the moon. */}
+            <section id={TREASURY_SECTIONS.budget} aria-labelledby="cash-budget-h" className="scroll-mt-28 space-y-4" data-governance-treasury="cash-budget">
+              <SectionHead
+                desk="budget"
+                id="cash-budget-h"
+                title={t({ message: "What the village can pay in cash", context: "budget page" })}
+                line={t({ message: "Every member reads it. Whoever holds the budget power changes it.", context: "treasury: budget" })}
+              />
+              {suggesting && budget && suggestDoor ? (
+                <div id="budget-suggest" className="scroll-mt-28">
+                  <BudgetSuggest read={budget} door={suggestDoor} bearer={bearer} look={SHEET_LOOK} onClose={() => setSuggesting(false)} />
+                </div>
               ) : null}
-            </>
-          )}
-        </div>
+              <Suspense fallback={<BreathingLoader />}>
+                <BudgetDesk bearer={bearer} look={SHEET_LOOK} onRead={onBudget} showFigure={false} />
+              </Suspense>
+            </section>
+
+            {notHeld.length > 0 ? (
+              // A desk this reader does not hold: one quiet line saying who it opens for, at the desk's own anchor.
+              <section aria-labelledby="other-desks-h" className="space-y-2" data-governance-treasury="keepers">
+                <h2 id="other-desks-h" className={EYEBROW}>
+                  {held.length > 0
+                    ? t({ message: "The other desks", context: "treasury: the desks this reader does not hold" })
+                    : t({ message: "The treasurer's desks", context: "treasury: the desks this reader does not hold" })}
+                </h2>
+                <p className={`${QUIET} flex items-start gap-3`}>
+                  <Lock aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                  <span className={HINT}>
+                    {notHeld.map((k, i) => (
+                      <span key={k}>
+                        {i > 0 ? " · " : null}
+                        {/* The desk's own anchor, so an old link to it lands on its name in this line. */}
+                        <span id={SECTION_OF[k]} className="scroll-mt-28 font-semibold text-foreground outline-none" data-treasury-locked={k}>
+                          {words[k].title}
+                        </span>
+                      </span>
+                    ))}
+                    {". "}
+                    <Trans context="treasury: who keeps the books, for a reader without these powers">Each opens for whoever holds its power, which the village gives by its vote.</Trans>{" "}
+                    <Link href="/powers" className={LINK}>
+                      <Trans context="link to the powers page">What We Look After</Trans>
+                    </Link>
+                  </span>
+                </p>
+              </section>
+            ) : null}
+          </>
+        )}
       </div>
+    </div>
+  );
+}
+
+/** The member page: the Treasury's body in the site's Layout. */
+export default function GovernanceTreasury() {
+  return (
+    <Layout>
+      <TreasuryBody />
     </Layout>
   );
 }

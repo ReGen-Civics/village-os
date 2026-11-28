@@ -29,9 +29,15 @@ const env = vi.hoisted(() => ({
   deskProps: [] as Array<Record<string, unknown>>,
   cashProps: [] as Array<Record<string, unknown>>,
   priceCalls: [] as Array<Promise<unknown>>,
+  layoutRenders: 0,
 }));
 
-vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("@/components/Layout", () => ({
+  default: ({ children }: { children: ReactNode }) => {
+    env.layoutRenders += 1;
+    return <>{children}</>;
+  },
+}));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: env.user, token: env.user ? "tok-1" : null }) }));
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => (env.user ? "tok-1" : null),
@@ -99,7 +105,7 @@ vi.mock("@/components/valuation/PricingDesk", async () => {
   };
 });
 
-import GovernanceTreasury, { CASH_BUDGET_HREF, openDesks } from "./GovernanceTreasury";
+import GovernanceTreasury, { CASH_BUDGET_HREF, openDesks, TreasuryBody } from "./GovernanceTreasury";
 import { forgetTreasuryDoors } from "@/components/treasury/useTreasuryDoors";
 import { CASH_SHEET, PRICING_SHEET } from "@/components/treasury/deskLooks";
 import { oldTreasuryAddress, TREASURY_SECTIONS } from "@/lib/treasuryAddress";
@@ -116,6 +122,7 @@ beforeEach(() => {
   env.deskProps.length = 0;
   env.cashProps.length = 0;
   env.priceCalls.length = 0;
+  env.layoutRenders = 0;
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) => {
     const u = String(url);
@@ -387,5 +394,53 @@ describe("the old addresses", () => {
     };
     walk(src);
     expect(hits).toEqual([]);
+  });
+});
+
+/*
+ * THE BODY AND ITS FRAME (the Store draws the Treasury's body inside its own frame). The member page is exactly the
+ * body inside the site's Layout: the same tree for every reader, desks and all, and the body alone draws no Layout.
+ */
+describe("the Treasury's body and its page frame", () => {
+  const settled = async () => {
+    expect(await screen.findByTestId("budget-desk")).toBeTruthy();
+    expect(await screen.findByText("pay by member drawn")).toBeTruthy();
+    expect(await screen.findByText(/pricing desk drawn/)).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-treasury-purses]")).not.toBeNull());
+  };
+  const drawBody = () =>
+    render(
+      <I18nProvider i18n={i18n}>
+        <Router>
+          <TreasuryBody />
+        </Router>
+      </I18nProvider>,
+    );
+
+  it("the page renders the same tree as the body alone, inside one Layout", async () => {
+    env.doors = { mint: true, cashPay: true, pay: true };
+    env.mayPrice = true;
+    const page = draw();
+    await settled();
+    const pageTree = page.container.innerHTML;
+    expect(env.layoutRenders).toBeGreaterThan(0);
+    cleanup();
+    forgetTreasuryDoors();
+    env.layoutRenders = 0;
+    const body = drawBody();
+    await settled();
+    expect(body.container.innerHTML).toBe(pageTree);
+    expect(env.layoutRenders).toBe(0);
+  });
+
+  it("a signed-out reader gets the same tree from the page and the body", async () => {
+    env.user = null;
+    const page = draw();
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+    const pageTree = page.container.innerHTML;
+    cleanup();
+    const body = drawBody();
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+    expect(body.container.innerHTML).toBe(pageTree);
   });
 });
