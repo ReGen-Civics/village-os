@@ -128,6 +128,15 @@ const PAIRS: Pair[] = [
   ["an error on a tile", "warn", "raised", TEXT],
   ["held or done on a panel", "living", "surface", TEXT],
   ["held or done on a tile", "living", "raised", TEXT],
+  // A place closed to you (Rye, 28 Nov 2026): its plaque is the cold wood, and everything on it is measured there.
+  ["a closed place's name, and its 'Closed to you', on the cold wood", "closed-ink", "closed-wood", TEXT],
+  ["a closed place's latch on the cold wood", "closed-ink", "closed-wood", MARK],
+  ["who holds a closed place, on the cold wood", "ink", "closed-wood", TEXT],
+  ["'Ask to hold this' words on the cold wood", "gold", "closed-wood", TEXT],
+  ["the 'Ask to hold this' button's edge on its ring of cold wood", "gold", "closed-wood", MARK],
+  ["the 'Ask to hold this' focus ring on its ring of cold wood", "gold", "closed-wood", MARK],
+  ["a closed place's focus ring on the ground", "closed-ink", "ground", MARK],
+  ["a closed place's focus ring on the band", "closed-ink", "band", MARK],
 ];
 
 describe("the garden's tokens", () => {
@@ -280,6 +289,106 @@ describe("what the garden's stylesheet promises a host page", () => {
     expect(rule(".gd-frame")["container-type"]).toBe("inline-size");
     // There is one such rule: no second width at which the layout changes without the document following.
     expect(flat.match(/@container \(min-width: 64rem\)/g)).toHaveLength(1);
+  });
+
+  /**
+   * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026): "not a silhouette, I still want every user to benefit from the beautiful
+   * village look". The painting stays, dimmed, and the closed state is said by light, edge, mark and words, never by
+   * hue alone.
+   */
+  describe("a place closed to you", () => {
+    const flat = gardenCss.replace(/\r\n/g, "\n");
+
+    it("keeps the painting and dims it: darker and duller, so it reads as closed in grey-scale too", () => {
+      const closed = rule(".gd-closed");
+      const dim = closed["--gd-sprite-dim"];
+      expect(dim).toMatch(/grayscale\(0?\.\d+\)/);
+      const bright = Number(/brightness\((0?\.\d+)\)/.exec(dim)?.[1]);
+      expect(bright).toBeGreaterThan(0.3); // still the painting, never a silhouette
+      expect(bright).toBeLessThanOrEqual(0.6); // its lit windows go dark
+      // Every rule that draws a building reads the dimming first, so the map, the rows and the small map all dim it.
+      const sprites = Array.from(flat.matchAll(/\.gd-sprite \{([^}]*)\}/g)).map((m) => m[1]).filter((b) => /filter:/.test(b));
+      expect(sprites.length).toBeGreaterThanOrEqual(3);
+      for (const body of sprites.filter((b) => !/garden-lantern-lit/.test(b))) expect(body).toMatch(/filter: var\(--gd-sprite-dim, \) /);
+      // Not a picture swapped for a shape: no opacity, no hidden building.
+      expect(closed.opacity).toBeUndefined();
+      expect(closed.display).toBeUndefined();
+    });
+
+    it("says it with an edge and a mark as well as a colour: a dashed edge on the place and on its plaque", () => {
+      expect(rule(".gd-closed")["border-style"]).toBe("dashed");
+      expect(rule(".gd-closed .gd-plaque")["border-style"]).toBe("dashed");
+      expect(rule(".gd-latch").color).toBe("var(--garden-closed-ink)");
+    });
+
+    it("re-points the wood and the name's gold for everything inside it, so every lens draws it with no rule of its own", () => {
+      const closed = rule(".gd-closed");
+      expect(closed["--garden-wood"]).toBe("var(--garden-closed-wood)");
+      expect(closed["--garden-gold-lit"]).toBe("var(--garden-closed-ink)");
+      // Both are the night palette's own, mixed only by the forms the garden allows.
+      expect(token("closed-wood")).toMatch(/^#[0-9a-f]{6}$/);
+      expect(token("closed-ink")).toBe(token("ink-soft"));
+    });
+
+    it("rings the Ask button's gold edge with the wood, so on the brightest painting the edge still meets the wood", () => {
+      const ask = rule(".gd-ask");
+      expect(ask.border).toBe("1px solid var(--garden-gold)");
+      expect(ask["box-shadow"]).toBe("0 0 0 3px var(--garden-wood)");
+      expect(ask["background-color"]).toBe("var(--garden-wood)");
+      // Its focus ring is drawn on that wood ring, inside it.
+      expect(rule(".gd-ask:focus-visible")["outline-offset"]).toBe("1px");
+    });
+
+    it("hides the holders line by the hidden attribute, whatever its own display is", () => {
+      expect(rule(".gd-held").display).toBe("block");
+      expect(rule(".gd-held[hidden]").display).toBe("none");
+    });
+
+    it("stays still: no motion in its rules, and a closed place never lifts under the hand", () => {
+      const at = flat.indexOf("@media (prefers-reduced-motion: no-preference)");
+      const guarded = flat.slice(at);
+      expect(guarded).toContain(".gd-place:not(.gd-closed):hover .gd-sprite");
+      expect(guarded).toContain(".gd-place:not(.gd-closed):focus-visible .gd-sprite");
+      expect(guarded).not.toMatch(/\.gd-place:hover|\.gd-place:focus-visible/);
+      for (const sel of [".gd-closed", ".gd-held", ".gd-ask", ".gd-latch"]) expect(Object.keys(rule(sel)).join(" "), sel).not.toMatch(/transition|animation/);
+    });
+  });
+
+  /**
+   * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026: no task takes more steps than on the old rail). Drawn only on
+   * the map, over the place's own building and inside its own column, on the plaque's wood.
+   */
+  describe("the quick row", () => {
+    const flat = gardenCss.replace(/\r\n/g, "\n");
+    const everywhere = flat.replace(/@(?:container|media)[^{]*\{[\s\S]*?\n\}\n/g, "");
+    const fullMap = flat.slice(flat.indexOf("@container (min-width: 38rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 38rem)")));
+    const smallMap = flat.slice(flat.indexOf("@container (min-width: 28rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 28rem)")));
+
+    it("is never drawn where the places are rows (a phone): only the full map's container rule draws it", () => {
+      expect(everywhere).toMatch(/\n\.gd-rooms \{\s*display: none;\s*\}/);
+      expect(everywhere).not.toMatch(/\.gd-rooms \{[^}]*display: flex/);
+      expect(fullMap).toMatch(/\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{[^}]*display: flex;/);
+      expect(smallMap).not.toContain(".gd-rooms");
+      expect(gardenCss.match(/@media/g)).toHaveLength(1);
+    });
+
+    it("stands over the place's own building, inside its own column, from the top of the building down", () => {
+      const row = /\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{([^}]*)\}/.exec(fullMap)?.[1] ?? "";
+      expect(row).toMatch(/position: absolute;\s*top: 0;\s*left: 0;\s*right: 0;/);
+      expect(row).toMatch(/flex-wrap: wrap;/);
+      expect(row).toMatch(/background-color: var\(--garden-wood\);/);
+      // The column is the place's own: the wrapper fills it and no wider.
+      expect(fullMap).toMatch(/\.gd-place-wrap \{\s*align-items: center;\s*width: 100%;/);
+    });
+
+    it("draws each room in the place name's gold on the wood, a finger's width tall, with a ring for focus", () => {
+      expect(rule(".gd-room").color).toBe("var(--garden-gold-lit)");
+      expect(rule(".gd-room")["min-height"]).toBe("2rem");
+      expect(rule(".gd-room:focus-visible").outline).toBe("2px solid var(--garden-gold-lit)");
+      expect(contrastRatio(token("gold-lit"), token("wood"))).toBeGreaterThanOrEqual(TEXT);
+      expect(contrastRatio(token("gold"), token("wood"))).toBeGreaterThanOrEqual(MARK);
+      for (const sel of [".gd-rooms", ".gd-room", ".gd-place-wrap"]) expect(Object.keys(rule(sel)).join(" "), sel).not.toMatch(/transition|animation/);
+    });
   });
 
   it("fills and ticks a walked stone, so it never reads as an empty box", () => {
