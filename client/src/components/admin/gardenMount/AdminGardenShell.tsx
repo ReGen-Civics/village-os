@@ -44,7 +44,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
-import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
@@ -73,8 +73,8 @@ export interface AdminGardenShellProps {
    * A place's own view open now (`/admin?place=<place>&view=<view>`, placeKit.ts), or null. It wins over `tab`: the
    * place draws its view on the garden's night surface, with none of Admin's own chrome above it.
    */
-  view?: { place: GardenPlaceKey; view: string } | null;
-  onOpenView?: (place: GardenPlaceKey, view: string) => void;
+  view?: OpenView | null;
+  onOpenView?: (place: GardenPlaceKey, view: string, params?: Readonly<Record<string, string>>) => void;
   /** The signed-in admin's token, handed to a place's own view. */
   token?: string;
   /** Back to the grounds. */
@@ -274,7 +274,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
                 <Suspense fallback={null}>
-                  <View view={openView.view} token={token} onOpenTab={onOpenTab} onOpenView={(v) => onOpenView?.(openView.place, v)} />
+                  <View view={openView.view} params={openView.params} token={token} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(openView.place, v, p)} />
                 </Suspense>
               </div>
             ) : (

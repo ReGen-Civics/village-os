@@ -1,114 +1,8 @@
 /*
- * THE ADMIN GARDEN'S LOOK (Rye, 27 Nov 2026): night first and by default, a
- * place you stand in. Imported by the garden's own components, so it ships in
- * the admin chunk that imports them and never in the first page.
- *
- * ONE SCOPE. Everything here hangs on `.garden`, the class the <Garden>
- * wrapper puts on its own element. Put it on an element of its own, inside
- * the admin root: a nearer ancestor wins for its subtree, so the garden keeps
- * its night whichever mode or look the page around it is in.
- *
- * NO NEW HUES. Every token below reads the night palette the rest of the site
- * already measures (`--pal-night-*` in client/src/index.css), through the
- * village's own night-* tokens where it has set them. A village that re-tints
- * its night re-tints the garden with it. gardenTokens.test.ts resolves each
- * one and measures every pair the garden draws.
- *
- * LIGHT COMES LAST. It is not built. When it is, it is a second block that
- * sets these same names; no component changes.
- *
- * Only two forms are used for a token's value, `var(--name, fallback)` and
- * `color-mix(in srgb, A n%, B)`, because those are the forms the test resolves.
+ * THE ADMIN GARDEN'S PIECES. The scope they draw in, `.garden` and its tokens, with the name plaque and the circle,
+ * is gardenScope.css (Garden.tsx imports it). This file is imported by the pieces themselves, so it ships only
+ * with the chunks that draw them.
  */
-.garden {
-  /* The land and what stands on it. */
-  --garden-ground: var(--night-ground, var(--pal-night-ground));               /* the ground */
-  --garden-band: var(--night-band, var(--pal-night-band));                     /* the deeper ground: the status band, the land's own night */
-  --garden-surface: var(--night-panel, var(--pal-night-panel));                /* a panel */
-  --garden-raised: var(--night-panel-raised, var(--pal-night-panel-raised));   /* a tile on a panel */
-  --garden-ink: var(--night-ink, var(--pal-night-ink));                        /* text */
-  --garden-ink-soft: var(--night-ink-dim, var(--pal-night-ink-dim));           /* quiet text */
-  --garden-line: var(--night-edge, var(--pal-night-edge));                     /* edges, fields, the focus of a quiet thing */
-
-  /* The one gold, in shadow, plain and lit. */
-  --garden-gold: var(--night-accent, var(--pal-night-accent));
-  --garden-gold-lit: var(--night-accent-highlight, var(--pal-night-accent-highlight));
-  --garden-gold-deep: var(--night-accent-shadow, var(--pal-night-accent-shadow));
-  --garden-living: var(--night-living, var(--pal-night-living));
-  --garden-warn: var(--night-warn, var(--pal-night-warn));
-
-  /* A name plaque: the gold in shadow, taken down to dark wood. Words on the land always sit on one. */
-  --garden-wood: color-mix(in srgb, var(--garden-gold-deep) 22%, black);
-  /* The place you are in, or the stone you stand on: wood warmed by the gold. */
-  --garden-warm: color-mix(in srgb, var(--garden-gold) 10%, var(--garden-wood));
-
-  /* A place closed to this person: its plaque is wood gone cold toward the band, its name the quiet ink, its edge dashed. */
-  --garden-closed-wood: color-mix(in srgb, var(--garden-band) 50%, var(--garden-wood));
-  --garden-closed-ink: var(--garden-ink-soft);
-
-  /* Lanterns: lit when something waits at a place, dark when it is quiet. */
-  --garden-lantern-lit: var(--garden-gold-lit);
-  --garden-lantern-dark: var(--garden-line);
-
-  /* Stepping stones: a walked stone is a gold ring, the stone you stand on is gold, a stone ahead waits. */
-  --garden-stone-walked: var(--garden-gold);
-  --garden-stone-current: var(--garden-gold);
-  --garden-stone-ahead: var(--garden-line);
-
-  /* Firefly light, around the one next step and nowhere else. */
-  --garden-firefly: var(--garden-gold-lit);
-
-  /* The page's own tokens, read off the garden's, so `bg-card`, `text-muted-foreground`, `text-notice`
-     and the class strings in components/journey/look.ts draw in the garden's night with no other edit. */
-  --background: var(--garden-ground);
-  --foreground: var(--garden-ink);
-  --card: var(--garden-surface);
-  --card-foreground: var(--garden-ink);
-  --popover: var(--garden-surface);
-  --popover-foreground: var(--garden-ink);
-  --muted: var(--garden-raised);
-  --muted-foreground: var(--garden-ink-soft);
-  --border: var(--garden-line);
-  --input: var(--garden-line);
-  --ring: var(--garden-gold);
-  --sheet-notice: var(--garden-gold);
-  --sheet-open: var(--garden-living);
-  --destructive: var(--garden-warn);
-  --destructive-foreground: var(--garden-ground);
-  --font-display: var(--sheet-font-display, var(--village-display));
-
-  /* Its own ground, always: the ink is the night's, so on a host page that is still light it would be cream on white. */
-  background-color: var(--garden-ground);
-  color: var(--garden-ink);
-  color-scheme: dark;
-  /* Firefly light reaches a little past the act it gathers around. Near the edge of the garden it is cut there,
-     so a decoration can never give the page a sideways scroll. `clip` makes no scroll container. */
-  overflow-x: clip;
-}
-
-/* The nature kit's lights and circles take the garden's gold. */
-.garden .nk {
-  --nk-firefly: var(--garden-firefly);
-  --nk-gold: var(--garden-stone-current);
-}
-
-/*
- * THE DAY WORLD STAYS OUT. Under a light-mode sheet, index.css dresses three things by class: h1 and h2 take the
- * day's heading ink, a panel takes a soft rule across its top, and `shadow-sm` takes the day's shadow. A garden
- * inside such a page (the admin root in its Night look, for a visitor in light mode) names those classes too,
- * through components/journey/look.ts, so each is answered here, one step more specific.
- */
-:root[data-mode="light"] .sheet-night .garden :is(h1, h2):is(.text-foreground, .text-card-foreground) {
-  color: var(--garden-ink);
-}
-:root[data-mode="light"] .sheet-night .garden .rounded-2xl.border.bg-card:not(.border-2) {
-  border-top: 1px solid var(--border);
-}
-/* Depth, which the night ground eats: the same deepening `.sheet-night .shadow-sm` gives. */
-.garden .shadow-sm,
-:root[data-mode="light"] .sheet-night .garden .shadow-sm {
-  box-shadow: var(--pal-night-shadow);
-}
 
 /* ---------- Surfaces ---------- */
 .gd-panel {
@@ -119,13 +13,6 @@
 .gd-tile {
   background-color: var(--garden-raised);
   border: 1px solid color-mix(in srgb, var(--garden-line) 55%, var(--garden-raised));
-}
-.gd-plaque {
-  background-color: var(--garden-wood);
-  border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--garden-gold-lit) 25%, transparent),
-    0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
 }
 
 /* ---------- The status band ---------- */
@@ -756,26 +643,6 @@ button.gd-stone-row:hover {
 .gd-stone-row:focus-visible {
   outline: 2px solid var(--garden-gold-lit);
   outline-offset: 2px;
-}
-
-/* ---------- The circle ---------- */
-.gd-ring {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 2px;
-  border-radius: 999px;
-  background-image: conic-gradient(from 200deg, var(--garden-gold-deep), var(--garden-gold), var(--garden-gold-lit), var(--garden-gold), var(--garden-gold-deep));
-}
-.gd-ring > * {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  object-fit: cover;
-  background-color: var(--garden-raised);
-  color: var(--garden-gold-lit);
 }
 
 /* ---------- The lens toggle ---------- */

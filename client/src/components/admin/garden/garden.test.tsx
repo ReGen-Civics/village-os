@@ -1153,9 +1153,9 @@ function StatusBandReader() {
   return <StatusBand label={words.band({ village: "North Wind", needing: 4 })} />;
 }
 
-/** garden.css as its innermost rules, comments gone: each one's selector and its declarations. */
+/** The garden's look (gardenScope.css, then garden.css) as its innermost rules, comments gone: each one's selector and its declarations. */
 const GARDEN_RULES = Array.from(
-  readFileSync(path.resolve(__dirname, "garden.css"), "utf8")
+  ["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .matchAll(/([^{}]+)\{([^{}]*)\}/g),
   (m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2] }),
