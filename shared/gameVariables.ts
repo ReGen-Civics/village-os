@@ -2101,7 +2101,8 @@ export const VARIABLES: VariableDef[] = [
     type: "integer",
     unit: "members",
     default: String(SUBJECT_THRESHOLDS[VILLAGE_LAUNCH].minElectorate),
-    min: 1,
+    // Three is the floor nothing lowers (Rye, 2026-11-28): server/lib/dialWrite.ts refuses below it in words.
+    min: 3,
     max: 50,
     criticality: "constitutional",
   },

@@ -153,6 +153,11 @@ export const DECIDE_WORDS = {
   // What a decision answers. Every one that sends nothing says what to do instead.
   adoptedEmailed: (days: number) => `Adopted. Their invitation went to them by email. It works once and lasts ${days} days. If it does not reach them, make a new one from this page.`,
   adoptedNotEmailed: (why: NotSentWhy) => `Adopted. ${NOT_SENT[why]} Copy their invitation below and send it to them yourself.`,
+  // No account yet, in the flow: the start day the letter names, said after the invitation's words, as the account
+  // path says it (the review of 28 Nov 2026). With start now the place is made when they make their account
+  // (server/lib/openProposalDecide.ts `arrivalFor`), so that is when their roles start.
+  inviteStartsOn: (day: string) => `Their roles start on ${day}.`,
+  inviteStartsNow: "Their roles start when they make their account, because Ops chose to start now.",
   adoptedAccount: "Adopted. That address already has an account here, so no invitation was needed: their roles start on the season's first day.",
   // A proposal for this moon starts its seat the day it is adopted, so it never says "the season's first day" (launch rehearsal F12).
   adoptedAccountMoon: "Adopted. That address already has an account here, so no invitation was needed: their roles start today, for this moon.",
@@ -337,6 +342,10 @@ export interface AdoptLetterIn {
   allHands?: { when: string; link: string | null } | null;
   /** Their buddy for the first week: by default whoever holds the welcoming role, unless the adopter chose another. */
   buddy?: { name: string; role: string | null } | null;
+  /** Start now, a season role: the last day of the season it was proposed for, in words with its weekday. */
+  seasonRunsTo?: string | null;
+  /** Start now, a moon role whose term ends on or before the all-hands named: that last day, in words with its weekday. */
+  moonEndsFirst?: string | null;
 }
 
 /** The start day and the all-hands, when the letter knows them, and never for a role still waiting on a seat. */
@@ -344,9 +353,18 @@ const startLines = (i: AdoptLetterIn): string[] => {
   if (i.waitsForSeat || !i.flow) return [];
   const w = wordsIn(i.lang).adopt;
   const meeting = (line: (when: string) => string) => (i.allHands ? ["", line(i.allHands.when), ...(i.allHands.link ? [w.allHandsLink(i.allHands.link)] : [])] : []);
+  // Start now's end day (the review of 28 Nov 2026): a season role's, beside today; a moon role's, after a meeting it
+  // would otherwise be invited to past its end, with the carry on its last week offers.
+  const startNow = (day: string) => [
+    "",
+    w.startToday(day),
+    ...(i.seasonRunsTo ? [w.seasonRunsTo(i.seasonRunsTo)] : []),
+    ...meeting(w.allHandsNext),
+    ...(i.allHands && i.moonEndsFirst ? ["", w.moonEndsFirst(i.moonEndsFirst)] : []),
+  ];
   return [
     // Start now: today, with no "start sooner" sentence, and the next all-hands by its own date.
-    ...(i.startDay ? (i.startToday ? ["", w.startToday(i.startDay), ...meeting(w.allHandsNext)] : ["", w.startDay(i.startDay), w.startSooner(i.soonerRole ?? null), ...meeting(w.allHands)]) : []),
+    ...(i.startDay ? (i.startToday ? startNow(i.startDay) : ["", w.startDay(i.startDay), w.startSooner(i.soonerRole ?? null), ...meeting(w.allHands)]) : []),
     ...(i.buddy ? ["", w.buddy(i.buddy.name, i.buddy.role)] : []),
     ...(i.statusLink ? ["", wordsIn(i.lang).statusLinkLine(i.statusLink)] : []),
   ];
@@ -436,6 +454,26 @@ const whenRolesStart = (i: AdoptLetterIn) => {
 // In the flow the start line says when: "this moon" and "next season" could both name another day.
 const forWhen = (i: AdoptLetterIn) =>
   i.waitsForSeat ? (ADOPT_MORE[i.lang ?? "en"] ?? ADOPT_MORE.en).forAPlace : i.flow ? "" : i.moon ? wordsIn(i.lang).adopt.forThisMoon : wordsIn(i.lang).adopt.forNextSeason;
+
+/**
+ * START NOW'S LAST DAYS, as civil dates (the review of 28 Nov 2026). PURE.
+ *
+ *   seasonRunsTo   a season role started now runs from today to the end of the season it was proposed for
+ *                  (`seasonEndsOn` of the start plan), so the letter says that day;
+ *   moonEndsFirst  a moon role started now ends on its moon's last day. A term ends at the first moment of that day
+ *                  (shared/seatTerms.ts `civilDateInstant`), so an all-hands on it or after it falls past the end,
+ *                  and the letter says the day beside the meeting. Null when the letter names no meeting.
+ */
+export function startNowEnds(i: { startNow: boolean; moonEndsOn: string | null; seasonEndsOn: string | null; meetingIso: string | null }): { seasonRunsTo: string | null; moonEndsFirst: string | null } {
+  if (!i.startNow) return { seasonRunsTo: null, moonEndsFirst: null };
+  const day = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
+  const moon = day(i.moonEndsOn);
+  const meeting = day(i.meetingIso);
+  return {
+    seasonRunsTo: moon ? null : day(i.seasonEndsOn),
+    moonEndsFirst: moon && meeting && meeting >= moon ? moon : null,
+  };
+}
 
 /**
  * THE DAY A MOON ROLE STARTS, as the letter says it: the day it is adopted, and
@@ -744,7 +782,11 @@ export const UPDATE_EMAILS: Record<ApplicantUpdateKind, boolean> = {
 /** One update's title (the email's subject and the profile's headline) and its text. A decider's note rides under the text. */
 export function applicantUpdate(
   kind: ApplicantUpdateKind,
-  i: { firstName: string | null; village: string; roleNames: readonly string[]; replyMoons: number | null; withRole?: string | null; minutes?: number | null; bookingUrl?: string | null; bookingLinks?: readonly BookingLink[]; lang?: ApplicantLanguage; note?: string | null; statusLink?: string | null },
+  i: {
+    firstName: string | null; village: string; roleNames: readonly string[]; replyMoons: number | null; withRole?: string | null; minutes?: number | null; bookingUrl?: string | null; bookingLinks?: readonly BookingLink[]; lang?: ApplicantLanguage; note?: string | null; statusLink?: string | null;
+    /** The anchor circle that accepted it, in the conversation flow only, as the adoption letter names it (`anchorOf`). */
+    anchorCircle?: string | null;
+  },
 ): { title: string; text: string } {
   const w = wordsIn(i.lang);
   const u = w.update;
@@ -763,7 +805,10 @@ export function applicantUpdate(
     case "terms":
       return { title: u.termsTitle, text: body([u.terms(roles)]) };
     case "adopted":
-      return { title: u.adoptedTitle(i.village), text: withNote(u.adopted(i.village, roles, w.adopt.nextAfterProfile)) };
+      // The bell says what the email says (the review of 28 Nov 2026): in the flow, "The Anchor Circle accepted your proposal".
+      return i.anchorCircle
+        ? { title: w.adopt.subject(i.village, i.anchorCircle), text: withNote(`${w.adopt.headline(i.village, roles, "", i.anchorCircle)} ${w.adopt.nextAfterProfile}`) }
+        : { title: u.adoptedTitle(i.village), text: withNote(u.adopted(i.village, roles, w.adopt.nextAfterProfile)) };
     case "declined":
       return { title: u.declinedTitle(i.village), text: withNote(u.declined(roles)) };
     case "invited":

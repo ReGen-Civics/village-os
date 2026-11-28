@@ -10,7 +10,7 @@
  * Drawn in the page's semantic tokens (the palette ratchet refuses new numbered colours, Admin's included), so it sits
  * in Admin, Menu and on the module page alike.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { NAV, isGroup, navWord, type NavLink } from "@/config/nav";
 import { navRows } from "@/config/navNest";
@@ -42,9 +42,11 @@ export default function ModuleMenuFields({ entry, doc, choice, onChange, on }: M
   const cfg = useGameConfig();
 
   const platformName = navWord(entry.label, i18n);
+  // "In the menu as" opens filled with the name in force, editable; what the village types is held here.
+  const [typed, setTyped] = useState<string | null>(null);
   const groupName = (g: string) => (g === MENU_ACCOUNT ? t({ message: "Your account menu", context: "module menu place: the account menu as a place" }) : doc.groups[g] || navWord(g, i18n));
   const folderName = (f: string) => doc.folders[f] || navWord(f, i18n);
-  const nameOf = (l: NavLink) => (l.href === entry.href ? choice.label.trim() || doc.labels[l.href] || platformName : doc.labels[l.href] || navWord(l.label, i18n));
+  const nameOf = (l: NavLink) => (l.href === entry.href ? choice.label.trim() || platformName : doc.labels[l.href] || navWord(l.label, i18n));
   const isOn = (m?: string) => !m || m === entry.module || (on ? on(m) : true);
   const shows = (l: NavLink) =>
     l.href === entry.href ||
@@ -90,9 +92,14 @@ export default function ModuleMenuFields({ entry, doc, choice, onChange, on }: M
       <label className={LABEL}>
         {t({ message: "In the menu as", context: "module menu place: the entry's name field" })}
         <input
-          value={choice.label}
-          onChange={(e) => onChange({ ...choice, label: e.target.value.slice(0, MENU_LABEL_MAX) })}
-          placeholder={doc.labels[entry.href] || platformName}
+          value={typed ?? (choice.label || platformName)}
+          onChange={(e) => {
+            const text = e.target.value.slice(0, MENU_LABEL_MAX);
+            setTyped(text);
+            // The default name, kept or typed back, stays unset: the entry follows the platform's name and language.
+            onChange({ ...choice, label: text.replace(/\s+/g, " ").trim() === platformName ? "" : text });
+          }}
+          placeholder={platformName}
           className={INPUT}
         />
       </label>
