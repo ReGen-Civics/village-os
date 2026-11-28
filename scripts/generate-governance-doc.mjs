@@ -2702,6 +2702,21 @@ const RULINGS = [
       "else a launch does happens the same way: the seating, the powers that cross, the doors that close. A village " +
       "that started by its own vote, or that has already held this one, is refused a second.",
   },
+  {
+    id: 36,
+    title: "A catalyst may be named until the launch vote has carried",
+    dates: ["2026-11-28"],
+    quotes: ["Go with suggestions with these changes"],
+    status: () => "**Built.**",
+    note: () =>
+      "The role closed the moment a village began issuing. The launch counts catalysts, so a village that was already " +
+      "issuing and short of three had no way to name a third. The suggestion he took: a catalyst may give the role " +
+      "to another account until the village's launch vote has carried, and only a catalyst may give it. After the " +
+      "vote carries nobody new is named, as before. While the vote is still ahead the last catalyst cannot be stood " +
+      "down, because opening the vote is a catalyst's act and a village with none could never hold it. Nothing else " +
+      "that ends when issuance begins was moved: an administrator still sets member and administrator access from " +
+      "that day, and the voting rules still close to the panel.",
+  },
 ];
 
 /**

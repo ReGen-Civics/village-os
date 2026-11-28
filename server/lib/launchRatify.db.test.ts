@@ -21,7 +21,7 @@ import type { Pool } from "mysql2/promise";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import { readGameStart, recordGameStart, founderPowerStands } from "./gameStart";
 import { launchBallotCarried, launchedAtOf, launchedByBallotIdOf, recordLaunchCarried } from "./launch";
-import { isRatifying, issuingSinceDay, ratifyStanding, RATIFY_WORDS } from "./launchRatify";
+import { isRatifying, issuingSinceDay, launchVoteStillAhead, ratifyStanding, RATIFY_WORDS } from "./launchRatify";
 import { nobodyStood, stewardsHeld } from "./launchSeating";
 
 const DB = testDbConfigured();
@@ -170,5 +170,36 @@ describe.skipIf(!DB)("what a ratification writes, and what it never moves (MySQL
     expect(startedNow.ballotId).toBe("bal-first");
     expect(isRatifying(await readGameStart(pool), "bal-first")).toBe(false);
     expect((await ratifyStanding(pool)).mayRatify).toBe(false);
+  });
+});
+
+describe.skipIf(!DB)("the launch vote is still ahead, which is how long a founder may give the founder role (MySQL)", () => {
+  // Back to a village with nothing recorded: no game-start row, and a launch state that names no launch.
+  const reset = async () => {
+    await pool.query("DELETE FROM app_config WHERE config_key = 'game-start'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      "UPDATE app_config SET value = JSON_SET(value, '$.launchedAt', NULL, '$.launchedBy', NULL, '$.launchedByBallotId', NULL) WHERE config_key = 'launch-state'",
+    );
+  };
+
+  it("for a village that has not started its Game", async () => {
+    await reset();
+    expect(await launchVoteStillAhead(pool)).toBe(true);
+  });
+
+  it("for a village that was issuing before the vote existed, until its vote carries (Rye, 2026-11-28)", async () => {
+    await reset();
+    await setGameStart(ROW_0112);
+    // Issuance began long ago, and the founder role is still a founder's to give.
+    expect(await founderPowerStands(pool)).toBe(false);
+    expect(await launchVoteStillAhead(pool)).toBe(true);
+    await recordLaunchCarried(pool, { ballotId: "bal-birthday", closedBy: "governance", at: new Date("2026-12-29T18:00:00Z") });
+    expect(await launchVoteStillAhead(pool)).toBe(false);
+  });
+
+  it("never for a village that started by its own vote", async () => {
+    await reset();
+    await recordGameStart(pool, { ballotId: "bal-real", startedBy: "u-closer", note: "The village voted to start its Game." });
+    expect(await launchVoteStillAhead(pool)).toBe(false);
   });
 });
