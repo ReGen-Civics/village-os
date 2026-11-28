@@ -87,7 +87,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { viewAddress, viewForTab, viewFromSearch } from "@/components/admin/gardenMount/placeKit";
+import { viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7747,6 +7747,9 @@ export default function Admin() {
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
     if (!password || !viewNamed || garden || !gardenNow.known) return;
+    // A place that names its own page for this (the Ceiba's road) sends the person there.
+    const away = viewWhenOff(viewNamed.place, viewNamed.view);
+    if (away) { window.location.replace(away); return; }
     const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
     if (!first) return;
     window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
@@ -7790,7 +7793,7 @@ export default function Admin() {
       siteUrl={siteUrl}
       tab={activeTab}
       // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
-      grounds={garden && !tabNamed}
+      grounds={garden && !tabNamed && !viewNamed}
       title={title}
       userName={user?.name ?? ""}
       // In the garden the look is night and is not switched: its light look is not built yet.

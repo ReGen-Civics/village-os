@@ -51,6 +51,12 @@ export interface PlaceMeta {
    * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
    */
   lights?: readonly InboxSource[];
+  /**
+   * Where one of this place's views opens when the garden is not drawn (its switch off, or this person on the old
+   * admin), as an address with `{view}` standing for the view's key: `"/admin/road/{view}"`. Left out: the place's
+   * first old Admin tab. A place with no old tab of its own (the Ceiba) names its own page here.
+   */
+  whenOff?: string;
 }
 
 /** What a place's panel.tsx may export, all optional. */
@@ -179,4 +185,11 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   const served = SERVED_BY_TAB[tab];
   if (!served) return null;
   return { ...served, params: restOf(new URLSearchParams(search), ["tab"]) };
+}
+
+/** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
+export function viewWhenOff(place: GardenPlaceKey, view: string): string | null {
+  const at = PLACE_META[place]?.whenOff;
+  if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
+  return at.split("{view}").join(encodeURIComponent(view));
 }
