@@ -57,6 +57,8 @@ import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
 
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
+// The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
+const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -81,6 +83,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import { useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7641,6 +7644,8 @@ export default function Admin() {
   // A folded tab's key opens the tab that holds its control now (adminTabAliases.ts), and its old address is
   // rewritten in place: in an effect, never while rendering, and before any panel has mounted to read it.
   const [activeTab, setActiveTabState] = useState<string>(() => tabFromSearch(window.location.search));
+  // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
+  const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
   useEffect(() => { settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
   const tabHref = useRef(window.location.href);
@@ -7651,6 +7656,7 @@ export default function Admin() {
     // Unsaved edits on the open panel ask first (lib/unsavedChanges.ts).
     if (tab !== tabFromSearch(window.location.search) && !confirmLeave()) return;
     setActiveTabState(tab);
+    setTabNamed(true);
     const p = new URLSearchParams(window.location.search);
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
@@ -7668,6 +7674,7 @@ export default function Admin() {
       // Back to another tab with edits waiting: ask, and stay put on a no.
       if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
       setActiveTabState(next);
+      setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -7697,6 +7704,15 @@ export default function Admin() {
   });
   useEffect(() => { writeStored("local", "admin.navOpen", navOpen ? "1" : "0"); }, [navOpen]);
   const [night, setNight] = useState<boolean>(() => readAdminNight());
+  // The village's dial for the garden. Off, unknown or unreadable: the shell below, exactly as it is today.
+  const garden = useGardenDial(password);
+  // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
+  const goGrounds = useCallback(() => {
+    if (!confirmLeave()) return;
+    window.history.pushState({}, "", window.location.pathname);
+    setTabNamed(false);
+    window.scrollTo({ top: 0 });
+  }, []);
   useEffect(() => { writeAdminNight(night); }, [night]);
 
   useEffect(() => {
@@ -7723,33 +7739,146 @@ export default function Admin() {
     return <AdminGate onAuth={setPassword} />;
   }
 
+  // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
+  // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
+  const header = (
+    <AdminHeader
+      villageName={villageName}
+      siteUrl={siteUrl}
+      tab={activeTab}
+      userName={user?.name ?? ""}
+      night={night}
+      onNight={setNight}
+      onSignOut={() => setPassword(null)}
+      extra={<AdminSeraChip password={password} />}
+      defaultLocale={cfg?.defaultLocale ?? null}
+      onHelper={() => setHelperOpen(true)}
+      search={<AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />}
+    />
+  );
+  const helper = (
+    <AdminHelperHost
+      open={helperOpen}
+      setOpen={setHelperOpen}
+      password={password}
+      groups={shownGroups}
+      tab={activeTab}
+      onOpenTab={setActiveTab}
+    />
+  );
+  // min-w-0 lets a flex child actually shrink — without it a wide
+  // table inside sets the floor and the page scrolls sideways. The
+  // padding steps down on small screens, where 32px a side was a
+  // tenth of the width.
+  const pages = (
+    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
+      {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
+      {(activeTab === "home" || activeTab === "setup") && (
+        <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
+      )}
+      {/* The Go-live card (L1): mounts once, above whichever panel is
+          open, keyed by the open tab's module. It also feeds the nav
+          filter, so the rail and the card ride one fetch. */}
+      <TourCard wait={activeTab === "home"} />
+      <ProposedChangesLink password={password} always={activeTab === "home"} />
+      <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
+      <AdminHelp tab={activeTab} />
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
+      {activeTab === "modules" && <SeraAdminHome />}
+      <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
+        onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
+      {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
+      <VillageAnswers password={password} />
+      {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
+      {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
+      {activeTab === "submissions" && <SubmissionsTab password={password} />}
+      {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
+      {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
+      {activeTab === "comms-overview" && <CommsOverview password={password} />}
+      {activeTab === "comms-journeys" && <CommsJourneys password={password} />}
+      {activeTab === "comms-words" && <CommsWords password={password} />}
+      {activeTab === "comms-people" && <CommsPeople password={password} />}
+      {activeTab === "comms-letters" && <CommsLetters password={password} />}
+      {activeTab === "comms-sent" && <CommsSentMail password={password} />}
+      {activeTab === "integrations" && <IntegrationsTab password={password} />}
+      {activeTab === "feedback" && <FeedbackAdminTab password={password} />}
+      {activeTab === "reports" && <ReportsTab password={password} forum={moduleIsOn(moduleLifecycles, "forum")} messages={moduleIsOn(moduleLifecycles, "messaging")} />}
+      {activeTab === "products" && <ProductsAdminTab password={password} />}
+      {activeTab === "investor-vault" && <InvestorVaultTab password={password} />}
+      {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
+      {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
+      {activeTab === "quests-admin" && <QuestsTab password={password} />}
+      {activeTab === "players" && <PlayersTab password={password} />}
+      {activeTab === "game-roles" && <GameRolesTab password={password} />}
+      {activeTab === "handover" && <HandoverTab password={password} />}
+      {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "housing" && <HousingAdminPanel password={password} />}
+      {activeTab === "org-chart" && <OrgChartTab password={password} />}
+      {(activeTab === "compare" || activeTab === "menu-use") && <Suspense fallback={null}>{activeTab === "compare" ? <CompareTab password={password} /> : <MenuUseTab password={password} />}</Suspense>}
+      {activeTab === "role-discover" && <Suspense fallback={null}><RoleDiscoverTab password={password} /></Suspense>}
+      {activeTab === "art-library" && <Suspense fallback={null}><ArtLibraryTab password={password} /></Suspense>}
+      {activeTab === "governance-weights" && <VotingWeightsPanel password={password} />}
+      {activeTab === "brain" && <VillageBrainTab password={password} />}
+      {activeTab === "failures" && <FailuresTab password={password} />}
+      {activeTab === "portal-visitors" && <PortalVisitorsTab password={password} />}
+      {activeTab === "drafts" && <DraftQueueTab password={password} />}
+      {activeTab === "seasons-patterns" && <SeasonPatternsTab password={password} />}
+      {activeTab === "circles-map" && <CirclesMapTab password={password} />}
+      {activeTab === "land" && <LandTab password={password} />}
+      {activeTab === "tools-admin" && <ToolsAdminTab password={password} />}
+      {activeTab === "crowdpool-admin" && <CrowdpoolAdminTab password={password} />}
+      {activeTab === "stays-admin" && <StaysAdminTab password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "exchange-admin" && <ExchangeAdminTab password={password} />}
+      {activeTab === "badges-admin" && <BadgesAdminTab password={password} />}
+      {activeTab === "library-admin" && <LibraryAdminTab password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "health-admin" && <HealthAdminTab password={password} />}
+      {activeTab === "resources-admin" && <ResourcesAdminPanel password={password} />}
+      {activeTab === "exits-admin" && <ExitsAdminTab password={password} />}
+      {activeTab === "calls-admin" && <CallsAdminTab password={password} />}
+      {activeTab === "intents-admin" && <IntentsAdminTab password={password} />}
+      {/* The nav's own lifecycle map, so the registry and the rail never disagree on which modules run. */}
+      {activeTab === "tokens" && <TokensTab password={password} lifecycles={moduleLifecycles} />}
+      {activeTab === "ledger" && <LedgerTab password={password} />}
+      {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
+      {activeTab === "cycles" && <CyclesTab password={password} />}
+      {activeTab === "variables" && <VariablesTab password={password} />}
+      {activeTab === "season" && <SeasonTab password={password} />}
+      {activeTab === "settings" && <SettingsTab password={password} />}
+      {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
+      {activeTab === "faqs" && <FaqAdminTab password={password} />}
+      {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
+      {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
+    </main>
+  );
+
+  if (garden) {
+    return (
+      <Suspense fallback={null}>
+        <AdminGardenShell
+          personKey={String(user?.id ?? "")}
+          villageName={villageName}
+          token={password}
+          groups={shownGroups}
+          tab={tabNamed ? activeTab : null}
+          onOpenTab={setActiveTab}
+          onHome={goGrounds}
+          pagesClass={night ? "admin-root sheet-night" : "admin-root"}
+          header={<>{header}{helper}<UndoBar /></>}
+        >
+          {pages}
+        </AdminGardenShell>
+      </Suspense>
+    );
+  }
+
   return (
     <div className={adminRootClass(night)}>
       {/* S64: the journey banner. Every admin sees the road to launch at the
           top of every admin visit until a founder marks the village launched —
           then it retires itself. */}
       <LaunchBanner password={password} />
-      <AdminHeader
-        villageName={villageName}
-        siteUrl={siteUrl}
-        tab={activeTab}
-        userName={user?.name ?? ""}
-        night={night}
-        onNight={setNight}
-        onSignOut={() => setPassword(null)}
-        extra={<AdminSeraChip password={password} />}
-        defaultLocale={cfg?.defaultLocale ?? null}
-        onHelper={() => setHelperOpen(true)}
-        search={<AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />}
-      />
-      <AdminHelperHost
-        open={helperOpen}
-        setOpen={setHelperOpen}
-        password={password}
-        groups={shownGroups}
-        tab={activeTab}
-        onOpenTab={setActiveTab}
-      />
+      {header}
+      {helper}
 
       <div className="flex w-full">
         <AdminNav
@@ -7767,88 +7896,7 @@ export default function Admin() {
           onSignOut={() => setPassword(null)}
         />
 
-        {/* min-w-0 lets a flex child actually shrink — without it a wide
-            table inside sets the floor and the page scrolls sideways. The
-            padding steps down on small screens, where 32px a side was a
-            tenth of the width. */}
-        <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
-          {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
-          {(activeTab === "home" || activeTab === "setup") && (
-            <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
-          )}
-          {/* The Go-live card (L1): mounts once, above whichever panel is
-              open, keyed by the open tab's module. It also feeds the nav
-              filter, so the rail and the card ride one fetch. */}
-          <TourCard wait={activeTab === "home"} />
-          <ProposedChangesLink password={password} always={activeTab === "home"} />
-          <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
-          <AdminHelp tab={activeTab} />
-          {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-          {activeTab === "modules" && <SeraAdminHome />}
-          <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
-            onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
-          {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
-          <VillageAnswers password={password} />
-          {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
-          {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
-          {activeTab === "submissions" && <SubmissionsTab password={password} />}
-          {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
-          {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
-          {activeTab === "comms-overview" && <CommsOverview password={password} />}
-          {activeTab === "comms-journeys" && <CommsJourneys password={password} />}
-          {activeTab === "comms-words" && <CommsWords password={password} />}
-          {activeTab === "comms-people" && <CommsPeople password={password} />}
-          {activeTab === "comms-letters" && <CommsLetters password={password} />}
-          {activeTab === "comms-sent" && <CommsSentMail password={password} />}
-          {activeTab === "integrations" && <IntegrationsTab password={password} />}
-          {activeTab === "feedback" && <FeedbackAdminTab password={password} />}
-          {activeTab === "reports" && <ReportsTab password={password} forum={moduleIsOn(moduleLifecycles, "forum")} messages={moduleIsOn(moduleLifecycles, "messaging")} />}
-          {activeTab === "products" && <ProductsAdminTab password={password} />}
-          {activeTab === "investor-vault" && <InvestorVaultTab password={password} />}
-          {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
-          {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
-          {activeTab === "quests-admin" && <QuestsTab password={password} />}
-          {activeTab === "players" && <PlayersTab password={password} />}
-          {activeTab === "game-roles" && <GameRolesTab password={password} />}
-          {activeTab === "handover" && <HandoverTab password={password} />}
-          {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "housing" && <HousingAdminPanel password={password} />}
-          {activeTab === "org-chart" && <OrgChartTab password={password} />}
-          {(activeTab === "compare" || activeTab === "menu-use") && <Suspense fallback={null}>{activeTab === "compare" ? <CompareTab password={password} /> : <MenuUseTab password={password} />}</Suspense>}
-          {activeTab === "role-discover" && <Suspense fallback={null}><RoleDiscoverTab password={password} /></Suspense>}
-          {activeTab === "art-library" && <Suspense fallback={null}><ArtLibraryTab password={password} /></Suspense>}
-          {activeTab === "governance-weights" && <VotingWeightsPanel password={password} />}
-          {activeTab === "brain" && <VillageBrainTab password={password} />}
-          {activeTab === "failures" && <FailuresTab password={password} />}
-          {activeTab === "portal-visitors" && <PortalVisitorsTab password={password} />}
-          {activeTab === "drafts" && <DraftQueueTab password={password} />}
-          {activeTab === "seasons-patterns" && <SeasonPatternsTab password={password} />}
-          {activeTab === "circles-map" && <CirclesMapTab password={password} />}
-          {activeTab === "land" && <LandTab password={password} />}
-          {activeTab === "tools-admin" && <ToolsAdminTab password={password} />}
-          {activeTab === "crowdpool-admin" && <CrowdpoolAdminTab password={password} />}
-          {activeTab === "stays-admin" && <StaysAdminTab password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "exchange-admin" && <ExchangeAdminTab password={password} />}
-          {activeTab === "badges-admin" && <BadgesAdminTab password={password} />}
-          {activeTab === "library-admin" && <LibraryAdminTab password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "health-admin" && <HealthAdminTab password={password} />}
-          {activeTab === "resources-admin" && <ResourcesAdminPanel password={password} />}
-          {activeTab === "exits-admin" && <ExitsAdminTab password={password} />}
-          {activeTab === "calls-admin" && <CallsAdminTab password={password} />}
-          {activeTab === "intents-admin" && <IntentsAdminTab password={password} />}
-          {/* The nav's own lifecycle map, so the registry and the rail never disagree on which modules run. */}
-          {activeTab === "tokens" && <TokensTab password={password} lifecycles={moduleLifecycles} />}
-          {activeTab === "ledger" && <LedgerTab password={password} />}
-          {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
-          {activeTab === "cycles" && <CyclesTab password={password} />}
-          {activeTab === "variables" && <VariablesTab password={password} />}
-          {activeTab === "season" && <SeasonTab password={password} />}
-          {activeTab === "settings" && <SettingsTab password={password} />}
-          {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
-          {activeTab === "faqs" && <FaqAdminTab password={password} />}
-          {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
-          {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
-        </main>
+        {pages}
       </div>
     </div>
   );

@@ -1,0 +1,159 @@
+/**
+ * THE GARDEN, MOUNTED ON /admin (the Admin Garden rework, the mount).
+ *
+ * Admin has one set of pages and two ways to draw the shell around them. This
+ * is the second: the garden. It is drawn only when the village's dial
+ * `platform.admin_garden` is on, and it is loaded only then, so with the dial
+ * off nothing here reaches a browser.
+ *
+ * WHAT IT DRAWS
+ *   - HOME, when the address names no tab: the grounds. Through the Grounds
+ *     lens the map is the dashboard and each of the ten places is a door.
+ *     Through the Desk lens the same ten are a list.
+ *   - A PLACE, when the address names a tab: the place that tab lives in, by
+ *     its name (a person's own name for it first), a way back to the grounds,
+ *     the place's pages as a row, and then the page itself.
+ *
+ * WHAT IT DOES NOT DO
+ *   - It rewrites no page. `children` is the open tab's page exactly as the
+ *     old shell draws it, handed in by Admin, on Admin's own night look. That
+ *     is what makes every function reachable here on the first day.
+ *   - It decides nothing about who may open anything. The rows behind a door
+ *     are the menu's own, already filtered the way the rail filters them
+ *     (groundTabs.ts). Every page keeps its own route and its own gate.
+ *   - It draws no dock and no view switch of its own. The guide's dock and the
+ *     band's two switches are the frame lane's; `dock` and `switches` are the
+ *     slots they go in.
+ *
+ * `?tab=<key>` is still the whole address of a page. Its place is derived, so
+ * every link ever sent still lands on its control, now inside its place.
+ */
+import { useId, type ReactNode } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, LensToggle, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import type { NavGroup } from "@/components/admin/adminNavGroups";
+import { useLaunchBanner } from "@/components/admin/launchBanner";
+import { GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround } from "./groundTabs";
+
+/** The road to launch, the band's one door while the village has not launched. */
+const ROAD = "/journey-to-launch";
+
+export interface AdminGardenShellProps {
+  /** Something that tells one person from another in a shared browser: an id, never a name. */
+  personKey: string;
+  /** The village's name, for the band when nothing else is to be said. */
+  villageName: string;
+  /** The signed-in person's token, for the band's read of where the village stands. */
+  token: string;
+  /** The menu's groups as the rail would draw them now: a module that is off and the simple view already applied. */
+  groups: readonly NavGroup[];
+  /** The open tab, or null when the address names none: the grounds are home. */
+  tab: string | null;
+  onOpenTab: (tab: string) => void;
+  /** Back to the grounds. */
+  onHome: () => void;
+  /** Admin's header as it is today: search, language, night, sign out, the helper. */
+  header: ReactNode;
+  /** The class Admin's pages draw on (its night look or its light one). */
+  pagesClass: string;
+  /** How many decisions wait behind the Hall's door, when that is known. */
+  hallWaiting?: number | null;
+  /** The frame lane's two switches, for the band. */
+  switches?: ReactNode;
+  /** The guide's dock. Left out, what you see takes the whole width. */
+  dock?: ReactNode;
+  /** The open tab's page, exactly as the old shell draws it. */
+  children: ReactNode;
+}
+
+export default function AdminGardenShell(props: AdminGardenShellProps) {
+  return (
+    <Garden personKey={props.personKey}>
+      <Mounted {...props} />
+    </Garden>
+  );
+}
+
+/** Inside <Garden>, where the lens and the place names are a person's own. */
+function Mounted({ villageName, token, groups, tab, onOpenTab, onHome, header, pagesClass, hallWaiting, switches, dock, children }: AdminGardenShellProps) {
+  const { t, i18n } = useLingui();
+  const { lens, setLens } = useGardenLens();
+  const names = usePlaceNames();
+  const launch = useLaunchBanner(token);
+  const rowLabel = useId();
+
+  const ground: GardenPlaceKey | null = tab === null ? null : (groundOfTab(tab) ?? "fire");
+
+  const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
+    const first = firstOnGround(place, groups);
+    const lead = GROUND_LEADS[place];
+    const waiting = place === "hall" && hallWaiting && hallWaiting > 0 ? { waiting: hallWaiting } : {};
+    if (first) return { place, ...waiting, onOpen: () => onOpenTab(first) };
+    if (lead) return { place, ...waiting, href: lead };
+    // Nothing behind this door is open to this person: it is drawn, and it is not a door.
+    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
+  });
+
+  const band = (
+    <StatusBand
+      label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
+      sentence={launch ? launch.full : undefined}
+      action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
+    />
+  );
+
+  const placeName = ground ? names.nameOf(ground) : "";
+  const rows = ground ? rowsOnGround(ground, groups) : [];
+
+  return (
+    <div className="min-h-screen" data-admin-garden="">
+      {header}
+      <GardenFrame band={band} dock={dock} dockState={dock ? "docked" : "closed"}>
+        {ground === null ? (
+          <section aria-label={t({ message: "The grounds", context: "admin garden, home" })} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-home={lens}>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {switches ?? <LensToggle lens={lens} onChange={setLens} />}
+            </div>
+            {lens === "grounds" ? <Grounds places={places} /> : <Desk places={places} />}
+          </section>
+        ) : (
+          <section aria-labelledby={`${rowLabel}-name`} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-place={ground}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button type="button" onClick={onHome} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground" data-garden-home-door="">
+                <Trans context="admin garden, back to home">The grounds</Trans>
+              </button>
+              <div className="min-w-0">
+                <h1 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h1>
+                <p className="text-sm text-muted-foreground">{i18n._(GARDEN_PLACES[ground].holds)}</p>
+              </div>
+            </div>
+            {rows.length > 0 && (
+              <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap gap-2">
+                {rows.map(({ key, label, icon: Icon, badge }) => {
+                  const here = key === tab;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      data-admin-tab={key}
+                      aria-current={here ? "page" : undefined}
+                      onClick={() => onOpenTab(key)}
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{label}</span>
+                      {badge && <span className="rounded-full border border-border px-1.5 text-[11px] uppercase tracking-wide">{badge}</span>}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+            <div className={`${pagesClass} rounded-2xl`} data-garden-pages="">
+              {children}
+            </div>
+          </section>
+        )}
+      </GardenFrame>
+    </div>
+  );
+}
