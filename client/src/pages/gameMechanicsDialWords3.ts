@@ -219,6 +219,10 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The guide's helper in Admin", context: "game variable platform.admin_helper, label" }),
     description: msg({ message: "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.", context: "game variable platform.admin_helper, description" }),
   },
+  "platform.admin_guide_dock": {
+    label: msg({ message: "The guide's dock in Admin", context: "game variable platform.admin_guide_dock, label" }),
+    description: msg({ message: "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.", context: "game variable platform.admin_guide_dock, description" }),
+  },
   "platform.admin_garden": {
     label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
     description: msg({ message: "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.", context: "game variable platform.admin_garden, description" }),
