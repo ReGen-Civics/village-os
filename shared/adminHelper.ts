@@ -300,6 +300,58 @@ function isFreeTextMoney(def: Named & Pick<VariableDef, "type">): boolean {
   return false;
 }
 
+/** The same question, for a test that holds the table below to it: is this dial free text the money rule holds? */
+export function holdsFreeTextMoney(def: Named & Pick<VariableDef, "type">): boolean {
+  return isFreeTextMoney(def);
+}
+
+/** What one free-text money dial names. */
+export type FreeTextNames = "address" | "destination" | "nothing";
+
+/**
+ * FREE TEXT ABOUT MONEY, DIAL BY DIAL (the coordinator, 28 Nov 2026). The money rule holds a dial by its category or
+ * by a word in its key, and neither says what the text NAMES. This table does, one entry a dial, each with one line
+ * saying why:
+ *
+ *   "address"      it names where value goes, and what is typed is an address
+ *   "destination"  it names where value goes or who holds it some other way: a token, a currency, an account, a link
+ *   "nothing"      it is free text about money that names no destination: a date, a tag, a window, words about pay
+ *
+ * WHAT FOLLOWS FROM A SIDE, and nothing else: the sentence a refusal uses (`proposalRefusal`), and the line an
+ * advice card shows where a value of hers would stand (`adviceYours`). No side lets her prepare the dial or put a
+ * value of hers on its card: every dial here is free text about money, refused under every rule set.
+ *
+ * A NEW FREE-TEXT MONEY DIAL IS PLACED HERE THE DAY IT IS ADDED. The test fails by the dial's key until it is, and
+ * fails on an entry whose dial is gone. Until then it reads as "nothing", the one sentence that is true of any dial.
+ */
+export const FREE_TEXT_MONEY: Readonly<Record<string, { names: FreeTextNames; why: string }>> = {
+  "tokens.equity_address": { names: "address", why: "The contract address of the equity token." },
+  "tokens.voice_address": { names: "address", why: "The contract address of the governance token." },
+  "hypha.treasury_address": { names: "address", why: "The address that holds the treasury." },
+  "tokens.base_rpc_url": { names: "destination", why: "The endpoint balances are read from. It is sealed, so no card and no sentence here is ever read for it." },
+  "hypha.link_treasury": { names: "destination", why: "The link people follow to the treasury." },
+  "economy.hypha_space": { names: "destination", why: "The space that claims to move real value are raised into." },
+  "gratitude.pool_token": { names: "destination", why: "The token the pool pays out." },
+  "governance.weight_token": { names: "destination", why: "The token whose holders weigh a vote." },
+  "redemption.tokens": { names: "destination", why: "The tokens that may be turned into money." },
+  "ledger.org_redemption_currencies": { names: "destination", why: "The currencies a venture is paid out in." },
+  "redemption.currencies": { names: "destination", why: "The currencies a member is paid out in." },
+  "budgets.village_circle_id": { names: "destination", why: "The circle that holds the budget lines for the whole village." },
+  "economy.claims_week_starts": { names: "nothing", why: "Four dates a year. A date sends value nowhere." },
+  "stay.work_exchange_tag": { names: "nothing", why: "A tag that marks which Quests earn credits. The reward lives on each Quest." },
+  "redemption.process_text": { names: "nothing", why: "The village's own words on how redemption works, read by members." },
+  "governance.window_mint_rule": { names: "nothing", why: "The window a vote on minting opens in." },
+  "org.pay_shape": { names: "nothing", why: "The shares of pay every role card shows, as percents and never an amount." },
+  "org.pay_shape_at_risk": { names: "nothing", why: "One line of words under the pay shape." },
+  "org.pay_shape_note": { names: "nothing", why: "One line of words under the pay shape." },
+  "feed.category_slug": { names: "nothing", why: "A forum category. The money rule reads the word feed as a fee." },
+};
+
+/** What this free-text money dial names. A dial the table does not hold yet names nothing, until somebody places it. */
+function freeTextNames(def: Pick<VariableDef, "key">): FreeTextNames {
+  return Object.prototype.hasOwnProperty.call(FREE_TEXT_MONEY, def.key) ? FREE_TEXT_MONEY[def.key].names : "nothing";
+}
+
 /** One of her own three switches, or a dial under `agents.`: what she may do, and what the agent accounts may do. */
 function isOwnOrAgents(def: Pick<VariableDef, "key">): boolean {
   if (def.key === HELPER_SWITCH || def.key === DOCK_SWITCH || def.key === MONEY_SWITCH || def.key.startsWith("agents.")) {
@@ -313,12 +365,12 @@ function isOwnOrAgents(def: Pick<VariableDef, "key">): boolean {
  * dial, the same under every rule set and whatever the model sent:
  *
  *   "own"      one of her own switches or the agents' settings: the village's decision, and a card never argues for it
- *   "address"  a money dial in free text whose key names an address (`_address`): where value goes
- *   "text"     any other money dial in free text: an account, a token name, a currency list, a line about pay
+ *   "address"  a money dial in free text that names an address (`FREE_TEXT_MONEY`): where value goes
+ *   "text"     any other money dial in free text: a token, a currency list, a tag, a line about pay
  */
 export function adviceYours(def: VariableDef): AdviceYours | null {
   if (isOwnOrAgents(def)) return "own";
-  if (isFreeTextMoney(def)) return /_address$/.test(def.key) ? "address" : "text";
+  if (isFreeTextMoney(def)) return freeTextNames(def) === "address" ? "address" : "text";
   return null;
 }
 
@@ -347,10 +399,12 @@ export function guideMaySee(def: (Named & Pick<VariableDef, "movedToSecret" | "w
  * Asked in this order. These hold under every rule set: a dial Admin does not
  * know, a sealed one, a withheld one, her own three switches, and any dial
  * under `agents.`. A money dial is refused unless the rules open money dials,
- * and then only free text is. A free-text dial in a money category names where
- * value goes or who holds it, and the sentence says so. One the money pattern
- * names by its key alone (the pattern's "fee" is inside "feed") is told only
- * what is true of it: it stays in the person's hands, and where to change it.
+ * and then only free text is. Free text that names where value goes or who
+ * holds it (`FREE_TEXT_MONEY`: an address, a token, a currency, an account)
+ * says so. Free text about money that names no destination (a date, a tag,
+ * words about pay, or `feed.category_slug`, which the pattern's "fee" catches
+ * inside "feed") is told only what is true of it: it stays in the person's
+ * hands, and where to change it.
  * A dial about choosing people is refused under every rule set, a money dial
  * that is also about choosing people among them.
  */
@@ -366,10 +420,10 @@ export function proposalRefusal(def: VariableDef | undefined, rules: GuideRules 
     // Money dials open only with the wide rules: a rule set that names one without the other opens nothing.
     if (!(rules.wide && rules.moneyDials)) return `${def.label} is about money, and money settings stay in your own hands. Open ${def.category} under Game Mechanics to change it.`;
     if (isFreeTextMoney(def)) {
-      if (HANDS_OFF_CATEGORIES.includes(def.category)) {
-        return `${def.label} names where value goes or who holds it, so only a person changes it: open ${def.category} under Game Mechanics to set it.`;
+      if (freeTextNames(def) === "nothing") {
+        return `${def.label} stays in your own hands: open ${def.category} under Game Mechanics to change it.`;
       }
-      return `${def.label} stays in your own hands: open ${def.category} under Game Mechanics to change it.`;
+      return `${def.label} names where value goes or who holds it, so only a person changes it: open ${def.category} under Game Mechanics to set it.`;
     }
     // An open money dial is still asked the next question: one that is also about choosing people stays a person's.
   }

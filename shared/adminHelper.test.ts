@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { VARIABLES, VARIABLES_BY_KEY, type VariableDef } from "./gameVariables";
 import {
   DOCK_SWITCH,
+  FREE_TEXT_MONEY,
   HANDS_OFF_CATEGORIES,
   HELPER_SWITCH,
   MONEY_SWITCH,
@@ -11,6 +12,7 @@ import {
   buildProposal,
   cleanTabs,
   guideMaySee,
+  holdsFreeTextMoney,
   mayPropose,
   proposalRefusal,
   queryWords,
@@ -96,6 +98,12 @@ describe("searchAdmin", () => {
  * unless it is handed others. Each kind of dial is picked by what it is: money by its category, sealed and the
  * agents' own by their definition, the switches by their keys.
  */
+/** The sentence a free-text money dial is refused in once money dials are open: the one its table entry says. */
+const saidOpen = (v: VariableDef) =>
+  (FREE_TEXT_MONEY[v.key]?.names ?? "nothing") === "nothing"
+    ? `${v.label} stays in your own hands: open ${v.category} under Game Mechanics to change it.`
+    : `${v.label} names where value goes or who holds it, so only a person changes it: open ${v.category} under Game Mechanics to set it.`;
+
 describe("the guide's rules", () => {
   const OPEN: GuideRules = { wide: true, moneyDials: true };
   const ADVISING: GuideRules = { wide: true, moneyDials: false };
@@ -132,7 +140,7 @@ describe("the guide's rules", () => {
     for (const v of text) {
       expect(proposalRefusal(v), v.key).toContain("money settings stay in your own hands");
       expect(proposalRefusal(v, ADVISING), v.key).toContain("money settings stay in your own hands");
-      expect(proposalRefusal(v, OPEN), v.key).toBe(`${v.label} names where value goes or who holds it, so only a person changes it: open ${v.category} under Game Mechanics to set it.`);
+      expect(proposalRefusal(v, OPEN), v.key).toBe(saidOpen(v));
     }
   });
 
@@ -171,20 +179,23 @@ describe("the guide's rules", () => {
   });
 
   it("free text that is money by its key alone is refused with a sentence that is true of it", () => {
+    // Which sentence is the table's (`FREE_TEXT_MONEY`): what the dial NAMES, never its category or its key.
     // The money pattern's "fee" is inside "feed", and other keys name pay or a treasury from outside the money
     // categories. Each is still refused, as it always was, and none is told it "names where value goes".
     const byKeyAlone = VARIABLES.filter((v) => (proposalRefusal(v) ?? "").includes("is about money") && !HANDS_OFF_CATEGORIES.includes(v.category) && !BOUNDED.includes(v.type));
     expect(byKeyAlone.length).toBeGreaterThan(3);
     expect(byKeyAlone.some((v) => v.key.startsWith("feed."))).toBe(true);
     for (const v of byKeyAlone) {
-      expect(proposalRefusal(v, OPEN), v.key).toBe(`${v.label} stays in your own hands: open ${v.category} under Game Mechanics to change it.`);
+      expect(proposalRefusal(v, OPEN), v.key).toBe(saidOpen(v));
       expect(mayPropose(v, OPEN), v.key).toBe(false);
       // Nothing about what she may prepare moved: refused under the old rules, refused with the money dial closed.
       expect(proposalRefusal(v, ADVISING), v.key).toBe(proposalRefusal(v));
     }
-    // In a money category the sentence stays, for every free-text dial there.
+    // The feed's category slug names no destination: the pattern's "fee" is inside "feed".
+    for (const v of byKeyAlone.filter((x) => x.key.startsWith("feed."))) expect(proposalRefusal(v, OPEN), v.key).not.toContain("names where value goes");
+    // In a money category the table decides too: a date, a tag or words about pay are told only what is true of them.
     const inCategory = VARIABLES.filter((v) => inMoney(v) && !BOUNDED.includes(v.type));
-    for (const v of inCategory) expect(proposalRefusal(v, OPEN), v.key).toContain("names where value goes or who holds it");
+    for (const v of inCategory) expect(proposalRefusal(v, OPEN), v.key).toBe(saidOpen(v));
     // The two sides are the whole of free-text money, and no dial is on both.
     const all = VARIABLES.filter((v) => (proposalRefusal(v) ?? "").includes("is about money") && !BOUNDED.includes(v.type));
     expect([...byKeyAlone, ...inCategory].map((v) => v.key).sort()).toEqual(all.map((v) => v.key).sort());
@@ -346,5 +357,36 @@ describe("the guide's rules", () => {
       const hit = searchAdmin(v.label, [], dials.map((d) => (d.key === v.key ? { ...d, value: "https://x.example/v2/abcdef0123456789abcdef0123456789" } : d)), all, OPEN);
       expect(hit.settings.find((s) => s.key === v.key)?.value).toContain("withheld");
     });
+  });
+});
+
+/*
+ * FREE TEXT ABOUT MONEY, DIAL BY DIAL (the coordinator, 28 Nov 2026). The table says what each such dial names, and a
+ * new one is placed there the day it is added: this fails by the dial's key until it is, and on an entry whose dial is gone.
+ */
+describe("what each free-text money dial names", () => {
+  const held = VARIABLES.filter((v) => holdsFreeTextMoney(v)).map((v) => v.key).sort();
+
+  it("holds every free-text money dial, and nothing else", () => {
+    expect(Object.keys(FREE_TEXT_MONEY).sort()).toEqual(held);
+  });
+
+  it("gives each one a side and a line saying why", () => {
+    for (const [key, { names, why }] of Object.entries(FREE_TEXT_MONEY)) {
+      expect(["address", "destination", "nothing"], key).toContain(names);
+      expect(why.trim().length, key).toBeGreaterThan(10);
+    }
+  });
+
+  it("says where value goes only for a dial that names it, and the rest only what is true of them", () => {
+    const open: GuideRules = { wide: true, moneyDials: true };
+    for (const [key, { names }] of Object.entries(FREE_TEXT_MONEY)) {
+      const def = VARIABLES_BY_KEY[key]!;
+      if (def.withheld || def.movedToSecret) continue;
+      const said = proposalRefusal(def, open) ?? "";
+      if (names === "nothing") expect(said, key).toContain("stays in your own hands");
+      else expect(said, key).toContain("names where value goes or who holds it");
+      expect(adviceYours(def), key).toBe(names === "address" ? "address" : "text");
+    }
   });
 });
