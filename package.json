@@ -10,6 +10,7 @@
     "start": "NODE_ENV=production node dist/index.js",
     "preview": "vite preview --host",
     "check": "tsc --noEmit",
+    "verify:local": "node scripts/verify-local.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:full": "node scripts/test-full.mjs",
