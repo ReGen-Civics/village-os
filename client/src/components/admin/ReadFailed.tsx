@@ -11,8 +11,8 @@ import { Trans } from "@lingui/react/macro";
 
 export default function ReadFailed({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-gray-200 bg-white p-4" data-testid="read-failed">
-      <p className="text-base text-gray-900">{children}</p>
+    <div role="alert" className="rounded-xl border border-border bg-card p-4" data-testid="read-failed">
+      <p className="text-base text-foreground">{children}</p>
       <button type="button" onClick={onRetry} className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-4 text-white">
         <Trans context="ReadFailed, button">Try again</Trans>
       </button>
