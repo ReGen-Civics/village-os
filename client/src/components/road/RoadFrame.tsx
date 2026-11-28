@@ -1,35 +1,28 @@
 /**
- * THE ROAD'S FRAME: the garden's own (the band across the top, what you see,
- * the guide's slot on the right), holding the road or one stone of it.
+ * THE ROAD'S FRAME, inside the Ceiba (client/src/components/admin/ceiba/panel.tsx): the road or one stone of it,
+ * on the kit's page with the trail of stones on its rail and the guide's slot beside the work.
  *
- * It draws inside a <Garden>, so the night look, the dock's place and this
- * person's brief-and-quiet setting are the garden's. It reads one thing, the
- * requirement view (`useRoad`), and every number on these pages comes from it.
+ * It draws inside the garden's shell, so the header, the band, the night look and this person's brief-and-quiet
+ * setting are the garden's. It reads one thing, the requirement view (`useRoad`), and every number on these pages
+ * comes from it. Every move between its pages goes through `go`, the Ceiba's views (./roadNav.tsx).
  *
- * THE BAND says where the village stands, in the words the admin garden's band
- * uses (`useLaunchBanner`), with the two ways out a person needs while the old
- * pages still exist: the old launch page and the old setup game.
- *
- * THE GUIDE'S SLOT is `RoadDock`: the one thing to do now, and the door to the
- * guide's own conversation. The guide's dock from the frame lane takes this
- * slot when it lands, and reads the same one thing.
+ * THE GUIDE'S SLOT is `RoadDock`: the one thing to do now, and the door to the guide's own conversation.
  */
 import { useState } from "react";
-import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { GARDEN_EXIT, SeedOfLife, StatusBand } from "@/components/admin/garden";
+import { GARDEN_EXIT, SeedOfLife } from "@/components/admin/garden";
 import { KitList, KitRow, type KitStone } from "@/components/kit/KitPieces";
-import { useLaunchBanner } from "@/components/admin/launchBanner";
 import { H2, HINT, LABEL, LEDE, LINK, TAB, TAB_ON, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { OLD_LAUNCH_PATH, OLD_SETUP_PATH, ROAD_LIST_VIEW, oldPageHref } from "@shared/roadDoors";
-import { ROAD_PATH, roadStonePath, type RoadStoneId } from "@shared/roadStones";
+import { BACKUP_DRILL_ROW, type RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 import RoadDock from "./RoadDock";
 import { RoadKitFrame } from "./frame";
 import { WaitingKeysHere } from "./StoneControls";
 import StonePage from "./StonePage";
 import { useRoad } from "./roadData";
+import { RoadNav, StoneLink, type RoadGo } from "./roadNav";
 import { useRoadWords, type RoadWords } from "./roadWords";
 
 export interface RoadFrameProps {
@@ -37,42 +30,19 @@ export interface RoadFrameProps {
   token: string;
   /** The stone to draw, or null for the road itself. */
   stone: RoadStoneId | null;
+  /** The rest of the view's address: `show=list` for every item, `item=<row>` for a row to open in view. */
+  params: Readonly<Record<string, string>>;
+  /** Opens a stone, or the road for null, as a Ceiba view. */
+  go: RoadGo;
   isFounder: boolean;
 }
 
-/** The road's own view, kept in the address so a reload and a shared link land on it. */
-function listAsked(): boolean {
-  try {
-    return new URLSearchParams(window.location.search).get("view") === ROAD_LIST_VIEW;
-  } catch {
-    return false;
-  }
-}
-
-export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
+export default function RoadFrame({ token, stone, params, go, isFounder }: RoadFrameProps) {
   const { t, i18n } = useLingui();
   const road = useRoad(token, i18n.locale);
   const words = useRoadWords();
   const village = useVillageName("");
-  const launch = useLaunchBanner(token);
   const villageName = village || t({ message: "The village", context: "road to launch, where the village has no name of its own yet" });
-
-  const band = (
-    <StatusBand
-      label={launch ? launch.short : villageName}
-      sentence={launch ? launch.full : undefined}
-      exit={
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
-            <Trans context="road to launch, the way to the old launch page">See the old launch page</Trans>
-          </a>
-          <a href={oldPageHref(OLD_SETUP_PATH)} className={GARDEN_EXIT} data-road-old="setup">
-            <Trans context="road to launch, the way to the old setup game">See the old setup game</Trans>
-          </a>
-        </span>
-      }
-    />
-  );
 
   const view = road.view;
   // The trail of fourteen stones, on the kit page's rail on every page of the road.
@@ -80,8 +50,8 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
     ? view.stones.map((s) => ({ key: s.id, label: words.name(s.id), state: s.state, note: words.detail(s, view) || undefined }))
     : [];
   return (
-    <div className="min-h-screen" data-road="">
-      {band}
+    <RoadNav go={go}>
+    <div data-road="">
       <RoadKitFrame trail={trail}>
         <RoadDock view={view} words={words} />
         {road.failed && !view ? (
@@ -93,29 +63,26 @@ export default function RoadFrame({ token, stone, isFounder }: RoadFrameProps) {
             <Trans context="road to launch, while the road is being read">Reading the road.</Trans>
           </p>
         ) : stone ? (
-          <StonePage token={token} view={view} stone={stone} words={words} village={villageName} isFounder={isFounder} onChanged={road.reload} />
+          <StonePage token={token} view={view} stone={stone} words={words} village={villageName} isFounder={isFounder} onChanged={road.reload} focus={params.item ?? null} />
         ) : (
-          <RoadHome view={view} words={words} village={villageName} />
+          <RoadHome view={view} words={words} village={villageName} listed={params.show === ROAD_LIST_VIEW} go={go} />
         )}
       </RoadKitFrame>
     </div>
+    </RoadNav>
   );
 }
 
-function RoadHome({ view, words, village }: { view: RoadView; words: RoadWords; village: string }) {
+function RoadHome({ view, words, village, listed, go }: { view: RoadView; words: RoadWords; village: string; listed: boolean; go: RoadGo }) {
   const { t } = useLingui();
-  const [list, setList] = useState<boolean>(listAsked);
+  const [list, setList] = useState<boolean>(listed);
+  // The view is kept in the address (`show=list`), so a reload and a shared link land on it.
   const choose = (next: boolean) => {
     setList(next);
-    try {
-      const url = new URL(window.location.href);
-      if (next) url.searchParams.set("view", ROAD_LIST_VIEW);
-      else url.searchParams.delete("view");
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    } catch {
-      // The address is a convenience. The view has already changed.
-    }
+    go(null, next ? { show: ROAD_LIST_VIEW } : {});
   };
+  const host = view.stones.find((s) => s.id === "host");
+  const drill = host?.items.find((it) => it.source === "launch" && it.id === BACKUP_DRILL_ROW);
 
   const label = t({ message: "The road to launch", context: "road to launch, the page's name" });
 
@@ -132,6 +99,15 @@ function RoadHome({ view, words, village }: { view: RoadView; words: RoadWords; 
           </p>
         </div>
       </header>
+
+      <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
+          <Trans context="road to launch, the way to the old launch page">See the old launch page</Trans>
+        </a>
+        <a href={oldPageHref(OLD_SETUP_PATH)} className={GARDEN_EXIT} data-road-old="setup">
+          <Trans context="road to launch, the way to the old setup game">See the old setup game</Trans>
+        </a>
+      </p>
 
       <WaitingKeysHere />
 
@@ -155,9 +131,17 @@ function RoadHome({ view, words, village }: { view: RoadView; words: RoadWords; 
               title={`${s.n}. ${words.name(s.id)}`}
               line={[words.state(s.state === "walked" ? "done" : "open"), words.detail(s, view)].filter(Boolean).join(" · ")}
               end={
-                <Link href={roadStonePath(s.id)} className={LINK} data-road-open={s.id}>
-                  {t({ message: "Open", context: "road to launch, open a stone from the road" })}
-                </Link>
+                <span className="flex flex-wrap items-center gap-3">
+                  {s.id === "host" && drill && drill.state !== "done" ? (
+                    // The backup drill, one press from the list: the Host stone opens with its row in view.
+                    <StoneLink stone="host" params={{ item: BACKUP_DRILL_ROW }} className={LINK} data-road-drill="">
+                      {t({ message: "Do the backup drill", context: "road to launch, from the stone list to the backup drill on the Host stone" })}
+                    </StoneLink>
+                  ) : null}
+                  <StoneLink stone={s.id} className={LINK} data-road-open={s.id}>
+                    {t({ message: "Open", context: "road to launch, open a stone from the road" })}
+                  </StoneLink>
+                </span>
               }
             />
           ))}
@@ -187,9 +171,9 @@ function EveryItem({ view, words }: { view: RoadView; words: RoadWords }) {
       {view.stones.map((s) => (
         <section key={s.id} aria-labelledby={`road-list-${s.id}`} className={TILE}>
           <h2 id={`road-list-${s.id}`} className={LABEL}>
-            <Link href={roadStonePath(s.id)} className="underline underline-offset-4 hover:no-underline">
+            <StoneLink stone={s.id} className="underline underline-offset-4 hover:no-underline">
               {s.n}. {words.name(s.id)}
-            </Link>
+            </StoneLink>
           </h2>
           {s.items.length === 0 ? (
             <p className={HINT}>
@@ -214,9 +198,7 @@ function EveryItem({ view, words }: { view: RoadView; words: RoadWords }) {
         </section>
       ))}
       <p className={HINT}>
-        <Link href={ROAD_PATH} className="underline underline-offset-4 hover:no-underline" onClick={() => undefined}>
-          <Trans context="road to launch, under the list view">Each stone's own page holds the controls for what is listed under it.</Trans>
-        </Link>
+        <Trans context="road to launch, under the list view">Each stone's own page holds the controls for what is listed under it.</Trans>
       </p>
     </div>
   );

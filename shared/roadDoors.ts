@@ -53,6 +53,9 @@ export const OLD_SETUP_VIEWS: Readonly<Record<string, string>> = {
 /** The road as one list of every item, which is what the setup game's field notes were. */
 export const ROAD_LIST_VIEW = "list";
 
+/** The practice rehearsal's own page, linked from the Rehearse stone while the rehearsal runs from a terminal. */
+export const REHEARSAL_DOC_URL = "https://github.com/ReGen-Civics/village-os/blob/main/docs/REHEARSAL.md"; // brand-ok: the upstream platform repository's own address, never a village's brand
+
 export interface OldAddress {
   pathname: string;
   /** With or without its leading "?". */

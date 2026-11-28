@@ -15,15 +15,16 @@
  * so. A link written for the old pages is followed to the stone that now holds
  * it (`roadHref`, shared/roadDoors.ts).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_NOTICE, BTN_SECONDARY, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK, TILE } from "@/components/journey/look";
 import { roadHref } from "@shared/roadDoors";
-import { ROAD_PATH, roadStonePath, type RoadStoneId } from "@shared/roadStones";
+import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadItem, RoadStone, RoadView } from "@shared/roadView";
 import StoneControls from "./StoneControls";
 import { answerLaunchRow } from "./roadData";
+import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
 
 export interface StonePageProps {
@@ -34,6 +35,8 @@ export interface StonePageProps {
   village: string;
   isFounder: boolean;
   onChanged: () => void;
+  /** A row to open in view (`item=` in the address): the stone list's one press to the backup drill. */
+  focus?: string | null;
 }
 
 function Fix({ href, label }: { href: string | null; label: string }) {
@@ -84,10 +87,17 @@ function RowAnswers({ item, token, open, onChanged }: { item: RoadItem; token: s
   );
 }
 
-function ItemRow({ item, words, token, open, onChanged }: { item: RoadItem; words: RoadWords; token: string; open: boolean; onChanged: () => void }) {
+function ItemRow({ item, words, token, open, onChanged, focus }: { item: RoadItem; words: RoadWords; token: string; open: boolean; onChanged: () => void; focus?: string | null }) {
   const { t } = useLingui();
+  const asked = !!focus && focus === item.id;
+  const at = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!asked || !at.current) return;
+    at.current.scrollIntoView({ block: "center" });
+    at.current.focus({ preventScroll: true });
+  }, [asked]);
   return (
-    <li className={`${TILE} flex flex-col gap-1`} data-road-item={`${item.source}:${item.id}`} data-state={item.state}>
+    <li ref={at} tabIndex={asked ? -1 : undefined} className={`${TILE} flex flex-col gap-1`} data-road-item={`${item.source}:${item.id}`} data-state={item.state} data-road-asked={asked ? "" : undefined}>
       <span className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-foreground">{item.title}</span>
         <span className={CHIP_SOFT}>{words.state(item.state)}</span>
@@ -119,21 +129,21 @@ function ItemRow({ item, words, token, open, onChanged }: { item: RoadItem; word
   );
 }
 
-function List({ title, items, words, token, open, onChanged, testId }: { title: string; items: RoadItem[]; words: RoadWords; token: string; open: boolean; onChanged: () => void; testId: string }) {
+function List({ title, items, words, token, open, onChanged, testId, focus }: { title: string; items: RoadItem[]; words: RoadWords; token: string; open: boolean; onChanged: () => void; testId: string; focus?: string | null }) {
   if (!items.length) return null;
   return (
     <section className="flex flex-col gap-2" aria-label={title} data-road-list={testId}>
       <h2 className={LABEL}>{title}</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {items.map((it) => (
-          <ItemRow key={`${it.source}:${it.id}`} item={it} words={words} token={token} open={open} onChanged={onChanged} />
+          <ItemRow key={`${it.source}:${it.id}`} item={it} words={words} token={token} open={open} onChanged={onChanged} focus={focus} />
         ))}
       </ul>
     </section>
   );
 }
 
-export default function StonePage({ token, view, stone, words, village, isFounder, onChanged }: StonePageProps) {
+export default function StonePage({ token, view, stone, words, village, isFounder, onChanged, focus = null }: StonePageProps) {
   const { t } = useLingui();
   const here = view.stones.find((s) => s.id === stone) as RoadStone;
   const at = view.stones.findIndex((s) => s.id === stone);
@@ -148,18 +158,18 @@ export default function StonePage({ token, view, stone, words, village, isFounde
   return (
     <article className="flex flex-col gap-5 p-4 sm:p-6" data-road-stone={stone} data-state={here.state} aria-labelledby="stone-name">
       <nav className="flex flex-wrap items-center gap-3 text-sm" aria-label={t({ message: "Along the road", context: "road to launch, the stone page's way back and on" })}>
-        <Link href={ROAD_PATH} className={LINK}>
+        <StoneLink stone={null} className={LINK}>
           <Trans context="road to launch, back to the road">The road</Trans>
-        </Link>
+        </StoneLink>
         {before ? (
-          <Link href={roadStonePath(before.id)} className={LINK}>
+          <StoneLink stone={before.id} className={LINK}>
             {t({ message: `Back to ${words.name(before.id)}`, context: "road to launch, the stone before" })}
-          </Link>
+          </StoneLink>
         ) : null}
         {after ? (
-          <Link href={roadStonePath(after.id)} className={LINK}>
+          <StoneLink stone={after.id} className={LINK}>
             {t({ message: `On to ${words.name(after.id)}`, context: "road to launch, the stone after" })}
-          </Link>
+          </StoneLink>
         ) : null}
       </nav>
 
@@ -187,7 +197,7 @@ export default function StonePage({ token, view, stone, words, village, isFounde
         </section>
       ) : null}
 
-      <List title={t({ message: "What the launch asks for here", context: "road to launch, a stone's launch rows" })} items={rows} words={words} token={token} open={open} onChanged={onChanged} testId="launch" />
+      <List title={t({ message: "What the launch asks for here", context: "road to launch, a stone's launch rows" })} items={rows} words={words} token={token} open={open} onChanged={onChanged} testId="launch" focus={focus} />
       <List title={t({ message: "Keys and accounts", context: "road to launch, a stone's seeds" })} items={seeds} words={words} token={token} open={open} onChanged={onChanged} testId="seeds" />
       <List title={t({ message: "What the modules you run need", context: "road to launch, a stone's module needs" })} items={needs} words={words} token={token} open={open} onChanged={onChanged} testId="needs" />
 

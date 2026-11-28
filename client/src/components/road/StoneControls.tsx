@@ -29,7 +29,8 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
-import { BTN_SECONDARY, HINT, LABEL, TILE } from "@/components/journey/look";
+import { BTN_SECONDARY, HINT, LABEL, LINK, TILE } from "@/components/journey/look";
+import { REHEARSAL_DOC_URL } from "@shared/roadDoors";
 import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 
@@ -205,6 +206,18 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
           {wizard}
           <Block title={t({ message: "The test run", context: "road to launch, the test run on its stone" })} testId="test-run">
             <TestRun />
+          </Block>
+          <Block title={t({ message: "The practice rehearsal", context: "road to launch, the practice rehearsal on the Rehearse stone" })} testId="rehearsal">
+            <div className={`${TILE} flex flex-col gap-2`}>
+              <p className={HINT}>
+                <Trans context="road to launch, the practice rehearsal runs from a terminal for now">
+                  For now the practice rehearsal runs from a terminal: made-up people walk the whole joining path on a fresh server with an empty database, and every page and every letter they meet is kept for you to read. Pressing it from this page comes later.
+                </Trans>
+              </p>
+              <a href={REHEARSAL_DOC_URL} target="_blank" rel="noreferrer" className={LINK} data-road-rehearsal-doc="">
+                <Trans context="road to launch, the link to the practice rehearsal's own page">How to run the rehearsal</Trans>
+              </a>
+            </div>
           </Block>
         </>
       );

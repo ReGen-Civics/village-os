@@ -73,6 +73,23 @@ export function roadStonePath(stone: RoadStoneId): string {
   return `${ROAD_PATH}/${stone}`;
 }
 
+/** The Ceiba's view for the road itself, the stone list; each stone is a view under its own id beside it. */
+export const CEIBA_ROAD_VIEW = "road";
+
+/**
+ * A Ceiba view's address in the garden: the shell's `viewAddress("ceiba", view, params)`
+ * (client/src/components/admin/gardenMount/placeKit.ts), held equal by client/src/components/admin/ceiba/place.test.ts.
+ * Kept here so the road's pages and the old doors reach it without loading the shell.
+ */
+export function ceibaViewPath(view: string, params: Readonly<Record<string, string>> = {}): string {
+  const q = new URLSearchParams({ place: "ceiba", view });
+  for (const [k, v] of Object.entries(params)) if (k !== "place" && k !== "view") q.set(k, v);
+  return `/admin?${q.toString()}`;
+}
+
+/** The launch row the backup drill is (shared/launchRequirements.ts), opened in view from the stone list. */
+export const BACKUP_DRILL_ROW = "backups-drilled";
+
 export function isRoadStoneId(v: unknown): v is RoadStoneId {
   return typeof v === "string" && (ROAD_STONE_IDS as readonly string[]).includes(v);
 }

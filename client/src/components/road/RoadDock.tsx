@@ -8,11 +8,10 @@
  * claims no act a person has to press.
  */
 import { lazy, Suspense, useState } from "react";
-import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_SECONDARY, HINT, LINK } from "@/components/journey/look";
-import { roadStonePath } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
+import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
 
 const LaunchGuide = lazy(() => import("@/components/journey/LaunchGuide").then((m) => ({ default: m.LaunchGuide })));
@@ -28,9 +27,9 @@ export default function RoadDock({ view, words }: { view: RoadView | null; words
             {words.oneThing(view)}
           </p>
           {view.current ? (
-            <Link href={roadStonePath(view.current)} className={LINK}>
+            <StoneLink stone={view.current} className={LINK}>
               {t({ message: `Open ${words.name(view.current)}`, context: "road to launch, the guide's door to the stone to stand on" })}
-            </Link>
+            </StoneLink>
           ) : null}
         </>
       ) : (

@@ -1,35 +1,42 @@
 /**
- * THE ROAD TO LAUNCH, inside the garden's frame.
+ * THE ROAD TO LAUNCH'S OWN ADDRESSES, kept so every link ever sent still lands:
  *
- *   /admin/road            the fourteen stones, in order, each with its state
- *   /admin/road/<stone>    one stone: what it is for, and every control that
- *                          sits on it, working as it works today
+ *   /admin/road            the stone list
+ *   /admin/road/<stone>    one stone
  *
- * BEHIND THE VILLAGE'S DIAL (`platform.admin_garden`, off by default). With
- * the dial off this page is not a place: it sends whoever opened it to the
- * launch page they have always had, and that page draws exactly as before.
- * With the dial on, the old launch page and the old setup game send their
- * people here (shared/roadDoors.ts), each old view landing on its stone.
+ * The road itself is the Ceiba's views now (client/src/components/admin/ceiba/). So this page only sends a person on:
  *
- * WHO SEES IT. Whoever may read the launch page: an admin or a founder. A
- * member keeps the member's copy of the old page, which holds the test run
- * and the hand-over, and a stranger meets its sign-in.
+ *   in the garden          to the Ceiba's view, `/admin?place=ceiba&view=<stone>`, with the rest of the address
+ *                          (`?view=list` becomes `show=list`, `?item=` stays), in place, so the back button skips it
+ *   not in the garden      to the launch page they have always had, kept there by ?old=1 so the two never send
+ *                          each other round (the garden's switch off, or this person on the old admin)
  *
- * The file is named Admin*.tsx so the build keeps it in a chunk of its own
- * (client/src/lib/privilegedChunks.ts): nobody who is not on the road ever
- * downloads it, and nothing here is on any page's first view.
+ * The Ceiba's `whenOff` names this page, so a view opened with the garden off arrives here and goes on to the old
+ * launch page. Nothing is drawn while the switch is not known, so a fresh browser is never sent away on a guess.
+ *
+ * WHO. Whoever may read the launch page: an admin or a founder. Anybody else goes to the old page, which keeps the
+ * member's copy and its sign-in. The file is named Admin*.tsx so the build keeps it in a chunk of its own
+ * (client/src/lib/privilegedChunks.ts).
  */
 import { Redirect, useRoute } from "wouter";
 import Layout from "@/components/Layout";
-import { Garden } from "@/components/admin/garden";
-import RoadFrame from "@/components/road/RoadFrame";
 import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { useDoorDial } from "@/lib/roadDoor";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { OLD_LAUNCH_PATH, oldPageHref } from "@shared/roadDoors";
-import { ROAD_PATH, isRoadStoneId } from "@shared/roadStones";
+import { OLD_LAUNCH_PATH, ROAD_LIST_VIEW, oldPageHref } from "@shared/roadDoors";
+import { CEIBA_ROAD_VIEW, ROAD_PATH, ceibaViewPath, isRoadStoneId } from "@shared/roadStones";
+
+/** The Ceiba's address for an old road address: its stone (or the road), and what the old address asked for. */
+export function ceibaFor(stone: string | undefined, search: string): string {
+  const q = new URLSearchParams(search);
+  const params: Record<string, string> = {};
+  if (q.get("view") === ROAD_LIST_VIEW) params.show = ROAD_LIST_VIEW;
+  const item = q.get("item");
+  if (item) params.item = item;
+  return ceibaViewPath(stone && isRoadStoneId(stone) ? stone : CEIBA_ROAD_VIEW, params);
+}
 
 export default function AdminRoad() {
   const { user, loading } = useAuth();
@@ -41,19 +48,7 @@ export default function AdminRoad() {
   const dial = useDoorDial(!loading && mayRead, { trustKeptOff: false });
   const [, params] = useRoute(`${ROAD_PATH}/:stone`);
 
-  // Nothing is drawn while the answer is not known, so neither page flashes before the other.
   if (loading || (mayRead && dial === "unknown")) return <Layout><div className="min-h-screen" aria-busy="true" /></Layout>;
-  // Not in the garden: the old launch page, kept there by ?old=1 so the two never send each other round.
   if (!user || !mayRead || !token || dial !== "on" || garden.oldChosen) return <Redirect to={oldPageHref(OLD_LAUNCH_PATH)} replace />;
-
-  const stone = params?.stone;
-  if (stone !== undefined && !isRoadStoneId(stone)) return <Redirect to={ROAD_PATH} replace />;
-
-  return (
-    <Layout>
-      <Garden personKey={String(user.id)}>
-        <RoadFrame token={token} stone={stone ?? null} isFounder={user.role === "founder"} />
-      </Garden>
-    </Layout>
-  );
+  return <Redirect to={ceibaFor(params?.stone, typeof window === "undefined" ? "" : window.location.search)} replace />;
 }

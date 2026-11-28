@@ -129,12 +129,13 @@ describe("the dock and the garden never ride a shared group, and neither does a 
     expect(opensPrivileged(lazyImportsOf(src("components", "admin", "dock", "JourneyGuide.tsx")))).toBe(true);
   });
 
-  it("keeps a route page that draws the dock or the garden in a file of its own: the road to launch does, at /admin/road", () => {
+  it("keeps a route page that draws the dock or the garden in a file of its own, and the road's old page under /admin keeps one too", () => {
     expect(drawsAdminOnly([])).toBe(false);
     expect(drawsAdminOnly(["/repo/client/src/components/treasury/deskLooks.tsx", "/repo/client/src/components/admin/MintDesk.tsx"])).toBe(false);
     expect(drawsAdminOnly(["/repo/client/src/components/admin/dock/JourneyGuide.tsx"])).toBe(true);
     expect(drawsAdminOnly(["C:\\repo\\client\\src\\components\\admin\\garden\\index.ts"])).toBe(true);
-    // The road to launch draws the garden from its own page under /admin (29 Nov 2026), named Admin* so it keeps its own file.
+    // The road to launch is the Ceiba's views now (29 Nov 2026): its old page under /admin only sends a person on, and
+    // it reads the garden's switch to do so (gardenMount), so it still keeps a file of its own, named Admin*.
     const road = src("pages", "AdminRoad.tsx");
     expect(drawsAdminOnly(staticImportsOf(road))).toBe(true);
     expect(mayJoinSharedGroup(road)).toBe(false);

@@ -852,3 +852,33 @@ msgstr "Las variables que faltan, para pegar"
 msgctxt "road to launch, the Host stone's control"
 msgid "Hosting in one sitting"
 msgstr "El alojamiento de una sola vez"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/admin/ceiba/place.ts
+msgctxt "admin garden, the Ceiba's line under its name"
+msgid "The road to launch: fourteen stones to the vote that starts the Game"
+msgstr "El camino al lanzamiento: catorce piedras hasta la votación que inicia el Juego"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/RoadFrame.tsx
+msgctxt "road to launch, from the stone list to the backup drill on the Host stone"
+msgid "Do the backup drill"
+msgstr "Hacer el simulacro de copia"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the practice rehearsal on the Rehearse stone"
+msgid "The practice rehearsal"
+msgstr "El ensayo de práctica"
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the practice rehearsal runs from a terminal for now"
+msgid "For now the practice rehearsal runs from a terminal: made-up people walk the whole joining path on a fresh server with an empty database, and every page and every letter they meet is kept for you to read. Pressing it from this page comes later."
+msgstr "Por ahora el ensayo de práctica se ejecuta desde una terminal: personas inventadas recorren todo el camino de ingreso en un servidor nuevo con una base de datos vacía, y cada página y cada carta que encuentran se guarda para que la leas. Iniciarlo desde esta página llegará más adelante."
+
+# needs-native-review: the road to launch, 29 Nov 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the link to the practice rehearsal's own page"
+msgid "How to run the rehearsal"
+msgstr "Cómo ejecutar el ensayo"
