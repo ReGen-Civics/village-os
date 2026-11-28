@@ -119,6 +119,7 @@ describe.skipIf(!configured)("pre-handover badge awards against a real schema", 
     roleHolders: () => [],
     roles: () => [],
     villageHeld: async () => (await q("SELECT capability FROM capability_holding")).map((r: any) => String(r.capability)), // module-review-ok: fixture SQL against the S5 scratch schema
+    agentIds: async () => [] as string[],
   });
 
   it("an admin's award reports the key but not as the village's", async () => {

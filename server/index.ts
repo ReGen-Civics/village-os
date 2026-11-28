@@ -3242,6 +3242,7 @@ const holderReads: HolderReads = {
   roleHolders: loadPowerHoldings,
   roles: loadRoles,
   villageHeld: () => villageHeldCapabilities(getPool()),
+  agentIds: () => agentAccountIds(getPool()), // an agent is never counted as a holder (docs/POWER_SOURCES.md, 2.9)
 };
 const liveHoldersOf = (capability: string): Promise<string[]> => liveHoldersNow(holderReads, capability);
 const powerAssignGate = makePowerAssignGate({ authedUser, capabilityCtx, liveHoldersOf });

@@ -153,6 +153,7 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
     roleHolders: () => holdings,
     roles: () => input.roles.map((r) => ({ id: r.id, name: r.name, capabilities: roleCapabilityList(r.capabilities), isExample: r.isExample })),
     villageHeld: async () => villageHeld,
+    agentIds: async () => input.users.filter((u) => u.isAgent).map((u) => u.id),
   };
   const counted = new Map<string, Set<string>>();
   for (const cap of ALL_CAPABILITIES) counted.set(cap, new Set(await liveHoldersNow(reads, cap)));

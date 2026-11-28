@@ -161,7 +161,7 @@ describe("a snapshot built from rows: one plane at a time", () => {
     ]);
   });
 
-  it("an agent gains nothing from a role or a badge, and the counter that counts it anyway is reported", async () => {
+  it("an agent gains nothing from a role or a badge, and the holder count leaves it out too", async () => {
     const s = await buildPowerSnapshot(
       village({
         holdings: [...village().holdings, { id: "h4", roleId: "treasury", userId: "u-bot", grantedBy: "u-iris", grantedAt: PAST, termEndsAt: null, seasonId: null }],
@@ -171,13 +171,10 @@ describe("a snapshot built from rows: one plane at a time", () => {
     expect(power(s, "u-bot", "role.pay")?.held ?? false).toBe(false);
     expect(power(s, "u-bot", "role.pay")?.sources ?? []).toEqual([]);
     expect(power(s, "u-bot", "library.keep")?.held ?? false).toBe(false);
-    // Today's counter has no agent mask, so it names the agent as a holder the gate refuses (section g of the doc).
-    expect(s.disagreements).toEqual(
-      expect.arrayContaining([
-        { userId: "u-bot", capability: "role.pay", held: false, counted: true },
-        { userId: "u-bot", capability: "library.keep", held: false, counted: true },
-      ]),
-    );
+    // The holder count masks agents as the gate does (docs/POWER_SOURCES.md, 2.9), so it and the gate agree.
+    expect(power(s, "u-bot", "role.pay")?.counted ?? false).toBe(false);
+    expect(power(s, "u-bot", "library.keep")?.counted ?? false).toBe(false);
+    expect(s.disagreements).toEqual([]);
   });
 
   it("records the holder's door: open to the title before launch, shut after it while a steward sits", async () => {
@@ -378,7 +375,7 @@ describe.skipIf(!configured)("a seeded scratch village, before, after and back",
     expect(power(s, "u-ken", "member.vouch")?.sources).toEqual([expect.objectContaining({ kind: "role", ref: "vouchers", carriedBy: "member.superVouch" })]);
     expect(power(s, "u-bot", "role.pay")?.held ?? false).toBe(false);
     expect(power(s, "u-bot", "library.keep")?.held ?? false).toBe(false);
-    expect(s.disagreements).toEqual(expect.arrayContaining([{ userId: "u-bot", capability: "role.pay", held: false, counted: true }]));
+    expect(s.disagreements).toEqual([]);
     expect(s.village.map((v) => v.capability)).toEqual(["cash.pay"]);
   });
 

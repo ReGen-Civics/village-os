@@ -269,10 +269,12 @@ model; it becomes a projection of the one read.
   refuse an agent account by name.
 - **Reads:** the one read masks an agent on every source (title, badge, role, seat, direct), as
   `capabilityCtx` already does for roles and badges, and keeps `AGENT_NEVER_KEYS`.
-- **The counter gets the same mask.** Today `liveHoldersOfCapability` counts an agent's direct role
-  rows and badges while the gate refuses them. The proof tool shows it on a seeded village (an agent
-  seated in Treasury is counted as a `role.pay` holder). Counting is not acting, so nothing has moved
-  value through it, but the doors that list or notify holders read that count.
+- **The counter gets the same mask** (step 3, built first). `liveHoldersOfCapability` used to count
+  an agent's direct role rows and badges while the gate refused them; the proof tool showed it on a
+  seeded village (an agent seated in Treasury counted as a `role.pay` holder). Counting is not
+  acting, so nothing moved value through it, but the doors that list or notify holders read that
+  count. `liveHoldersNow` and `leftEmptyByRemovalNow` (`server/lib/holdersNow.ts`) now leave every
+  agent account out of the role and badge planes before the rule counts.
 - Nothing here loosens a money key for an agent. The default holder (2.6) is the stewards, and an
   agent is never a steward.
 
