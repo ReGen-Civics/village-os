@@ -14,7 +14,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
-import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
+import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
 import { splitArtifact, type SplitResult } from "./server/lib/groundsSplit";
@@ -337,6 +337,10 @@ function guardRouteFirstViews(): Plugin {
       };
       const name = (id: string) => shortId(id, root);
       const failures: string[] = [];
+      // scripts/admin-on-member.json, read once: its `exceptions` may never ride a key route's first view (exceptionsInFirstView).
+      const listFile = path.resolve(root, "scripts", "admin-on-member.json");
+      const listDoc = (fs.existsSync(listFile) ? JSON.parse(fs.readFileSync(listFile, "utf8")) : { modules: [] }) as { modules: string[]; exceptions?: Record<string, unknown> };
+      const exceptions = new Set(Object.keys(listDoc.exceptions ?? {}));
       const everyPage: RouteChunkFacts[] = [];
       for (const piece of spec.everyPage ?? []) {
         const c = pageChunk(chunks, path.resolve(root, piece));
@@ -361,6 +365,8 @@ function guardRouteFirstViews(): Plugin {
         if (gone.length) this.warn(`scripts/route-first-view.json: ${r.path} lists ${gone.length} module(s) that no longer ride its first view; remove them: ${gone.join(", ")}`);
         const msg = routeVerdictMessage(v, root);
         if (msg) failures.push(msg);
+        const riding = exceptionsInFirstView(v.chunks, chunks, exceptions, name);
+        if (riding.length) failures.push(`guard-admin-chunks: ${r.path}'s first view carries ${riding.length} module(s) scripts/admin-on-member.json lets onto members' files only as the road's guide (exceptions): ${riding.join(", ")}. Every visitor of that route would pay for them; keep them out of its chunks.`);
       }
       /*
        * GUARD-ADMIN-CHUNKS: no file a member's browser can fetch carries code
@@ -376,14 +382,18 @@ function guardRouteFirstViews(): Plugin {
       for (const c of leaks) failures.push(`guard-admin-chunks: ${c.fileName} is a file a member's browser can fetch, and it carries ${c.admin.length} module(s) only an admin route reaches (${c.admin.slice(0, 5).map(name).join(", ")}${c.admin.length > 5 ? ", ..." : ""}). A group rule in vite.config.ts put them beside member code: keep admin-only modules out of it (adminOnlySet).`);
       // And the admin folder's modules on members' files, held to scripts/admin-on-member.json, a list that only shrinks (privilegedChunks.ts, ADMIN_FOLDER).
       const onMember = adminFolderOnMemberFiles(built, memberFiles(built, adminRootIds, ROUTER, routerOnly), name);
-      const listFile = path.resolve(root, "scripts", "admin-on-member.json");
-      const listed = new Set<string>(fs.existsSync(listFile) ? (JSON.parse(fs.readFileSync(listFile, "utf8")).modules as string[]) : []);
+      const listed = new Set<string>(listDoc.modules);
       const added = onMember.filter((m) => !listed.has(m));
       // A listed file this tree does not have is held for a branch in flight (a release train): kept, never called gone.
       const held = Array.from(listed).filter((m) => !fs.existsSync(path.resolve(root, m)));
       if (process.env.ADMIN_ON_MEMBER_WRITE) {
         if (listed.size > 0 && added.length) failures.push(`ADMIN_ON_MEMBER_WRITE refuses to add to scripts/admin-on-member.json: ${added.join(", ")}`);
-        else fs.writeFileSync(listFile, JSON.stringify({ modules: [...onMember, ...held].sort() }, null, 2) + "\n");
+        else {
+          // The file's other keys stay; an exception leaves with its module.
+          const modules = [...onMember, ...held].sort();
+          const kept = listDoc.exceptions ? Object.fromEntries(Object.entries(listDoc.exceptions).filter(([m]) => modules.includes(m))) : undefined;
+          fs.writeFileSync(listFile, JSON.stringify({ ...listDoc, modules, ...(kept ? { exceptions: kept } : {}) }, null, 2) + "\n");
+        }
       } else if (added.length) {
         failures.push(`guard-admin-chunks: ${added.length} module(s) from client/src/components/admin/ now ride a file a member's browser can fetch, and scripts/admin-on-member.json does not list them: ${added.join(", ")}. A member page (or something it imports) imports them. Make that import lazy behind the page or role that draws them, or move the small piece a member page uses out of the admin folder. The list only shrinks.`);
       }

@@ -244,6 +244,18 @@ export function memberFiles(chunks: readonly BuiltChunk[], roots: ReadonlySet<st
  */
 export const ADMIN_FOLDER = /client[\\/]src[\\/]components[\\/]admin[\\/]/;
 
+/**
+ * The list's exceptions (scripts/admin-on-member.json, `exceptions`) that ride a key route's first view, by name. An
+ * exception was let onto members' files because only the road's guide reaches it (client/src/lib/adminOnMember.test.ts):
+ * on a first view it would be paid by every visitor, which the ruling never allowed.
+ */
+export function exceptionsInFirstView(viewFiles: readonly string[], chunks: ReadonlyArray<{ fileName: string; moduleIds: readonly string[] }>, exceptions: ReadonlySet<string>, name: (id: string) => string): string[] {
+  const inView = new Set(viewFiles);
+  const out = new Set<string>();
+  for (const c of chunks) if (inView.has(c.fileName)) for (const id of c.moduleIds) if (exceptions.has(name(id))) out.add(name(id));
+  return Array.from(out).sort();
+}
+
 /** The modules under the admin folder a member's file carries, as `name` spells them, sorted. */
 export function adminFolderOnMemberFiles(chunks: readonly BuiltChunk[], reached: ReadonlySet<string>, name: (id: string) => string): string[] {
   const out = new Set<string>();
