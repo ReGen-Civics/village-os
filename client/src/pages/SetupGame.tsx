@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
-import { useOldDoor } from "@/components/road/roadData";
+import { useOldDoor } from "@/lib/roadDoor";
 import { Redirect } from "wouter";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import type { DomainPanel, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";

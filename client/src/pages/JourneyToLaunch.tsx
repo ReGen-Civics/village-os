@@ -17,14 +17,14 @@
  */
 import Layout from "@/components/Layout";
 import { EconomicsView } from "@/components/journey/EconomicsView";
-import { JourneyGuide } from "@/components/admin/dock/JourneyGuide";
+import { LaunchGuide } from "@/components/journey/LaunchGuide";
 import { TestRun } from "@/components/journey/TestRun";
 import { ViewTab } from "@/components/canvas/CanvasBaseline";
 import { CanvasView } from "@/components/canvas/CanvasView";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Redirect } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { useOldDoor } from "@/components/road/roadData";
+import { useOldDoor } from "@/lib/roadDoor";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken, fetchGameMe } from "@/lib/gameApi";
 import {
@@ -637,7 +637,8 @@ export default function JourneyToLaunch() {
           )}
         </div>
       </div>
-      <JourneyGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} admin={isAdmin} fixes={items} blocking={status?.blockingOpen} />
+      {/* The launch guide, the member's own. The garden's dock lives on the road (/admin/road), never on this page. */}
+      <LaunchGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} />
     </Layout>
   );
 }

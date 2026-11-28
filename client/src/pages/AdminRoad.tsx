@@ -23,23 +23,25 @@ import { Redirect, useRoute } from "wouter";
 import Layout from "@/components/Layout";
 import { Garden } from "@/components/admin/garden";
 import RoadFrame from "@/components/road/RoadFrame";
-import { useRoadDial } from "@/components/road/roadData";
+import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { OLD_LAUNCH_PATH } from "@shared/roadDoors";
+import { OLD_LAUNCH_PATH, oldPageHref } from "@shared/roadDoors";
 import { ROAD_PATH, isRoadStoneId } from "@shared/roadStones";
 
 export default function AdminRoad() {
   const { user, loading } = useAuth();
   const mayRead = hasAdminAccess(user);
   const token = loading ? undefined : mayRead ? authToken() : null;
-  const dial = useRoadDial(token);
+  // The garden lane's one reader: the village's switch is on and this person has not chosen the old admin.
+  const garden = useInGarden(token ?? null, user ? String(user.id) : undefined);
   const [, params] = useRoute(`${ROAD_PATH}/:stone`);
 
   // Nothing is drawn while the answer is not known, so neither page flashes before the other.
-  if (loading || dial === "unknown") return <Layout><div className="min-h-screen" aria-busy="true" /></Layout>;
-  if (!user || !mayRead || !token || dial === "off") return <Redirect to={OLD_LAUNCH_PATH} replace />;
+  if (loading) return <Layout><div className="min-h-screen" aria-busy="true" /></Layout>;
+  // Not in the garden: the old launch page, kept there by ?old=1 so the two never send each other round.
+  if (!user || !mayRead || !token || !garden.inGarden) return <Redirect to={oldPageHref(OLD_LAUNCH_PATH)} replace />;
 
   const stone = params?.stone;
   if (stone !== undefined && !isRoadStoneId(stone)) return <Redirect to={ROAD_PATH} replace />;
