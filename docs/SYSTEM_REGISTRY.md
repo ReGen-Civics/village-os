@@ -1,8 +1,10 @@
 # The system registry: design note
 
-Status: design for review (slice 1 of 3). Nothing in this note is built yet. Slice 2 builds the generator, its
-output and its CI check; slice 3 adds the rule to `CLAUDE.md` and `CONTRIBUTING.md`. Every count below was measured
-on main at release 1.4.9 (`5b9e670c`), and every count is a moment: the generator is the measurement of now.
+Status: design, with the coordinator's four decisions taken on 28 Nov 2026 (below). Slice 2 (pull request #1930)
+builds the generator, its words and its CI check; slice 3 adds the rule to `CLAUDE.md` and `CONTRIBUTING.md`. The
+counts in "Why" were measured on main at release 1.4.9 (`5b9e670c`); every count is a moment, and the generator is
+the measurement of now. Paths that slice 2 creates are written plainly here, because the doc link guard resolves
+every backticked path against this branch.
 
 ## Why
 
@@ -114,7 +116,7 @@ not what a bot needs, and a registry that lists them would be noise nobody keeps
 | sealed keys | `setting:key.<slot>` | the setup seeds' `village-secret` handles in `shared/guilds.ts` |
 | documents | `setting:doc.<name>` | every `dbDocument(pool, "<name>")` the server names by literal |
 | module config | `setting:module.<id>` | one entry per module whose code reads `moduleConfig(id)` (`server/lib/modules.ts`) |
-| brand identity | `setting:brand.<field>` | the identity fields in `shared/gameConfig.ts` |
+| brand identity | `setting:brand.<field>` | not yet a source: `shared/gameConfig.ts` holds the identity fields as one nested object with no list a reader can walk |
 
 ## The fields of one entry
 
@@ -131,7 +133,7 @@ not what a bot needs, and a registry that lists them would be noise nobody keeps
 | `agent` | what an agent may do with it: `reads`, `prepares` (fills the control or files a proposal, a person presses) or `person-only`, with the list and rule that decided | computed by the same functions that give an act its class (`actClass`, `actReason` in `shared/adminActs.ts`), applied to every route, not only to acts |
 | `measured` | for a route the permission matrix probes: the status each of its six people got | read from `server/permissionMatrix.snapshot.json` |
 | `reads`, `writes` | the settings, documents, notices, votes and value it reads or changes, as ids; the notices it sends say who is told | derived, heuristic, with the limit stated in the entry |
-| `movesValue` | `yes`, `no` or `unknown` (unknown is reported as possibly moving value) | derived |
+| `movesValue` | `yes` (with the chain of calls that reaches the ledger, in `facts.valueChain`) or `not-seen`, which never means safe | derived |
 | `relations` | typed links to other entries, both directions | derived |
 | `source` | the file that owns it (a file, never a line: a line number goes stale on every edit) | derived |
 | `status` | `live`, `partial` (registered, not finished) or `held` | derived where the catalog says so |
@@ -154,28 +156,41 @@ sees everything that touches it. Each end must exist; a relation to an id the re
 | `holder-passes` | route to power | `ROUTE_POWERS` in `server/lib/operatorRoutes.ts` |
 | `calls` | act to route | the act's `route` |
 | `lives-on` | act to page | the act's tab or path |
-| `called-from` | route to page | a search of `client/src` for the path (heuristic: a path built at run time is not seen) |
+| `changes` | act to setting | a dial's act and a sealed key's act |
+| `opens` | power to route | the routes `server/lib/capabilityRegistry.ts` declares for the power |
+| `needs-step` | module to step | the module's setup seeds and setup needs |
 | `reads-setting` | route, job, module to setting | dial keys and document names the handler names by literal, three helper calls deep |
 | `sends-notice` | route, job to notice | the notice types the handler hands `server/lib/notify.ts` |
 | `opens-vote` | route to vote | the `subject_type` the handler opens a ballot with |
-| `carries-out` | vote to route or act | what runs when the vote carries (`KIND_FOR_SUBJECT` in `shared/governanceKinds.ts`, then hand words) |
+| `carries-out` | vote to route or act | not built yet: today a vote's words say what runs when it carries, and its `governanceKind` (`KIND_FOR_SUBJECT` in `shared/governanceKinds.ts`) is a fact |
 | `depends-on` | module to module | the module graph `assertModuleGraph` checks |
-| `on-stone` | requirement, step to stone | the requirement view |
-| `done-at` | requirement, step to act or page | the requirement's `fixAt`, the seed's slot, the need's `fixAt` |
-| `proved-by` | requirement to the check that proves it | its `checkKey` |
+| `on-stone` | requirement, step to stone | the requirement view, when it is on main |
+| `done-at` | requirement, step to page | the requirement's `fixAt`, the need's `fixAt` |
 | `fills` | step to setting | the seed's handles, the wizard field's key |
-| `enforced-by` | rule to file and test | hand-written, and the check proves both exist |
+| `enforced-by`, `tested-by` | rule to file | hand-written, and the check proves each file exists |
+
+A route's callers in the client are a fact (`facts.calledFrom`, client files whose literals name its path), not a
+relation: a path built at run time is not seen, and a file is not an entry. What proves a requirement is a fact too
+(`facts.provedBy`, its `checkKey`).
 
 ## Value
 
-`movesValue` is read from the call graph: a handler (or job) whose code reaches `postTransfer` or
-`postTransferPair` (`server/lib/ledger.ts`), following helpers across files, is `yes`. A call the scan cannot follow
-is `unknown`, never `no`, because a derived list that defaults to "safe" fails open. The connector's money rule is a
-pattern on the path today, and on 28 Nov six value-moving admin routes were found that it does not match. The same
-scan is what the approved money-rule fix needs, so whichever lane lands first owns it and the other reuses it.
+`movesValue` is read from the call graph. The ledger's doors are read from the ledger itself: every function
+`server/lib/ledger.ts` exports whose name starts with `post` (`postTransfer`, `postTransferPair`, `postTransferOn`
+and the named legs beside them). A hand list of two went stale before slice 2 was finished: `postTransferOn` carries
+the org redemptions and the quest owed pay. Each call in a handler (or job) is followed to the declaration it names:
+in its own file, through the import it came from, or, for a method, only where one declaration in the code has that
+name and the name is not a built-in one like `reverse`. A route that reaches a door is `yes`, and its entry carries
+the chain of calls so a person can check it in seconds. Everything else is `not-seen`, never `no`: a derived list
+that defaults to "safe" fails open.
+
+The connector's money rule is a pattern on the path. Slice 2 found 42 writes that reach the ledger while no
+person-only list holds them (six of them were found by the frame lane on 28 Nov); each such entry carries
+`agent.movesValueUnheld`, and the entry file counts them. That list is input for the approved money-rule fix.
 
 A hand-written `movesValue` is allowed only as a stricter word: a person may mark a route `yes` where the scan sees
-nothing (and must say why), and may never mark `no` where the scan says `yes`.
+nothing (and must say why), and may never mark `no` where the scan says `yes`. Seven routes known to move value are
+canaries in the check: a scan that stops seeing them fails the pull request.
 
 ## Derived and hand-written
 
@@ -199,8 +214,9 @@ the code in both directions.
 | requirement | its `title` and `why` | nothing |
 | step | the seed's, need's or field's own title | words for a step that has none |
 
-The hand file is one JSON file per area under the registry folder, keyed by id, one entry per line, sorted. It is
-kept apart from the code on purpose: words written beside each route in `server/index.ts` would raise that file's
+The hand file is one JSON file per kind, scripts/registry/words/<kind>.json, keyed by id, one entry per line, sorted
+(`--fix` puts it in that shape, and the check refuses any other). Words that came from somewhere else carry an
+`imported` line saying where and that a person has not checked them yet. It is kept apart from the code on purpose: words written beside each route in `server/index.ts` would raise that file's
 size ratchet (`scripts/check-server-index-size.mjs` counts comment lines), and no baseline may rise.
 
 ## The check, in both directions
@@ -214,16 +230,17 @@ fails:
    names, and nothing ever adds one except a person, by hand, where a reviewer sees it arrive);
 4. when a relation points at an id the registry does not hold;
 5. when a source parses to less than its floor (so an empty parse cannot pass, the floor the acts test already
-   keeps);
+   keeps), or when the value scan stops seeing a route known to move value, or sees value behind a known read;
 6. when a route registration names its path through something the generator cannot resolve to a literal;
 7. when any file under `client/` imports the registry folder or the generator;
-8. when the checked-in output differs from what the generator writes, in the mode the coordinator chooses below;
+8. in strict mode only (the docs bot, after it has written): when the folder on main differs from what the code
+   makes. A pull request never fails on stale output (the coordinator's decision 1);
 9. when the generator, run with an empty environment, reads anything but source files;
 10. when a rule names a file or a test that does not exist.
 
-**The debt list.** Today about 1,169 routes under `/api/` have no act, and so no description from a catalog. They
-start on a debt list of names (the pattern the garden scoreboard's ratchet uses: names, never a count, so a newcomer
-cannot hide behind somebody else's fix). A new route, module, page, setting, power, notice, vote or job born after
+**The debt list.** On 28 Nov, after the imports below, 969 routes had no words. They start on a debt list of names
+(scripts/registry/debt.json), the pattern the garden scoreboard's ratchet uses: names, never a count, so a newcomer
+cannot hide behind somebody else's fix. A new route, module, page, setting, power, notice, vote or job born after
 the list was written fails CI until it has words. The list never grows.
 
 **Beside the scoreboard, never instead of it.** The scoreboard holds whether each act, route and setting has a HOME
@@ -235,32 +252,30 @@ the registry's debt list in the same change.
 ## Where it lives
 
 ```
-registry/
-  index.json          the entry file (generated)
-  modules.json        one file per area (generated), one entry per line
-  pages.json
-  routes/<family>.json   routes split by the first segment after /api/, so no file is too long to read whole
-  settings.json
-  powers.json
-  acts.json
-  notices.json
-  votes.json
-  jobs.json
-  tools.json
-  rules.json
-  launch.json         the stones in order, each with its requirements and steps (generated)
-  find.json           every word a person would type, to the ids it names (generated)
-  places.json         the Admin Garden's places, each with the acts and settings that live there (generated)
-  views/moves-value.json   every entry whose movesValue is yes or unknown
-  views/person-only.json   every entry an agent must leave to a person, with the rule that says so
-  words/<area>.json   the hand-written descriptions, the only files a lane edits
-  debt.json           the names still waiting for words
-scripts/registry/     the generator and the check, run with tsx
+docs/registry/          generated: main owns it, the docs bot writes it after every merge, a pull request never does
+  index.json            the entry file: the kinds, the id forms, the fields, the relations, the views, the warnings
+  modules.json          one file per kind, one entry per line
+  pages.json  routes.json  settings.json  powers.json  acts.json  notices.json
+  votes.json  jobs.json  tools.json  rules.json  stones.json  requirements.json  steps.json
+  launch.json           the journey to launch: requirements by group and steps by source until the stones land
+  find.json             every word in a title or synonym, to the ids it names
+  places.json           the Admin Garden's places, each with its acts
+  views/moves-value.json   every entry whose code reaches the ledger, with why
+  views/person-only.json   every entry an agent leaves to a person, with the rule that says so
+scripts/registry/       the generator (build.ts), the reader (sources.ts), the model (model.ts), its self-test
+  words/<kind>.json     the hand-written words, the only registry files a lane edits
+  debt.json             the names still waiting for words; it only shrinks
 ```
 
-The folder sits at the repository root, outside `client/`, `shared/` and `server/`. Nothing imports it: the
-generator writes JSON, and a reader opens the files. So the client bundle cannot grow (check 7 holds that), and the
-server bundle does not either. The generator lives under `scripts/`, which the client build never reads.
+The generated folder is one entry of a new kind, `tree`, in `GENERATED_FILES` (`scripts/lib/generatedDocs.mjs`), so
+the untouched guard refuses a pull request that edits any file in it, `ci.yml`'s push `paths-ignore` skips a bot
+commit that touches only it, and `.github/workflows/generated-docs.yml` regenerates it, reruns it for idempotence and
+checks it strictly before it pushes. Nothing imports either folder: the generator writes JSON, and a reader opens
+the files. So neither bundle can grow by it (check 7 holds that for the client).
+
+Commands: `npx tsx scripts/registry/build.ts --check` (the pull request check), `--prune` (shrink the debt list),
+`--fix` (put the words files in their shape), `--undescribed` (what has no words yet), `--out <dir>` (write a copy
+somewhere to read it on a lane).
 
 ## How a bot reads it
 
@@ -288,31 +303,20 @@ money" (the value view), "what is this dial for and who may change it" (settings
 The output carries no date and no commit, so the same code always writes the same bytes. A reader that needs the
 version asks the server's `/api/platform/info`.
 
-## Decisions for the coordinator before slice 2
+## Decisions (the coordinator, 28 Nov 2026)
 
-1. **Who commits the generated output.** The house rule since 2026-11-09 is that main owns generated files
-   (`GENERATED_FILES` in `scripts/lib/generatedDocs.mjs`): a pull request commits none of them, and the docs bot
-   regenerates them after every merge, because committing them made every landing conflict every open pull request.
-   The registry's output changes whenever a route or a dial lands, so it has the same shape.
-   - Recommended: the output joins `GENERATED_FILES`. A pull request commits only its hand-written words. On a pull
-     request the check runs in PR mode (the generator must run, checks 1 to 7 must hold). The bot runs the strict
-     mode (output equals generator) before it pushes, and holds a red tree back, as it does for the other generated
-     files. This is the "fails when stale" check, placed where it cannot conflict.
-   - The other way: every pull request commits the output and CI fails when it is stale. Simpler, and it brings
-     back the conflicts the bot was made to end: two lanes that each add a route both rewrite the entry file's
-     counts.
-2. **The frame lane's 409 route titles.** That lane read 409 unclaimed routes from their handlers and wrote a title
-   and a verdict for each, and it is importing the 206 that are admin functions into the registry of acts. Those
-   206 get their words from their acts. The rest (member side, machine, reads for a page) could come in as hand
-   words marked as not yet checked by a person, which would take the debt list down by about 200 on day one. Import
-   those, or start empty?
-3. **Jobs, connector tools and rules.** Not in the lane brief's list; included above because a bot cannot understand
-   the system without them. Keep, or leave for later?
-4. **Order of landing.** Slice 2 reads two things that are on other lanes' branches: the garden scoreboard's inputs
-   (frame lane) and the requirement view with its stones (road lane). The proposal: slice 2 lands the system map
-   reading main as it is, and its launch file lists requirements and steps by their own groups; when the requirement
-   view lands, a small follow-up switches the launch file to the stones and the check starts failing on an
-   unplaced step. Building against the branches instead would make slice 2 wait for both.
+1. **Generated output: the docs bot commits it on main**, the same as the other generated docs. Lanes never commit
+   it. The pull request check fails when something new has no hand-kept description or relation; it does not fail
+   on stale generated output. Bots read the copy on main.
+2. **The frame lane's route titles: imported** as the starting set of hand-kept descriptions, marked as imported, and
+   treated like any other description. Slice 2 also imported agent-written words for pages, settings, jobs and vote
+   subjects, marked the same way.
+3. **Jobs, connector tools and rules: kept.** Agents need those most.
+4. **Land against main as it is now.** Each source joins the generator when it lands on main (the scoreboard, the
+   route homes, the road lane's requirements). Until then the entry file lists it as not yet a source, and nothing
+   fails for its absence.
+
+The learning layer is scheduled by the Admin Garden overseer for 28 Dec 2026.
 
 ## Later (slice 4, not now)
 
