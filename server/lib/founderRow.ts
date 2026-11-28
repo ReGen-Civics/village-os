@@ -40,7 +40,7 @@ function awaySentence(names: readonly string[], reason: FounderAway["reason"]): 
   const who = namesAndMore(names);
   const one = names.length === 1;
   return reason === "not_signed_in"
-    ? `${who} ${one ? "has" : "have"} never signed in: signing in once is enough.`
+    ? `${who} ${one ? "has" : "have"} never signed in, so ${one ? "that account is" : "those accounts are"} not on the roll yet. Signing in puts ${one ? "it" : "them"} there.`
     : `${who} ${one ? "has" : "have"} left the village, so ${one ? "that account does" : "those accounts do"} not count.`;
 }
 

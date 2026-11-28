@@ -8,8 +8,8 @@ msgstr "o"
 #. placeholder {who}: the founder accounts that have never signed in, by name
 #: client/src/components/launch/StartTheGame.tsx
 msgctxt "StartTheGame, nobody can open the vote until a founder signs in"
-msgid "Nobody can open this vote until {who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in once is enough."
-msgstr "Nadie puede abrir esta votación hasta que {who} inicie sesión. Abrirla le corresponde a una persona fundadora, y ninguna ha iniciado sesión todavía. Basta con iniciar sesión una vez."
+msgid "Nobody can open this vote until {who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in puts that founder on the roll and lets them open it once the roll has enough people."
+msgstr "Nadie puede abrir esta votación hasta que {who} inicie sesión. Abrirla le corresponde a una persona fundadora, y ninguna ha iniciado sesión todavía. Iniciar sesión pone a esa persona en la lista y le permite abrirla cuando la lista tenga suficientes personas."
 
 # needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
 #: client/src/components/launch/StartTheGame.tsx
@@ -28,3 +28,24 @@ msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una perso
 msgctxt "StartTheGame, nobody can open the vote: no founder, an admin can give the role"
 msgid "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries."
 msgstr "Nadie puede abrir esta votación hasta que alguien tenga el rol de fundación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene ese rol ahora. Una persona administradora puede darlo en la ficha de alguien en Administración, Personas, hasta que la votación del lanzamiento se apruebe."
+
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#. placeholder {tokens}: what the village calls its tokens together
+#. placeholder {issuingDay}: the day issuance began, in the reader's date format
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, a village already issuing that nobody can open the vote for"
+msgid "This village has been issuing {tokens} since {issuingDay}, and that does not restart."
+msgstr "Esta aldea emite {tokens} desde el {issuingDay}, y eso no se reinicia."
+
+# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
+#. placeholder {tokens}: what the village calls its tokens together
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, a village already issuing that nobody can open the vote for"
+msgid "This village is already issuing {tokens}, and that does not restart."
+msgstr "Esta aldea ya emite {tokens}, y eso no se reinicia."
+
+# needs-native-review: the Start the Game card's history, 28 Nov 2026
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, a past launch vote refused at the carry"
+msgid "carried, and the Game has not started"
+msgstr "se aprobó, y el Juego no ha comenzado"
