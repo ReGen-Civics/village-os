@@ -229,7 +229,7 @@ function YouMenu({
           )}
           <div className="border-t border-border px-3 py-3">
             {!onNight ? (
-              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is drawn at night. Its light look is not built yet.</Trans></p>
+              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is night only for now. For the light look, see the old admin dashboard.</Trans></p>
             ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">

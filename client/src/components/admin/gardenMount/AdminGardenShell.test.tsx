@@ -40,6 +40,7 @@ function wide(on: boolean) {
 function show(over: Partial<AdminGardenShellProps> = {}) {
   const onOpenTab = vi.fn();
   const onHome = vi.fn();
+  const onSeeOldAdmin = vi.fn();
   const view = render(
     <AdminGardenShell
       personKey="u1"
@@ -50,6 +51,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       tab={null}
       onOpenTab={onOpenTab}
       onHome={onHome}
+      onSeeOldAdmin={onSeeOldAdmin}
       header={<div data-testid="header">header</div>}
       pagesClass="admin-root sheet-night"
       {...over}
@@ -57,7 +59,7 @@ function show(over: Partial<AdminGardenShellProps> = {}) {
       <main data-testid="page">the open page</main>
     </AdminGardenShell>,
   );
-  return { ...view, onOpenTab, onHome };
+  return { ...view, onOpenTab, onHome, onSeeOldAdmin };
 }
 
 beforeEach(() => {
@@ -86,6 +88,20 @@ describe("home: the grounds", () => {
     // A door opens the first page the menu shows behind it.
     fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
     expect(onOpenTab).toHaveBeenCalledWith(rowsOnGround("store", MENU)[0].key);
+  });
+
+  it("gives the map a block to fill, so the land never collapses to no width", () => {
+    // In a flex column the map's auto side margins stop it stretching, and a size container with no width of its
+    // own drew every building 0 wide. jsdom lays nothing out, so this holds the cause; the browser pass measures.
+    const { container } = show();
+    const land = container.querySelector(".gd-grounds") as HTMLElement;
+    expect(land).toBeTruthy();
+    expect(land.className).toContain("w-full");
+    const home = container.querySelector("[data-garden-home]") as HTMLElement;
+    expect(home.contains(land)).toBe(true);
+    for (let el: HTMLElement | null = land.parentElement; el && el !== home.parentElement; el = el.parentElement) {
+      expect(el.className, el.outerHTML.slice(0, 80)).not.toMatch(/(^|\s)(flex|inline-flex)(\s|$)/);
+    }
   });
 
   it("the Ceiba, which holds no tab, leads to the road to launch", () => {
@@ -207,5 +223,34 @@ describe("the band", () => {
     show();
     expect(screen.getByText("Willow Bend")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "See the road to launch" })).toBeNull();
+  });
+});
+
+describe("the way to the old admin dashboard, and back", () => {
+  it("every garden page carries it at the band's far end, and pressing it asks Admin to show the old one", () => {
+    for (const tab of [null, "ledger", "players"]) {
+      const { onSeeOldAdmin } = show({ tab });
+      const exit = screen.getByTestId("garden-band-exit");
+      const button = within(exit).getByRole("button", { name: /old admin/i });
+      fireEvent.click(button);
+      expect(onSeeOldAdmin, String(tab)).toHaveBeenCalledOnce();
+      cleanup();
+    }
+  });
+
+  it("the lens toggle sits in the band's switches on the grounds, and not inside a place", () => {
+    show();
+    expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger" });
+    expect(screen.queryByTestId("garden-band-switches")).toBeNull();
+  });
+
+  it("the old shell's row says Return to the garden and hands the press back", async () => {
+    const { ReturnRow } = await import("./AdminGardenShell");
+    const onReturn = vi.fn();
+    render(<ReturnRow personKey="u1" onReturn={onReturn} />);
+    fireEvent.click(screen.getByRole("button", { name: /garden/i }));
+    expect(onReturn).toHaveBeenCalledOnce();
   });
 });

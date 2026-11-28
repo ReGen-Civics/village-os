@@ -1,27 +1,72 @@
 /**
- * WHETHER THIS VILLAGE DRAWS ADMIN AS THE GARDEN.
+ * WHETHER THIS PERSON IS IN THE GARDEN RIGHT NOW: one answer, read in one place.
  *
- * The village's dial `platform.admin_garden` (shared/gameVariables.ts), read
- * from the same answer every dial is read from, `GET /api/admin/variables`.
- * It ships OFF.
+ * Two things decide it, and both are read here so that the mount on /admin,
+ * the road's redirects and the old doors all give the same answer:
  *
- * DIAL OFF IS EXACTLY TODAY. While the answer is not known the old shell
- * draws, with no loader and nothing new on screen, and a read that fails is
- * read as off. So a village that never turns the dial on sees no change, and
- * the garden's code is never fetched for it.
+ *   THE VILLAGE'S SWITCH   the dial `platform.admin_garden` (shared/gameVariables.ts,
+ *                          its default in ADMIN_GARDEN_DEFAULT), read from the
+ *                          same answer every dial is read from, `GET /api/admin/variables`.
+ *   THIS PERSON'S CHOICE   "See the old admin dashboard" (the founder, 28 Nov 2026:
+ *                          "Okay a 'see the old admin dashboard' button"). Kept in
+ *                          this person's own browser, under their own key, until
+ *                          they press "Return to the garden".
  *
- * The last answer is kept on the device, so a village that HAS turned it on
- * opens on the garden at once on the next visit, without the old shell
+ * A person is in the garden when the village's switch is on AND they have not
+ * chosen the old admin. Nothing here decides who may do what: every page keeps
+ * its own route and its own gate.
+ *
+ * WITH THE SWITCH OFF, ADMIN IS EXACTLY TODAY. While the answer is not known
+ * the old shell draws, with no loader and nothing new on screen, and a read
+ * that fails is read as off. So a village that never turns the switch on sees
+ * no change, and the garden's code is never fetched for it. A reader the
+ * variables route refuses (anyone who is not an admin) is never in the garden.
+ *
+ * The village's last answer is kept on the device, so a village that HAS turned
+ * it on opens on the garden at once on the next visit, without the old shell
  * flashing first. The kept answer is replaced by the real one as soon as it
  * arrives, in either direction.
+ *
+ * KEEP THIS FILE SMALL AND FREE OF THE GARDEN'S LOOK. Pages outside Admin (the
+ * road's redirects) ask the same question, so it imports nothing from the
+ * garden's components and holds no words.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 
 export const GARDEN_DIAL = "platform.admin_garden";
-/** The last answer, kept on this device only. */
+/** The village's last answer, kept on this device only. */
 export const GARDEN_DIAL_KEPT = "admin.gardenDial";
+/** This person's choice of the old admin dashboard, kept on this device under their own key. */
+export const GARDEN_OLD_ADMIN_KEY = "admin.gardenOldAdmin";
+/** Said on `window` when a person's choice changes, so every reader on the page answers again at once. */
+export const GARDEN_CHOICE_EVENT = "admin-garden-choice";
+
+/** The key one person's choice is kept under: the same shape the garden keeps a person's lens under. */
+export function oldAdminKey(personKey?: string): string {
+  return personKey ? `${GARDEN_OLD_ADMIN_KEY}:${personKey}` : GARDEN_OLD_ADMIN_KEY;
+}
+
+/** Whether this person chose the old admin dashboard, on this device. */
+export function oldAdminChosen(personKey?: string): boolean {
+  return storedText("local", oldAdminKey(personKey)) === "1";
+}
+
+/** Keep this person's choice and tell every reader on the page. */
+export function chooseOldAdmin(personKey: string | undefined, old: boolean): void {
+  writeStored("local", oldAdminKey(personKey), old ? "1" : "0");
+  try {
+    window.dispatchEvent(new CustomEvent(GARDEN_CHOICE_EVENT, { detail: { personKey: personKey ?? "", old } }));
+  } catch {
+    /* a page with no window has nobody to tell */
+  }
+}
+
+/** The one rule: the village's switch is on and this person has not chosen the old admin. */
+export function inGardenNow(switchOn: boolean, oldChosen: boolean): boolean {
+  return switchOn && !oldChosen;
+}
 
 /** The dial's value in the variables answer: true, false, or null when the answer does not carry it. */
 export function gardenDialFrom(body: unknown): boolean | null {
@@ -40,7 +85,7 @@ export function gardenDialFrom(body: unknown): boolean | null {
   return null;
 }
 
-/** The garden is on for this village. False until known, and when it cannot be read. */
+/** The village's switch. False until known, and when it cannot be read. */
 export function useGardenDial(token: string | null): boolean {
   const [on, setOn] = useState<boolean>(() => storedText("local", GARDEN_DIAL_KEPT) === "1");
   useEffect(() => {
@@ -64,4 +109,39 @@ export function useGardenDial(token: string | null): boolean {
     };
   }, [token]);
   return on;
+}
+
+export interface InGarden {
+  /** This person is in the garden right now: draw the garden. */
+  inGarden: boolean;
+  /** The village's switch is on (whatever this person chose). */
+  switchOn: boolean;
+  /** This person chose the old admin dashboard on this device. */
+  oldChosen: boolean;
+  /** "See the old admin dashboard": this person leaves the garden, remembered on this device. */
+  seeOldAdmin: () => void;
+  /** "Return to the garden": this person comes back. */
+  returnToGarden: () => void;
+}
+
+/**
+ * The answer for one person. `personKey` is the same key the garden is given for them (their user id), so two
+ * people on one device each keep their own choice.
+ */
+export function useInGarden(token: string | null, personKey?: string): InGarden {
+  const switchOn = useGardenDial(token);
+  const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey));
+  useEffect(() => {
+    setOldChosen(oldAdminChosen(personKey));
+    const sync = () => setOldChosen(oldAdminChosen(personKey));
+    window.addEventListener(GARDEN_CHOICE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(GARDEN_CHOICE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [personKey]);
+  const seeOldAdmin = useCallback(() => chooseOldAdmin(personKey, true), [personKey]);
+  const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
+  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, seeOldAdmin, returnToGarden };
 }

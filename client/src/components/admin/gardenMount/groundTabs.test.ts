@@ -10,6 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_PLACES, ADMIN_TABS } from "@shared/adminTabs";
+import { GARDEN_MOUNTS, LEAVES_ADMIN, gardenPlaceOf } from "@shared/gardenMounts";
+import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GROUND_LEADS, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
@@ -96,5 +98,35 @@ describe("what a person sees behind a door is the menu's own rows", () => {
       expect(rows.map((r) => order.indexOf(r.key)), ground).toEqual(rows.map((r) => order.indexOf(r.key)).slice().sort((a, b) => a - b));
       for (const r of rows) expect(all.flatMap((g) => g.items).find((i) => i.key === r.key)?.label, r.key).toBe(r.label);
     }
+  });
+});
+
+describe("what the garden declares it mounts (shared/gardenMounts.ts) is what the mount opens", () => {
+  it("every tab declared in a place opens in that place, and that place is the tab's own", () => {
+    let named = 0;
+    for (const m of GARDEN_MOUNTS) {
+      for (const key of m.tabs) {
+        named += 1;
+        expect(groundOfTab(ADMIN_TABS, key), key).toBe(m.place);
+        expect(ADMIN_TABS.find((t) => t.key === key)?.place, key).toBe(m.place);
+        // It really opens inside Admin: no redirect takes its address away.
+        expect(leftAdminTarget(key), key).toBeNull();
+      }
+    }
+    expect(named).toBeGreaterThan(60);
+  });
+
+  it("names every tab the mount opens in its own place, and leaves out only what does not open there", () => {
+    for (const tab of ADMIN_TABS) {
+      const declared = gardenPlaceOf({ tab: tab.key });
+      const ownGround = (GARDEN_PLACE_KEYS as readonly string[]).includes(tab.place);
+      if (tab.sameAs || !ownGround || LEAVES_ADMIN.includes(tab.key)) expect(declared, tab.key).toBeNull();
+      else expect(declared, tab.key).toBe(tab.place);
+    }
+  });
+
+  it("the tabs that leave Admin are the ones Admin sends away", () => {
+    // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
+    expect(LEAVES_ADMIN).toEqual(["modules"]);
   });
 });

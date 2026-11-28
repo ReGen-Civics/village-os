@@ -295,6 +295,15 @@ export const VOICE_WEIGHTING_CHOICES = [
   },
 ] as const;
 
+/**
+ * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
+ *
+ * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
+ * 2026: "yes new one live with the old as a 'return to old' button for now". The flip to on is the coordinator's
+ * to land on his word; until then it ships off, and Admin is exactly as it is today.
+ */
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "false";
+
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
   {
@@ -4268,7 +4277,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
     type: "boolean",
-    default: "false",
+    default: ADMIN_GARDEN_DEFAULT,
   },
   /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash
