@@ -213,7 +213,8 @@ import { isPresentMember, presenceTest } from "./lib/memberPresence";
 import { runSeasonReminders } from "./lib/seasonReminders";
 import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTermStarted, runTermWatch, setVetoWindowCheck, STEWARD_ROLE_ID, STEWARD_VETO, stewardMailRefusal, termWatchLookaheadDays } from "./lib/stewardship";
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
-import { seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
+import { freezeLaunchSeason, frozenLaunchSeason } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
 import { register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
@@ -889,6 +890,7 @@ import { exportCommsForMember, sweepIdleContacts } from "./repos/commsPeople";
 import {
   confirmManual,
   launchedAtOf,
+  launchedByBallotIdOf,
   launchStatus,
   launchVoteBlocked,
   recordLaunchCarried,
@@ -13747,6 +13749,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const villageName = mergedConfig().project.name;
     // Read once: the document says these words and the ballot freezes this copy (audit S3).
     const handoverSelection = (await readLaunchSelection(getPool())).capabilities;
+    // And the season the same way: the document is written from this answer and the carry reads it back (./lib/launchSeasonFrozen.ts).
+    const seasonsNow = getSeasonConfig().seasons;
+    const seasonToday = seasonState().today;
     const doc = launchProposalDoc({
       villageName,
       quorumPct: dials.quorumPct,
@@ -13765,7 +13770,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // A ratifying vote says so in the frozen document, with the day issuance began.
       ratifying: ratifying ? { issuingSince: ratify.issuingSince } : undefined,
       // Which season the carry begins, from the calendar as it stands now (server/lib/launchSeasonTurn.ts).
-      season: seasonTurnLines(getSeasonConfig().seasons, seasonState().today),
+      season: seasonTurnLines(seasonsNow, seasonToday),
     });
 
     const result = await openBallot(getPool(), {
@@ -13787,6 +13792,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await insertSlate(conn, ballotId, slate.members.map((m) => m.id), user.id);
         // The closer moves this copy, never the live selection (audit S3).
         await freezeLaunchSelection(conn, ballotId, handoverSelection);
+        // What the document named about the season, which the carry follows or refuses over.
+        await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
       },
     });
     if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
@@ -22016,6 +22023,27 @@ Send an empty drafts array when you are still listening. A role payload is {name
         return out;
       }
 
+      /*
+       * THE CARRY DOES WHAT THE DOCUMENT SAID ABOUT THE SEASON, OR NOTHING
+       * (the composed review of train 149, finding B2). The founders voted on a
+       * document naming the season the launch begins and the end a steward holds
+       * it to. When the calendar can no longer give exactly that, nothing is
+       * recorded, the Game does not start, and the vote is opened again, so its
+       * new document names the season as the calendar holds it. A re-run of a
+       * launch this ballot already recorded is never held here.
+       */
+      const namedSeason = await frozenLaunchSeason(getPool(), b.id);
+      if (namedSeason && (await launchedByBallotIdOf(getPool())) !== b.id) {
+        const plan = seasonTurnAsNamed(getSeasonConfig().seasons, civilDateKey(new Date(), seasonState().timezone), namedSeason);
+        if ("refused" in plan) {
+          out.held = `${plan.refused} So the Game has not started: a launch does only what its document said. Open the vote again, and its new document will name the season as the calendar holds it now.`;
+          out.proposerTold = b.openedBy;
+          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: ballotLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held` });
+          await notifyAdmins("governance", `A carried launch vote was held over its season: ${b.title}`, `bal:${b.id}:launch-season-held-admins`);
+          void recordEvent(getPool(), { kind: "audit", text: `launch:held-season:${b.id}`, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" });
+          return out;
+        }
+      }
       // A ratifying vote takes the second write alone: issuance is already open and its first day stands.
       const started = ratifying
         ? startBefore
@@ -22096,6 +22124,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
           return saved.ok ? { ok: true, seatsMoved: saved.seatsMoved } : { ok: false, refused: saved.refused };
         },
         audit: (text) => { void recordEvent(getPool(), { kind: "audit", text, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" }); },
+        // The season the vote's document named, which the carry follows (./lib/launchSeasonFrozen.ts).
+        named: namedSeason,
       });
       // AND THE FOUNDERS TAKE THE STEWARD'S SEAT (Rye, 2026-09-23: "Seat them
       // at launch"). server/lib/launchSeating.ts owns the term, the notices,

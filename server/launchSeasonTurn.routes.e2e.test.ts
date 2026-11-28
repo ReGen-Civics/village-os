@@ -45,7 +45,7 @@ if (!DB_CONFIGURED) {
 const DIST = path.resolve(process.cwd(), "dist/index.js");
 
 /** This suite's port window. `scripts/check-e2e-ports.mjs` holds it apart from every other file's. */
-const PORT = 12450 + (process.pid % 250);
+const PORT = 12450 + (process.pid % 125); // the window's upper half is server/launchSeasonNamed.routes.e2e.test.ts
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "launchseason-admin";
 const PASSWORD = "LaunchSeasonTest123!";
