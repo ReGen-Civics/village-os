@@ -83,6 +83,7 @@ import {
   openProposalHref,
   OPEN_PROPOSAL_ID,
   roleStartsOn,
+  startNowEnds,
   whyNotSent,
   type NotSentWhy,
 } from "../../shared/openProposalDecide";
@@ -387,6 +388,12 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     };
   };
 
+  /** Start now's last days (`startNowEnds`), in words with their weekdays. */
+  const datedEnds = (e: ReturnType<typeof startNowEnds>, lang: ApplicantLanguage) => ({
+    seasonRunsTo: e.seasonRunsTo ? dated(e.seasonRunsTo, lang) : null,
+    moonEndsFirst: e.moonEndsFirst ? dated(e.moonEndsFirst, lang) : null,
+  });
+
   /**
    * THE DAY THEY START AND THE ALL-HANDS THEY JOIN (the lead, 27 Nov 2026), for the conversation flow only. By
    * default the start day is the all-hands day, and the welcoming role may start them sooner, which the letter says by
@@ -410,6 +417,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       startDay: dated(plan.startIso, lang),
       soonerRole: plan.startNow ? null : welcome && welcomeName ? roleShortLabel(welcome, welcomeName, stringVar(ROLE_SHORT_LABELS_VARIABLE)) : null,
       allHands: time ? { when: [meetingDay, lang === "es" ? `a las ${time}` : `at ${time}`, zone].filter(Boolean).join(" "), link: /^https:\/\//.test(link) ? link : null } : null,
+      // Start now's last day, as the seat is written (`placeOnRoles`): the season's, or a moon's that ends by the meeting.
+      ...datedEnds(startNowEnds({ startNow: plan.startNow, moonEndsOn: p.body.term ? (plan.moonEndsOn ?? p.body.term.endsOn) : null, seasonEndsOn: plan.seasonEndsOn, meetingIso: time ? meeting : null }), lang),
     };
   };
 
@@ -1041,6 +1050,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // The link goes to the address and to nobody else (audit, 15 Nov 2026): a link the adopter could open would let
     // them make the applicant's account as if they read the applicant's mail. Handed back only when the email did not
     // go, for the adopter to pass on, and such a link proves no address (`describeFor`, server/lib/openProposalDecide.ts).
+    // In the flow the adopter reads the start day here too, from the plan the letter names (the review of 28 Nov 2026).
+    const invitePlan = inviteStart.plan;
+    const startsLine = waitsForSeat || !invitePlan.flow || !invitePlan.startIso ? "" : ` ${invitePlan.startNow ? DECIDE_WORDS.inviteStartsNow : DECIDE_WORDS.inviteStartsOn(dated(invitePlan.startIso, "en"))}`;
     res.json({
       success: true,
       status: "adopted",
@@ -1048,7 +1060,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       account: false,
       invitation: { link: why === null ? null : link, emailed: why === null },
       application: null,
-      message: why === null ? DECIDE_WORDS.adoptedEmailed(INVITE_DAYS) : DECIDE_WORDS.adoptedNotEmailed(why),
+      message: `${why === null ? DECIDE_WORDS.adoptedEmailed(INVITE_DAYS) : DECIDE_WORDS.adoptedNotEmailed(why)}${startsLine}`,
     });
   });
 
