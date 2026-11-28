@@ -61,7 +61,9 @@ import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
 import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "@/lib/seraPay";
-import { Fireflies } from "@/components/journey/nature";
+// The nature kit's Fireflies, one act each: the lights the garden's wrapper draws, without the garden's stylesheet it
+// imports (10 KB in this chunk). To be swapped for the frame lane's PreparedForReview (#1924) once that lands.
+import Fireflies from "@/components/journey/nature/Fireflies";
 import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
@@ -136,7 +138,14 @@ export default function RolePayWithEngine({
     const el = arriveRef.current;
     if (!el || arrived.current) return;
     arrived.current = true;
+    // A person already typing in this control (the effort, when no estimate came from last time) is where they need to
+    // be: the figure appears below as they type, and neither the page nor their cursor is moved out from under them.
+    const active = document.activeElement;
+    const typing = !!active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && !!el.closest("[data-role-pay-engine]")?.contains(active);
+    if (typing) return;
     if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    // Focus lands on the amount (the overseer's brief of Rye's ruling), without a second scroll.
+    el.querySelector<HTMLInputElement>("input[data-her-figure]")?.focus({ preventScroll: true });
   });
 
   const model = read?.model ?? null;
@@ -374,6 +383,7 @@ export default function RolePayWithEngine({
               <input
                 className={field}
                 inputMode="decimal"
+                data-her-figure=""
                 aria-label={chosen === "sera" ? t({ message: "The figure to set", context: "role pay" }) : t({ message: "Your figure", context: "role pay" })}
                 value={chosen === "sera" && hersMinor !== null ? String(hersMinor / Math.pow(10, exponentOf(currency))) : own}
                 onChange={(e) => {
