@@ -35,6 +35,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { seasonDocumentToStore, suggestNextSeasonDates } from "../lib/seasonCalendar";
 import { restampSeatsToCalendar, type RestampDeps } from "../lib/seatTermLanding";
+import { followingOrgSeatings } from "../repos/orgSeatTerms";
 import { villageClock } from "../lib/stewardship";
 import { seasonSaved } from "../lib/seasonTurn";
 import { refreshLinkedGoalWords } from "../lib/sessionTemplates";
@@ -59,8 +60,42 @@ type Deps = Pick<AppDeps, "isAdmin" | "adminActor" | "getPool" | "notify"> & {
   seatVoteLandsAt(): Date;
 };
 
+/** A running seat whose term ends with its season: what a save of the season list can move. By role, never by person. */
+export interface FollowingSeat {
+  id: string;
+  roleName: string;
+  seasonId: string;
+  termEndsAt: string;
+}
+
 export function register(app: Express, deps: Deps): void {
   const { isAdmin, adminActor, getPool, notify, seasonState, getSeasonConfig, seasonRepo, addActivity, loadRoles } = deps;
+
+  /**
+   * THE SEATS A SAVE CAN MOVE, read before the save (the Admin Garden overseer's Greenhouse design, C3, 28 Nov 2026).
+   * The same two lists `restampSeatsToCalendar` moves: the permission plane's holdings that follow their season, and
+   * the org chart's seatings that do, while their term is still running. The Season tab runs `restampsFor`
+   * (shared/seatTerms.ts) over these and the list as typed, so it can say which terms a save would end or move before
+   * anybody presses Save. Read only; a read that fails answers null and the tab says nothing rather than "none".
+   */
+  async function seatsFollowing(now: Date): Promise<FollowingSeat[] | null> {
+    try {
+      const roles = loadRoles();
+      const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? id;
+      const permission = deps.permissionHoldings().flatMap((h) => {
+        const ends = h.termEndsAt ? new Date(h.termEndsAt instanceof Date ? h.termEndsAt.getTime() : String(h.termEndsAt)) : null;
+        if (!h.termFollowsSeason || !h.seasonId || !ends || Number.isNaN(ends.getTime()) || ends.getTime() <= now.getTime()) return [];
+        return [{ id: h.id, roleName: roleName(h.roleId), seasonId: String(h.seasonId), termEndsAt: ends.toISOString() }];
+      });
+      const org = (await followingOrgSeatings(getPool(), now))
+        .filter((a) => a.seasonId)
+        .map((a) => ({ id: a.id, roleName: a.roleName, seasonId: String(a.seasonId), termEndsAt: a.termEndsAt.toISOString() }));
+      return [...permission, ...org];
+    } catch (e: any) {
+      console.error("[seasons] the role terms that follow a season could not be read:", e?.message ?? e);
+      return null;
+    }
+  }
 
   // Public: the computed season state (current picked by date, never stale),
   // and when a seat vote opened now would land, so the seat form measures a
@@ -103,6 +138,7 @@ export function register(app: Express, deps: Deps): void {
       currentId: state.current?.id ?? null,
       needsNextSeason: state.needsNextSeason,
       suggestion: suggestNextSeasonDates(cfg.cadence, last?.endsOn ?? ""),
+      seatsFollowing: await seatsFollowing(new Date()),
     });
   });
 

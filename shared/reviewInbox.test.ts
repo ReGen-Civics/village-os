@@ -387,6 +387,10 @@ describe("every queue a person decides from", () => {
       ...fromCycles({ due: [{ id: "cy1", label: "Moon of November" }], pool: { size: 100 } }),
     ];
     expect(keys(items)).toEqual(["cash:co1", "owed:k1", "mint:mr1", "cycle:cy1"]);
+    // Each opens where it is decided: the grant at the Treasury's mint desk (the second signature asks token.mint),
+    // the cycle on Cycle close. `/admin/mint` holds no grant and bare `/admin` opens Home.
+    expect(items.find((i) => i.key === "mint:mr1")?.decideAt).toBe("/governance/treasury#mint");
+    expect(items.find((i) => i.key === "cycle:cy1")?.decideAt).toBe("/admin?tab=cycles");
     const words = JSON.stringify(items);
     for (const amount of ["50000", "1000", "\"units\""]) expect(words).not.toContain(amount);
   });
