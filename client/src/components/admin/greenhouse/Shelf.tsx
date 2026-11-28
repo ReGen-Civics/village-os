@@ -7,7 +7,9 @@
  */
 import { useMemo } from "react";
 import BreathingLoader from "@/components/natural/BreathingLoader";
+import { useLingui } from "@lingui/react/macro";
 import { useAdminRows, useCatalogRead, viewerOf } from "./moduleReads";
+import { moduleInLanguage } from "./moduleNames";
 import type { LibraryViewer } from "@shared/moduleSwitch";
 import Fireflies from "@/components/admin/garden/Fireflies";
 import { gardenSpriteUrl } from "@shared/gardenArt";
@@ -18,13 +20,15 @@ import type { GreenhouseWords } from "./greenhouseWords";
 
 /** The catalog's rows with each module's readiness from the steward's rows. */
 export function useShelfModules(): { modules: TileModule[] | null; all: Record<string, unknown>[] | null; failed: boolean; reload: () => void; viewer: LibraryViewer } {
+  const { i18n } = useLingui();
   const { data, failed, reload } = useCatalogRead();
   const { all, reload: reloadRows } = useAdminRows();
   const modules = useMemo(() => {
     if (!data) return null;
     const ready = new Map((all ?? []).map((r) => [String(r.id), r.ready]));
-    return data.modules.map((m) => ({ ...m, ready: (ready.get(m.id) as TileModule["ready"]) ?? null })) as TileModule[];
-  }, [data, all]);
+    // Each module's name, description and promise in the reader's language: the library's own messages (moduleNames.ts).
+    return data.modules.map((m) => ({ ...moduleInLanguage(m, i18n), ready: (ready.get(m.id) as TileModule["ready"]) ?? null })) as TileModule[];
+  }, [data, all, i18n, i18n.locale]);
   return { modules, all, failed, reload: () => { reload(); reloadRows(); }, viewer: viewerOf(data) };
 }
 
