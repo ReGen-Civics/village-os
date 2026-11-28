@@ -16,7 +16,7 @@ import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbo
 export type Lanterns =
   | { phase: "loading" }
   | { phase: "failed" }
-  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; split: boolean };
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; split: boolean };
 
 /** The place counts in an answer: numbers only. `split` is false for a server that sends none (one release behind). */
 export function lanternsFrom(body: unknown): Lanterns {
@@ -31,7 +31,12 @@ export function lanternsFrom(body: unknown): Lanterns {
   if (firstRaw && typeof firstRaw === "object" && !Array.isArray(firstRaw)) {
     for (const [k, v] of Object.entries(firstRaw as Record<string, unknown>)) if (typeof v === "string" && v.startsWith("/")) firstAt[k as GardenPlaceKey] = v;
   }
-  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, split };
+  const sourceRaw = (body as { bySource?: unknown } | null)?.bySource;
+  const bySource: Partial<Record<string, number>> = {};
+  if (sourceRaw && typeof sourceRaw === "object" && !Array.isArray(sourceRaw)) {
+    for (const [k, v] of Object.entries(sourceRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) bySource[k] = v;
+  }
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, split };
 }
 
 /** Read once each time the grounds are shown (`enabled`), never while a page is open. */
