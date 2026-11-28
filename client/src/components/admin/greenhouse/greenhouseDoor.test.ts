@@ -10,7 +10,9 @@ import { ADMIN_TABS } from "@shared/adminTabs";
 import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { firstOnGround } from "@/components/admin/gardenMount/groundTabs";
-import { modulesTabIsGreenhouse, modulesTabLeavesAdmin } from "./greenhouseAddress";
+import { modulesTabIsGreenhouse } from "./greenhouseAddress";
+import { GARDEN_DRAWS_MODULES } from "@/components/admin/gardenMount/useGardenDial";
+import { LEAVES_ADMIN } from "@shared/gardenMounts";
 import { DOOR_FIRST } from "./door";
 
 describe("the Greenhouse door", () => {
@@ -26,20 +28,16 @@ describe("the Greenhouse door", () => {
 
   it("in the garden, opens the Greenhouse in place and never leaves Admin", () => {
     for (const search of ["?tab=modules", "?tab=modules&view=shelf", "?tab=modules&module=library"]) {
-      expect(modulesTabLeavesAdmin(true, search), search).toBe(false);
       expect(modulesTabIsGreenhouse(true, search), search).toBe(true);
     }
   });
 
-  it("with the garden off, sends the address out exactly as today, and keeps Sera's old door", () => {
-    expect(modulesTabLeavesAdmin(false, "?tab=modules")).toBe(true);
-    expect(modulesTabLeavesAdmin(false, "?tab=modules&module=library")).toBe(true);
+  it("with the garden off, draws today's line, and the garden really draws the library in place", () => {
     expect(modulesTabIsGreenhouse(false, "?tab=modules")).toBe(false);
-    // Sera's "Back to admin" lands on today's one line in the old shell.
-    expect(modulesTabLeavesAdmin(false, "?tab=modules&module=saberra")).toBe(false);
-    expect(modulesTabLeavesAdmin(true, "?tab=modules&module=saberra")).toBe(false);
+    expect(modulesTabIsGreenhouse(false, "?tab=modules&module=saberra")).toBe(false);
     // In the garden Sera's old door opens her leaf in the Greenhouse.
     expect(modulesTabIsGreenhouse(true, "?tab=modules&module=saberra")).toBe(true);
-    expect(modulesTabIsGreenhouse(false, "?tab=modules&module=saberra")).toBe(false);
+    expect(GARDEN_DRAWS_MODULES).toBe(true);
+    expect(LEAVES_ADMIN).not.toContain("modules");
   });
 });

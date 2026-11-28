@@ -45,7 +45,7 @@ export const GARDEN_OLD_ADMIN_KEY = "admin.gardenOldAdmin";
  * Greenhouse's own build draws it; that build sets this to true in the same change that empties LEAVES_ADMIN
  * (shared/gardenMounts.ts), and groundTabs.test.ts holds the two together.
  */
-export const GARDEN_DRAWS_MODULES = false;
+export const GARDEN_DRAWS_MODULES = true;
 
 /**
  * Whether an old `?tab=modules` address may wait for the garden instead of leaving for the public library at once.
