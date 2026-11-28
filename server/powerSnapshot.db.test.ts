@@ -31,6 +31,8 @@ import {
   diffIsEmpty,
   diffLines,
   diffSnapshots,
+  holdersOf,
+  powersOf,
   readPowerSnapshot,
   runningSeasonOf,
   sourceKey,
@@ -77,6 +79,7 @@ function village(over: Partial<SnapshotInput> = {}): SnapshotInput {
     ],
     bridged: [],
     awards: [],
+    grants: [],
     village: [],
     rungs: {},
     context: { launched: false, gameStarted: false, badgesLive: true, currentSeasonId: "s-2026", cadence: "season_turn", dormantBadgeIds: [] },
@@ -188,6 +191,20 @@ describe("a snapshot built from rows: one plane at a time", () => {
     expect(power(after, "u-tomas", "role.pay")?.standing).toBeNull();
     expect(power(after, "u-noor", "role.pay")?.standing).toBe("holder");
     expect(power(after, "u-pell", "role.pay")?.standing).toBe("holder");
+  });
+});
+
+describe("the one read's two questions", () => {
+  it("who holds a power and why a person holds what they hold come from the same walk", async () => {
+    const award = { userId: "u-pell", badgeId: "b-keeper", awardedBy: "u-iris", awardedAt: PAST, expiresAt: null, capabilities: ["library.keep"], denies: [] };
+    const s = await buildPowerSnapshot(village({ awards: [award] }));
+    const keepers = holdersOf(s, "library.keep");
+    expect(keepers.map((h) => h.userId)).toEqual(["u-iris", "u-pell", "u-tomas"]);
+    expect(keepers.find((h) => h.userId === "u-pell")?.sources.map(sourceKey)).toEqual(["badge:b-keeper until taken away", "role:keepers until taken away"]);
+    const pells = powersOf(s, "u-pell");
+    expect(pells.every((p) => p.held)).toBe(true);
+    for (const p of pells) expect(holdersOf(s, p.capability).some((h) => h.userId === "u-pell")).toBe(true);
+    expect(powersOf(s, "u-nobody")).toEqual([]);
   });
 });
 

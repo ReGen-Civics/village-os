@@ -14,13 +14,16 @@ import type { HolderStanding } from "./holderDoor";
 export const SNAPSHOT_VERSION = 1;
 
 /** Where one grant of a power comes from. */
-export type SourceKind = "role" | "seat" | "badge" | "title";
+export type SourceKind = "role" | "seat" | "badge" | "title" | "direct";
 
 export interface PowerSource {
   kind: SourceKind;
-  /** The power group's id (role, seat), the badge's id, or the account role (title). */
+  /**
+   * The power group's id (role, seat), the badge's id, the title's word (title: `admin` and `founder` from the
+   * account role, `steward` from `person_titles`), or the grant's id (direct).
+   */
   ref: string;
-  /** For a seat: the org chart seat the group comes through. */
+  /** For a seat: the org chart seat the group comes through. For a title's grant: the title's row. */
   via?: string;
   /** For a grant through a greater key (`carriedBy`): that key. */
   carriedBy?: string;
@@ -98,6 +101,23 @@ export function sourceKey(s: PowerSource): string {
   const via = s.via ? `@${s.via}` : "";
   const carried = s.carriedBy ? `~${s.carriedBy}` : "";
   return `${s.kind}:${s.ref}${via}${carried} until ${s.until ?? "taken away"}`;
+}
+
+// ── The one read's two questions (docs/POWER_SOURCES.md 2.2) ──────────────
+
+/** Who holds this power, with every source each of them holds it through. One walk, indexed by power. */
+export function holdersOf(s: PowerSnapshot, capability: string): Array<{ userId: string; sources: PowerSource[]; standing: HolderStanding }> {
+  const out: Array<{ userId: string; sources: PowerSource[]; standing: HolderStanding }> = [];
+  for (const p of s.people) {
+    const pw = p.powers.find((x) => x.capability === capability);
+    if (pw?.held) out.push({ userId: p.userId, sources: pw.sources, standing: pw.standing });
+  }
+  return out;
+}
+
+/** Why this person holds what they hold: the same walk, indexed by person. */
+export function powersOf(s: PowerSnapshot, userId: string): PersonPower[] {
+  return (s.people.find((p) => p.userId === userId)?.powers ?? []).filter((pw) => pw.held);
 }
 
 // ── The difference between two snapshots ─────────────────────────────────

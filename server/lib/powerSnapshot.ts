@@ -82,6 +82,8 @@ import { capabilityHoldings } from "./capabilityHolding";
 import { readGameStart } from "./gameStart";
 import { holderStanding } from "./holderDoor";
 import { liveHoldersNow, type HolderReads } from "./holdersNow";
+import { grantCounts, namedGrantCapabilities, type GrantRow } from "./powerSources";
+import { liveGrantRows } from "../repos/powerSources";
 import { effectiveLifecycle, loadModuleSettings } from "./modules";
 import { launchedByVote } from "./orgDraftDecide";
 import type { LapseContext } from "./orgChart";
@@ -118,6 +120,8 @@ export interface SnapshotInput {
   /** What the org chart's seats grant (`bridgedHoldings`), already decided. */
   bridged: ReadonlyArray<{ id: string; roleId: string; userId: string; grantedAt: string; termEndsAt: string | null; viaOrgRoleId: string }>;
   awards: readonly SnapshotAwardRow[];
+  /** Live title and direct grants (`power_grants`), as server/repos/powerSources.ts reads them. */
+  grants: readonly GrantRow[];
   village: ReadonlyArray<{ capability: string; holderRoleId: string; movedByBallotId: string | null; movedByUserId: string | null; movedAt: string }>;
   rungs: Record<string, string>;
   context: Omit<SnapshotContext, "stewardSeatHolders">;
@@ -154,6 +158,7 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
     roles: () => input.roles.map((r) => ({ id: r.id, name: r.name, capabilities: roleCapabilityList(r.capabilities), isExample: r.isExample })),
     villageHeld: async () => villageHeld,
     agentIds: async () => input.users.filter((u) => u.isAgent).map((u) => u.id),
+    grantRows: async () => input.grants,
   };
   const counted = new Map<string, Set<string>>();
   for (const cap of ALL_CAPABILITIES) counted.set(cap, new Set(await liveHoldersNow(reads, cap)));
@@ -182,6 +187,10 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
       for (const d of roleCapabilityList(a.denies)) denies.add(d);
     }
     const held = agent ? Array.from(new Set([...villageHeld, ...AGENT_NEVER_KEYS_TWIN])) : villageHeld;
+    // The gate's context adds these to the role plane (`capabilityCtx`, server/index.ts), asked of the same rule.
+    const grantCtx = { villageHeld, agent, now };
+    const myGrants = input.grants.filter((g) => g.userId === user.id);
+    for (const c of namedGrantCapabilities(myGrants, grantCtx)) roleCaps.add(c);
     // The stage plane is left out: every key a stage can open reads "none" here.
     const noStage: Partial<Record<Capability, string>> = {};
     for (const k of Object.keys(STAGE_UNLOCKS) as Capability[]) noStage[k] = "none";
@@ -229,6 +238,21 @@ export async function buildPowerSnapshot(input: SnapshotInput): Promise<PowerSna
             since: h.grantedAt ?? null,
             until: h.termEndsAt ?? null,
             ...(!via ? { grantedBy: (h as SnapshotHoldingRow).grantedBy ?? null } : {}),
+          });
+        }
+        for (const g of myGrants) {
+          if (!grantCounts(g, grantCtx)) continue;
+          const direct = g.capability === cap;
+          if (!direct && !carriedBy([g.capability], cap)) continue;
+          const title = g.sourceKind === "title";
+          sources.push({
+            kind: title ? "title" : "direct",
+            ref: title ? (g.title ?? "title") : g.id,
+            ...(title && g.titleId ? { via: g.titleId } : {}),
+            ...(!direct ? { carriedBy: g.capability } : {}),
+            since: g.startsAt,
+            until: g.endsAt,
+            grantedBy: g.givenByBallotId ?? g.givenBy,
           });
         }
         if (badgesLive && isBadgeGrantable(cap)) {
@@ -349,6 +373,7 @@ export async function readPowerSnapshot(pool: Pool, opts: ReadOptions = {}): Pro
     holdings: await snapshotRoleHolders(pool),
     bridged: bridgedHoldings(seatSnap, lapse),
     awards: await snapshotBadgeAwards(pool),
+    grants: await liveGrantRows(pool),
     village: (await capabilityHoldings(pool)).map((h) => ({
       capability: h.capability,
       holderRoleId: h.holderRoleId,

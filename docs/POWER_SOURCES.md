@@ -361,30 +361,40 @@ short-circuit, the break-glass, the deny step, `BADGE_GRANTABLE` and `ALIGNMENT_
 ## 5. Migrating, step by step
 
 Each step is its own pull request, with its own snapshot proof, and each leaves the village working.
+The lead approved this plan on 28 Nov 2026 ("go with your suggestions on all"). The order below is
+the order of building; each step names what it changes and what its proof shows.
 
-1. **Expand.** Create `person_titles`, `power_grants` and `power_events`. Nothing reads them. The
-   proof: the diff is empty.
-2. **The read, beside the old readers.** Build `holdersOf` and `powersOf` from the tool's walk, and a
-   test that holds them equal to the gate and the counter on every seeded village. Nothing reads it
-   yet. The proof: the diff is empty.
-3. **The agent mask on the counter.** The proof: the diff lists exactly the agents' `counted` changes
-   and no `held` change.
-4. **Backfill the steward title** for every live holder of the steward's seat, with the seat's list
-   minus the veto as the scope. The seat keeps the veto. The proof: no `held` change; every steward's
-   sources gain `title:steward until taken away` beside `role:steward`. Only after Q19's yes does the
-   seat's list shrink to the veto, and that step's proof names every steward whose 33 powers move from
-   "until the season's end" to "until taken away".
-5. **Move the readers** in section 3 onto the read, one per pull request. The proof for each: the
-   diff is empty, and the permission matrix is identical unless that pull request names a route.
-6. **The writes**: making a steward with a scope, passing on, taking away with its preview, each
-   writing `power_events`.
-7. **The default holder** (2.6). The proof names every power that becomes "held by default" and
+1. **The agent mask on the holder count** (#1934). Changes nobody's power. The proof: no gained
+   or lost power; the only differences are agent accounts' `counted` flags and the holder-door
+   standing that reads them.
+2. **The new tables, read by every reader at once** (`9999_power_sources`). Create
+   `person_titles`, `power_grants` and `power_events`, and add the live grant rows to the gate's
+   context (the role plane, `capabilityCtx`), to the holder count (`liveHoldersNow`,
+   `leftEmptyByRemovalNow`) and to the snapshot, all through one rule
+   (`grantMayCarry`, `server/lib/powerSources.ts`). The one read's two questions are
+   `holdersOf` and `powersOf` (`server/lib/powerSnapshotDiff.ts`). Nothing writes the tables
+   yet. The proof: the migration applied to a seeded village, and the strict diff is empty.
+3. **The steward title**: making a steward with a scope (founders before launch, a village vote
+   after, Q21), the launch slate giving the title beside the seat, the backfill for stewards
+   already seated, passing a power on as one co-signed act that leaves every steward (Q20), and
+   member erasure reaching the new tables. The seat's list shrinks to the veto (Q19), except a
+   key the village holds through the seat (`capability_holding` naming `steward`), which stays on
+   the seat's list so its holding role can still act. The proof names every steward whose powers
+   move from "until the season's end" to "until taken away".
+4. **The readers** in section 3 move onto the one read, one per pull request. The proof for
+   each: the diff is empty, and the permission matrix is identical unless that pull request
+   names a route.
+5. **Role pay, one door** (Q29): the founder title carries `role.pay` by name, and the role save
+   and role create refuse a pay field from anybody the pay route refuses. Its permission matrix
+   lines are listed in its pull request.
+6. **The default holder** (2.6). The proof names every power that becomes "held by default" and
    every steward who gains it that way.
 
 **The way back, for every step.** The tables are expand-only and stay. A reader moved onto the read
-moves back by reverting its pull request. A backfill is undone by ending the rows it wrote, which
-the `power_events` rows name. After any way back, a snapshot must match the one taken before the
-step exactly (`diff --strict`).
+moves back by reverting its pull request; the previous release never reads the new tables, so a
+snapshot taken on it over a migrated database matches the one taken before. A backfill is undone by
+ending the rows it wrote, which the `power_events` rows name. After any way back, a snapshot must
+match the one taken before the step exactly (`diff --strict`).
 
 ---
 

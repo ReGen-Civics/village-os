@@ -42,6 +42,7 @@
  */
 import { STAGE_UNLOCKS, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { isVoteAward } from "./badges";
+import { grantMayCarry, type GrantRow } from "./powerSources";
 import { leftEmptyByRemoval, liveHoldersOfCapability } from "./roleGrants";
 
 /** What the caller knows and this file does not: the caches, and the badge rows. */
@@ -67,6 +68,40 @@ export interface HolderReads {
    * badge, and the count leaves it out the same way.
    */
   agentIds(): Promise<readonly string[]>;
+  /**
+   * Every live title and direct grant (`power_grants`, 9999_power_sources). Required for
+   * the reason `agentIds` is: a count that left these out would say nobody holds a power
+   * a steward holds by title.
+   */
+  grantRows(): Promise<readonly GrantRow[]>;
+}
+
+/** The group id a person's grants are counted under. Never a real group, and never reported as one. */
+const GRANT_GROUP = (userId: string) => `grant:${userId}`;
+const isGrantGroup = (id: string) => id.startsWith("grant:");
+
+/**
+ * A person's live grants, as one stand-in group each, so the counting rule
+ * (`liveHoldersOfCapability`) counts them by the same planes in the same order as a
+ * role: carried keys, a deny beating it, and the grant's own end date as its term.
+ * `grantMayCarry` (server/lib/powerSources.ts) decides which rows may carry power, the
+ * rule the gate's context asks; the end date is left to the counting rule, as a term is. Each grant is its own holding, so one that has
+ * ended on its own date stops counting while the person's others go on.
+ */
+async function grantPlane(
+  reads: HolderReads,
+  agents: ReadonlySet<string>,
+): Promise<{ holdings: Array<{ roleId: string; userId: string; termEndsAt: string | null }>; roles: Array<{ id: string; capabilities: string[] }> }> {
+  const held = reads.villageHeld ? await reads.villageHeld() : [];
+  const holdings: Array<{ roleId: string; userId: string; termEndsAt: string | null }> = [];
+  const roles: Array<{ id: string; capabilities: string[] }> = [];
+  for (const g of await reads.grantRows()) {
+    if (!grantMayCarry(g, { villageHeld: held, agent: agents.has(g.userId) })) continue;
+    const id = `${GRANT_GROUP(g.userId)}:${g.id}`;
+    holdings.push({ roleId: id, userId: g.userId, termEndsAt: g.endsAt });
+    roles.push({ id, capabilities: [g.capability] });
+  }
+  return { holdings, roles };
 }
 
 /** The agent accounts, as a set. A failed read counts as before, and says so. */
@@ -119,7 +154,14 @@ async function badgePlanes(reads: HolderReads, agents: ReadonlySet<string>): Pro
 /** Every member who holds `capability` today, counted the way the gate counts. */
 export async function liveHoldersNow(reads: HolderReads, capability: string): Promise<string[]> {
   const agents = await agentSet(reads);
-  return liveHoldersOfCapability(personHoldings(reads, agents), reads.roles(), capability, new Date(), await badgePlanes(reads, agents));
+  const grants = await grantPlane(reads, agents);
+  return liveHoldersOfCapability(
+    [...personHoldings(reads, agents), ...grants.holdings],
+    [...reads.roles(), ...grants.roles],
+    capability,
+    new Date(),
+    await badgePlanes(reads, agents),
+  );
 }
 
 /**
@@ -141,5 +183,15 @@ export async function leftEmptyByRemovalNow(
   });
   if (!roleOnly.length) return {};
   const agents = await agentSet(reads);
-  return leftEmptyByRemoval(personHoldings(reads, agents), reads.roles(), roleOnly, new Date(), await badgePlanes(reads, agents));
+  const grants = await grantPlane(reads, agents);
+  const out = leftEmptyByRemoval(
+    [...personHoldings(reads, agents), ...grants.holdings],
+    [...reads.roles(), ...grants.roles],
+    roleOnly,
+    new Date(),
+    await badgePlanes(reads, agents),
+  );
+  // A grant counts as somebody holding the power, and is never itself a group anybody removes here.
+  for (const id of Object.keys(out)) if (isGrantGroup(id)) delete out[id];
+  return out;
 }

@@ -222,6 +222,8 @@ import { raisedHandTerm } from "./lib/raisedHandTerm";
 import { resolveSeatTerm, type SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
 import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
+import { namedGrantCapabilitiesFor } from "./lib/powerSources";
+import { liveGrantRows } from "./repos/powerSources";
 import { OG_HEIGHT, OG_WIDTH, register as registerQuestRoutes } from "./routes/quests";
 import { bellQuestClaimed, makeQuestNextStep } from "./lib/questNextStep";
 import { claimRefusalFor } from "./lib/questClaimGate";
@@ -3243,6 +3245,7 @@ const holderReads: HolderReads = {
   roles: loadRoles,
   villageHeld: () => villageHeldCapabilities(getPool()),
   agentIds: () => agentAccountIds(getPool()), // an agent is never counted as a holder (docs/POWER_SOURCES.md, 2.9)
+  grantRows: () => liveGrantRows(getPool()), // a title's or a direct grant's powers count like a role's (docs/POWER_SOURCES.md 2.3)
 };
 const liveHoldersOf = (capability: string): Promise<string[]> => liveHoldersNow(holderReads, capability);
 const powerAssignGate = makePowerAssignGate({ authedUser, capabilityCtx, liveHoldersOf });
@@ -3277,10 +3280,12 @@ async function capabilityCtx(user: any) {
     badgeVoteCapabilities = grants.voteCapabilities;
     badgeDenies = grants.denies;
   }
+  const held = await villageHeldCapabilities(getPool());
   return {
     stageIndex: stageIndex(await stageOf(user)),
     stageIndexOf: stageIndex,
-    roleCapabilities: agent ? [] : roleCapabilitiesFor(user.id),
+    // A title's or a direct grant's powers join the role plane, judged by the same step (docs/POWER_SOURCES.md 2.3).
+    roleCapabilities: agent ? [] : [...roleCapabilitiesFor(user.id), ...(await namedGrantCapabilitiesFor(getPool(), String(user.id), { villageHeld: held, agent }))],
     badgeCapabilities: agent ? [] : badgeCapabilities,
     // R157: on a key the village holds, only an award a vote made counts.
     badgeVoteCapabilities: agent ? [] : badgeVoteCapabilities,
@@ -3296,9 +3301,7 @@ async function capabilityCtx(user: any) {
     // eleven: a cached permission that a hand-written UPDATE can desync
     // between processes is not a permission. Empty on every deployment that
     // has not acted, and empty means the gate behaves exactly as it did.
-    villageHeld: agent
-      ? Array.from(new Set([...(await villageHeldCapabilities(getPool())), ...AGENT_NEVER_KEYS]))
-      : await villageHeldCapabilities(getPool()),
+    villageHeld: agent ? Array.from(new Set([...held, ...AGENT_NEVER_KEYS])) : held,
     // L7: `records.confidential` reaches nobody without the confidentiality agreement as it reads now (cached a minute).
     alignedConfidentiality: !agent && (await holdsConfidentiality(String(user.id))),
   };
