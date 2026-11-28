@@ -61,6 +61,8 @@ const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
+// The Greenhouse (components/admin/greenhouse): drawn on ?tab=modules for a person in the garden only.
+const GreenhousePlace = lazy(() => import("@/components/admin/greenhouse/GreenhousePlace"));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
@@ -87,6 +89,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
+import { modulesTabIsGreenhouse, modulesTabLeavesAdmin } from "@/components/admin/greenhouse/greenhouseAddress";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7744,7 +7747,8 @@ export default function Admin() {
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
   const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
-  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra") {
+  // In the garden the same address opens the Greenhouse in place (greenhouse/greenhouseAddress.ts).
+  if (activeTab === "modules" && modulesTabLeavesAdmin(garden, window.location.search)) {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
@@ -7804,7 +7808,7 @@ export default function Admin() {
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-      {activeTab === "modules" && <SeraAdminHome />}
+      {activeTab === "modules" && (modulesTabIsGreenhouse(garden, window.location.search) ? <Suspense fallback={null}><GreenhousePlace /></Suspense> : <SeraAdminHome />)}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}

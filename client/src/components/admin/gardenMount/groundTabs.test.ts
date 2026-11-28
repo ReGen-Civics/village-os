@@ -126,8 +126,9 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
   });
 
   it("the tabs that leave Admin are the ones Admin sends away", () => {
-    // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
-    expect(LEAVES_ADMIN).toEqual(["modules"]);
+    // In the garden the Module Library's tab opens the Greenhouse in place (Admin.tsx skips its redirect there), so none leaves.
+    expect(LEAVES_ADMIN).toEqual([]);
+    expect(gardenPlaceOf({ tab: "modules" })).toBe("greenhouse");
   });
 });
 

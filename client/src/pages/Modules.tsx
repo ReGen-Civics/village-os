@@ -154,7 +154,12 @@ export function ShelfToolbar({
   );
 }
 
-export default function Modules() {
+/**
+ * THE LIBRARY'S BODY, without the site's Layout around it. The page below draws it inside the Layout, as it always
+ * has. The garden's Greenhouse (components/admin/greenhouse) draws the same body inside Admin's frame, so a steward in
+ * the garden reads the shelf without leaving it. Nothing in it changed in the split.
+ */
+export function ModuleLibraryBody() {
   const catalyst = useCatalyst();
   const { data, failed } = useCatalog();
   const viewer = viewerOf(data);
@@ -173,8 +178,6 @@ export default function Modules() {
   );
 
   return (
-    <Layout>
-      {/* The night world (public launch QA, 24 Nov 2026): the sheet's look, same words. */}
       <div className={WORLD}>
       {/* Inherited by every heading, card and term below: a long word a village gives a shelf or a module wraps instead of widening the page. */}
       <div className="container max-w-5xl py-8 sm:py-12 [overflow-wrap:anywhere]">
@@ -256,6 +259,14 @@ export default function Modules() {
         )}
       </div>
       </div>
+  );
+}
+
+export default function Modules() {
+  return (
+    <Layout>
+      {/* The night world (public launch QA, 24 Nov 2026): the sheet's look, same words. */}
+      <ModuleLibraryBody />
     </Layout>
   );
 }
