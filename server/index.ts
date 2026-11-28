@@ -8515,16 +8515,27 @@ async function startServer() {
     const fromRole = target.role ?? "member";
     /*
      * A FOUNDER MAY GIVE THE FOUNDER ROLE UNTIL THE LAUNCH VOTE HAS CARRIED
-     * (Rye, 2026-11-28). It used to close the moment issuance began. A village
-     * that was issuing before the vote existed, and was short of the founders
-     * its launch counts, could then never name another. `voteStillAhead` is
-     * the fact (server/lib/launchRatify.ts): true until a launch vote carries.
+     * (Rye, 2026-11-28: "a single founder can make any new founder before
+     * launch (I can still upgrade accounts to founder on my own)"). It used to
+     * close the moment issuance began. `voteStillAhead` is the fact
+     * (server/lib/launchRatify.ts): true until a launch vote carries.
      *
-     * Only a founder gives it. Before issuance that was already so, because
-     * only a founder may change any role. Once issuance has begun an admin
-     * changes member and admin access, and the founder role stays a founder's
-     * to give for as long as the window is open.
+     * ONLY A FOUNDER GIVES IT, on any village, issuing or not, and with no
+     * second founder's confirm. An admin who is not a founder never does: once
+     * issuance has begun an admin changes member and admin access, and the
+     * founder role stays a founder's to give. An issuing village with no
+     * founder left has nobody who can give it.
+     *
+     * AN AGENT ACCOUNT (`users.is_agent`) CHANGES NO ROLE AND NEVER HOLDS THE
+     * FOUNDER ROLE (the composed review of train 150): one gave itself the
+     * role and voted on the launch.
      */
+    if (await isAgentAccount(getPool(), String(actor.id))) {
+      return res.status(403).json({ error: "An agent account does not change anyone's role." });
+    }
+    if (role === "founder" && (await isAgentAccount(getPool(), String(target.id)))) {
+      return res.status(409).json({ error: "An agent account cannot hold the founder role." });
+    }
     const voteStillAhead = founderStands || (await launchVoteStillAhead(getPool()));
     if (role === "founder" && fromRole !== "founder") {
       if (!voteStillAhead) {
@@ -8533,8 +8544,7 @@ async function startServer() {
             "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.",
         });
       }
-      // Any founder, and an admin too (Rye, 2026-11-28: "a single founder can make any new founder before launch"). Before
-      // issuance only a founder changes any role (the check at the top of this route), which stays.
+      if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
     }
     // R104: never raise an account whose address nobody proved without saying so (lib/founderGrant.ts).
     const unprovedRaise = isUnprovedRaise(fromRole, role, target as any);
@@ -12312,6 +12322,7 @@ async function startServer() {
           withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
           shortName: (name) => name,
           votingRoll: () => votingRoll(),
+          agents: () => agentAccountIds(getPool()),
         }, "founders");
         if (founderRoll.founders.length > 0) {
           return { state: "ok" as const, detail: founderRowDetail(founderRoll.founders.map((f) => f.name), founderRoll.notOnTheRoll) };
@@ -12478,6 +12489,7 @@ async function startServer() {
       withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
       shortName: firstName,
       votingRoll: () => votingRoll(),
+      agents: () => agentAccountIds(getPool()),
     }, kind);
   /** What carrying a ballot at once needs (server/lib/launchCarry.ts). Read at call time, like `landingDeps`. */
   const carryDeps = (): CarryDeps => ({
@@ -12522,7 +12534,7 @@ async function startServer() {
     const ratify = await ratifyStanding(getPool());
     // Who may OPEN it is the founders, whoever the roll is (server/lib/launchRoll.ts, `nobodyCanOpen`).
     const powerStands = await founderPowerStands(getPool());
-    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands, await launchVoteStillAhead(getPool()));
+    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands);
     return { governanceOn: LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members,
       // An issuing village that never held its vote may hold ONE ratifying vote (server/lib/launchRatify.ts).
       // It never restarts issuance, and `issuingSince` is the day that does not move.
@@ -23128,7 +23140,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       getPool(), req.params.id, user.id,
       String(req.body?.choice ?? ""),
       req.body?.reason === undefined ? undefined : String(req.body.reason),
-      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
+      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), isAgent: await isAgentAccount(getPool(), String(user.id)), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
       req.body?.standsForSteward === true, // 0218: castVote honours it on the Birthing alone, and reports what it stored
     );
     if (!result.ok) return res.status(409).json({ error: result.error });

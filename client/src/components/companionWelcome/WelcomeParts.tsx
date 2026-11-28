@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { BTN_GOLD, KICKER } from "@/components/profileDash/dashUi";
 import type { PetKind, PetTint } from "@shared/companionItems";
 import { Bubble, INPUT, MIC_CLASS, Pet, type useSpeech } from "./welcomeKit";
