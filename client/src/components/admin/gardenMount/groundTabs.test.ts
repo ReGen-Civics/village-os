@@ -14,7 +14,7 @@ import { GARDEN_MOUNTS, LEAVES_ADMIN, gardenPlaceOf } from "@shared/gardenMounts
 import { leftAdminTarget } from "@/components/admin/adminTabAliases";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
-import { DOOR_NEVER_OPENS, GROUND_FIRST, GROUND_LEADS, tabOfDoor, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
+import { DOOR_NEVER_OPENS, DOOR_PAGE, REGISTERED_FIRST, GROUND_FIRST, GROUND_LEADS, tabOfDoor, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
 
 const GROUNDS = GARDEN_PLACE_KEYS as readonly string[];
 
@@ -86,7 +86,7 @@ describe("what a person sees behind a door is the menu's own rows", () => {
     expect(rowsOnGround(ADMIN_TABS, "store", all).map((i) => i.key)).toContain("ledger");
     expect(rowsOnGround(ADMIN_TABS, "store", withoutLedger).map((i) => i.key)).not.toContain("ledger");
     // The Store names its door's page (GROUND_FIRST): what waits there, never the menu's first row.
-    expect(firstOnGround(ADMIN_TABS, "store", all)).toBe(GROUND_FIRST.store);
+    expect(firstOnGround(ADMIN_TABS, "store", all)).toBe(DOOR_PAGE.store);
     expect(firstOnGround(ADMIN_TABS, "store", [])).toBeNull();
     expect(firstOnGround(ADMIN_TABS, "ceiba", all)).toBeNull();
   });
@@ -135,12 +135,12 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
 describe("the page a door opens", () => {
   it("a place's named page is a tab of that place, and the door opens it when the person may", () => {
     const all = navGroups(true);
-    for (const [ground, key] of Object.entries(GROUND_FIRST)) {
+    for (const [ground, key] of Object.entries(DOOR_PAGE)) {
       expect(groundOfTab(ADMIN_TABS, key!), key).toBe(ground);
       expect(firstOnGround(ADMIN_TABS, ground as never, all), ground).toBe(key);
     }
     // Not shown to this person: the door opens the first page they may open instead.
-    const without = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== GROUND_FIRST.hall) }));
+    const without = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== DOOR_PAGE.hall) }));
     expect(firstOnGround(ADMIN_TABS, "hall", without)).toBe(rowsOnGround(ADMIN_TABS, "hall", without)[0]?.key ?? null);
   });
 });
@@ -153,7 +153,7 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
   it("the Greenhouse's door opens a page inside the garden, whatever the menu shows first", () => {
     const all = navGroups(true);
     expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).not.toBe("modules");
-    const onlyLibraryFirst = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== GROUND_FIRST.greenhouse) }));
+    const onlyLibraryFirst = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== DOOR_PAGE.greenhouse) }));
     expect(firstOnGround(ADMIN_TABS, "greenhouse", onlyLibraryFirst)).not.toBe("modules");
   });
 
@@ -170,5 +170,16 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
     expect(tabOfDoor("/admin?tab=ledger", "hall", ADMIN_TABS, all, settle)).toBeNull();
     expect(tabOfDoor("/review", "hall", ADMIN_TABS, all, settle)).toBeNull();
     expect(tabOfDoor("/admin?tab=reports", "hall", ADMIN_TABS, [], settle)).toBeNull();
+  });
+});
+
+describe("a place's builder names its door's page from its own folder (door.ts)", () => {
+  it("every registered page is a tab of that place, and wins over the interim one", () => {
+    for (const [ground, key] of Object.entries(REGISTERED_FIRST)) {
+      expect(GARDEN_PLACE_KEYS as readonly string[], ground).toContain(ground);
+      expect(groundOfTab(ADMIN_TABS, key!), `${ground}/door.ts names ${key}`).toBe(ground);
+      expect(DOOR_PAGE[ground as never]).toBe(key);
+    }
+    for (const [ground, key] of Object.entries(DOOR_PAGE)) expect(groundOfTab(ADMIN_TABS, key!), `${ground} opens ${key}`).toBe(ground);
   });
 });

@@ -103,10 +103,26 @@ export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
  */
 export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set(["modules"]);
 
+/**
+ * A PLACE'S OWN BUILDER NAMES ITS DOOR'S PAGE FROM ITS OWN FOLDER, so nobody edits this file to do it. A place being
+ * rebuilt (client/src/components/admin/<place>/, the folder named by its key: hall, gate, greenhouse, tower...) may
+ * hold a `door.ts` that exports `DOOR_FIRST`, the tab key its door opens. It wins over GROUND_FIRST above. A folder
+ * that is not a place, or a key that is not one of that place's tabs, is refused by groundTabs.test.ts.
+ */
+const DOORS = import.meta.glob<{ DOOR_FIRST?: string }>("../*/door.ts", { eager: true });
+export const REGISTERED_FIRST: Partial<Record<GardenPlaceKey, string>> = Object.fromEntries(
+  Object.entries(DOORS)
+    .map(([file, mod]) => [file.split("/").slice(-2, -1)[0], mod.DOOR_FIRST] as const)
+    .filter((e): e is readonly [string, string] => (GARDEN_PLACE_KEYS as readonly string[]).includes(e[0]) && typeof e[1] === "string"),
+);
+
+/** The page each place's door opens when no waiting work names one: the place's own registration, else GROUND_FIRST. */
+export const DOOR_PAGE: Partial<Record<GardenPlaceKey, string>> = { ...GROUND_FIRST, ...REGISTERED_FIRST };
+
 /** The tab a person's door opens: the place's own named page if they may open it, else the first the menu shows them there, or null. */
 export function firstOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: readonly NavGroup[]): string | null {
   const rows = rowsOnGround(tabs, ground, groups);
-  const named = GROUND_FIRST[ground];
+  const named = DOOR_PAGE[ground];
   if (named && rows.some((r) => r.key === named)) return named;
   return rows.find((r) => !DOOR_NEVER_OPENS.has(r.key))?.key ?? null;
 }
