@@ -824,10 +824,17 @@ describe.skipIf(!DB_CONFIGURED)("a no that holds, is withdrawn, and the third ye
     // IDA WITHDRAWS HER NO BY SAYING YES. That is the third yes with no no
     // standing, so it carries in this request: nobody closes it, the window
     // has days left, and the response says so.
+    // THE FOUNDER ROLE IS STILL A FOUNDER'S TO GIVE, right up to the carry (Rye, 2026-11-28)...
+    expect((await call("GET", "/api/game/mechanics", { token: null })).json?.gameStart?.founderRoleOpen).toBe(true);
     const third = await vote(running.id, idaToken, "yes");
     expect(third.status, JSON.stringify(third.json)).toBe(200);
     expect(third.json?.carried).toBe(true);
     expect(third.json?.ballot?.status).toBe("passed");
+    // ...AND THE WINDOW CLOSES IN THAT SAME REQUEST. Tam, the member this vote never asked, cannot be made a founder now.
+    expect((await call("GET", "/api/game/mechanics", { token: null })).json?.gameStart?.founderRoleOpen).toBe(false);
+    const lateFounder = await call("PUT", `/api/admin/users/${tamId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
+    expect(lateFounder.status, JSON.stringify(lateFounder.json)).toBe(409);
+    expect(String(lateFounder.json?.error)).toBe("The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.");
 
     const [closedRow] = await pool.query<any[]>( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       "SELECT status, closed_by, outcome_note, closes_at > NOW() AS before_window_end FROM ballots WHERE id = ?",

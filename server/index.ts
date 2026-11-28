@@ -219,7 +219,8 @@ import { register as registerLaunchCarryChanges } from "./routes/launchCarryChan
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
-import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
+import { isRatifying, launchVoteStillAhead, RATIFY_WORDS, ratifyStanding } from "./lib/launchRatify";
+import { founderRowDetail } from "./lib/founderRow"; // Rye, 2026-11-27: one ratifying launch vote that does not restart issuance
 import { insertSlate } from "./repos/stewardSlate";
 import { freezeSeatTerm } from "./repos/ballotSeatTerms";
 import { roleHoldersNow } from "./repos/pathLadders";
@@ -8528,7 +8529,7 @@ async function startServer() {
       if (!voteStillAhead) {
         return res.status(409).json({
           error:
-            "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set.",
+            "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.",
         });
       }
       if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
@@ -8553,6 +8554,19 @@ async function startServer() {
       }
     }
     await members.update(target.id, (u: any) => { u.role = role; });
+    // ONE LINE FOR EACH GIVING OF THE FOUNDER ROLE, naming who received it and who gave it. The line below it
+    // records every change of access; this one is the record a village reads when it asks who its founders are
+    // and who made them so. There is no limit on how many a village has (Rye, 2026-11-28).
+    if (role === "founder" && fromRole !== "founder") {
+      void recordEvent(getPool(), {
+        kind: "audit",
+        text: `founder:given:${target.id}:by:${actor.id}`,
+        actorUserId: actor.id,
+        entityType: "user",
+        entityRef: target.id,
+        audience: "admin",
+      });
+    }
     void recordEvent(getPool(), {
       kind: "audit",
       text: `role:${fromRole}->${role}${unprovedRaise ? " (address unconfirmed)" : ""}`,
@@ -12282,9 +12296,17 @@ async function startServer() {
           : { state: "missing" as const, detail: "No per-admin identities yet. The shared password cannot attribute or revoke anyone" };
       },
       "founder-appointed": async () => {
-        const founders = (await members.all()).filter((u: any) => u.role === "founder" && isPresentMember(u, AUTH_TOKEN_SECRET));
-        if (founders.length > 0) {
-          return { state: "ok" as const, detail: `Founder: ${founders.map((f: any) => f.name ?? f.handle ?? f.id).slice(0, 3).join(", ")}` };
+        // The launch roll's own two lists, read as founders whatever roll the village chose, so this row and the
+        // roll agree on who counts. It used to print the first three who could sign in and stop (server/lib/founderRow.ts).
+        const founderRoll = await launchRollNow({
+          members: () => members.all(),
+          isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET),
+          withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
+          shortName: (name) => name,
+          votingRoll: () => votingRoll(),
+        }, "founders");
+        if (founderRoll.founders.length > 0) {
+          return { state: "ok" as const, detail: founderRowDetail(founderRoll.founders.map((f) => f.name), founderRoll.notOnTheRoll) };
         }
         /*
          * AFTER LAUNCH, HAVING NO FOUNDER IS THE POINT (R90).

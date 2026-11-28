@@ -263,6 +263,22 @@ describe.skipIf(!DB_CONFIGURED)("a village that was issuing before the launch vo
     const three = await call("GET", "/api/admin/launch");
     expect(three.json?.vote?.onTheRoll).toBe(3);
     expect(three.json?.vote?.tooFew).toBeNull();
+    // The founder row counts all three, by name. The roll's own order is the store's, so the names are compared as a set.
+    const founderRow = String(three.json?.items?.find((i: any) => i.id === "founder-appointed")?.detail);
+    expect(founderRow.startsWith("Founder: ")).toBe(true);
+    expect(founderRow.slice("Founder: ".length).split(", ").sort()).toEqual(["Ida Kestrel", "Mara Fenn", "Wren Ashby"]);
+    // ONE AUDIT LINE FOR THE GIVING, naming who received the role and who gave it.
+    const deadline = Date.now() + 10_000;
+    let givings: string[] = [];
+    while (Date.now() < deadline) {
+      const [rows] = await pool.query<any[]>("SELECT text FROM health_events WHERE kind = 'audit' AND text LIKE 'founder:given:%'"); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      givings = rows.map((r) => String(r.text));
+      if (givings.includes(`founder:given:${idaId}:by:${founderId}`)) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    expect(givings).toContain(`founder:given:${idaId}:by:${founderId}`);
+    // The admin who was refused left no such line.
+    expect(givings.some((g: string) => g.endsWith(`:by:${tamId}`))).toBe(false);
 
     // THE LAST FOUNDER STAYS ONE while the vote is still ahead: opening it is a founder's act.
     for (const id of [idaId, wrenId]) expect((await call("PUT", `/api/admin/users/${id}/role`, { body: { role: "member" } })).status).toBe(200);
@@ -427,7 +443,8 @@ describe.skipIf(!DB_CONFIGURED)("the ratifying vote", () => {
   it("and once it has carried, nobody new is made a founder", async () => {
     const late = await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } });
     expect(late.status, JSON.stringify(late.json)).toBe(409);
-    expect(String(late.json?.error)).toBe("The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set.");
+    // The refusal says why, and what the path is now.
+    expect(String(late.json?.error)).toBe("The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.");
     expect((await call("GET", "/api/game/mechanics", { token: null })).json?.gameStart?.founderRoleOpen).toBe(false);
   });
 
