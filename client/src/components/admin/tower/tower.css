@@ -1,7 +1,7 @@
 /*
  * THE TOWER'S OWN LOOK: only what no utility class the app already uses can say. Imported by the Tower's own files,
- * so it travels with the Tower's chunk and never reaches the stylesheet every member page loads. No colour here:
- * the night ground is the garden's own scope (garden.css), and every colour on the components is a token.
+ * so it travels with the Tower's chunk and never reaches the stylesheet every member page loads. Every colour here is
+ * a token of the garden's night scope (garden.css): nothing is a colour of its own.
  *
  * The layout (the work in two thirds, the rail, the side panel's third) is the kit's page skeleton (frame.tsx).
  */
@@ -15,4 +15,61 @@
   .tower-ground {
     padding: 1.5rem;
   }
+}
+
+/*
+ * THE NIGHT PASS FOR TODAY'S MAIL EDITORS (comms/CommsSetupEditors.tsx, CommsSetupWords.tsx, DeliveryDangerZone.tsx,
+ * ModuleSettingsSection.tsx), drawn in place on Connection. They paint with fixed light classes; inside `.tower-night`
+ * each of those classes takes the garden's night token instead, so the editors read on the night surface unchanged.
+ * Only the classes those editors use are listed (measured from their source on 29 Nov).
+ */
+.tower-night .bg-white,
+.tower-night .bg-gray-50,
+.tower-night .hover\:bg-white:hover {
+  background-color: var(--card);
+}
+.tower-night .bg-gray-100,
+.tower-night .hover\:bg-gray-50:hover {
+  background-color: var(--muted);
+}
+.tower-night .text-gray-900,
+.tower-night .text-gray-800,
+.tower-night .text-gray-700,
+.tower-night .text-amber-800 {
+  color: var(--foreground);
+}
+.tower-night .text-gray-600,
+.tower-night .text-gray-500 {
+  color: var(--muted-foreground);
+}
+.tower-night .border-gray-100,
+.tower-night .border-gray-200,
+.tower-night .border-gray-300 {
+  border-color: var(--border);
+}
+.tower-night .bg-amber-50,
+.tower-night .bg-amber-50\/40 {
+  background-color: color-mix(in srgb, var(--garden-gold) 14%, var(--card));
+}
+.tower-night .border-amber-200,
+.tower-night .border-amber-300 {
+  border-color: var(--garden-gold);
+}
+.tower-night .bg-red-50 {
+  background-color: color-mix(in srgb, var(--destructive) 14%, var(--card));
+}
+.tower-night .border-red-200 {
+  border-color: var(--destructive);
+}
+.tower-night .text-red-700 {
+  color: var(--destructive);
+}
+.tower-night .text-teal-deep {
+  color: var(--garden-gold);
+}
+.tower-night input,
+.tower-night select,
+.tower-night textarea {
+  color: var(--foreground);
+  color-scheme: dark;
 }

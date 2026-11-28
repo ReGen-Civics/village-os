@@ -93,7 +93,7 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
         )}
       </p>
       {senderOpen && (
-        <div className="admin-root sheet-night rounded-xl border border-border bg-muted p-4">
+        <div className="tower-night rounded-xl border border-border bg-muted p-4">
           <SenderEditor data={data} password={password} apply={apply} />
         </div>
       )}

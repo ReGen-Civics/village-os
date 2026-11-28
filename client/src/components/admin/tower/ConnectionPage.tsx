@@ -118,9 +118,9 @@ export default function ConnectionPage({ password, words, data, apply, onOpenTab
   };
 
   return (
-    // `admin-root sheet-night` is Admin's own night patch (adminNight.css): today's editors paint with fixed light
-    // classes, and it moves those onto the night tokens, so they read on the place's night surface.
-    <div className="admin-root sheet-night space-y-6" data-tower-connection="">
+    // `tower-night` (tower.css) moves the fixed light classes today's editors paint with onto the garden's night
+    // tokens, so they read on the place's night surface unchanged.
+    <div className="tower-night space-y-6" data-tower-connection="">
       <section aria-labelledby="tower-connection" className={`${CARD} space-y-4`}>
         <div className="space-y-1">
           <p className={EYEBROW}>{words.stepsDone(required.filter((i) => i.done).length, required.length)}</p>
