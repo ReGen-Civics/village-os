@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Coming in, the Gate's first page: by role and by stage, in the order they arrived, and no number about applicants. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ComingIn from "./ComingIn";
 
 const DESK = {
@@ -44,14 +44,26 @@ describe("Coming in", () => {
     expect(within(container.querySelector('[data-gate-band="none"]') as HTMLElement).getByText("Tess Talk")).toBeTruthy();
   });
 
-  it("puts the application that waits on this reader on the card, with the walkthrough's own sentence and a door to its page", async () => {
+  it("puts the application that waits on this reader on the card, with the walkthrough's own sentence and a door to its path in the Gate", async () => {
     const { container } = render(<ComingIn token="t" />);
     const card = (await waitFor(() => { const c = container.querySelector("[data-kit-your-move]"); if (!c) throw new Error("no card"); return c; })) as HTMLElement;
     expect(card.textContent).toContain("Ben Middle for Community Steward");
     expect(card.textContent).toContain("Add your scorecard.");
-    expect((within(card).getByRole("link", { name: /Open Ben's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/open-proposals/p2");
+    expect((within(card).getByRole("link", { name: /Open Ben's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=op-p2");
     // Who waits on someone else says whose move it is, in the walkthrough's words.
     expect(container.textContent).toContain("Waiting on Community");
+  });
+
+  it("opens an application's path in place when a door is pressed, and leaves a modified press to the browser", async () => {
+    const open = vi.fn();
+    const { container } = render(<ComingIn token="t" onOpenView={open} />);
+    await screen.findByText("Operations Steward");
+    const ana = within(container.querySelector('[data-gate-band="r-ops"]') as HTMLElement).getByRole("link", { name: /Open Ana's application/ });
+    expect(fireEvent.click(ana)).toBe(false); // the press was taken, so the browser does not follow the link
+    expect(open).toHaveBeenCalledWith("application", { id: "op-p1" });
+    open.mockClear();
+    expect(fireEvent.click(ana, { ctrlKey: true })).toBe(true); // a new tab is the browser's
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("says whose move the oldest is when nothing waits on this reader, without a count", async () => {

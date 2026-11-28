@@ -16,3 +16,6 @@
 .gate-open:hover { background-color: var(--garden-raised, var(--color-muted)); }
 .gate-open:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
 .gate-retry { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.5rem; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+
+/* One application's path (step 2): the way back, then the page's own body. */
+.gate-path { display: grid; gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }

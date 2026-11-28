@@ -38,7 +38,7 @@ import DecideDock from "@/components/openProposal/DecideDock";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import BuddyPicker from "@/components/openProposal/BuddyPicker";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedDeciderOffer, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Check, Copy, Mail, X } from "lucide-react";
 import { toast } from "sonner";
@@ -219,11 +219,28 @@ interface Said {
   link?: string | null;
 }
 
+/** The page as a member route draws it: the member layout around the proposal named in the address. */
 export default function OpenProposal() {
+  const params = useParams<{ id: string }>();
+  return <OpenProposalBody id={String(params.id ?? "")} />;
+}
+
+/**
+ * THE PAGE'S BODY, split from its frame (the Gate, step 2 of design/GATE.md 5.3): the same reads, the same acts and the
+ * same words, drawn in whatever frame it is handed. A member route draws it in the member layout with a way back to the
+ * profile, exactly as before; the Gate's path draws it inside its own page (no layout, no back link, no second world).
+ * Nothing here imports the Gate: a member route must never reach `components/admin/`.
+ */
+export function OpenProposalBody({ id, Frame = Layout, back: backLink, world = WORLD }: {
+  id: string;
+  Frame?: ComponentType<{ children: ReactNode }>;
+  /** The way back above the page. Left out: "Your profile". `null`: none. */
+  back?: ReactNode | null;
+  /** The class of the page's world. Left out: the profile's look. `""`: none, for a frame that draws its own. */
+  world?: string;
+}) {
   const DW = useDecideWords();
   const { t } = useLingui();
-  const params = useParams<{ id: string }>();
-  const id = String(params.id ?? "");
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -290,7 +307,7 @@ export default function OpenProposal() {
     return <ModuleGate moduleId="governance" name="Role proposals" behind={PAGE_GATE_LINES.propose} />;
   }
 
-  const back = (
+  const back = backLink !== undefined ? backLink : (
     <Link
       href="/profile"
       className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -302,7 +319,7 @@ export default function OpenProposal() {
 
   if (!user || state === "members") {
     return (
-      <Layout><div className={WORLD}>
+      <Frame><div className={world}>
         <div className="container max-w-3xl px-4 py-8">
           {back}
           <div className="mt-6 rounded-xl border border-border bg-card p-8 text-center">
@@ -315,7 +332,7 @@ export default function OpenProposal() {
             )}
           </div>
         </div>
-      </div></Layout>
+      </div></Frame>
     );
   }
 
@@ -329,7 +346,7 @@ export default function OpenProposal() {
   const founding = !!p && (!!p.review || !!p.founding);
 
   return (
-    <Layout><div className={WORLD}>
+    <Frame><div className={world}>
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (
@@ -711,7 +728,7 @@ export default function OpenProposal() {
           </article>
         )}
       </div>
-    </div></Layout>
+    </div></Frame>
   );
 }
 

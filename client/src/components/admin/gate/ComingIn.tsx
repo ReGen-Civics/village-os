@@ -10,10 +10,11 @@
  * is a date. comingInModel.test.ts holds the model to it and ComingIn.test.tsx holds the page.
  */
 import "./gate.css";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK } from "@shared/applicantOnboarding";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { KitList, KitRow, KitYourMove } from "@/components/kit/KitPieces";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { arrivedOn, comingInOf, yoursOf, type Chip, type ComingIn as Model, type DeskApplication } from "./comingInModel";
@@ -22,10 +23,14 @@ type Read = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; model
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
 
-/** The one address an application opens at today: its own page. In the garden the Gate's path takes it over (step 2). */
-const doorOf = (c: Chip): string => `/open-proposals/${encodeURIComponent(c.id)}`;
+/** The address of one application's path in the Gate (step 2): a link a person can copy and share. */
+const doorOf = (c: Chip): string => viewAddress("gate", "application", { id: c.ref });
 
-export default function ComingIn({ token }: { token: string }) {
+type OpenView = (view: string, params?: Readonly<Record<string, string>>) => void;
+/** A door that opens the path in place, and still works as a link (a new tab, a copied address). */
+type Door = (c: Chip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
+
+export default function ComingIn({ token, onOpenView }: { token: string; onOpenView?: OpenView }) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
   const [read, setRead] = useState<Read>({ phase: "loading" });
@@ -47,6 +52,15 @@ export default function ComingIn({ token }: { token: string }) {
   }, [token]);
   useEffect(() => { void load(); }, [load]);
 
+  const door: Door = (c) => ({
+    href: doorOf(c),
+    onClick: (e) => {
+      if (!onOpenView || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      onOpenView("application", { id: c.ref });
+    },
+  });
+
   const chipRow = (c: Chip) => {
     const first = c.firstName;
     const when = arrivedOn(c.arrived);
@@ -64,7 +78,7 @@ export default function ComingIn({ token }: { token: string }) {
           {c.yours ? <Trans context="admin gate, a chip that waits on this reader">Your move</Trans> : <Trans context="admin gate, a chip that waits on someone else">Waiting on {who}</Trans>}
         </>
       }
-      end={<a className="gate-open" href={doorOf(c)} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate, a chip's door" })}><Trans context="admin gate, a chip's door, short">Open</Trans></a>}
+      end={<a className="gate-open" {...door(c)} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate, a chip's door" })}><Trans context="admin gate, a chip's door, short">Open</Trans></a>}
     />
     );
   };
@@ -84,13 +98,13 @@ export default function ComingIn({ token }: { token: string }) {
           <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
         </div>
       ) : (
-        <Loaded model={read.model} stageLabel={(s) => stageWords[s]} chipRow={chipRow} />
+        <Loaded model={read.model} stageLabel={(s) => stageWords[s]} chipRow={chipRow} door={door} />
       )}
     </section>
   );
 }
 
-function Loaded({ model, stageLabel, chipRow }: { model: Model; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: Chip) => ReactNode }) {
+function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: Chip) => ReactNode; door: Door }) {
   const { t } = useLingui();
   const mine = model.yourTurn;
   const oldest = model.oldest;
@@ -113,7 +127,7 @@ function Loaded({ model, stageLabel, chipRow }: { model: Model; stageLabel: (s: 
           title={mine.roles.length ? <Trans context="admin gate, the card's title">{name} for {roles}</Trans> : mine.name}
           facts={<>{stageLabel(mine.stage)}{mine.arrived ? ` · ${t({ message: `Arrived ${when}`, context: "admin gate, a chip's arrival" })}` : ""}</>}
           body={mine.next}
-          act={<a className="gate-open" href={doorOf(mine)}><Trans context="admin gate, the card's door">Open {first}'s application</Trans></a>}
+          act={<a className="gate-open" {...door(mine)}><Trans context="admin gate, the card's door">Open {first}'s application</Trans></a>}
         />
       ) : (
         <p className="gate-note" data-gate-nothing-yours="">
