@@ -1,0 +1,25 @@
+/*
+ * An outside page inside its garden place (OutsidePlace.tsx). The page draws the site's own shell around itself
+ * (components/Layout.tsx) and is not rewritten for the garden, so inside a place that shell's menus give way to
+ * the place's: its header, its footer, the member's trail and breadcrumbs, the phone's tab bar and corner button.
+ * Its <main> and everything in it stay exactly as drawn. This sheet travels with the garden's lazy chunk only.
+ */
+[data-garden-outside] {
+  --tabbar-h: 0px;
+}
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen {
+  min-height: 0;
+}
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > header,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > footer,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > .contents,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > [aria-hidden="true"],
+[data-garden-outside] [data-garden-outside-page] [data-mobile-tabbar],
+[data-garden-outside] [data-garden-outside-page] [data-mobile-fab],
+[data-garden-outside] [data-garden-outside-page] main#main > nav[aria-label]:first-child {
+  display: none !important;
+}
+[data-garden-outside] [data-garden-outside-page] main#main {
+  min-height: 0;
+  padding-bottom: 0;
+}

@@ -396,6 +396,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "stage.milestones.edit",
   "stage.milestones.remove",
   "stage.links.read",
+  "stage.board.story-pages",
   "ceiba.road.read",
   "ceiba.requirement.confirm",
   "ceiba.purpose.save",

@@ -1,0 +1,121 @@
+/**
+ * THE ADMIN PAGES THAT LIVE OUTSIDE /admin, AND THE GARDEN PLACE EACH OPENS INSIDE (the Admin Garden, the
+ * outside pages).
+ *
+ * Fifty-three of the parity ledger's functions live on pages beside Admin: the review hall, the mint, the
+ * Treasury desks, role progress, the module pages, the Village board. With the village's dial
+ * `platform.admin_garden` on, a person who may open Admin finds each of these pages inside its place, at its own
+ * address, drawn unchanged inside the garden's frame. With the dial off, for a person who chose the old admin, and
+ * for anybody who cannot open Admin, the page opens exactly as it does today.
+ *
+ * ONE ROW PER ROUTE, TYPED ONCE. Each `path` is the route's path exactly as the client router declares it
+ * (client/src/App.tsx), `:name` parts included. The router wraps that route in `inGarden` and names nothing else:
+ * the place is read from here. gardenOutsidePages.test.ts holds the two equal, both ways, and fails when an
+ * admin-facing page has no row (an admin route, or a page an admin act or search entry sends a person to).
+ *
+ * THE SHAPE IS THE GARDEN'S MOUNT SHAPE. `{ place, pages }`, as `GardenMount` names it, so the list can be spread
+ * into the garden's mounts where they are kept.
+ *
+ * NOTHING HERE DECIDES ACCESS. A row is a word about where a page is drawn. Every page keeps its own route, its
+ * own gate and its own refusal.
+ *
+ * Pure: no I/O, no clock.
+ */
+import type { AdminPlace } from "./adminTabs";
+
+/** One outside page: its route path, what it is called in the place's row, and whether the row lists it. */
+export interface OutsidePage {
+  /** The route's path as the client router declares it. */
+  path: string;
+  /** The page's name in its place's row: the same name its own heading uses. */
+  label: string;
+  /**
+   * The address the row opens. Absent: the page is not listed in the row, because it opens on one thing (an
+   * application, a batch, a module) and is reached from the page that lists those things.
+   */
+  href?: string;
+  /** The module the page needs on: the row leaves it out while this village does not run it. */
+  module?: string;
+  /** The story page the page is (shared/brochure.ts): the place says so when the village does not serve it. */
+  brochure?: string;
+}
+
+/** One place and the outside pages that open inside it. */
+export interface OutsideMount {
+  place: AdminPlace;
+  pages: readonly OutsidePage[];
+}
+
+/**
+ * The outside pages by place. The order is the row's order.
+ *
+ * Not here, on purpose: the road to launch (`/journey-to-launch`, `/setup-game`) is the road lane's, and it moves
+ * into the Ceiba by its own work. A member page that carries a steward's control among a member's own things
+ * (the wallet, the profile, the roles list, the season) stays a member page: an admin reads it as a member does.
+ */
+export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
+  {
+    place: "hall",
+    pages: [
+      { path: "/admin/review", label: "Review", href: "/admin/review" },
+      { path: "/admin/proposals", label: "Proposed changes", href: "/admin/proposals" },
+      { path: "/governance/work", label: "Approvals", href: "/governance/work" },
+      { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
+      { path: "/review/structure/:batchId", label: "Structure review" },
+    ],
+  },
+  {
+    place: "gate",
+    pages: [
+      { path: "/admin/role-progress", label: "Role progress", href: "/admin/role-progress" },
+      { path: "/open-proposals/:id", label: "An application" },
+      { path: "/role-applications/:id", label: "A role application" },
+      { path: "/powers", label: "Powers", href: "/powers" },
+    ],
+  },
+  {
+    place: "store",
+    pages: [
+      { path: "/governance/treasury", label: "Treasury", href: "/governance/treasury" },
+      { path: "/admin/mint", label: "Mint", href: "/admin/mint" },
+    ],
+  },
+  {
+    place: "greenhouse",
+    pages: [
+      { path: "/modules", label: "Module Library", href: "/modules" },
+      { path: "/modules/:id", label: "A module" },
+      { path: "/network", label: "Network", href: "/network", module: "network" },
+    ],
+  },
+  {
+    place: "stage",
+    pages: [{ path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history" }],
+  },
+];
+
+/** Whether a route path (with `:name` parts) matches an address's path. */
+export function pathMatches(pattern: string, path: string): boolean {
+  const want = pattern.split("/");
+  const got = path.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/");
+  if (want.length !== got.length) return false;
+  return want.every((part, i) => (part.startsWith(":") ? got[i] !== "" : part === got[i]));
+}
+
+/** The place an address opens inside, with its page's row, or null when no outside page answers it. */
+export function outsidePageAt(path: string, mounts: readonly OutsideMount[] = GARDEN_OUTSIDE_PAGES): { place: AdminPlace; page: OutsidePage } | null {
+  for (const m of mounts) {
+    for (const page of m.pages) if (pathMatches(page.path, path)) return { place: m.place, page };
+  }
+  return null;
+}
+
+/** The outside pages a place's row lists, in order. */
+export function outsideRow(place: AdminPlace, mounts: readonly OutsideMount[] = GARDEN_OUTSIDE_PAGES): OutsidePage[] {
+  return mounts.filter((m) => m.place === place).flatMap((m) => m.pages.filter((p) => p.href));
+}
+
+/** Every route path the list names, for the router's test. */
+export function outsidePaths(mounts: readonly OutsideMount[] = GARDEN_OUTSIDE_PAGES): string[] {
+  return mounts.flatMap((m) => m.pages.map((p) => p.path));
+}
