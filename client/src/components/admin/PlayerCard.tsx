@@ -278,11 +278,17 @@ export function PlayersKey({
   players,
   stages,
   gameStarted,
+  founderRoleOpen,
 }: {
   players: Player[];
   stages: LadderStage[];
   gameStarted: boolean;
+  /** A founder may still give the founder role: true until a launch vote has carried. Absent reads as "until issuance". */
+  founderRoleOpen?: boolean;
 }) {
+  const { t } = useLingui();
+  // Issuing, with the launch vote still ahead: admins set access, and the founder role is still a founder's to give.
+  const founderWindow = gameStarted && founderRoleOpen === true;
   const count = (a: Access) => players.filter((p) => accessOf(p.role) === a).length;
   const ceremony = stages.filter(isGranted);
   const ladderTitle = useGameConfig()?.ladder?.title;
@@ -308,7 +314,9 @@ export function PlayersKey({
             ))}
           </ul>
           <p className="mt-3 text-xs text-gray-500">
-            <Trans context="PlayerCard, p">{gameStarted
+            <Trans context="PlayerCard, p">{founderWindow
+              ? t({ message: "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried.", context: "PlayerCard, who sets access while the launch vote is still ahead" })
+              : gameStarted
               ? "The founder role ended when the village started its Game. Admins now set access, and nobody new can be made a founder."
               : "Until the village starts its Game, only a founder can change access. The founder role ends at launch, and admins take it over."}{" "}
             Specific powers on top of this come from Power groups.
@@ -347,6 +355,7 @@ export function PlayerCard({
   paths,
   canSetAccess,
   gameStarted,
+  canGiveFounder,
   picked,
   onPick,
   onAccess,
@@ -362,6 +371,12 @@ export function PlayerCard({
   paths: PathOption[];
   canSetAccess: boolean;
   gameStarted: boolean;
+  /**
+   * This viewer may give the founder role now: a founder, while the launch vote
+   * is still ahead (Rye, 2026-11-28). Absent reads as the rule before it, open
+   * until issuance begins.
+   */
+  canGiveFounder?: boolean;
   picked: boolean;
   onPick: (on: boolean) => void;
   onAccess: (role: Access) => void;
@@ -427,7 +442,7 @@ export function PlayerCard({
                     from a founder's OWN row would be worse again: the select
                     would have no option matching the value and would show
                     that person as a member. */}
-                {(!gameStarted || access === "founder") && <option value="founder">Founder</option>}
+                {((canGiveFounder ?? !gameStarted) || access === "founder") && <option value="founder">Founder</option>}
               </select>
             ) : (
               <span className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-medium ${ACCESS[access].pill}`}>

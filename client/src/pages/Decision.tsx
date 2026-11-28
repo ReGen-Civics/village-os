@@ -457,6 +457,7 @@ export default function Decision() {
               <DecisionOutcome
                 ballot={ballot}
                 landing={landing}
+                refused={ballot.launchHeld ?? null}
                 /* "WHAT CHANGED" IS WRITTEN IN DIALS, AND A POWER IS NOT ONE.
                    This card renders each applied key as "<key> now holds the
                    value the village voted for", which is exactly right for a
@@ -528,7 +529,7 @@ export default function Decision() {
                 nominee has to have met the decline before they meet the
                 acceptance checkbox. It renders on a CLOSED launch vote too,
                 where it is the record of who was asked and what they said. */}
-            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} />}
+            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} refused={!!ballot?.launchHeld} />}
 
             {open && user && (
               <div id="your-answer" className="scroll-mt-24 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">

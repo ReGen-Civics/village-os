@@ -209,6 +209,9 @@ async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUr
     note: p.body.note ?? null,
     // Only the letters that ask the applicant to open the page carry the link; the rest never pointed there.
     statusLink: kind === "conversation" || kind === "terms" || kind === "first_reply" || kind === "consent" || kind === "references" ? await statusLinkFor(deps, p.id) : null,
+    // The yes on the bell names the circle the email names (the review of 28 Nov 2026): in the conversation flow only,
+    // the same test the start plan uses (server/lib/openProposalDecide.ts `startPlanOf`).
+    anchorCircle: kind === "adopted" && (await review.interviewsOf(deps.getPool(), p.id)).length > 0 ? await review.anchorCircleName(deps.getPool()) : null,
   });
 }
 

@@ -51,6 +51,7 @@
  */
 
 import { BREAK_GLASS_SEAT, isBadgeGrantable } from "./capabilities";
+import { namesValueRoute } from "./valueRoutes";
 
 export const AGENT_ADMIN_PATHS_DOC = "agent-admin-paths";
 
@@ -255,9 +256,13 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
   {
     key: "money",
     mode: "always",
-    words: "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act.",
-    test: (_m, p) =>
-      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p),
+    words: "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act. So is any route that moves value on the ledger.",
+    // THE PATH PATTERN, and every route whose HANDLER can reach a ledger posting whatever its path says
+    // (shared/valueRoutes.ts, read off the handlers and held to them by server/valueRoutes.test.ts). The pattern
+    // alone missed library credits, a stay's nights and a role account's redemption (security fix, 28 Nov 2026).
+    test: (m, p) =>
+      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
+      namesValueRoute(m, p),
   },
   {
     key: "members",
@@ -447,7 +452,13 @@ export function parseAgentAdminPaths(raw: unknown, opts: { leadApprovedWrites?: 
  */
 export function effectiveAgentAdminPaths(stored: unknown): AgentAdminPathsDoc {
   if (stored === null || stored === undefined) return DEFAULT_AGENT_ADMIN_PATHS;
-  const parsed = parseAgentAdminPaths(stored, { leadApprovedWrites: true });
+  // A path saved before the money rule named it (security fix, 28 Nov 2026) is left out, and the rest of the list keeps
+  // working: one route that moves value never throws away a village's whole list. Every call to it is refused anyway.
+  const r = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : null;
+  const kept = r && Array.isArray(r.paths)
+    ? { ...r, paths: r.paths.filter((e) => !(e && typeof e === "object" && namesValueRoute(String((e as Record<string, unknown>).method ?? ""), String((e as Record<string, unknown>).path ?? "")))) }
+    : stored;
+  const parsed = parseAgentAdminPaths(kept, { leadApprovedWrites: true });
   return parsed.ok ? parsed.value : DEFAULT_AGENT_ADMIN_PATHS;
 }
 
