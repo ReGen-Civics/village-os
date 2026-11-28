@@ -246,6 +246,37 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     });
   });
 
+  describe("the first reply (D1, the Gate's overseer, 28 Nov 2026)", () => {
+    it("on the default path the walkthrough offers it to whoever its route lets through, and its stamp opens the shortlist", async () => {
+      const id = await confirmed("firstreply@example.test");
+      // The placer: the stage's act is the first reply, and it is offered.
+      const placer = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(placer.track).toMatchObject({ now: "review", primary: "first_reply" });
+      expect(placer.you.mayFirstReply).toBe(true);
+      // CONTROL: an interviewer holding neither the welcoming role nor the power is not offered it, and the route refuses them too.
+      const interviewer = (await walk(id, IA.id)).body.walkthrough;
+      expect(interviewer.track.primary).toBe("first_reply");
+      expect(interviewer.you.mayFirstReply).toBe(false);
+      expect((await call("POST", `${app(id)}/first-reply`, {}, IA.id)).status).toBe(403);
+      // Name the Channel Role as the role that welcomes people: its holder is offered it now, and the route agrees.
+      await variable("org.onboarding_role", roleA);
+      try {
+        expect((await walk(id, IA.id)).body.walkthrough.you.mayFirstReply).toBe(true);
+        const sent = await call("POST", `${app(id)}/first-reply`, {}, IA.id);
+        expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+        expect(sent.body.stamped).toBe(true);
+      } finally {
+        await variable("org.onboarding_role", "");
+      }
+      // Who is told: the applicant, by the first reply letter, once.
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:first_reply`)).toHaveLength(1);
+      // The shortlist is the act now, and the first reply is offered no more.
+      const after = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(after.track.primary).toBe("shortlist");
+      expect(after.you).toMatchObject({ mayFirstReply: false, mayShortlist: true });
+    });
+  });
+
   describe("asking for references", () => {
     it("waits for the shortlist, then sends one letter in the applicant's language with their status link", async () => {
       const id = await confirmed("ask@example.test", "es");

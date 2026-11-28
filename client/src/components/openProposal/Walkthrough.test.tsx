@@ -138,6 +138,30 @@ describe("the walkthrough", () => {
     }
   });
 
+  it("D1: on the default path the first reply has its own button, which says what it does and who is told before the press", async () => {
+    const firstReply = { track: { stages: stages("review"), now: "review", who: "the holders of the power to place people in roles", next: "Send the applicant a first reply.", primary: "first_reply" } };
+    served = { status: 200, body: walk({ ...firstReply, you: { ...you, mayFirstReply: true, mayShortlist: true, holdsPower: true } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" decideOnPage />);
+    const button = await screen.findByRole("button", { name: ONBOARDING_WORDS.primary.first_reply });
+    // The consequence is said above the control, inside the act, before anything is pressed.
+    const tells = screen.getByText(ONBOARDING_WORDS.firstReplyTells);
+    expect(tells.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tells.closest("[data-walk-act]")).toBeTruthy();
+    expect(posts).toEqual([]);
+    // It is the stage's act: no "Go to our review" link to a panel holding only Adopt and Decline.
+    expect(screen.queryByRole("link", { name: ONBOARDING_WORDS.primary.review })).toBeNull();
+    fireEvent.click(button);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(posts).toEqual([{ url: "/api/governance/applications/op-0123456789abcdef0123/first-reply", body: {} }]);
+    cleanup();
+    // CONTROL: a reader the route would refuse sees the stage and no button.
+    served = { status: 200, body: walk({ ...firstReply, you: { ...you, mayFirstReply: false } }) };
+    render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);
+    await screen.findByRole("heading", { level: 2, name: ONBOARDING_WORDS.heading });
+    expect(screen.queryByRole("button", { name: ONBOARDING_WORDS.primary.first_reply })).toBeNull();
+    expect(screen.queryByText(ONBOARDING_WORDS.firstReplyTells)).toBeNull();
+  });
+
   it("a reader who may not shortlist sees the stage and no button", async () => {
     served = { status: 200, body: walk() };
     render(<Walkthrough applicationRef="op-0123456789abcdef0123" />);

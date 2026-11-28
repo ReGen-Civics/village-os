@@ -1,0 +1,18 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the first reply gets its button on an application's walkthrough, 28 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: primary.first_reply"
+msgid "Send the first reply"
+msgstr "Enviar la primera respuesta"
+
+# needs-native-review: the first reply gets its button on an application's walkthrough, 28 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: firstReplyTells"
+msgid "Emails the applicant that the role that welcomes people has their proposal and will write to book a time. The shortlist opens next."
+msgstr "Envía un correo a la persona solicitante: el rol que da la bienvenida a las personas tiene su propuesta y le escribirá para reservar un momento. Después se abre la preselección."
