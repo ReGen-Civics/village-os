@@ -117,6 +117,16 @@ export function useGreenhouseWords() {
       doorsHeading: t({ message: "Its work elsewhere", context: "greenhouse leaf heading, doors to other places" }),
       openTab: (name: string) => t({ message: `Open ${name}`, context: "greenhouse leaf, a door to a room" }),
       openIn: (place: string) => t({ message: `Open in ${place}`, context: "greenhouse leaf, a door to another place" }),
+      /**
+       * The places a module's work belongs to, by their platform names (garden/places.ts). Read here, never through the
+       * garden's placeNames: that import split the garden's own file into a new admin chunk (a 4 KB block, 28 Nov).
+       */
+      placeName: {
+        tower: t({ message: "The Tower", context: "garden place" }),
+        store: t({ message: "The Store", context: "garden place" }),
+        gate: t({ message: "The Gate", context: "garden place" }),
+        hall: t({ message: "The Hall", context: "garden place" }),
+      } as Partial<Record<string, string>>,
       asMembers: t({ message: "See its page as members do", context: "greenhouse leaf, the public page" }),
       mapEditor: t({ message: "Open the map editor", context: "greenhouse leaf door" }),
       seasonPlaces: t({ message: "Open the season's places", context: "greenhouse leaf door" }),

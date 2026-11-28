@@ -19,7 +19,6 @@ import type { CatalogModule } from "@/components/modules/ModuleCard";
 import { authToken } from "@/lib/gameApi";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
-import { usePlaceNames } from "@/components/admin/garden/placeNames";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H2, HINT, LINK } from "@/components/journey/look";
 import { LIFECYCLE_ORDER, type LibraryViewer } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
@@ -84,7 +83,6 @@ export default function ModuleLeaf(props: ModuleLeafProps) {
   const history = useHistoryRead(c.id);
   const events = useModuleEvents(c.id);
   const [everyOpen, setEveryOpen] = useState(false);
-  const places = usePlaceNames();
   // The switch reads the steward's row; the catalog's row stands in until it arrives, so nothing is pressed on a guess.
   const m = props.row ?? { ...c, lifecycle: c.lifecycle ?? "off" };
   const sw = useModuleSwitch(m, props.all.length ? props.all : [m], props.onChanged);
@@ -235,7 +233,7 @@ export default function ModuleLeaf(props: ModuleLeafProps) {
           ))}
           {place && placeFirst && (
             <button type="button" data-greenhouse-place-door={place} onClick={() => props.onOpenTab(placeFirst)} className={DOOR}>
-              {w.openIn(places.nameOf(place))}
+              {w.openIn(w.placeName[place] ?? place)}
             </button>
           )}
           {page && (
