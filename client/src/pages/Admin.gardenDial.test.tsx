@@ -35,6 +35,13 @@ vi.mock("@/components/admin/AdminGate", () => ({
   },
 }));
 
+// Whether the garden draws the Module Library in place is a switch the Greenhouse's build flips; held here per test.
+let drawsModules = false;
+vi.mock("@/components/admin/gardenMount/useGardenDial", async (load) => {
+  const real = await load<typeof import("@/components/admin/gardenMount/useGardenDial")>();
+  return { ...real, modulesTabWaitsForGarden: () => drawsModules && localStorage.getItem(real.GARDEN_DIAL_KEPT) === "1" };
+});
+
 import Admin from "./Admin";
 import { GARDEN_DIAL, GARDEN_DIAL_KEPT } from "@/components/admin/gardenMount/useGardenDial";
 
@@ -203,5 +210,37 @@ describe("Admin(): the way to the old admin dashboard, and back (the founder, 28
     await waitFor(() => expect(dialAsked()).toBe(true));
     expect(screen.queryByRole("button", { name: /return to the garden/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /old admin/i })).toBeNull();
+  });
+});
+
+describe("Admin(): the Module Library's old address and the garden", () => {
+  afterEach(() => { drawsModules = false; });
+
+  it("today, and on a device that never saw the garden, it leaves for the public library at once", async () => {
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=modules");
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/modules"));
+    cleanup();
+    drawsModules = true;
+    window.history.replaceState({}, "", "/admin?tab=modules");
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/modules"));
+  });
+
+  it("once the garden draws it, a device that saw the garden on opens it inside, and leaves only if the dial says off", async () => {
+    drawsModules = true;
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=modules");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(here()).toBe("/admin?tab=modules");
+    cleanup();
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    serve("off");
+    window.history.replaceState({}, "", "/admin?tab=modules");
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/modules"));
   });
 });

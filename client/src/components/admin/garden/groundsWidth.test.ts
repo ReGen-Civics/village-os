@@ -26,7 +26,9 @@ describe("the Grounds carry their own width", () => {
     expect(g).toMatch(/(^|;|\s)width:\s*100%/);
     expect(g).toMatch(/min-width:\s*min\(100%,\s*20rem\)/);
     // The bound and the centring stay: filling the room never makes the map taller than the window allows.
-    expect(g).toMatch(/max-width:\s*max\(44rem/);
+    expect(g).toMatch(/max-width:\s*max\(38rem/);
+    // The floor is the width the map is drawn at, so a short window still gets the whole map on one screen.
+    expect(css).toMatch(/@container \(min-width: 38rem\)/);
     expect(g).toMatch(/margin-inline:\s*auto/);
   });
 });
