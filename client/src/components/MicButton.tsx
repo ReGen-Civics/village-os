@@ -16,7 +16,7 @@
  * say the speech is "sent nowhere"; say the browser's speech service turns it
  * into text.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mic, Square } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
@@ -57,6 +57,8 @@ export default function MicButton({
   disabled,
   className = "",
   fieldName = "",
+  marks,
+  onListen,
 }: {
   /** Called with each finished phrase — append it to the draft. */
   onText: (chunk: string) => void;
@@ -65,6 +67,10 @@ export default function MicButton({
   className?: string;
   /** The field it types into, so each button has its own name (components/form/fieldName.ts). */
   fieldName?: string;
+  /** The marks drawn on the button, at rest and while listening (the shared kit draws its own inline). */
+  marks?: { idle: ReactNode; listening: ReactNode };
+  /** Called each time listening starts (the shared kit says where the sound goes on the first press). */
+  onListen?: () => void;
 }) {
   const [listening, setListening] = useState(false);
   // The last refusal, said out loud on the button until the next try.
@@ -111,6 +117,7 @@ export default function MicButton({
     try {
       rec.start();
       setListening(true);
+      onListen?.();
     } catch {
       setListening(false);
     }
@@ -149,7 +156,7 @@ export default function MicButton({
         {listening ? (
           <span aria-hidden="true" data-mic-listening="" className="pointer-events-none absolute -inset-1 rounded-[0.9rem] border-2 border-notice/60 motion-safe:animate-ping" />
         ) : null}
-        {listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        {marks ? (listening ? marks.listening : marks.idle) : listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
       </button>
       {problem && !listening && (
         <span
