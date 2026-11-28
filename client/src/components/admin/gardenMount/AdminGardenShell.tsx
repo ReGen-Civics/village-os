@@ -150,6 +150,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     const line = subtitle ? { note: words(subtitle) } : {};
     const lead = GROUND_LEADS[place];
     const count = waitingAt(place);
+    // Two states and no number (Rye): the plaque says "Needs you" when lit, from the one result.
+    const lit = { lantern: needs.lantern[place] };
     const waiting =
       count > 0
         ? { waiting: count }
@@ -164,9 +166,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
         .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) })),
     ];
-    if (ownFirst && onOpenView) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenView(place, ownFirst) };
-    if (first) return { place, ...line, ...waiting, rooms, onOpen: () => onOpenTab(first) };
-    if (lead) return { place, ...line, ...waiting, href: lead };
+    if (ownFirst && onOpenView) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
+    if (first) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenTab(first) };
+    if (lead) return { place, ...line, ...waiting, ...lit, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door.
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
