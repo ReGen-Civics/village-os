@@ -83,11 +83,35 @@ const settle = async () => {
   for (let i = 0; i < 8; i += 1) await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 };
 
-function Card({ start = EMPTY_VOICE, seen }: { start?: VoiceState; seen?: (v: VoiceState) => void }) {
+function Card({ start = EMPTY_VOICE, seen, talks }: { start?: VoiceState; seen?: (v: VoiceState) => void; talks?: number }) {
   const [v, setV] = useState<VoiceState>(start);
   seen?.(v);
-  return <VoiceInvite value={v} onChange={setV} />;
+  return <VoiceInvite value={v} onChange={setV} talks={talks} />;
 }
+
+describe("the line on AI in admin work (the lead, 28 Nov 2026)", () => {
+  it("is said before recording with the role's own conversations, whether or not the transcription service is on, and names no AI as choosing", async () => {
+    for (const on of [true, false]) {
+      serviceOn = on;
+      forgetTranscriptionOn();
+      const { container, unmount } = render(<Card talks={3} />);
+      await settle();
+      const line = container.querySelector("[data-voice-limit-note] [data-voice-ai-admin]")?.textContent;
+      expect(line).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.");
+      // The recorder's own cap is unchanged: the 5 minutes is the team's promise to listen, the take still runs to 7.
+      expect(container.querySelector("[data-voice-limit-note]")?.textContent).toContain("You can record up to 7 minutes each time.");
+      unmount();
+    }
+    // A role with one conversation, and a role with none, are told their own.
+    const one = render(<Card talks={1} />);
+    await settle();
+    expect(one.container.querySelector("[data-voice-ai-admin]")?.textContent).toContain("stays between people: one conversation with the village, and a person");
+    one.unmount();
+    const none = render(<Card />);
+    await settle();
+    expect(none.container.querySelector("[data-voice-ai-admin]")?.textContent).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.");
+  });
+});
 
 describe("the countdown and the hard stop", () => {
   it("counts the last minute down, whole seconds, never below zero", () => {
