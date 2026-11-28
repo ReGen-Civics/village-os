@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Compass, Search } from "lucide-react";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { authToken } from "@/lib/gameApi";
 import type { PowerCircle, PowerData, PowerSeat } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";

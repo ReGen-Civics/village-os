@@ -47,7 +47,7 @@ export interface KitTellsProps {
 export function KitTells({ does, told, id, className = "" }: KitTellsProps) {
   const { t } = useLingui();
   return (
-    <dl id={id} data-kit-tells="" className={`kit-tells ${className}`}>
+    <dl id={id} data-kit-tells="" data-single={told === undefined ? "" : undefined} className={`kit-tells ${className}`}>
       <div>
         <dt>{t({ message: "What this does", context: "shared kit, the consequence panel" })}</dt>
         <dd>{does}</dd>

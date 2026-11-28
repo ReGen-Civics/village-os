@@ -9,6 +9,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { register } from "./treasury";
 
 const held = new Set<string>();
+/** How the fake gate says each held key is held: its `source`, and whether the village holds the key. */
+let verdictOf: (cap: string) => { source?: string; villageHolds?: boolean } = () => ({});
 let signedIn = true;
 let server: http.Server;
 let base = "";
@@ -17,7 +19,7 @@ beforeAll(async () => {
   const app = express();
   register(app, {
     authedUser: (async () => (signedIn ? { id: "u-t" } : null)) as any,
-    mayAct: (async (_req: any, cap: string) => ({ ok: held.has(cap) })) as any,
+    mayAct: (async (_req: any, cap: string) => ({ ok: held.has(cap), ...(held.has(cap) ? verdictOf(cap) : {}) })) as any,
     guardCapability: (async (_req: any, res: any, cap: string) => {
       if (held.has(cap)) return true;
       res.status(401).json({ error: "auth_required" });
@@ -45,7 +47,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${addr.port}`;
 });
 afterAll(async () => { await new Promise<void>((r) => server.close(() => r())); });
-beforeEach(() => { held.clear(); signedIn = true; });
+beforeEach(() => { held.clear(); signedIn = true; verdictOf = () => ({}); });
 
 const get = async (path: string) => {
   const r = await fetch(base + path); // module-review-ok: the test client dialling its own server on localhost
@@ -59,14 +61,30 @@ describe("GET /api/treasury/doors", () => {
   });
 
   it("answers each door from the gate", async () => {
-    expect((await get("/api/treasury/doors")).json).toEqual({ mint: false, cashPay: false, pay: false });
+    expect((await get("/api/treasury/doors")).json).toMatchObject({ mint: false, cashPay: false, pay: false });
     held.add("token.mint");
-    expect((await get("/api/treasury/doors")).json).toEqual({ mint: true, cashPay: false, pay: false });
+    expect((await get("/api/treasury/doors")).json).toMatchObject({ mint: true, cashPay: false, pay: false });
     held.clear();
     held.add("moon.approve_alone");
-    expect((await get("/api/treasury/doors")).json).toEqual({ mint: false, cashPay: false, pay: true });
+    expect((await get("/api/treasury/doors")).json).toMatchObject({ mint: false, cashPay: false, pay: true });
     held.add("cash.pay");
-    expect((await get("/api/treasury/doors")).json).toEqual({ mint: false, cashPay: true, pay: true });
+    expect((await get("/api/treasury/doors")).json).toMatchObject({ mint: false, cashPay: true, pay: true });
+  });
+
+  it("says how each open door is held, from the gate's own answer: an admin before the village holds the key, the village's vote after", async () => {
+    // A founder before launch: every key by the admin short-circuit. The page used to call this the village's vote.
+    for (const k of ["token.mint", "cash.pay", "moon.approve_alone", "role.pay"]) held.add(k);
+    verdictOf = () => ({ source: "admin", villageHolds: false });
+    expect((await get("/api/treasury/doors")).json.how).toEqual({ mint: "admin", cashPay: "admin", pay: "admin", prices: "admin" });
+    // A treasurer seated after the handover: the village holds the keys, so the seat is the village's gift.
+    verdictOf = (cap) => (cap === "moon.approve_alone" ? { source: "admin", villageHolds: false } : { source: "role", villageHolds: true });
+    expect((await get("/api/treasury/doors")).json.how).toEqual({ mint: "vote", cashPay: "vote", pay: "vote", prices: "vote" });
+    // A seat or a badge on a key the village does not hold yet is neither.
+    verdictOf = (cap) => (cap === "cash.pay" ? { source: "badge", villageHolds: false } : { source: "role", villageHolds: false });
+    expect((await get("/api/treasury/doors")).json.how).toEqual({ mint: "seat", cashPay: "badge", pay: "badge", prices: "seat" });
+    // A shut door says nothing about how.
+    held.clear();
+    expect((await get("/api/treasury/doors")).json.how).toEqual({ mint: null, cashPay: null, pay: null, prices: null });
   });
 });
 

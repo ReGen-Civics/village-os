@@ -48,7 +48,7 @@ import { adminRootClass, readAdminNight, writeAdminNight } from "@/components/ad
 import { AdminSeraChip, SeraAdminHome } from "@/components/admin/AdminSeraLink";
 import { tabFromSearch } from "@/components/admin/adminAreas";
 import { leftAdminTarget, settleTabAddress, tabLanding } from "@/components/admin/adminTabAliases";
-import AdminSearch from "@/components/admin/search/AdminSearch";
+import AdminSearch from "@/components/admin/search/AdminSearch"; import { SeasonRemove, SeasonSeatTerms, type FollowingSeat } from "@/components/admin/SeasonAsks";
 import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
@@ -6684,9 +6684,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
             <div key={s.id} className={`border rounded-xl overflow-hidden ${isCurrent ? "border-teal-deep" : "border-gray-200"}`}>
               <div className={`flex items-center justify-between px-4 py-2 text-xs font-semibold ${isCurrent ? "bg-teal-deep/10 text-teal-deep" : "bg-gray-50 text-gray-500"}`}>
                 <span>{isCurrent ? "Running now" : upcoming ? "Upcoming" : "Past"}</span>
-                <button onClick={() => setSeasons(seasons.filter((_, idx) => idx !== i))} className="text-red-700 hover:text-red-800 font-medium">
-                  <Trans context="Admin, button">Remove
-                </Trans></button>
+                <SeasonRemove name={s.name} goals={(s.goals ?? []).length} termsEndingWithIt={(cfg.seatsFollowing ?? []).filter((x: FollowingSeat) => x.seasonId === s.id).length} onRemove={() => setSeasons(seasons.filter((_, idx) => idx !== i))} />
               </div>
               <div className="p-4 space-y-3">
                 <div className="grid sm:grid-cols-3 gap-3">
@@ -6741,7 +6739,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
           <span className="text-xs text-muted-foreground">({cfg.suggestion.startsOn} → {cfg.suggestion.endsOn})</span>
         )}
       </button>
-      <SaveBar count={saving ? Math.max(seasonChanges, 1) : seasonChanges} onSave={() => save()} onDiscard={() => setCfg(base)} />
+      <SeasonSeatTerms seats={cfg.seatsFollowing} seasons={seasons} timezone={cfg.timezone ?? ""} /><SaveBar count={saving ? Math.max(seasonChanges, 1) : seasonChanges} onSave={() => save()} onDiscard={() => setCfg(base)} />
     </div>
   );
 }

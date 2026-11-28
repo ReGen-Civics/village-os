@@ -46,7 +46,8 @@ export function KitYourMove({ title, facts, body, act, mark, level = 3, classNam
 
 /* ---------- The trail of stones ---------- */
 
-export type StoneState = "walked" | "current" | "ahead";
+/** Done, the one you are on, still to come, or waiting on someone else (a co-sign, a founder not yet signed in, an open vote). */
+export type StoneState = "walked" | "current" | "ahead" | "waiting";
 
 export interface KitStone {
   /** The stone's name ("Received", "Our review"). */
@@ -54,6 +55,8 @@ export interface KitStone {
   state: StoneState;
   /** A quiet line under the name ("Call 1 · Ops"). */
   note?: ReactNode;
+  /** For a stone that waits: who or what it waits on ("Ada's co-sign", "the founders' vote"). Required for that state. */
+  waitsOn?: string;
   /** A key, where labels repeat. */
   key?: string;
 }
@@ -72,7 +75,8 @@ export function KitStones({ label, stones, across = false, className = "" }: Kit
   const said: Record<StoneState, string> = {
     walked: t({ message: "done", context: "shared kit, a stone on the trail, read aloud after its name" }),
     current: t({ message: "you are here", context: "shared kit, a stone on the trail, read aloud after its name" }),
-    ahead: t({ message: "ahead", context: "shared kit, a stone on the trail, read aloud after its name" }),
+    ahead: t({ message: "to come", context: "shared kit, a stone on the trail, read aloud after its name" }),
+    waiting: "",
   };
   return (
     <ol aria-label={label} data-kit-stones={across ? "across" : "down"} data-across={across ? "" : undefined} className={`kit-stones ${className}`}>
@@ -81,12 +85,26 @@ export function KitStones({ label, stones, across = false, className = "" }: Kit
           <span aria-hidden="true" className="kit-stone" />
           <span>
             <span className="kit-stone-name">{stone.label}</span>
-            <span className="kit-sr">, {said[stone.state]}</span>
+            {stone.state === "waiting" ? null : <span className="kit-sr">, {said[stone.state]}</span>}
+            {stone.state === "waiting" ? <Waits on={stone.waitsOn} /> : null}
             {stone.note ? <span className="kit-stone-note">{stone.note}</span> : null}
           </span>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** What a waiting stone waits on, said on the stone itself. */
+function Waits({ on }: { on?: string }) {
+  const { t } = useLingui();
+  const who = on?.trim();
+  return (
+    <span className="kit-stone-waits" data-kit-stone-waits="">
+      {who
+        ? t({ message: `Waits on ${who}`, context: "shared kit, a stone on the trail that waits on someone else, e.g. Waits on Ada's co-sign" })
+        : t({ message: "Waits on someone else", context: "shared kit, a stone on the trail that waits, when the caller named nobody" })}
+    </span>
   );
 }
 

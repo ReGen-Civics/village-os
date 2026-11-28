@@ -1,26 +1,28 @@
 // @vitest-environment jsdom
-/** The kit's one text box import: a plain box at body size until the text box standard's component lands. */
+/** The kit's one text box import hands out the text box standard's own pieces, and the side panel takes its half rule. */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { cleanup, render } from "@testing-library/react";
 import { KitComposer, KitTextBox } from "./textBox";
 import ChatComposer from "@/components/chat/ChatComposer";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import { findPanel } from "@/components/form/growRoom";
+import { KitPage } from "./KitPage";
 
 afterEach(cleanup);
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-
 describe("kit/textBox", () => {
-  it("hands out a plain box that writes at body size, never smaller", () => {
-    render(<KitTextBox aria-label="Why this role" defaultValue="" />);
-    expect(screen.getByRole("textbox", { name: "Why this role" }).classList.contains("kit-field")).toBe(true);
-    const css = fs.readFileSync(path.join(here, "kit.css"), "utf8");
-    expect(css).toMatch(/\.kit-field \{[^}]*font-size: 1rem;/);
+  it("hands out the standard's growing text box and the app's one chat composer", () => {
+    expect(KitTextBox).toBe(GrowingTextField);
+    expect(KitComposer).toBe(ChatComposer);
   });
 
-  it("hands out the app's one chat composer", () => {
-    expect(KitComposer).toBe(ChatComposer);
+  it("marks the side panel's slot, so a box inside it grows to half the panel", () => {
+    const { container } = render(
+      <KitPage panel={<KitTextBox aria-label="Ask" value="" onChange={() => {}} />} panelName="Scarlet and Find anything" barLabel="Ask Scarlet or find anything">
+        <p>Work</p>
+      </KitPage>,
+    );
+    const box = container.querySelector("[data-text-field]") as HTMLElement;
+    expect(findPanel(box)).toBe(container.querySelector("[data-kit-panel-body]"));
   });
 });
