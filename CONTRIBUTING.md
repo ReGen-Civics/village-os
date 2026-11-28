@@ -77,6 +77,12 @@ Three notes that catch people:
   builds your branch already merged with main, so it carries other people's work. Both runs are
   worth having and they measure different trees.
 
+**Register what you add.** A new route, page, setting, power, module, job or admin act needs its
+entry in the system registry, which is how the guide and connector agents learn the system. Most
+entries come from the code's own catalogs; for the rest, add one line to
+`scripts/registry/words/<kind>.json`. `npx tsx scripts/registry/build.ts --check` names exactly what
+is missing. Do not commit docs/registry/: main writes it after the merge.
+
 ## House writing rules
 
 Language a member reads follows the house rules, and two scripts enforce them:
