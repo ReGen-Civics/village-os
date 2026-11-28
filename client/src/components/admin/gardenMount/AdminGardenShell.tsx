@@ -75,7 +75,7 @@ export interface AdminGardenShellProps {
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
-  header: ReactNode;
+  header: ReactNode | ((place: { name: string; help: string } | null) => ReactNode);
   /** The class Admin's pages draw on (its night look or its light one). */
   pagesClass: string;
   /** The frame lane's two switches, for the band. Left out: the lens toggle, on the grounds. */
@@ -166,7 +166,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, onHome, se
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {header}
+      {typeof header === "function" ? header(ground && ownRow ? { name: placeName, help: i18n._(GARDEN_PLACES[ground].holds) } : null) : header}
       <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
