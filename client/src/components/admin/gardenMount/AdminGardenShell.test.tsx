@@ -327,3 +327,15 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
     expect(screen.queryByTestId("board-off")).toBeNull();
   });
 });
+
+describe("the header inside a place that draws its own views", () => {
+  it("carries the place's name and what it holds, and a place with the generic row keeps the tab's own title", () => {
+    const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? title.name : "the tab's own title"}</div>);
+    const rowsFor = (place: string) => (place === "hall" ? <nav>the Hall's own views</nav> : null);
+    show({ tab: "submissions", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("The Hall");
+    cleanup();
+    show({ tab: "ledger", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("the tab's own title");
+  });
+});

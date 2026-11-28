@@ -30,6 +30,7 @@ export default function AdminHeader({
   siteUrl,
   tab,
   grounds = false,
+  title,
   userName = "",
   night,
   onNight,
@@ -45,6 +46,8 @@ export default function AdminHeader({
   tab: string;
   /** True on the garden's grounds, where no page is open: the header names the grounds, never the last page opened. */
   grounds?: boolean;
+  /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
+  title?: { name: string; help: string } | null;
   userName?: string;
   night: boolean;
   /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
@@ -65,7 +68,7 @@ export default function AdminHeader({
         name: t({ message: "The grounds", context: "admin header, on the garden's grounds" }),
         help: t({ message: "Every admin page lives in a place here. Open one to work there.", context: "admin header, on the garden's grounds" }),
       }
-    : whatIsThis(tab);
+    : title ?? whatIsThis(tab);
   const village = villageName.trim();
   const eyebrow = village
     ? t({ message: `${village} admin`, context: "admin header" })
@@ -87,7 +90,7 @@ export default function AdminHeader({
           <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
             <p className="min-w-0 max-w-full truncate text-muted-foreground">{page.help}</p>
-            {!grounds && tabHasFilters(tab) && (
+            {!grounds && !title && tabHasFilters(tab) && (
               <a
                 href={`#${ADMIN_FILTERS_ID}`}
                 onClick={(e) => {

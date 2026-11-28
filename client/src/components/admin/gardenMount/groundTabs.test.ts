@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_PLACES, ADMIN_TABS } from "@shared/adminTabs";
 import { GARDEN_MOUNTS, LEAVES_ADMIN, gardenPlaceOf } from "@shared/gardenMounts";
 import { leftAdminTarget } from "@/components/admin/adminTabAliases";
+import { GARDEN_DRAWS_MODULES } from "./useGardenDial";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { DOOR_NEVER_OPENS, DOOR_PAGE, REGISTERED_FIRST, GROUND_FIRST, GROUND_LEADS, tabOfDoor, firstOnGround, groundOf, groundOfTab, rowsOnGround, tabsOnGround } from "./groundTabs";
@@ -184,5 +185,11 @@ describe("a place's builder names its door's page from its own folder (door.ts)"
       expect(DOOR_PAGE[ground as never]).toBe(key);
     }
     for (const [ground, key] of Object.entries(DOOR_PAGE)) expect(groundOfTab(ADMIN_TABS, key!), `${ground} opens ${key}`).toBe(ground);
+  });
+});
+
+describe("the Module Library's address and the garden agree", () => {
+  it("the garden draws the Module Library in place exactly when its address no longer leaves Admin", () => {
+    expect(GARDEN_DRAWS_MODULES).toBe(!LEAVES_ADMIN.includes("modules"));
   });
 });

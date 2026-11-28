@@ -88,9 +88,9 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { modulesTabIsGreenhouse, modulesTabLeavesAdmin } from "@/components/admin/greenhouse/greenhouseAddress";
+import { modulesTabIsGreenhouse } from "@/components/admin/greenhouse/greenhouseAddress";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7748,8 +7748,9 @@ export default function Admin() {
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
   const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
-  // In the garden the same address opens the Greenhouse in place (greenhouse/greenhouseAddress.ts).
-  if (activeTab === "modules" && modulesTabLeavesAdmin(garden, window.location.search)) {
+  // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
+  // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
+  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
@@ -7761,13 +7762,14 @@ export default function Admin() {
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
-  const header = (
+  const headerFor = (title: { name: string; help: string } | null = null) => (
     <AdminHeader
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
       // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
       grounds={garden && !tabNamed}
+      title={title}
       userName={user?.name ?? ""}
       // In the garden the look is night and is not switched: its light look is not built yet.
       night={garden || night}
@@ -7893,7 +7895,7 @@ export default function Admin() {
           rowsFor={(place, at) => (place === "greenhouse" ? <Suspense fallback={null}><GreenhouseViews tabs={TAB_TABLE} groups={shownGroups} personKey={personKey} {...at} /></Suspense> : null)}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
-          header={<>{header}{helper}<UndoBar /></>}
+          header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}
         >
           {pages}
         </AdminGardenShell>
@@ -7911,7 +7913,7 @@ export default function Admin() {
         <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
       )}
       <LaunchBanner password={password} />
-      {header}
+      {headerFor()}
       {helper}
 
       <div className="flex w-full">
