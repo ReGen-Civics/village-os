@@ -52,8 +52,13 @@ export function doorDialFrom(body: unknown): boolean | null {
   return null;
 }
 
+/** The key one person's old-admin choice is kept under: per person, as the garden keeps it (`oldAdminKey`). */
+export function doorOldAdminKey(personKey?: string): string {
+  return personKey ? `${DOOR_OLD_ADMIN_KEY}:${personKey}` : DOOR_OLD_ADMIN_KEY;
+}
+
 function choseOld(personKey: string): boolean {
-  return storedText("local", personKey ? `${DOOR_OLD_ADMIN_KEY}:${personKey}` : DOOR_OLD_ADMIN_KEY) === "1";
+  return storedText("local", doorOldAdminKey(personKey)) === "1";
 }
 
 export type DoorDial = "on" | "off" | "unknown";
