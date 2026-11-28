@@ -16,3 +16,27 @@ msgstr "Enviar la primera respuesta"
 msgctxt "applicant onboarding: firstReplyTells"
 msgid "Emails the applicant that the role that welcomes people has their proposal and will write to book a time. The shortlist opens next."
 msgstr "Envía un correo a la persona solicitante: el rol que da la bienvenida a las personas tiene su propuesta y le escribirá para reservar un momento. Después se abre la preselección."
+
+# needs-native-review: the Power groups toast says what is still true after a removal, 28 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast after a removal"
+msgid "this group"
+msgstr "este grupo"
+
+# needs-native-review: the Power groups toast says what is still true after a removal, 28 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast after a removal"
+msgid "{name} still holds {group} through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it."
+msgstr "{name} sigue en {group} por su rol en el organigrama, así que conserva sus poderes. Para terminar eso, quítele de ese rol o quite el grupo del rol."
+
+# needs-native-review: the Power groups toast says what is still true after a removal, 28 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast"
+msgid "Appointed"
+msgstr "Nombrado"
+
+# needs-native-review: the Power groups toast says what is still true after a removal, 28 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast"
+msgid "Removed"
+msgstr "Retirado"
