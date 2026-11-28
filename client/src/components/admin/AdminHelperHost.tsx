@@ -21,13 +21,26 @@
  * village that turns the dial off again gets its panel back the same way.
  * The shortcut, `?helper=open`, the edges and the save bar are the same for
  * both.
+ *
+ * IN THE GARDEN SHE HAS A SEAT (28 Nov 2026). The garden's frame keeps a slot
+ * for her beside what you see, and over the grounds a fixed column would
+ * cover the map. So when Admin says `garden` and the village's dock is on,
+ * this host draws her into that slot (dock/guideSeat.ts is where the two
+ * sides meet; dock/GardenGuide.tsx holds the garden's three pieces) and
+ * draws no fixed column. Where she stands is then the garden's own word for
+ * this person: closed, docked or expanded. The shortcut, the header's button
+ * and `?helper=open` open her in her seat, and the shortcut closes her
+ * again. With the dock dial off, `garden` changes nothing: the helper panel
+ * opens as it always did. This host imports nothing of the garden's code.
  */
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 import type { HelperProposal, HelperStatus } from "@shared/adminHelper";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import type { NavGroup } from "./adminNavGroups";
-import { applyProposal, readDockHint, rememberDockHint } from "./adminHelperApi";
+import { applyProposal, fetchHelperStatus, readDockHint, rememberDockHint } from "./adminHelperApi";
+import { moveGuideSeat, setGuidePresent, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
 
 const AdminHelperPanel = lazy(() => import("./AdminHelperPanel"));
 const GuideDock = lazy(() => import("./dock/GuideDock"));
@@ -94,6 +107,7 @@ export default function AdminHelperHost({
   groups,
   tab,
   onOpenTab,
+  garden = false,
 }: {
   open: boolean;
   setOpen: (next: boolean | ((was: boolean) => boolean)) => void;
@@ -101,6 +115,8 @@ export default function AdminHelperHost({
   groups: readonly NavGroup[];
   tab: string;
   onOpenTab: (key: string) => void;
+  /** Admin is drawn as the garden: with the village's dock on, she sits in the frame's slot and no fixed column is drawn. */
+  garden?: boolean;
 }) {
   const { t } = useLingui();
   const [edges, setEdges] = useState({ top: 0, bottom: 0 });
@@ -155,6 +171,42 @@ export default function AdminHelperHost({
     if (!open) setFresh(null);
   }, [open]);
 
+  /*
+   * HER SEAT IN THE GARDEN. `seated` is the one question: Admin is drawn as
+   * the garden and the village's dock is on. Then where she stands is the
+   * garden's word (`seat`), and `open` is only a request: something asked for
+   * her (the header's button, `?helper=open`, a banner), so she is opened in
+   * her seat and the request is spent.
+   */
+  const seat = useGuideSeatState();
+  const slot = useGuideSlot();
+  const seated = garden && dockOn;
+  const seatNow = useRef({ seated, seat });
+  seatNow.current = { seated, seat };
+  // The frame and the band read this: with the dock off her slot stays shut and no view switch is drawn.
+  useEffect(() => {
+    if (!garden) return;
+    setGuidePresent(dockOn);
+    return () => setGuidePresent(false);
+  }, [garden, dockOn]);
+  // In the garden nothing is open at first to hear the dial, so a browser that never met a dock asks once.
+  useEffect(() => {
+    if (!garden || readDockHint()) return;
+    const ctrl = new AbortController();
+    fetchHelperStatus(password, ctrl.signal)
+      .then((status) => {
+        // Heard as the panel would have heard it, so she is handed this read and does not ask again.
+        if (status.dock === true) heard("panel", status);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [garden, password, heard]);
+  useEffect(() => {
+    if (!seated || !open || seat === null) return;
+    if (seat === "closed") moveGuideSeat("docked");
+    setOpen(false);
+  }, [seated, open, seat, setOpen]);
+
   useEffect(() => {
     if (takeHelperOpen()) setOpen(true);
   }, [setOpen]);
@@ -163,7 +215,9 @@ export default function AdminHelperHost({
     const key = (e: KeyboardEvent) => {
       if (!isHelperShortcut(e)) return;
       e.preventDefault();
-      setOpen((was) => !was);
+      const now = seatNow.current;
+      if (now.seated && now.seat !== null) moveGuideSeat(now.seat === "closed" ? "docked" : "closed");
+      else setOpen((was) => !was);
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
@@ -200,6 +254,38 @@ export default function AdminHelperHost({
       what={t({ message: "the guide's proposed changes", context: "admin helper, what the save bar saves" })}
     />
   );
+  if (seated) {
+    return (
+      <>
+        {bar}
+        {slot && seat && seat !== "closed"
+          ? createPortal(
+              <Suspense fallback={null}>
+                <GuideDock
+                  surface="admin"
+                  modes={ADMIN_DOCK_MODES}
+                  password={password}
+                  groups={groups}
+                  tab={tab}
+                  placement="slot"
+                  state={seat}
+                  onStateChange={moveGuideSeat}
+                  onOpenTab={onOpenTab}
+                  initialStatus={fresh?.from === "panel" ? fresh.status : undefined}
+                  waiting={waiting.map(proposalMark)}
+                  saved={saved}
+                  onBar={waiting}
+                  onReview={review}
+                  onUnreview={unreview}
+                  onStatus={heardByDock}
+                />
+              </Suspense>,
+              slot,
+            )
+          : null}
+      </>
+    );
+  }
   if (!open) return bar;
   return (
     <>
