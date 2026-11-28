@@ -53,6 +53,15 @@ export async function openIdeas(db: Queryable, from: { member: string } | "visit
 }
 
 /**
+ * How many quest ideas have this status: the queue's true number. The queue's own read stops at the most it sends
+ * (`questProposalQueue`), so a page that counts the rows it was handed counts a long queue short.
+ */
+export async function questIdeaCountByStatus(db: Queryable, status: string): Promise<number> {
+  const [rows]: any = await db.query("SELECT COUNT(*) AS n FROM quest_proposals WHERE status = ?", [status]);
+  return Number(rows?.[0]?.n ?? 0);
+}
+
+/**
  * Every quest idea a member proposed, for the member export: what they wrote,
  * and what a steward decided about it. Never who decided, which is a fact about
  * the steward.

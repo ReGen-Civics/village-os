@@ -22,6 +22,12 @@ export type InboxSource = (typeof INBOX_SOURCES)[number];
 /** How many rows of one queue a page of the list carries; the rest is asked for by source and offset. */
 export const INBOX_PAGE = 10;
 
+/**
+ * The most rows of one queue a single read will send, however many are asked for. Here beside `INBOX_PAGE`, so the
+ * page can say what a press of "Show all" will really bring without pulling the readers into its chunk.
+ */
+export const INBOX_ROWS_MAX = 1000;
+
 /** The one key of Sera's row: the whole list of differences, gone through together (shared/reviewInbox.ts). */
 export const SERA_ROW_KEY = "sera:differences";
 
