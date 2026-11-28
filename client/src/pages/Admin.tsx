@@ -7797,7 +7797,8 @@ export default function Admin() {
       {/* The Go-live card (L1): mounts once, above whichever panel is
           open, keyed by the open tab's module. It also feeds the nav
           filter, so the rail and the card ride one fetch. */}
-      <TourCard wait={activeTab === "home"} />
+      {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
+      {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
       <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
       <AdminHelp tab={activeTab} />
