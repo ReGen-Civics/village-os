@@ -47,6 +47,8 @@ const ADMIN = "launchcarry-admin";
 const PASSWORD = "LaunchCarryTest123!";
 const ROUTE = "/api/admin/launch/carry-changes";
 const PREFLIGHT = "/api/admin/launch/preflight";
+/** The road to launch as one list (server/routes/road.ts), registered beside the card and read by the same people. */
+const ROAD = "/api/admin/road";
 const condition = (json: any, id: string) => (json?.conditions ?? []).find((c: any) => c.id === id);
 
 let child: ChildProcess | undefined;
@@ -210,6 +212,13 @@ describe.skipIf(!DB_CONFIGURED)("who may read the list", () => {
     expect((await call("GET", PREFLIGHT)).status).toBe(200);
     expect((await call("GET", PREFLIGHT, { token: anaToken })).status).toBe(200);
   });
+
+  it("and so does the road to launch", async () => {
+    expect((await call("GET", ROAD, { token: null })).status).toBe(401);
+    expect((await call("GET", ROAD, { token: tamToken })).status).toBe(401);
+    expect((await call("GET", ROAD)).status).toBe(200);
+    expect((await call("GET", ROAD, { token: anaToken })).status).toBe(200);
+  });
 });
 
 describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
@@ -220,6 +229,8 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
       expect((await call("GET", `${ROUTE}?lang=es`)).status).toBe(200);
       expect((await call("GET", PREFLIGHT)).status).toBe(200);
       expect((await call("GET", `${PREFLIGHT}?lang=es`)).status).toBe(200);
+      expect((await call("GET", ROAD)).status).toBe(200);
+      expect((await call("GET", `${ROAD}?lang=es`)).status).toBe(200);
     }
     expect(await fingerprint()).toBe(before);
   });
@@ -279,6 +290,39 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     // And the route agrees with the card: the vote opens. (It is opened for real two cases down.)
     const es = (await call("GET", `${PREFLIGHT}?lang=es`)).json;
     expect(es?.heading).toBe("Se cumplen todas las condiciones que la votación necesita. Una persona fundadora puede abrirla.");
+  });
+
+  it("THE ROAD is the launch page's own rows on fourteen stones, and its numbers are the launch page's", async () => {
+    const road = (await call("GET", ROAD)).json;
+    const launch = (await call("GET", "/api/admin/launch")).json;
+    expect(road?.stones.map((s: any) => s.id)).toEqual(["host", "claim", "name", "purpose", "modules", "agreements", "people", "seating", "connect", "money", "honour", "rehearse", "handover", "vote"]);
+    // Every row the launch page lists is on the road once, with the same answer.
+    const items = road.stones.flatMap((s: any) => s.items);
+    const rows = items.filter((it: any) => it.source === "launch");
+    expect(rows.map((r: any) => r.id).sort()).toEqual(launch.items.map((i: any) => i.id).sort());
+    for (const i of launch.items) {
+      const on = rows.find((r: any) => r.id === i.id);
+      expect(on.state === "done" || on.state === "declined", i.id).toBe(i.state === "ok");
+    }
+    expect(road.rows.blockingOpen).toBe(launch.blockingOpen);
+    expect(road.rows.recommendedOpen).toBe(launch.recommendedOpen);
+    expect(road.rows.carriedByVote).toBe(launch.carriedOpen.length);
+    // Nothing placed by the fallback. The rows, the wizard's steps and the seeds are always here.
+    expect(items.filter((it: any) => it.placed === "fallback").map((it: any) => it.id)).toEqual([]);
+    for (const source of ["launch", "wizard", "seed"]) expect(items.some((it: any) => it.source === source), source).toBe(true);
+    // A module's needs and its own seeds come only with a module this village runs, as the setup game shows them.
+    const game = (await call("GET", "/api/admin/setup-game")).json;
+    const running = new Set(game.modules.filter((m: any) => m.lifecycle !== "off").map((m: any) => m.id));
+    for (const it of items.filter((x: any) => x.module)) expect(running.has(it.module), `${it.source}:${it.id}`).toBe(true);
+    // This village can open its vote, so nothing holds any stone and the vote is the one to stand on.
+    expect(road.vote).toEqual({ carried: false, open: false, canOpen: true });
+    expect(road.blocking).toBe(0);
+    expect(road.current).toBe("vote");
+    expect(road.walked).toBe(13);
+    // The stone facts the card knows are on their stones, with the card's own proof.
+    const card = (await call("GET", PREFLIGHT)).json;
+    expect(road.stones.find((s: any) => s.id === "people").conditions[0].proof).toBe(condition(card, "roll").proof);
+    expect(road.stones.find((s: any) => s.id === "claim").conditions[0]).toMatchObject({ id: "claimed", met: true });
   });
 
   it("answers in Spanish when asked", async () => {
@@ -365,5 +409,11 @@ describe.skipIf(!DB_CONFIGURED)("the vote carries, and the list is held to its w
     expect(card?.heading).toBe("The launch vote has carried.");
     expect(condition(card, "door").proof).toMatch(/^The vote carried on \d{4}-\d{2}-\d{2}\. It is held once\.$/);
     expect(out?.admins.every((a: any) => a.loses.length === 0)).toBe(true);
+    // And the road is a record: all fourteen walked, no stone to stand on.
+    const road = (await call("GET", ROAD)).json;
+    expect(road?.walked).toBe(14);
+    expect(road?.current).toBeNull();
+    expect(road?.vote.carried).toBe(true);
+    expect(road?.frozen).toBe(true);
   });
 });

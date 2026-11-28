@@ -30,6 +30,9 @@ const FILES = [
   "server/lib/launchPreflight.ts",
   "server/routes/launchCarryChanges.ts",
   "server/routes/launchPreflight.ts",
+  "server/lib/roadView.ts",
+  "server/routes/road.ts",
+  "shared/roadStones.ts",
 ];
 
 /** What starts a match in the probe's first pattern. */

@@ -28,8 +28,9 @@ import { carryLangFrom, launchCarryChanges, type CarryFacts } from "../lib/launc
 import { readLaunchSelection } from "../lib/launchHandover";
 import { launchPreflight, type PreflightFacts } from "../lib/launchPreflight";
 import { catalystRoster } from "../repos/users";
+import { register as registerRoad } from "./road";
 
-type Deps = Pick<AppDeps, "isAdmin" | "getPool"> & {
+export type PreflightDeps = Pick<AppDeps, "isAdmin" | "getPool"> & {
   /** The facts the carry list is built from (`carryFacts`, server/routes/launchCarryChanges.ts). */
   carryFacts(): Promise<CarryFacts>;
   /** The launch checklist as the launch page reads it. */
@@ -43,12 +44,17 @@ const dayOf = (v: unknown): string => {
   return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : "";
 };
 
-/** Every fact the card is built from. Reads only. */
-export async function preflightFacts(deps: Deps): Promise<PreflightFacts> {
+/**
+ * Every fact the card is built from. Reads only.
+ *
+ * A caller that has already read the launch rows hands them in (`given`), so
+ * one answer never holds two readings of the same row (server/routes/road.ts).
+ */
+export async function preflightFacts(deps: PreflightDeps, given?: LaunchStatus): Promise<PreflightFacts> {
   const pool = deps.getPool();
   const [carry, status, open, roster, selection] = await Promise.all([
     deps.carryFacts(),
-    deps.launchStatus(),
+    given ?? deps.launchStatus(),
     openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
     catalystRoster(pool),
     readLaunchSelection(pool),
@@ -66,7 +72,9 @@ export async function preflightFacts(deps: Deps): Promise<PreflightFacts> {
   };
 }
 
-export function register(app: Express, deps: Deps): void {
+export function register(app: Express, deps: PreflightDeps): void {
+  // The road to launch as one list shares every one of these deps, so it is registered from here.
+  registerRoad(app, deps);
   app.get("/api/admin/launch/preflight", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const lang = carryLangFrom(req.query.lang);

@@ -1,0 +1,272 @@
+/**
+ * THE REQUIREMENT VIEW: the road to launch as one list.
+ *
+ * Four sources, read where each is already read, laid on the fourteen stones
+ * (shared/roadStones.ts) and given one state each:
+ *
+ *   launch rows     `launchStatus`, the launch page's own read. The spine.
+ *   setup seeds     `setupGameMap`, the setup game's own read
+ *   module needs    `setupNeeds` of every module the village runs
+ *   wizard steps    the Setup Wizard's eight, as doors
+ *
+ * ── WHAT HOLDS THE VOTE BACK IS EXACTLY WHAT HOLDS IT BACK TODAY ────────────
+ *
+ * Only two things count toward a stone's `blocking` number, and both are what
+ * `POST /api/admin/launch/propose` already refuses on:
+ *
+ *   a blocking launch row that is still open and that the vote does not carry
+ *   a condition of the pre-flight card that blocks (the roll being short)
+ *
+ * and one more for a village nobody has claimed. So the road's total is the
+ * launch page's `blockingOpen` less the rows the vote carries, plus those
+ * conditions, and `roadView.test.ts` holds that sum. A seed never blocks and a
+ * module need never blocks, because neither does today: a seed's launch row
+ * is what blocks, and no need has a check anywhere in the server. Each is
+ * listed on its stone with the most this server can say about it.
+ *
+ * ── THE STATES ──────────────────────────────────────────────────────────────
+ *
+ *   done      proved, or attested by a person
+ *   declined  a founder answered by declining, on the record. It is an answer.
+ *   carried   a blocking row only the host can set, which the vote carries open
+ *   partly    part of it is there
+ *   planted   a seed's handles are set and nothing has checked it live
+ *   open      not there
+ *   unknown   not knowable here: no check is wired for it
+ *   door      a control that lives on this stone and has no state of its own
+ *             in this view (a wizard step: the rows beside it carry the proof)
+ *
+ * ── A STONE ─────────────────────────────────────────────────────────────────
+ *
+ * A stone is WALKED when nothing on it still holds the vote back. The first
+ * stone in order that is not walked is the CURRENT one, and any later one
+ * that is not walked is AHEAD. Stones are walked in any order, so a walked
+ * stone can follow the current one. The last stone, the vote, is walked only
+ * when the vote has carried, and then every stone is: the list is a record.
+ *
+ * PURE. Every input is a fact a route read (server/routes/road.ts).
+ */
+import type { LaunchFacts } from "../../shared/launchFacts";
+import {
+  ROAD_STONE_IDS,
+  WIZARD_FIELD_STEPS,
+  WIZARD_STEP_STONES,
+  ROAD_WIZARD_STEPS,
+  needKey,
+  stoneOfLaunchRow,
+  stoneOfNeed,
+  stoneOfSeed,
+  stoneOfWizardStep,
+  type RoadStoneId,
+} from "../../shared/roadStones";
+import type { RoadCondition, RoadItem, RoadItemState, RoadStone, RoadView } from "../../shared/roadView";
+import type { SetupNeed } from "../../shared/setupNeeds";
+import type { LaunchItemStatus } from "./launch";
+import type { CarryLang } from "./launchCarryChanges";
+import type { PreflightCondition, PreflightId } from "./launchPreflight";
+import type { SeedState, SetupGameMap } from "../routes/setupGame";
+
+export type { RoadCondition, RoadConditionId, RoadItem, RoadItemState, RoadStone, RoadView } from "../../shared/roadView";
+
+export interface RoadModule {
+  id: string;
+  name: string;
+  lifecycle: string;
+  setupNeeds?: readonly SetupNeed[];
+}
+
+export interface RoadViewInput {
+  facts: Pick<LaunchFacts, "claimed" | "voteCarried" | "checklistFrozen" | "voteOpen">;
+  /** `launchStatus(...).items`: every launch row that applies to this village, with its state. */
+  rows: readonly LaunchItemStatus[];
+  /** The setup game's map: the seeds, the layers and the modules that list them. */
+  map: Pick<SetupGameMap, "layers" | "modules" | "seeds">;
+  /** Every module, with the lifecycle it has now. */
+  modules: readonly RoadModule[];
+  /** The pre-flight card (server/lib/launchPreflight.ts). */
+  preflight: { canOpen: boolean; conditions: readonly PreflightCondition[] };
+}
+
+/** Which stone a pre-flight condition is a fact about. The three left out are the card's own, on the vote. */
+const CONDITION_STONES: Partial<Record<PreflightId, RoadStoneId>> = {
+  roll: "people",
+  season: "modules",
+  stewards: "handover",
+  handover: "handover",
+};
+
+interface Words {
+  claimed: { title: string; proof(met: boolean): string; brief(met: boolean): string };
+}
+
+const EN: Words = {
+  claimed: {
+    title: "A founder has claimed the village",
+    proof: (met) => (met ? "A founder account exists, so the shared setup password is spent." : "Nobody has claimed this village yet. Claiming it makes the first founder account."),
+    brief: (met) => (met ? "Claimed." : "Not claimed yet."),
+  },
+};
+
+const ES: Words = {
+  claimed: {
+    title: "Una persona fundadora ha reclamado la aldea",
+    proof: (met) => (met ? "Existe una cuenta de fundación, así que la contraseña compartida de instalación ya no sirve." : "Nadie ha reclamado esta aldea todavía. Reclamarla crea la primera cuenta de fundación."),
+    brief: (met) => (met ? "Reclamada." : "Sin reclamar todavía."),
+  },
+};
+
+function rowItem(r: LaunchItemStatus): RoadItem {
+  const at = stoneOfLaunchRow(r);
+  const ok = r.state === "ok";
+  const carried = !ok && r.severity === "blocking" && r.carriedByVote === true;
+  const state: RoadItemState = r.declinedBy ? "declined" : ok ? "done" : carried ? "carried" : r.state === "partial" ? "partly" : "open";
+  return {
+    source: "launch",
+    id: r.id,
+    stone: at.stone,
+    placed: at.placed,
+    title: r.title,
+    state,
+    blocks: r.severity === "blocking" && !ok && !carried,
+    detail: r.detail ?? "",
+    fixAt: r.fixAt || null,
+    weight: r.severity,
+    why: r.why,
+    fixLabel: r.fixLabel,
+    manual: r.checkKey.startsWith("manual:"),
+    declinable: r.declinable === true,
+    ...(r.declinedAt || r.confirmedAt ? { answeredAt: r.declinedAt ?? r.confirmedAt } : {}),
+  };
+}
+
+function seedItem(s: SeedState, rows: ReadonlyMap<string, LaunchItemStatus>, module: string | undefined): RoadItem {
+  const at = stoneOfSeed(s);
+  const row = s.launchRequirement ? rows.get(s.launchRequirement) : undefined;
+  // A seed's launch row is its live check, where it has one. Its handles are the most this server can say otherwise.
+  let state: RoadItemState;
+  if (row?.state === "ok") state = s.liveStrength === "alive" ? "done" : "planted";
+  else if (row?.state === "partial") state = "planted";
+  else if (row) state = "open";
+  else state = s.planted === "yes" ? "planted" : s.planted === "partly" ? "partly" : s.planted === "no" ? "open" : "unknown";
+  return {
+    source: "seed",
+    id: s.id,
+    stone: at.stone,
+    placed: at.placed,
+    title: s.title,
+    state,
+    blocks: false,
+    detail: row?.detail ?? "",
+    fixAt: row?.fixAt || (s.handles.some((h) => h.store === "village-secret") ? "/admin?tab=integrations" : null),
+    weight: s.need,
+    ...(module ? { module } : {}),
+    ...(s.launchRequirement ? { row: s.launchRequirement } : {}),
+  };
+}
+
+function needItem(m: RoadModule, n: SetupNeed): RoadItem {
+  const at = stoneOfNeed(m.id, n.id);
+  return {
+    source: "need",
+    id: needKey(m.id, n.id),
+    stone: at.stone,
+    placed: at.placed,
+    title: n.title,
+    // No need has a check anywhere in the server, so this is the honest answer for every one of them.
+    state: "unknown",
+    blocks: false,
+    detail: "",
+    fixAt: n.fixAt,
+    weight: n.need,
+    module: m.id,
+  };
+}
+
+function wizardItems(): RoadItem[] {
+  return ROAD_WIZARD_STEPS.map((step) => {
+    const at = stoneOfWizardStep(step);
+    return {
+      source: "wizard" as const,
+      id: step,
+      stone: at.stone,
+      placed: at.placed,
+      title: WIZARD_STEP_STONES[step].label,
+      state: "door" as const,
+      blocks: false,
+      detail: "",
+      fixAt: "/admin?tab=setup",
+      weight: "optional" as const,
+      fields: Object.keys(WIZARD_FIELD_STEPS).filter((f) => WIZARD_FIELD_STEPS[f] === step),
+    };
+  });
+}
+
+/** Every item of the four sources, each on its stone. Order: rows, wizard steps, seeds, needs. */
+export function roadItems(input: Pick<RoadViewInput, "rows" | "map" | "modules">): RoadItem[] {
+  const rows = new Map(input.rows.map((r) => [r.id, r]));
+  const on = (lifecycle: string) => lifecycle !== "off";
+
+  const seeds: RoadItem[] = [];
+  const seen = new Set<string>();
+  const addSeed = (id: string, module: string | undefined) => {
+    const s = input.map.seeds[id];
+    if (!s || seen.has(id)) return;
+    seen.add(id);
+    seeds.push(seedItem(s, rows, module));
+  };
+  // The platform's own layers first, so a seed a layer and a module both list reads as the platform's.
+  for (const layer of input.map.layers) for (const id of layer.seeds) addSeed(id, undefined);
+  for (const m of input.map.modules) if (on(m.lifecycle)) for (const id of m.seeds) addSeed(id, m.id);
+
+  const needs = input.modules.filter((m) => on(m.lifecycle)).flatMap((m) => (m.setupNeeds ?? []).map((n) => needItem(m, n)));
+
+  return [...input.rows.map(rowItem), ...wizardItems(), ...seeds, ...needs];
+}
+
+export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView {
+  const w = lang === "es" ? ES : EN;
+  const items = roadItems(input);
+  const carried = input.facts.voteCarried;
+
+  const conditionsOf = (stone: RoadStoneId): RoadCondition[] => {
+    const out: RoadCondition[] = [];
+    if (stone === "claim") {
+      const met = input.facts.claimed;
+      out.push({ id: "claimed", title: w.claimed.title, met, blocks: true, proof: w.claimed.proof(met), brief: w.claimed.brief(met), fixAt: met ? null : "/claim" });
+    }
+    for (const c of input.preflight.conditions) {
+      if (CONDITION_STONES[c.id] === stone) out.push({ id: c.id, title: c.title, met: c.met, blocks: c.blocks, proof: c.proof, brief: c.brief, fixAt: c.fixAt });
+    }
+    return out;
+  };
+
+  const drafts = ROAD_STONE_IDS.map((id, i) => {
+    const mine = items.filter((it) => it.stone === id);
+    const conditions = conditionsOf(id);
+    const blocking = carried ? 0 : mine.filter((it) => it.blocks).length + conditions.filter((c) => c.blocks && !c.met).length;
+    const recommended = mine.filter((it) => it.source === "launch" && it.weight === "recommended" && it.state !== "done" && it.state !== "declined").length;
+    const seedsOpen = mine.filter((it) => it.source === "seed" && it.weight !== "optional" && it.state === "open").length;
+    const walked = id === "vote" ? carried : blocking === 0;
+    return { id, n: i + 1, walked, blocking, recommended, seedsOpen, items: mine, conditions };
+  });
+
+  const current = drafts.find((d) => !d.walked)?.id ?? null;
+  const stones: RoadStone[] = drafts.map(({ walked, ...d }) => ({ ...d, state: walked ? "walked" : d.id === current ? "current" : "ahead" }));
+
+  const open = (severity: string) => input.rows.filter((r) => r.severity === severity && r.state !== "ok").length;
+  return {
+    stones,
+    walked: stones.filter((s) => s.state === "walked").length,
+    total: stones.length,
+    current,
+    blocking: stones.reduce((n, s) => n + s.blocking, 0),
+    recommended: stones.reduce((n, s) => n + s.recommended, 0),
+    rows: {
+      blockingOpen: open("blocking"),
+      recommendedOpen: open("recommended"),
+      carriedByVote: input.rows.filter((r) => r.severity === "blocking" && r.state !== "ok" && r.carriedByVote === true).length,
+    },
+    vote: { carried, open: input.facts.voteOpen, canOpen: input.preflight.canOpen },
+    frozen: input.facts.checklistFrozen,
+  };
+}
