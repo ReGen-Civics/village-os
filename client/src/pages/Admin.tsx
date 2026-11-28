@@ -7743,6 +7743,16 @@ export default function Admin() {
     setTabNamed(false);
     window.scrollTo({ top: 0 });
   }, []);
+  // In the garden an old tab a place now draws as a view takes that view's own address, in place (no new history
+  // entry), so a link copied from the address bar is the new one.
+  useEffect(() => {
+    if (!garden || viewNamed || !tabNamed) return;
+    const served = viewForTab(activeTab, window.location.search);
+    if (!served) return;
+    window.history.replaceState({}, "", viewAddress(served.place, served.view, served.params));
+    setViewNamed(served);
+    setTabNamed(false);
+  }, [garden, viewNamed, tabNamed, activeTab]);
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
