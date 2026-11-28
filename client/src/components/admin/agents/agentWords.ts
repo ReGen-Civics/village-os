@@ -207,13 +207,16 @@ export function useAgentWords() {
         context: "Agents section, the middle shelf's line",
       }),
     shelfOpenRuling: t({ message: "The founder, 28 Nov 2026: \"NO leave them open to agents.\"", context: "Agents section, the ruling that keeps the middle shelf open" }),
-    shelfOpenDiffers: (listed: number, full: number) =>
+    shelfOpenDiffers: (listed: number, total: number) =>
       t({
-        message: `Today the connector still refuses ${listed} of them to an agent on the agents' list, and ${full} to the full-access role's agent, through the rules and the agents' list that were there before. Nothing new closed them.`,
+        message: `Today the connector still refuses ${listed} of these ${total} to an agent on the agents' list, through the rules and the list that were there before. Nothing new closed them.`,
         context: "Agents section, where today differs from open",
       }),
     todayListed: (state: string) => t({ message: `Listed agent: ${state}`, context: "Agents section, a route's state today for an agent on the list" }),
-    todayFull: (state: string) => t({ message: `Full-access agent: ${state}`, context: "Agents section, a route's state today for the full-access agent" }),
+    fullAccessGap: t({
+      message: "For the full-access role's agent, the full-access floor decides each route at the call. This page does not draw that yet.",
+      context: "Agents section, the full-access state is not drawn",
+    }),
     openToday: t({ message: "open today", context: "Agents section, a route's state" }),
     refusedToday: t({ message: "refused today", context: "Agents section, a route's state" }),
     adminRequestOnly: t({

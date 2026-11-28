@@ -3,7 +3,7 @@
  * this village's agents' list (GET /api/admin/agent-admin-paths). No control here changes a list.
  *
  * The middle shelf is OPEN (the founder, 28 Nov 2026: "NO leave them open to agents."): each route says what the
- * connector does with it today, computed by the connector's own decision functions (shelves.ts).
+ * connector does with it today for an agent on the agents' list, computed by the connector's own decision (shelves.ts).
  */
 import { AgentsFrame } from "./frame";
 import { isRefused, useAgentPaths } from "./agentReads";
@@ -17,7 +17,6 @@ function Today({ r, w }: { r: RouteToday; w: AgentWords }) {
     <>
       <span className="agents-route">{r.route}</span>
       <span className="agents-pill" data-today-listed={r.listed}>{w.todayListed(word(r.listed))}</span>
-      <span className="agents-pill" data-today-full={r.fullAccess}>{w.todayFull(word(r.fullAccess))}</span>
     </>
   );
 }
@@ -79,8 +78,9 @@ export default function MayView({ token }: { token: string }) {
                   <h3 id="shelf-open" className="agents-h3">{w.shelfOpen}</h3>
                   <p className="kit-text">{w.shelfOpenLine(differs.total)}</p>
                   <p className="kit-small">{w.shelfOpenRuling}</p>
-                  {differs.listed > 0 || differs.fullAccess > 0 ? <p className="agents-gap" data-differs="">{w.shelfOpenDiffers(differs.listed, differs.fullAccess)}</p> : null}
+                  {differs.listed > 0 ? <p className="agents-gap" data-differs="">{w.shelfOpenDiffers(differs.listed, differs.total)}</p> : null}
                   <p className="kit-small">{w.adminRequestOnly}</p>
+                  <p className="agents-gap">{w.fullAccessGap}</p>
                   {s.openMarked.map((g) => (
                     <div key={g.area}>
                       <p className="kit-label">{g.area}</p>
