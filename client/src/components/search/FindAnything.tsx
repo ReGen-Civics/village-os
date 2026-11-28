@@ -21,7 +21,7 @@ import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Search } from "lucide-react";
 import { LeafCompass } from "@/components/sacred/livingCore";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { FIND_ANYTHING_EVENT, setFindAnythingReady } from "./findAnythingDoor";
+import { FIND_ANYTHING_EVENT, holdTypedAhead, setFindAnythingReady, takeTypedAhead } from "./findAnythingDoor";
 
 const loadDialog = () => import("./FindAnythingDialog");
 const FindAnythingDialog = lazy(loadDialog);
@@ -54,6 +54,8 @@ const snapshot = () => state;
 export function openFind(from?: HTMLElement | null): void {
   if (state.open) return;
   const focused = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+  // The dialog may still be a chunk on its way: hold what is typed until its field can take it (findAnythingDoor.ts).
+  holdTypedAhead();
   setState({ open: true, owner: mounts[0] ?? null, returnTo: from ?? focused });
 }
 
@@ -63,6 +65,7 @@ export function openFind(from?: HTMLElement | null): void {
  */
 export function closeFind(opts: { returnFocus?: boolean } = {}): void {
   const back = opts.returnFocus === false ? null : state.returnTo;
+  takeTypedAhead();
   setState({ open: false, owner: null, returnTo: null });
   if (back && typeof back.focus === "function") setTimeout(() => back.isConnected && back.focus(), 0);
 }
@@ -170,7 +173,9 @@ export function FindAnything({ className, variant = "icon" }: { className?: stri
         className={
           className ??
           (variant === "row"
-            ? "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            ? // min-w-0: the sheet's bar is a flex row, and without it the button keeps its words' full width and the
+              // bar clips them under Close, mid-letter, at 320px. With it the words truncate with an ellipsis.
+              "flex min-h-12 w-full min-w-0 items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-left font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-current hover:opacity-80 focus-visible:outline-2 focus-visible:outline-current")
         }
       >

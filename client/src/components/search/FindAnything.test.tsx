@@ -9,8 +9,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { FindAnything, FindAnythingRoot, isFindShortcut } from "./FindAnything";
 import SearchSlot from "./SearchSlot";
-import { forgetFindIndex } from "./FindAnythingDialog";
-import { FIND_ANYTHING_READY_EVENT, MENU_OPEN_EVENT, openFindAnything, useFindAnythingReady } from "./findAnythingDoor";
+import FindAnythingDialog, { forgetFindIndex } from "./FindAnythingDialog";
+import { FIND_ANYTHING_READY_EVENT, MENU_OPEN_EVENT, holdTypedAhead, openFindAnything, peekTypedAhead, useFindAnythingReady } from "./findAnythingDoor";
 
 /**
  * The nav lane's Layout exactly as #1881 (840ed132) does it, nothing imported: on mount the window flag and a plain
@@ -355,6 +355,40 @@ describe("Find anything", () => {
     const row = screen.getByRole("button", { name: "Find a page, a role, a quest" });
     // One line at 320px: the words truncate, never wrap.
     expect(row.querySelector(".truncate")?.textContent).toBe("Find a page, a role, a quest");
+    // The row is a flex item of the sheet's bar: it may shrink below its words, or the bar cuts them mid-letter.
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["min-w-0", "overflow-hidden"]));
+  });
+
+  it("holds the letters typed while the dialog is on its way and starts the field with them", async () => {
+    render(<input aria-label="Somewhere else" />);
+    const elsewhere = screen.getByLabelText("Somewhere else");
+    elsewhere.focus();
+    // What Ctrl K does first: hold the keys, the dialog's chunk not here yet.
+    holdTypedAhead();
+    for (const key of ["g", "a", "x", "Backspace", "r"]) expect(fireEvent.keyDown(elsewhere, { key })).toBe(false);
+    // A shortcut and a named key are never held: they pass through to the page.
+    expect(fireEvent.keyDown(elsewhere, { key: "c", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(elsewhere, { key: "Tab" })).toBe(true);
+    expect(peekTypedAhead()).toBe("gar");
+    render(<FindAnythingDialog onClose={() => undefined} />);
+    const field = within(await dialog()).getByRole("combobox") as HTMLInputElement;
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field.value).toBe("gar");
+    expect(field.selectionStart).toBe(3);
+    // The field has them now, and the page's keys are its own again.
+    expect(peekTypedAhead()).toBe("");
+    expect(fireEvent.keyDown(elsewhere, { key: "q" })).toBe(true);
+    expect(await within(await dialog()).findByText("Garden Lead")).toBeTruthy();
+  });
+
+  it("holds no keys once the search has closed", async () => {
+    render(<FindAnything />);
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    await dialog();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fireEvent.keyDown(document.body, { key: "q" })).toBe(true);
+    expect(peekTypedAhead()).toBe("");
   });
 
   it("lays a solid sheet of the panel's own colour under the dialog's words, so no paper or page shows behind the field", async () => {

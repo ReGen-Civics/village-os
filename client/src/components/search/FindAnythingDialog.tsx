@@ -26,7 +26,7 @@ import { plural } from "@lingui/core/macro";
 import { ArrowRight, Search, X } from "lucide-react";
 import { LeafCompass } from "@/components/sacred/livingCore";
 import { useGuideName } from "@/hooks/useGuideName";
-import { openVillageMenu, useVillageMenuReady } from "./findAnythingDoor";
+import { openVillageMenu, peekTypedAhead, takeTypedAhead, useVillageMenuReady } from "./findAnythingDoor";
 import { authToken } from "@/lib/gameApi";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { EYEBROW, HINT } from "@/components/journey/look";
@@ -138,7 +138,8 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
   const { t } = useLingui();
   const [location, setLocation] = useLocation();
   const look = lookFor(location === "/admin" || location.startsWith("/admin/"));
-  const [query, setQuery] = useState("");
+  // Whatever was typed while this chunk was on its way starts in the field (findAnythingDoor.ts, "Typed ahead").
+  const [query, setQuery] = useState(peekTypedAhead);
   const [index, setIndex] = useState<FindIndex | null | "failed">(cached && cached.token === authToken() ? cached.index : null);
   const [guide, setGuide] = useState<Guide>({ phase: "idle" });
   const [active, setActive] = useState(0);
@@ -317,7 +318,12 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
           onCloseAutoFocus={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            input.current?.focus();
+            const field = input.current;
+            // The field takes the keys from here; anything held since the first render joins what it already shows.
+            const held = takeTypedAhead();
+            if (held) setQuery(held);
+            field?.focus();
+            if (field) field.setSelectionRange(held.length || field.value.length, held.length || field.value.length);
           }}
           className={`fixed inset-x-0 top-0 z-[80] flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-none sm:inset-x-auto sm:left-1/2 sm:top-[10vh] sm:max-h-[75vh] sm:w-[40rem] sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:rounded-2xl ${look.panel}`}
         >
