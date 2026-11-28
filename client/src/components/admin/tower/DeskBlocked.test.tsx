@@ -3,7 +3,7 @@
  * NO DEAD BUTTON (design/TOWER.md 2.4, D1): when the press cannot work the desk says why before the press and offers
  * the way forward, and draws no send control that would do nothing.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import TowerPlace from "./TowerPlace";
 import type { LettersAnswer, PreviewAnswer } from "@/components/admin/comms/lettersApi";
@@ -51,6 +51,7 @@ const noPress = () => {
   expect(screen.queryByRole("button", { name: /^Schedule for/ })).toBeNull();
 };
 
+beforeEach(() => window.history.replaceState({}, "", "/admin?tab=tower"));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -80,8 +81,11 @@ describe("the other reasons, each said before the press", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
     expect(await screen.findByText("Mail is not connected yet, so nothing can be sent or scheduled. Your draft is saved.")).toBeTruthy();
     noPress();
-    fireEvent.click(screen.getByRole("button", { name: "Open Connection" }));
-    expect(opened).toEqual(["comms-settings"]);
+    // The connection line says so too, with its own door; the desk's door is the one inside the desk.
+    const desk = screen.getByText("Mail is not connected yet, so nothing can be sent or scheduled. Your draft is saved.").closest("[data-tower-blocked]")!;
+    fireEvent.click(desk.querySelector("button")!);
+    expect(opened).toEqual(["tower"]);
+    expect(new URLSearchParams(window.location.search).get("view")).toBe("connection");
   });
 
   it("today's limit: the server's own rule and sentence, and Schedule it instead opens the time", async () => {

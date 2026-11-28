@@ -14,7 +14,7 @@ import { refusal } from "@/components/admin/adminApi";
 
 export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T } | { phase: "failed"; status: number; error: string };
 
-function useRead<T>(path: string, password: string): [Read<T>, () => void, (body: T) => void] {
+export function useRead<T>(path: string, password: string): [Read<T>, () => void, (body: T) => void] {
   const [state, setState] = useState<Read<T>>({ phase: "loading" });
   const [round, setRound] = useState(0);
   useEffect(() => {

@@ -220,15 +220,18 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       <div className="grid gap-4" data-tower-stone="words">
         <div className="grid gap-1">
           <label htmlFor="tower-desk-subject" className={LABEL}>{words.subject}</label>
+          {/* PASS-2: becomes the shared growing text box with voice */}
           <input ref={subjectRef} id="tower-desk-subject" autoFocus value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} className={FIELD} />
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-preheader" className={LABEL}>{words.preheader}</label>
+          {/* PASS-2: becomes the shared growing text box with voice */}
           <input id="tower-desk-preheader" aria-describedby="tower-desk-preheader-hint" value={fields.preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => set("preheader")(e.target.value)} className={FIELD} />
           <p id="tower-desk-preheader-hint" className={HINT}>{words.preheaderHint}</p>
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-body" className={LABEL}>{words.body}</label>
+          {/* PASS-2: becomes the shared growing text box with voice */}
           <textarea id="tower-desk-body" aria-describedby="tower-desk-body-hint" value={fields.bodyMd} rows={10} onChange={(e) => set("bodyMd")(e.target.value)} className={`${FIELD} font-mono`} />
           <p id="tower-desk-body-hint" className={HINT}>{words.bodyHint}</p>
         </div>

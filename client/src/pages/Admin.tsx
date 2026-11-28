@@ -90,6 +90,7 @@ import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { TOWER_TAB, towerGroups, towerTabs } from "@/components/admin/tower/towerMount";
+import { towerRowsFor } from "@/components/admin/tower/towerRows";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -7885,6 +7886,7 @@ export default function Admin() {
           tabs={towerTabs(TAB_TABLE)}
           launch={launch}
           groups={towerGroups(shownGroups)}
+          rowsFor={towerRowsFor(shownGroups)}
           tab={tabNamed ? activeTab : null}
           onOpenTab={setActiveTab}
           onHome={goGrounds}

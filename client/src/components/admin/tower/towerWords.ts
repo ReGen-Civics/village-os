@@ -163,6 +163,126 @@ export function useTowerWords() {
       t({ message: "Pause all is on, so this letter waits in the queue until mail flows again.", context: "the Tower, the desk, pause all on" }),
       t({ message: "Paused: it waits in the queue.", context: "the Tower, the desk, pause all on, brief" }),
     ),
+    // The connection line (2.6), one state at a time.
+    lineNotConnected: (left: number, names: readonly string[]) => say(
+      left === 1
+        ? t({ message: `Mail is not connected yet, so nothing leaves the village. 1 step is left: ${names.join(", ")}.`, context: "the Tower, the connection line, one step left" })
+        : t({ message: `Mail is not connected yet, so nothing leaves the village. ${left} steps are left: ${names.join(", ")}.`, context: "the Tower, the connection line, steps left" }),
+      t({ message: `Not connected. Steps left: ${left}.`, context: "the Tower, the connection line, steps left, brief" }),
+    ),
+    lineTestFailed: (status: string, to: string) => say(
+      status === "bounced"
+        ? t({ message: `The last test bounced at ${to}. Check the address and the sender, then send another.`, context: "the Tower, the connection line, the test bounced" })
+        : t({ message: `The last test was refused for ${to}. Check the address and the sender, then send another.`, context: "the Tower, the connection line, the test was refused" }),
+      t({ message: "Test failed. Send another.", context: "the Tower, the connection line, the test failed, brief" }),
+    ),
+    linePaused: say(
+      t({ message: "Automated email is paused. Letters and reminders wait. Password links and member notices still go.", context: "the Tower, the connection line, paused" }),
+      t({ message: "Paused. Notices still go.", context: "the Tower, the connection line, paused, brief" }),
+    ),
+    lineRehearsing: (to: string) => say(
+      t({ message: `Mail is rehearsing. Every letter and reminder goes to ${to}, and nobody else.`, context: "the Tower, the connection line, rehearsing" }),
+      t({ message: `Rehearsing to ${to}.`, context: "the Tower, the connection line, rehearsing, brief" }),
+    ),
+    lineOff: say(
+      t({ message: "Mail is connected and the comms module is off. Password links, confirmations and member notices still go out.", context: "the Tower, the connection line, comms off" }),
+      t({ message: "Connected. Comms off.", context: "the Tower, the connection line, comms off, brief" }),
+    ),
+    lineLive: (sender: string, lastTest: string) =>
+      lastTest
+        ? say(
+            t({ message: `Mail is live, sending as ${sender}. The last test arrived on ${lastTest}.`, context: "the Tower, the connection line, live" }),
+            t({ message: `Live. Last test ${lastTest}.`, context: "the Tower, the connection line, live, brief" }),
+          )
+        : say(
+            t({ message: `Mail is live, sending as ${sender}.`, context: "the Tower, the connection line, live, no test yet" }),
+            t({ message: "Live.", context: "the Tower, the connection line, live, no test yet, brief" }),
+          ),
+    lineFailed: say(
+      t({ message: "Connection didn't load. The rest is here. Try again.", context: "the Tower, the connection line's read failed" }),
+      t({ message: "Connection didn't load. Retry.", context: "the Tower, the connection line's read failed, brief" }),
+    ),
+    joinLine: say(
+      t({ message: "Until mail is connected, a yes to someone asking to join sends them nothing. The Hall shows the invitation link to pass on by hand.", context: "the Tower, joining while mail is not connected" }),
+      t({ message: "No mail: join answers go by hand.", context: "the Tower, joining while mail is not connected, brief" }),
+    ),
+    changeSender: t({ message: "Change sender", context: "the Tower, the connection line, a link" }),
+    closeSender: t({ message: "Close", context: "the Tower, the connection line, closing the sender editor" }),
+    sending: t({ message: "Sending...", context: "the Tower, a test going out" }),
+    pauseAll: say(t({ message: "Pause all automated email", context: "the Tower, the pause button" }), t({ message: "Pause all", context: "the Tower, the pause button, brief" })),
+    pauseHint: say(
+      t({ message: "Gathering emails, path emails and letters wait in the queue. Password links, confirmations people asked for and member notices still go. A held email that runs past its time is dropped.", context: "the Tower, what pause all holds" }),
+      t({ message: "Letters and reminders wait. Notices still go.", context: "the Tower, what pause all holds, brief" }),
+    ),
+    resume: say(t({ message: "Let email flow again", context: "the Tower, the resume button" }), t({ message: "Resume", context: "the Tower, the resume button, brief" })),
+    notSaved: t({ message: "That was not saved.", context: "the Tower, a write refused" }),
+    testNotSentLine: t({ message: "The test was not sent.", context: "the Tower, the connection line's test refused" }),
+    // The row of the Tower's pages (2.2, 2.9).
+    pagesLabel: t({ message: "Pages in the Tower", context: "the Tower, the row of its pages" }),
+    roomsLabel: t({ message: "Rooms", context: "the Tower, the rooms in its row" }),
+    viewDesk: t({ message: "The desk", context: "the Tower, a page" }),
+    viewConnection: t({ message: "Connection", context: "the Tower, a page" }),
+    more: t({ message: "More rooms", context: "the Tower, today's comms tabs folded behind one pill" }),
+    // Needs you (2.7).
+    needsHeading: t({ message: "Needs you", context: "the Tower, needs you heading" }),
+    needsNone: say(t({ message: "The Tower is quiet. Nothing needs you.", context: "the Tower, nothing needs you" }), t({ message: "All clear.", context: "the Tower, nothing needs you, brief" })),
+    needsUnknown: say(t({ message: "What waits here is not known right now.", context: "the Tower, needs you could not be read" }), t({ message: "Unknown.", context: "the Tower, needs you could not be read, brief" })),
+    needNotConnected: (left: number) => say(
+      t({ message: `Mail is not connected, and the comms module is on. Steps left: ${left}.`, context: "the Tower, needs you, mail not connected" }),
+      t({ message: `Not connected. ${left} left.`, context: "the Tower, needs you, mail not connected, brief" }),
+    ),
+    needTestFailed: say(t({ message: "The last test did not arrive.", context: "the Tower, needs you, the test failed" }), t({ message: "Test failed.", context: "the Tower, needs you, the test failed, brief" })),
+    needFailed: (n: number) => say(
+      n === 1
+        ? t({ message: "1 email failed this week. It says why.", context: "the Tower, needs you, one failure" })
+        : t({ message: `${n} emails failed this week. Each one says why.`, context: "the Tower, needs you, failures" }),
+      t({ message: `${n} failed.`, context: "the Tower, needs you, failures, brief" }),
+    ),
+    needSpam: (date: string) => say(
+      t({ message: `Someone marked a letter as spam on ${date}.`, context: "the Tower, needs you, a spam complaint" }),
+      t({ message: `Marked as spam ${date}.`, context: "the Tower, needs you, a spam complaint, brief" }),
+    ),
+    needReports: say(
+      t({ message: "Delivery reports are not connected, so nobody hears about bounces. Connect them.", context: "the Tower, needs you, delivery reports" }),
+      t({ message: "Reports off. Connect.", context: "the Tower, needs you, delivery reports, brief" }),
+    ),
+    openSentMail: t({ message: "Open Sent mail", context: "the Tower, a door to the Sent mail room" }),
+    openPeople: t({ message: "Open People", context: "the Tower, a door to the People room" }),
+    // Connection (2.6).
+    connectionHeading: t({ message: "Connection", context: "the Tower, the connection page heading" }),
+    connectionLede: say(
+      t({ message: "What the village's mail needs, in order. The six required steps come first, and each opens its own editor until it is done.", context: "the Tower, the connection page lede" }),
+      t({ message: "Six steps first.", context: "the Tower, the connection page lede, brief" }),
+    ),
+    stepsDone: (done: number, total: number) => t({ message: `${done} of ${total}`, context: "the Tower, required steps done" }),
+    stepDone: t({ message: "Done", context: "the Tower, a step that is done" }),
+    stepOpen: t({ message: "Not done yet", context: "the Tower, a step that is not done" }),
+    change: t({ message: "Change", context: "the Tower, open a step's editor" }),
+    setUp: t({ message: "Set up", context: "the Tower, open a step's editor that is not done" }),
+    keySet: t({ message: "A sending key is set. It is never shown here.", context: "the Tower, the key step when a key is set" }),
+    keyNotSet: t({ message: "No sending key yet. Without one, no email leaves this village.", context: "the Tower, the key step when no key is set" }),
+    keyPaste: say(t({ message: "Paste it here, never into a chat with any AI.", context: "the Tower, where a key is pasted" }), t({ message: "Never paste into a chat.", context: "the Tower, where a key is pasted, brief" })),
+    keyPasteDoor: t({ message: "Paste the key in Mail settings", context: "the Tower, a door to the key field in the Mail settings room" }),
+    testStep: t({ message: "The test is sent from the line at the top of this page.", context: "the Tower, the test step" }),
+    keyRightsHeading: t({ message: "The key may only send", context: "the Tower, the key rights row" }),
+    keyRights: say(t({ message: "Ask Resend what this key may do", context: "the Tower, the key rights button" }), t({ message: "Check the key", context: "the Tower, the key rights button, brief" })),
+    keyRightsSendOnly: say(t({ message: "Thanks. This key may only send.", context: "the Tower, the key may only send" }), t({ message: "Send-only.", context: "the Tower, the key may only send, brief" })),
+    keyRightsFull: say(
+      t({ message: "This key can do everything on your Resend account. Make a send-only key, save it here, and check again.", context: "the Tower, the key can do everything" }),
+      t({ message: "Full key. Swap it.", context: "the Tower, the key can do everything, brief" }),
+    ),
+    keyRightsNotAsked: t({ message: "Nobody has asked about this key yet.", context: "the Tower, the key rights not asked" }),
+    optionalHeading: t({ message: "Also worth setting", context: "the Tower, the optional steps" }),
+    dialsHeading: t({ message: "Dials", context: "the Tower, the comms dials" }),
+    dialsElsewhere: say(
+      t({ message: "Mail and message dials kept in Game mechanics. Each opens at its own place there.", context: "the Tower, the dials kept elsewhere" }),
+      t({ message: "Dials in Game mechanics.", context: "the Tower, the dials kept elsewhere, brief" }),
+    ),
+    keysElsewhere: say(
+      t({ message: "The same sending key and report secret are also in Integrations. One saved key serves both.", context: "the Tower, keys kept with the other keys" }),
+      t({ message: "Same key in Integrations.", context: "the Tower, keys kept with the other keys, brief" }),
+    ),
+    integrations: t({ message: "Integrations", context: "the Tower, a door to Integrations" }),
     seeIt: t({ message: "See it as they will", context: "the Tower, the desk, the letter as it arrives" }),
     sampleFor: (who: string) => t({ message: `Shown as ${who} will see it.`, context: "the Tower, the desk, whose copy the sample is" }),
     frameTitle: t({ message: "The letter as it arrives", context: "the Tower, the desk, the sample's frame" }),
