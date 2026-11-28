@@ -433,3 +433,16 @@ describe("the walk list is the scoreboard turned to face a person", () => {
     expect(rows.filter((r) => r.startsWith("3 setting,")).length).toBe(walk.settings.length);
   });
 });
+
+describe("Three ways says why each open act is open", () => {
+  it("open by ruling and open, not yet built add up to the open acts, and the first is every open act a person's alone", () => {
+    const three = countOf(board, "threeWays");
+    const split = Object.fromEntries((three.openSplit ?? []).map((p) => [p.name, p.value]));
+    expect(split["open by ruling"] + split["open, not yet built"]).toBe(three.open.length);
+    const openIds = new Set(three.open.map((o) => o.id));
+    expect(split["open by ruling"]).toBe(inputs.acts.filter((a) => openIds.has(a.id) && actClass(a) === "person-only").length);
+    expect(split["open by ruling"]).toBeGreaterThan(0);
+    // The table prints the split on the count's own line.
+    expect(scoreTable(board).split("\n").find((l) => l.trimStart().startsWith("Three ways"))).toContain(`${split["open by ruling"]} open by ruling`);
+  });
+});

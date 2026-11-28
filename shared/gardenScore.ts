@@ -149,6 +149,8 @@ export interface Count {
   notes: string[];
   /** Things a reader is owed by name that are neither done nor open: each a heading and its items. Printed, and held by nothing. */
   named?: Array<{ heading: string; items: string[] }>;
+  /** Why the open items are open, where a count tells two kinds apart: printed beside the count's row of the table. */
+  openSplit?: Array<{ name: string; value: number }>;
 }
 
 export interface Scoreboard {
@@ -677,6 +679,7 @@ function threeWaysCount(i: ScoreInputs): Count {
   const n = { click: 0, find: 0, guide: 0, all: 0 };
   const disagree: string[] = [];
   const disagreeNamed: string[] = [];
+  let byRuling = 0;
 
   for (const a of i.acts) {
     const click = !!actHref(a);
@@ -701,6 +704,8 @@ function threeWaysCount(i: ScoreInputs): Count {
       else if (!def) lacks.push("It writes a dial the registry of dials does not hold.");
       else lacks.push(`The guide may not prepare this dial: ${actReason(a, lists)?.words ?? lists.proposalRefusal(def) ?? "its tier is not one to prepare."}`);
     }
+    // Open by ruling: a person's alone, so the guide says what it does and opens its page, and that is all it will do.
+    if (actClass(a, lists) === "person-only") byRuling++;
     const group = !click ? "no address" : !find ? "no Find anything entry" : isDialAct(a) ? "a dial the guide may not prepare" : `not by the guide yet: ${a.kind === "outside" ? "page beside Admin" : a.kind}`;
     open.push({ id: a.id, name: `${a.id} ${a.title}`, why: lacks.join(" "), group });
   }
@@ -709,6 +714,7 @@ function threeWaysCount(i: ScoreInputs): Count {
     "By click: the act has an address (actHref). By Find anything: it has an entry. Both hold by construction, and the count checks each one.",
     "By asking the guide counts only what her code can do today: prepare a change to a dial she may propose (mayPropose, shared/adminHelper.ts), where the act's tier is also one to prepare. Everything else waits for the code that lets her do it.",
     "Whether the three ways leave the same record is not measured here.",
+    "Open by ruling: the act is a person's alone (its tier, read from the lists and the registry's own ruling), so the guide explains it and opens its page and will never fill it. Open, not yet built: the guide may prepare it once code lets her. Every import adds acts of both kinds, so the share done falls while nothing gets worse.",
   ];
   if (disagree.length) notes.push(`Two lists disagree on ${some(disagree.length, "dial")}, named below. None is counted as done by the guide.`);
   const named = disagree.length ? [{ heading: "Dials the helper would prepare today, while the registry says a person's alone (not counted)", items: disagreeNamed }] : [];
@@ -726,6 +732,12 @@ function threeWaysCount(i: ScoreInputs): Count {
       { name: "by Find anything", value: n.find, of: i.acts.length },
       { name: "by asking the guide", value: n.guide, of: i.acts.length },
       { name: "all three", value: n.all, of: i.acts.length },
+      { name: "open by ruling (a person's alone: the guide explains and opens the page)", value: byRuling, of: open.length },
+      { name: "open, not yet built", value: open.length - byRuling, of: open.length },
+    ],
+    openSplit: [
+      { name: "open by ruling", value: byRuling },
+      { name: "open, not yet built", value: open.length - byRuling },
     ],
     notes,
     ...(named.length ? { named } : {}),

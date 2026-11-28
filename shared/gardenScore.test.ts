@@ -317,7 +317,9 @@ describe("Three ways: click, Find anything, the guide", () => {
   it("reports the three numbers and the intersection", () => {
     const c = countOf(scoreGarden(inputs({ acts: [dialAct(proposable), dialAct(sealed), write, page], dials: [proposable, sealed] })), "threeWays");
     expect([c.done, c.total]).toEqual([1, 4]);
-    expect(c.parts.map((p) => p.value)).toEqual([4, 4, 1, 1]);
+    // Click, Find anything, the guide, all three; then the three open acts, split by why they are open.
+    expect(c.parts.map((p) => p.value)).toEqual([4, 4, 1, 1, 2, 1]);
+    expect(c.openSplit).toEqual([{ name: "open by ruling", value: 2 }, { name: "open, not yet built", value: 1 }]);
     expect(openGroups(c).map((g) => g.group).sort()).toEqual(["a dial the guide may not prepare", "not by the guide yet: act", "not by the guide yet: page"]);
   });
 });

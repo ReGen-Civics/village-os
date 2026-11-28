@@ -25,13 +25,18 @@ export function summaryRow(count: Count, groups = 4): { title: string; done: str
   return { title: count.title, done: cell(count.done), total: cell(count.total), open: String(count.open.length), largest: largest || "none" };
 }
 
+/** Why a count's open items are open, where it tells two kinds apart: "330 open by ruling; 469 open, not yet built". */
+export function openSplitWords(count: Pick<Count, "openSplit">): string {
+  return (count.openSplit ?? []).map((p) => `${p.value} ${p.name}`).join("; ");
+}
+
 /** The seven counts as a plain table, for a terminal. */
 export function scoreTable(board: Scoreboard): string {
-  const rows = board.counts.map((c) => summaryRow(c));
+  const rows = board.counts.map((c) => ({ ...summaryRow(c), split: openSplitWords(c) }));
   const width = (key: "title" | "done" | "total" | "open", head: string) => Math.max(head.length, ...rows.map((r) => r[key].length));
   const w = { title: width("title", "count"), done: width("done", "done"), total: width("total", "total"), open: width("open", "open") };
   const line = (title: string, done: string, total: string, open: string) => `  ${title.padEnd(w.title)}  ${done.padStart(w.done)}  ${total.padStart(w.total)}  ${open.padStart(w.open)}`;
-  return [line("count", "done", "total", "open"), line("-".repeat(w.title), "-".repeat(w.done), "-".repeat(w.total), "-".repeat(w.open)), ...rows.map((r) => line(r.title, r.done, r.total, r.open))].join("\n");
+  return [line("count", "done", "total", "open"), line("-".repeat(w.title), "-".repeat(w.done), "-".repeat(w.total), "-".repeat(w.open)), ...rows.map((r) => `${line(r.title, r.done, r.total, r.open)}${r.split ? `  (${r.split})` : ""}`)].join("\n");
 }
 
 export interface ReportOptions {
@@ -105,7 +110,8 @@ export function scoreMarkdown(board: Scoreboard, options: ReportOptions & { stam
   out.push("| Count | Done | Total | Open | Largest groups of open items |", "|---|---:|---:|---:|---|");
   for (const count of board.counts) {
     const r = summaryRow(count);
-    out.push(`| ${r.title} | ${r.done} | ${r.total} | ${r.open} | ${md(r.largest)} |`);
+    const split = openSplitWords(count);
+    out.push(`| ${r.title} | ${r.done} | ${r.total} | ${r.open}${split ? ` (${md(split)})` : ""} | ${md(r.largest)} |`);
   }
   out.push("");
   for (const count of board.counts) {
