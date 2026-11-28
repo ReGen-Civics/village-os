@@ -18,7 +18,7 @@ export default function NeedsYou({ rows, words, onOpenTab, onOpenConnection }: N
   const line = (r: NeedRow): { text: string; door: string; open: () => void } => {
     switch (r.kind) {
       case "not-connected":
-        return { text: words.needNotConnected(r.left), door: words.openConnection, open: onOpenConnection };
+        return { text: r.sends ? words.needStepsLeft(r.left) : words.needNotConnected(r.left), door: words.openConnection, open: onOpenConnection };
       case "test-failed":
         return { text: words.needTestFailed, door: words.openConnection, open: onOpenConnection };
       case "failed":

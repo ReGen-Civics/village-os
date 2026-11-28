@@ -10,7 +10,8 @@ import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi"
 const TEST_FAILED = ["bounced", "complained", "failed"];
 
 export type ConnectionState =
-  | { kind: "not-connected"; left: number; names: string[] }
+  /** Required steps are open. `sends` is true when a key and a sender are set, so mail does go out meanwhile. */
+  | { kind: "not-connected"; left: number; names: string[]; sends: boolean }
   | { kind: "test-failed"; status: string; to: string }
   | { kind: "paused" }
   | { kind: "rehearsing"; to: string }
@@ -22,11 +23,16 @@ export function testFailed(s: Pick<SettingsPayload, "testEmail">): boolean {
   return !!t && !t.delivered && TEST_FAILED.includes(t.status);
 }
 
+/** A key and a sender are set: the post office can hand mail over, whatever setup steps are still open. */
+export function mailGoes(s: Pick<SettingsPayload, "key" | "sender">): boolean {
+  return !!s.key?.configured && !!s.sender?.line;
+}
+
 /** Exactly one state. `admins` names the rehearsal inbox when none is set. */
 export function connectionState(s: SettingsPayload, admins: string): ConnectionState {
   const failed = testFailed(s);
   const open = (s.checklist ?? []).filter((i) => i.required && !i.done && !(failed && i.key === "test-email"));
-  if (open.length > 0) return { kind: "not-connected", left: open.length, names: open.map((i) => i.label) };
+  if (open.length > 0) return { kind: "not-connected", left: open.length, names: open.map((i) => i.label), sends: mailGoes(s) };
   if (failed && s.testEmail) return { kind: "test-failed", status: s.testEmail.status, to: s.testEmail.toEmail };
   if (s.settings?.paused) return { kind: "paused" };
   if (s.lifecycle === "preview") {

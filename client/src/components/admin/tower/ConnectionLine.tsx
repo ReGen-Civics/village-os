@@ -18,7 +18,7 @@ import type { TowerWords } from "./towerWords";
 export function lineOf(state: ConnectionState, words: TowerWords): string {
   switch (state.kind) {
     case "not-connected":
-      return words.lineNotConnected(state.left, state.names);
+      return state.sends ? words.lineStepsLeft(state.left, state.names) : words.lineNotConnected(state.left, state.names);
     case "test-failed":
       return words.lineTestFailed(state.status, state.to);
     case "paused":
@@ -97,7 +97,7 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {state.kind === "not-connected" ? (
+        {state.kind === "not-connected" && !state.sends ? (
           <button type="button" onClick={onOpenConnection} className={BTN_NOTICE}>{words.openConnection}</button>
         ) : (
           <button type="button" disabled={busy || !data.me?.email} onClick={() => void act("/admin/comms/settings/test", "POST", {}, words.testNotSentLine)} className={BTN_NOTICE}>
@@ -109,7 +109,7 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
         </button>
       </div>
       <p id="tower-pause-hint" className={HINT}>{words.pauseHint}</p>
-      {state.kind === "not-connected" && <p className="text-sm text-foreground">{words.joinLine}</p>}
+      {state.kind === "not-connected" && !state.sends && <p className="text-sm text-foreground">{words.joinLine}</p>}
       {refused && <p role="alert" className="text-sm text-destructive">{refused}</p>}
     </section>
   );

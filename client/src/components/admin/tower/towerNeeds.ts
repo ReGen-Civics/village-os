@@ -6,12 +6,12 @@
  * is not here: the address is stopped by itself and nothing needs a person (Q7). Pure.
  */
 import type { OverviewPayload, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
-import { testFailed } from "./towerState";
+import { mailGoes, testFailed } from "./towerState";
 
 const WEEK_S = 7 * 86_400;
 
 export type NeedRow =
-  | { kind: "not-connected"; left: number }
+  | { kind: "not-connected"; left: number; sends: boolean }
   | { kind: "test-failed" }
   | { kind: "failed"; count: number }
   | { kind: "spam"; at: number }
@@ -27,7 +27,7 @@ export function towerNeeds(settings: SettingsPayload | null, overview: OverviewP
   const failedTest = !!settings && testFailed(settings);
   const items = settings?.checklist ?? [];
   const open = items.filter((i) => i.required && !i.done && !(failedTest && i.key === "test-email"));
-  if (commsOn && open.length > 0) rows.push({ kind: "not-connected", left: open.length });
+  if (commsOn && open.length > 0) rows.push({ kind: "not-connected", left: open.length, sends: !!settings && mailGoes(settings) });
   if (failedTest) rows.push({ kind: "test-failed" });
   const recent = (overview?.failures ?? []).filter((f) => Number.isFinite(f.at) && nowS - f.at <= WEEK_S);
   const failed = recent.filter((f) => f.status === "failed").length;

@@ -164,6 +164,16 @@ export function useTowerWords() {
       t({ message: "Paused: it waits in the queue.", context: "the Tower, the desk, pause all on, brief" }),
     ),
     // The connection line (2.6), one state at a time.
+    lineStepsLeft: (left: number, names: readonly string[]) => say(
+      left === 1
+        ? t({ message: `Mail goes out, and 1 setup step is left: ${names.join(", ")}.`, context: "the Tower, the connection line, mail goes and one step is left" })
+        : t({ message: `Mail goes out, and ${left} setup steps are left: ${names.join(", ")}.`, context: "the Tower, the connection line, mail goes and steps are left" }),
+      t({ message: `Mail goes. Steps left: ${left}.`, context: "the Tower, the connection line, mail goes and steps are left, brief" }),
+    ),
+    needStepsLeft: (left: number) => say(
+      t({ message: `Mail goes out, and the setup is not finished. Steps left: ${left}.`, context: "the Tower, needs you, setup not finished" }),
+      t({ message: `Setup: ${left} left.`, context: "the Tower, needs you, setup not finished, brief" }),
+    ),
     lineNotConnected: (left: number, names: readonly string[]) => say(
       left === 1
         ? t({ message: `Mail is not connected yet, so nothing leaves the village. 1 step is left: ${names.join(", ")}.`, context: "the Tower, the connection line, one step left" })

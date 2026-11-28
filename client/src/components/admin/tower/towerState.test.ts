@@ -39,7 +39,11 @@ describe("the connection line's state, in the design's order", () => {
   });
 
   it("names the steps left and the rehearsal inbox", () => {
-    expect(connectionState(settings({ open: ["domain", "postal-address"] }), "the admins")).toEqual({ kind: "not-connected", left: 2, names: ["Step domain", "Step postal-address"] });
+    expect(connectionState(settings({ open: ["domain", "postal-address"] }), "the admins")).toEqual({ kind: "not-connected", left: 2, names: ["Step domain", "Step postal-address"], sends: true });
+    // With no key, nothing leaves, and the line may say so.
+    const noKey = settings({ open: ["api-key"] });
+    (noKey.key as { configured: boolean }).configured = false;
+    expect(connectionState(noKey, "x")).toMatchObject({ kind: "not-connected", sends: false });
     expect(connectionState(settings({ lifecycle: "preview" }), "the admins")).toEqual({ kind: "rehearsing", to: "the admins" });
     expect(connectionState(settings({ lifecycle: "preview", rehearsalTo: ["r@willow.test"] }), "x")).toEqual({ kind: "rehearsing", to: "r@willow.test" });
     expect(connectionState(settings(), "x")).toEqual({ kind: "live", sender: "Willow Bend <hello@willow.test>", lastTest: 1_790_000_000 });
@@ -63,7 +67,7 @@ describe("needs you, and the lantern", () => {
       overview([{ status: "failed", at: now - day }, { status: "failed", at: now - 2 * day }, { status: "complained", at: now - 3 * day }, { status: "bounced", at: now - day }]),
       now,
     );
-    expect(rows).toEqual([{ kind: "not-connected", left: 2 }, { kind: "failed", count: 2 }, { kind: "spam", at: now - 3 * day }, { kind: "reports-off" }]);
+    expect(rows).toEqual([{ kind: "not-connected", left: 2, sends: true }, { kind: "failed", count: 2 }, { kind: "spam", at: now - 3 * day }, { kind: "reports-off" }]);
     expect(lanternOf(rows)).toBe(rows.length);
   });
 
