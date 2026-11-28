@@ -5,7 +5,7 @@
  * Each row's power is what its own handler asks (read on 27 Nov 2026). Every act about a person is a person's
  * press: the class of each row is computed from the person-only lists, never typed here.
  */
-import { DELETE, GET, POST, PUT, bool, choice, date, list, long, num, person, role, text, inPlace } from "./types";
+import { DELETE, GET, PATCH, POST, PUT, bool, choice, date, list, long, num, person, role, text, inPlace } from "./types";
 
 /** Where an application waits for the people who decide it, and opens on its own page. */
 const APPLICATIONS = "/governance/work";
@@ -681,5 +681,37 @@ export const GATE_ACTS = inPlace("gate", [
     synonyms: ["quorum failsafe", "no quorum", "fallback"],
     route: POST("/api/governance/quorum-fallback/failsafe"),
     fields: [text("value", "On or off")],
+  },
+  // ── Places in roles, sign-in and erasure (read 28 Nov 2026) ──────────────
+  {
+    id: "gate.org.change-seating", tab: "org-chart", power: "org.seat",
+    title: "Change who holds a role and for how long",
+    help: "Change one person's place in a role: its term and its terms.",
+    synonyms: ["change holding", "role term", "edit holder"],
+    route: PATCH("/api/admin/org/seatings/:id"),
+    partial: true,
+  },
+  {
+    id: "gate.org.role-card", tab: "circles-map", power: "admin", holder: "power.assign",
+    title: "Move a role to a circle and set how many hold it",
+    help: "The circle a role sits in, and how many people may hold it at once.",
+    synonyms: ["role circle", "how many hold it", "role card"],
+    route: PUT("/api/admin/roles/:id"),
+    fields: [text("circleId", "The circle"), num("seats", "How many may hold it")],
+  },
+  {
+    id: "gate.players.password-link", tab: "players", power: "admin", holder: "operator.accounts",
+    title: "Send a member a password link",
+    help: "Email a member a link to set a new password. The link works once.",
+    synonyms: ["password link", "reset password", "set password"],
+    route: POST("/api/admin/users/:id/send-password-link"),
+  },
+  {
+    id: "gate.players.erase-memory-tasks", tab: "players", power: "admin", holder: "intake.moderate",
+    title: "Erase a member's tasks in the organisational memory",
+    help: "Delete a member's tasks for good in the memory the village syncs with. You type the code you are shown to confirm.",
+    synonyms: ["erase tasks", "hard delete", "forget tasks"],
+    route: POST("/api/admin/member-tasks/:userId/sera-hard-delete"),
+    fields: [bool("confirm", "Confirmed"), text("code", "The code you were shown")],
   },
 ]);

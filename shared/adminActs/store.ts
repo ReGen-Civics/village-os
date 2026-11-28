@@ -6,7 +6,7 @@
  * class of each row is computed from the person-only lists, and none of these rows carries wording made up here
  * about what the money does. The consequence line is the catalog's, or it is empty.
  */
-import { DELETE, PATCH, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
+import { DELETE, GET, PATCH, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
 
 /** The cash budget's section of the Treasury page. The same address as the search entry `page.budget` (shared/adminSearch.ts). */
 const CASH_BUDGET = "/governance/treasury#cash-budget";
@@ -334,5 +334,133 @@ export const STORE_ACTS = inPlace("store", [
     help: "Open a village vote on a request to mint tokens, for a member who may open proposals.",
     synonyms: ["grant to the village", "mint vote", "put mint to vote"],
     route: POST("/api/governance/mint-requests/:id/put-to-village"),
+  },
+  // ── Redemptions, budgets and pay a person sets by hand (read 28 Nov 2026) ──
+  {
+    id: "store.exchange.reconcile", tab: "exchange-admin", power: "admin", holder: "operator.recover",
+    title: "Reconcile the exchange",
+    help: "Check the exchange's books against the ledger and mend what does not match.",
+    synonyms: ["reconcile exchange", "exchange books", "mend exchange"],
+    route: POST("/api/admin/exchange/reconcile"),
+  },
+  {
+    id: "store.redemptions.queue", parity: ["H5"], path: "/wallet", power: "redemption.confirm",
+    title: "See redemptions waiting to be paid",
+    help: "Every member's and every role account's redemption still waiting for a treasurer.",
+    synonyms: ["redemptions", "cash out", "waiting redemptions"],
+    route: GET("/api/admin/redemptions"),
+  },
+  {
+    id: "store.redemptions.confirm", parity: ["H5"], path: "/wallet", power: "redemption.confirm",
+    title: "Confirm a member's redemption",
+    help: "Say a member's redemption was paid. The tokens it held are settled.",
+    synonyms: ["confirm redemption", "paid out", "settle redemption"],
+    route: POST("/api/redemptions/:id/confirm"),
+  },
+  {
+    id: "store.redemptions.refuse", parity: ["H5"], path: "/wallet", power: "redemption.confirm",
+    title: "Refuse a member's redemption",
+    help: "Say no to a member's redemption. What it held goes back to them.",
+    synonyms: ["refuse redemption", "decline cash out"],
+    route: POST("/api/redemptions/:id/refuse"),
+  },
+  {
+    id: "store.redemptions.confirm-role", parity: ["H5"], path: "/profile", power: "redemption.confirm",
+    title: "Confirm a role account's redemption",
+    help: "Say a role account's redemption was paid.",
+    synonyms: ["role redemption", "confirm role cash out"],
+    route: POST("/api/admin/org-redemptions/:id/confirm"),
+  },
+  {
+    id: "store.redemptions.refuse-role", parity: ["H5"], path: "/profile", power: "redemption.confirm",
+    title: "Refuse a role account's redemption",
+    help: "Say no to a role account's redemption.",
+    synonyms: ["refuse role redemption", "decline role cash out"],
+    route: POST("/api/admin/org-redemptions/:id/refuse"),
+  },
+  {
+    id: "store.circle-budgets.fund", tab: "resources-admin", power: "signed-in",
+    title: "Fund a circle budget",
+    help: "Put money into a circle's budget, with a note. Who may is the budget's own rule.",
+    synonyms: ["fund budget", "top up circle", "circle budget"],
+    route: POST("/api/admin/resources/budgets/:id/fund"),
+    fields: [num("amountMinor", "Amount, in cents"), long("note", "Why")],
+  },
+  {
+    id: "store.circle-budgets.spend", tab: "resources-admin", power: "signed-in",
+    title: "Spend from a circle budget",
+    help: "Pay a member from a circle's budget, with a note.",
+    synonyms: ["spend budget", "pay from circle"],
+    route: POST("/api/admin/resources/budgets/:id/spend"),
+    fields: [num("amountMinor", "Amount, in cents"), person("toUserId", "Who is paid"), long("note", "Why")],
+  },
+  {
+    id: "store.circle-budgets.return", tab: "resources-admin", power: "signed-in",
+    title: "Return money from a circle budget",
+    help: "Send what a circle's budget holds back where it came from, with a note.",
+    synonyms: ["return budget", "give back budget"],
+    route: POST("/api/admin/resources/budgets/:id/return"),
+    fields: [num("amountMinor", "Amount, in cents"), long("note", "Why")],
+  },
+  {
+    id: "store.circle-budgets.bonus", tab: "resources-admin", power: "signed-in",
+    title: "Set a circle budget's bonus",
+    help: "When a circle's bonus falls due, with a note.",
+    synonyms: ["budget bonus", "circle bonus"],
+    route: POST("/api/admin/resources/budgets/:id/bonus"),
+    fields: [date("at", "When"), long("note", "Why")],
+  },
+  {
+    id: "store.circle-budgets.mode", tab: "resources-admin", power: "signed-in",
+    title: "Set how a circle budget runs",
+    help: "Choose the way a circle's budget is kept.",
+    synonyms: ["budget mode", "circle budget mode"],
+    route: POST("/api/admin/resources/budgets/:id/mode"),
+    partial: true,
+  },
+  {
+    id: "store.circle-budgets.stop-mode", tab: "resources-admin", power: "signed-in",
+    title: "Stop a circle budget's mode",
+    help: "Go back to the plain way of keeping a circle's budget.",
+    synonyms: ["stop budget mode", "plain budget"],
+    route: DELETE("/api/admin/resources/budgets/:id/mode"),
+  },
+  {
+    id: "store.budget.lock-rate", path: CASH_BUDGET, parity: ["A54"], power: "cash.pay",
+    title: "Lock the exchange rate on a budget line",
+    help: "Fix the rate one budget line is paid at, so a later change in the rate does not move it.",
+    synonyms: ["lock rate", "fix exchange rate", "budget rate"],
+    route: POST("/api/admin/budgets/lines/:id/lock-rate"),
+  },
+  {
+    id: "store.budget.lock-rates", path: CASH_BUDGET, parity: ["A54"], power: "cash.pay",
+    title: "Lock the exchange rate on many budget lines",
+    help: "Fix the rate on every budget line you chose, at once.",
+    synonyms: ["lock rates", "fix rates"],
+    route: POST("/api/admin/budgets/lock-rates"),
+    fields: [list("ids", "The lines")],
+  },
+  {
+    id: "store.pay.role", tab: "org-chart", parity: ["A13", "A53"], power: "role.pay",
+    title: "Set a role's pay",
+    help: "The pay a role carries, from the pricing engine or set by hand with a reason. A second person signs a figure set by hand.",
+    synonyms: ["role pay", "set pay", "pay a role"],
+    route: PUT("/api/org/roles/:id/pay"),
+    partial: true,
+  },
+  {
+    id: "store.pay.quest", path: "/governance/treasury#prices", parity: ["A53"], power: "role.pay",
+    title: "Set a quest's pay",
+    help: "What a quest pays, from the pricing engine or set by hand with a reason.",
+    synonyms: ["quest pay", "quest price", "price a quest"],
+    route: PUT("/api/quests/:id/pay"),
+    partial: true,
+  },
+  {
+    id: "store.pay.sign", path: "/governance/treasury#prices", parity: ["A53"], power: "role.pay",
+    title: "Sign a pay figure as the second person",
+    help: "Give the second signature a pay figure set by hand waits for. Its setter, and anyone it pays, may not sign.",
+    synonyms: ["second signature", "sign pay", "countersign figure"],
+    route: POST("/api/valuation/settings/:id/sign"),
   },
 ]);
