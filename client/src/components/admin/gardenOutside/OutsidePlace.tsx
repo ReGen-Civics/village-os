@@ -32,7 +32,7 @@ import { tabModules } from "@/lib/adminNav";
 import { GARDEN_DIAL_KEPT, gardenDialFrom, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { groundOf } from "@/components/admin/gardenMount/groundTabs";
-import { BrochureSwitch, PageSwitch, useBrochureSwitches } from "@/components/admin/pages/PageSwitches";
+import BoardOff from "./BoardOff";
 import { outsidePageAt, outsideRow, type OutsidePage } from "@shared/gardenOutsidePages";
 import "./gardenOutside.css";
 
@@ -180,22 +180,3 @@ function Placed({ ground, here, token, onOld, children }: PlacedProps) {
   );
 }
 
-/** The Village board while the village's story pages do not serve it: one plain line, and the switches. */
-function BoardOff({ token, path }: { token: string; path: string }) {
-  const switches = useBrochureSwitches(token);
-  const served = !!switches.state && switches.state.enabled && !switches.state.hidden.includes(path);
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-6" data-garden-board-off="">
-      <p className="text-base text-foreground">
-        <Trans context="admin garden, the Stage while the story pages are off">The Village board is a story page, and your story pages are hidden. Show them to open the board here.</Trans>
-      </p>
-      <BrochureSwitch switches={switches} />
-      <PageSwitch path={path} switches={switches} />
-      {served && (
-        <button type="button" onClick={() => window.location.reload()} className="inline-flex min-h-[44px] w-fit items-center rounded-lg border border-notice px-3 text-sm font-medium text-foreground">
-          <Trans context="admin garden, open the board once its page is served">Open the Village board</Trans>
-        </button>
-      )}
-    </div>
-  );
-}
