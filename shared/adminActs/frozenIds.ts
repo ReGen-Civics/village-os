@@ -13,6 +13,7 @@
  */
 export const FROZEN_ACT_IDS: readonly string[] = [
   "tab.home",
+  "tab.hall",
   "tab.submissions",
   "tab.portal-visitors",
   "tab.feedback",
@@ -396,7 +397,6 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "stage.milestones.edit",
   "stage.milestones.remove",
   "stage.links.read",
-  "stage.board.story-pages",
   "ceiba.road.read",
   "ceiba.requirement.confirm",
   "ceiba.purpose.save",

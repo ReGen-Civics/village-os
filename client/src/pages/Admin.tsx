@@ -59,6 +59,8 @@ import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
+// The Hall's waiting list in the garden (components/admin/hall/, command-centre-rework/design/HALL.md).
+const HallPlace = lazy(() => import("@/components/admin/hall/HallPlace"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
@@ -86,6 +88,8 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { HALL_TAB, withHallRow } from "@/components/admin/hall/hallRow";
+import { reviewFromHall } from "@/components/admin/hall/hallAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7743,11 +7747,14 @@ export default function Admin() {
 
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
+  // In the garden the Hall's waiting list is a row beside All forms (hall/hallRow.ts); the old rail never shows it.
+  const shownGroups = withHallRow(limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role)), garden);
   if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra") {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
+  // Outside the garden the Hall's address is the review list's own page, with the same view and search.
+  if (activeTab === HALL_TAB && !garden) return <Redirect to={reviewFromHall(window.location.search)} replace />;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
@@ -7811,6 +7818,7 @@ export default function Admin() {
       <VillageAnswers password={password} />
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
+      {activeTab === HALL_TAB && <Suspense fallback={null}><HallPlace /></Suspense>}
       {activeTab === "submissions" && <SubmissionsTab password={password} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
       {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}

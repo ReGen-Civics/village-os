@@ -70,8 +70,15 @@ const TAB_OFF = `${TAB} border border-border bg-card text-foreground hover:bg-mu
 const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice bg-notice py-0.5 font-semibold text-background";
 
 
-function AdminReview() {
+/**
+ * The review list itself, without the site's shell. `base` is the address it lives at: its own page, or the Hall's
+ * place in the garden (`/admin?tab=hall`, components/admin/hall/HallPlace.tsx). Every view and tag it links to stays
+ * at that address.
+ */
+export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
   const { t, i18n } = useLingui();
+  const basePath = base.split("?")[0];
+  const here = (q: string) => (base.includes("?") ? `${base}${q ? `&${q.slice(1)}` : ""}` : `${base}${q}`);
   const auth = useOptionalAuth();
   const signedOut = !!auth && !auth.loading && !auth.user;
   const [query, setQuery] = useState("");
@@ -83,7 +90,7 @@ function AdminReview() {
   // lands through, is one tag. Filtering changes what is shown and never what is counted: the count is the server's.
   const tags = tagsOf(search);
   const [, navigate] = useLocation();
-  const setTags = (next: readonly InboxSource[]) => navigate(`/admin/review${searchWithTags(search, next)}`, { replace: true });
+  const setTags = (next: readonly InboxSource[]) => navigate(`${basePath}${searchWithTags(search, next)}`, { replace: true });
   const toggleTag = (s: InboxSource) => setTags(tags.includes(s) ? tags.filter((x) => x !== s) : [...tags, s]);
 
   const titles = Object.fromEntries(INBOX_SOURCES.map((s) => [s, sourceText(s, i18n).title])) as Record<InboxSource, string>;
@@ -173,7 +180,7 @@ function AdminReview() {
   const countOf = (g: InboxGroup) => (g.count === null ? unknownWord : String(g.count));
 
   return (
-    <Layout>
+    <>
       <div className={`${WORLD} py-8 sm:py-12`}>
         <div className="mx-auto max-w-2xl space-y-8 px-4">
           <header className="space-y-2">
@@ -230,7 +237,7 @@ function AdminReview() {
                   ) : found.items.length === 0 && found.decided ? (
                     <p className={HINT} data-testid="found-decided">
                       <FoundDecided code={found.decided.code} day={day(found.decided.at)} />{" "}
-                      <Link href="/admin/review?view=decided" className={LINK}>
+                      <Link href={here("?view=decided")} className={LINK}>
                         <Trans context="review inbox: find">Open Decided</Trans>
                       </Link>
                     </p>
@@ -279,18 +286,18 @@ function AdminReview() {
 
           {answer && !forbidden ? (
             <nav aria-label={t({ context: "review inbox: views", message: "Views" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-              <Link href="/admin/review" className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
+              <Link href={here("")} className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
                 <Trans context="review inbox: views">Waiting</Trans>
               </Link>
               {mayDecide ? (
                 <>
-                  <Link href="/admin/review?view=held" className={view === "held" ? TAB_ON : TAB_OFF} aria-current={view === "held" ? "page" : undefined} data-testid="tab-held">
+                  <Link href={here("?view=held")} className={view === "held" ? TAB_ON : TAB_OFF} aria-current={view === "held" ? "page" : undefined} data-testid="tab-held">
                     {heldCount ? <Trans context="review inbox: views">Held {heldCount}</Trans> : <Trans context="review inbox: views">Held</Trans>}
                   </Link>
-                  <Link href="/admin/review?view=decided" className={view === "decided" ? TAB_ON : TAB_OFF} aria-current={view === "decided" ? "page" : undefined} data-testid="tab-decided">
+                  <Link href={here("?view=decided")} className={view === "decided" ? TAB_ON : TAB_OFF} aria-current={view === "decided" ? "page" : undefined} data-testid="tab-decided">
                     <Trans context="review inbox: views">Decided</Trans>
                   </Link>
-                  <Link href="/admin/review?view=batches" className={view === "batches" ? TAB_ON : TAB_OFF} aria-current={view === "batches" ? "page" : undefined} data-testid="tab-batches">
+                  <Link href={here("?view=batches")} className={view === "batches" ? TAB_ON : TAB_OFF} aria-current={view === "batches" ? "page" : undefined} data-testid="tab-batches">
                     <Trans context="review inbox: views">Batches</Trans>
                   </Link>
                 </>
@@ -447,7 +454,7 @@ function AdminReview() {
           ) : null}
         </div>
       </div>
-    </Layout>
+    </>
   );
 }
 
@@ -473,6 +480,15 @@ function Showing({ shown, of }: { shown: number; of: number }) {
 /** "Showing only Org chart drafts." */
 function OnlyKind({ title }: { title: string }) {
   return <Trans context="review inbox: one kind">Showing only {title}.</Trans>;
+}
+
+/** The review list on its own page, in the site's shell. */
+function AdminReview() {
+  return (
+    <Layout>
+      <AdminReviewBody />
+    </Layout>
+  );
 }
 
 /*

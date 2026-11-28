@@ -15,10 +15,12 @@ import { CONTROL_ENTRIES, VISIT_PROGRAM_SETTING, adminSearchHref } from "@shared
 import { ACCESS_TASKS_LINK } from "../../../../server/lib/roleAccess";
 import { ADMIN_TABS, tabFromSearch } from "./adminAreas";
 import { navGroups } from "./adminNavGroups";
+import { withHallRow } from "./hall/hallRow";
 import { LEFT_ADMIN, MOVED_TABS, leftAdminTarget, settleTabAddress, settledSearch, tabLanding } from "./adminTabAliases";
 
 const ROOT = path.resolve(__dirname, "../../../..");
-const NAV_KEYS = new Set([...navGroups(false), ...navGroups(true)].flatMap((g) => g.items.map((i) => i.key)));
+// The menu's tabs, with the rows only the garden draws (the Hall's waiting list, components/admin/hall/hallRow.ts).
+const NAV_KEYS = new Set([...navGroups(false), ...withHallRow(navGroups(true), true)].flatMap((g) => g.items.map((i) => i.key)));
 
 /** What an address opens: the Admin tab and the settled query, or the page outside Admin. */
 function landing(address: string): { tab?: string; search?: string; outside?: string } {

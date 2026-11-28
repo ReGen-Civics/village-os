@@ -124,16 +124,4 @@ export const STAGE_ACTS = onTheBoard(inPlace("stage", [
     help: "A fixed list of doors to other pages, on the board.",
     synonyms: ["quick links", "shortcuts", "doors"],
   },
-])).concat(
-  // Offered by the Stage while the board is NOT served (gardenOutside/OutsidePlace.tsx), so it carries no story page of
-  // its own: stamped with the board's, a search would hide it exactly when the Stage needs it.
-  inPlace("stage", [
-    {
-      id: "stage.board.story-pages", path: BOARD, power: "story.tell", parity: ["E1"],
-      title: "Show the Village board",
-      help: "Turn the story pages on, so the board opens in the Stage.",
-      synonyms: ["village board", "story pages", "brochure pages", "board not found", "show the board"],
-      route: PUT("/api/admin/brochure-pages"),
-    },
-  ]),
-);
+]));

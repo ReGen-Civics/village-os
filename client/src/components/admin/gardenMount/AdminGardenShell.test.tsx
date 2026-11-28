@@ -28,13 +28,15 @@ vi.mock("./useLanterns", () => ({
 
 import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
+import { withHallRow } from "@/components/admin/hall/hallRow";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { rowsOnGround as rowsOf } from "./groundTabs";
 import { ADMIN_TABS } from "@shared/adminTabs";
 
 const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<typeof rowsOf>[2]) => rowsOf(ADMIN_TABS, ground, groups);
 
-const MENU = navGroups(true);
+// The groups Admin hands the garden: the menu's, with the rows only the garden draws (hall/hallRow.ts).
+const MENU = withHallRow(navGroups(true), true);
 
 function wide(on: boolean) {
   vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
@@ -283,7 +285,7 @@ describe("a place can name its door's page and draw its own row (the places rebu
   it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
     const { onOpenTab } = show();
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
-    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+    expect(onOpenTab).toHaveBeenCalledWith("hall");
   });
 
   it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {

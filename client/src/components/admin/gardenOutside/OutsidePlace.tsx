@@ -19,7 +19,7 @@
  * its own route and its own refusal.
  */
 import { useEffect, useId, useState, type ComponentType } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Garden, GardenFrame, GARDEN_PLACES, SeeOldAdmin, StatusBand, usePlaceNames, type GardenPlaceKey } from "@/components/admin/garden";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +33,7 @@ import { GARDEN_DIAL_KEPT, gardenDialFrom, useInGarden } from "@/components/admi
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { groundOf } from "@/components/admin/gardenMount/groundTabs";
 import BoardOff from "./BoardOff";
+import { hallFromReview } from "@/components/admin/hall/hallAddress";
 import { outsidePageAt, outsideRow, type OutsidePage } from "@shared/gardenOutsidePages";
 import "./gardenOutside.css";
 
@@ -54,6 +55,8 @@ export default function OutsidePlace({ page: Page, pageProps }: OutsidePlaceProp
   // Either reader may answer first; both keep the same answer on the device, which is read here.
   const on = garden.switchOn || storedText("local", GARDEN_DIAL_KEPT) === "1";
   if (!on || garden.oldChosen || !at) return <Page {...pageProps} />;
+  // The review list is the Hall's own page in the garden (design/HALL.md 2.2): its address carries its view and search there.
+  if (at.page.path === "/admin/review") return <Redirect to={hallFromReview(window.location.search)} replace />;
   const ground = groundOf(at.place);
   return (
     <Garden personKey={personKey}>

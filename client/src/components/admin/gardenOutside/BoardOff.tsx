@@ -3,7 +3,7 @@
  * while the village's story pages are hidden its address answers not found, to admins too, as it does today, because
  * the story-page gate runs in the main chunk before any page code. The Stage draws this instead of a door to a
  * not-found page: one plain line, the two story-page switches (components/admin/pages/PageSwitches.tsx, the Pages
- * tab's own), and the way in once the board is served. Its act is `stage.board.story-pages`.
+ * tab's own), and the way in once the board is served.
  */
 import { Trans } from "@lingui/react/macro";
 import { BrochureSwitch, PageSwitch, useBrochureSwitches } from "@/components/admin/pages/PageSwitches";
