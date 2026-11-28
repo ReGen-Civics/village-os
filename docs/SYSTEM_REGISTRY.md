@@ -10,6 +10,13 @@ The lead, 28 Nov 2026: the whole system "needs to be registered in a place that 
 all relate, and can understand the whole game and system", with CI holding it so that every new function or module
 "is logged here in a easy to navigate way for robots".
 
+The lead widened it the same evening (relayed by the Admin Garden overseer): one knowledge base holding two maps.
+First, the journey to launch, "everything that's required to launch the village", every setting, function and step,
+with learning from real village setups built onto it later. Second, "every admin function, every setting, every game
+mechanic, every piece that agents are going to be interacting with", so that when a person asks for a change, the
+agents, Sera and Scarlet "know exactly where to go, how to find the right settings, and what to change", kept current
+by a CI check as anything new is added.
+
 The readers are the guide (Scarlet), the role and pay helper (Sera) and connector agents. Today each of them learns
 the platform from a different partial list, and the partial lists disagree:
 
@@ -24,20 +31,42 @@ the platform from a different partial list, and the partial lists disagree:
   (`shared/ballotSubjects.ts`); a subject with no floor is allowed by design, so no list names every subject a
   ballot can be opened on.
 
-The registry is ONE place that says, for every thing a person or a bot can meet: what it is, who may use it, what it
-reads and writes, whether it moves value, and what it relates to.
+The registry is ONE place that says, for every thing a person or a bot can meet: what it is, where a person finds it,
+who may use it, whether an agent may do it, prepare it or must leave it to a person, what it reads and changes, who
+is told, whether it moves value, and what it relates to.
 
-## The rule this registry never breaks
+## One source of truth
 
-It DESCRIBES. It is never a gate, exactly as `shared/adminActs.ts` already says of itself. Nothing on the server may
-decide access by reading it: every route keeps its own door, and the one capability gate (`shared/capabilities.ts`)
-stays the only place a power is decided. A bot that reads "who may use it" is reading a description of a door, not
-the door.
+The registry is GENERATED. It is never typed beside the catalogs it reads, so CI can prove it is current. It reads:
+
+- the registry of acts (`shared/adminActs.ts`) for every admin act, its place, power, route, fields, consequence line
+  and guide tier;
+- the dial table (`shared/gameVariables.ts`), the module table (`shared/modules.ts`), the power gate
+  (`shared/capabilities.ts`) and the other catalogs named below;
+- the server's own route registrations, read with the TypeScript parser the way `shared/adminActs.test.ts` reads them;
+- the road lane's requirement view, once it is on main: one resolver over launch requirements, setup seeds, module
+  needs and wizard fields that puts each on exactly one stone of the road;
+- the garden scoreboard's inputs, once it is on main (it is on the frame lane's branch today), so the registry and
+  the scoreboard read the code one way and cannot disagree.
+
+The only hand-written part is words where no catalog has any, and a short list of rules (below). Both are checked
+against the code.
+
+## The rules this registry never breaks
+
+1. It DESCRIBES. It is never a gate, exactly as `shared/adminActs.ts` already says of itself. Nothing on the server
+   may decide access by reading it: every route keeps its own door, and the one capability gate
+   (`shared/capabilities.ts`) stays the only place a power is decided. A bot that reads "who may use it" is reading
+   a description of a door, not the door.
+2. It holds no member data and no secret. The generator reads source files and nothing else: it opens no database
+   connection and reads no environment variable, and the check runs it with an empty environment to prove that. A
+   sealed key is registered by its slot's name, never by a value.
 
 ## What is registered
 
-Ten kinds. The first eight are the ones the lead's lane brief names; jobs and connector tools are added because a bot
-cannot understand the system without the things that run with no person pressing anything.
+Fourteen kinds, in two maps. The system map's first eight kinds are the ones the lane brief names; jobs and connector
+tools are added because a bot cannot understand the system without the things that run with no person pressing
+anything, and rules because a bot asked "can we sell tokens for money" must find the answer in one place.
 
 | Kind | Id form | Today | Source of truth (derived) |
 |---|---|---:|---|
@@ -51,6 +80,23 @@ cannot understand the system without the things that run with no person pressing
 | vote | `vote:<subject_type>` | 13 with floors, more without | every subject the server opens a ballot on, read where it opens them; floors from `SUBJECT_THRESHOLDS` in `shared/ballotSubjects.ts` |
 | job | `job:<name>` | 75 calls | every `registerJob(...)` (`server/lib/scheduler.ts`) |
 | tool | `tool:<name>` | about 20 | the connector's tool table (`server/lib/agentMcp.ts`) |
+| rule | `rule:<id>` | to write | hand-written: each non-negotiable invariant in `CLAUDE.md` (fiat flows in only, the ledger sums to zero, caps fail closed), tied to the code and the test that enforce it |
+
+**The launch map** is the same registry read along the road. Its kinds:
+
+| Kind | Id form | Today | Source of truth (derived) |
+|---|---|---:|---|
+| stone | `stone:<id>` | 14 | the road lane's requirement view (the stones are in the plan, not yet in code) |
+| requirement | `requirement:<id>` | 36 | `LAUNCH_REQUIREMENTS` in `shared/launchRequirements.ts`: its title, why it matters, its severity, what proves it (its `checkKey`, checked in `server/lib/launch.ts`) and where it is fixed |
+| step | `step:<source>.<id>` | 36 seeds, 28 module needs, the wizard's steps and fields | setup seeds (`shared/guilds.ts`), module needs (`shared/setupNeeds.ts`), wizard steps and fields, each as the requirement view places it |
+
+Every requirement and step relates to its stone (`on-stone`), to the settings it fills, to the act or page where it
+is done (`done-at`) and to what proves it (`proved-by`). A bot asked "what is left before we can launch" reads the
+stones in order, and a bot asked "where do I set the currency" lands on the same setting from either map.
+
+The learning layer (what real village setups teach: which steps took longest, which were skipped, which questions
+came up) is built onto this map later. The lead asked for it to be taken up in about a month, so around late
+December 2026.
 
 **Money-moving routes are a facet, not a kind.** A route, act or job carries `movesValue`, and the generator also
 writes one view file that lists every value-moving entry, so a bot can read the whole list at once. The facet is
@@ -75,13 +121,16 @@ not what a bot needs, and a registry that lists them would be noise nobody keeps
 | Field | Meaning | Derived or written |
 |---|---|---|
 | `id` | the address, from the table above. Never changes once shipped. | derived |
-| `kind` | one of the ten kinds | derived |
+| `kind` | one of the fourteen kinds | derived |
 | `title` | a short name | from the owning catalog where it has one |
 | `description` | plain words: what it does and why a person would use it | from the owning catalog, else hand-written |
 | `words` | where the description came from: a catalog (`catalog:<file>`), the hand file, or an import still to be checked | derived |
+| `synonyms` | the words a person would type for it | from the owning catalog (admin search's synonyms, the find table) |
+| `findAt` | where a person finds it: the page, the tab or the address | from the act's address (`actHref`), the page, the requirement's `fixAt` |
 | `who` | who may use it, as a description of its door: a power, "admin", "founder", "member", "signed-in", "anyone", and the module it needs on | derived from the handler, the act or the page table |
+| `agent` | what an agent may do with it: `reads`, `prepares` (fills the control or files a proposal, a person presses) or `person-only`, with the list and rule that decided | computed by the same functions that give an act its class (`actClass`, `actReason` in `shared/adminActs.ts`), applied to every route, not only to acts |
 | `measured` | for a route the permission matrix probes: the status each of its six people got | read from `server/permissionMatrix.snapshot.json` |
-| `reads`, `writes` | the settings, documents, notices, votes and value it reads or writes, as ids | derived, heuristic, with the limit stated in the entry |
+| `reads`, `writes` | the settings, documents, notices, votes and value it reads or changes, as ids; the notices it sends say who is told | derived, heuristic, with the limit stated in the entry |
 | `movesValue` | `yes`, `no` or `unknown` (unknown is reported as possibly moving value) | derived |
 | `relations` | typed links to other entries, both directions | derived |
 | `source` | the file that owns it (a file, never a line: a line number goes stale on every edit) | derived |
@@ -111,6 +160,11 @@ sees everything that touches it. Each end must exist; a relation to an id the re
 | `opens-vote` | route to vote | the `subject_type` the handler opens a ballot with |
 | `carries-out` | vote to route or act | what runs when the vote carries (`KIND_FOR_SUBJECT` in `shared/governanceKinds.ts`, then hand words) |
 | `depends-on` | module to module | the module graph `assertModuleGraph` checks |
+| `on-stone` | requirement, step to stone | the requirement view |
+| `done-at` | requirement, step to act or page | the requirement's `fixAt`, the seed's slot, the need's `fixAt` |
+| `proved-by` | requirement to the check that proves it | its `checkKey` |
+| `fills` | step to setting | the seed's handles, the wizard field's key |
+| `enforced-by` | rule to file and test | hand-written, and the check proves both exist |
 
 ## Value
 
@@ -140,6 +194,10 @@ the code in both directions.
 | vote | its thresholds and kind | what the vote decides and what runs when it carries |
 | job | none today | one line per job |
 | tool | the tool's own description | nothing |
+| rule | none: invariants are prose today | each rule, with the file and test that enforce it |
+| stone | the requirement view | nothing |
+| requirement | its `title` and `why` | nothing |
+| step | the seed's, need's or field's own title | words for a step that has none |
 
 The hand file is one JSON file per area under the registry folder, keyed by id, one entry per line, sorted. It is
 kept apart from the code on purpose: words written beside each route in `server/index.ts` would raise that file's
@@ -147,7 +205,8 @@ size ratchet (`scripts/check-server-index-size.mjs` counts comment lines), and n
 
 ## The check, in both directions
 
-One script, run in the `verify` job of `ci.yml`. It fails:
+One script, run in the `verify` job of `ci.yml`, in seconds (it parses the sources once, as the acts test does). It
+fails:
 
 1. when an item the code has carries no description and is not on the debt list;
 2. when a hand-written entry names an id the code no longer has (stale words: move or delete them);
@@ -158,12 +217,20 @@ One script, run in the `verify` job of `ci.yml`. It fails:
    keeps);
 6. when a route registration names its path through something the generator cannot resolve to a literal;
 7. when any file under `client/` imports the registry folder or the generator;
-8. when the checked-in output differs from what the generator writes, in the mode the coordinator chooses below.
+8. when the checked-in output differs from what the generator writes, in the mode the coordinator chooses below;
+9. when the generator, run with an empty environment, reads anything but source files;
+10. when a rule names a file or a test that does not exist.
 
 **The debt list.** Today about 1,169 routes under `/api/` have no act, and so no description from a catalog. They
 start on a debt list of names (the pattern the garden scoreboard's ratchet uses: names, never a count, so a newcomer
 cannot hide behind somebody else's fix). A new route, module, page, setting, power, notice, vote or job born after
 the list was written fails CI until it has words. The list never grows.
+
+**Beside the scoreboard, never instead of it.** The scoreboard holds whether each act, route and setting has a HOME
+(an act, a place, a path by a vote). The registry holds whether each one has WORDS a bot can read. They are two
+questions, so they are two lists, and the registry's list uses the scoreboard's ratchet code once that is on main
+rather than a second copy of it. When the frame lane gives a route an act, the route gets the act's words and leaves
+the registry's debt list in the same change.
 
 ## Where it lives
 
@@ -180,7 +247,12 @@ registry/
   votes.json
   jobs.json
   tools.json
+  rules.json
+  launch.json         the stones in order, each with its requirements and steps (generated)
+  find.json           every word a person would type, to the ids it names (generated)
+  places.json         the Admin Garden's places, each with the acts and settings that live there (generated)
   views/moves-value.json   every entry whose movesValue is yes or unknown
+  views/person-only.json   every entry an agent must leave to a person, with the rule that says so
   words/<area>.json   the hand-written descriptions, the only files a lane edits
   debt.json           the names still waiting for words
 scripts/registry/     the generator and the check, run with tsx
@@ -198,9 +270,20 @@ server bundle does not either. The generator lives under `scripts/`, which the c
    and a diff shows one line per changed entry.
 3. Follow `relations` by id into other areas. Every id resolves, because the check holds it.
 
+Three ways in, so a bot can start from whatever the person said:
+
+- **By question.** The find index maps each word a person would type (from every entry's title and synonyms) to the
+  ids it names. "How do I change the currency" finds the setting, the act that writes it, the page where a person
+  does it, and the launch step that first asks for it.
+- **By place.** The places file walks the Admin Garden (the Fire, the Hall, the Gate and the rest, from
+  `shared/adminTabs.ts`), each place with its acts and settings.
+- **By the road.** The launch file walks the fourteen stones in order, each with what is required, what proves it and
+  where it is done.
+
 Typical questions and where they land: "what does this button do" (acts), "who can do this" (`who` and `measured`),
-"what changes if this vote carries" (votes, `carries-out`), "does this move money" (the value view), "what is this
-dial for and who may change it" (settings).
+"may I do this for them" (`agent`), "what changes if this vote carries" (votes, `carries-out`), "does this move
+money" (the value view), "what is this dial for and who may change it" (settings), "what is left before launch"
+(the launch file).
 
 The output carries no date and no commit, so the same code always writes the same bytes. A reader that needs the
 version asks the server's `/api/platform/info`.
@@ -219,17 +302,25 @@ version asks the server's `/api/platform/info`.
      back the conflicts the bot was made to end: two lanes that each add a route both rewrite the entry file's
      counts.
 2. **The frame lane's 409 route titles.** That lane read 409 unclaimed routes from their handlers and wrote a title
-   and a home for each. Importing them as hand words, marked as not yet checked by a person, would take the debt
-   list from about 1,169 to about 760 on day one. Import them, or start empty?
-3. **Jobs and connector tools.** Not in the brief's list; included above because a bot cannot understand the system
-   without them. Keep, or leave for later?
+   and a verdict for each, and it is importing the 206 that are admin functions into the registry of acts. Those
+   206 get their words from their acts. The rest (member side, machine, reads for a page) could come in as hand
+   words marked as not yet checked by a person, which would take the debt list down by about 200 on day one. Import
+   those, or start empty?
+3. **Jobs, connector tools and rules.** Not in the lane brief's list; included above because a bot cannot understand
+   the system without them. Keep, or leave for later?
+4. **Order of landing.** Slice 2 reads two things that are on other lanes' branches: the garden scoreboard's inputs
+   (frame lane) and the requirement view with its stones (road lane). The proposal: slice 2 lands the system map
+   reading main as it is, and its launch file lists requirements and steps by their own groups; when the requirement
+   view lands, a small follow-up switches the launch file to the stones and the check starts failing on an
+   unplaced step. Building against the branches instead would make slice 2 wait for both.
 
 ## Later (slice 4, not now)
 
 Serving the registry to the guide, Sera and connector agents is the frame and Scarlet lane's, coordinated with this
 one. What it needs from here: the folder copied into the image (the `Dockerfile` copies only the docs the server
-opens), one read route behind the admin door, and the reader's own view (the guide says only what the reader may
-see, the way admin search already asks the gate per reader).
+opens), one stable read address a bot can open, and the reader's own view (the guide says only what the reader may
+see, the way admin search already asks the gate per reader). Until then a connector agent can read the same files
+from the public repository.
 
 ## What it cannot see
 
