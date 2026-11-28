@@ -78,8 +78,9 @@ export function useAgentWords() {
         t({ message: `${n} of ${total}.`, context: "Agents section, the record's count line, brief" }),
       ),
     gapWords: t({
-      message: "Not recorded: the words of the instruction, and why a guard refused. Who directed an act is recorded only for an approved write, as the agent typed it.",
-      context: "Agents section, what the record does not hold",
+      message:
+        "Not recorded for any act: the words of the instruction, who told the agent, and why it was refused. No agent account names the person it answers to yet. Who approved a write is recorded only for an approved write, as the agent typed it.",
+      context: "Agents section, what the record does not hold, said once above the list",
     }),
     gapLimit: (limit: number) =>
       t({ message: `This reads the ${limit} newest agent acts, the most the record's read gives. Filters by place and by time wait for a deeper read.`, context: "Agents section, the limit of the read" }),
@@ -93,20 +94,22 @@ export function useAgentWords() {
     didPath: (label: string) => t({ message: `called ${label}`, context: "Agents section, what an agent did through an admin path" }),
     didUnlabelled: t({ message: "called an admin path with no plain words yet", context: "Agents section, what an agent did through a path the list does not name" }),
     didTool: (tool: string) => sera[tool] ?? t({ message: `used ${tool}`, context: "Agents section, a connector tool with no words yet" }),
-    forAgentAccount: t({ message: "No person it answers to is named yet. That link is not built.", context: "Agents section, for whom an agent account acted" }),
     nestName: t({ message: "The Macaw Nest", context: "Agents section, the place's name" }),
     nestLine: t({ message: "What agents did, and who directed them", context: "Agents section, the line under the place's name" }),
-    forPerson: (name: string) => t({ message: `For ${name}: it acts only as them.`, context: "Agents section, for whom a person's connector acted" }),
+    forPerson: (name: string) => t({ message: `For ${name}, acting only as them.`, context: "Agents section, for whom a person's connector acted" }),
     touched: (name: string) => t({ message: `It touched ${name}.`, context: "Agents section, the member an act touched" }),
     approvedBy: (by: string, note: string) =>
       t({ message: `The agent says ${by} approved it: "${note}". No person confirmed it in the app.`, context: "Agents section, who directed an approved write, as recorded" }),
     approvedNoName: t({ message: "The record names no approver.", context: "Agents section, an approved write without an approver" }),
-    directedNotRecorded: t({ message: "Who told it is not recorded.", context: "Agents section, no direction is recorded" }),
-    refusedRule: (words: string) =>
-      t({ message: `A guard refused it. The record keeps no reason. This path falls under a rule: ${words}`, context: "Agents section, a refusal on a path a rule names" }),
-    refusedBare: t({ message: "A guard refused it. The record keeps no reason.", context: "Agents section, a refusal" }),
+    refusedRule: (words: string) => t({ message: `Under the rule: ${words}`, context: "Agents section, the always-a-person rule a refused path falls under" }),
+    refusedBare: t({
+      message: "The record keeps no reason. A guard or the route itself refused it.",
+      context: "Agents section, a refusal: the record's refused state covers both a guard and the route answering no",
+    }),
     askedLine: t({ message: "It asked a person to confirm before writing.", context: "Agents section, an act waiting on a person's confirm" }),
     undoneLine: t({ message: "A person put it back.", context: "Agents section, an undone act" }),
+    routeMore: t({ message: "more", context: "Agents section, opens the route an act called" }),
+    routeCalled: t({ message: "The route it called", context: "Agents section, the route an act called, behind more" }),
     filters: t({ message: "Filter", context: "Agents section, the filters' heading" }),
     byAgent: t({ message: "By agent", context: "Agents section, a filter" }),
     byPerson: t({ message: "By person", context: "Agents section, a filter: for whom or about whom" }),

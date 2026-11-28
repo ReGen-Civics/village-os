@@ -164,3 +164,59 @@
 .agents-ask > * + * {
   margin-top: 0.5rem;
 }
+
+/* The kind of an act, read at a glance: a word in a small mark. A refusal stands out by its word and a heavier,
+ * solid frame, never by colour alone. */
+.agents-mark {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.5rem;
+  border: 1px dashed var(--kit-line);
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--kit-soft);
+  vertical-align: 0.1em;
+}
+.agents-mark[data-kind="refused"] {
+  border: 2px solid var(--kit-warn);
+  color: var(--kit-warn);
+  text-transform: uppercase;
+}
+.agents-mark[data-kind="approved"],
+.agents-mark[data-kind="pressed"] {
+  border-style: solid;
+  color: var(--kit-ink);
+}
+
+/* A route behind "more", on a row or in a folded list. */
+.agents-more {
+  display: inline;
+  margin-left: 0.25rem;
+}
+.agents-more > summary {
+  display: inline;
+  color: var(--kit-gold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.agents-more[open] > summary {
+  margin-right: 0.375rem;
+}
+.agents-fold > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--kit-ink);
+  cursor: pointer;
+}
+.agents-fold > summary:focus-visible,
+.agents-more > summary:focus-visible {
+  outline: 2px solid var(--kit-ring);
+  outline-offset: 2px;
+}

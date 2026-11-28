@@ -69,11 +69,21 @@ describe("What agents did", () => {
     expect(rows[0].textContent).toMatch(/An agent: Changed the Gardener role card\./);
     expect(rows[0].textContent).toMatch(/The agent says Rye approved it: "yes, turn hers on"\. No person confirmed it in the app\./);
     expect(rows[1].textContent).toMatch(/Ops agent, an agent account: called Turn a member's task board on or off\./);
-    expect(rows[1].textContent).toMatch(/It touched Jess\. Who told it is not recorded\./);
-    expect(rows[2].textContent).toMatch(/A guard refused it\. The record keeps no reason\. This path falls under a rule:/);
+    expect(rows[1].textContent).toMatch(/It touched Jess\./);
+    // A refusal reads "Refused" first, in its mark, and the rule it falls under sits under it.
+    const mark = rows[2].querySelector("[data-kind]") as HTMLElement;
+    expect(mark.dataset.kind).toBe("refused");
+    expect(mark.textContent).toBe("Refused");
+    expect(rows[2].textContent).toMatch(/Under the rule: Applicant and member personal data/);
     expect(rows[3].textContent).toMatch(/Rye's own connector/);
-    expect(rows[3].textContent).toMatch(/For Rye: it acts only as them\./);
-    expect(screen.getByText(/^Not recorded: the words of the instruction, and why a guard refused\./)).toBeTruthy();
+    expect(rows[3].textContent).toMatch(/For Rye, acting only as them\./);
+    // What the record never holds is said once, above the list, and no row repeats it.
+    expect(screen.getByText(/^Not recorded for any act: the words of the instruction/)).toBeTruthy();
+    for (const row of rows) expect(row.textContent).not.toMatch(/not recorded|answers to|not built/i);
+    // The raw route waits behind "more", never in the sentence.
+    const routeOf = rows[1].querySelector(".agents-route") as HTMLElement;
+    expect(routeOf.closest("details")).toBeTruthy();
+    expect(rows[1].querySelector(".kit-row-title")!.textContent).not.toMatch(/\/api\//);
     expect(screen.getByText("4 of the 4 newest agent acts.")).toBeTruthy();
     for (const c of calls) {
       expect(c.method).toBe("GET");

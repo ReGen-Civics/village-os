@@ -19,22 +19,23 @@ export interface DidViewProps {
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
 }
 
-function rowTitle(r: RecordRow, w: AgentWords): string {
+/** The row's one line: when, which agent, what it called in plain words. */
+function rowSentence(r: RecordRow, w: AgentWords): string {
   const who = r.kind === "approved" ? w.anAgent : r.actorIsAgent ? w.asAgent(r.actorName || w.notOnRoster) : w.asConnector(r.actorName || w.notOnRoster);
   const what = r.kind === "approved" ? (r.what ?? w.didUnlabelled) : r.tool === "admin_request" ? (r.pathLabel ? w.didPath(r.pathLabel) : w.didUnlabelled) : w.didTool(r.tool ?? "");
   return `${w.when(r.at)}. ${who}: ${what}.`;
 }
 
-function rowLine(r: RecordRow, w: AgentWords): string {
-  const parts: string[] = [`${w.kinds[r.kind]}.`];
-  if (r.kind !== "approved") parts.push(r.actorIsAgent ? w.forAgentAccount : w.forPerson(r.actorName || w.notOnRoster));
-  if (r.aboutName) parts.push(w.touched(r.aboutName));
-  if (r.kind === "approved") parts.push(r.approvedBy ? w.approvedBy(r.approvedBy, r.approvalNote ?? "") : w.approvedNoName);
-  else parts.push(w.directedNotRecorded);
+/** The second line: only what the record holds about THIS act, or nothing. A refusal's rule leads it. */
+function rowFacts(r: RecordRow, w: AgentWords): string | null {
+  const parts: string[] = [];
   if (r.kind === "refused") parts.push(r.ruleWords ? w.refusedRule(r.ruleWords) : w.refusedBare);
+  if (r.kind === "approved") parts.push(r.approvedBy ? w.approvedBy(r.approvedBy, r.approvalNote ?? "") : w.approvedNoName);
+  if (r.kind !== "approved" && !r.actorIsAgent && r.actorName) parts.push(w.forPerson(r.actorName));
+  if (r.aboutName) parts.push(w.touched(r.aboutName));
   if (r.kind === "asked") parts.push(w.askedLine);
   if (r.kind === "undone") parts.push(w.undoneLine);
-  return parts.join(" ");
+  return parts.length ? parts.join(" ") : null;
 }
 
 function Filters({ w, filter, agents, people, set }: { w: AgentWords; filter: RecordFilter; agents: ReturnType<typeof actorsOf>; people: ReturnType<typeof peopleOf>; set: (f: RecordFilter) => void }) {
@@ -132,17 +133,24 @@ export default function DidView({ token, params, onOpenView }: DidViewProps) {
                   <KitRow
                     key={r.key}
                     person={r.actorName ? { name: r.actorName } : undefined}
-                    title={rowTitle(r, w)}
-                    line={
+                    title={
                       <>
-                        {rowLine(r, w)}
-                        {r.tool === "admin_request" && r.method && r.path ? (
-                          <>
-                            {" "}
-                            <span className="agents-route">{`${r.method} ${r.path}`}</span>
-                          </>
-                        ) : null}
+                        <span className="agents-mark" data-kind={r.kind}>{w.kinds[r.kind]}</span> {rowSentence(r, w)}
                       </>
+                    }
+                    line={
+                      rowFacts(r, w) || (r.tool === "admin_request" && r.method && r.path) ? (
+                        <>
+                          {rowFacts(r, w)}
+                          {r.tool === "admin_request" && r.method && r.path ? (
+                            <details className="agents-more">
+                              <summary>{w.routeMore}</summary>
+                              <span className="kit-sr">{w.routeCalled}: </span>
+                              <span className="agents-route">{`${r.method} ${r.path}`}</span>
+                            </details>
+                          ) : null}
+                        </>
+                      ) : undefined
                     }
                   />
                 ))}
