@@ -14,9 +14,18 @@
 [data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > footer,
 [data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > .contents,
 [data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > [aria-hidden="true"],
-[data-garden-outside] [data-garden-outside-page] [data-mobile-tabbar],
-[data-garden-outside] [data-garden-outside-page] [data-mobile-fab],
+/* The phone's tab bar is drawn into <body> (a portal), outside the page: it is found from the body. */
+body:has([data-garden-outside]) [data-mobile-tabbar],
+body:has([data-garden-outside]) [data-mobile-fab],
 [data-garden-outside] [data-garden-outside-page] main#main > nav[aria-label]:first-child {
+  display: none !important;
+}
+/*
+ * The governance pages' own row of views (components/governance/now/GovernanceTabs.tsx): inside a place it was a
+ * second navigation beside the place's row, and two of its doors left the garden. The place's row holds the same
+ * pages that belong to the place. Matched by its classes, so no member file gains a hook for the garden.
+ */
+[data-garden-outside] [data-garden-outside-page] nav.-mx-1.flex.gap-1.overflow-x-auto.border-b {
   display: none !important;
 }
 [data-garden-outside] [data-garden-outside-page] main#main {

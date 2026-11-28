@@ -18,17 +18,18 @@
  * It decides nothing about access. A tab in the row opens Admin, which keeps its own gate, and every page keeps
  * its own route and its own refusal.
  */
-import { useId, useState, type ComponentType } from "react";
+import { useEffect, useId, useState, type ComponentType } from "react";
 import { Link, useLocation } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Garden, GardenFrame, GARDEN_PLACES, SeeOldAdmin, StatusBand, usePlaceNames, type GardenPlaceKey } from "@/components/admin/garden";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGameConfig } from "@/lib/gameApi";
 import { storyPageShown } from "@/lib/brochure";
-import { writeStored } from "@/lib/safeStorage";
+import { storedText, writeStored } from "@/lib/safeStorage";
+import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { useModules, moduleIsOn } from "@/modules/ModuleProvider";
 import { tabModules } from "@/lib/adminNav";
-import { useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
+import { GARDEN_DIAL_KEPT, gardenDialFrom, useGardenDial } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { groundOf } from "@/components/admin/gardenMount/groundTabs";
 import { BrochureSwitch, PageSwitch, useBrochureSwitches } from "@/components/admin/pages/PageSwitches";
@@ -44,11 +45,16 @@ export interface OutsidePlaceProps {
 export default function OutsidePlace({ page: Page, pageProps }: OutsidePlaceProps) {
   const { user, token } = useAuth();
   const dial = useGardenDial(token);
+  const first = useFirstAnswer(token);
   const [location] = useLocation();
   const [old, setOld] = useState(false);
   const at = outsidePageAt(location);
   // The answer is now off, the person chose the old admin, or the address is no outside page: today's page.
-  if (!dial || old || !at) return <Page {...pageProps} />;
+  // A device that has never been told: nothing until the answer, so the page is drawn once, in the right frame.
+  if (!first) return null;
+  // Either reader may answer first; both keep the same answer on the device, which is read here.
+  const on = dial || storedText("local", GARDEN_DIAL_KEPT) === "1";
+  if (!on || old || !at) return <Page {...pageProps} />;
   const ground = groundOf(at.place);
   return (
     <Garden personKey={String(user?.id ?? "")}>
@@ -65,6 +71,33 @@ export default function OutsidePlace({ page: Page, pageProps }: OutsidePlaceProp
       </Placed>
     </Garden>
   );
+}
+
+/**
+ * Whether this device knows the dial's answer. A device that was never told (an admin following a link on a new
+ * phone) asks once and waits, so the page is never drawn bare and then drawn again inside the place: that redraw
+ * read every list twice. The garden's own reader (useGardenDial) keeps the answer it is given afterwards.
+ */
+function useFirstAnswer(token: string | null): boolean {
+  const [known, setKnown] = useState(() => storedText("local", GARDEN_DIAL_KEPT) !== null);
+  useEffect(() => {
+    if (known || !token) return;
+    let live = true;
+    fetch(`${API_BASE}/admin/variables`, { headers: authHeaders(token) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (!live) return;
+        writeStored("local", GARDEN_DIAL_KEPT, gardenDialFrom(body) === true ? "1" : "0");
+        setKnown(true);
+      })
+      .catch(() => {
+        if (live) setKnown(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [known, token]);
+  return known || !token;
 }
 
 interface PlacedProps {

@@ -58,7 +58,7 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     place: "hall",
     pages: [
       { path: "/admin/review", label: "Review", href: "/admin/review" },
-      { path: "/admin/proposals", label: "Proposed changes", href: "/admin/proposals" },
+      { path: "/admin/proposals", label: "Proposed changes" },
       { path: "/governance/work", label: "Approvals", href: "/governance/work" },
       { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
       { path: "/review/structure/:batchId", label: "Structure review" },
