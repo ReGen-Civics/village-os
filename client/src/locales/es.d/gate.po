@@ -285,8 +285,44 @@ msgctxt "admin gate, members applying with no role named"
 msgid "Members applying, no role named"
 msgstr "Miembros que se postulan, sin rol indicado"
 
-# needs-native-review: members' applications on Coming in, 29 Nov 2026
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
 msgctxt "admin gate, the members' applications did not load"
-msgid "Applications from members did not load. What is below is only the people applying from outside."
-msgstr "Las postulaciones de miembros no cargaron. Lo de abajo es solo de quienes se postulan desde fuera."
+msgid "Applications from members did not load."
+msgstr "Las postulaciones de miembros no cargaron."
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, what waits on a reader who may not see the whole list"
+msgid "Waiting on you"
+msgstr "Esperan su respuesta"
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, nothing waits on a reader who may not see the whole list"
+msgid "Nothing waits on you right now."
+msgstr "Nada espera su respuesta ahora."
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, what a proposal waiting on the reader asks: adopt"
+msgid "You may adopt it, or decline it."
+msgstr "Puede aceptarla o rechazarla."
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, what a proposal waiting on the reader asks: consent"
+msgid "Your circle asks you to consent or object."
+msgstr "Su círculo le pide que dé su consentimiento o su objeción."
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk is not this reader's to read"
+msgid "The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications."
+msgstr "La lista completa de quienes se postulan desde fuera es para administradores y para quienes tienen el poder de atender las colas de la comunidad (intake.moderate). Usted ve lo que espera su respuesta y las postulaciones de miembros."
+
+# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, a member's application not drawn here yet"
+msgid "A member's application opens on its own page for now. <0>Open it</0>"
+msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
