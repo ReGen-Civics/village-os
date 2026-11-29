@@ -7732,15 +7732,15 @@ export default function Admin() {
   const garden = gardenNow.inGarden;
   // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect, a
   // view's own links), so Admin reads the search through the router and redraws (gardenOutside/outsideAddress.ts).
-  const adminSearch = useSearch();
+  const routerSearch = useSearch();
   const [, adminNavigate] = useLocation();
   useEffect(() => {
-    const seen = viewFromSearch(adminSearch);
+    const seen = viewFromSearch(routerSearch);
     if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
-  }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routerSearch]); // eslint-disable-line react-hooks/exhaustive-deps
   // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
   // has a `page` view on that view (its old address, ?tab=outside, keeps working).
-  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(routerSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
     const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
@@ -7813,7 +7813,7 @@ export default function Admin() {
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
   // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
   // review list is the Hall's own page.
-  const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  const outside = activeTab === OUTSIDE_TAB ? outsideOf(routerSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
   if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
