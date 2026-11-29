@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hallFromReview } from "./hallAddress";
 import { PLACE } from "./place";
-import { viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { hallFromReview, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 
 describe("the Hall's addresses", () => {
   it("carries the review list's view and words into the Hall's own view, and nothing else", () => {
