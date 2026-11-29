@@ -44,6 +44,8 @@ import {
   firstViewOf,
   isAdminPath,
   memberChunksHolding,
+  gardenOnDialOffLoad,
+  GARDEN_ART_MODULE,
   memberRoutesLoading,
   preloadFilesForMembers,
   readRoutePreloadTable,
@@ -330,6 +332,21 @@ check("a member chunk holding garden code is found from the graph's modules, and
   const found = memberChunksHolding(g, split(g), (id) => id.startsWith(GARDEN_DIR));
   assert.deepStrictEqual(found.map((f) => f.chunk), ["assets/shared.js"]);
   assert.deepStrictEqual(found[0].modules.map((m) => m.id), [`${GARDEN_DIR}Lantern.tsx`], "a module the bundler rendered nothing from is not code in the chunk");
+});
+
+check("with the dial off, /admin's static load holds no garden module; a lazy import of the garden is allowed", () => {
+  const g = baseGraph();
+  const admin = g.chunks.find((c) => c.file === "assets/admin.js");
+  admin.modules["client/src/pages/Admin.tsx"] = 500;
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // The garden's shell behind a lazy import: not on the dial-off load.
+  g.chunks.push({ file: "assets/garden-shell.js", isEntry: false, imports: [], dynamicImports: [], modules: { [`${GARDEN_DIR}Grounds.tsx`]: 900 } });
+  admin.dynamicImports.push("assets/garden-shell.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // The art table reached by a static import (the 816-byte chunk train 151's review found): named, by chunk and page.
+  g.chunks.push({ file: "assets/gardenArt.js", isEntry: false, imports: [], dynamicImports: [], modules: { [GARDEN_ART_MODULE]: 816 } });
+  g.chunks.find((c) => c.file === "assets/shared.js").imports.push("assets/gardenArt.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), [{ page: "client/src/pages/Admin.tsx", chunk: "assets/gardenArt.js", modules: [GARDEN_ART_MODULE] }]);
 });
 
 check("a first view is the first page plus the page chunk and its static imports", () => {
@@ -668,9 +685,13 @@ check("both set and no graph, or a graph from another build: the gate fails, sin
 
 check("garden code in a member chunk is said in one line, by the chunk", () => {
   const r = gate({ garden: true });
-  assert.strictEqual(r.code, 0, "the line is a report, the two ceilings are the gate");
   assert.match(r.out, /Garden code in member chunks: YES, 1 chunk\(s\)/);
   assert.match(r.out, /assets\/shared-f\.js: client\/src\/components\/admin\/garden\/Lantern\.tsx/);
+  // The members' line is a report. Here the same chunk is one Admin's page imports statically, so /admin would fetch
+  // garden code with the dial off: that is the gate, and it fails by name.
+  assert.match(r.out, /Garden code on \/admin with the dial off: YES, 1 chunk\(s\)/);
+  assert.strictEqual(r.code, 1);
+  assert.match(r.err, /\/admin fetches garden code with the dial off: assets\/shared-f\.js/);
 });
 
 check("--report always exits 0, and --json prints one JSON document with the total's key on one line only", () => {

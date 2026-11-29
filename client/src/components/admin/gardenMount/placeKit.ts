@@ -20,7 +20,14 @@
  */
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
-import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
+import type { GardenPlaceKey } from "@shared/gardenArt";
+
+/**
+ * The places, by key, for the address checks below. Kept here, held equal to `GARDEN_PLACE_KEYS` by
+ * placeKit.keys.test.ts, because Admin imports this file's address helpers with the dial off: a value import of
+ * @shared/gardenArt put the garden's art chunk on every /admin load, the dial off and the viewer a member.
+ */
+export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba"];
 import type { InboxSource } from "@shared/reviewInboxSources";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
@@ -86,7 +93,7 @@ const PANELS = import.meta.glob<PlaceParts>("../*/panel.tsx");
 
 const placeOfFile = (file: string): GardenPlaceKey | null => {
   const key = file.split("/").slice(-2, -1)[0];
-  return (GARDEN_PLACE_KEYS as readonly string[]).includes(key) ? (key as GardenPlaceKey) : null;
+  return (PLACE_KEYS as readonly string[]).includes(key) ? (key as GardenPlaceKey) : null;
 };
 
 /** Every place's declaration, by place key. A folder that is not a place, or a view key out of shape, is left out. */
@@ -165,7 +172,7 @@ export function viewFromSearch(search: string): OpenView | null {
   const q = new URLSearchParams(search);
   const place = q.get("place");
   const view = q.get("view");
-  if (!place || !view || !(GARDEN_PLACE_KEYS as readonly string[]).includes(place) || !VIEW_KEY.test(view)) return null;
+  if (!place || !view || !(PLACE_KEYS as readonly string[]).includes(place) || !VIEW_KEY.test(view)) return null;
   return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
 }
 
