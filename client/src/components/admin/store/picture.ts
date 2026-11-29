@@ -43,6 +43,8 @@ export interface CashOwedRow {
   amountMinor: number;
   currency: string;
   state: string;
+  workTitle?: string;
+  paidNote?: string | null;
 }
 export interface CashQueueRead {
   unpaid?: CashOwedRow[];

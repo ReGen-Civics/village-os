@@ -10,42 +10,39 @@
  */
 import { useCallback } from "react";
 import { authToken } from "@/lib/gameApi";
-import { EYEBROW, HINT, TILE } from "@/components/journey/look";
+import { EYEBROW, FIELD, HINT, TILE } from "@/components/journey/look";
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
 import { StoreFrame } from "./frame";
 import NowView from "./NowView";
+import PayView from "./PayView";
+import PersonView from "./PersonView";
+import RecordView, { type RosterRead } from "./RecordView";
 import StoreNeeds, { storeNeedRows } from "./StoreNeeds";
 import { storeView } from "./place";
 import { moonCashFigures, type BudgetRead } from "./picture";
 import { STORE_ROUTES, useStoreRead } from "./storeReads";
+import { openAddress } from "./openAddress";
 import { useStoreWords } from "./storeWords";
 
 /** One of the Store's own pages. */
-export function View({ view, token }: PlaceViewProps) {
-  storeView(view);
+export function View({ view, token, params, onOpenView }: PlaceViewProps) {
+  const v = storeView(view);
   return (
-    <StoreFrame>
-      <NowView token={token} />
+    <StoreFrame rail={<Rail onOpenView={onOpenView} />}>
+      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : <NowView token={token} onOpenView={onOpenView} />}
     </StoreFrame>
   );
 }
 
-/** Open an address: inside Admin through its own back-and-forward handling, anywhere else as a page. */
-function openAddress(address: string): void {
-  if (address.startsWith("/admin?")) {
-    window.history.pushState({}, "", address);
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    return;
-  }
-  window.location.assign(address);
-}
 
 /** The Store's rail: This moon (the cash budget's moon and what is left in it), then Needs you. */
-export function Rail() {
+export function Rail({ onOpenView }: { onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void } = {}) {
   const words = useStoreWords();
   const token = authToken() ?? "";
+  const roster = useStoreRead<RosterRead>("/treasury/mint-options", token);
+  const openPerson = (id: string) => (onOpenView ? onOpenView("person", { id }) : openAddress(`/admin?place=store&view=person&id=${encodeURIComponent(id)}`));
   const budget = useStoreRead<BudgetRead>(STORE_ROUTES.budget, token);
   const lanterns = useLanterns(true);
   const open = useCallback((address: string) => openAddress(address), []);
@@ -55,6 +52,19 @@ export function Rail() {
   const over = overFig ? overFig.amounts.map(words.amount).join(", ") : null;
   return (
     <div className="space-y-4" data-store-rail="">
+      {roster.phase === "ready" && (roster.body.members ?? []).length ? (
+        <label className={`${TILE} block space-y-2`} data-store-find="">
+          <span className={EYEBROW}>{words.findPerson}</span>
+          <select className={FIELD} value="" onChange={(e) => e.target.value && openPerson(e.target.value)}>
+            <option value="">{words.pickPerson}</option>
+            {(roster.body.members ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <section aria-labelledby="store-moon" className={`${TILE} space-y-1`} data-store-moon={budget.phase}>
         <h2 id="store-moon" className={EYEBROW}>{words.thisMoon}</h2>
         {b?.moon ? <p className="text-sm text-foreground">{words.moonDays(words.day(b.moon.startsOn), words.day(b.moon.endsOn))}</p> : null}

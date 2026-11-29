@@ -26,7 +26,7 @@ export interface OrgAccountsRead {
 export type OwedRead = Array<{ key: string; holder: string | null; tokenSlug: string; units: number; decimals: number; state: string }>;
 /** GET /api/admin/redemptions: redemption.confirm. Amounts in the token's own whole amount. */
 export interface RedemptionsRead {
-  redemptions?: Array<{ id: string; token: string; tokenName?: string; amount: number; state: string; memberName?: string }>;
+  redemptions?: Array<{ id: string; userId?: string; token: string; tokenName?: string; amount: number; state: string; memberName?: string }>;
 }
 /** GET /api/admin/org-redemptions: readable by members; `holdsKey` says whether the reader may decide. */
 export interface OrgRedemptionsRead {
@@ -35,7 +35,7 @@ export interface OrgRedemptionsRead {
 }
 /** GET /api/admin/exits: admin or operator.accounts. */
 export interface ExitsRead {
-  exits?: Array<{ id: string; userName: string; status: string; noticeEndsAt?: string | null }>;
+  exits?: Array<{ id: string; userId?: string; userName: string; status: string; noticeEndsAt?: string | null }>;
 }
 /** GET /api/admin/economy: admin. What one settlement would mint, per token, in units with their scale. */
 export interface EconomyRead {
@@ -44,7 +44,7 @@ export interface EconomyRead {
 }
 /** GET /api/admin/mint-requests: token.mint. Whole amounts. */
 export interface MintRequestsRead {
-  requests?: Array<{ id: string; tokenSlug: string; tokenName?: string; amount: number; status: string; toName?: string; requestedByName?: string }>;
+  requests?: Array<{ id: string; tokenSlug: string; tokenName?: string; amount: number; status: string; toName?: string; toUserId?: string; requestedByName?: string; decidedAt?: string | null; decidedByName?: string | null; decisionNote?: string | null }>;
 }
 
 export interface MoreReads {

@@ -24,7 +24,8 @@ export const timeOf = (at: number, locale = "en") => new Date(at).toLocaleTimeSt
 export function useStoreWords() {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
-  const where: Record<ReadName | MoreReadName, string> = {
+  const where: Record<ReadName | MoreReadName | "audit", string> = {
+    audit: t({ message: "the admin record", context: "the Store, where a figure was read" }),
     resources: t({ message: "the circle budgets", context: "the Store, where a figure was read" }),
     treasuries: t({ message: "the circle treasuries", context: "the Store, where a figure was read" }),
     accounts: t({ message: "the role accounts", context: "the Store, where a figure was read" }),
@@ -72,9 +73,9 @@ export function useStoreWords() {
     tokenLines: t({ message: "Token lines not yet issued", context: "the Store, Now: a figure" }),
     noTokenLines: t({ message: "None waiting", context: "the Store, Now: no token lines" }),
     issuesAtLaunch: t({ message: "They issue at launch.", context: "the Store, Now: token lines before the Game starts" }),
-    readFrom: (from: ReadName | MoreReadName, at: number) => t({ message: `Read from ${where[from]} at ${timeOf(at, locale)}.`, context: "the Store, Now: where and when a figure was read" }),
+    readFrom: (from: ReadName | MoreReadName | "audit", at: number) => t({ message: `Read from ${where[from]} at ${timeOf(at, locale)}.`, context: "the Store, Now: where and when a figure was read" }),
     loading: t({ message: "Reading…", context: "the Store, Now: a read still out" }),
-    unknown: (from: ReadName | MoreReadName, why: string | null) =>
+    unknown: (from: ReadName | MoreReadName | "audit", why: string | null) =>
       why
         ? t({ message: `Could not be read from ${where[from]}: ${why}`, context: "the Store, Now: a read that failed, with the server's words" })
         : t({ message: `Could not be read from ${where[from]}, so it is not shown.`, context: "the Store, Now: a read that failed" }),
@@ -113,7 +114,53 @@ export function useStoreWords() {
     grantsWaiting: t({ message: "Grants waiting for a second signer", context: "the Store, Now: a heading" }),
     grants: (n: number) => (n === 1 ? t({ message: "1 grant. Nothing moves until a second signer agrees.", context: "the Store, Now: grants waiting" }) : t({ message: `${n} grants. Nothing moves until a second signer agrees.`, context: "the Store, Now: grants waiting" })),
     noGrants: t({ message: "None waiting", context: "the Store, Now: no grants" }),
+    // ── The record ──
+    recordHeading: t({ message: "What moved, by whom and when", context: "the Store, the record: the page heading" }),
+    recordLede: t({ message: "From the records the village already keeps: cash sent, token lines issued, grants signed, hand mints, redemptions and departures. There is no readable ledger yet, so a transfer between members is not listed here.", context: "the Store, the record: the lede" }),
+    recordAll: t({ message: "Everything", context: "the Store, the record: no filter" }),
+    recordKind: {
+      cash: t({ message: "Cash sent", context: "the Store, the record: a filter" }),
+      tokens: t({ message: "Tokens issued", context: "the Store, the record: a filter" }),
+      grants: t({ message: "Grants", context: "the Store, the record: a filter" }),
+      redemptions: t({ message: "Redemptions", context: "the Store, the record: a filter" }),
+      departures: t({ message: "Departures", context: "the Store, the record: a filter" }),
+    },
+    recordAct: {
+      "cash-sent": t({ message: "Cash marked sent", context: "the Store, the record: an act" }),
+      "line-issued": t({ message: "Token line issued", context: "the Store, the record: an act" }),
+      "grant-signed": t({ message: "Grant signed", context: "the Store, the record: an act" }),
+      "grant-declined": t({ message: "Grant turned down", context: "the Store, the record: an act" }),
+      "hand-mint": t({ message: "Minted by hand", context: "the Store, the record: an act" }),
+      "grant-asked": t({ message: "Grant asked for", context: "the Store, the record: an act" }),
+      "redemption-asked": t({ message: "Redemption asked for", context: "the Store, the record: an act" }),
+      "redemption-decided": t({ message: "Redemption decided", context: "the Store, the record: an act" }),
+      departure: t({ message: "Departure opened", context: "the Store, the record: an act" }),
+    },
+    byWhom: (who: string) => t({ message: `by ${who}`, context: "the Store, the record: who did it" }),
+    forWhom: (who: string) => t({ message: `for ${who}`, context: "the Store, the record: whom it was for" }),
+    recordNone: t({ message: "Nothing on the record for this choice.", context: "the Store, the record: no rows" }),
+    recordPerson: t({ message: "Only this person", context: "the Store, the record: the person filter" }),
+    anyone: t({ message: "Anyone", context: "the Store, the record: no person filter" }),
+    open: t({ message: "Open", context: "the Store: a door to where a thing is kept today" }),
+    whenRead: (at: string) => new Date(at).toLocaleString(locale, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+    // ── A person ──
+    findPerson: t({ message: "Find a person", context: "the Store, the rail: a heading" }),
+    pickPerson: t({ message: "Pick a person", context: "the Store, the rail: the field's first choice" }),
+    personHeading: (name: string) => t({ message: `${name}'s money`, context: "the Store, one person: the page heading" }),
+    personLede: t({ message: "Read from the pages that keep each part today, as you.", context: "the Store, one person: the lede" }),
+    personCash: t({ message: "Cash owed to them", context: "the Store, one person: a heading" }),
+    personPaid: t({ message: "Cash sent to them", context: "the Store, one person: a heading" }),
+    personLines: t({ message: "Their token lines", context: "the Store, one person: a heading" }),
+    personRedemptions: t({ message: "Their redemptions waiting", context: "the Store, one person: a heading" }),
+    personDeparture: t({ message: "Their departure", context: "the Store, one person: a heading" }),
+    personHeld: t({ message: "What they hold in tokens", context: "the Store, one person: a heading" }),
+    personHeldGap: t({ message: "No read gives one member's ledger to someone else yet. Only the cash pay holder will read it, and the member will see who did.", context: "the Store, one person: the held-tokens gap" }),
+    personNone: t({ message: "None", context: "the Store, one person: an empty part" }),
+    personRefused: t({ message: "Only the holder of the cash pay power reads one member's money.", context: "the Store, one person: refused" }),
+    personUnknown: t({ message: "No such person on the roster.", context: "the Store, one person: an id that is not a member" }),
     thisMoon: t({ message: "This moon", context: "the Store, the rail: a heading" }),
+    roads: t({ message: "Pay roads with a move left", context: "the Store, Now: a heading" }),
+    openRoad: (name: string) => t({ message: `Open ${name}'s pay road`, context: "the Store, Now: a door to one recap's road" }),
     moonDays: (from: string, to: string) => t({ message: `${from} to ${to}`, context: "the Store, the rail: the moon's first and last day" }),
   };
 }

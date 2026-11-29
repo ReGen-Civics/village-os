@@ -3,13 +3,13 @@
  * each figure exact with its unit, where it was read and when. It reads only routes that already exist, as the
  * person, and moves nothing. The doors to the desks come with the Store's later steps.
  */
-import { CARD, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
 import { storePicture, type Figure, type Picture, type PowerRowLike, type Row, type Source } from "./picture";
 import { morePicture, type MoreRow } from "./pictureMore";
 import { useMoreReads, useStoreReads, useVillagePowers } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
 
-export default function NowView({ token }: { token: string }) {
+export default function NowView({ token, onOpenView }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const words = useStoreWords();
   const reads = useStoreReads(token);
   const powers = useVillagePowers(token);
@@ -39,6 +39,7 @@ export default function NowView({ token }: { token: string }) {
         <Panel title={words.promised} id="promised">
           {picture.promised.map((r) => <RowBlock key={r.key} row={r} words={words} powers={powerRows} />)}
           {more.promised.map((r) => <MoreBlock key={r.key} row={r} words={words} powers={powerRows} />)}
+          {onOpenView && reads.moon.phase === "ready" ? <Roads rows={reads.moon.body.rows ?? []} words={words} open={(id) => onOpenView("pay", { id })} /> : null}
         </Panel>
       </div>
       <Verdict picture={picture} words={words} />
@@ -226,6 +227,22 @@ function MoreBlock({ row, words, powers }: { row: MoreRow; words: StoreWords; po
       ) : null}
       {row.key === "departures" && readable && figs.length ? <p className={HINT}>{words.departingBalances}</p> : null}
       <SourceLine row={row} words={words} powers={powers} />
+    </div>
+  );
+}
+
+/** A door to each recap's pay road that has a move left (the hidden Pay view). */
+function Roads({ rows, words, open }: { rows: NonNullable<import("./picture").MoonQueueRead["rows"]>; words: StoreWords; open: (id: string) => void }) {
+  const live = rows.filter((r) => r.invoice?.status !== "paid");
+  if (live.length === 0) return null;
+  return (
+    <div className="store-figure space-y-2" data-store-row="roads">
+      <p className={EYEBROW}>{words.roads}</p>
+      {live.map((r) => (
+        <button key={r.recapId} type="button" className={BTN_SECONDARY} onClick={() => open(r.recapId)} data-store-road={r.recapId}>
+          {words.openRoad(r.name ?? r.recapId)}
+        </button>
+      ))}
     </div>
   );
 }

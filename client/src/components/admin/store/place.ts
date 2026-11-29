@@ -2,7 +2,7 @@
  * THE STORE'S OWN PAGES, declared to the garden (gardenMount/placeKit.ts, RELEASE-1 "Release 2"). Read at once by the
  * shell: no React, no data. Each view's address is `/admin?place=store&view=<view>`; the door opens Now.
  *
- * Pay, Budgets, Mint and Ledger join the views when their steps land (design/STORE.md 5.3). Until then every old tab
+ * Budgets and Mint join the views when their steps land (design/STORE.md 5.3). Until then every old tab
  * stays behind "More rooms", and no `serves` is named: Now replaces no old tab whole.
  */
 import { msg } from "@lingui/core/macro";
@@ -12,14 +12,21 @@ export { i18n as storePlaceRuntime } from "@lingui/core";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
-  views: [{ key: "now", label: msg({ message: "Now", context: "the Store, a page: what the village holds, owes and has promised" }) }],
+  views: [
+    { key: "now", label: msg({ message: "Now", context: "the Store, a page: what the village holds, owes and has promised" }) },
+    { key: "record", label: msg({ message: "The record", context: "the Store, a page: what moved, by whom and when" }) },
+    // Opened by address only: one person's money (`&id=<userId>`), from Find a person or a record row.
+    { key: "person", label: msg({ message: "One person", context: "the Store, a page: one person's money" }), hidden: true },
+    // Opened by address only: one Moon recap's pay road (`&id=<recapId>`), two people's moves.
+    { key: "pay", label: msg({ message: "Pay", context: "the Store, a page: one recap's road from the work to paid" }), hidden: true },
+  ],
   first: "now",
   subtitle: msg({ message: "Money: what the village holds, owes and has promised", context: "the Store, the line under its name" }),
 };
 
 /** The Store's view keys, as the address names them. */
-export type StoreView = "now";
+export type StoreView = "now" | "record" | "person" | "pay";
 
-export function storeView(_view: string): StoreView {
-  return "now";
+export function storeView(view: string): StoreView {
+  return view === "record" || view === "person" || view === "pay" ? view : "now";
 }
