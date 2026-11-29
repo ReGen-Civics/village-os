@@ -112,12 +112,16 @@ function RowBlock({ row, words, powers }: { row: Row; words: StoreWords; powers:
         row.key === "moon-cash" ? (
           row.figures.length ? (
             <dl className="grid gap-1">
-              {row.figures.map((g) => (
-                <div key={g.key} className="flex flex-wrap items-end gap-2" data-store-figure={g.key}>
-                  <dt className="text-sm text-muted-foreground">{g.key === "plannedMinor" ? words.planned : g.key === "committedMinor" ? words.committed : words.left}</dt>
-                  <dd className="font-semibold text-foreground">{g.amounts.map(words.amount).join(", ")}</dd>
-                </div>
-              ))}
+              {row.figures.filter((g) => g.key !== "overPlanMinor").map((g) => {
+                const over = g.key === "leftMinor" ? row.figures.find((x) => x.key === "overPlanMinor") : undefined;
+                return (
+                  <div key={g.key} className="flex flex-wrap items-end gap-2" data-store-figure={g.key}>
+                    <dt className="text-sm text-muted-foreground">{g.key === "plannedMinor" ? words.planned : g.key === "committedMinor" ? words.committed : words.left}</dt>
+                    <dd className="font-semibold text-foreground">{g.amounts.map(words.amount).join(", ")}</dd>
+                    {over ? <dd className="text-sm text-destructive" data-store-figure="overPlanMinor">{words.overPlan(over.amounts.map(words.amount).join(", "))}</dd> : null}
+                  </div>
+                );
+              })}
             </dl>
           ) : (
             <p className="text-sm text-foreground">{words.noBudgetFigure}</p>

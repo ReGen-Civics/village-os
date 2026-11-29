@@ -18,7 +18,7 @@ import { StoreFrame } from "./frame";
 import NowView from "./NowView";
 import StoreNeeds, { storeNeedRows } from "./StoreNeeds";
 import { storeView } from "./place";
-import type { BudgetRead } from "./picture";
+import { moonCashFigures, type BudgetRead } from "./picture";
 import { STORE_ROUTES, useStoreRead } from "./storeReads";
 import { useStoreWords } from "./storeWords";
 
@@ -51,11 +51,13 @@ export function Rail() {
   const open = useCallback((address: string) => openAddress(address), []);
   const b = budget.phase === "ready" ? budget.body : null;
   const left = b?.figure ? words.amount({ kind: "money", minor: b.figure.leftMinor, currency: b.figure.currency }) : null;
+  const overFig = b?.figure ? moonCashFigures(b.figure).find((f) => f.key === "overPlanMinor") : undefined;
+  const over = overFig ? overFig.amounts.map(words.amount).join(", ") : null;
   return (
     <div className="space-y-4" data-store-rail="">
       <section aria-labelledby="store-moon" className={`${TILE} space-y-1`} data-store-moon={budget.phase}>
         <h2 id="store-moon" className={EYEBROW}>{words.thisMoon}</h2>
-        {b?.moon ? <p className="text-sm text-foreground">{b.moon.startsOn} to {b.moon.endsOn}</p> : null}
+        {b?.moon ? <p className="text-sm text-foreground">{words.moonDays(words.day(b.moon.startsOn), words.day(b.moon.endsOn))}</p> : null}
         {budget.phase === "loading" ? (
           <p className={HINT} role="status">{words.loading}</p>
         ) : budget.phase === "failed" ? (
@@ -64,6 +66,7 @@ export function Rail() {
           <>
             <p className="text-sm text-muted-foreground">{words.left}</p>
             <p className="store-amount font-semibold text-foreground">{left}</p>
+            {over ? <p className="text-sm text-destructive">{words.overPlan(over)}</p> : null}
             <p className={HINT}>{words.readFrom("budget", budget.at)}</p>
           </>
         ) : (

@@ -12,6 +12,12 @@ export function amountText(a: Amount, locale = "en"): string {
   return `${a.amount.toLocaleString(locale, { maximumFractionDigits: 18 })} ${a.name}`;
 }
 
+/** A day as the site writes one ("Nov 9, 2026"), from a date-only string, read in UTC so it never shifts a day. */
+export function dayText(iso: string, locale = "en"): string {
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00Z` : iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
 export const timeOf = (at: number, locale = "en") => new Date(at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
 export function useStoreWords() {
@@ -40,6 +46,8 @@ export function useStoreWords() {
     planned: t({ message: "Planned", context: "the Store, Now: a purse" }),
     committed: t({ message: "Already promised", context: "the Store, Now: a purse" }),
     left: t({ message: "Left this moon", context: "the Store, Now: a purse" }),
+    overPlan: (text: string) => t({ message: `promised over the plan by ${text}`, context: "the Store, Now: beside Left, when more is promised than planned" }),
+    day: (iso: string) => dayText(iso, locale),
     noBudgetFigure: t({ message: "No cash budget counts in this moon yet, so there is no figure.", context: "the Store, Now: the budget read has no figure" }),
     bank: t({ message: "The bank", context: "the Store, Now: a heading" }),
     bankLine: t({ message: "The village's bank balance is not kept here. The platform records what is owed and what was sent, and never holds cash.", context: "the Store, Now: the bank" }),
@@ -72,6 +80,7 @@ export function useStoreWords() {
     needsNone: t({ message: "Nothing in the Store waits on you.", context: "the Store, the rail: nothing waits" }),
     needsUnknown: t({ message: "What waits could not be read.", context: "the Store, the rail: the waiting list failed" }),
     thisMoon: t({ message: "This moon", context: "the Store, the rail: a heading" }),
+    moonDays: (from: string, to: string) => t({ message: `${from} to ${to}`, context: "the Store, the rail: the moon's first and last day" }),
   };
 }
 

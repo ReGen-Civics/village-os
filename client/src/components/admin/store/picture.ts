@@ -156,6 +156,18 @@ export function invoiceOwedIds(moon: MoonQueueRead | null): Set<string> {
   return ids;
 }
 
+/**
+ * This moon's purses, as the budget read gives them, and one more line the read supports: when what is already
+ * promised is more than the plan, by how much. The server clamps Left at zero, so without this line a moon promised
+ * over its plan reads as merely empty. Same read, same currency; nothing else is worked out.
+ */
+export function moonCashFigures(f: NonNullable<BudgetRead["figure"]>): Figure[] {
+  const out: Figure[] = (["plannedMinor", "committedMinor", "leftMinor"] as const).map((k) => ({ key: k, amounts: [{ kind: "money", minor: f[k], currency: f.currency }] }));
+  const over = f.committedMinor - f.plannedMinor;
+  if (over > 0 && f.leftMinor === 0) out.push({ key: "overPlanMinor", amounts: [{ kind: "money", minor: over, currency: f.currency }] });
+  return out;
+}
+
 export function storePicture(reads: StoreReads): Picture {
   const ready = <T,>(r: Read<T>): T | null => (r.phase === "ready" ? r.body : null);
   const ledger = ready(reads.ledger);
@@ -188,9 +200,7 @@ export function storePicture(reads: StoreReads): Picture {
       key: "moon-cash",
       read: "budget",
       source: sourceOf(reads.budget, "budget"),
-      figures: budget?.figure
-        ? (["plannedMinor", "committedMinor", "leftMinor"] as const).map((k) => ({ key: k, amounts: [{ kind: "money", minor: budget.figure![k], currency: budget.figure!.currency }] }))
-        : [],
+      figures: budget?.figure ? moonCashFigures(budget.figure) : [],
     },
   ];
 

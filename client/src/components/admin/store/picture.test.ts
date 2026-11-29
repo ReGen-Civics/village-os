@@ -98,3 +98,31 @@ describe("nothing is added across currencies or tokens", () => {
     expect(lines.every((f) => f.issuesAtLaunch)).toBe(true);
   });
 });
+
+describe("this moon's purses say when more is promised than planned (the seeded village)", () => {
+  it("the seeded moon is promised over its plan, and the server shows Left as zero", () => {
+    const f = seeded.budget.figure!;
+    expect(f.committedMinor).toBeGreaterThan(f.plannedMinor);
+    expect(f.leftMinor).toBe(0);
+  });
+
+  it("Left keeps the read's zero, and one more line says by how much the promises pass the plan, in the same currency", () => {
+    const row = storePicture(reads()).holds.find((r) => r.key === "moon-cash")!;
+    const f = seeded.budget.figure!;
+    expect(row.figures.find((x) => x.key === "leftMinor")!.amounts).toEqual([{ kind: "money", minor: 0, currency: f.currency }]);
+    expect(row.figures.find((x) => x.key === "overPlanMinor")!.amounts).toEqual([{ kind: "money", minor: f.committedMinor - f.plannedMinor, currency: f.currency }]);
+  });
+
+  it("a moon inside its plan has no such line", () => {
+    const row = storePicture(reads({ budget: ok({ ...seeded.budget, figure: { plannedMinor: 500000, committedMinor: 214533, leftMinor: 285467, currency: "USD" } }) })).holds.find((r) => r.key === "moon-cash")!;
+    expect(row.figures.map((x) => x.key)).toEqual(["plannedMinor", "committedMinor", "leftMinor"]);
+  });
+});
+
+describe("a day is written as the site writes one", () => {
+  it("a date-only answer reads as a day, never shifting across the date line", async () => {
+    const { dayText } = await import("./storeWords");
+    expect(dayText("2026-11-09")).toBe("Nov 9, 2026");
+    expect(dayText("2026-12-08")).toBe("Dec 8, 2026");
+  });
+});
