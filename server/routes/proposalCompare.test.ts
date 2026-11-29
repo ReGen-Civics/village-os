@@ -434,7 +434,7 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
     }
   });
 
-  it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
+  it("refuses a member without the role and an agent seated in it; her own agent through the connector reads (Rye, 29 Nov 2026) and saves nothing", async () => {
     stamped.length = 0;
     for (const who of [MEMBER, AGENT]) {
       state.viewer = who;
@@ -443,7 +443,10 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
       expect((await call("/held/op-0123456789abcdef0123")).status, who).toBe(401);
     }
     state.viewer = WELCOMER;
-    expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(401);
+    // "Agents can read applications if their role tells them to and has the power": the list and a held split read.
+    expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(200);
+    expect((await call("/held/op-0123456789abcdef0123", "GET", undefined, { "x-village-connector": "1" })).status).not.toBe(401);
+    // A save is a person's act, never her token's.
     expect((await call("/split", "POST", split, { "x-village-connector": "1" })).status).toBe(401);
     expect(stamped).toEqual([]);
   });

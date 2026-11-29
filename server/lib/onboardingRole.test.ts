@@ -20,7 +20,7 @@ import { createOrgRole, seatHolder } from "./orgChart";
 import { liveHoldersOfCapability } from "./roleGrants";
 import { bridgedHoldings, readSeatGrantSnapshot } from "./seatGrants";
 import { loadVariables } from "./variables";
-import { applicationDeciders, onboardingPeople, welcomesPeople, withOnboardingPeople } from "./onboardingRole";
+import { applicationDeciders, onboardingPeople, welcomesPeople, welcomesPeopleToRead, withOnboardingPeople } from "./onboardingRole";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[onboardingRole] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -83,6 +83,14 @@ describe.skipIf(!configured)("the role that welcomes people, the one predicate (
     expect(await welcomesPeople({ headers: { "x-village-connector": "1" } }, pool, { id: WELCOMER })).toBe(false);
     expect(await welcomesPeople({ headers: {}, agentToken: { id: "t" } }, pool, { id: WELCOMER })).toBe(false);
     expect(await welcomesPeople(plain, pool, null)).toBe(false);
+  });
+
+  it("the read check (Rye, 29 Nov 2026: agents may read when their role tells them to): the holder yes, however she calls; the agent account and a member no", async () => {
+    await variable(welcome);
+    expect(await welcomesPeopleToRead(pool, { id: WELCOMER })).toBe(true);
+    expect(await welcomesPeopleToRead(pool, { id: AGENT })).toBe(false);
+    expect(await welcomesPeopleToRead(pool, { id: MEMBER })).toBe(false);
+    expect(await welcomesPeopleToRead(pool, null)).toBe(false);
   });
 
   it("is not org.seat: the gate's reading of the power leaves her out, and only an application's deciders take her in", async () => {

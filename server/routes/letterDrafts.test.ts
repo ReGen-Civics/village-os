@@ -212,15 +212,24 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
       await variable("");
     });
 
-    it("reads, edits, sends and discards a letter to an applicant; never a member without the role, an agent seated in it, or the connector", async () => {
+    it("reads, edits, sends and discards a letter to an applicant; never a member without the role or an agent seated in it; her own agent reads and changes nothing", async () => {
       const id = await draft(REF);
       const other = await draft(REF, "decision");
       const doors = (letter: string) =>
         [["GET", "/api/admin/letter-drafts", undefined], ["PUT", `/api/admin/letter-drafts/${letter}`, { subject: "Thank you", body: BODY }], ["POST", `/api/admin/letter-drafts/${letter}/send`, undefined], ["POST", `/api/admin/letter-drafts/${letter}/discard`, undefined]] as const;
       for (const who of [ANA.id, AGENT.id]) for (const [m, p, b] of doors(id)) expect((await call(m, p, b, who)).status, `${who} ${m} ${p}`).toBe(401);
       state.viewer = WELCOMER.id;
-      const viaConnector = await fetch(`${base}/api/admin/letter-drafts`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-      expect(viaConnector.status).toBe(401);
+      // Her own agent through the connector reads the list (Rye, 29 Nov 2026: "Agents can read applications if their
+      // role tells them to and has the power"), and every edit, send and discard through it is refused.
+      const viaConnector = (method: string, path: string, body?: unknown) =>
+        fetch(`${base}${path}`, { method, headers: { "x-village-connector": "1", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server, never an outside host
+      const read = await viaConnector("GET", "/api/admin/letter-drafts");
+      expect(read.status).toBe(200);
+      expect(((await read.json()) as any).letters.map((l: any) => l.id)).toContain(id);
+      expect((await viaConnector("PUT", `/api/admin/letter-drafts/${id}`, { subject: "Through my agent", body: BODY })).status).toBe(401);
+      expect((await viaConnector("POST", `/api/admin/letter-drafts/${id}/send`)).status).toBe(401);
+      expect((await viaConnector("POST", `/api/admin/letter-drafts/${other}/discard`)).status).toBe(401);
+      expect((await proposalById(pool, id))?.status).toBe("waiting");
       expect(state.sent).toEqual([]);
 
       const list = await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id);

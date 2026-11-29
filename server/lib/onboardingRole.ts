@@ -116,6 +116,19 @@ export async function welcomesPeople(req: unknown, db: Db, user: { id?: unknown 
   return isOnboardingPerson(db, id);
 }
 
+/**
+ * The same holder, for a READ door alone: the holder's own agent through the
+ * connector reads what the holder reads (Rye, 29 Nov 2026: "Agents can read
+ * applications if their role tells them to and has the power (for example me
+ * asking my agents to)"). An agent ACCOUNT seated in the role still counts for
+ * nothing (`onboardingPeople`). Every write keeps `welcomesPeople`, which
+ * refuses the connector (ALWAYS_A_PERSON).
+ */
+export async function welcomesPeopleToRead(db: Db, user: { id?: unknown } | null | undefined): Promise<boolean> {
+  const id = user?.id != null ? String(user.id) : null;
+  return isOnboardingPerson(db, id);
+}
+
 /** The power that places people in roles, which an application's deciders hold. */
 const SEAT_POWER = "org.seat";
 

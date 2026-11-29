@@ -45,7 +45,7 @@ import type { Express } from "express";
 import type { Pool } from "mysql2/promise";
 import type { PublishDeps } from "../lib/orgDraftDecide";
 import { ORG_DECIDE, publishDoorFor, publishOrgDraft, draftReadiness, type PublishDoor } from "../lib/orgDraftDecide";
-import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
+import { onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readHeldBy } from "../../shared/agentHolders";
 import { readPayGroup } from "../../shared/roleParameters";
 import { addChange, createDraft, getDraft, listDrafts, withdrawDraft } from "../lib/orgDrafts";
@@ -166,7 +166,8 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   // The coming-soon waitlist (0414, shared/roleWaitlist.ts), beside the role card's own reads.
   registerRoleWaitlistRoutes(app, g);
 
-  const door = async (req: any): Promise<{ userId: string; door: EditDoor | null } | null> => {
+  /** `read`: a GET, where the welcoming role's own agent through the connector reads what she reads (Rye, 29 Nov 2026). */
+  const door = async (req: any, read = false): Promise<{ userId: string; door: EditDoor | null } | null> => {
     const user = await g.authedUser(req);
     if (!user) return null;
     const userId = String(user.id);
@@ -175,15 +176,16 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     const publish = await publishDoorFor(g.getPool(), { userId, isAdmin: await g.isAdmin(req) }, await g.liveHoldersOf(ORG_DECIDE));
     if (publish) return { userId, door: publish };
     // The welcoming role edits a card's own content (Rye, 29 Nov 2026), never the structure.
-    return { userId, door: onboardingRoleId() && (await welcomesPeople(req, g.getPool(), user)) ? "card" : null };
+    const welcomes = read ? welcomesPeopleToRead(g.getPool(), user) : welcomesPeople(req, g.getPool(), user);
+    return { userId, door: onboardingRoleId() && (await welcomes) ? "card" : null };
   };
 
   /**
    * The one gate every route but /access asks. Answers the request when the answer is no. `structure`: the route
    * changes the org chart's shape (a new role), which the card door does not open.
    */
-  async function gate(req: any, res: any, bucket: string, max: number, opts: { structure?: boolean } = {}): Promise<{ userId: string; door: EditDoor } | null> {
-    const who = await door(req);
+  async function gate(req: any, res: any, bucket: string, max: number, opts: { structure?: boolean; read?: boolean } = {}): Promise<{ userId: string; door: EditDoor } | null> {
+    const who = await door(req, opts.read === true);
     if (!who) {
       res.status(401).json({ error: "auth_required", message: "Sign in to edit a role." });
       return null;
@@ -229,7 +231,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   const payReader = async (req: any, editor?: boolean): Promise<PayReader> => {
     const villageShows = boolVar("org.show_pay_ranges");
     if (!(await g.authedUser(req))) return { villageShows, readsTerms: false, edits: false };
-    const edits = (editor ?? !!(await door(req))?.door) || (await g.isAdmin(req));
+    const edits = (editor ?? !!(await door(req, true))?.door) || (await g.isAdmin(req));
     return { villageShows, readsTerms: edits || (await g.canReadTerms(req)), edits };
   };
 
@@ -300,7 +302,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     if (await g.overLimit(`role-card:${String(key)}`, READS, WINDOW_MS)) return res.status(429).json({ error: "too_many_asks" });
     const roles = await listOrgRoles(g.getPool());
     const role = roles.find((r) => r.id === String(req.params.id ?? ""));
-    const editor = user ? !!(await door(req))?.door : false;
+    const editor = user ? !!(await door(req, true))?.door : false;
     if (!role || role.isExample || (!editor && (role.active === false || !isShown(role)))) {
       return res.status(404).json({ error: "no_such_role", message: "There is no role by that id." });
     }
@@ -330,7 +332,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     // Read by every card to decide whether to draw a button, so anybody may ask; the answer names no one.
     const key = (await g.authedUser(req))?.id ?? callerIp(req);
     if (await g.overLimit(`role-edit-access:${String(key)}`, READS, WINDOW_MS)) return res.status(429).json({ error: "too_many_asks" });
-    const who = await door(req);
+    const who = await door(req, true);
     res.set("Cache-Control", "no-store").json({ door: who?.door ?? null });
   });
 
@@ -418,7 +420,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   // ── One role ───────────────────────────────────────────────────────────
 
   app.get(`${BASE}/:id`, async (req, res) => {
-    const me = await gate(req, res, "read", READS);
+    const me = await gate(req, res, "read", READS, { read: true });
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
@@ -441,7 +443,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   });
 
   app.get(`${BASE}/:id/text`, async (req, res) => {
-    const me = await gate(req, res, "read", READS);
+    const me = await gate(req, res, "read", READS, { read: true });
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
@@ -508,7 +510,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   });
 
   app.get(`${BASE}/:id/sera`, async (req, res) => {
-    const me = await gate(req, res, "sera", READS);
+    const me = await gate(req, res, "sera", READS, { read: true });
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
@@ -555,7 +557,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   });
 
   app.get(`${BASE}/:id/history`, async (req, res) => {
-    const me = await gate(req, res, "history", READS);
+    const me = await gate(req, res, "history", READS, { read: true });
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
@@ -568,7 +570,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
    * titles only; the draft page (/governance/decisions/drafts/:id) says the rest.
    */
   app.get(`${BASE}/:id/drafts`, async (req, res) => {
-    const me = await gate(req, res, "drafts", READS);
+    const me = await gate(req, res, "drafts", READS, { read: true });
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
