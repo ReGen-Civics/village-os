@@ -8,8 +8,8 @@
  * kinds of decision its own place.ts names (`lights`), or else by the kinds the platform's table puts there
  * (shared/gardenLanternOf.ts). A read that failed leaves every place unknown, never quiet.
  *
- * A place whose reason is not a review-list kind (the Tower: a broken connection, failed letters) adds a server count
- * beside these, the same way, the day it has one.
+ * A place whose reason is not a review-list kind adds a server count beside these: the Tower's `towerWaits` (a broken
+ * connection, a failed test, failed letters, a spam report, delivery reports off).
  */
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
@@ -59,6 +59,12 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
       for (let i = 0; i < n; i++) waiting.push(source);
     }
     out[place] = { known: true, waiting };
+  }
+  // The Tower's own rows beside its decisions (the server's `towerWaits`, shared/towerNeeds.ts). Not sent, or not
+  // sayable, leaves the Tower as its decisions say.
+  if (read.phase === "ready" && typeof read.towerWaits === "number" && read.towerWaits > 0) {
+    const tower = out.tower;
+    if (tower.known) out.tower = { known: true, waiting: [...tower.waiting, ...Array.from({ length: read.towerWaits }, () => "tower")] };
   }
   return out;
 }

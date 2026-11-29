@@ -16,7 +16,7 @@ import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbo
 export type Lanterns =
   | { phase: "loading" }
   | { phase: "failed" }
-  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean };
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number };
 
 /** One row the list sent, as the "Needs you" strip needs it: what, since when, and where it is decided. */
 export interface WaitingRow {
@@ -49,7 +49,10 @@ export function lanternsFrom(body: unknown): Lanterns {
   const items: WaitingRow[] = answer.items
     .filter((i) => !i.blocked && i.source !== "application" && i.source !== "open" && typeof i.decideAt === "string")
     .map((i) => ({ key: i.key, source: i.source, summary: i.summary, filedAt: i.filedAt ?? null, decideAt: i.decideAt }));
-  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split };
+  // What waits in the Tower that is not a decision: a count, or absent when the server could not say (or is older).
+  const tower = (body as { towerWaits?: unknown } | null)?.towerWaits;
+  const towerWaits = typeof tower === "number" && Number.isInteger(tower) && tower >= 0 ? tower : undefined;
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, ...(towerWaits === undefined ? {} : { towerWaits }) };
 }
 
 /** Read once each time the grounds are shown (`enabled`), never while a page is open. */
