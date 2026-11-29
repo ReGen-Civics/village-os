@@ -100,9 +100,9 @@ The learning layer (what real village setups teach: which steps took longest, wh
 came up) is built onto this map later. The lead asked for it to be taken up in about a month, so around late
 December 2026.
 
-**Money-moving routes are a facet, not a kind.** A route, act or job carries `movesValue`, and the generator also
-writes one view file that lists every value-moving entry, so a bot can read the whole list at once. The facet is
-derived (see "Value" below), never typed.
+**Money-moving routes are a facet, not a kind.** A route or job carries `movesValue`, and the generator also writes
+one view file that lists every value-moving entry, so a bot can read the whole list at once. The facet comes from the
+code (see "Value" below), never typed beside it.
 
 **What "function" means here.** A function is something a person or a bot can do (an act, a route, a tool) or
 something the platform does by itself (a job). A TypeScript function is not an entry: there are thousands, they are
@@ -133,7 +133,8 @@ not what a bot needs, and a registry that lists them would be noise nobody keeps
 | `agent` | what an agent may do with it: `reads`, `prepares` (fills the control or files a proposal, a person presses) or `person-only`, with the list and rule that decided | computed by the same functions that give an act its class (`actClass`, `actReason` in `shared/adminActs.ts`), applied to every route, not only to acts |
 | `measured` | for a route the permission matrix probes: the status each of its six people got | read from `server/permissionMatrix.snapshot.json` |
 | `reads`, `writes` | the settings, documents, notices, votes and value it reads or changes, as ids; the notices it sends say who is told | derived, heuristic, with the limit stated in the entry |
-| `movesValue` | `yes` (with the chain of calls that reaches the ledger, in `facts.valueChain`) or `not-seen`, which never means safe | derived |
+| `movesValue` | `yes` or `not-seen`, which never means safe | for a route, `shared/valueRoutes.ts`; for a job, the registry's scan |
+| `value` | where that word came from, the chain of calls to the ledger, and for a route the one money list that holds it, with what that list means for an agent today | the same |
 | `relations` | typed links to other entries, both directions | derived |
 | `source` | the file that owns it (a file, never a line: a line number goes stale on every edit) | derived |
 | `status` | `live`, `partial` (registered, not finished) or `held` | derived where the catalog says so |
@@ -175,22 +176,36 @@ relation: a path built at run time is not seen, and a file is not an entry. What
 
 ## Value
 
-`movesValue` is read from the call graph. The ledger's doors are read from the ledger itself: every function
+A route's word on value has one source: `shared/valueRoutes.ts`, the money fix's lists (train 150). Its table
+`VALUE_ROUTES_DERIVED` is read off the handlers by `scripts/value-routes.ts` and held to them by
+`server/valueRoutes.test.ts`. `VALUE_DECIDED_BY_HAND` holds the routes a person read because a call went through a
+table or a hook no scan resolves. And each route that moves value sits in exactly one money list:
+
+| List | What the entry says it means for an agent today |
+|---|---|
+| `closed-now` | the connector's money rule names it, so it is always a person's act |
+| `opened-by-ruling` | a dated ruling opened it to an agent; the entry carries the ruling, its words, where value moves, and the founder's question where nothing keeps the value branch shut |
+| `awaiting-instruction-check` | kept as the connector had it before the money fix, which `agent.tier` gives. The recorded-instruction check that will cover every value route is not built, so the entry never says an agent needs a recorded instruction (the lead, 28 Nov 2026: "NO leave them open to agents.") |
+
+Each such entry carries `value`: where the word came from, the chain of calls, the list, and that list's sentence for
+agents. The index's warnings count the routes in each list, and the value view lists them all.
+
+The registry's own scan stays, as a cross-check. The ledger's doors are read from the ledger itself: every function
 `server/lib/ledger.ts` exports whose name starts with `post` (`postTransfer`, `postTransferPair`, `postTransferOn`
 and the named legs beside them). A hand list of two went stale before slice 2 was finished: `postTransferOn` carries
 the org redemptions and the quest owed pay. Each call in a handler (or job) is followed to the declaration it names:
 in its own file, through the import it came from, or, for a method, only where one declaration in the code has that
-name and the name is not a built-in one like `reverse`. A route that reaches a door is `yes`, and its entry carries
-the chain of calls so a person can check it in seconds. Everything else is `not-seen`, never `no`: a derived list
-that defaults to "safe" fails open.
+name and the name is not a built-in one like `reverse`. The check fails where the scan and the derived table
+disagree in either direction, where a person said a route moves nothing and the scan finds the ledger behind it, and
+where a value route sits in no money list or in two. Two readers that disagree mean one of them has gone wrong, so
+neither is trusted over the other until a person reads the chain.
 
-The connector's money rule is a pattern on the path. Slice 2 found 42 writes that reach the ledger while no
-person-only list holds them (six of them were found by the frame lane on 28 Nov); each such entry carries
-`agent.movesValueUnheld`, and the entry file counts them. That list is input for the approved money-rule fix.
-
-A hand-written `movesValue` is allowed only as a stricter word: a person may mark a route `yes` where the scan sees
-nothing (and must say why), and may never mark `no` where the scan says `yes`. Seven routes known to move value are
-canaries in the check: a scan that stops seeing them fails the pull request.
+A job's word on value is the registry's scan, because the lists cover routes only. Its entry carries the chain, and
+anything the scan does not reach is `not-seen`, never `no`: a derived list that defaults to "safe" fails open. A
+hand-written `movesValue` is allowed only on a job and only as a stricter word: a person may mark it `yes` where the
+scan sees nothing, and must say why. Hand words on a route's value fail the check, because that word lives in
+`VALUE_DECIDED_BY_HAND`. Seven routes known to move value are canaries in the check, and two known reads must never
+read `yes`.
 
 ## Derived and hand-written
 
@@ -230,7 +245,9 @@ fails:
    names, and nothing ever adds one except a person, by hand, where a reviewer sees it arrive);
 4. when a relation points at an id the registry does not hold;
 5. when a source parses to less than its floor (so an empty parse cannot pass, the floor the acts test already
-   keeps), or when the value scan stops seeing a route known to move value, or sees value behind a known read;
+   keeps); when the registry's scan and `shared/valueRoutes.ts` disagree on a route, a value route sits in no money
+   list or in two, or hand words mark a route's value; or when a route known to move value stops reading `yes`, or a
+   known read starts;
 6. when a route registration names its path through something the generator cannot resolve to a literal;
 7. when any file under `client/` imports the registry folder or the generator;
 8. in strict mode only (the docs bot, after it has written): when the folder on main differs from what the code
@@ -260,7 +277,7 @@ docs/registry/          generated: main owns it, the docs bot writes it after ev
   launch.json           the journey to launch: requirements by group and steps by source until the stones land
   find.json             every word in a title or synonym, to the ids it names
   places.json           the Admin Garden's places, each with its acts
-  views/moves-value.json   every entry whose code reaches the ledger, with why
+  views/moves-value.json   every route and job that can move value, with its money list and its chain
   views/person-only.json   every entry an agent leaves to a person, with the rule that says so
 scripts/registry/       the generator (build.ts), the reader (sources.ts), the model (model.ts), its self-test
   words/<kind>.json     the hand-written words, the only registry files a lane edits
