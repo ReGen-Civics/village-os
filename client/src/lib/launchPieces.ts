@@ -22,14 +22,14 @@ export const LAUNCH_PIECE_FILES = [
 ] as const;
 
 /**
- * Measured and left out (29 Nov 2026): the canvas's baseline panel, which the old launch page also imports, splits
- * into a 12 KB file of its own beside the group. Sent into the group it saves those 12 KB and the companion module it
- * was carrying splits out instead (4 KB, and the companion may never join a group: SMALL_GROUP_NEVER in
- * vite.config.ts), with the group 8 KB larger: no saving. So the rule is the five.
+ * The old launch page rides with them (measured 29 Nov 2026). It draws four of the five, so it always loaded the
+ * group, and on its own it split into a page group's share plus that leftover baseline file. With it in the group
+ * the baseline panel, imported only by the page and CanvasView, rides inside too.
  */
+export const LAUNCH_PIECE_PAGE = "pages/JourneyToLaunch.tsx";
 
-/** Whether a module id is one of the five. */
+/** Whether a module id is one of the five, or the old launch page that draws them. */
 export function isLaunchPiece(id: string): boolean {
   const file = id.split("?")[0].replace(/\\/g, "/");
-  return LAUNCH_PIECE_FILES.some((f) => file.endsWith(`/client/src/components/${f}`));
+  return file.endsWith(`/client/src/${LAUNCH_PIECE_PAGE}`) || LAUNCH_PIECE_FILES.some((f) => file.endsWith(`/client/src/components/${f}`));
 }
