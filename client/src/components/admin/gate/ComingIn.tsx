@@ -172,8 +172,8 @@ function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel
 
       {model.membersWithoutRole.length > 0 ? (
         <section className="gate-band" data-gate-band="members-none">
-          <h4 className="gate-role"><Trans context="admin gate, members applying with no seat named">Members applying, no seat named</Trans></h4>
-          <KitList label={t({ message: "Members applying, no seat named", context: "admin gate, members applying with no seat named" })}>{model.membersWithoutRole.map(chipRow)}</KitList>
+          <h4 className="gate-role"><Trans context="admin gate, members applying with no role named">Members applying, no role named</Trans></h4>
+          <KitList label={t({ message: "Members applying, no role named", context: "admin gate, members applying with no role named" })}>{model.membersWithoutRole.map(chipRow)}</KitList>
         </section>
       ) : null}
 
