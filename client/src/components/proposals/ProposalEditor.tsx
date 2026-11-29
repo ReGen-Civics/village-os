@@ -7,6 +7,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_SECONDARY, CHIP_SOFT, FIELD, LABEL } from "@/components/journey/look";
 import { fieldLabel, valueAt } from "@shared/proposedChanges";
 import type { Problem } from "./reviewTypes";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export const isWordList = (v: unknown): v is Array<string | number | boolean | null> => Array.isArray(v) && v.every((x) => x === null || typeof x !== "object");
 export const asText = (v: unknown): string => (v === null || v === undefined ? "" : typeof v === "string" ? v : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -143,7 +144,7 @@ export function Field({ path, value, proposed, live, labels, problems, onChange,
       <div className="space-y-2">
         {value.map((x, i) => (
           <div key={i} className="flex items-start gap-2">
-            <textarea
+            <GrowingTextField
               aria-label={t({ message: `${label}, line ${i + 1}`, context: "proposed changes" })}
               className={`${FIELD} leading-relaxed [field-sizing:content] min-h-20`}
               rows={rowsFor(asText(x))}
@@ -167,7 +168,7 @@ export function Field({ path, value, proposed, live, labels, problems, onChange,
     );
   } else {
     const text = asText(value);
-    editor = <textarea id={id} className={`${FIELD} leading-relaxed [field-sizing:content] min-h-20`} rows={rowsFor(text)} value={text} onChange={(e) => onChange(path, e.target.value)} />;
+    editor = <GrowingTextField id={id} className={`${FIELD} leading-relaxed [field-sizing:content] min-h-20`} rows={rowsFor(text)} value={text} onChange={(e) => onChange(path, e.target.value)} />;
   }
 
   return (

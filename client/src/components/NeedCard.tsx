@@ -36,6 +36,7 @@ import { authToken } from "@/lib/gameApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { HUMAN_NEEDS, NEED_DEPTHS, NEED_DEPTH_LABELS, type NeedDepth } from "@shared/needs";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -292,7 +293,7 @@ export default function NeedCard() {
                 <div className="grid sm:grid-cols-2 gap-3">
                   <label className="block">
                     <span className="text-xs font-medium text-muted-foreground"><Trans context="NeedCard, span">I feel</Trans></span>
-                    <input
+                    <MicInput
                       type="text"
                       maxLength={mine.feelingMax}
                       value={draft.feeling}
@@ -305,7 +306,7 @@ export default function NeedCard() {
                     <span className="text-xs font-medium text-muted-foreground">
                       <Trans context="NeedCard, span">Anything else you want to say (optional)
                     </Trans></span>
-                    <input
+                    <MicInput
                       type="text"
                       maxLength={mine.noteMax}
                       value={draft.note}

@@ -15,6 +15,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, RING, TILE } from "@/components/journey/look";
 import { ServesPicker } from "@/components/sessions/ServesPicker";
 import { refusalOf, useStatusLabel } from "./priorityWords";
+import MicInput from "@/components/form/MicInput";
 
 export default function PriorityBoard({ seasonId }: { seasonId: string | null }) {
   const { t } = useLingui();
@@ -138,7 +139,7 @@ export default function PriorityBoard({ seasonId }: { seasonId: string | null })
           <label htmlFor={`${ids}-text`} className={LABEL}>
             {t({ message: "Add a priority", context: "priority board, add an item" })}
           </label>
-          <input id={`${ids}-text`} className={FIELD} value={text} maxLength={PRIORITY_LIMITS.text} onChange={(e) => setText(e.target.value)} />
+          <MicInput id={`${ids}-text`} className={FIELD} value={text} maxLength={PRIORITY_LIMITS.text} onChange={(e) => setText(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2">
             <ServesPicker goals={board.goals} value={serves} onChange={setServes} disabled={busy} />
             <select className={`${FIELD} w-auto max-w-[16rem]`} aria-label={t({ message: "Owner role", context: "priority board, choose the role that owns a new item" })} value={owner} disabled={busy} onChange={(e) => setOwner(e.target.value)}>

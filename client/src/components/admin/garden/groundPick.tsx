@@ -15,7 +15,7 @@
  * ONLY THE PICKED GROUND IS EVER FETCHED. The picker is four names and no
  * pictures, so the other three paintings are never asked for.
  */
-import { useCallback, useId, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
@@ -86,6 +86,118 @@ export function GroundPicker({ ground, onChange, className = "" }: GroundPickerP
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * SCENERY (Rye, 28 Nov 2026: "this can just say 'scenery' as a single small button with a menu opening for choices...
+ * Let's focus on what matters here."). The map's one control for the ground behind it: a small button, and a real
+ * menu of the four grounds with the chosen one marked. A preference gets the smallest control that works, so the
+ * space goes to the places and what needs the reader.
+ *
+ * The menu: the arrow keys walk it (Home and End too), Enter or Space picks and closes, Escape closes and puts focus
+ * back on the button, Tab closes it, and a press outside closes it. Each choice is a `menuitemradio`, so the chosen
+ * one is said as checked as well as drawn.
+ */
+export function SceneryMenu({ ground, onChange, className = "" }: GroundPickerProps) {
+  const { t, i18n } = useLingui();
+  const words = useGardenWords();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
+  const menuId = useId();
+  const lineId = useId();
+  const chosen = Math.max(0, GARDEN_GROUND_KEYS.indexOf(ground));
+  const label = t({ message: "Scenery", context: "garden ground picker, its one small button" });
+
+  // Open: the active choice takes focus, and a press outside the button and the menu closes it.
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[active]?.focus();
+  }, [open, active]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      const at = e.target;
+      if (at instanceof Node && (menu.current?.contains(at) || button.current?.contains(at))) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const openAt = (i: number) => {
+    setActive(i);
+    setOpen(true);
+  };
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  const onButtonKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      openAt(chosen);
+    }
+  };
+  const onMenuKey = (e: KeyboardEvent<HTMLUListElement>) => {
+    const last = GARDEN_GROUND_KEYS.length - 1;
+    if (e.key === "ArrowDown") setActive((i) => (i >= last ? 0 : i + 1));
+    else if (e.key === "ArrowUp") setActive((i) => (i <= 0 ? last : i - 1));
+    else if (e.key === "Home") setActive(0);
+    else if (e.key === "End") setActive(last);
+    else if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+      return;
+    } else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div className={`gd-ground-picker gd-scenery ${className}`.trim()}>
+      <span id={lineId} className="sr-only">
+        {words.groundPicker}
+      </span>
+      <button
+        ref={button}
+        type="button"
+        className="gd-scenery-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-describedby={lineId}
+        onClick={() => (open ? setOpen(false) : openAt(chosen))}
+        onKeyDown={onButtonKey}
+      >
+        {label}
+      </button>
+      {open ? (
+        <ul ref={menu} id={menuId} role="menu" aria-label={label} className="gd-scenery-menu" onKeyDown={onMenuKey}>
+          {GARDEN_GROUND_KEYS.map((key, i) => (
+            <li key={key} role="none">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={ground === key}
+                tabIndex={i === active ? 0 : -1}
+                className="gd-scenery-item"
+                onFocus={() => setActive(i)}
+                onClick={() => {
+                  onChange(key);
+                  close();
+                }}
+              >
+                {i18n._(GROUND_NAMES[key])}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

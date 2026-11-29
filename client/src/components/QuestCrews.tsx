@@ -14,6 +14,7 @@ import { MushroomNetwork } from "@/components/sacred/living";
 import { gameFetch } from "@/lib/gameApi";
 import { crewCodeFrom, inviteUrl } from "@/lib/crewLinks";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 export interface CrewView {
   id: string;
@@ -195,7 +196,7 @@ export default function QuestCrews({
               <label htmlFor="crew-name" className="text-sm font-medium text-foreground">
                 <Trans context="QuestCrews, label">Name your crew
               </Trans></label>
-              <input
+              <MicInput
                 id="crew-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}

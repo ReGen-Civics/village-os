@@ -14,6 +14,8 @@ import RitesSignedOut from "@/components/rites/RitesSignedOut";
 import { useAuth } from "@/contexts/AuthContext";
 import { Chip, Qr, RitesWorld, Sigil, TopBar, type Look, type Places } from "@/components/rites/parts";
 import { ritesGet, ritesSend } from "@/components/rites/ritesApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface DoorView {
   giver: string;
@@ -81,7 +83,7 @@ export function Door() {
               <label className="f" htmlFor="door-name">
                 <Trans context="rites">The name you go by</Trans>
               </label>
-              <input id="door-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+              <MicInput id="door-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
               <label className="f" htmlFor="door-email">
                 <Trans context="rites">Email</Trans>
               </label>
@@ -89,7 +91,7 @@ export function Door() {
               <label className="f" htmlFor="door-why">
                 <Trans context="rites">A line for them</Trans>
               </label>
-              <textarea id="door-why" className="in" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={400} placeholder={t`Where you met, what you planted`} />
+              <GrowingTextField id="door-why" className="in" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={400} placeholder={t`Where you met, what you planted`} />
               {error ? <p className="note err" style={{ marginTop: 12 }}>{error}</p> : null}
               <button className="btn gold" style={{ marginTop: 20 }} disabled={busy}>
                 {d.button}

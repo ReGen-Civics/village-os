@@ -23,6 +23,7 @@ const QUEST_PROSE_MAX = APPLY_TEXT.questProse;
 import { useLingui, Trans } from "@lingui/react/macro";
 import { useReplyPromise } from "@/components/ContributorRoutes";
 import Sprout from "@/components/motion/Sprout";
+import MicInput from "@/components/form/MicInput";
 
 interface QuestProposal {
   title: string;
@@ -343,7 +344,7 @@ export default function ProposeQuest() {
                 <label htmlFor="quest-name" className="block text-sm font-medium text-foreground mb-2">
                   <Trans context="ProposeQuest, label">Your name <span className="text-destructive">*</span></Trans>
                 </label>
-                <input
+                <MicInput
                   id="quest-name"
                   autoComplete="name"
                   type="text"
@@ -375,7 +376,7 @@ export default function ProposeQuest() {
               <label htmlFor="quest-title" className="block text-sm font-medium text-foreground mb-2">
                 <Trans context="ProposeQuest, label">Quest title <span className="text-muted-foreground font-normal">(optional)</span></Trans>
               </label>
-              <input
+              <MicInput
                 id="quest-title"
                 type="text"
                 value={form.title}

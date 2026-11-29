@@ -671,7 +671,22 @@ let keySetModules: Map<string, string> | null = null;
  * group they ride every page that imports any other member, so they stay in
  * their own chunks whichever page imports them.
  */
-const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\\/]|components[\\/](?:MicButton|form[\\/]MicInput)\.tsx$|shared[\\/](?:voiceNotes|companionPersona)\.ts$/;
+const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\\/]|components[\\/]MicButton\.tsx$|shared[\\/](?:voiceNotes|companionPersona)\.ts$/;
+
+/*
+ * THE TEXT-BOX STANDARD, ONE NAMED CHUNK (docs/TEXT_BOXES.md, 28 Nov 2026).
+ * Every long box on the site draws through GrowingTextField, which needs the
+ * room it may grow into (growRoom), the code that puts spoken words at the
+ * caret (spoken), the field's name (fieldName) and the stand-in that fetches
+ * the mic (LazyMic). Left to rollup they were three files, two of them alone
+ * in a chunk paying a whole 4 KB block, and every key page that draws a box
+ * already loaded all five, so one file changes no first view. MicButton is
+ * never a member: it is the piece LazyMic fetches after the page draws.
+ * MicInput left SMALL_GROUP_NEVER the same day: it no longer holds the
+ * recognizer (MicButton) or the recorder (VoiceClips), only a frame and the
+ * stand-in, so it may join a key-set group like any small piece.
+ */
+const TEXT_BOX_STANDARD = /client[\\/]src[\\/]components[\\/]form[\\/](?:GrowingTextField|LazyMic|spoken|growRoom|fieldName)\.tsx?$/;
 
 type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[]; dynamicallyImportedIds?: readonly string[] } | null;
 /** A module a shared component group may take: never the Treasury's or Admin's pieces, and never a door to one (client/src/lib/privilegedChunks.ts). */
@@ -1391,6 +1406,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
   const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
   if (id.includes("lucide-react")) return "icons";
+  // The text-box standard, one chunk: see TEXT_BOX_STANDARD.
+  if (TEXT_BOX_STANDARD.test(id)) return "text-box";
   /*
    * THE SHELL'S LIBRARIES, ONE NAMED CHUNK (role journey PR-B, 2026-11-09).
    * Rollup split these off the entry only when the lazy-chunk graph

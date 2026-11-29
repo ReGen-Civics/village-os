@@ -21,7 +21,11 @@ import { pickBrowserVoice } from "@/lib/voice/pickBrowserVoice";
  */
 export const SPEAK_LINE = msg({ message: "Speaking aloud may use your browser's online voice (Google or Microsoft), which sends the words I say to that service. Quiet keeps them on your screen only.", context: "companion welcome, the spoken voice" });
 
-export const MIC_LINE = msg({ message: "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works.", context: "companion welcome, the mic" });
+/**
+ * The mic's line names no company (the text-box standard, 28 Nov 2026): the code cannot tell which speech service a
+ * browser uses, so it says what is true of all of them, in the same words as MicButton's first-use line.
+ */
+export const MIC_LINE = msg({ message: "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works.", context: "companion welcome, the mic" });
 
 /** The egg's colour and the hatched pet's body follow the character (the Hatchery mockup). */
 export const TINT_OF: Record<Character, PetTint> = { sidekick: "gold", elder: "lilac", plain: "leaf", poet: "lilac", coach: "leaf", trickster: "rose" };

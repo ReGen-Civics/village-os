@@ -24,6 +24,7 @@ import type { RoomActions } from "./useSessionRoom";
 import { BTN_PRIMARY, BTN_SECONDARY, HINT, INPUT, nameOf, nightWhen, tile } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { useConsentLabels } from "@/components/sessions/consentLabels";
+import MicInput from "@/components/form/MicInput";
 
 const AFTER_NIGHT = ["consent", "concern", "object"] as const;
 type AfterNight = (typeof AFTER_NIGHT)[number];
@@ -124,7 +125,7 @@ export default function NightAfterCall({
               <label htmlFor={`${idBase}-words`} className={`${HINT} block`}>
                 {RC.consentSentence}
               </label>
-              <input
+              <MicInput
                 id={`${idBase}-words`}
                 className={`mt-1 ${INPUT}`}
                 maxLength={SESSION_LIMITS.text}

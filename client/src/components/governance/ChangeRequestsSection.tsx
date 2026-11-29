@@ -24,6 +24,7 @@ import VoiceArea from "@/components/voice/VoiceArea";
 import { headers, refusal, type ChangeRequestSummary } from "@/components/governance/changeRequestClient";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
 import { changeRequestHref } from "@shared/changeRequestAddress";
+import MicInput from "@/components/form/MicInput";
 
 type State = ChangeRequestSummary["state"];
 
@@ -136,7 +137,7 @@ export default function ChangeRequestsSection() {
           </p>
           <label className={`${LABEL} block`}>
             <Trans context="the name of a change request">Name</Trans>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={field} />
+            <MicInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={field} />
           </label>
           <label className={`${LABEL} block`}>
             <Trans context="the reason for a change request">Why</Trans>
