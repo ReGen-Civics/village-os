@@ -26,7 +26,8 @@ import { openBallotFor, voteCount } from "../lib/ballots";
 import type { LaunchStatus } from "../lib/launch";
 import { carryLangFrom, launchCarryChanges, type CarryFacts } from "../lib/launchCarryChanges";
 import { readLaunchSelection } from "../lib/launchHandover";
-import { launchPreflight, type PreflightFacts } from "../lib/launchPreflight";
+import { launchPreflight, villageDay, type PreflightFacts } from "../lib/launchPreflight";
+import type { Person } from "../lib/launchCarryChanges";
 import { catalystRoster } from "../repos/users";
 import { register as registerRoad, type RoadPersonDeps } from "./road";
 
@@ -37,12 +38,12 @@ export type PreflightDeps = Pick<AppDeps, "isAdmin" | "getPool"> & {
   launchStatus(): Promise<LaunchStatus>;
   /** Governance is on for members: the lifecycle the propose route checks. */
   governanceOn(): boolean;
+  /** The founders who may open the vote today: `launchRoll("founders").founders`, people present here. */
+  openers(): Promise<Person[]>;
+  /** The village's clock (`seasonState().timezone`), the one the propose notice reads. */
+  timezone(): string;
 };
 
-const dayOf = (v: unknown): string => {
-  const d = v instanceof Date ? v : new Date(String(v ?? ""));
-  return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : "";
-};
 
 /**
  * Every fact the card is built from. Reads only.
@@ -52,13 +53,18 @@ const dayOf = (v: unknown): string => {
  */
 export async function preflightFacts(deps: PreflightDeps, given?: LaunchStatus): Promise<PreflightFacts> {
   const pool = deps.getPool();
-  const [carry, status, open, roster, selection] = await Promise.all([
+  const [carry, status, open, roster, selection, openers] = await Promise.all([
     deps.carryFacts(),
     given ?? deps.launchStatus(),
     openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF),
     catalystRoster(pool),
     readLaunchSelection(pool),
+    deps.openers(),
   ]);
+  const zone = deps.timezone();
+  const dayOf = (v: unknown) => villageDay(v, zone);
+  // The propose route names a steward only from the founders on the vote's roll (`launchSlateProblem`).
+  const onTheRoll = new Set(carry.roll.onIt.map((p) => p.id));
   return {
     carry,
     openStones: status.items
@@ -67,7 +73,9 @@ export async function preflightFacts(deps: PreflightDeps, given?: LaunchStatus):
     carriedOpen: status.carriedOpen.map((c) => c.title),
     governanceOn: deps.governanceOn(),
     voteOpen: open ? { answered: await voteCount(pool, open.id), onTheRoll: Number(open.electorateCount ?? 0), closesOn: dayOf(open.closesAt) } : null,
-    candidates: roster.map((r) => ({ id: r.id, name: carry.nameOf(r.id) })),
+    candidates: roster.filter((r) => onTheRoll.has(r.id)).map((r) => ({ id: r.id, name: carry.nameOf(r.id) })),
+    openers,
+    timeZone: zone,
     handoverChosen: selection.chosenAt ? { by: selection.chosenBy ? carry.nameOf(selection.chosenBy) : "", on: dayOf(selection.chosenAt) } : null,
   };
 }

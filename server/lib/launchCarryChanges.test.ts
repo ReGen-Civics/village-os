@@ -260,7 +260,7 @@ describe("what a person should look at before the vote", () => {
     }));
     expect(out.attention.find((a) => a.id === "roll-short")?.text).toBe("1 on the launch roll, and the vote needs 3. It cannot open yet.");
     expect(out.attention.find((a) => a.id === "founders-away")?.text).toBe(
-      "Sera Vale holds the founder role and is not on the launch roll, because the account has never signed in. Signing in once is enough.",
+      "Sera Vale holds the founder role and is not on the launch roll, because the account does not count as present here.",
     );
     // A founder who left is named too, and told the account does not count.
     const left = launchCarryChanges(firstVillage({
@@ -268,7 +268,7 @@ describe("what a person should look at before the vote", () => {
     }));
     expect(left.attention.filter((a) => a.id === "founders-away").map((a) => a.text)).toEqual([
       "Sera Vale holds the founder role and is not on the launch roll, because the account has left the village. It does not count.",
-      "Integration QA holds the founder role and is not on the launch roll, because the account has never signed in. Signing in once is enough.",
+      "Integration QA holds the founder role and is not on the launch roll, because the account does not count as present here.",
     ]);
     // A test account that is off the roll is still named, and the sentence says it does not count today.
     expect(out.attention.find((a) => a.id === "test-founder")?.text).toBe(
