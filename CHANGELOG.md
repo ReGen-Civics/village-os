@@ -51,6 +51,11 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **Applying.** A line on the voice card and before sending says the team uses AI to help with admin work while choosing who joins stays between people. Voice notes are capped at 5 minutes. The first reply has its button, so an application can pass Received, and the link to the full proposal works.
 - **Admin pages.** Letters say how people opt in when nobody has. Game Mechanics finds every dial. Ctrl K opens a module's dial where it lives. A refused save offers a proposal. Seasons ask before removing and name the terms a save would end. The Review Hall counts its true numbers.
 - **Smaller.** Admin code no longer rides members' pages, and the size gate now measures the members' side and the admin side apart.
+- **The Admin Garden arrives, switched off.** The garden, its grounds and its places are in the platform behind one switch, off by default, so Admin looks and works as before until a village turns it on. The guide's dock beside every Admin screen arrives the same way.
+- **Every text box grows and takes voice.** A box grows with your words to about two thirds of the screen, or half inside a panel, then scrolls. Every text box offers voice to text, which puts your words where the cursor is and never sends anything by itself. The mic is left off passwords, codes, card and bank fields, emails and numbers.
+- **Agents and votes.** An agent account is on no ballot roll, never counts toward a quorum, never gives or receives a delegated vote, and an account holding the founder role cannot be marked as an agent.
+- **Review Hall.** Each kind of row opens the tab that decides it, Find by code looks through recent decisions and says where it looked, and the feedback list says when it shows only the newest 300.
+- **Smaller fixes.** The second signature on a production key is a person's act alone. Counter offers save on every MySQL-family database.
 
 ### What you must do
 
