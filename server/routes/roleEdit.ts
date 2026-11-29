@@ -25,6 +25,13 @@
  * card knows whether to draw the button at all. Admin is asked of the request,
  * not assumed from the account.
  *
+ * THE CARD'S OWN CONTENT, FOR THE WELCOMING ROLE ("card"; Rye, 29 Nov 2026: "full ability to ... edit the cards").
+ * A person holding the role `org.onboarding_role` names (server/lib/onboardingRole.ts; never an agent, never through
+ * the connector) opens the editor and saves a card's words, details, pay, characters and sections, reads its text,
+ * history, drafts and Sera's version, reads a card into it, and puts back its newest edit. NOT the structure the
+ * power to decide it exists to gate: no new role from a card, and no move to another circle, by saving or by putting
+ * a change back.
+ *
  * ── READING A CARD WRITES NOTHING ──────────────────────────────────────────
  *
  * The import reads and answers; the gold in the editor is the person's to
@@ -38,6 +45,7 @@ import type { Express } from "express";
 import type { Pool } from "mysql2/promise";
 import type { PublishDeps } from "../lib/orgDraftDecide";
 import { ORG_DECIDE, publishDoorFor, publishOrgDraft, draftReadiness, type PublishDoor } from "../lib/orgDraftDecide";
+import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
 import { addChange, createDraft, getDraft, listDrafts, withdrawDraft } from "../lib/orgDrafts";
 import { listOrgAssignments, listOrgRoles, type OrgRole } from "../lib/orgChart";
 import { firstNameOf } from "../lib/peopleLock";
@@ -89,6 +97,12 @@ type Gate = {
   villageName?(): string | null;
 };
 
+/** The editor's doors: the publish door's two, and "card", the welcoming role's door to a card's own content. */
+export type EditDoor = PublishDoor | "card";
+
+/** Said when the card door meets the structure. */
+const CARD_DOOR_STRUCTURE = "Moving a role to another circle, or making a new one, is for a holder of the power to decide the structure.";
+
 const WINDOW_MS = 10 * 60 * 1000;
 const READS = 120;
 const WRITES = 30;
@@ -108,23 +122,29 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   // The coming-soon waitlist (0414, shared/roleWaitlist.ts), beside the role card's own reads.
   registerRoleWaitlistRoutes(app, g);
 
-  const door = async (req: any): Promise<{ userId: string; door: PublishDoor | null } | null> => {
+  const door = async (req: any): Promise<{ userId: string; door: EditDoor | null } | null> => {
     const user = await g.authedUser(req);
     if (!user) return null;
     const userId = String(user.id);
     // A plain member's read has no editor's door (server/lib/readAsMember.ts).
     if (readsAsPlainMember(req)) return { userId, door: null };
-    return { userId, door: await publishDoorFor(g.getPool(), { userId, isAdmin: await g.isAdmin(req) }, await g.liveHoldersOf(ORG_DECIDE)) };
+    const publish = await publishDoorFor(g.getPool(), { userId, isAdmin: await g.isAdmin(req) }, await g.liveHoldersOf(ORG_DECIDE));
+    if (publish) return { userId, door: publish };
+    // The welcoming role edits a card's own content (Rye, 29 Nov 2026), never the structure.
+    return { userId, door: onboardingRoleId() && (await welcomesPeople(req, g.getPool(), user)) ? "card" : null };
   };
 
-  /** The one gate every route but /access asks. Answers the request when the answer is no. */
-  async function gate(req: any, res: any, bucket: string, max: number): Promise<{ userId: string; door: PublishDoor } | null> {
+  /**
+   * The one gate every route but /access asks. Answers the request when the answer is no. `structure`: the route
+   * changes the org chart's shape (a new role), which the card door does not open.
+   */
+  async function gate(req: any, res: any, bucket: string, max: number, opts: { structure?: boolean } = {}): Promise<{ userId: string; door: EditDoor } | null> {
     const who = await door(req);
     if (!who) {
       res.status(401).json({ error: "auth_required", message: "Sign in to edit a role." });
       return null;
     }
-    if (!who.door) {
+    if (!who.door || (who.door === "card" && opts.structure)) {
       res.status(403).json({ error: "not_a_holder", message: "Editing a role is for a holder of the power to decide the structure." });
       return null;
     }
@@ -273,7 +293,8 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   // ── A new role from a card ──────────────────────────────────────────────
 
   app.post(`${BASE}/new-from-card`, async (req, res) => {
-    const me = await gate(req, res, "new", IMPORTS);
+    // A new role changes the structure: the card door does not reach it.
+    const me = await gate(req, res, "new", IMPORTS, { structure: true });
     if (!me) return;
     const got = await wordsOf(req, res);
     if (!got) return;
@@ -368,8 +389,9 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       lacksToOpen: listingProblems(state, { asOpen: true }),
       mayReadTerms: await g.canReadTerms(req),
       roles: found.roles.filter((r) => !r.isExample && r.id !== found.role.id).map((r) => ({ id: r.id, name: r.name })),
-      // The circles a role can move to (Rye, 16 Nov 2026), the village's own, dormant ones included.
-      circles: (await villageCircles(pool)).map((c) => ({ id: c.id, name: c.name })),
+      // The circles a role can move to (Rye, 16 Nov 2026), the village's own, dormant ones included. None through the
+      // card door: moving a role is the structure's, so the editor draws no circle to choose.
+      circles: me.door === "card" ? [] : (await villageCircles(pool)).map((c) => ({ id: c.id, name: c.name })),
       words: PARAMETER_CARD_FIELDS.map((f) => ({ key: f.key, heading: f.heading, limit: f.limit })),
     });
   });
@@ -461,6 +483,11 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     if (!me) return;
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const pool = g.getPool();
+    // Through the card door a save may not move the role to another circle: that is the structure's.
+    if (me.door === "card" && body.circleId !== undefined && body.circleId !== null) {
+      const now = (await listOrgRoles(pool)).find((r) => r.id === String(req.params.id ?? ""));
+      if (!now || String(body.circleId).trim() !== (now.circleId ?? "")) return res.status(403).json({ error: "structure", message: CARD_DOOR_STRUCTURE });
+    }
     const out = await saveRoleEdit({ pool, publish: g.publishDeps }, String(req.params.id ?? ""), me.userId, {
       words: body.words,
       parameters: body.parameters,
@@ -503,6 +530,12 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     if (!me) return;
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
+    // Through the card door, only an edit of this card's own content is put back, never a move or another role's change.
+    if (me.door === "card") {
+      const d = await getDraft(g.getPool(), String(req.params.draftId ?? ""));
+      const contentOnly = !!d && d.changes.every((c) => c.op === "update_seat" && c.orgRoleId === found.role.id && !Object.prototype.hasOwnProperty.call(c.payload ?? {}, "circleId"));
+      if (!contentOnly) return res.status(403).json({ error: "structure", message: CARD_DOOR_STRUCTURE });
+    }
     const out = await revertEdit({ pool: g.getPool(), publish: g.publishDeps }, found.role.id, String(req.params.draftId ?? ""), me.userId);
     if (!out.ok) return res.status(out.status).json({ error: out.error, message: out.error });
     const again = await roleOf(res, found.role.id);

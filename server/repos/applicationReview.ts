@@ -345,19 +345,23 @@ export async function forgetMemberReview(db: Db, userId: string, at: Date): Prom
 
 // ── Holders of a role, live ─────────────────────────────────────────────────
 
-/** The members holding a role now. Examples and documented holders left out. */
+/**
+ * The members holding a role now. Examples and documented holders left out, and never an agent account: an account
+ * marked an agent's after it was seated holds no role here either (0319, "an agent account holds no role"), so no door
+ * that asks who holds an interview's role, the final call or the welcoming role lets an agent act on an applicant.
+ */
 export async function liveHoldersOfRole(db: Db, roleId: string): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT DISTINCT user_id FROM org_role_assignments WHERE org_role_id = ? AND ended_at IS NULL AND holder_kind = 'member' AND is_example = 0 AND user_id IS NOT NULL",
+    "SELECT DISTINCT a.user_id FROM org_role_assignments a LEFT JOIN users u ON u.id = a.user_id WHERE a.org_role_id = ? AND a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND (u.is_agent IS NULL OR u.is_agent <> 1)",
     [roleId],
   );
   return rows.map((r: any) => String(r.user_id));
 }
 
-/** The role ids a person holds now. */
+/** The role ids a person holds now. None for an agent account, for the reason `liveHoldersOfRole` gives. */
 export async function rolesHeldBy(db: Db, userId: string): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT DISTINCT org_role_id FROM org_role_assignments WHERE user_id = ? AND ended_at IS NULL AND holder_kind = 'member' AND is_example = 0",
+    "SELECT DISTINCT a.org_role_id FROM org_role_assignments a LEFT JOIN users u ON u.id = a.user_id WHERE a.user_id = ? AND a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND (u.is_agent IS NULL OR u.is_agent <> 1)",
     [userId],
   );
   return rows.map((r: any) => String(r.org_role_id));

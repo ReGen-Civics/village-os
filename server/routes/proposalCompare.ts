@@ -11,6 +11,8 @@
  *     reader who also may read pay (`terms.read`, the form's own check).
  *   - `quest.approve` alone (the lead, 20 Nov 2026): the quest part only. No proposal for a role is read for them, no
  *     pay, no saved split.
+ *   - a person holding the role that welcomes people (Rye, 29 Nov 2026; server/lib/onboardingRole.ts): the role part,
+ *     the saved splits included, and saving and reading a split. Never a quest. Never an agent, never the connector.
  *   - anybody else: 401, and nothing is read.
  * Saving a split and reading one person's saved split ask `intake.moderate`, and the person a split names never reads
  * their own here: it is for the people who decide.
@@ -31,6 +33,7 @@ import { stampApplication, stampOpenProposal } from "../repos/proposalStamps";
 import { emailKeyOf } from "../../shared/comms/address";
 import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { parseSplitToSave, SAVE_SPLIT_WORDS, type CompareScope, type HeldSplit } from "../../shared/proposalCompare";
+import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
 
 export const COMPARE_PATH = "/api/admin/proposal-compare";
 
@@ -89,14 +92,20 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
     ...(deps.compareStore ?? {}),
   });
 
+  /** A person holding the welcoming role, asking for themself (server/lib/onboardingRole.ts). */
+  // No role named: nothing is read at all, so a refused reader still costs the database nothing.
+  const welcomes = async (req: any): Promise<boolean> => !!onboardingRoleId() && welcomesPeople(req, deps.getPool(), await deps.authedUser(req));
+
   /** What this reader may see, or null with the 401 sent. */
   async function scopeOf(req: any, res: any): Promise<CompareScope | null> {
     if (deps.mayStillSee) {
       if (await deps.mayStillSee(req, "intake.moderate")) return "all";
+      if (await welcomes(req)) return "roles";
       if (await deps.mayStillSee(req, "quest.approve")) return "quests";
       res.status(401).json({ error: "auth_required" });
       return null;
     }
+    if (await welcomes(req)) return "roles";
     return (await deps.guardCapability(req, res, "intake.moderate")) ? "all" : null;
   }
 
@@ -104,7 +113,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
     const scope = await scopeOf(req, res);
     if (!scope) return;
     try {
-      const readsPay = scope === "all" && !!deps.mayReadPay && (await deps.mayReadPay(req));
+      const readsPay = scope !== "quests" && !!deps.mayReadPay && (await deps.mayReadPay(req));
       res.set("Cache-Control", "no-store").json(await buildComparison(sources(), readsPay, scope));
     } catch (e) {
       console.error("[proposal-compare] the list could not be read", e);
@@ -125,7 +134,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
   }
 
   app.post(`${COMPARE_PATH}/split`, async (req, res) => {
-    if (!(await deps.guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomes(req)) && !(await deps.guardCapability(req, res, "intake.moderate"))) return;
     const me = await deps.authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     const parsed = parseSplitToSave(req.body);
@@ -150,7 +159,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
   });
 
   app.get(`${COMPARE_PATH}/held/:ref`, async (req, res) => {
-    if (!(await deps.guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomes(req)) && !(await deps.guardCapability(req, res, "intake.moderate"))) return;
     const me = await deps.authedUser(req);
     const ref = String(req.params.ref ?? "");
     const isOpen = /^op-[0-9a-f]{20}$/.test(ref);

@@ -121,6 +121,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1005,20 +1006,21 @@ export function register(app: Express, deps: Deps): void {
   // ── The desk ──────────────────────────────────────────────────────────────
 
   /*
-   * THE ROLE THAT WELCOMES PEOPLE READS THE DESK (Rye, 29 Nov 2026: "Yes, let them"). A person who holds the village's
-   * onboarding role now (`org.onboarding_role`) sends the first reply, so they may READ the list of people applying from
-   * outside, beside everyone `intake.moderate` lets in. Only this read: every other desk door, and every decision on an
-   * application, keeps its own gate. Never an agent: an agent account, or anything through the connector, is refused
-   * here even when it holds the role (`voiceViewerOf`, the voice door's own test of the same thing).
+   * THE ROLE THAT WELCOMES PEOPLE KEEPS THE DESK (Rye, 29 Nov 2026: "Yes, let them", then "this role would need to be
+   * able to see these applicants ... full ability to move roles through the process"). A person who holds the
+   * village's onboarding role now (`org.onboarding_role`) reads the list of people applying from outside, and keeps
+   * its settings and its links, beside everyone `intake.moderate` lets in. The voice and its transcription stay an
+   * admin's (an earlier ruling). Never an agent: an agent account, or anything through the connector, is refused here
+   * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
-    const roleId = stringVar("org.onboarding_role").trim();
-    if (!roleId) return false;
+    if (!onboardingRoleId()) return false;
     const me = await authedUser(req);
     if (me?.id == null) return false;
     const pool = getPool();
+    // The one predicate (server/lib/onboardingRole.ts), with the voice door's own agent test beside it.
     if ((await voiceViewerOf(req, pool, me)).agent) return false;
-    return (await reviewRepo.liveHoldersOfRole(pool, roleId)).includes(String(me.id));
+    return welcomesPeopleNow(req, pool, me);
   };
 
   app.get("/api/admin/open-proposals", async (req, res) => {
@@ -1163,7 +1165,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.put("/api/admin/open-proposals/settings", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const hasLink = req.body?.publicLink !== undefined;
     const hasTerm = req.body?.term !== undefined;
     if (!hasLink && !hasTerm) return res.status(400).json({ error: "Say whether the public link is on." });
@@ -1180,7 +1182,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, OPEN_NAME_MAX) : "";
@@ -1193,7 +1195,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links/:id/revoke", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const off = await store.revokeOpenLink(getPool(), String(req.params.id ?? ""), now());
     if (!off) return res.status(404).json({ error: "There is no link by that id that is still on." });
     res.json({ success: true, message: OPEN_WORDS.linkOff });

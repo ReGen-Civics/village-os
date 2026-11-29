@@ -268,5 +268,8 @@ export interface SavedSplitView {
   rows: Array<{ key: string; who: string; status: "waiting" | "adopted" | "closed"; holds: string[]; href: string }>;
 }
 
-/** What Compare's reader may see: everything, or the quest part alone (a holder of `quest.approve` only). */
-export type CompareScope = "all" | "quests";
+/**
+ * What Compare's reader may see: everything, the quest part alone (a holder of `quest.approve` only), or the role
+ * part alone (a person holding the role that welcomes people, Rye, 29 Nov 2026: applicants, never quests).
+ */
+export type CompareScope = "all" | "quests" | "roles";

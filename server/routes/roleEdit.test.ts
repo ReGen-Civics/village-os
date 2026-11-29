@@ -22,7 +22,8 @@ import { capabilityDecision, type Capability, type CapabilityCtx } from "../../s
 import type { SubjectCloser } from "../lib/applyDue";
 import { addChange, createDraft, publishDraft } from "../lib/orgDrafts";
 import { register } from "./orgDraftDecide";
-import { listOrgRoles } from "../lib/orgChart";
+import { listOrgRoles, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 import { liveParameterKeys } from "../lib/roleParameterColumns";
 
 const configured = testDbConfigured();
@@ -523,6 +524,102 @@ describe.skipIf(!configured)("Edit this role", () => {
       expect(noCircle.status).toBe(409);
       const existing = await call("POST", "/api/org/role-edit/new-from-card", "holder-1", { text: `Village role card v1\n\n## Role title\n${state.json.state.name}\nRole id: ${id}\n\n### Purpose\nWords\n`, create: true, circleId: "x" });
       expect(existing.status).toBe(409);
+    });
+  });
+
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE EDITS THE CARDS (Rye, 29 Nov 2026: "full ability to ... edit the cards"). Three
+   * people: a person holding the onboarding role (passes, through the "card" door), member-1 who holds nothing
+   * (refused), an agent account seated in the role (refused). The card's own content only: never a new role, never a
+   * move to another circle.
+   */
+  describe("the role that welcomes people edits a card's own content (Rye, 29 Nov 2026)", () => {
+    const WELCOMER = "welcomer-1";
+    const AGENT = "welcome-agent-1";
+    const variable = async (value: string) => {
+      await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await loadVariables(pool);
+    };
+    const viaConnector = (method: string, route: string, body?: unknown) =>
+      fetch(base + route, { // module-review-ok: the test client dialling its own server on localhost
+        method,
+        headers: { "Content-Type": "application/json", "x-user": WELCOMER, "x-village-connector": "1" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+
+    beforeAll(async () => {
+      USERS[WELCOMER] = { id: WELCOMER, name: "Dee Gatewell", role: "member" };
+      USERS[AGENT] = { id: AGENT, name: "Oro Connector", role: "member" };
+      for (const u of [WELCOMER, AGENT]) await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [u, USERS[u].name, `${u}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      const { id: welcome } = await seedRole();
+      expect(await seatHolder(pool, welcome, { userId: WELCOMER, seasonId: "s1" })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, welcome, { userId: AGENT, seasonId: "s1" })).toMatchObject({ ok: true });
+      await pool.query("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await variable(welcome);
+    });
+
+    afterAll(async () => {
+      await variable("");
+    });
+
+    it("opens the card door for her, and no door for a member without the role, an agent seated in it, or the connector", async () => {
+      const { id } = await seedRole();
+      expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");
+      expect((await call("GET", "/api/org/role-edit/access", AGENT)).json.door).toBeNull();
+      expect((await call("GET", "/api/org/role-edit/access", "member-1")).json.door).toBeNull();
+      const body = { words: { aim: "A word nobody but an editor writes" } };
+      for (const who of ["member-1", AGENT]) {
+        expect((await call("GET", `/api/org/role-edit/${id}`, who)).status, who).toBe(403);
+        expect((await call("POST", `/api/org/role-edit/${id}`, who, body)).status, who).toBe(403);
+      }
+      expect((await viaConnector("GET", "/api/org/role-edit/access")).status).toBe(200);
+      expect(((await (await viaConnector("GET", "/api/org/role-edit/access")).json()) as any).door).toBeNull();
+      expect((await viaConnector("POST", `/api/org/role-edit/${id}`, body)).status).toBe(403);
+      expect((await row(id)).aim).toBe("Old aim");
+    });
+
+    it("edits the card: reads it, saves its words, reads its text, history and drafts, and puts her edit back", async () => {
+      const { id } = await seedRole();
+      const open = await call("GET", `/api/org/role-edit/${id}`, WELCOMER);
+      expect(open.status, JSON.stringify(open.json)).toBe(200);
+      expect(open.json.door).toBe("card");
+      // No circle to move it to: that is the structure's.
+      expect(open.json.circles).toEqual([]);
+      const saved = await call("POST", `/api/org/role-edit/${id}`, WELCOMER, { words: { aim: "Welcome the reading room" } });
+      expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+      expect((await row(id)).aim).toBe("Welcome the reading room");
+      expect((await call("GET", `/api/org/role-edit/${id}/text`, WELCOMER)).status).toBe(200);
+      expect((await call("GET", `/api/org/role-edit/${id}/drafts`, WELCOMER)).status).toBe(200);
+      const history = await call("GET", `/api/org/role-edit/${id}/history`, WELCOMER);
+      expect(history.status).toBe(200);
+      const edit = history.json.entries.find((e: any) => e.fromEditor);
+      const back = await call("POST", `/api/org/role-edit/${id}/history/${edit.draftId}/revert`, WELCOMER);
+      expect(back.status, JSON.stringify(back.json)).toBe(200);
+      expect((await row(id)).aim).toBe("Old aim");
+    });
+
+    it("never the structure: no new role from a card, no move to another circle, and no putting a move back", async () => {
+      const { id, circle } = await seedRole();
+      await pool.query("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-welcome-elsewhere', 'Elsewhere Circle', '[]', 0)"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      expect((await call("POST", "/api/org/role-edit/new-from-card", WELCOMER, { text: "x" })).status).toBe(403);
+      const moved = await call("POST", `/api/org/role-edit/${id}`, WELCOMER, { circleId: "c-welcome-elsewhere", words: { aim: "Moved and changed" } });
+      expect(moved.status).toBe(403);
+      expect(moved.json.error).toBe("structure");
+      expect((await row(id)).aim).toBe("Old aim");
+      // Saying the circle it already sits in is no move, and the save goes through.
+      expect((await call("POST", `/api/org/role-edit/${id}`, WELCOMER, { circleId: circle, words: { aim: "Same circle, new aim" } })).status).toBe(200);
+      // A move a holder of org.decide made is theirs to put back, never hers.
+      holders = new Set(["holder-1"]);
+      expect((await call("POST", `/api/org/role-edit/${id}`, "holder-1", { circleId: "c-welcome-elsewhere" })).status).toBe(200);
+      const history = await call("GET", `/api/org/role-edit/${id}/history`, WELCOMER);
+      const move = history.json.entries.find((e: any) => e.fromEditor && e.changes.some((c: any) => c.field === "circleId"));
+      expect(move).toBeTruthy();
+      const refused = await call("POST", `/api/org/role-edit/${id}/history/${move.draftId}/revert`, WELCOMER);
+      expect(refused.status).toBe(403);
+      expect(refused.json.error).toBe("structure");
+      // CONTROL: the holder of org.decide may.
+      expect((await call("POST", `/api/org/role-edit/${id}/history/${move.draftId}/revert`, "holder-1")).status).toBe(200);
     });
   });
 });

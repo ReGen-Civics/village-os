@@ -165,11 +165,12 @@ export function questEntry(q: QuestProposalRow, who: string): CompareItem {
 /** Every proposal waiting for a decision, in the order each arrived. */
 export async function buildComparison(src: CompareSources, readsPay: boolean, scope: CompareScope = "all"): Promise<ComparePayload> {
   // The quest part alone (a holder of `quest.approve` only, the lead, 20 Nov 2026): no proposal for a role is even read.
-  const roleSide = scope === "all";
+  // The role part alone (the welcoming role, 29 Nov 2026): no quest proposal is even read.
+  const roleSide = scope !== "quests";
   const [open, apps, quests, roles, circles] = await Promise.all([
     roleSide ? src.openProposals() : Promise.resolve([] as StoredOpenProposal[]),
     roleSide ? src.applications() : Promise.resolve([] as StoredApplication[]),
-    src.questProposals(),
+    scope === "roles" ? Promise.resolve([] as Awaited<ReturnType<CompareSources["questProposals"]>>) : src.questProposals(),
     roleSide ? src.roles() : Promise.resolve([] as OrgRole[]),
     src.circles(),
   ]);
