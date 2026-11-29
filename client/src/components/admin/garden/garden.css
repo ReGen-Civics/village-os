@@ -615,7 +615,8 @@
   max-width: none;
   margin: 0;
   flex: 1 1 auto;
-  min-height: 0;
+  /* Never shorter than the land's floor: the strip moves down before a painting shrinks. */
+  min-height: auto;
   display: flex;
   flex-direction: column;
 }
@@ -627,11 +628,18 @@
     --gd-plaque: 2.6875rem;
     --gd-quick: 2rem;
     --gd-rowgap: 0.25rem;
-    --gd-k: min(calc((100cqh - 3 * (var(--gd-plaque) + var(--gd-quick)) - 4 * var(--gd-rowgap)) / var(--gd-units, 52)), calc((25cqw - 0.75rem) / 26));
+    /*
+     * THE FLOOR (the overseer, 28 Nov 2026: no painting smaller than today's at any supported size). Today's map drew a
+     * painting `w` percent of a land 600 to 634 px wide (measured on D: at most 6.35 px a unit at 1440, the Library), so `--gd-k-floor` is 6.35 px,
+     * and the Tower's wide width (8) keeps it over today's 3rem clamp. The land is never shorter than its rows need at
+     * the floor, so when the screen is short the map takes the height and the strip under it goes below the fold.
+     */
+    --gd-k-floor: 6.35px;
+    --gd-k: max(var(--gd-k-floor), min(calc((100cqh - 3 * (var(--gd-plaque) + var(--gd-quick)) - 4 * var(--gd-rowgap)) / var(--gd-units, 52)), calc((25cqw - 0.75rem) / 26)));
     flex: 1 1 auto;
     container-type: size;
     aspect-ratio: 3 / 2;
-    min-height: 22rem;
+    min-height: max(22rem, calc(var(--gd-units, 52) * var(--gd-k-floor) + 3 * (var(--gd-plaque) + var(--gd-quick)) + 4 * var(--gd-rowgap)));
     max-height: none;
   }
   .gd-grounds[data-fill="true"] .gd-places > li {
@@ -799,6 +807,8 @@
 /* With a work column of 48rem or more, the home is the screen under the shell's header, exactly as tall as KitPage's
    side panel beside it. Read off the work column's own width, never the window's. */
 @container (min-width: 48rem) {
+  /* The screen under the header. When the map's floor needs more height than that, the land keeps its floor and the
+     strip runs on below the fold (the page scrolls): the land's height stays definite, so its rows can read it. */
   .gd-home {
     height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
     min-height: 32rem;
