@@ -47,9 +47,9 @@ import type { Pool } from "mysql2/promise";
 import { recentEvents, recordEvent } from "../lib/events";
 import { reportError } from "../lib/errors";
 import { isStaleBuildMessage } from "../../shared/staleBuild";
-import { isCrashNoise } from "../../shared/crashNoise";
+import { isCrashLineNoise, isCrashNoise, isRecordedNoise, mentionsInjectedGlobal, messagesOfCrashLine } from "../../shared/crashNoise";
 import { alertWords, decideEmail, digestWords, readTriageDials, visitorDigest } from "../lib/crashTriage";
-import { claimEmail, digestGroups, markDigested, recordSighting, signatureViews, sweepSightings } from "../repos/clientCrashes";
+import { claimEmail, digestGroups, markDigested, oursMessages, recordSighting, signatureViews, sweepSightings } from "../repos/clientCrashes";
 
 export const CLIENT_CRASH_PATH = "/api/client-crash";
 /** Reports one address may send in ten minutes. A shared village address is several people. */
@@ -60,6 +60,9 @@ const TEN_MINUTES = 10 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
 const SOURCES = new Set(["boundary", "error", "rejection"]);
+
+/** How many signatures the crash list reads to show twenty: noise is left out after the read, so it must not crowd the real ones out. */
+const SIGNATURE_SCAN = 100;
 
 /** The stored report: exactly these fields, each bounded. */
 export interface StoredCrash {
@@ -190,12 +193,17 @@ export const CRASH_RETENTION_JOB = "client-crash-retention";
  * only when there is something in it, under one key a day, so a retried run sends nothing twice.
  */
 export async function sendCrashDigest(pool: Pool, alertAdmins: NonNullable<Deps["alertAdmins"]>, now: Date): Promise<string> {
-  const { groups, ids } = await digestGroups(pool, now);
-  if (!groups.length) return "nothing to tell";
+  const { groups: all, ids } = await digestGroups(pool, now);
+  // What an older rule let in (an add-on's injected script) is not told, but it is counted as digested so it does not wait.
+  const groups = all.filter((g) => !isRecordedNoise(g));
+  if (!groups.length) {
+    if (ids.length) await markDigested(pool, ids, now);
+    return "nothing to tell";
+  }
   const words = digestWords(groups);
   await alertAdmins(words.title, `client-crash-digest:${now.toISOString().slice(0, 10)}`, { body: words.body, link: "/village-health" });
   await markDigested(pool, ids, now);
-  return `${ids.length} report(s) in ${groups.length} line(s)`;
+  return `${groups.reduce((n, g) => n + g.count, 0)} report(s) in ${groups.length} line(s)`;
 }
 
 export function register(app: Express, deps: Deps): void {
@@ -273,8 +281,15 @@ export function register(app: Express, deps: Deps): void {
     const rows = await recentEvents(deps.getPool(), "admin", 500);
     res.setHeader("Cache-Control", "no-store");
     // The signatures, each with its count and whether it emailed; read apart so a table a release has not made yet
-    // leaves the plain list as it was.
-    const signatures = await signatureViews(deps.getPool()).catch(() => []);
-    res.json({ crashes: rows.filter((r) => r.kind === "client_crash").slice(0, 20).map((r) => ({ id: r.id, at: r.at, route: r.entityRef, text: r.text })), signatures });
+    // leaves the plain list as it was. A wider read than the list shows, because what an add-on sent is left out below.
+    const scanned = await signatureViews(deps.getPool(), SIGNATURE_SCAN).catch(() => []);
+    const signatures = scanned.filter((s) => !isRecordedNoise(s)).slice(0, 20);
+    // The plain list keeps no frames, so a line that names an injected global asks the signatures whether it was our code
+    // that reached for it. A read that cannot be made keeps every line: nothing of ours is dropped for want of an answer.
+    const lines = rows.filter((r) => r.kind === "client_crash");
+    const asked = Array.from(new Set(lines.map((r) => messagesOfCrashLine(r.text).bare).filter(mentionsInjectedGlobal)));
+    const ours = asked.length ? await oursMessages(deps.getPool(), asked).catch(() => null) : new Set<string>();
+    const crashes = lines.filter((r) => !ours || !isCrashLineNoise(r.text, (m) => ours.has(m))).slice(0, 20);
+    res.json({ crashes: crashes.map((r) => ({ id: r.id, at: r.at, route: r.entityRef, text: r.text })), signatures });
   });
 }
