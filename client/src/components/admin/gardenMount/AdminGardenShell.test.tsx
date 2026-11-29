@@ -95,18 +95,12 @@ describe("home: the grounds", () => {
     expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
   });
 
-  it("gives the map a block to fill, so the land never collapses to no width", () => {
-    // In a flex column the map's auto side margins stop it stretching, and a size container with no width of its
-    // own drew every building 0 wide. jsdom lays nothing out, so this holds the cause; the browser pass measures.
+  it("draws the frame lane's grounds home: the map, inside the home section", () => {
+    // The map's own width and layout are the frame lane's (GroundsHome; groundsWidth.test.ts holds the land's width).
     const { container } = show();
     const land = container.querySelector(".gd-grounds") as HTMLElement;
     expect(land).toBeTruthy();
-    expect(land.className).toContain("w-full");
-    const home = container.querySelector("[data-garden-home]") as HTMLElement;
-    expect(home.contains(land)).toBe(true);
-    for (let el: HTMLElement | null = land.parentElement; el && el !== home.parentElement; el = el.parentElement) {
-      expect(el.className, el.outerHTML.slice(0, 80)).not.toMatch(/(^|\s)(flex|inline-flex)(\s|$)/);
-    }
+    expect(container.querySelector("[data-garden-home]")!.contains(land)).toBe(true);
   });
 
   it("the Ceiba, which holds no tab, leads to the road to launch", () => {
@@ -210,11 +204,9 @@ describe("a place: the tab's home, its pages, and the page itself", () => {
     expect(onHome).toHaveBeenCalledOnce();
   });
 
-  it("the guide's tab is listed at the Fire until the guide's dock holds it, beside Home", () => {
+  it("the Village brain opens in the Library, its one home (Rye, 28 Nov 2026)", () => {
     const { container } = show({ tab: "brain" });
-    expect(container.querySelector('[data-garden-place="fire"]')).toBeTruthy();
-    const keys = within(screen.getByRole("navigation", { name: "Pages in The Fire" })).getAllByRole("button").map((b) => b.getAttribute("data-admin-tab"));
-    expect(keys).toEqual(expect.arrayContaining(["home", "brain"]));
+    expect(container.querySelector('[data-garden-place="library"]')).toBeTruthy();
   });
 
   it("a person's own name for a place is the name shown", () => {

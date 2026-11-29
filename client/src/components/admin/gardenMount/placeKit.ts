@@ -191,8 +191,14 @@ export function viewForTab(tab: string, search: string): OpenView | null {
 }
 
 /** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
-export function viewWhenOff(place: GardenPlaceKey, view: string): string | null {
+export function viewWhenOff(place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}): string | null {
   const at = PLACE_META[place]?.whenOff;
   if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
-  return at.split("{view}").join(encodeURIComponent(view));
+  const base = at.split("{view}").join(encodeURIComponent(view));
+  // The view's own parameters ride along, so a link keeps its filter (kind, find, tags) on the page it opens.
+  const [path, query = ""] = base.split("?");
+  const q = new URLSearchParams(query);
+  for (const [k, v] of Object.entries(params)) if (!q.has(k)) q.set(k, v);
+  const rest = q.toString();
+  return rest ? `${path}?${rest}` : path;
 }

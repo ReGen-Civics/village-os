@@ -20,6 +20,13 @@
   background-color: var(--garden-band);
   border-bottom: 1px solid color-mix(in srgb, var(--garden-gold) 35%, var(--garden-band));
 }
+/* The band's short line: one row, never wrapped; the whole of it is read aloud and shown on hover. */
+.gd-band-short {
+  flex: 1 1 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ---------- Lanterns ---------- */
 .gd-lantern {
@@ -414,6 +421,9 @@
   .gd-place-wrap > * {
     pointer-events: auto;
   }
+  .gd-rooms > li {
+    flex: none;
+  }
   .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
     position: absolute;
     top: 100%;
@@ -421,7 +431,9 @@
     right: 0;
     z-index: 3;
     display: flex;
-    flex-wrap: wrap;
+    /* One line, always: the rooms that do not fit give way to a last "More" (Place.tsx measures the fit). */
+    flex-wrap: nowrap;
+    overflow: hidden;
     justify-content: center;
     gap: 0.25rem;
     margin: 0;
@@ -582,6 +594,265 @@
   /* No second line. */
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-plaque > span:not(.gd-place-name, .gd-place-line) {
     display: none;
+  }
+}
+
+/*
+ * THE WIDE MAP THAT FILLS ITS BOX (Grounds `fill`, PASS-2): the work two thirds beside the side panel. The host gives
+ * the box its height (GroundsHome); the land takes all of it that the strip leaves, at any shape, and becomes the
+ * size container its places are measured against.
+ *
+ * THE ROWS. Three rows share the land's height. A row is its tallest painting, then one plaque (`--gd-plaque`, what
+ * shows of it under the painting) and one quick row (`--gd-quick`), so a quick row that opens under a plaque lands on
+ * empty ground and never on the row below. `--gd-k` is one unit of painting: the height left after the plaques, the
+ * quick rows and the gaps, shared out by the rows' units (`--gd-units`, Grounds.tsx wideRows), and never so large that
+ * the widest painting (26 units) leaves its quarter of the land's width. Every painting is its width in units times it.
+ */
+.gd-grounds[data-fill="true"] {
+  max-width: none;
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gd-picker-corner {
+  display: none;
+}
+@container (min-width: 38rem) {
+  .gd-grounds[data-fill="true"] .gd-land {
+    --gd-plaque: 2.125rem;
+    --gd-quick: 2rem;
+    --gd-rowgap: 0.25rem;
+    --gd-k: min(calc((100cqh - 3 * (var(--gd-plaque) + var(--gd-quick)) - 4 * var(--gd-rowgap)) / var(--gd-units, 52)), calc((25cqw - 0.75rem) / 26));
+    flex: 1 1 auto;
+    container-type: size;
+    aspect-ratio: 3 / 2;
+    min-height: 22rem;
+    max-height: none;
+  }
+  .gd-grounds[data-fill="true"] .gd-places > li {
+    left: calc(var(--gd-wx) * 1%);
+    top: calc(var(--gd-above) * var(--gd-k) + var(--gd-rows) * (var(--gd-plaque) + var(--gd-quick) + var(--gd-rowgap)) + var(--gd-rowgap));
+    width: max-content;
+  }
+  .gd-grounds[data-fill="true"] .gd-place-wrap {
+    width: auto;
+  }
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] .gd-sprite {
+    width: calc(var(--gd-ww) * var(--gd-k));
+    height: calc(var(--gd-wh) * var(--gd-k));
+    max-width: none;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  /* The plaque stands a little over the painting's foot, and says its line on one line. */
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] > .gd-plaque {
+    min-width: 8rem;
+    max-width: 11rem;
+    margin-top: -0.75rem;
+    padding: 0.25rem 0.75rem 0.3125rem;
+  }
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] .gd-place-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The row may be wider than its place, up to 14rem, standing from the place's edge nearer the land's edge. */
+  .gd-grounds[data-fill="true"] .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
+    left: calc(var(--gd-row-at, 50) * 1%);
+    right: auto;
+    width: max-content;
+    min-width: 100%;
+    max-width: 14rem;
+    transform: translateX(calc(var(--gd-row-at, 50) * -1%));
+    height: var(--gd-quick);
+    padding: 0.1875rem;
+    align-items: center;
+  }
+  .gd-grounds[data-fill="true"] .gd-room {
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+  }
+  /* The ground picker, small, in the land's lower right corner: two by two, its line said and not shown. */
+  .gd-grounds[data-fill="true"] .gd-picker-corner {
+    display: block;
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 1;
+  }
+  .gd-picker-corner .gd-ground-picker > p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gd-picker-corner .gd-lens {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    background-color: var(--garden-band);
+  }
+  .gd-picker-corner .gd-lens button {
+    min-height: 1.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.5rem;
+  }
+}
+
+/* ---------- The Grounds as a home: the map, then "Needs you" under it, in the work two thirds ---------- */
+.gd-home-box {
+  container-type: inline-size;
+  min-width: 0;
+}
+.gd-home {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+/* With a work column of 48rem or more, the home is the screen under the shell's header, exactly as tall as KitPage's
+   side panel beside it. Read off the work column's own width, never the window's. */
+@container (min-width: 48rem) {
+  .gd-home {
+    height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
+    min-height: 32rem;
+  }
+  .gd-home .gd-grounds[data-fill="true"] .gd-land {
+    aspect-ratio: auto;
+  }
+}
+
+/* "Needs you": one row of three compact cards, each a door. */
+.gd-needs {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 1rem;
+  background-color: var(--garden-surface);
+  border: 1px solid color-mix(in srgb, var(--garden-gold) 32%, var(--garden-surface));
+  color: var(--garden-ink);
+}
+.gd-needs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+.gd-needs-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--garden-ink);
+}
+.gd-needs-all.gd-needs-all {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.gd-needs-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gd-needs-quiet {
+  margin: 0;
+  align-self: center;
+  color: var(--garden-ink-soft);
+  font-size: 0.875rem;
+}
+.gd-need {
+  display: grid;
+  grid-template-columns: 2rem minmax(3.75rem, 1fr) minmax(0, auto);
+  grid-template-areas: "art what what" "art who door";
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.125rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--garden-line) 45%, var(--garden-raised));
+  border-radius: 0.75rem;
+  background-color: var(--garden-raised);
+  color: var(--garden-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gd-need:hover {
+  border-color: var(--garden-gold);
+}
+.gd-need:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 2px;
+}
+.gd-need-art {
+  grid-area: art;
+  width: 2rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+.gd-need-what {
+  grid-area: what;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gd-need-who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.gd-need-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gd-need-door {
+  grid-area: door;
+  color: var(--garden-gold-lit);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (min-width: 40rem) {
+  .gd-needs {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .gd-needs-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .gd-needs-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

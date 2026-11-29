@@ -41,12 +41,17 @@
  */
 import { Suspense, useId, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, ReturnToGarden, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
+import { LANTERN_OF } from "@shared/gardenLanternOf";
+import type { InboxSource } from "@shared/reviewInboxSources";
 import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
+// From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
+import { KitPage } from "@/components/kit/KitPage";
+import { SidePanel } from "@/components/kit/SidePanel";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -103,6 +108,12 @@ export interface AdminGardenShellProps {
   afterRow?: (place: GardenPlaceKey) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
+  /**
+   * Find anything (Admin's search), for the side panel's top. With it given, the garden draws the kit's page: the
+   * work in two thirds and ONE side panel in the last third (Find above the guide), at the same place in the tree on
+   * the grounds and in every place, so the guide's conversation and a typed search survive a move. A sheet on a phone.
+   */
+  find?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
   children: ReactNode;
 }
@@ -116,7 +127,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -125,7 +136,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const rowLabel = useId();
 
   // A place's own view wins over a tab: it is that place, drawing its own page.
-  const openView = view && hasView(view.place, view.view) ? view : null;
+  // A view the place does not declare opens the place's first view, never the grounds.
+  const openView = view && hasView(view.place, view.view) ? view : view && firstView(view.place) ? { ...view, view: firstView(view.place)! } : null;
   const ground: GardenPlaceKey | null = openView ? openView.place : tab === null ? null : (groundOfTab(tabs, tab) ?? "fire");
   const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   // THE LANTERNS are the one count split by place: the decisions waiting on this person, as the review list's own
@@ -135,6 +147,21 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const lanterns = useLanterns(ground === null);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
+  // The Needs-you strip: the list's own first rows, each a door to where it is decided, from the same read as the lanterns.
+  const needsItems: NeedsItem[] = lanterns.phase === "ready"
+    ? (lanterns.items ?? []).map((row) => {
+        const place = LANTERN_OF[row.source as InboxSource] ?? "hall";
+        const tabThere = tabOfDoor(row.decideAt, place, tabs, groups, settle);
+        const label = t({ message: "Open it", context: "admin garden, the Needs-you strip's door" });
+        return {
+          key: row.key,
+          place,
+          what: row.summary,
+          ...(row.filedAt ? { since: row.filedAt } : {}),
+          door: tabThere ? { label, onOpen: () => onOpenTab(tabThere) } : { label, href: row.decideAt },
+        };
+      })
+    : [];
   const waitingAt = (place: GardenPlaceKey): number => {
     const w = needs.waits[place];
     return w.known ? w.waiting.length : 0;
@@ -145,7 +172,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
     const first = waitingAtPage ?? firstOnGround(tabs, place, groups);
     // A place with views of its own opens its first view (placeKit.ts), unless a waiting decision names one of its tabs.
-    const ownFirst = !waitingAtPage && onOpenView ? firstView(place) : null;
+    // A place with views of its own opens its first view, even when lit: its own view is where its waiting work lives.
+    const ownFirst = onOpenView ? firstView(place) : null;
     const subtitle = PLACE_META[place]?.subtitle;
     const line = subtitle ? { note: words(subtitle) } : {};
     const lead = GROUND_LEADS[place];
@@ -190,15 +218,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const views = ground && onOpenView ? viewsOf(ground) : [];
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
+  // A place's own Rail and Dock (its panel.tsx), handed to the kit page while that place is open.
+  const Rail = ground ? lazyPart<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>(ground, "Rail") : null;
+  const PlaceDock = ground ? lazyPart<{ tab: string | null; view: string | null }>(ground, "Dock") : null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
     : null;
 
-  return (
-    <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(placeTitle) : header}
-      <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
+  // What the person works on: the map on the grounds, or the place with its row and its page.
+  const work = (
+    <>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
           // item with auto margins in a flex column is not stretched, so the land had no width and every building
@@ -207,10 +237,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           <section
             aria-label={t({ message: "The grounds", context: "admin garden, home" })}
             className="block p-4 sm:p-6"
-            style={{ ["--gd-grounds-above" as string]: "19rem" }}
             data-garden-home={lens}
           >
-            {lens === "grounds" ? <Grounds className="w-full" places={places} /> : <Desk className="w-full" places={places} />}
+            {lens === "grounds" ? (
+              // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
+              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") } }} />
+            ) : (
+              <Desk className="w-full" places={places} />
+            )}
           </section>
         ) : (
           <section aria-labelledby={`${rowLabel}-name`} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-place={ground}>
@@ -288,6 +322,26 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
             )}
           </section>
         )}
+    </>
+  );
+
+  return (
+    <div className="min-h-screen" data-admin-garden="">
+      {typeof header === "function" ? header(placeTitle) : header}
+      <GardenFrame band={band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+        {find ? (
+        <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
+        <KitPage
+          panel={<SidePanel find={find} guide={dock ?? <GuideSlot />} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
+          panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
+          barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
+          rail={Rail && ground ? <Suspense fallback={null}><Rail tab={tab} view={openView?.view ?? null} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></Suspense> : undefined}
+          dock={PlaceDock ? <Suspense fallback={null}><PlaceDock tab={tab} view={openView?.view ?? null} /></Suspense> : undefined}
+        >
+          {work}
+        </KitPage>
+        </div>
+        ) : work}
       </GardenFrame>
     </div>
   );
