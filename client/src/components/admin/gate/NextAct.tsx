@@ -74,7 +74,6 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       first: (typeof p?.proposer === "string" && p.proposer.trim()) || wr.current.theApplicant,
       roles,
       circle: rn.anchorCircle ?? null,
-      nextCallRole: rn.followup ?? null,
       finalCallRole: rn.finalCall ?? null,
     };
     const you = wt.walkthrough.you ?? {};

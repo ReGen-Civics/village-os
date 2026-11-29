@@ -84,6 +84,8 @@ describe("the Next act panel", () => {
     answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application, or say it is not shortlisted." }, { mayFirstReply: false, mayShortlist: true });
     rerender(<NextAct appId="op-p1" version={1} />);
     await screen.findByRole("heading", { name: "Shortlist" });
+    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("opens the next conversation to book");
+    expect(container.querySelector("[data-kit-tells]")?.textContent).not.toContain("Community Steward");
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Maya has been told by email: “We've picked up your proposal”. Next: Shortlist this application, or say it is not shortlisted."));
     expect(container.querySelector("[data-gate-live]")?.getAttribute("aria-live")).toBe("polite");
     expect(document.activeElement?.id).toBe("gate-next-title");
