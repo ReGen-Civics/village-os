@@ -2,13 +2,31 @@
 # Keep this fast and boring: the same three commands every session runs locally
 # (MODULES_MASTER_PLAN.md Part 2.3), plus an advisory audit and a bundle report.
 #
-# Three jobs, since 2026-10-21 (Rye: "split the tests"):
+# The jobs, since 2026-10-21 (Rye: "split the tests"):
 #
-#   verify          install, both typechecks, every guard, the build, the budgets
+#   build           `pnpm build`, ONCE per run, uploaded as the dist artifact
+#   verify          install, both typechecks, every guard, the budgets
 #   test (i/N)      the vitest suite in N=6 shards, each against its own MySQL
 #   tests-ran-once  reads every shard's report back: each file once, all passed
+#   browser-smoke   the built server in Chromium and an iPhone WebKit
 #
-# Each test shard builds before it tests: the e2e suites boot dist/index.js.
+# THE APP IS BUILT ONCE (the lead, 28 Nov 2026: "Yes build once in CI").
+# verify, every shard and browser-smoke download the build job's dist/ and
+# run scripts/check-dist-artifact.mjs before anything reads it: the build of
+# THIS commit, from THIS run, byte for byte, and fresh against the sources
+# here by server/db/distFreshness.ts with every input hashed. A job that
+# cannot get it FAILS; nothing builds for itself any more. The e2e suites
+# boot dist/index.js, so a shard still tests a real bundle, now the same one
+# as every other job. The critical path, before and after, is under `build:`.
+#
+# A PUSH THAT ONLY MOVES THE VERSION PASSES AT ONCE (the lead, 28 Nov 2026).
+# The build job's first step, scripts/version-only-fast-path.mjs, compares a
+# pull_request push with the PR's previous head. When only the version-bump
+# files differ, each in its permitted way, and the previous head's run is
+# green on all nine jobs on the same base, every job runs one step that says
+# so and passes under its own name; nothing is built or tested. Every other
+# step carries `env.VERSION_ONLY != 'true'`, and the script's self-test fails
+# on a step that does not. Main pushes, and everything else, run in full.
 name: ci
 
 on:
@@ -148,8 +166,150 @@ defaults:
     shell: bash
 
 jobs:
-  verify:
+  # THE BUILD, ONCE PER RUN (the lead, 28 Nov 2026: "Yes build once in CI").
+  #
+  # Until then every run built the app eight times: verify, each of the six
+  # shards and browser-smoke each ran `pnpm build` on its own runner, 50s to
+  # 1m25s apiece. Now this job builds, writes dist/.build-artifact.json (the
+  # commit, the run, and a digest over every file it built), and uploads dist/.
+  # verify, the shards and browser-smoke `need` it, download it, and run
+  # scripts/check-dist-artifact.mjs before anything reads it. That check
+  # refuses another sha, another run, a changed, added or dropped file, an
+  # ALLOW_STALE_DIST in the job, and a bundle server/db/distFreshness.ts calls
+  # stale. distFreshness hashes EVERY input of a bundle built on another
+  # machine, because an mtime on the downloading runner proves nothing about
+  # it (see that file's header), and the check prints how many it hashed.
+  # "Another machine" is the checkout directory's inode and birth time, not
+  # the hostname: on the first run of this, verify's runner had the build
+  # runner's hostname and path (scripts/lib/checkoutIdentity.mjs).
+  #
+  # WHY A JOB OF ITS OWN, AND NOT verify. `needs:` waits for a whole job, and
+  # verify takes 6m38s to 10m10s (main, 28 Nov), so shards that needed verify
+  # would start that much later. This job is install and build only, no MySQL,
+  # a shallow checkout (the build reads HEAD and its commit date alone).
+  #
+  # THE CRITICAL PATH, measured on three main push runs on 28 Nov 2026
+  # (46173684159, 46170706095, 46122106632), BEFORE this change:
+  #
+  #   job              duration          of which its own build
+  #   verify           6m38s to 10m10s   57s to 1m25s
+  #   test (i/6)       7m57s to 14m10s   50s to 1m24s
+  #   browser-smoke    7m18s to 7m59s    58s to 1m22s
+  #   tests-ran-once   23s to 30s, starting after the slowest shard
+  #   whole run        13m39s to 14m44s: the slowest shard, then tests-ran-once
+  #
+  # AFTER, measured on this change's own pull_request run (46202598838):
+  #
+  #   build            1m45s (the build itself 1m22s, the upload 2s, 9.5 MB)
+  #   verify           8m58s, starting at +1m49s
+  #   test (i/6)       8m22s to 10m35s; download 1s to 3s, the check 1s
+  #   browser-smoke    12m02s, of which 5m08s was its checkout failing to reach
+  #                    github.com twice (a runner fault); about 7m without it
+  #   tests-ran-once   26s, done at +12m52s
+  #
+  # The suite now starts 2m37s to 2m52s into the run, against 1m32s to 2m23s
+  # before: this job in front (1m47s) less the shard's own build. So the path
+  # is about half a minute to a minute longer by construction, and the run is
+  # still decided by the slowest shard's Test step, which moved by minutes
+  # between identical runners in the runs above (this one's was 9m35s). What
+  # it buys: seven fewer builds a run (about six runner-minutes net) and one
+  # bundle under every job. (Shards that started at once and polled for the
+  # artifact would win most of that back, at the cost of an API poll in every
+  # job. Not done.)
+  #
+  # A RE-RUN. The artifact is named by the attempt that built it, and every
+  # job reads that attempt from this job's output, so `gh run rerun --failed`
+  # of a shard downloads the build its first attempt used, and a re-run of
+  # this job uploads a fresh name instead of a second `dist` beside the first.
+  build:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # The build took 50s to 1m25s inside the other jobs; 10 is five times this job.
+    timeout-minutes: 10
+    outputs:
+      attempt: ${{ github.run_attempt }}
+      # 'true' only when scripts/version-only-fast-path.mjs proved this push
+      # changes nothing but the version; anything else, an error included, is
+      # 'false' and the run is the full run.
+      fast: ${{ steps.version.outputs.fast == 'true' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Version-only fast path?
+        id: version
+        # THE LEAD, 28 Nov 2026: a commit that only bumps the version "should
+        # pass straight away". On a pull_request push whose head differs from
+        # the previous head ONLY in the version-bump files, each in its
+        # permitted way, and whose previous head has a completed run green on
+        # all nine jobs that tested it on the same base, every job below passes
+        # at once under its own name and nothing is built or tested. Anything
+        # else, every main push, any error: the full run. The rule, the
+        # refusals and the self-test are in scripts/version-only-fast-path.mjs
+        # and .test.mjs; the proof or the refusals go to this job's summary.
+        # The runner's own node, before setup-node, so a fast run is fast.
+        # continue-on-error so a broken check means a full run, never a red one.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/version-only-fast-path.mjs --out "$RUNNER_TEMP/version-only"
+
+      - name: Keep the tree this run tests
+        # tested-tree.json: this run's merge commit, its base and head, and
+        # whether it ran in full. The NEXT push to this pull request reads it
+        # to prove its previous head was tested on the same base. Tiny, and
+        # kept a month because a version bump can come days later.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-tree-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/version-only/tested-tree.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ steps.version.outputs.fast != 'true' }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ steps.version.outputs.fast != 'true' }}
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        if: ${{ steps.version.outputs.fast != 'true' }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        if: ${{ steps.version.outputs.fast != 'true' }}
+        run: pnpm build
+
+      - name: Write the build's receipt
+        # dist/.build-artifact.json: GITHUB_SHA (refused if the checkout is any
+        # other commit), the run, the attempt, and a digest over every file.
+        if: ${{ steps.version.outputs.fast != 'true' }}
+        run: node scripts/check-dist-artifact.mjs --write
+
+      - name: Upload the build
+        if: ${{ steps.version.outputs.fast != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-attempt-${{ github.run_attempt }}
+          path: dist/
+          # The freshness receipts (.build-inputs*.json) and the build receipt
+          # are dot files, which upload-artifact leaves out by default. The
+          # check counts files, so a dropped one fails every job that reads it.
+          include-hidden-files: true
+          if-no-files-found: error
+          # The same as the shard reports, so a re-run that can read those
+          # can read the build too.
+          retention-days: 7
+
+  verify:
+    # Needs the build for the budgets and the lazy-chunk check, and runs even
+    # when the build failed, so every guard still reports and the build's
+    # failure is its own fact (the download step fails by name).
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     # 20, cut from 40 on 2026-10-21 when the suite moved out to the `test` jobs below.
     # Everything left here took 4m40s on b878eaf (the guard self-tests 2m21s of it,
@@ -230,9 +390,20 @@ jobs:
           --health-cmd "mysqladmin ping -h localhost -pci-test"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      VERSION_ONLY: ${{ needs.build.outputs.fast }}
       TEST_DATABASE_URL: mysql://root:ci-test@127.0.0.1:3306/mysql
     steps:
+      - name: Version-only fast path
+        # The build job proved this head differs from a whole green previous
+        # head only in version-bump files (scripts/version-only-fast-path.mjs,
+        # the proof is in the build job's summary). Every other step below
+        # carries `env.VERSION_ONLY != 'true'`, so this is the only one that runs.
+        if: ${{ env.VERSION_ONLY == 'true' }}
+        run: |
+          echo "Version-only push: every guard, typecheck and budget passed by the previous head's green run, nothing built or tested here. The proof is in the build job's summary." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           # The two migration guards below both ask "what did the PREVIOUS
           # release have?", and answer it from git. The default here is
@@ -247,17 +418,21 @@ jobs:
           fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # version comes from package.json "packageManager" — one source of truth
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: pnpm install --frozen-lockfile
 
       - name: Match production's sql_mode
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Production is MySQL 9.7.2 (read in Railway, 2026-11-10) with IGNORE_SPACE on top
         # of the engine default. The service container cannot take mysqld arguments, so
         # the mode is set globally before any suite connects. IGNORE_SPACE is what makes
@@ -268,9 +443,11 @@ jobs:
           const [r]=await c.query('SELECT VERSION() AS v, @@GLOBAL.sql_mode AS m');console.log(r[0]);await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
 
       - name: Typecheck
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: pnpm check
 
       - name: Typecheck tests
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # `pnpm check` above uses tsconfig.json, which EXCLUDES **/*.test.ts, so
         # it cannot see a test calling a helper with an old signature. That
         # surfaces thirty minutes into the suite as an assertion error instead.
@@ -286,6 +463,7 @@ jobs:
         run: npx tsc -p tsconfig.tests.json --noEmit
 
       - name: Migration numbers
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Two migrations may not share a number, and no upstream migration may
         # take a number a village was promised.
         #
@@ -315,6 +493,7 @@ jobs:
         run: node scripts/check-migration-numbers.mjs
 
       - name: Migration SQL calls only functions production has run
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # WHY THIS IS A SEPARATE STEP FROM THE TWO BELOW, and what it cost to
         # learn. On 2026-11-01 batch 74 merged with 0298, which computed a
         # derived id in SQL with SHA1(). Every gate in this workflow was green,
@@ -340,6 +519,7 @@ jobs:
         run: node scripts/check-migration-sql.mjs
 
       - name: Migration compatibility (expand, never contract)
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The gate above asks whether a migration can be TOLD APART from
         # another one. This asks whether landing it leaves the fleet
         # recoverable.
@@ -378,6 +558,7 @@ jobs:
         run: node scripts/check-migration-compat.mjs
 
       - name: Guard self-tests, all of them
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # THE GUARDS HAVE SELF-TESTS AND NOTHING RAN MOST OF THEM.
         #
         # Filed by the gates lane and wired here because ci.yml has one owner.
@@ -410,6 +591,7 @@ jobs:
         run: node scripts/run-self-tests.mjs
 
       - name: Brand guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # S56: platform code carries no village's brand (invariant 2.1 #2).
         # Hard-clean zones must be spotless; ratchet zones may only burn down.
         # A fork inherits the platform by pulling — a welded-in village name
@@ -417,6 +599,7 @@ jobs:
         run: node scripts/check-brand-refs.mjs
 
       - name: Fork env audit
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # .env.example is the only list of what a founder must set, and it
         # calls itself the single source of truth. This compares it against
         # every env read in server/ and shared/, so a variable the code
@@ -429,6 +612,7 @@ jobs:
         run: node scripts/fork-env-audit.mjs
 
       - name: Public tree
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # This repository is public and linked from regencivics.earth. On
         # 2026-10-02 its tree still held the fleet ledger, session prompts, a
         # production database's proxy host, Railway ids and the path to the
@@ -438,6 +622,7 @@ jobs:
         run: node scripts/check-public-tree.mjs
 
       - name: Voice guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Shipped language follows the house writing rules (the Rye Voice
         # Profile). It reads only JSX text and string literals, parsed with
         # the TypeScript compiler, so comments and classNames cannot trip it.
@@ -445,6 +630,7 @@ jobs:
         run: node scripts/check-voice.mjs
 
       - name: Server dates in the village's calendar
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A bare toLocaleDateString() on a server formats in the container's
         # UTC and its M/D/Y, so a village a day ahead of UTC is told the wrong
         # day (readiness R134). Two vote notices shipped that way after the fix
@@ -454,6 +640,7 @@ jobs:
         run: node scripts/check-server-dates.mjs
 
       - name: Dash guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A hyphen standing in for a dash. check-voice structurally cannot see
         # this: it bans em-dashes and en-dashes, so the failure it creates is a
         # lone hyphen doing a dash's job, which reads as ordinary punctuation to
@@ -466,6 +653,7 @@ jobs:
         run: node scripts/check-hyphen-dash.mjs
 
       - name: Translation ratchet
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # New user-facing English goes through Lingui (<Trans>, t, msg) so it
         # can be translated (internal spec i18n, US6.1). Counts per file what
         # does not, against scripts/i18n-ratchet-baseline.json; old strings
@@ -474,6 +662,7 @@ jobs:
         run: node scripts/check-i18n-ratchet.mjs
 
       - name: Translation catalogs
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # en.po matches the code; short strings carry a context; reviewed
         # languages translate their scope; every translation keeps its
         # source's arguments, plural categories, select keys and tags (spec
@@ -482,6 +671,7 @@ jobs:
         run: node scripts/check-i18n-catalogs.mjs
 
       - name: Auth guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A client call to a route that refuses strangers carries a token.
         # This deployment authenticates by `Authorization: Bearer` alone, with
         # no cookie fallback, so a call without it is a stranger's call. The
@@ -494,6 +684,7 @@ jobs:
         run: node scripts/check-auth-fetch.mjs
 
       - name: Admin reach guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # An admin write route that nothing in the browser calls is not a
         # feature a founder has. Two shipped that way and both were found by a
         # person reading files: DELETE /api/admin/org/seatings/:id and its
@@ -509,6 +700,7 @@ jobs:
         run: node scripts/check-admin-reach.mjs
 
       - name: Save honesty guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The guard above asks whether a founder can REACH a route. This one
         # asks whether the control that calls it tells the truth afterwards.
         #
@@ -539,6 +731,7 @@ jobs:
         run: node scripts/check-save-honesty.mjs
 
       - name: Hook order guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # This repo has no eslint, so it has no react-hooks/rules-of-hooks, and
         # on 2026-09-07 a hook shipped below two guards in Profile.tsx. React
         # counts hooks per render, so the count changed and the page threw
@@ -555,6 +748,7 @@ jobs:
         run: node scripts/check-hook-order.mjs
 
       - name: Repo payload guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The guard above proves a founder can REACH a route. This one asks
         # whether the route works, because two shipped that could never succeed
         # in any version and every gate here passed them both.
@@ -580,6 +774,7 @@ jobs:
         run: node scripts/check-repo-payloads.mjs
 
       - name: Mirror annotation guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The client keeps small lookup tables beside the union types the server
         # sends: a hint per module lifecycle, words per ballot outcome, a colour
         # per decision method. Written Record<string, T> they are a promise
@@ -600,6 +795,7 @@ jobs:
         run: node scripts/check-mirror-annotations.mjs
 
       - name: Upload strip guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A public, unauthenticated route wrote a stranger's file straight to
         # the uploads volume with multer's diskStorage, and /api/uploads served
         # it inline. A photograph taken on the land carries the land's GPS
@@ -619,6 +815,7 @@ jobs:
         run: node scripts/check-upload-strip.mjs
 
       - name: One mail door guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every email is written to comms_messages before it is sent, and that
         # row is where permission, suppression and "did they get it" live. A
         # send that reaches the provider any other way has none of them and
@@ -635,6 +832,7 @@ jobs:
         run: node scripts/check-one-mail-door.mjs
 
       - name: Living map artifact budget
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The bundle budget below measures dist/public. The living map is served
         # straight from docs/prototypes and never copied into dist, so it is the
         # largest thing this site sends to a phone and the one thing no budget
@@ -646,6 +844,7 @@ jobs:
         run: node scripts/check-artifact-budget.mjs
 
       - name: Doc link guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The documentation routes a reader to files by path, and it
         # deliberately links instead of restating so it cannot drift from the
         # code. That design has one failure mode: a file moves, every link to it
@@ -665,6 +864,7 @@ jobs:
         run: node scripts/check-doc-links.mjs
 
       - name: Route reachability
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every gate above this line asks whether a page WORKS. This one asks
         # whether it can be REACHED.
         #
@@ -683,6 +883,7 @@ jobs:
         run: node scripts/check-route-reachability.mjs
 
       - name: Living map route list
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The gate above asks whether a route can be reached from the CLIENT. This
         # one asks whether the living map agrees the route exists at all.
         #
@@ -709,6 +910,7 @@ jobs:
         run: node scripts/check-map-routes.mjs
 
       - name: Image budget
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Format, per-file size, and a total that may only fall.
         #
         # The bundle budget below already caps a single image at 400 KB, and it
@@ -726,6 +928,7 @@ jobs:
         run: node scripts/check-image-budget.mjs
 
       - name: Theme literals
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A ratchet on hard-coded colour literals in the client, filed by the
         # tokens lane and wired here because ci.yml has one owner. Same shape
         # and same neighbourhood as the two budgets above: dependency-free, no
@@ -742,6 +945,7 @@ jobs:
         run: node scripts/check-theme-literals.mjs
 
       - name: Identity keys
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # No village's identity in the defaults every fork inherits.
         #
         # This exists because of a real outage on 2026-08-31: Amora's name,
@@ -774,6 +978,7 @@ jobs:
       # runs in `Guard self-tests, all of them`, above, with the other eight.)
 
       - name: Village facts in copy
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # No village's PRICES, units, token names or staff in the pages every
         # fork inherits. The step above guards the config; this one guards the
         # copy, which is where these were found.
@@ -808,6 +1013,7 @@ jobs:
         run: node scripts/check-village-facts.mjs
 
       - name: E2E database isolation
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every suite that spawns the built server must hand it its own scratch
         # schema. All 41 do; nothing enforced it, and the 42nd that forgets the
         # line does not fail, it passes against a real database and writes as it
@@ -815,6 +1021,7 @@ jobs:
         run: node scripts/check-e2e-db-isolation.mjs
 
       - name: E2E port windows
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every e2e suite picks its own port as BASE + (process.pid % WIDTH) and
         # nothing checked the arithmetic. One suite used a FIXED port, five bases
         # were shared by eleven files, and the survey comments in the files' own
@@ -823,6 +1030,7 @@ jobs:
         run: node scripts/check-e2e-ports.mjs
 
       - name: File line ratchet
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Tracked files may only shrink. Written months ago and wired to
         # nothing: not CI, not package.json, not another script. An unwired
         # guard in the tree reads to the next contributor as coverage that
@@ -830,6 +1038,7 @@ jobs:
         run: node scripts/check-file-lines.mjs
 
       - name: Ratchet baselines only fall
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every scripts/*-baseline.json against the merge base. Each ratchet
         # refuses a raise inside its own --update-baseline, and the gate path of
         # each only asks whether the tree fits, so a raise typed into the JSON
@@ -839,6 +1048,7 @@ jobs:
         run: node scripts/check-ratchet-baselines.mjs
 
       - name: Module validator, on every pull request
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The raw-SQL burn-down and clause 13's contribution rules (raw fetch,
         # raw SQL, eval, protected-table writes, embedded credentials, new
         # dependencies) ran only in module-intake.yml, which is path-gated and
@@ -848,10 +1058,12 @@ jobs:
         run: node scripts/validate-module.mjs --all --diff="origin/${{ github.base_ref || 'main' }}"
 
       - name: Tailwind gray ratchet
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Same story, same fix: present in the tree, invoked by nothing.
         run: node scripts/check-tailwind-gray.mjs
 
       - name: Tailwind palette ratchet
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Every page paints from the village's Admin palette (Rye 2026-11-09).
         # Tailwind's default palette (bg-emerald-50, text-blue-900, ...) is
         # compiled in and no Admin setting reaches it; the per-file count only falls.
@@ -867,6 +1079,7 @@ jobs:
         run: node scripts/check-text-boxes.mjs
 
       - name: Design rule (the joining journey draws in the profile's look)
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # docs/DESIGN_RULE.md. A hard rule on a declared list of files, not a
         # ratchet: the sheet's world on every journey page, semantic colour
         # tokens, the display face, three corner sizes and one shadow.
@@ -875,6 +1088,7 @@ jobs:
         run: node scripts/check-design-rule.mjs
 
       - name: Generated docs are main's, not this pull request's
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Main regenerates GOVERNANCE.md, governance-lineage.md, TOKENS.md, VARIABLES.md,
         # MODULES.md, CAPABILITIES.md, the generated regions of ECONOMICS.md and en.po after
         # every merge (.github/workflows/generated-docs.yml). A pull request that commits one
@@ -888,6 +1102,7 @@ jobs:
         run: node scripts/check-generated-docs-untouched.mjs
 
       - name: Token doc
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # docs/TOKENS.md is GENERATED from the migrations and the server
         # source, and this is the step that makes it worth reading. It
         # regenerates the document and fails when the committed text and the
@@ -907,6 +1122,7 @@ jobs:
         run: node scripts/check-token-doc.mjs
 
       - name: Economics doc
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # docs/ECONOMICS.md is HALF generated. Its token table, faucets, mint
         # rules, sinks, boot invariants, member-facing refusals and occurrence
         # keys are rendered from the migrations and the server source by
@@ -920,6 +1136,7 @@ jobs:
         run: node scripts/check-economics-doc.mjs
 
       - name: Economics doc, narrative not stale
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The other half of that document is prose no generator can rebuild:
         # the spend side, the exit path, the worked examples, the failure
         # modes a member meets. This fails when a file on the ECONOMY SURFACE
@@ -937,6 +1154,7 @@ jobs:
         run: node scripts/check-economics-narrative.mjs
 
       - name: Typed payout guard
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # No page states a payout figure it did not read from data. The
         # Co-Creators Guide typed "40-300" Gratitude for quests and
         # "200-500/month" for roles, and nothing paid either (Rye, 2026-10-21).
@@ -946,6 +1164,7 @@ jobs:
         run: node scripts/check-typed-payouts.mjs
 
       - name: Token doc, self-test
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The generator's own fixture suite: the UPDATE sweep it exists to
         # catch, the statement shapes it must refuse rather than skip, and the
         # two escape-hatch directives. A reader nobody has proven can refuse is
@@ -953,6 +1172,7 @@ jobs:
         run: node scripts/generate-token-doc.test.mjs
 
       - name: Governance doc
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # docs/GOVERNANCE.md is GENERATED from the engine, the subject
         # registry, the dials, the capability tables, the module definition,
         # the clock and the route registrations. This regenerates it and fails
@@ -969,6 +1189,7 @@ jobs:
         run: node scripts/check-governance-doc.mjs
 
       - name: Governance doc, self-test
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The generator's own fixture suite: the coverage refusals in both
         # directions, the route door it must decline to classify instead of
         # guessing, and the house writing rules over every sentence a person
@@ -976,6 +1197,7 @@ jobs:
         # green either way.
         run: node scripts/generate-governance-doc.test.mjs
       - name: Game variables doc matches the registry
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Three documents nobody writes by hand. Each generator reads the real
         # source by transpiling and IMPORTING it, never by regex, and each
         # checker regenerates and byte-compares. The import matters: 28 of the
@@ -991,9 +1213,11 @@ jobs:
         run: node scripts/check-variables-doc.mjs
 
       - name: Module registry doc matches the registry
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: node scripts/check-modules-doc.mjs
 
       - name: Capability doc matches the gate
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The one that most needed writing. CLAUDE.md described this gate in
         # five steps for two weeks after 0f8d041 gave it a sixth, and nothing
         # could notice. The generator RUNS the real gate and tabulates its
@@ -1001,6 +1225,7 @@ jobs:
         run: node scripts/check-capabilities-doc.mjs
 
       - name: Every module has a contract doc
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Two directions. FORWARD is a ratchet on how many modules have no
         # contract document, because ten of twenty-three did when this was
         # written, including all four CORE modules a village cannot switch off:
@@ -1014,6 +1239,7 @@ jobs:
         run: node scripts/check-module-docs.mjs
 
       - name: Server index size
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The monolith ratchet: server/index.ts may only ever shrink, in lines
         # AND in route registrations, and no file under server/routes/ may pass
         # 2,000 lines so it cannot simply move house.
@@ -1030,6 +1256,7 @@ jobs:
         run: node scripts/check-server-index-size.mjs
 
       - name: Route limits
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A route anybody can reach, that a stranger can turn into cost the
         # village cannot refuse, has to be bounded.
         #
@@ -1044,6 +1271,7 @@ jobs:
         run: node scripts/check-route-limits.mjs
 
       - name: Boot path imports
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Nothing heavy may be STATICALLY imported from server/index.ts.
         #
         # server/lib/base-reads.ts imported viem and viem/chains at module top
@@ -1067,6 +1295,7 @@ jobs:
         run: node scripts/check-boot-imports.mjs
 
       - name: Test pools pin their session zone
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A REPO-WIDE RATCHET THAT ONLY A TEST ENFORCED, until now.
         #
         # server/testPoolRatchet.test.ts spawns this script, so the only thing
@@ -1089,14 +1318,27 @@ jobs:
         # Dependency-free, no database.
         run: node scripts/check-test-pool-timezone.mjs
 
-      - name: Build
+      - name: Download the build
+        id: dist
+        # The build job's dist/, the one bundle every job in this run tests
+        # (see `build:` above). Where `pnpm build` used to run, and like it,
+        # even behind a failed guard, so a guard failure and a build failure
+        # are reported as the two different facts they are. A build that
+        # failed or never uploaded fails HERE, by name; nothing builds instead.
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled()) }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
         id: build
-        # Runs even behind a failed guard, so a guard failure and a build
-        # failure are reported as the two different facts they are. The suite
-        # no longer runs here: each `test (i/N)` job below builds its own
-        # bundle, so it never waits on this job or depends on its guards.
-        if: ${{ !cancelled() }}
-        run: pnpm build
+        # Refuses another sha, another run, a changed or missing file, and a
+        # bundle distFreshness calls stale (every input hashed, because the
+        # receipts were written on the build job's runner). The budgets below
+        # measure only what passes. scripts/check-dist-artifact.mjs.
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.dist.outcome == 'success') }}
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: Lazy chunks carry no top-level await race
         # Release 1.3.27: two lazy imports of a chunk that opened with a
@@ -1107,7 +1349,7 @@ jobs:
         # state reachable from two import sites, no old copy loader, and every
         # copy part fetched by every import that can run its chunk. The
         # fixture suite first, so a guard that stopped refusing is caught too.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.build.outcome == 'success') }}
         run: |
           node scripts/check-lazy-chunk-tla.test.mjs
           node scripts/check-lazy-chunk-tla.mjs dist/public/assets
@@ -1117,6 +1359,7 @@ jobs:
       # `tests-ran-once` proves the shards between them ran every file.)
 
       - name: Bundle budget
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A report nobody reads is not a guard. The plan called for a threshold
         # "as a two-line change; do the splitting when the line goes red" — so
         # here is the line. It is a RATCHET on the main JS bundle: growth is
@@ -1235,7 +1478,7 @@ jobs:
         # budget-comment.yml can tell the pull request what it costs against
         # main before a ceiling fails it. Main's push runs keep theirs too:
         # they are the baseline. Measures only; the gate is the step above.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.build.outcome == 'success') }}
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -1254,7 +1497,7 @@ jobs:
           cat "$RUNNER_TEMP/dist-budget/budget.json"
 
       - name: Upload the budget numbers
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-budget
@@ -1263,6 +1506,7 @@ jobs:
           retention-days: 14
 
       - name: Main stays green after the docs bot folds this tree
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # After the merge, generated-docs.yml folds the es.d fragments into
         # es.po and re-extracts en.po, then pushes that as a bot commit. On
         # 26 Nov 2026 that commit turned main red twice while the release
@@ -1280,6 +1524,7 @@ jobs:
         run: node scripts/check-post-fold.mjs --fold
 
       - name: Dependency audit
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # BLOCKING on FINDINGS, and deliberately not blocking on a registry that
         # will not answer. Those are two different facts and `pnpm audit` returns
         # one exit code for both.
@@ -1312,7 +1557,7 @@ jobs:
         # job red or a red one green; the job's verdict is the steps above.
         # The default token is read-all on this repository, which covers the
         # actions API.
-        if: ${{ always() }}
+        if: ${{ env.VERSION_ONLY != 'true' && (always()) }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1376,9 +1621,18 @@ jobs:
   # so a shard with no TEST_DATABASE_URL, or one that provisioned no scratch
   # schema, fails its own job with the same message the single run gave. Each
   # shard prints its own provisioning receipt, builds its own template schema
-  # in its own MySQL, and checks its own bundle against distFreshness.
+  # in its own MySQL, and checks the bundle against distFreshness, twice: once
+  # in scripts/check-dist-artifact.mjs before the suite, and again in vitest's
+  # globalSetup, both hashing every input of a bundle built elsewhere.
+  #
+  # THE BUNDLE IS THE BUILD JOB'S since 28 Nov 2026 (see `build:`): one build
+  # a run, downloaded, never rebuilt here. `!cancelled()` so a failed build
+  # still starts every shard and each FAILS at its download, by name, rather
+  # than reading as six skipped jobs. Still independent of verify, so a failed
+  # guard can never hide the suite.
   test:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     name: test (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     # 30: about four times the slowest shard's measured test time, with room
@@ -1407,25 +1661,40 @@ jobs:
           --health-cmd "mysqladmin ping -h localhost -pci-test"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      VERSION_ONLY: ${{ needs.build.outputs.fast }}
       TEST_DATABASE_URL: mysql://root:ci-test@127.0.0.1:3306/mysql
     steps:
+      - name: Version-only fast path
+        # The build job proved this head differs from a whole green previous
+        # head only in version-bump files (scripts/version-only-fast-path.mjs,
+        # the proof is in the build job's summary). Every other step below
+        # carries `env.VERSION_ONLY != 'true'`, so this is the only one that runs.
+        if: ${{ env.VERSION_ONLY == 'true' }}
+        run: |
+          echo "Version-only push: this shard of the suite passed by the previous head's green run, nothing built or tested here. The proof is in the build job's summary." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           # Full history, exactly as verify checks out, so no test can meet a
           # shallower tree here than it met when the suite ran in that job.
           fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: pnpm install --frozen-lockfile
 
       - name: Match production's sql_mode
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # Production is MySQL 9.7.2 (read in Railway, 2026-11-10) with IGNORE_SPACE on top
         # of the engine default. The service container cannot take mysqld arguments, so
         # the mode is set globally before any suite connects. IGNORE_SPACE is what makes
@@ -1435,12 +1704,23 @@ jobs:
           await c.query(\"SET GLOBAL sql_mode='IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'\");
           const [r]=await c.query('SELECT VERSION() AS v, @@GLOBAL.sql_mode AS m');console.log(r[0]);await c.end()})().catch(e=>{console.error(e);process.exit(1)})"
 
-      - name: Build
+      - name: Download the build
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        id: dist
+        # Each shard built its own bundle until 28 Nov 2026 (13 seconds on
+        # b878eaf, 50s to 1m24s by then). Now every shard tests the build job's.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
+        if: ${{ env.VERSION_ONLY != 'true' }}
         id: build
-        # Each shard builds its own bundle: 13 seconds on b878eaf, cheaper
-        # than handing an artifact between jobs, and it keeps every shard
-        # independent of verify, so a failed guard can never hide the suite.
-        run: pnpm build
+        # The same check verify runs (scripts/check-dist-artifact.mjs). A dist
+        # from another sha, another run, with a byte changed or a file
+        # dropped, or stale against these sources, stops the shard here.
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: Test
         id: test
@@ -1451,7 +1731,7 @@ jobs:
         # by itself on a runner, and naming any reporter replaces that
         # default, so both are named again. `json` writes the report that
         # tests-ran-once reads back.
-        if: ${{ steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (steps.build.outcome == 'success') }}
         # Shards are balanced by recorded file time (scripts/plan-shards.mjs), not by
         # vitest's path hash. The plan lists every file once; tests-ran-once proves it.
         env:
@@ -1473,7 +1753,7 @@ jobs:
         # the download took attempt 1's red report (batch 75, 2026-11-01), so
         # only a FULL re-run cleared a flake. tests-ran-once now reads the
         # newest attempt per shard (latestAttempts in check-test-shards.mjs).
-        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.test.outcome != 'skipped') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
@@ -1493,26 +1773,42 @@ jobs:
   # which files failed, and confirms nothing else fell through. The draft
   # condition is the same one the shards carry (see the note under `on:`).
   tests-ran-once:
-    needs: test
+    needs: [build, test]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      VERSION_ONLY: ${{ needs.build.outputs.fast }}
     steps:
+      - name: Version-only fast path
+        # The build job proved this head differs from a whole green previous
+        # head only in version-bump files (scripts/version-only-fast-path.mjs,
+        # the proof is in the build job's summary). Every other step below
+        # carries `env.VERSION_ONLY != 'true'`, so this is the only one that runs.
+        if: ${{ env.VERSION_ONLY == 'true' }}
+        run: |
+          echo "Version-only push: the shard reports passed by the previous head's green run, nothing built or tested here. The proof is in the build job's summary." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # vitest itself resolves the expected file list from vitest.config.ts,
         # so the comparison uses the same include globs the shards ran under.
         run: pnpm install --frozen-lockfile
 
       - name: Download the shard reports
+        if: ${{ env.VERSION_ONLY != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: test-results-shard-*
@@ -1520,7 +1816,7 @@ jobs:
           merge-multiple: true
 
       - name: Every test file ran exactly once and passed
-        if: ${{ !cancelled() }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled()) }}
         run: node scripts/check-test-shards.mjs --shards 6 --dir test-results
 
   # THE PAGES RENDER IN REAL BROWSERS (19 Nov 2026). Release 1.3.27 shipped a
@@ -1533,8 +1829,12 @@ jobs:
   # and fails on any page error, crash screen, crash report, blank page, or a
   # single email leaving during the run. The same scripts/browser-smoke.mjs
   # runs standalone against a staging URL for the deploy repository.
+  #
+  # It boots the build job's bundle since 28 Nov 2026, like the shards, and
+  # fails by name when it cannot get it.
   browser-smoke:
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -1549,40 +1849,66 @@ jobs:
           --health-cmd "mysqladmin ping -h localhost -pci-test"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      VERSION_ONLY: ${{ needs.build.outputs.fast }}
       TEST_DATABASE_URL: mysql://root:ci-test@127.0.0.1:3306/mysql
       # Pinned, and installed beside the repository rather than into it, so
       # package.json and the lockfile carry no browser tooling.
       PLAYWRIGHT_VERSION: 1.63.0
     steps:
+      - name: Version-only fast path
+        # The build job proved this head differs from a whole green previous
+        # head only in version-bump files (scripts/version-only-fast-path.mjs,
+        # the proof is in the build job's summary). Every other step below
+        # carries `env.VERSION_ONLY != 'true'`, so this is the only one that runs.
+        if: ${{ env.VERSION_ONLY == 'true' }}
+        run: |
+          echo "Version-only push: the browser smoke passed by the previous head's green run, nothing built or tested here. The proof is in the build job's summary." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.VERSION_ONLY != 'true' }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright and its browsers
+        if: ${{ env.VERSION_ONLY != 'true' }}
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@${PLAYWRIGHT_VERSION}"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
           (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium)
 
-      - name: Build
+      - name: Download the build
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        id: dist
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-attempt-${{ needs.build.outputs.attempt }}
+          path: dist
+
+      - name: The build is this commit's
+        if: ${{ env.VERSION_ONLY != 'true' }}
         id: build
-        run: pnpm build
+        # scripts/check-dist-artifact.mjs, as in verify and every shard.
+        run: node --import tsx scripts/check-dist-artifact.mjs --expect-sha "$GITHUB_SHA"
 
       - name: The smoke refuses what it should
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # A page that throws, the crash screen, a blank page, a crash report,
         # a 404: each must fail the smoke before its green means anything.
         run: node scripts/browser-smoke.test.mjs
 
       - name: Browser smoke (Chromium, WebKit iPhone, the apply flow)
-        if: ${{ steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (steps.build.outcome == 'success') }}
         run: |
           # The "why" at exactly the village's own ceiling, at most 7500, so the
           # longest real answer is the one sent (shared/openProposals.ts).
@@ -1591,7 +1917,7 @@ jobs:
           npx tsx scripts/browser-smoke-local.mjs --require-webkit --json browser-smoke.json
 
       - name: Upload the smoke report
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.VERSION_ONLY != 'true' && (!cancelled() && steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-smoke-${{ github.run_attempt }}
