@@ -1,8 +1,8 @@
 /**
  * THE PLACES OF THE ADMIN GARDEN, as one typed table (Rye, 27 Nov 2026:
  * "the place names stand", and each person may rename them for themselves).
- * Eleven since the Macaw Nest (Rye, 28 Nov 2026: "an animal grounds the Macaw
- * Nest in a large tree, since Scarlet lives there"). Count them by the list,
+ * Twelve since the Sun Watchtower (the lead, 29 Nov 2026), after the Macaw Nest (Rye, 28 Nov 2026: "an animal
+ * grounds the Macaw Nest in a large tree, since Scarlet lives there"). Count them by the list,
  * never by a typed number.
  *
  * Keyed by the union in shared/gardenArt.ts, so a place added there does not
@@ -58,10 +58,13 @@ export const GARDEN_PLACES: Record<GardenPlaceKey, GardenPlace> = {
   store: { name: msg({ message: "The Store", context: "garden place" }), holds: msg({ message: "Money", context: "garden place, what it holds" }), short: msg({ message: "Money", context: "garden place, its plaque word" }), x: 86, y: 39, w: 16, wide: { x: 87.5, row: 0 } },
   tower: { name: msg({ message: "The Tower", context: "garden place" }), holds: msg({ message: "Messages", context: "garden place, what it holds" }), short: msg({ message: "Messages", context: "garden place, its plaque word" }), x: 70, y: 22, w: 7, wide: { x: 31, row: 1, w: 8 } },
   spring: { name: msg({ message: "The Spring", context: "garden place" }), holds: msg({ message: "Health", context: "garden place, what it holds" }), short: msg({ message: "Health", context: "garden place, its plaque word" }), x: 16, y: 66, w: 18, wide: { x: 12.5, row: 2 } },
-  stage: { name: msg({ message: "The Stage", context: "garden place" }), holds: msg({ message: "The Village board", context: "garden place, what it holds" }), short: msg({ message: "Village board", context: "garden place, its plaque word" }), x: 84, y: 68, w: 18, wide: { x: 60, row: 2 } },
-  ceiba: { name: msg({ message: "The Ceiba", context: "garden place" }), holds: msg({ message: "The road to launch", context: "garden place, what it holds" }), short: msg({ message: "Road to launch", context: "garden place, its plaque word" }), x: 50, y: 63, w: 20, wide: { x: 40, row: 2 } },
+  stage: { name: msg({ message: "The Stage", context: "garden place" }), holds: msg({ message: "The Village board", context: "garden place, what it holds" }), short: msg({ message: "Village board", context: "garden place, its plaque word" }), x: 84, y: 68, w: 18, wide: { x: 55.5, row: 2 } },
+  ceiba: { name: msg({ message: "The Ceiba", context: "garden place" }), holds: msg({ message: "The road to launch", context: "garden place, what it holds" }), short: msg({ message: "Road to launch", context: "garden place, its plaque word" }), x: 50, y: 63, w: 20, wide: { x: 37, row: 2 } },
   // The Macaw Nest: Scarlet's tree, a little apart from the buildings, at the edge beside the side panel.
   nest: { name: msg({ message: "The Macaw Nest", context: "garden place" }), holds: msg({ message: "Agents: what they did, and who directed them", context: "garden place, what it holds" }), short: msg({ message: "Agents", context: "garden place, its plaque word" }), x: 70, y: 47, w: 11, wide: { x: 87.5, row: 1, w: 18 } },
+  // The Sun Watchtower: the village's vitals, one look from the tower beside the Fire (the lead, 29 Nov 2026: "one of
+  // the buildings like the Sun watchtower, and clicking on this goes to the place where all village vitals are found").
+  watchtower: { name: msg({ message: "The Sun Watchtower", context: "garden place" }), holds: msg({ message: "The village's vitals", context: "garden place, what it holds" }), short: msg({ message: "Vitals", context: "garden place, its plaque word" }), x: 31, y: 21, w: 7, wide: { x: 75.5, row: 2, w: 8 } },
 };
 
 /** The longest name a person may give a place. */

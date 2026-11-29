@@ -83,6 +83,7 @@ import { SPRING_ACTS } from "./adminActs/spring";
 import { STAGE_ACTS } from "./adminActs/stage";
 import { STORE_ACTS } from "./adminActs/store";
 import { TOWER_ACTS } from "./adminActs/tower";
+import { WATCHTOWER_ACTS } from "./adminActs/watchtower";
 import type { ActPower, ActRoute, AdminAct } from "./adminActs/types";
 
 export type { ActField, ActFieldKind, ActMethod, ActPower, ActRoute, AdminAct, AdminPlace } from "./adminActs/types";
@@ -101,6 +102,7 @@ export const WRITTEN_ACTS: readonly AdminAct[] = [
   ...STAGE_ACTS,
   ...CEIBA_ACTS,
   ...GUIDE_ACTS,
+  ...WATCHTOWER_ACTS,
   ...FRAME_ACTS,
 ];
 

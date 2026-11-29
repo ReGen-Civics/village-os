@@ -137,7 +137,7 @@ describe("the garden's painted art", () => {
 
   it("carries no village's name in a file name", () => {
     for (const file of gardenArtFiles()) {
-      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)\.webp$/);
+      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)\.webp$/);
     }
   });
 

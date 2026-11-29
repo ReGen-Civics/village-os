@@ -1,0 +1,269 @@
+# needs-native-review: the Sun Watchtower, its name on the grounds, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place"
+msgid "The Sun Watchtower"
+msgstr "La Atalaya del Sol"
+
+# needs-native-review: the Sun Watchtower, what it holds, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, what it holds"
+msgid "The village's vitals"
+msgstr "Los signos vitales de la aldea"
+
+# needs-native-review: the Sun Watchtower, its plaque word, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, its plaque word"
+msgid "Vitals"
+msgstr "Signos vitales"
+
+# needs-native-review: the Sun Watchtower, its one page, 29 Nov 2026
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, a page: the village's status at a glance"
+msgid "Vitals"
+msgstr "Signos vitales"
+
+# needs-native-review: the Sun Watchtower, the line under its name, 29 Nov 2026
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, the line under its name"
+msgid "The village's vitals, each one a door to its building"
+msgstr "Los signos vitales de la aldea, cada uno una puerta a su edificio"
+
+# needs-native-review: the Sun Watchtower, the page's heading, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's heading"
+msgid "The village's vitals"
+msgstr "Los signos vitales de la aldea"
+
+# needs-native-review: the Sun Watchtower, the page's lede, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's lede"
+msgid "Each one is read fresh from its own building. Press one to go there and dig in."
+msgstr "Cada uno se lee al momento en su propio edificio. Pulse uno para ir allí y ver más a fondo."
+
+# needs-native-review: the Sun Watchtower, a tile's door, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a tile's door: the building it opens"
+msgid "Open {place}"
+msgstr "Abrir {place}"
+
+# needs-native-review: the Sun Watchtower, read again, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, read a vital again after its read failed"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the Sun Watchtower, a failed read, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed"
+msgid "Not known"
+msgstr "No se sabe"
+
+# needs-native-review: the Sun Watchtower, a failed read's line, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed, its line"
+msgid "It could not be read just now."
+msgstr "No se pudo leer en este momento."
+
+# needs-native-review: the Sun Watchtower, a refused read, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read"
+msgid "Closed to you"
+msgstr "Cerrado para usted"
+
+# needs-native-review: the Sun Watchtower, a refused read's line, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read, its line"
+msgid "Its building opens it to the people who hold its power."
+msgstr "Su edificio lo abre a las personas que tienen su poder."
+
+# needs-native-review: the Sun Watchtower, a read on its way, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital being read"
+msgid "Reading…"
+msgstr "Leyendo…"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: decisions waiting on you"
+msgid "What needs you"
+msgstr "Lo que le necesita"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: applications waiting on you"
+msgid "Applications"
+msgstr "Solicitudes"
+
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
+msgid "Your move"
+msgstr "Le toca a usted"
+
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: the day the oldest one arrived"
+msgid "The oldest waiting arrived {oldest}."
+msgstr "La más antigua en espera llegó el {oldest}."
+
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: nothing waits on this person"
+msgid "Nothing waits on you"
+msgstr "Nada le espera"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: this moon's purse"
+msgid "Money"
+msgstr "Dinero"
+
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what is left of this moon's purse"
+msgid "{left} left"
+msgstr "Quedan {left}"
+
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what this moon planned"
+msgid "Of {planned} planned this moon."
+msgstr "De {planned} previstos para esta luna."
+
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: no moon purse is set"
+msgid "No purse set for this moon"
+msgstr "No hay fondo fijado para esta luna"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the season that covers today"
+msgid "The season"
+msgstr "La temporada"
+
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: days left, then its last day"
+msgid "{daysLeft, plural, one {# day left, to {lastDay}.} other {# days left, to {lastDay}.}}"
+msgstr "{daysLeft, plural, one {Queda # día, hasta el {lastDay}.} other {Quedan # días, hasta el {lastDay}.}}"
+
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: it has no last day set"
+msgid "It has no last day set."
+msgstr "No tiene un último día fijado."
+
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: none covers today"
+msgid "No season covers today"
+msgstr "Ninguna temporada cubre hoy"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the stones walked"
+msgid "The road to launch"
+msgstr "El camino al lanzamiento"
+
+# needs-native-review: the Sun Watchtower, the road, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: stones walked of the total"
+msgid "{walked} of {total} stones walked"
+msgstr "{walked} de {total} piedras recorridas"
+
+# needs-native-review: the Sun Watchtower, the road, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: the vote carried"
+msgid "The vote carried. The Game has begun."
+msgstr "La votación salió adelante. El Juego ha comenzado."
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: whether the village's mail is live"
+msgid "Mail"
+msgstr "Correo"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected and sending"
+msgid "Live"
+msgstr "En marcha"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: steps left before it is connected"
+msgid "Not connected yet"
+msgstr "Aún sin conectar"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the last test letter failed"
+msgid "The last test failed"
+msgstr "La última prueba falló"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: sending is paused"
+msgid "Paused"
+msgstr "En pausa"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: letters go to the rehearsal inbox only"
+msgid "Rehearsing"
+msgstr "En ensayo"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: rehearsal's line"
+msgid "Letters go to the rehearsal inbox only."
+msgstr "Las cartas van solo a la bandeja de ensayo."
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected, the module not open to members"
+msgid "Connected, not switched on"
+msgstr "Conectado, sin encender"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off, its line"
+msgid "The village's messages are switched off."
+msgstr "Los mensajes de la aldea están apagados."
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Spring's verdict"
+msgid "Health"
+msgstr "Salud"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: what agents did"
+msgid "Agents"
+msgstr "Agentes"
+
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts in the record"
+msgid "{acts, plural, one {# act in the record} other {# acts in the record}}"
+msgstr "{acts, plural, one {# acto en el registro} other {# actos en el registro}}"
+
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts a guard refused"
+msgid "{refused, plural, =0 {None refused.} one {# refused.} other {# refused.}}"
+msgstr "{refused, plural, =0 {Ninguno rechazado.} one {# rechazado.} other {# rechazados.}}"
+
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: the record's read holds only the newest acts"
+msgid "Counted from the newest {newest}."
+msgstr "Contados entre los {newest} más recientes."

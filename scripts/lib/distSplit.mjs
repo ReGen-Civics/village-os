@@ -430,7 +430,7 @@ export const GARDEN_ART_MODULE = "shared/gardenArt.ts";
 export const ADMIN_DIAL_OFF_PAGES = ["client/src/pages/Admin.tsx", "client/src/components/admin/HomeBase.tsx"];
 
 /** The places' own folders: each one's code is the garden's, loaded when its place is drawn. */
-const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\//;
+const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 /** What Admin itself needs from gardenMount with the dial off: the view addresses, the tab table, the dial, the brief, and the one read that says whether this person has a garden at all (useMemberGarden: /api/me/garden, no garden import). */
 const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial|useMemberGarden)\.ts$/;
 /** A place's declarations (its views and first page, its door): read eagerly by placeKit, for the addresses Admin keeps. */
@@ -444,7 +444,7 @@ export const isGardenModule = (id) =>
  * of its own, the dock's reach ruled apart). A chunk is a door by its entry module, so a shared group that merely
  * holds a place's piece beside pieces every viewer opens is no door.
  */
-const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
+const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
 
 /**
  * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module that /admin can fetch while the garden is not
