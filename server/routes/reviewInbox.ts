@@ -45,7 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
-import { decisionsByPlace, decisionsBySource, firstAtByPlace } from "../../shared/gardenInboxPlaces";
+import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace } from "../../shared/gardenInboxPlaces";
 import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
@@ -291,6 +291,9 @@ export function register(app: Express, deps: Deps): void {
       // And what waits on this person in the Tower that is not a decision (a broken connection, failed letters): a
       // number, or null when it cannot be said. Never part of `counts.decisions`.
       towerWaits,
+      // What else a lantern needs, by kind: rows that wait and cannot apply yet, and the queues that did not load.
+      blockedBySource: blockedBySource(mergeSections(read)),
+      failedSources: failedSources(read),
       pageSize: INBOX_PAGE,
     });
   });

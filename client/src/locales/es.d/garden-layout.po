@@ -28,3 +28,15 @@ msgstr "Buscar y la guía"
 msgctxt "admin garden, the side panel's bar on a phone"
 msgid "Find and the guide"
 msgstr "Buscar y la guía"
+
+# needs-native-review: the guide's first words from the garden's one result, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the guide's first words: the first thing waiting"
+msgid "First waiting on you: {0}, in {1}."
+msgstr "Lo primero que te espera: {0}, en {1}."
+
+# needs-native-review: the guide's first words from the garden's one result, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the guide's first words: a lit place"
+msgid "Something waits on you in {0}."
+msgstr "Algo te espera en {0}."

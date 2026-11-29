@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+/**
+ * THE FIRE'S 5d AND 5e, in the shell:
+ *   5d  a place where something waits but no page is open to this person is drawn lit, never dark;
+ *   5e  the guide's first words (needsBrief.ts) come from the same answer as the lanterns and the "Needs you" strip.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+
+let answer: Record<string, unknown> = {};
+vi.mock("./useLanterns", async (load) => {
+  const real = await load<typeof import("./useLanterns")>();
+  return { ...real, useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, items: [], split: true, ...answer }) };
+});
+
+import AdminGardenShell from "./AdminGardenShell";
+import { navGroups } from "@/components/admin/adminNavGroups";
+import { ADMIN_TABS } from "@shared/adminTabs";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
+import { needsBriefNow } from "./needsBrief";
+
+function show(groups = navGroups(true)) {
+  return render(
+    <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={groups} tab={null}
+      onOpenTab={vi.fn()} onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
+      <main>the page</main>
+    </AdminGardenShell>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  forgetPageCopy();
+  answer = {};
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const plaqueLit = (place: string) => document.querySelector(`.gd-grounds [data-place="${place}"] .gd-lantern`)?.getAttribute("data-lit");
+
+describe("5d: waiting rows with no page open to the person", () => {
+  it("the place is drawn lit, with its words, never dark", () => {
+    answer = { towerWaits: 1 };
+    show([]);
+    expect(document.querySelector('.gd-grounds [data-place="tower"]')?.textContent).toMatch(/Nothing here is open to you/);
+    expect(plaqueLit("tower")).toBe("true");
+  });
+});
+
+describe("5e: the guide's first words", () => {
+  it("name the strip's first row and its place", () => {
+    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
+    show();
+    expect(needsBriefNow()).toEqual({ first: { full: "First waiting on you: A visit request from Ana, in The Hall.", brief: "A visit request from Ana" }, nothingWaits: false });
+  });
+
+  it("name a lit place when what waits there is not a row of the list", () => {
+    answer = { towerWaits: 2 };
+    show();
+    expect(needsBriefNow()?.first?.full).toBe("Something waits on you in The Tower.");
+  });
+
+  it("say nothing waits only when every place could say so, and are withdrawn when the garden goes", () => {
+    const { unmount } = show();
+    expect(needsBriefNow()).toEqual({ first: null, nothingWaits: true });
+    unmount();
+    expect(needsBriefNow()).toBeNull();
+    answer = { failedSources: ["form"] };
+    show();
+    expect(needsBriefNow()).toEqual({ first: null, nothingWaits: false });
+  });
+});

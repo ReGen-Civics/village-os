@@ -16,7 +16,7 @@ import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbo
 export type Lanterns =
   | { phase: "loading" }
   | { phase: "failed" }
-  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number };
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number; blockedBySource?: Partial<Record<string, number>>; failedSources?: readonly string[] };
 
 /** One row the list sent, as the "Needs you" strip needs it: what, since when, and where it is decided. */
 export interface WaitingRow {
@@ -52,7 +52,15 @@ export function lanternsFrom(body: unknown): Lanterns {
   // What waits in the Tower that is not a decision: a count, or absent when the server could not say (or is older).
   const tower = (body as { towerWaits?: unknown } | null)?.towerWaits;
   const towerWaits = typeof tower === "number" && Number.isInteger(tower) && tower >= 0 ? tower : undefined;
-  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, ...(towerWaits === undefined ? {} : { towerWaits }) };
+  // Rows that wait and cannot apply yet, by kind, and the kinds whose queue did not load (absent from an older server).
+  const blockedRaw = (body as { blockedBySource?: unknown } | null)?.blockedBySource;
+  const blockedBySource: Partial<Record<string, number>> = {};
+  if (blockedRaw && typeof blockedRaw === "object" && !Array.isArray(blockedRaw)) {
+    for (const [k, v] of Object.entries(blockedRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) blockedBySource[k] = v;
+  }
+  const failedRaw = (body as { failedSources?: unknown } | null)?.failedSources;
+  const failedSources = Array.isArray(failedRaw) ? failedRaw.filter((x): x is string => typeof x === "string") : [];
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, blockedBySource, failedSources, ...(towerWaits === undefined ? {} : { towerWaits }) };
 }
 
 /** Read once each time the grounds are shown (`enabled`), never while a page is open. */

@@ -45,6 +45,7 @@ import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHom
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
+import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
 import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
@@ -164,6 +165,31 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         };
       })
     : [];
+  // The guide's first words come from the same answer (needsBrief.ts, 5e): the strip's first row, or else the first lit
+  // place (its waits are rows the list does not carry, the Tower's or a blocked draft), or nothing waits at all.
+  const firstRow = needsItems[0];
+  const firstLit = needs.fire.lit[0];
+  const brief: NeedsBrief | null = lanterns.phase !== "ready"
+    ? null
+    : {
+        first: firstRow
+          ? {
+              full: t({ message: `First waiting on you: ${firstRow.what}, in ${names.nameOf(firstRow.place)}.`, context: "admin garden, the guide's first words: the first thing waiting" }),
+              brief: firstRow.what,
+            }
+          : firstLit
+            ? {
+                full: t({ message: `Something waits on you in ${names.nameOf(firstLit)}.`, context: "admin garden, the guide's first words: a lit place" }),
+                brief: names.nameOf(firstLit),
+              }
+            : null,
+        nothingWaits: needs.fire.waiting === 0 && needs.fire.unknown.length === 0,
+      };
+  const briefKey = JSON.stringify(brief);
+  useEffect(() => {
+    publishNeedsBrief(brief);
+  }, [briefKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => publishNeedsBrief(null), []);
   const waitingAt = (place: GardenPlaceKey): number => {
     const w = needs.waits[place];
     return w.known ? w.waiting.length : 0;
@@ -185,7 +211,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     const waiting =
       count > 0
         ? { waiting: count }
-        : lanterns.phase === "failed" && place === "hall"
+        : (lanterns.phase === "failed" && place === "hall") || (lanterns.phase === "ready" && needs.lantern[place] === "unknown")
             ? { note: t({ message: "What waits here is not known right now.", context: "admin garden, the Hall when its count did not load" }) }
             : {};
     // The quick row (#1911's Place `rooms`): every page this person may open here, one press from the map on a desktop,
@@ -199,8 +225,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     if (ownFirst && onOpenView) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
     if (first) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...line, ...waiting, ...lit, href: lead };
-    // Nothing behind this door is open to this person: it is drawn, and it is not a door.
-    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
+    // Nothing behind this door is open to this person: it is drawn, and it is not a door. Its lantern still says what
+    // waits there (5d): lit or unknown, never dark while something waits.
+    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }), ...lit, ...(count > 0 ? { waiting: count } : {}) };
   });
 
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860

@@ -118,9 +118,13 @@ describe("the dial on", () => {
     );
     // Under her name: who answers, as the status says it (no lent key here).
     expect(within(dock).getByTestId("guide-who-answers").textContent).toBe("Sol is answering, on Claude with your village's own Anthropic key.");
-    // And the host's own source wires none of the three: the data for them is not at hand here without a new read.
+    // And the host's own source makes no read of its own for them: the first meeting is never wired, and what waits
+    // comes only from the garden's one result (gardenMount/needsBrief.ts), which is null here, outside the garden.
     const host = fs.readFileSync(path.join(process.cwd(), "client", "src", "components", "admin", "AdminHelperHost.tsx"), "utf8");
-    for (const prop of ["oneThing", "nothingWaits", "firstMeeting"]) expect(host, prop).not.toMatch(new RegExp(`\\b${prop}\\b`));
+    expect(host).not.toMatch(/\bfirstMeeting\b/);
+    for (const prop of ["oneThing", "nothingWaits"]) {
+      for (const line of host.split("\n").filter((l) => new RegExp(`\\b${prop}=`).test(l))) expect(line, prop).toMatch(/=\{brief\?\./);
+    }
   });
 
   it("goes straight to the dock the next time, and the shortcut still toggles it", async () => {

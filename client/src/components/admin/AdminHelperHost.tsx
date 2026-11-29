@@ -41,6 +41,8 @@ import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import type { NavGroup } from "./adminNavGroups";
 import { applyProposal, fetchHelperStatus, readDockHint, rememberDockHint } from "./adminHelperApi";
 import { moveGuideSeat, setGuidePresent, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
+// What waits on this person, from the garden's one result (gardenMount/needsBrief.ts): the guide's first words.
+import { useNeedsBrief } from "./gardenMount/needsBrief";
 
 const AdminHelperPanel = lazy(() => import("./AdminHelperPanel"));
 const GuideDock = lazy(() => import("./dock/GuideDock"));
@@ -133,6 +135,8 @@ export default function AdminHelperHost({
    */
   const [waiting, setWaiting] = useState<HelperProposal[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
+  // The guide's first words: what waits on this person, from the garden's one result (null outside the garden).
+  const brief = useNeedsBrief();
   const review = (p: HelperProposal) => setWaiting((w) => [...w.filter((x) => x.key !== p.key), p]);
   const unreview = (p: HelperProposal) => setWaiting((w) => w.filter((x) => proposalMark(x) !== proposalMark(p)));
   const saveWaiting = async (): Promise<SaveResult> => {
@@ -278,6 +282,8 @@ export default function AdminHelperHost({
                   onReview={review}
                   onUnreview={unreview}
                   onStatus={heardByDock}
+                  oneThing={brief?.first ?? null}
+                  nothingWaits={brief?.nothingWaits ?? false}
                 />
               </Suspense>,
               slot,
@@ -309,6 +315,8 @@ export default function AdminHelperHost({
             onReview={review}
             onUnreview={unreview}
             onStatus={heardByDock}
+            oneThing={brief?.first ?? null}
+            nothingWaits={brief?.nothingWaits ?? false}
           />
         ) : (
           <AdminHelperPanel

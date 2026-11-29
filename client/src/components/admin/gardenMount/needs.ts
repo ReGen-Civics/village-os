@@ -69,13 +69,22 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
       const n = Math.max(0, (read.bySource[source] ?? 0) - claimed);
       for (let i = 0; i < n; i++) waiting.push(source);
     }
-    out[place] = { known: true, waiting };
+    // Rows of this place's kinds that wait and cannot apply yet still wait on the person: they light it (5b).
+    for (const source of wholeLightsOf(place)) {
+      for (let i = 0; i < (read.blockedBySource?.[source] ?? 0); i++) waiting.push(`blocked:${source}`);
+    }
+    // A queue of this place's kinds that did not load leaves it unable to say it is quiet: unknown, unless something
+    // it can see already waits, which lights it (5c).
+    const kinds = new Set(lightsOf(place).map((s) => (s.startsWith("form:") ? "form" : s)));
+    const failed = (read.failedSources ?? []).some((s) => kinds.has(s as InboxSource));
+    out[place] = failed && waiting.length === 0 ? { known: false } : { known: true, waiting };
   }
   // The Tower's own rows beside its decisions (the server's `towerWaits`, shared/towerNeeds.ts). Not sent, or not
   // sayable, leaves the Tower as its decisions say.
   if (read.phase === "ready" && typeof read.towerWaits === "number" && read.towerWaits > 0) {
+    // Something it can see waits there, so it lights, even when one of its queues did not load.
     const tower = out.tower;
-    if (tower.known) out.tower = { known: true, waiting: [...tower.waiting, ...Array.from({ length: read.towerWaits }, () => "tower")] };
+    out.tower = { known: true, waiting: [...(tower.known ? tower.waiting : []), ...Array.from({ length: read.towerWaits }, () => "tower")] };
   }
   return out;
 }
@@ -93,9 +102,10 @@ export interface GardenNeeds {
 export function gardenNeeds(read: Lanterns): GardenNeeds {
   const waits = placeWaits(read);
   const places = GARDEN_PLACE_KEYS as readonly GardenPlaceKey[];
-  return {
-    waits,
-    lantern: lanterns(waits, places) as Record<GardenPlaceKey, LanternState>,
-    fire: fireCount(waits, places) as GardenNeeds["fire"],
-  };
+  const lantern = lanterns(waits, places) as Record<GardenPlaceKey, LanternState>;
+  const fire = fireCount(waits, places) as GardenNeeds["fire"];
+  // The Fire is where a person's day starts: lit whenever any place is lit, and unknown, never dark, while any place
+  // could not say (5a).
+  lantern.fire = fire.lit.length > 0 ? "lit" : fire.unknown.length > 0 ? "unknown" : "dark";
+  return { waits, lantern, fire };
 }
