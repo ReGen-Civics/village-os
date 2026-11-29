@@ -131,7 +131,8 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
 
   it("the tabs that leave Admin are the ones Admin sends away", () => {
     // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
-    expect(LEAVES_ADMIN).toEqual(["modules"]);
+    // The Greenhouse draws the Module Library in place (GARDEN_DRAWS_MODULES), so no tab leaves the garden.
+    expect(LEAVES_ADMIN).toEqual([]);
   });
 });
 
@@ -155,7 +156,10 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
 
   it("the Greenhouse's door opens a page inside the garden, whatever the menu shows first", () => {
     const all = navGroups(true);
-    expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).not.toBe("modules");
+    // The Greenhouse's own door.ts names the Module Library's tab, which in the garden draws the Greenhouse in place
+    // (greenhouse/greenhouseAddress.ts) and never leaves for /modules; without that registration the door never opens it.
+    if (REGISTERED_FIRST.greenhouse === "modules") expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).toBe("modules");
+    else expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).not.toBe("modules");
     const onlyLibraryFirst = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== DOOR_PAGE.greenhouse) }));
     expect(firstOnGround(ADMIN_TABS, "greenhouse", onlyLibraryFirst)).not.toBe("modules");
   });
