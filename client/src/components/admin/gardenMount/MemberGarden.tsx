@@ -14,10 +14,19 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
-import { lazyPart, type OpenView, type PlaceViewProps } from "./placeKit";
+import { lazyPart, viewAddress, type OpenView, type PlaceViewProps } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
 export const ASK_TO_HOLD = "/powers";
+
+/**
+ * A press inside a place's view that opens another view of that place (the Gate's "Open <name>'s application"), for a
+ * holder who is not an admin: the view's own address, which MemberGarden draws when it is open to them (QA wave B,
+ * P2-1: this was a no-op, so a welcomer's Open did nothing while the typed address worked).
+ */
+export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void = (url) => window.location.assign(url)) {
+  return (next: string, params?: Readonly<Record<string, string>>) => go(viewAddress(place, next, params ?? {}));
+}
 
 export interface MemberGardenProps {
   personKey: string;
@@ -64,7 +73,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
                 <Trans context="member garden, back to the grounds from a place">The grounds</Trans>
               </a>
               <Suspense fallback={null}>
-                <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={() => {}} />
+                <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} />
               </Suspense>
             </section>
           ) : (
