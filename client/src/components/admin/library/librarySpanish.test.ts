@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const PO = path.resolve(DIR, "../../../locales/es.d/library.po");
+/** The catalog main folds the fragment into after the merge, deleting the fragment (scripts/lib/poFragments.mjs). */
+const CATALOG = path.resolve(DIR, "../../../locales/es.po");
 
 function messageOf(literal: string): string {
   const quote = literal[0];
@@ -32,8 +34,18 @@ function sourceMessages(): string[] {
   return [...out];
 }
 
+function keyOf(block: string): string {
+  const ctx = /^msgctxt (".*")$/m.exec(block)?.[1];
+  const id = /^msgid (".*")$/m.exec(block)?.[1];
+  return ctx && id ? `${JSON.parse(ctx)}\u0004${JSON.parse(id)}` : "";
+}
+
+/** The fragment's entries while it exists; once main has folded it into es.po, the Library's own entries there. */
 function blocks(): string[] {
-  return fs.readFileSync(PO, "utf8").split(/\r?\n\r?\n/).filter((b) => /^msgctxt /m.test(b));
+  const read = (file: string) => fs.readFileSync(file, "utf8").split(/\r?\n\r?\n/).filter((b) => /^msgctxt /m.test(b));
+  if (fs.existsSync(PO)) return read(PO);
+  const mine = new Set(sourceMessages());
+  return read(CATALOG).filter((b) => mine.has(keyOf(b)));
 }
 
 function spanish(): Set<string> {
