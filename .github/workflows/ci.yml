@@ -463,6 +463,14 @@ jobs:
         # trusting a local result.
         run: npx tsc -p tsconfig.tests.json --noEmit
 
+      - name: Typecheck the build config
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        # vite.config.ts and the other node-side config files are compiled by
+        # tsconfig.node.json, which neither typecheck above reads. On 28 Nov 2026
+        # main carried five type errors in vite.config.ts that nothing caught
+        # (#1957). This runs that compiler too.
+        run: npx tsc -p tsconfig.node.json --noEmit
+
       - name: Migration numbers
         if: ${{ env.VERSION_ONLY != 'true' }}
         # Two migrations may not share a number, and no upstream migration may
@@ -1103,6 +1111,7 @@ jobs:
         run: node scripts/check-generated-docs-untouched.mjs
 
       - name: System registry (every part of the system has words a bot can read)
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # docs/SYSTEM_REGISTRY.md. Reads every module, page, route, setting, power, admin
         # act, notice, vote subject, job, connector tool, launch requirement and setup step
         # from the code, joins the hand-kept words in scripts/registry/words/, and fails when
