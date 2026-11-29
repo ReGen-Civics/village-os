@@ -27,6 +27,7 @@ import { SESSION_LIMITS } from "@shared/sessions";
 import { RHYTHM_LIMITS, WEEKDAYS, addDays, villageKey, type RHYTHM_COPY, type RhythmInput } from "@shared/sessionRhythm";
 import { BTN_DANGER, BTN_DANGER_QUIET, BTN_PRIMARY, BTN_QUIET, HINT, INPUT, LABEL, UNDER_BOX } from "./roomUi";
 import { useRhythmWords } from "@/components/sessions/rhythmWords";
+import MicInput from "@/components/form/MicInput";
 
 type HowOften = keyof typeof RHYTHM_COPY.howOften;
 
@@ -183,7 +184,7 @@ export default function RhythmForm({ idBase, circles, fixedCircleId, initial, la
         <label htmlFor={`${idBase}-name`} className={LABEL}>
           {t`What does the circle call this meeting?`}
         </label>
-        <input
+        <MicInput
           id={`${idBase}-name`}
           type="text"
           className={`mt-1 ${INPUT}`}

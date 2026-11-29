@@ -6,6 +6,7 @@ import { ShowPasswordButton } from "@/components/auth/ShowPasswordButton";
 import { claimLinkHere } from "@/lib/claimLink";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, CARD, FIELD, HINT, LABEL, LINK, RING, TILE, WORLD } from "@/components/journey/look";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The founder's way in on day one, and the way back in after a lockout.
@@ -210,7 +211,7 @@ export default function Bootstrap() {
                   >
                     <Trans context="Bootstrap, label">Your name <span className="font-normal text-muted-foreground">(optional)</span></Trans>
                   </label>
-                  <input
+                  <MicInput
                     id="bootstrap-name"
                     type="text"
                     autoComplete="name"

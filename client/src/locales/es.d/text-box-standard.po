@@ -18,7 +18,7 @@ msgid "Listening. Press stop or Escape when you are done."
 msgstr "Escuchando. Pulse detener o Escape cuando termine."
 
 # needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
-#: client/src/components/form/GrowingTextField.tsx
+#: client/src/components/form/FullScreenWriter.tsx
 msgctxt "text box: leaves the full-screen writing view"
 msgid "Done writing full screen"
 msgstr "Terminar de escribir en pantalla completa"
@@ -30,7 +30,13 @@ msgid "Write full screen"
 msgstr "Escribir en pantalla completa"
 
 # needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
-#: client/src/components/form/GrowingTextField.tsx
+#: client/src/components/form/FullScreenWriter.tsx
 msgctxt "text box: leaves the full-screen writing view"
 msgid "Done"
 msgstr "Listo"
+
+# needs-native-review: the companion welcome's line beside the mic, now naming no company, 28 Nov 2026
+#: client/src/components/companionWelcome/welcomeKit.tsx
+msgctxt "companion welcome, the mic"
+msgid "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works."
+msgstr "El micrófono usa el servicio de voz de su navegador para convertir lo que dice en texto, y puede enviar el sonido a la empresa que lo opera. Escribir siempre funciona."

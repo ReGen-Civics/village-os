@@ -236,11 +236,12 @@ export default function ChatComposer({
     const el = ref.current;
     if (el) {
       latest.current = speakInto(el, chunk);
-      return;
+    } else {
+      const next = appendSpoken(latest.current, chunk);
+      latest.current = next;
+      onChange(next);
     }
-    const next = appendSpoken(latest.current, chunk);
-    latest.current = next;
-    onChange(next);
+    // On both paths, once the words are in the box: a page that shows what was heard (Scarlet's dock, "You said") hears it.
     onSpoken?.(chunk);
   };
 

@@ -686,7 +686,8 @@ export async function proposalsKeepingFiles(db: Db, ids: readonly string[]): Pro
  */
 export async function setCounterOffer(db: Db, id: string, counterOffer: unknown): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.counterOffer', CAST(? AS JSON)) WHERE id = ? AND status = 'confirmed'",
+    // JSON_EXTRACT(?, '$') makes the offer a JSON value on MySQL and MariaDB alike (MariaDB has no CAST AS JSON).
+    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ? AND status = 'confirmed'",
     [JSON.stringify(counterOffer), id],
   );
   return Number(result.affectedRows ?? 0) === 1;

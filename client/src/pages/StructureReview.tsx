@@ -66,6 +66,7 @@ import {
   type StructurePlan,
 } from "@shared/structurePlan";
 import { MODULES_BY_ID } from "@shared/modules";
+import MicInput from "@/components/form/MicInput";
 
 /** How each pay standing opens its line. The figure is information, never this village's pay. */
 const PAY_LEAD: Record<SourcePayStanding, (source: string, label: string | null) => string> = {
@@ -652,7 +653,7 @@ function StructureReview() {
                         {choice?.choice === "rename" && (
                           <label className="grid gap-1 text-sm">
                             <span><Trans context="StructureReview, span">A name of its own. A second role with the same name stays blocked.</Trans></span>
-                            <input
+                            <MicInput
                               type="text"
                               value={choice.name}
                               maxLength={120}

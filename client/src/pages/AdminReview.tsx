@@ -34,7 +34,7 @@ import Layout from "@/components/Layout";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
 import type { InboxItem } from "@shared/reviewInbox";
-import { INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
+import { DECIDED_MAX, INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
 import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
 import { DecidedCard } from "@/components/proposals/ChangeCard";
@@ -61,7 +61,7 @@ const viewOf = (search: string): View => {
   const v = new URLSearchParams(search).get("view");
   return v === "held" || v === "decided" || v === "batches" ? v : "waiting";
 };
-const TAB = "inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium";
+const TAB = "inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium sm:px-4";
 const TAB_ON = `${TAB} bg-notice text-background`;
 const TAB_OFF = `${TAB} border border-border bg-card text-foreground hover:bg-muted`;
 /** A tag that is on: the chip filled, with `aria-pressed` saying so in words. */
@@ -80,7 +80,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
   const auth = useOptionalAuth();
   const signedOut = !!auth && !auth.loading && !auth.user;
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ q: string; items: InboxItem[] | null; code: string | null; decided?: { code: string; at: string | null } } | null>(null);
+  const [found, setFound] = useState<{ q: string; items: InboxItem[] | null; code: string | null; searched: number; decided?: { code: string; at: string | null } } | null>(null);
   const search = useSearch();
   const view = viewOf(search);
   // THE TAG FILTER (Rye, 28 Nov 2026: "With different tags for the source for filtering"). A row's tag is where it
@@ -109,6 +109,15 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
   useEffect(() => {
     if (mayDecide) void desk.loadAll();
   }, [mayDecide]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A view only a reader of the connector has (Held, Decided, Batches) is not kept in the address of one without it. The
+  // page draws Waiting for that reader, and a reload or a shared link would carry a view they do not have (polish after
+  // train 148, P9). Everything else in the address (a search, tags) stays.
+  useEffect(() => {
+    if (load.phase !== "ready" || mayDecide || view === "waiting") return;
+    const rest = new URLSearchParams(search);
+    rest.delete("view");
+    navigate(`/admin/review${rest.toString() ? `?${rest.toString()}` : ""}`, { replace: true });
+  }, [load.phase, mayDecide, view, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const find = async (e: FormEvent) => {
     e.preventDefault();
@@ -131,11 +140,21 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
       const r = await fetch(`/api/admin/review/find?q=${encodeURIComponent(q)}`, { headers: headers() });
       const body = (await r.json().catch(() => ({}))) as { items?: InboxItem[]; code?: string | null };
       const items = r.ok ? body.items ?? [] : [];
-      // Nothing waiting has it: it may have been decided. Only the history this person was already sent is searched.
-      const done = items.length ? undefined : desk.decided.find((d) => d.code && matchesFind(q, { id: d.id, code: d.code, batchId: d.batchId, batchCode: d.batchCode }));
-      setFound({ q, items, code: body.code ?? null, ...(done ? { decided: { code: body.code ?? done.code!, at: done.at } } : {}) });
+      // Nothing waiting has it: it may have been decided. The history the page was sent is searched first, and then, once,
+      // further back (the most the server sends), so an old code is found and never called a code that does not exist.
+      const among = (rows: typeof desk.decided) => rows.find((d) => d.code && matchesFind(q, { id: d.id, code: d.code, batchId: d.batchId, batchCode: d.batchCode }));
+      let searched = desk.decided.length;
+      let done = items.length ? undefined : among(desk.decided);
+      if (!items.length && !done && mayDecide && desk.decidedDepth < DECIDED_MAX) {
+        const deeper = await desk.loadDecided(DECIDED_MAX);
+        if (deeper) {
+          searched = deeper.length;
+          done = among(deeper);
+        }
+      }
+      setFound({ q, items, code: body.code ?? null, searched, ...(done ? { decided: { code: body.code ?? done.code!, at: done.at } } : {}) });
     } catch {
-      setFound({ q, items: null, code: null });
+      setFound({ q, items: null, code: null, searched: 0 });
     }
   }
 
@@ -242,7 +261,15 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
                   ) : found.items.length === 0 ? (
                     <p className={HINT}>
                       {foundCode ? (
-                        <Trans context="review inbox: nothing found for a code">Nothing waiting is called {foundCode}, among what you may see.</Trans>
+                        // Says where it looked, so "nothing" is never read as "it never existed": what waits, and the decisions
+                        // the page could search (a reader without the connector has no history, and says only what waits).
+                        found.searched >= 2 ? (
+                          <Trans context="review inbox: nothing found for a code">No {foundCode} that you may see, among what waits and the {found.searched} most recent decisions.</Trans>
+                        ) : found.searched === 1 ? (
+                          <Trans context="review inbox: nothing found for a code, one decision">No {foundCode} that you may see, among what waits and the most recent decision.</Trans>
+                        ) : (
+                          <Trans context="review inbox: nothing found for a code, no history">No {foundCode} that you may see, among what waits.</Trans>
+                        )
                       ) : (
                         <Trans context="review inbox: nothing found">Nothing waiting matches that.</Trans>
                       )}
@@ -283,7 +310,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
           ) : null}
 
           {answer && !forbidden ? (
-            <nav aria-label={t({ context: "review inbox: views", message: "Views" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            <nav aria-label={t({ context: "review inbox: views", message: "Views" })} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:gap-2">
               <Link href={here("")} className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
                 <Trans context="review inbox: views">Waiting</Trans>
               </Link>

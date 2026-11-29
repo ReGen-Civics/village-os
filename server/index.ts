@@ -280,7 +280,8 @@ import { register as registerReviewInboxRoutes } from "./routes/reviewInbox";
 import { post as postToOffice } from "./lib/comms/postOffice";
 import { register as registerAgentAccountRoutes } from "./routes/agentAccounts";
 import { register as registerAgentOAuthRoutes } from "./routes/agentOAuth";
-import { agentAccountIds, isAgentAccount } from "./repos/agentAccounts";
+import { actsAsFounder, agentAccountIds, agentsAmong, isAgentAccount } from "./repos/agentAccounts";
+import { launchSilenced } from "./lib/launchSilenced";
 import { seraDigest, seraDigestLink } from "./lib/seraAgent";
 import { readConfigDocument, writeConfigDocument } from "./repos/appConfigDocs";
 import { villageDayKey } from "../shared/companionItems";
@@ -12491,6 +12492,24 @@ async function startServer() {
       votingRoll: () => votingRoll(),
       agents: () => agentAccountIds(getPool()),
     }, kind);
+  /** The launch card's line on an open vote whose roll holds an account that cannot answer now. */
+  async function silencedOnLaunch(ballotId: string, yesNeeded: number): Promise<{ silenced: string[]; canStillAnswer: number; cannotCarry: boolean }> {
+    const [rollRows] = await getPool().query<any[]>("SELECT user_id FROM ballot_electorate WHERE ballot_id = ?", [ballotId]); // module-review-ok: a read of the open launch ballot's frozen roll, beside voteCount above
+    const [voteRows] = await getPool().query<any[]>("SELECT user_id, choice FROM ballot_votes WHERE ballot_id = ?", [ballotId]); // module-review-ok: a read of the open launch ballot's answers, beside voteCount above
+    const roll = rollRows.map((r) => String(r.user_id));
+    const r = launchSilenced({
+      roll,
+      answers: new Map(voteRows.map((v) => [String(v.user_id), String(v.choice)])),
+      agents: await agentsAmong(getPool(), roll),
+      yesNeeded,
+    });
+    const names: string[] = [];
+    for (const id of r.silenced) {
+      const u = await members.byId(id);
+      names.push(firstName(String((u as any)?.name ?? "")) || id);
+    }
+    return { silenced: names, canStillAnswer: r.canStillAnswer, cannotCarry: r.cannotCarry };
+  }
   /** What carrying a ballot at once needs (server/lib/launchCarry.ts). Read at call time, like `landingDeps`. */
   const carryDeps = (): CarryDeps => ({
     pool: getPool(),
@@ -12573,6 +12592,9 @@ async function startServer() {
             closesAt: openNow.closesAt,
             electorateCount: openNow.electorateCount,
             voted: await voteCount(getPool(), openNow.id),
+            // Who on its frozen roll can no longer answer (an account marked an agent's after it opened), and whether
+            // the vote can still carry without them (server/lib/launchSilenced.ts).
+            ...(await silencedOnLaunch(openNow.id, rule.yesNeeded)),
           }
         : null,
       /*
@@ -13746,7 +13768,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
    */
   app.post("/api/admin/launch/propose", async (req, res) => {
     const user = await authedUser(req);
-    if (!user || user.role !== "founder") {
+    // A founder who is a person: an agent account holding the role (marked before that was refused) does not open it.
+    if (!user || !(await actsAsFounder(getPool(), user))) {
       return res.status(403).json({ error: "Asking the village to start its Game is a founder's act" });
     }
     /*
@@ -21074,7 +21097,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     for (const u of candidates) {
       if (hasCapability("ballot.vote", await capabilityCtx(u))) eligible.push(String(u.id));
     }
-    return eligible;
+    // An agent account is on no roll: it does not vote, so it never counts toward quorum or a delegation's weight.
+    const agents = await agentsAmong(getPool(), eligible);
+    return eligible.filter((id) => !agents.has(id));
   }
 
   async function buildElectorate(): Promise<RollEntry[]> {

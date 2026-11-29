@@ -245,3 +245,43 @@ describe("its imports", () => {
     }
   });
 });
+
+describe("closing the slip", () => {
+  it("draws a Close button in the head only when onClose is given, and it calls onClose", () => {
+    const onClose = vi.fn();
+    const { container, rerender } = render(<KitSlip {...slip({ onClose })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".kit-slip-top")!.contains(screen.getByRole("button", { name: "Close" }))).toBe(true);
+    rerender(<KitSlip {...slip()} />);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(container.querySelector(".kit-slip-top")).toBeNull();
+  });
+
+  it("closes on Escape at the ready stage", () => {
+    const onClose = vi.fn();
+    render(<KitSlip {...slip({ onClose })} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets Escape cancel the second confirmation only, and the next Escape closes", () => {
+    const onClose = vi.fn();
+    render(<KitSlip {...slip({ undo: { kind: "no", confirm: "Record this transfer. It cannot be undone." }, onClose })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Record CHF 1,240.00 paid to Ada" }));
+    expect(screen.getByRole("group")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on Escape at the ready stage without onClose", () => {
+    const onAct = vi.fn(async () => ({ ok: true }) as const);
+    render(<KitSlip {...slip({ onAct })} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Record CHF 1,240.00 paid to Ada" })).toBeTruthy();
+    expect(onAct).not.toHaveBeenCalled();
+  });
+});

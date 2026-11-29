@@ -248,7 +248,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
   const proposalWithCard = async (answers: Record<string, unknown>, email = "rowan-has@example.test") => {
     await q("UPDATE org_roles SET terms_offer = ? WHERE id = ?", [FOUNDER_OFFER, gate]);
     const p = await confirmed(email, [gate]);
-    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.card', CAST(? AS JSON)) WHERE id = ?", [JSON.stringify(card(answers)), p.id]);
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.card', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify(card(answers)), p.id]);
     return p;
   };
   const A = { choice: "accept", note: "" };
@@ -486,7 +486,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       await saveSections(pool, gate, { ...EMPTY_SECTIONS, payShape: SHAPE, payCeiling: { amount: 13000, currency: "USD", per: "month" } }, "test");
       try {
         const { id } = await proposalWithCard({ term: A, ending: A });
-        if (paySplit) await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.paySplit', CAST(? AS JSON)) WHERE id = ?", [JSON.stringify(paySplit), id]);
+        if (paySplit) await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.paySplit', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify(paySplit), id]);
         const adopted = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
         expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
         return (await appOf(HAS.id)).settings.pay;

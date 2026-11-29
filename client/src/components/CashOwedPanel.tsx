@@ -35,6 +35,7 @@ import {
 } from "@shared/cashOwed";
 import type { TrackRow } from "./TreasurySync";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 /** The invoice track and the Sync (invoice rails), its own chunk: it reads the moon review's words. */
 const TreasurySync = lazy(() => import("./TreasurySync"));
@@ -228,7 +229,7 @@ export default function CashOwedPanel() {
                   </p>
                   <label className="block text-xs font-medium text-muted-foreground">
                     How it was paid
-                    <input
+                    <MicInput
                       value={notes[e.id] ?? ""}
                       maxLength={CASH_PAID_NOTE_MAX}
                       onChange={(ev) => setNotes({ ...notes, [e.id]: ev.target.value })}

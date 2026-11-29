@@ -16,6 +16,7 @@ import { SeedPin } from "@/components/sacred/living";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useVillageDoc } from "@/hooks/useVillageDocTranslation";
+import MicInput from "@/components/form/MicInput";
 
 interface VisitType {
   id: string;
@@ -252,7 +253,7 @@ export default function Visit() {
                       either, so an unlinked label left them with nothing at
                       all to announce. */}
                   <label htmlFor="visit-name" className="text-xs font-semibold text-stone-500 uppercase tracking-wide block mb-1.5"><Trans context="Visit, label">Name</Trans></label>
-                  <input
+                  <MicInput
                     id="visit-name"
                     type="text"
                     autoComplete="name"
