@@ -60,3 +60,32 @@ export function decisionsBySource(all: readonly Pick<InboxItem, "source" | "bloc
   }
   return out;
 }
+
+/**
+ * The rows that wait on this person and cannot be applied as the village stands (an org chart draft that cannot
+ * publish), by kind. They are not decisions, so the one count leaves them out, and they still wait: a place lights
+ * for them (the Fire's 5b, 28 Nov 2026).
+ */
+export function blockedBySource(all: readonly Pick<InboxItem, "source" | "blocked">[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const i of all) {
+    if (LISTED_NOT_COUNTED.includes(i.source) || !i.blocked) continue;
+    out[i.source] = (out[i.source] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** The kinds whose queue did not load for this person: a place they light cannot say it is quiet (the Fire's 5c). */
+export function failedSources(sections: readonly { source: InboxSource; state: string }[]): InboxSource[] {
+  return Array.from(new Set(sections.filter((s) => s.state === "failed").map((s) => s.source)));
+}
+
+/**
+ * The kinds the list carries and never counts (an application, a proposal from outside: LISTED_NOT_COUNTED) that have a
+ * row waiting on this person, by NAME ONLY, sorted, each once. They light their place (the Gate's "Your move" for a
+ * steward who holds the onboarding role). No count of applicants travels in the answer at all (Rye's rule): the
+ * lantern needs only whether such rows wait.
+ */
+export function listedSources(all: readonly Pick<InboxItem, "source" | "blocked">[]): InboxSource[] {
+  return Array.from(new Set(all.filter((i) => LISTED_NOT_COUNTED.includes(i.source) && !i.blocked).map((i) => i.source))).sort();
+}

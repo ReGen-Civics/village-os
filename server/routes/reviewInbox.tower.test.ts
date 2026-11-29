@@ -1,6 +1,7 @@
 /**
  * THE TOWER'S COUNT ON THE INBOX READ (`towerWaits`): the rows of shared/towerNeeds.ts on the Mail settings and Overview
- * reads, taken as the person. Refused or failed says nothing (null); comms off (an Overview 404) is not a failure.
+ * reads, taken as the person. Refused says nothing (null); a read of theirs that failed says "failed"; comms off (an
+ * Overview 404) is not a failure.
  */
 import { describe, expect, it } from "vitest";
 import { towerWaitsOf } from "./reviewInbox";
@@ -40,14 +41,24 @@ describe("towerWaits", () => {
     expect(await towerWaitsOf(read, NOW)).toBe(0);
   });
 
-  it("a person refused the Mail settings is told nothing, and a failed read is unknown, never zero", async () => {
+  it("a person refused the Mail settings is told nothing (null)", async () => {
     for (const [s, o] of [
       [{ status: 403, body: { error: "refused" } }, { status: 403, body: null }],
+      [{ status: 401, body: { error: "sign in" } }, { status: 200, body: OVERVIEW }],
+      [{ status: 200, body: SETTINGS }, { status: 403, body: null }],
+    ] as [Answer, Answer][]) {
+      expect(await towerWaitsOf(reader(s, o).read, NOW)).toBeNull();
+    }
+  });
+
+  it("a read that was theirs and did not load is \"failed\", never null and never zero (the Tower is unknown, not quiet)", async () => {
+    for (const [s, o] of [
+      [{ status: 500, body: { error: "boom" } }, { status: 200, body: OVERVIEW }],
       [{ status: 504, body: null }, { status: 200, body: OVERVIEW }],
       [{ status: 200, body: SETTINGS }, { status: 502, body: null }],
       [{ status: 200, body: null }, { status: 200, body: OVERVIEW }],
     ] as [Answer, Answer][]) {
-      expect(await towerWaitsOf(reader(s, o).read, NOW)).toBeNull();
+      expect(await towerWaitsOf(reader(s, o).read, NOW)).toBe("failed");
     }
   });
 });
