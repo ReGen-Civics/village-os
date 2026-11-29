@@ -63,6 +63,7 @@ import {
 } from "../../shared/applicationReview";
 import { civilDateKey } from "../../shared/lunar";
 import { DECIDE_WORDS, openProposalHref } from "../../shared/openProposalDecide";
+import { applicationHref } from "../../shared/seatApplications";
 import { consentClosesAt } from "../../shared/roleProposalConsent";
 import { inTransaction } from "../repos/liveSessions";
 import * as repo from "../repos/applicationReview";
@@ -127,8 +128,12 @@ export function stayCloseProgram(): { name: string; href: string } | null {
 const ADOPTING_POWER = "org.seat";
 
 
-/** The page an interviewer opens. */
-export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open" ? `${openProposalHref(ref)}#scorecards` : `/role-applications/${encodeURIComponent(ref)}#scorecards`);
+/**
+ * The page an interviewer opens. A member's application draws no scorecards (D2, the Gate's overseer, 28 Nov 2026), so
+ * its notices land on its page's walkthrough (pages/SeatApplication.tsx), or the page's top when it draws none, never
+ * on a `#scorecards` it has none of.
+ */
+export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open" ? `${openProposalHref(ref)}#scorecards` : `${applicationHref(ref)}#walkthrough`);
 
 // ── The role's review setup ─────────────────────────────────────────────────
 

@@ -83,16 +83,44 @@ const settle = async () => {
   for (let i = 0; i < 8; i += 1) await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 };
 
-function Card({ start = EMPTY_VOICE, seen }: { start?: VoiceState; seen?: (v: VoiceState) => void }) {
+function Card({ start = EMPTY_VOICE, seen, talks }: { start?: VoiceState; seen?: (v: VoiceState) => void; talks?: number }) {
   const [v, setV] = useState<VoiceState>(start);
   seen?.(v);
-  return <VoiceInvite value={v} onChange={setV} />;
+  return <VoiceInvite value={v} onChange={setV} talks={talks} />;
 }
+
+describe("the line on AI in admin work (the lead, 28 Nov 2026)", () => {
+  it("is said before recording with the role's own conversations, whether or not the transcription service is on, and names no AI as choosing", async () => {
+    for (const on of [true, false]) {
+      serviceOn = on;
+      forgetTranscriptionOn();
+      const { container, unmount } = render(<Card talks={3} />);
+      await settle();
+      // One sentence says the take's cap and the person who listens (the lead, 28 Nov 2026: capped at 5 minutes).
+      expect(container.querySelector("[data-voice-limit-note] [data-voice-limit-line]")?.textContent).toBe("You can record up to 5 minutes each time, and a person from our team listens to every one.");
+      // Beside it, the AI line says the AI and the people, and nothing the sentence above already said.
+      const line = container.querySelector("[data-voice-limit-note] [data-voice-ai-admin]")?.textContent;
+      expect(line).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village.");
+      const note = container.querySelector("[data-voice-limit-note]")?.textContent ?? "";
+      expect(note.match(/5 minutes/g)).toHaveLength(1);
+      expect(note.match(/listens/g)).toHaveLength(1);
+      unmount();
+    }
+    // A role with one conversation, and a role with none, are told their own.
+    const one = render(<Card talks={1} />);
+    await settle();
+    expect(one.container.querySelector("[data-voice-ai-admin]")?.textContent).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people: one conversation with the village.");
+    one.unmount();
+    const none = render(<Card />);
+    await settle();
+    expect(none.container.querySelector("[data-voice-ai-admin]")?.textContent).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people.");
+  });
+});
 
 describe("the countdown and the hard stop", () => {
   it("counts the last minute down, whole seconds, never below zero", () => {
     const T = VOICE_NOTE_MAX_SECONDS;
-    expect(T).toBe(420);
+    expect(T).toBe(300);
     expect(countdownLeft(0)).toBeNull();
     expect(countdownLeft(T - 60.1)).toBeNull();
     expect(countdownLeft(T - 60)).toBe(60);
@@ -102,12 +130,12 @@ describe("the countdown and the hard stop", () => {
     expect(countdownLeft(T + 12)).toBe(0);
   });
 
-  it("says the limit before recording, shows the time left, warns at 30 seconds with a buzz, and stops at 7:00 keeping the take", async () => {
+  it("says the limit before recording, shows the time left, warns at 30 seconds with a buzz, and stops at 5:00 keeping the take", async () => {
     const buzzes: unknown[] = [];
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: (p: unknown) => (buzzes.push(p), true) });
     const { container } = render(<Card />);
     await settle();
-    expect(container.querySelector("[data-voice-limit-note]")?.textContent).toContain("You can record up to 7 minutes each time.");
+    expect(container.querySelector("[data-voice-limit-note]")?.textContent).toContain("You can record up to 5 minutes each time, and a person from our team listens to every one.");
     vi.useFakeTimers({ toFake: ["setInterval", "setTimeout", "clearInterval", "clearTimeout", "Date"] });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: VOICE_WORDS.record }));
@@ -116,8 +144,8 @@ describe("the countdown and the hard stop", () => {
     expect(container.querySelector("[data-voice-limit-note]")).toBeNull();
     // The time left shows from the start.
     await act(async () => void vi.advanceTimersByTime(1_000));
-    expect(container.querySelector("[data-voice-left]")?.textContent).toBe("6:59 left");
-    await act(async () => void vi.advanceTimersByTime(358_000));
+    expect(container.querySelector("[data-voice-left]")?.textContent).toBe("4:59 left");
+    await act(async () => void vi.advanceTimersByTime(238_000));
     expect(container.querySelector("[data-voice-countdown]")).toBeNull();
     // The lazy half loaded with the note above, so the countdown draws at once.
     await act(async () => void vi.advanceTimersByTime(1_000));
@@ -135,11 +163,11 @@ describe("the countdown and the hard stop", () => {
     expect(container.querySelector("[data-voice-countdown]")?.textContent).toContain("0:01 left");
     expect(screen.getByRole("button", { name: VOICE_WORDS.stop })).toBeTruthy();
     await act(async () => void vi.advanceTimersByTime(1_000));
-    // 7:00: stopped by itself, the take kept, and said so.
+    // 5:00: stopped by itself, the take kept, and said so.
     expect(screen.queryByRole("button", { name: VOICE_WORDS.stop })).toBeNull();
     expect(container.querySelector("[data-voice-countdown]")).toBeNull();
     expect(container.querySelector('[data-voice-problem="limit"]')?.textContent).toBe(VOICE_WORDS.reachedLimit);
-    expect(VOICE_WORDS.reachedLimit).toBe("That's 7 minutes, the most for one recording. Your words are kept. Record again to add more.");
+    expect(VOICE_WORDS.reachedLimit).toBe("That's 5 minutes, the most for one recording. Your words are kept. Record again to add more.");
     expect(container.querySelectorAll("[data-voice-takes] li")).toHaveLength(1);
   });
 });

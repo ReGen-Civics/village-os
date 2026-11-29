@@ -50,7 +50,13 @@ import { APPLY_TEXT, CLIP_MAX_BYTES, CLIP_SECONDS_CEILING, CLIP_SECONDS_DEFAULT,
 
 export const VOICE_NOTES_MAX = TAKES_MAX;
 export const VOICE_NOTE_MAX_SECONDS = TAKE_MAX_SECONDS;
-/** Seven minutes of the largest phone recording, with headroom, under the transcription providers' 25 MB (shared/applyLimits.ts has the arithmetic). */
+/**
+ * A KEPT TAKE READS ITS OWN LENGTH. Takes sent from 19 to 28 Nov 2026 ran up to 7 minutes, before the 5-minute cap
+ * (the lead, 28 Nov 2026), and their bytes are kept whole. Reading one back holds its seconds to this, the longest a
+ * take has ever been, so the deciders see the length it has. A take sent now is held to VOICE_NOTE_MAX_SECONDS.
+ */
+export const VOICE_NOTE_KEPT_MAX_SECONDS = 420;
+/** Five minutes of the largest phone recording, with headroom, under the transcription providers' 25 MB (shared/applyLimits.ts has the arithmetic). */
 export const VOICE_NOTE_MAX_BYTES = TAKE_MAX_BYTES;
 export const VOICE_TRANSCRIPT_MAX = APPLY_TEXT.heard;
 
@@ -67,7 +73,7 @@ export const VOICE_NOTE_TYPES: Record<VoiceNoteKind, string> = {
 export interface VoiceNote {
   id: string;
   kind: VoiceNoteKind;
-  /** How long the applicant's page timed it, at most VOICE_NOTE_MAX_SECONDS. */
+  /** How long the applicant's page timed it: at most VOICE_NOTE_MAX_SECONDS when sent, VOICE_NOTE_KEPT_MAX_SECONDS for a take kept from before 28 Nov 2026. */
   seconds: number;
   size: number;
   sha256: string;
@@ -100,7 +106,12 @@ export interface VoiceClipLimits {
 }
 export const DEFAULT_CLIP_LIMITS: VoiceClipLimits = { max: VOICE_CLIPS_DEFAULT, seconds: VOICE_CLIP_SECONDS_DEFAULT };
 
-/** Limits as read from a setting or a response, held to the ceilings. Never throws. */
+/**
+ * Limits as read from a setting or a response, held to the ceilings. Never throws. This is where a village's
+ * `org.voice_clip_seconds` meets the 5-minute cap (the lead, 28 Nov 2026): the server reads the setting through it
+ * (server/routes/openProposals.ts `clipLimits`) and the form reads the server's answer through it again
+ * (client/src/pages/ProposeARole.tsx), so a value stored above VOICE_CLIP_SECONDS_CEILING records 5 minutes.
+ */
 export function clipLimitsOf(raw: unknown): VoiceClipLimits {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const max = o.max === undefined || o.max === null || o.max === "" ? NaN : Number(o.max);
@@ -334,7 +345,7 @@ export function storedVoiceOf(raw: unknown): StoredVoice | null {
   const notes = (Array.isArray(o.notes) ? o.notes : [])
     .map((n: any): VoiceNote | null =>
       n && typeof n === "object" && VOICE_NOTE_ID.test(String(n.id)) && VOICE_NOTE_KINDS.includes(n.kind) && /^[0-9a-f]{64}$/.test(String(n.sha256))
-        ? { id: String(n.id), kind: n.kind, seconds: Math.max(0, Math.min(VOICE_NOTE_MAX_SECONDS, Number(n.seconds) || 0)), size: Math.max(0, Number(n.size) || 0), sha256: String(n.sha256) }
+        ? { id: String(n.id), kind: n.kind, seconds: Math.max(0, Math.min(VOICE_NOTE_KEPT_MAX_SECONDS, Number(n.seconds) || 0)), size: Math.max(0, Number(n.size) || 0), sha256: String(n.sha256) }
         : null,
     )
     .filter((n): n is VoiceNote => !!n)

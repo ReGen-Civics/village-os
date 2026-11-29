@@ -60,7 +60,7 @@ export interface AdminSearchEntry {
   synonyms: readonly string[];
   /** The Admin tab it lives on (page, control, dial). */
   tab?: string;
-  /** The path of a page outside /admin. */
+  /** The path of a page outside /admin, or of the page that draws a dial Game Mechanics does not. */
   path?: string;
   /** The capability its route asks the gate for. Absent: any admin. */
   capability?: Capability;
@@ -292,7 +292,9 @@ export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" 
   // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
   if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";
-  if (e.kind === "dial") return `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
+  // A dial lands where it is drawn: its own path when the registry names one (a module's card, or the proposal page
+  // for a core module's dial: `dialHome`, shared/adminActs/derived.ts), Game Mechanics otherwise.
+  if (e.kind === "dial") return e.path ?? `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
   if (e.kind === "control") return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(e.id)}`;
   const first = TAB_FIRST_CONTROL[tab];
   if (first) return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(first)}`;

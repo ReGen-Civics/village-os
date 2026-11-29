@@ -189,6 +189,13 @@ export interface ApplicantMessages {
     allHands(when: string): string;
     /** With "start now": the next all-hands, with its own date. */
     allHandsNext(when: string): string;
+    /** A season role started now runs to the end of the season it was proposed for: that day (the review of 28 Nov 2026). */
+    seasonRunsTo(to: string): string;
+    /**
+     * A moon role started now whose term ends on or before the all-hands the letter names: that day, and the carry on
+     * a short term offers in its last week (server/lib/moonRenewal.ts, a person's act, never automatic).
+     */
+    moonEndsFirst(to: string): string;
     allHandsLink(link: string): string;
     /** Their buddy for the first week (the lead, 27 Nov 2026: the Ops role by default). */
     buddy(name: string, role: string | null): string;
@@ -558,6 +565,8 @@ const en: ApplicantMessages = {
     startToday: (day) => `Your roles start today, ${day}.`,
     allHands: (when) => `That day, join us for our all-hands meeting, ${when}.`,
     allHandsNext: (when) => `Join us for our next all-hands meeting, ${when}.`,
+    seasonRunsTo: (to) => `Your roles run until ${to}.`,
+    moonEndsFirst: (to) => `Your roles this moon run until ${to}, before that meeting. In their last week you can ask to carry on into the next moon.`,
     allHandsLink: (link) => `The video call: ${link}`,
     buddy: (name, role) => `Your buddy is ${name}${role ? ` (${role})` : ""}. They'll help you through your first week.`,
     allHandsTitle: "All-hands meeting",
@@ -943,6 +952,8 @@ const es: ApplicantMessages = {
     startToday: (day) => `Sus roles empiezan hoy, ${day}.`, // needs-native-review: start now, 28 Nov 2026
     allHands: (when) => `Ese día, acompáñenos en nuestra reunión general, ${when}.`,
     allHandsNext: (when) => `Acompáñenos en nuestra próxima reunión general, ${when}.`, // needs-native-review: start now, 28 Nov 2026
+    seasonRunsTo: (to) => `Sus roles duran hasta el ${to}.`, // needs-native-review: a season role started now, 28 Nov 2026
+    moonEndsFirst: (to) => `Sus roles de esta luna duran hasta el ${to}, antes de esa reunión. En su última semana puede pedir continuar en la próxima luna.`, // needs-native-review: a moon role started now, 28 Nov 2026
     allHandsLink: (link) => `La videollamada: ${link}`,
     buddy: (name, role) => `Su acompañante de inicio es ${name}${role ? ` (${role})` : ""}. Le ayudará en su primera semana.`,
     allHandsTitle: "Reunión general",
