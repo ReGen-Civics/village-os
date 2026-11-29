@@ -1093,8 +1093,8 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         const desk = await call("GET", "/api/admin/open-proposals");
         expect(desk.status, JSON.stringify(desk.body)).toBe(200);
         expect(Array.isArray(desk.body.proposals)).toBe(true);
+        // Starting a transcription stays an admin's (the recordings themselves: openProposals.voice.test.ts).
         expect(desk.body.transcribeOn).toBe(false);
-        for (const p of desk.body.proposals) expect(p.voice).toBeNull();
         // The desk's settings and links are hers too (Rye, 29 Nov 2026: "full ability to move roles through the process").
         const set = await call("PUT", "/api/admin/open-proposals/settings", { publicLink: true });
         expect(set.status, JSON.stringify(set.body)).toBe(200);
