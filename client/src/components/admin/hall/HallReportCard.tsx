@@ -49,10 +49,10 @@ export default function HallReportCard({ item, onDone }: { item: InboxItem; onDo
       item={item}
       acts={<div data-hall-report={item.key}>
         <div className="kit-acts">
-          <button type="button" className="kit-press" disabled={busy} onClick={() => void close("resolved")}>
+          <button type="button" className="kit-control" disabled={busy} onClick={() => void close("resolved")}>
             {t({ message: "Handled", context: "admin garden, the Hall's report card: button" })}
           </button>
-          <button type="button" className="kit-press" disabled={busy} onClick={() => void close("dismissed")}>
+          <button type="button" className="kit-control" disabled={busy} onClick={() => void close("dismissed")}>
             {t({ message: "Nothing wrong here", context: "admin garden, the Hall's report card: button" })}
           </button>
         </div>
