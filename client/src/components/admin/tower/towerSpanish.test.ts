@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const PO = path.resolve(DIR, "../../../locales/es.d/tower.po");
+/** The catalog main folds the fragment into after the merge, deleting the fragment (scripts/lib/poFragments.mjs). */
+const CATALOG = path.resolve(DIR, "../../../locales/es.po");
 
 /** A JS string or template literal's text, with its placeholders named as the macro names them. */
 function messageOf(literal: string): string {
@@ -36,7 +38,8 @@ function sourceMessages(): string[] {
 /** Every entry in the fragment with a Spanish value, as `context\u0004message`. */
 function spanish(): Set<string> {
   const have = new Set<string>();
-  for (const block of fs.readFileSync(PO, "utf8").split(/\r?\n\r?\n/)) {
+  // The fragment while it exists; once main has folded it into es.po (and deleted it), es.po.
+  for (const block of fs.readFileSync(fs.existsSync(PO) ? PO : CATALOG, "utf8").split(/\r?\n\r?\n/)) {
     const ctx = /^msgctxt (".*")$/m.exec(block)?.[1];
     const id = /^msgid (".*")$/m.exec(block)?.[1];
     const str = /^msgstr (".*")$/m.exec(block)?.[1];
