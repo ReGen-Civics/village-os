@@ -6,10 +6,18 @@
  */
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import ApplicationPath from "./ApplicationPath";
+import Board from "./Board";
 import ComingIn from "./ComingIn";
 import { GateFrame } from "./frame";
 
 export function View({ view, token, params, onOpenView }: PlaceViewProps) {
+  if (view === "board") {
+    return (
+      <GateFrame>
+        <Board token={token} onOpenView={onOpenView} />
+      </GateFrame>
+    );
+  }
   if (view === "coming-in") {
     return (
       <GateFrame>

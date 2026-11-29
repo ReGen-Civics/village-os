@@ -1,0 +1,396 @@
+/**
+ * THE GATE'S BOARD (Rye, 29 Nov 2026: "Also show a total number of applicants and their progress (where' they're at in
+ * the process) and an easy way to move applicants (a kanban board for all the applicants) into the gate.").
+ *
+ * Every application as a card in the column of its step, in the process's own order, each column in the order its cards
+ * arrived; the total in the heading and each column's number on its header (boardModel.ts, the one place an applicant
+ * is counted). A filter by role, since one board holds every role's applicants.
+ *
+ * WHAT IT READS is what Coming in reads, and nothing else: the desk (`GET /api/admin/open-proposals`), what waits on this
+ * reader (`GET /api/governance/waiting-on-me`) and the members' applications (`GET /api/governance/role-applications`).
+ * The desk refuses an agent account (server/lib/applicantDoorGuard.ts) and anyone it does not let read the whole list, so
+ * they see no card and no total here.
+ *
+ * A MOVE IS THE PATH'S OWN ACT. Drag a card onto the next column, or press its "Move to" menu: the board reads that
+ * application's walkthrough (`GET /api/governance/applications/:ref/walkthrough`, the read the path's own Next act panel
+ * makes), takes its one next act and who may press it, and runs that act's route exactly as the path's button does
+ * (gateActs.ts names every route). So everything the act does still happens: the conversation closes, the next opens,
+ * the letter goes. Every act a move can run sends a letter, so a move asks once, saying what it does and who is told,
+ * and nothing is sent before that press. An act that lets someone in or ends an application is never a move here: it is
+ * done on the application's own page. The last step is not a drag.
+ *
+ * No software scores, ranks or recommends anyone here: nothing is sorted but by arrival, and no card is marked first.
+ */
+import "./gate.css";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type RefObject } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { TRACK, type PrimaryAction, type TrackStage } from "@shared/applicantOnboarding";
+import { API_BASE, authHeaders } from "@/components/admin/adminApi";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
+import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead";
+import { KitTells } from "@/components/kit/KitAct";
+import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
+import { gameFetch, useGameConfig } from "@/lib/gameApi";
+import { boardOf, mayDropOn, nextStage } from "./boardModel";
+import { arrivedOn, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember } from "./comingInModel";
+import { actForPrimary, mayPress, type ActFacts, type ActPower, type GateAct } from "./gateActs";
+
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean };
+
+/** A move in hand: being checked, waiting on its one confirm, sending, or not a press from the board (and why). */
+type Move =
+  | { chip: Chip; to: TrackStage; phase: "checking" }
+  | { chip: Chip; to: TrackStage; phase: "confirm"; act: GateAct; facts: ActFacts }
+  | { chip: Chip; to: TrackStage; phase: "sending"; act: GateAct; facts: ActFacts }
+  | { chip: Chip; to: TrackStage; phase: "not-here"; why: "not-yours" | "not-a-press" | "failed"; who: string; next: string };
+
+const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
+
+async function readJson(path: string): Promise<any | null> {
+  try {
+    const res = await gameFetch(path, { method: "GET", cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The route an act runs, for this application, as the path's own button sends it (Walkthrough.tsx, OpenProposal.tsx). */
+export function actRequest(act: GateAct, ref: string): { path: string; body: Record<string, unknown> } {
+  const path = act.route.replace(/^POST\s+/, "").replace(":ref", encodeURIComponent(ref)).replace(":id", encodeURIComponent(ref));
+  // The path's shortlist button sends its answer; "yes" is the move forward ("Not shortlisted" stays on the path).
+  return { path, body: act.key === "shortlist" ? { answer: "yes" } : {} };
+}
+
+/** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
+export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
+
+export default function Board({ token, onOpenView }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+  const { t } = useLingui();
+  const stageWords = useTrackStageWords();
+  const cfg = useGameConfig();
+  const village = String(cfg?.project?.name ?? "").trim() || t({ message: "the village", context: "admin gate board, the village's name when it is not known" });
+  const [read, setRead] = useState<Read>({ phase: "loading" });
+  const [role, setRole] = useState<string | null>(null);
+  const [move, setMove] = useState<Move | null>(null);
+  const [live, setLive] = useState("");
+  const [over, setOver] = useState<TrackStage | null>(null);
+  const dragged = useRef<Chip | null>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const words = {
+    theApplicant: t({ message: "the applicant", context: "admin gate board, the applicant when their name is not known" }),
+    aRole: t({ message: "a role", context: "admin gate board, a role not named" }),
+  };
+  const wr = useRef(words);
+  wr.current = words;
+
+  const load = useCallback(async () => {
+    const h = authHeaders(token);
+    const listOf = (key: string) => (b: unknown) => {
+      const v = (b as Record<string, unknown> | null)?.[key];
+      return Array.isArray(v) ? v : null;
+    };
+    const [desk, mine, members] = await Promise.all([
+      gardenRead(`${API_BASE}/admin/open-proposals`, h, listOf("proposals")),
+      gardenRead(`${API_BASE}/governance/waiting-on-me`, h, (b) => (b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 ? b : null)),
+      gardenRead(`${API_BASE}/governance/role-applications`, h, listOf("applications")),
+    ]);
+    if (desk.phase === "failed") return setRead({ phase: "failed" });
+    // Refused (an agent account, or a reader the desk does not let read the whole list): no card and no total.
+    if (desk.phase === "refused") return setRead({ phase: "refused" });
+    const mineBody = readyData(mine);
+    const membersOk = members.phase === "ready";
+    setRead({
+      phase: "ready",
+      membersOk,
+      model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), null),
+    });
+  }, [token]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useEffect(() => {
+    if (move?.phase === "confirm") confirmRef.current?.focus();
+  }, [move?.phase]);
+
+  /** A move asked for: read the application's walkthrough, as the path's Next act panel does, and say what it would do. */
+  const ask = useCallback(
+    async (chip: Chip, to: TrackStage) => {
+      if (!mayDropOn(chip, to)) return;
+      setLive("");
+      setMove({ chip, to, phase: "checking" });
+      const [wt, pr] = await Promise.all([readJson(`/api/governance/applications/${encodeURIComponent(chip.ref)}/walkthrough`), readJson(`/api/governance/open-proposals/${encodeURIComponent(chip.ref)}`)]);
+      const track = wt?.walkthrough?.track;
+      if (!track) return setMove({ chip, to, phase: "not-here", why: "failed", who: "", next: "" });
+      const p = pr?.proposal;
+      const names = Array.isArray(p?.roles) ? (p.roles as Array<{ name?: string | null }>).map((r) => r?.name).filter((n): n is string => !!n) : [];
+      const rn = wt.walkthrough.roleNames ?? {};
+      const facts: ActFacts = {
+        village,
+        first: (typeof p?.proposer === "string" && p.proposer.trim()) || chip.firstName || wr.current.theApplicant,
+        roles: names.length ? list(names) : chip.roles.length ? list(chip.roles) : wr.current.aRole,
+        circle: rn.anchorCircle ?? null,
+        finalCallRole: rn.finalCall ?? null,
+      };
+      const you = wt.walkthrough.you ?? {};
+      const flags: Partial<Record<ActPower, boolean>> = {
+        mayFirstReply: you.mayFirstReply,
+        mayShortlist: you.mayShortlist,
+        mayAskReferences: you.mayAskReferences,
+        mayAddFinal: you.mayAddFinal,
+        maySendToCircle: you.maySendToCircle,
+        mayAdopt: p?.you?.mayAdopt,
+        mayDecline: p?.you?.mayDecline,
+        mayReview: p?.you?.mayReview,
+      };
+      const act = actForPrimary(track.primary as PrimaryAction);
+      if (!movableAct(act)) return setMove({ chip, to, phase: "not-here", why: "not-a-press", who: String(track.who ?? ""), next: String(track.next ?? "") });
+      if (!mayPress(act, flags)) return setMove({ chip, to, phase: "not-here", why: "not-yours", who: String(track.who ?? ""), next: String(track.next ?? "") });
+      setMove({ chip, to, phase: "confirm", act, facts });
+    },
+    [village],
+  );
+
+  /** The one press that sends: the act's own route, as the person, then the board reads again. */
+  const confirm = useCallback(async () => {
+    if (!move || move.phase !== "confirm") return;
+    const { chip, to, act, facts } = move;
+    setMove({ chip, to, phase: "sending", act, facts });
+    const { path, body } = actRequest(act, chip.ref);
+    let ok = false;
+    try {
+      const res = await gameFetch(path, { method: "POST", cache: "no-store", body: JSON.stringify(body) });
+      ok = res.ok;
+    } catch {
+      ok = false;
+    }
+    setMove(null);
+    const first = facts.first;
+    const subject = act.subject(facts) ?? "";
+    setLive(
+      ok
+        ? t({ message: `Done. ${first} has been told by email: “${subject}”.`, context: "admin gate board, said after a move that sent a letter" })
+        : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the application.`, context: "admin gate board, a move that failed" }),
+    );
+    await load();
+  }, [move, load, t]);
+
+  const door = (c: AnyChip) => ({
+    href: viewAddress("gate", "application", { id: c.ref }),
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      if (!onOpenView || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      onOpenView("application", { id: c.ref });
+    },
+  });
+
+  if (read.phase === "loading") {
+    return (
+      <section className="gate-coming" data-gate-view="board">
+        <p className="gate-note" role="status"><Trans context="admin gate board, loading">Loading…</Trans></p>
+      </section>
+    );
+  }
+  if (read.phase === "failed") {
+    return (
+      <section className="gate-coming" data-gate-view="board">
+        <div className="gate-note" role="alert">
+          <p><Trans context="admin gate board, the desk did not load">The board did not load. Try again.</Trans></p>
+          <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate board, retry">Try again</Trans></button>
+        </div>
+      </section>
+    );
+  }
+  if (read.phase === "refused") {
+    return (
+      <section className="gate-coming" data-gate-view="board" data-gate-board-refused="">
+        <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone applying</Trans></h3>
+        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone applying is for admins, founders and the people who welcome newcomers. What waits on you is under Coming in.</Trans></p>
+      </section>
+    );
+  }
+
+  const board = boardOf(read.model, role);
+  const total = board.total;
+  const pending = move;
+
+  const onDrop = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setOver(null);
+    const chip = dragged.current;
+    dragged.current = null;
+    if (chip && mayDropOn(chip, stage)) void ask(chip, stage);
+  };
+  const onDragOver = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
+    const chip = dragged.current;
+    if (chip && mayDropOn(chip, stage)) {
+      e.preventDefault();
+      if (over !== stage) setOver(stage);
+    }
+  };
+
+  return (
+    <section className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
+      <div>
+        <h3 id="gate-board-title" className="gate-title">
+          <Trans context="admin gate board, the title">Everyone applying</Trans>{" "}
+          <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
+        </h3>
+        <p className="gate-lede"><Trans context="admin gate board, the lede">Each person in the column of their step, in the order they arrived. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes. No software scores or ranks anyone here; people's scorecards are theirs.</Trans></p>
+      </div>
+
+      {board.roles.length > 1 ? (
+        <label className="gate-filter">
+          <span><Trans context="admin gate board, the filter by role">Role</Trans></span>
+          <select value={role ?? ""} onChange={(e) => setRole(e.target.value || null)} data-gate-filter="">
+            <option value="">{t({ message: "Every role", context: "admin gate board, the filter's all choice" })}</option>
+            {board.roles.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
+
+      {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
+
+      <ol className="gate-board" data-gate-board="">
+        {board.columns.map(({ stage, cards }) => {
+          const n = cards.length;
+          const name = stageWords[stage];
+          return (
+            <li key={stage} className="gate-col" data-gate-col={stage} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
+              <h4 id={`gate-col-${stage}`} className="gate-col-head">
+                <span>{name}</span> <span className="gate-col-count" data-gate-col-count={n}>{n}</span>
+              </h4>
+              <ul className="gate-cards">
+                {cards.map((c) => (
+                  <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} />
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+
+      {read.membersOk ? (
+        board.members.length ? (
+          <section className="gate-band" data-gate-board-members="" aria-labelledby="gate-board-members">
+            <h4 id="gate-board-members" className="gate-col-head">
+              <span><Trans context="admin gate board, members applying for a role">Members applying for a role</Trans></span>{" "}
+              <span className="gate-col-count" data-gate-col-count={board.members.length}>{board.members.length}</span>
+            </h4>
+            <ul className="gate-cards">
+              {board.members.map((m) => {
+                const first = m.firstName;
+                const roles = list(m.roles);
+                return (
+                  <li key={m.ref} className="gate-card" data-gate-card={m.ref}>
+                    <p className="gate-card-name">{m.name}</p>
+                    {m.roles.length ? <p className="gate-card-line">{roles}</p> : null}
+                    <p className="gate-card-line">{m.statusWords}</p>
+                    <a className="gate-open" {...door(m)} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null
+      ) : (
+        <div className="gate-note" role="alert" data-gate-members-failed="">
+          <p><Trans context="admin gate board, members did not load">Applications from members did not load, so the total leaves them out.</Trans></p>
+          <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate board, retry">Try again</Trans></button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void }) {
+  const { t } = useLingui();
+  const next = nextStage(chip.stage);
+  const movable = next !== null && mayDropOn(chip, next);
+  const first = chip.firstName;
+  const when = arrivedOn(chip.arrived);
+  const who = chip.whoShort;
+  const roles = list(chip.roles);
+  const nextName = next ? stageWords[next] : "";
+  return (
+    <li
+      className="gate-card"
+      data-gate-card={chip.ref}
+      data-yours={chip.yours ? "" : undefined}
+      draggable={movable}
+      onDragStart={(e) => {
+        e.dataTransfer?.setData("text/plain", chip.ref);
+        onDragStart();
+      }}
+      onDragEnd={onDragEnd}
+    >
+      <p className="gate-card-name">{chip.name}</p>
+      {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
+      <p className="gate-card-line">
+        {chip.arrived ? <Trans context="admin gate board, a card's arrival">Arrived {when}</Trans> : null}
+        {chip.arrived ? " · " : null}
+        {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
+      </p>
+      <div className="gate-card-acts">
+        {movable ? (
+          <details className="gate-move" data-gate-move="">
+            <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
+            <button type="button" className="gate-open" data-gate-move-to={next} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onAsk(chip, next!); }}>
+              {nextName}
+            </button>
+          </details>
+        ) : null}
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+      </div>
+    </li>
+  );
+}
+
+function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { move: Move; stageWords: Record<TrackStage, string>; confirmRef: RefObject<HTMLButtonElement | null>; onConfirm: () => void; onKeep: () => void; door: (c: AnyChip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void } }) {
+  const first = move.chip.firstName;
+  const to = stageWords[move.to];
+  if (move.phase === "checking") {
+    return <p className="gate-note" role="status" data-gate-move-panel="checking"><Trans context="admin gate board, a move being checked">Checking what moving {first} on would do…</Trans></p>;
+  }
+  if (move.phase === "not-here") {
+    const who = move.who;
+    const next = move.next;
+    return (
+      <div className="gate-next" role="status" data-gate-move-panel={move.why}>
+        <p className="gate-lede">
+          {move.why === "not-yours" ? (
+            <Trans context="admin gate board, a move that is someone else's">Moving {first} on is for {who}. {next}</Trans>
+          ) : move.why === "not-a-press" ? (
+            <Trans context="admin gate board, a step that is not one press">{first} moves on when this happens: {next}</Trans>
+          ) : (
+            <Trans context="admin gate board, a move that could not be checked">What moving {first} on would do did not load. Nothing was sent.</Trans>
+          )}
+        </p>
+        <p className="gate-small">
+          <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s application</Trans></a>{" "}
+          <button type="button" className="gate-retry" onClick={onKeep}><Trans context="admin gate board, close the move panel">Close</Trans></button>
+        </p>
+      </div>
+    );
+  }
+  const sending = move.phase === "sending";
+  return (
+    <div className="gate-next" role="group" aria-labelledby="gate-move-title" data-gate-move-panel="confirm">
+      <p className="gate-eyebrow"><Trans context="admin gate board, the confirm's kicker">Move and send</Trans></p>
+      <h4 id="gate-move-title" className="gate-role"><Trans context="admin gate board, the confirm's title">Move {first} to {to}?</Trans></h4>
+      <KitTells does={move.act.does(move.facts)} told={move.act.told(move.facts)} />
+      <p className="gate-small">
+        <button ref={confirmRef} type="button" className="gate-retry gate-go" disabled={sending} onClick={onConfirm} data-gate-confirm="">
+          <Trans context="admin gate board, the confirm's press">Move {first} on and send the letter</Trans>
+        </button>{" "}
+        <button type="button" className="gate-retry" disabled={sending} onClick={onKeep} data-gate-keep="">
+          <Trans context="admin gate board, keep the applicant where they are">Keep {first} here</Trans>
+        </button>
+      </p>
+    </div>
+  );
+}
