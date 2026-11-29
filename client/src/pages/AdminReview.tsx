@@ -33,7 +33,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import Layout from "@/components/Layout";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
-import type { InboxItem } from "@shared/reviewInbox";
+import { LISTED_NOT_COUNTED, type InboxItem } from "@shared/reviewInbox";
 import { INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
 import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
@@ -72,8 +72,12 @@ const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice
  * The review list itself, without the site's shell. `base` is the address it lives at: its own page, or the Hall's
  * place in the garden (`/admin?tab=hall`, components/admin/hall/HallPlace.tsx). Every view and tag it links to stays
  * at that address.
+ *
+ * `inPlace`: drawn inside the Hall (components/admin/hall/), whose own heading, row of views, rail (Find by code, the
+ * ways in, the tags) and count line stand in for the list's: the body draws only the list itself, and no number
+ * about applicants (the founder's rule for the Hall).
  */
-export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
+export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { base?: string; inPlace?: boolean }) {
   const { t, i18n } = useLingui();
   const basePath = base.split("?")[0];
   const here = (q: string) => (base.includes("?") ? `${base}${q ? `&${q.slice(1)}` : ""}` : `${base}${q}`);
@@ -177,56 +181,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
   /** A kind's number as the page says it: the server's count, or "unknown" when its queue did not load. */
   const countOf = (g: InboxGroup) => (g.count === null ? unknownWord : String(g.count));
 
-  return (
-    <>
-      <div className={`${WORLD} py-8 sm:py-12`}>
-        <div className="mx-auto max-w-2xl space-y-8 px-4">
-          <header className="space-y-2">
-            <p className={EYEBROW}>
-              <Trans context="review inbox: eyebrow">Waiting on the people who decide</Trans>
-            </p>
-            <h1 className={H1}>
-              <Trans context="review inbox: h1">Review</Trans>
-            </h1>
-            <p className={LEDE}>
-              <Trans context="review inbox: lede">Everything waiting on you, from every queue, in one list. Decide what you can on its row. The rest opens where it is decided.</Trans>
-            </p>
-            {answer && !forbidden ? (
-              <p className={HINT} role="status" aria-live="polite" data-testid="inbox-status">
-                <DecisionsLine counts={counts} held={heldCount} />
-              </p>
-            ) : null}
-          </header>
-
-          {signedOut ? (
-            <p className={HINT}>
-              <Trans context="review inbox">This page is for people who decide suggestions here.</Trans>{" "}
-              <Link href="/login" className={LINK}>
-                <Trans context="review inbox">Sign in to see it</Trans>
-              </Link>
-            </p>
-          ) : null}
-
-          {!signedOut && !forbidden ? (
-            <form onSubmit={find} className="space-y-2" role="search">
-              <label htmlFor="review-find" className={LABEL}>
-                <Trans context="review inbox: find">Find by code</Trans>
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="review-find"
-                  className={`${FIELD} min-w-0 flex-1`}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t({ context: "review inbox: find, an example code", message: "B-71" })}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                />
-                <button type="submit" className={BTN_SECONDARY}>
-                  <Trans context="review inbox: find button">Find</Trans>
-                </button>
-              </div>
-              {found ? (
+  const foundBlock = found ? (
                 <div aria-live="polite" className="space-y-2">
                   {found.items === null ? (
                     <p className={HINT}>
@@ -251,7 +206,58 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
                     <ul className="space-y-2">{found.items.map(row)}</ul>
                   )}
                 </div>
-              ) : null}
+  ) : null;
+
+  return (
+    <>
+      <div className={inPlace ? "" : `${WORLD} py-8 sm:py-12`}>
+        <div className={inPlace ? "space-y-8" : "mx-auto max-w-2xl space-y-8 px-4"}>
+          {inPlace ? foundBlock : <header className="space-y-2">
+            <p className={EYEBROW}>
+              <Trans context="review inbox: eyebrow">Waiting on the people who decide</Trans>
+            </p>
+            <h1 className={H1}>
+              <Trans context="review inbox: h1">Review</Trans>
+            </h1>
+            <p className={LEDE}>
+              <Trans context="review inbox: lede">Everything waiting on you, from every queue, in one list. Decide what you can on its row. The rest opens where it is decided.</Trans>
+            </p>
+            {answer && !forbidden ? (
+              <p className={HINT} role="status" aria-live="polite" data-testid="inbox-status">
+                <DecisionsLine counts={counts} held={heldCount} />
+              </p>
+            ) : null}
+          </header>}
+
+          {signedOut ? (
+            <p className={HINT}>
+              <Trans context="review inbox">This page is for people who decide suggestions here.</Trans>{" "}
+              <Link href="/login" className={LINK}>
+                <Trans context="review inbox">Sign in to see it</Trans>
+              </Link>
+            </p>
+          ) : null}
+
+          {!signedOut && !forbidden && !inPlace ? (
+            <form onSubmit={find} className="space-y-2" role="search">
+              <label htmlFor="review-find" className={LABEL}>
+                <Trans context="review inbox: find">Find by code</Trans>
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="review-find"
+                  className={`${FIELD} min-w-0 flex-1`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t({ context: "review inbox: find, an example code", message: "B-71" })}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                />
+                <button type="submit" className={BTN_SECONDARY}>
+                  <Trans context="review inbox: find button">Find</Trans>
+                </button>
+              </div>
+              {foundBlock}
             </form>
           ) : null}
 
@@ -282,7 +288,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
             </p>
           ) : null}
 
-          {answer && !forbidden ? (
+          {answer && !forbidden && !inPlace ? (
             <nav aria-label={t({ context: "review inbox: views", message: "Views" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
               <Link href={here("")} className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
                 <Trans context="review inbox: views">Waiting</Trans>
@@ -361,7 +367,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
                   <Trans context="review inbox: the order of the list">In each kind: what is blocked comes first, then what lapses soonest, then the oldest. What carries no date comes last, in the order its own queue keeps.</Trans>
                 </p>
               )}
-              {groups.length > 1 || tags.length ? (
+              {!inPlace && (groups.length > 1 || tags.length) ? (
                 // On a phone the tags are ONE row that scrolls sideways, like the views above (ten of them wrapped over the
                 // whole first screen, QA 28 Nov 2026); from `sm` up they wrap as before.
                 <div role="group" aria-label={t({ context: "review inbox: tags", message: "Show only where it came from" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" data-testid="kinds">
@@ -403,7 +409,7 @@ export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
                     <h2 id={`review-${s}`} className={H2}>
                       {titles[s]}
                       {" "}
-                      <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>
+                      {inPlace && LISTED_NOT_COUNTED.includes(s) ? null : <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>}
                       {g.blocked ? (
                         <>
                           {" "}
