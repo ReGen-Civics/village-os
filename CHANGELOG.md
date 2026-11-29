@@ -40,6 +40,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.11 (2026-11-29)
+
+### What changed for your village
+
+- **The road to launch, step by step.** Fourteen stones lead a village from its first setting to its launch vote, each saying what it needs and opening the page that does it. A card before the vote says plainly who can open it and what still waits. The Setup Wizard moves out of Admin into the road.
+- **The Admin Garden's layout.** With the garden switched on, the grounds take two thirds of the screen with Find anything and Scarlet in a side panel, and a place's quick row never covers its neighbour. The garden stays off until a village turns it on.
+- **Voice clips.** Every answer in an application can hold several clips, each up to 5 minutes, and a village's clip length defaults to 3 minutes.
+- **Faster, surer releases.** Each check run builds the app once and tests that build everywhere, a change that only moves the version passes at once, and a release can be tagged on the run that tested its exact tree.
+- **A registry for helpers.** One generated map of every route, page, setting, power and module, with what each does and who may use it, kept true by a check.
+
+### What you must do
+
+Nothing. The road and the garden follow your village's own settings.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.10 is safe.
+
+---
+
 ## 1.4.10 (2026-11-28)
 
 ### What changed for your village
