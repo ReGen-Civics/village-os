@@ -27,6 +27,7 @@ import { useLingui } from "@lingui/react/macro";
 import LazyMic from "@/components/form/LazyMic";
 import { appendSpoken, caretPlaced, speakInto } from "@/components/form/spoken";
 import { useGrowingBox, useWriteFullScreen } from "@/components/form/GrowingTextField";
+import { FOCUS_RING, frameRow, splitField } from "@/components/form/growRoom";
 import { useFieldName } from "@/components/form/fieldName";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { LimitSigns } from "@/components/form/LimitSigns";
@@ -83,12 +84,21 @@ export default function VoiceArea({
   // On a phone a long box opens full screen (GrowingTextField's own, for a raw textarea here).
   const screen = useWriteFullScreen(boxRef, { enabled: raw, rows: childRows, value, fieldName, quiet: disabled });
   useGrowingBox(raw ? boxRef : none, frame, { value });
-  // Room in the corner for the mic, so the last line of text never sits under it; the box sizes itself, so no handle.
-  type Child = { className?: string; ref?: Ref<HTMLTextAreaElement>; onFocus?: (e: FocusEvent<HTMLTextAreaElement>) => void };
+  // A raw textarea: this frame wears its look, the textarea inside is bare, and the buttons sit in a column beside it,
+  // never over it (browser-smoke on train 151: a button over a field's own box is a field something covers). A child
+  // that grows itself (GrowingField, GrowingTextField) carries its own mic, beside its own box.
+  type Child = { className?: string; ref?: Ref<HTMLTextAreaElement>; mic?: boolean; onFocus?: (e: FocusEvent<HTMLTextAreaElement>) => void };
+  const childClass = isValidElement(only) ? ((only as ReactElement<Child>).props.className ?? "") : "";
+  const parts = splitField(childClass);
+  const row = frameRow(parts.outer, true);
   const box = isValidElement(only)
     ? cloneElement(only as ReactElement<Child>, {
-        ...(raw ? { ref: joinRef } : {}),
-        className: `${(only as ReactElement<Child>).props.className ?? ""} pr-12 ${raw ? "resize-none" : ""}`,
+        ...(raw
+          ? {
+              ref: joinRef,
+              className: `block min-h-6 min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 shadow-none outline-none ${parts.field}`,
+            }
+          : { mic: true }),
         onFocus: (e: FocusEvent<HTMLTextAreaElement>) => {
           caretPlaced(e.currentTarget);
           (only as ReactElement<Child>).props.onFocus?.(e);
@@ -103,14 +113,30 @@ export default function VoiceArea({
 
   return (
     <div className="space-y-2">
-      <div ref={frame} className="relative">
-        {box}
-        {screen.corner}
-        <span className="absolute bottom-2 right-2">
-          <LazyMic disabled={disabled} onText={heard} fieldName={fieldName} />
-        </span>
-        {screen.overlay}
-      </div>
+      {raw ? (
+        <div
+          ref={frame}
+          className={`relative ${row.display} items-stretch ${row.outer} ${parts.look} ${FOCUS_RING}`}
+          onMouseDown={(e) => {
+            if (e.target !== e.currentTarget || !boxRef.current) return;
+            e.preventDefault();
+            boxRef.current.focus();
+          }}
+        >
+          {box}
+          <span className={`-my-1.5 -mr-2 ml-1 flex shrink-0 flex-col items-center ${screen.corner ? "justify-between" : "justify-end"}`}>
+            {screen.corner}
+            <span className="flex size-11 items-center justify-center">
+              <LazyMic disabled={disabled} onText={heard} fieldName={fieldName} />
+            </span>
+          </span>
+          {screen.overlay}
+        </div>
+      ) : (
+        <div ref={frame} className="relative">
+          {box}
+        </div>
+      )}
       {limit ? <LimitSigns value={value} max={limit} /> : null}
       {talk && user && !open && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

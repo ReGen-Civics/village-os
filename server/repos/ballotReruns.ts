@@ -84,10 +84,20 @@ export async function closeAndOpenQuorumRerun(pool: Pool, input: QuorumRerunInpu
       [input.rerunId, input.openKey, input.rerunQuorumPct, input.opensAt, input.closesAt, input.firstId],
     );
     await conn.query(
-      // The rerun carries the frozen roll whole, the basis of each weight (0407) with it.
+      // The rerun carries the frozen roll, the basis of each weight (0407) with it, less any agent account: a rerun is
+      // a new ballot and takes today's roll rule, and an agent account is on no roll (it sits in no quorum's count).
       "INSERT INTO ballot_electorate (ballot_id, user_id, weight, held_weight, held_cash, cap_cash, cap_other) " +
-        "SELECT ?, user_id, weight, held_weight, held_cash, cap_cash, cap_other FROM ballot_electorate WHERE ballot_id = ?",
+        "SELECT ?, e.user_id, e.weight, e.held_weight, e.held_cash, e.cap_cash, e.cap_other FROM ballot_electorate e " +
+        "WHERE e.ballot_id = ? AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = e.user_id AND u.is_agent = 1)",
       [input.rerunId, input.firstId],
+    );
+    // Its own totals, from the roll it carried: the first ballot's would still count whoever was left off.
+    await conn.query(
+      "UPDATE ballots b SET " +
+        "b.total_weight = (SELECT COALESCE(SUM(GREATEST(e.weight, 0)), 0) FROM ballot_electorate e WHERE e.ballot_id = b.id), " +
+        "b.electorate_count = (SELECT COUNT(*) FROM ballot_electorate e WHERE e.ballot_id = b.id) " +
+        "WHERE b.id = ?",
+      [input.rerunId],
     );
     await conn.query(
       "INSERT INTO role_declarations (ballot_id, role_id, name, purpose) " +

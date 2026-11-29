@@ -26,6 +26,7 @@
 import type { Express } from "express";
 import type { Pool } from "mysql2/promise";
 import { founderPowerStands } from "../lib/gameStart";
+import { actsAsFounder } from "../repos/agentAccounts";
 import { recordEvent } from "../lib/events";
 import { holdingHasLapsed } from "../lib/stewardship";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
@@ -52,7 +53,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = (req as any).adminUser;
     const on = req.body?.on;
     if (typeof on !== "boolean") return res.status(400).json({ error: "Send on: true or on: false" });
-    if ((await founderPowerStands(getPool())) && actor?.role !== "founder") {
+    if ((await founderPowerStands(getPool())) && !(await actsAsFounder(getPool(), actor))) {
       return res.status(403).json({ error: "Until the village starts its Game, only a founder decides which groups can open the admin panel" });
     }
     const all = rolesRepo.all();

@@ -29,6 +29,22 @@ export async function setAgentAccount(db: Db, userId: string, isAgent: boolean):
   return Number((res as { affectedRows?: number }).affectedRows ?? 0) > 0;
 }
 
+/** Whether this account holds the founder role (`users.role`). An unknown id does not. */
+export async function holdsFounderRole(db: Db, userId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `role` FROM `users` WHERE `id` = ? LIMIT 1", [userId]);
+  return String(rows[0]?.role ?? "") === "founder";
+}
+
+/**
+ * WHETHER THIS ACCOUNT ACTS AS A FOUNDER: it holds the founder role and is a person's. An agent account never holds
+ * the role (marking a founder as an agent is refused, server/routes/agentAccounts.ts), and this is the check every
+ * founder's act makes, so an account that held both before that refusal existed still cannot act as one.
+ */
+export async function actsAsFounder(db: Db, user: { id?: unknown; role?: unknown } | null | undefined): Promise<boolean> {
+  if (!user || user.role !== "founder") return false;
+  return !(await isAgentAccount(db, String(user.id ?? "")));
+}
+
 /** Every agent account's id, for the Agent badge. */
 export async function agentAccountIds(db: Db): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `is_agent` = 1");

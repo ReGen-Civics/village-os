@@ -41,3 +41,11 @@ export const INBOX_ORDER: readonly InboxSource[] = [
   "claim", "task", "handoff", "tension", "hand",
   "recap", "owed", "cash", "mint", "cycle", "cosign", "letter", "assistant", "feedback", "report", "photo", "exit", "vouch", "erasure",
 ];
+
+/**
+ * How many of the connector's decided changes `GET /api/admin/proposals` sends by default, and the most it will send when
+ * the reader asks for more with `?decided=` (Find asks for the most, to look further back than the history shows). Read
+ * only, behind the same gate as the rest of the answer.
+ */
+export const DECIDED_DEFAULT = 40;
+export const DECIDED_MAX = 500;
