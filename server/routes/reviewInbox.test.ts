@@ -277,7 +277,7 @@ describe("the deciders' read shows each person exactly what their own queues sho
     // adding up to the one count. The two forms and the finished Quest are review work, all in the Hall.
     expect(r.body.byPlace).toEqual({ hall: 3 });
     // And by kind: two forms and one finished Quest, the same three.
-    expect(r.body.bySource).toEqual({ form: 2, claim: 1 });
+    expect(r.body.bySource).toEqual({ form: 2, "form:membership-request": 1, "form:visit": 1, claim: 1 });
     expect(Object.values(moderator.byPlace as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);
   });
 

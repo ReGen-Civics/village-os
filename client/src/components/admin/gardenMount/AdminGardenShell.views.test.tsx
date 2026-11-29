@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
+const storeRail = vi.hoisted(() => ({ on: false }));
 vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
   const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
@@ -24,6 +25,8 @@ vi.mock("./placeKit", async (load) => {
     hasView: (p: string, v: string | null | undefined) => !!v && views(p, true).some((x) => x.key === v),
     firstView: (p: string) => views(p)[0]?.key ?? null,
     lazyPart: (p: string, part: string) => (p === "store" && part === "View" ? StoreView : null),
+    // The Store's panel exports a View and no Rail, unless a test gives it one.
+    usePlaceParts: (p: string | null) => (p === "store" ? { View: StoreView, ...(storeRail.on ? { Rail: () => <p>The Store's rail</p> } : {}) } : null),
   };
 });
 
@@ -54,6 +57,24 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("a place's rail", () => {
+  afterEach(() => { storeRail.on = false; });
+
+  it("a place whose panel exports no Rail gets no rail column: its work takes the whole two thirds", () => {
+    const { container } = show({ find: <input aria-label="Find" />, view: { place: "store", view: "now", params: {} } });
+    expect(screen.getByTestId("store-view")).toBeTruthy();
+    expect(container.querySelector("[data-kit-rail]")).toBeNull();
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(false);
+  });
+
+  it("a place whose panel exports a Rail gets it, beside its work", () => {
+    storeRail.on = true;
+    const { container } = show({ find: <input aria-label="Find" />, view: { place: "store", view: "now", params: {} } });
+    expect(container.querySelector("[data-kit-rail]")!.textContent).toBe("The Store's rail");
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
+  });
 });
 
 describe("a place's own views", () => {
@@ -98,10 +119,10 @@ describe("a place's own views", () => {
     expect(document.querySelector("[data-place-views]")).toBeTruthy();
   });
 
-  it("a view the place does not declare is not drawn: the address falls to the place's tab or the grounds", () => {
+  it("a view the place does not declare opens the place's first view, never the grounds", () => {
     show({ view: { place: "store", view: "nowhere", params: {} } });
-    expect(screen.queryByTestId("store-view")).toBeNull();
-    expect(document.querySelector("[data-garden-home]")).toBeTruthy();
+    expect(screen.getByTestId("store-view").textContent).toBe("now for tok");
+    expect(document.querySelector("[data-garden-home]")).toBeNull();
   });
 });
 
