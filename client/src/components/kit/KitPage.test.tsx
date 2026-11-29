@@ -56,6 +56,22 @@ describe("KitPage", () => {
     expect(document.activeElement).toBe(bar);
   });
 
+  it("lowers the sheet when a press inside it moves the page (live pass 3: Find's result was hidden under it)", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { container } = render(page());
+    const panel = container.querySelector("[data-kit-panel]")!;
+    fireEvent.click(screen.getByRole("button", { name: "Ask Scarlet or find anything" }));
+    expect(panel.hasAttribute("data-open")).toBe(true);
+    // Find's result goes through the router, as the shell's doors do.
+    act(() => navigate("/admin?place=greenhouse&view=dials"));
+    expect(panel.hasAttribute("data-open")).toBe(false);
+    // And Back lowers it too.
+    fireEvent.click(screen.getByRole("button", { name: "Ask Scarlet or find anything" }));
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+    expect(panel.hasAttribute("data-open")).toBe(false);
+    window.history.replaceState({}, "", "/");
+  });
+
   it("folds to a thin strip with one press, and the caller keeps it", () => {
     const onFoldChange = vi.fn();
     const { container, rerender } = render(page({ onFoldChange }));
