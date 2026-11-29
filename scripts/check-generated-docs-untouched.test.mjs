@@ -27,7 +27,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findViolations } from "./check-generated-docs-untouched.mjs";
-import { BOT_COMMIT_PATHS, BOT_COMMIT_SUBJECT, GENERATED_FILES, docsMode, driftIsFatal } from "./lib/generatedDocs.mjs";
+import { BOT_COMMIT_PATHS, BOT_COMMIT_SUBJECT, GENERATED_FILES, docsMode, driftIsFatal, generatedGlob, isBotCommitPath } from "./lib/generatedDocs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -66,6 +66,15 @@ check("CONTROL: every whole-file generated doc and the English catalog is refuse
   for (const g of GENERATED_FILES.filter((x) => x.kind === "whole")) {
     assert.equal(findViolations({ changed: [g.path], ...io({}, {}) }).length, 1, g.path);
   }
+});
+check("CONTROL: any file under the system registry's folder is refused, and its words outside it are not", () => {
+  const bad = findViolations({ changed: ["docs/registry/routes.json", "docs/registry/views/moves-value.json", "scripts/registry/words/route.json"], ...io({}, {}) });
+  assert.deepEqual(bad.map((b) => b.file).sort(), ["docs/registry/routes.json", "docs/registry/views/moves-value.json"]);
+});
+check("the system registry's folder is on BOT_COMMIT_PATHS as one glob, and its words are not", () => {
+  assert.ok(BOT_COMMIT_PATHS.includes("docs/registry/**"));
+  assert.ok(isBotCommitPath("docs/registry/index.json"));
+  assert.ok(!isBotCommitPath("scripts/registry/words/route.json"));
 });
 check("editing ECONOMICS.md prose passes", () => {
   const f = "docs/ECONOMICS.md";
@@ -237,7 +246,7 @@ function pushPathsIgnore(text) {
 }
 check("ci.yml's push paths-ignore is exactly BOT_COMMIT_PATHS: the generated files and the fragments the fold deletes", () => {
   assert.deepEqual([...pushPathsIgnore(ciYml)].sort(), [...BOT_COMMIT_PATHS].sort());
-  for (const g of GENERATED_FILES) assert.ok(BOT_COMMIT_PATHS.includes(g.path), g.path);
+  for (const g of GENERATED_FILES) assert.ok(BOT_COMMIT_PATHS.includes(generatedGlob(g)), g.path);
 });
 check("CONTROL: a person's file on the list, or a generated file off it, is caught", () => {
   const extra = ciYml.replace("      - client/src/locales/es.d/**\n", "      - client/src/locales/es.d/**\n      - client/src/App.tsx\n");

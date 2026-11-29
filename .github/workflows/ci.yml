@@ -57,6 +57,7 @@ on:
       - client/src/locales/en.po
       - client/src/locales/es.po
       - client/src/locales/es.d/**
+      - docs/registry/**
   pull_request:
     # ready_for_review is the run a draft gets when it is marked ready. The
     # other three are the default set, named again because naming any type
@@ -1100,6 +1101,17 @@ jobs:
         # older than its docs, so strict here would be red on every merge. Strict lives in
         # generated-docs.yml, after it has written. See docs/GENERATED_DOCS.md.
         run: node scripts/check-generated-docs-untouched.mjs
+
+      - name: System registry (every part of the system has words a bot can read)
+        # docs/SYSTEM_REGISTRY.md. Reads every module, page, route, setting, power, admin
+        # act, notice, vote subject, job, connector tool, launch requirement and setup step
+        # from the code, joins the hand-kept words in scripts/registry/words/, and fails when
+        # something new has no words, when words or the debt list name something that is
+        # gone, or when a relation points at nothing. It writes nothing: docs/registry/ is
+        # main's, and the docs bot writes it after the merge. `env -i` runs it with an empty
+        # environment, so no variable can reach what it describes. Its self-test runs with
+        # the guard self-tests above (scripts/check-system-registry.test.mjs).
+        run: env -i PATH="$PATH" HOME="$HOME" ./node_modules/.bin/tsx scripts/registry/build.ts --check
 
       - name: Token doc
         if: ${{ env.VERSION_ONLY != 'true' }}
