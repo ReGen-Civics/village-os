@@ -90,7 +90,7 @@ import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { hallFromReview } from "@/components/admin/hall/hallAddress";
-import { OUTSIDE_TAB, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
+import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
@@ -7743,11 +7743,7 @@ export default function Admin() {
   const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
-    const place = movesTo.found?.place;
-    const to = movesTo.path === "/admin/review"
-      ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "")
-      : place && movesTo.found?.page.view && hasView(place as GardenPlaceKey, movesTo.found.page.view) ? `${viewAddress(place as GardenPlaceKey, movesTo.found.page.view)}${window.location.hash}`
-      : place && hasView(place as GardenPlaceKey, "page") ? `${viewAddress(place as GardenPlaceKey, "page", { page: movesTo.href })}${window.location.hash}` : null;
+    const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
     if (!to) return;
     adminNavigate(to, { replace: true });
     setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
@@ -7819,7 +7815,7 @@ export default function Admin() {
   // review list is the Hall's own page.
   const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
-  if (outside && (outside.path === "/admin/review" || (outside.found && hasView(outside.found.place as GardenPlaceKey, "page")))) return null;
+  if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {

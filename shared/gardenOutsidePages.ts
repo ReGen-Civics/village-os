@@ -47,7 +47,10 @@ export interface OutsidePage {
   door?: true;
   /** The parity ledger's row for the control this entry homes, where the ledger's section I names one. */
   ledger?: string;
-  /** The place's own view that draws this page whole (its place.ts names it): the page's address lands there. */
+  /**
+   * The place's own view that draws this page whole (its place.ts names it): the page's address lands there. Until the
+   * place declares that view, the page opens as an outside page of the place, so nothing is lost either way.
+   */
   view?: string;
 }
 
@@ -124,7 +127,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
     place: "stage",
     pages: [
-      { path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history", ledger: "I27" },
+      // The Stage draws the board as its own view (its builder's place.ts): the address lands there once that view exists.
+      { path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history", ledger: "I27", view: "board" },
       { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
     ],
   },

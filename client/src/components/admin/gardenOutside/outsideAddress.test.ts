@@ -8,7 +8,7 @@ import { GARDEN_DIAL_KEPT, oldAdminKey } from "@/components/admin/gardenMount/us
 import { gardenGate, GARDEN_GATE_IMPORTS, GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
 import { GARDEN_OUTSIDE_PAGES, outsidePaths } from "@shared/gardenOutsidePages";
 import { ADMIN_TABS } from "@shared/adminTabs";
-import { OUTSIDE_TAB, gardenAddressOf, outsideOf, withOutsideTab } from "./outsideAddress";
+import { OUTSIDE_TAB, gardenAddressOf, landingOf, outsideOf, withOutsideTab } from "./outsideAddress";
 import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
 
 /** The one gate every gardened page names (client/src/lib/gardenGate.ts). */
@@ -44,6 +44,17 @@ describe("an outside page inside the garden", () => {
     expect(outsideOf("?tab=outside")).toBeNull();
     // A place's own view may carry a page parameter: it is not an old outside address.
     expect(outsideOf(`?place=hall&view=page&page=${encodeURIComponent("/governance/work")}`)).toBeNull();
+  });
+
+  it("yields to a place's own view: the named view first, then its page view, else the old address", () => {
+    const board = outsideOf(`?tab=outside&page=${encodeURIComponent("/project-history")}`);
+    const none = () => false;
+    expect(landingOf(board, "", none)).toBeNull();
+    expect(landingOf(board, "", (place, view) => place === "stage" && view === "page")).toBe(`/admin?place=stage&view=page&page=${encodeURIComponent("/project-history")}`);
+    expect(landingOf(board, "#plan", (place, view) => place === "stage" && (view === "board" || view === "page"))).toBe("/admin?place=stage&view=board#plan");
+    const work = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/work")}`);
+    expect(landingOf(work)).toBe("/admin?place=hall&view=approvals");
+    expect(landingOf(null)).toBeNull();
   });
 
   it("places the open page in its place for the shell, and only while one is open", () => {

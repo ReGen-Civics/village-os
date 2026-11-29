@@ -9,6 +9,8 @@
  */
 import { GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
 import { outsidePageAt } from "@shared/gardenOutsidePages";
+import { hasView as placeHasView, viewAddress } from "@/components/admin/gardenMount/placeKit";
+import type { GardenPlaceKey } from "@shared/gardenArt";
 import type { AdminTabEntry } from "@shared/adminTabs";
 
 export const OUTSIDE_TAB = "outside";
@@ -33,6 +35,21 @@ export function outsideOf(adminSearch: string): { href: string; path: string; se
   const path = q < 0 ? href : href.slice(0, q);
   const search = q < 0 ? "" : href.slice(q + 1);
   return { href, path, search, found: outsidePageAt(path) };
+}
+
+/**
+ * Where an old outside address lands in the garden, or null to draw it as an outside page of its place (as today):
+ *   1. the place's own view that draws the page whole, when the table names it and the place declares it
+ *   2. else the place's hidden `page` view, when the place declares one
+ * The hash rides along. `hasView` is the shell's (gardenMount/placeKit.ts), handed in for the test.
+ */
+export function landingOf(open: ReturnType<typeof outsideOf>, hash = "", hasView: (place: GardenPlaceKey, view: string) => boolean = placeHasView): string | null {
+  const found = open?.found;
+  if (!open || !found) return null;
+  const place = found.place as GardenPlaceKey;
+  if (found.page.view && hasView(place, found.page.view)) return `${viewAddress(place, found.page.view)}${hash}`;
+  if (hasView(place, "page")) return `${viewAddress(place, "page", { page: open.href })}${hash}`;
+  return null;
 }
 
 /**

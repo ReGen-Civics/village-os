@@ -10,8 +10,7 @@
  */
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { AdminReviewBody } from "@/pages/AdminReview";
-import OutsideInGarden from "@/components/admin/gardenOutside/OutsideInGarden";
-import { OUTSIDE_TAB, outsideOf } from "@/components/admin/gardenOutside/outsideAddress";
+import { OutsidePageView } from "@/components/admin/gardenOutside/OutsidePageView";
 
 import { GARDEN_OUTSIDE_PAGES } from "@shared/gardenOutsidePages";
 
@@ -24,10 +23,7 @@ const PAGE_OF_VIEW: Readonly<Record<string, string>> = Object.fromEntries(
 const HALL_BASE = "/admin?place=hall";
 
 export function View({ view, params }: PlaceViewProps) {
-  const page = view === "page" ? params.page ?? "" : PAGE_OF_VIEW[view];
-  if (page !== undefined) {
-    const open = outsideOf(`?tab=${OUTSIDE_TAB}&page=${encodeURIComponent(page)}`);
-    return open ? <OutsideInGarden open={open} /> : null;
-  }
+  if (view === "page") return <OutsidePageView params={params} />;
+  if (PAGE_OF_VIEW[view]) return <OutsidePageView page={PAGE_OF_VIEW[view]} />;
   return <AdminReviewBody base={HALL_BASE} />;
 }
