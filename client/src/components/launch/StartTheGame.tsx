@@ -46,7 +46,7 @@ export interface LaunchVote {
    * founder accounts that have never signed in, and is empty when nobody holds
    * the role. Absent on an older server, and null when somebody can open it.
    */
-  nobodyCanOpen?: { waitingOn: string[]; issuing: boolean; mayBeGiven?: boolean } | null;
+  nobodyCanOpen?: { waitingOn: string[]; issuing: boolean } | null;
   unityPct: number | null;
   quorumPct: number | null;
   minElectorate: number | null;
@@ -253,7 +253,7 @@ export default function StartTheGame({
  * and the one thing that would change it where there is one. Plain and exact,
  * with no image (lanes\VOICE.md, "The Ledger").
  */
-function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing: boolean; mayBeGiven?: boolean } }) {
+function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing: boolean } }) {
   const { t } = useLingui();
   const names = nobody.waitingOn;
   const who = names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} ${t({ message: "or", context: "StartTheGame, nobody can open the vote: between the last two names" })} ${names[names.length - 1]}`;
@@ -261,10 +261,8 @@ function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing:
     <p data-testid="start-nobody-can-open" className="text-xs text-foreground mt-1 max-w-md">
       {names.length > 0
         ? t({ message: `Nobody can open this vote until ${who} signs in. Opening it is a founder's act, and no founder has signed in yet. Signing in puts that founder on the roll and lets them open it once the roll has enough people.`, context: "StartTheGame, nobody can open the vote until a founder signs in" })
-        : nobody.issuing && nobody.mayBeGiven
-          ? t({ message: "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries.", context: "StartTheGame, nobody can open the vote: no founder, an admin can give the role" })
         : nobody.issuing
-          ? t({ message: "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Since the village started issuing, nobody new can be made a founder, and changing who the launch asks does not change who may open it.", context: "StartTheGame, nobody can open the vote: no founder, the village is issuing" })
+          ? t({ message: "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it.", context: "StartTheGame, nobody can open the vote: no founder, the village is issuing" })
           : t({ message: "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role.", context: "StartTheGame, nobody can open the vote: no founder" })}
     </p>
   );

@@ -50,9 +50,36 @@ function audienceOf(kind: LetterAudienceKind, pathId: string, eventId: string): 
 }
 
 function namesLine(p: PreviewAnswer): string {
-  if (p.count === 0) return "Nobody in this audience has said yes to letters yet.";
   const more = p.count - p.names.length;
   return `It goes to ${p.count} ${p.count === 1 ? "person" : "people"}: ${p.names.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
+}
+
+/**
+ * AN EMPTY AUDIENCE SAYS HOW TO FILL IT (the Admin Garden overseer's Tower design, D1, 28 Nov 2026). Letters go only
+ * on an explicit yes (server/lib/comms/permissions.ts), so on a new village nobody is in any audience: the preview
+ * carries no confirmation when its count is 0 (server/lib/comms/letters.ts), no Send or Schedule is drawn, and the page
+ * used to stop at "nobody". It now says how each kind of person says yes, and opens the setting members use
+ * (`EmailFromVillage`, in Notifications and your data). Somebody without an account answers from the email choices
+ * link (`links.preferences`, carried in the footer) and confirms by email, which is a per-person link with no page to
+ * open here.
+ */
+function NobodySaidYes() {
+  return (
+    <div className="space-y-1" data-nobody-said-yes>
+      <p className="text-sm font-medium text-foreground">
+        <Trans context="LetterComposer: the preview reaches nobody">Nobody in this audience has said yes to letters yet.</Trans>
+      </p>
+      <p className="text-sm text-muted-foreground">
+        <Trans context="LetterComposer: how people say yes to letters">
+          Members say yes in their own settings, under Email from the village. People without an account say yes from
+          the email choices link in an email from the village, and confirm it by email.
+        </Trans>
+      </p>
+      <a href="/profile/settings#notifications" className="inline-flex min-h-11 items-center text-sm font-medium text-teal-deep underline">
+        <Trans context="LetterComposer: link to the setting where a member says yes to letters">See where members say yes</Trans>
+      </a>
+    </div>
+  );
 }
 
 export default function LetterComposer({
@@ -242,7 +269,7 @@ export default function LetterComposer({
 
       {preview && (
         <section aria-label={t({ message: "Preview", context: "LetterComposer, aria-label" })} className="space-y-3 border-t border-gray-200 pt-4">
-          <p className="text-sm font-medium text-gray-900">{namesLine(preview)}</p>
+          {preview.count === 0 ? <NobodySaidYes /> : <p className="text-sm font-medium text-gray-900">{namesLine(preview)}</p>}
           {preview.leftOut > 0 && (
             <p className="text-sm text-gray-600">
               <Trans context="LetterComposer, p">{preview.leftOut} more in this group {preview.leftOut === 1 ? "is" : "are"} left out: no yes to letters, a pause, or an

@@ -431,22 +431,26 @@ export function fromOwedPostings(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/mint-requests`: mint requests still pending. */
+/**
+ * `GET /api/admin/mint-requests`: mint requests still pending. The second signature is given on the mint desk
+ * (components/admin/MintDesk.tsx), which the Treasury draws at `#mint` for every holder of `token.mint`, the power
+ * the signature asks. `/admin/mint` holds the mint's rules and no grant, so a row sent there led nowhere.
+ */
 export function fromMintRequests(body: unknown): InboxItem[] {
   return list(obj(body)?.requests).flatMap((x) => {
     const m = obj(x);
     if (!m || !str(m.id) || (m.status && m.status !== "pending")) return [];
-    return [{ key: `mint:${m.id}`, source: "mint" as const, kind: "mint_request", code: null, summary: line(m.reason, "A mint request"), filedAt: str(m.requestedAt), batch: null, decideAt: "/admin/mint", touchesPerson: false }];
+    return [{ key: `mint:${m.id}`, source: "mint" as const, kind: "mint_request", code: null, summary: line(m.reason, "A mint request"), filedAt: str(m.requestedAt), batch: null, decideAt: "/governance/treasury#mint", touchesPerson: false }];
   });
 }
 
-/** `GET /api/admin/cycles/pending` (admin): gratitude cycles due to settle. */
+/** `GET /api/admin/cycles/pending` (admin): gratitude cycles due to settle, on Admin's Cycle close tab. */
 export function fromCycles(body: unknown): InboxItem[] {
   return list(obj(body)?.due).flatMap((x, n) => {
     const c = obj(x);
     const id = str(c?.id) ?? str(c?.cycleId) ?? str(c?.cycle) ?? String(n);
     const label = str(c?.label) ?? str(c?.name) ?? str(c?.cycle) ?? null;
-    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin?tab=cycles", touchesPerson: false }];
   });
 }
 

@@ -271,6 +271,7 @@ const NAMED: readonly Pattern[] = valueRoutesNamed().map(parse);
  */
 export function namesValueRoute(method: string, path: string): boolean {
   const m = String(method ?? "").toUpperCase();
-  const got = segmentsOf(String(path ?? ""));
-  return NAMED.some((p) => p.method === m && p.segments.length === got.length && p.segments.every((s, i) => s.startsWith(":") || s === got[i]));
+  // Without regard to case, as Express matches a route (security fix, 28 Nov 2026).
+  const got = segmentsOf(String(path ?? "")).map((s) => s.toLowerCase());
+  return NAMED.some((p) => p.method === m && p.segments.length === got.length && p.segments.every((s, i) => s.startsWith(":") || s.toLowerCase() === got[i]));
 }

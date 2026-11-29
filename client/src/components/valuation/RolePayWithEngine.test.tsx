@@ -159,6 +159,8 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
       const user = userEvent.setup();
       await screen.findByText("Kind of work");
       await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+      // Focus lands on her figure.
+      expect(document.activeElement).toBe(screen.getByLabelText("The figure to set"));
       // The place it takes them holds her figure and the button that accepts it.
       const place = scrolled.mock.contexts[0] as HTMLElement;
       expect(place.contains(screen.getByLabelText("The figure to set"))).toBe(true);
@@ -253,6 +255,10 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
     expect(screen.getByTestId("needs-estimate").textContent).toBe("Give this role's effort for the moon first. The figure Sera lists is ready below once you do.");
     expect(screen.queryByRole("button", { name: "Set this role's pay" })).toBeNull();
     await user.type(screen.getByLabelText(/Estimated effort for the moon/), "40");
+    // The figure appeared as they typed, and their cursor stayed in the effort: every key went where they typed it.
+    expect((screen.getByLabelText(/Estimated effort for the moon/) as HTMLInputElement).value).toBe("40");
+    expect(document.activeElement).toBe(screen.getByLabelText(/Estimated effort for the moon/));
+    expect((screen.getByLabelText("The figure to set") as HTMLInputElement).value).toBe(String(INSIDE));
     expect((screen.getByLabelText(HERS(INSIDE)) as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByTestId("needs-estimate")).toBeNull();
     expect(puts(calls)).toEqual([]);
@@ -358,6 +364,8 @@ describe("opened any other way, the setter keeps its own rule: own number first,
       expect(screen.queryAllByTestId("fireflies")).toHaveLength(0);
       expect(screen.queryByTestId("her-suggestion")).toBeNull();
       expect(scrolled).not.toHaveBeenCalled();
+      // Focus stays where the person put it: on the radio they pressed, never moved to the figure.
+      expect(document.activeElement).toBe(screen.getByLabelText("My own figure"));
     } finally {
       Element.prototype.scrollIntoView = was;
     }

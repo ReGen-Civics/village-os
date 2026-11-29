@@ -4,8 +4,9 @@
  * step that day lives here and arrives a moment after the card, through one
  * lazy import in VoiceInvite.tsx and one in VoiceClips.tsx:
  *
- *   - `limit`: before recording, "You can record up to 7 minutes each time.", the line on AI
- *     in admin work (the lead, 28 Nov 2026), and, when the
+ *   - `limit`: before recording, "You can record up to 5 minutes each time, and a person
+ *     from our team listens to every one." (the lead, 28 Nov 2026: the take is capped at
+ *     5 minutes because a person listens), the line on AI in admin work, and, when the
  *     village's transcription service is on, the line that says an AI service
  *     writes recordings down, with the switch that turns it off.
  *   - `countdown`: in the last minute of a take, the seconds left, large, and
@@ -40,6 +41,9 @@ export { autoWriteDown, forgetTranscriptionOn, setAutoWriteDown, transcriptionOn
 
 /** The last minute of a take: when the countdown shows. */
 export const COUNTDOWN_FROM_SECONDS = 60;
+
+/** One take's minutes (shared/applyLimits.ts TAKE_MAX_SECONDS), read for every line that says them. */
+const takeMinutes = VOICE_NOTE_MAX_SECONDS / 60;
 
 /** The seconds left in a take, whole and never below zero; null before the last minute. */
 export function countdownLeft(elapsed: number, max: number = VOICE_NOTE_MAX_SECONDS): number | null {
@@ -108,7 +112,7 @@ function refusalWords(said: string, i18n: I18n): string {
     [TRANSCRIBE_WORDS.tooMany, msg({ message: "That's a lot of recordings written down for one connection. Your recording is still kept. Type what you said, or try again in an hour.", context: "voice transcription refusal" })],
     [TRANSCRIBE_WORDS.unavailable, msg({ message: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.", context: "voice transcription refusal" })],
     [TRANSCRIBE_WORDS.busy, msg({ message: "A few recordings are being written down already. Try again in a moment.", context: "voice transcription refusal" })],
-    [TRANSCRIBE_WORDS.tooLong, msg({ message: "Only takes up to 7 minutes can be written down.", context: "voice transcription refusal" })],
+    [TRANSCRIBE_WORDS.tooLong, msg({ message: `Only takes up to ${takeMinutes} minutes can be written down.`, context: "voice transcription refusal" })],
     [TRANSCRIBE_WORDS.heardNothing, msg({ message: "The service heard no words in this recording. Type what you said, or record again.", context: "voice transcription refusal" })],
     [VOICE_WORDS.tooBig, msg({ message: "One recording is too large. Record a shorter one.", context: "voice transcription refusal" })],
     [VOICE_WORDS.wrongType, msg({ message: "We couldn't read one of your recordings. Record it again.", context: "voice transcription refusal" })],
@@ -220,19 +224,21 @@ function AutoSwitch({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * "You can record up to 7 minutes each time.", the line on AI in admin work with the role's conversations (the lead,
- * 28 Nov 2026, fireflyPath/aiAdminLine.ts), and the AI line with its switch while the service is on.
+ * One sentence for the take's cap and the person who listens (the lead, 28 Nov 2026: "we will personally listen to
+ * voice notes under 5 min"), then the line on AI in admin work with the role's conversations
+ * (fireflyPath/aiAdminLine.ts) without its voice-note half, which the sentence above already says, and the AI line
+ * with its switch while the service is on.
  */
 function LimitNote({ talks = 0 }: { talks?: number }) {
   const { t, i18n } = useLingui();
   const on = useTranscriptionOn();
-  const minutes = VOICE_NOTE_MAX_SECONDS / 60;
+  const minutes = takeMinutes;
   return (
     <div className="grid gap-1" data-voice-limit-note="">
-      <p className="text-sm font-medium text-foreground">
-        {t({ message: `You can record up to ${minutes} minutes each time.`, context: "voice note, before recording" })}
+      <p className="text-sm font-medium text-foreground" data-voice-limit-line="">
+        {t({ message: `You can record up to ${minutes} minutes each time, and a person from our team listens to every one.`, context: "voice note, before recording" })}
       </p>
-      <p className={HINT} data-voice-ai-admin="">{aiAdminLine(talks, i18n)}</p>
+      <p className={HINT} data-voice-ai-admin="">{aiAdminLine(talks, i18n, false)}</p>
       {on && <AutoSwitch />}
     </div>
   );
