@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { PLACING_POWER_WORDS } from "@shared/applicantOnboarding";
-import { arrivedOn, comingInOf, memberYoursOf, shortWho, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
+import { arrivedOn, comingInOf, memberYoursOf, shortWho, waitingChipsOf, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
 
 const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({
@@ -67,8 +67,46 @@ describe("Coming in, laid out from the desk", () => {
     };
     walk(result);
     expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
-    expect(Object.keys(result).sort()).toEqual(["bands", "membersWithoutRole", "oldest", "withoutRole", "yourTurn"]);
+    expect(Object.keys(result).sort()).toEqual(["bands", "membersWithoutRole", "oldest", "waiting", "withoutRole", "yourTurn"]);
     expect(Object.keys(result.bands[0]).sort()).toEqual(["byStage", "members", "role", "roleId"]);
+  });
+});
+
+describe("what waits on the reader, for a reader the desk refuses", () => {
+  const row = (id: string, proposer: string, day: string | null, ask = "adopt", roles = ["Seed Librarian"]) => ({ id, proposer, ask, roles, confirmedOn: day });
+
+  it("makes a chip of each row, by the proposer's first name, in the order the proposals were confirmed", () => {
+    const chips = waitingChipsOf({ openProposals: [row("op-b", "Ben", "2026-11-20"), row("op-a", "Ana", "2026-11-18", "consent")] });
+    expect(chips.map((c) => [c.id, c.name, c.ask, c.arrived, c.yours, c.kind])).toEqual([
+      ["op-a", "Ana", "consent", "2026-11-18", true, "waiting"],
+      ["op-b", "Ben", "adopt", "2026-11-20", true, "waiting"],
+    ]);
+    expect(chips[0].roles).toEqual(["Seed Librarian"]);
+  });
+
+  it("skips the ids the desk carried, and every row that is not shaped as a row, and names an unnamed proposer without a blank", () => {
+    expect(waitingChipsOf({ openProposals: [row("op-a", "Ana", "2026-11-18")] }, new Set(["op-a"]))).toEqual([]);
+    for (const bad of [null, undefined, "x", {}, { openProposals: "no" }, { openProposals: [null, {}, { id: 5 }, { id: "" }] }]) expect(waitingChipsOf(bad), String(bad)).toEqual([]);
+    expect(waitingChipsOf({ openProposals: [{ id: "op-z" }] })[0]).toMatchObject({ name: "Someone", ask: "adopt", arrived: null });
+  });
+
+  it("is the model's own list when the desk is empty, and the card and the oldest read across it", () => {
+    const body = { openProposals: [row("op-a", "Ana", "2026-11-18")] };
+    const r = comingInOf([], new Set(), [], new Set(), body);
+    expect(r.waiting.map((c) => c.id)).toEqual(["op-a"]);
+    expect(r.yourTurn?.id).toBe("op-a");
+    expect(r.oldest?.id).toBe("op-a");
+    // With the desk carrying it, the desk's chip is the one drawn.
+    const withDesk = comingInOf([app("op-a", "Ana Early", "2026-11-18T10:00:00Z", [["r", "R"]])], new Set(["op-a"]), [], new Set(), body);
+    expect(withDesk.waiting).toEqual([]);
+    expect(withDesk.yourTurn?.kind).toBe("outside");
+  });
+
+  it("holds no number: nothing in a waiting chip is a count", () => {
+    const leaves: unknown[] = [];
+    const walk = (v: unknown) => { if (v && typeof v === "object") Object.values(v as object).forEach(walk); else leaves.push(v); };
+    walk(waitingChipsOf({ openProposals: [row("op-a", "Ana", "2026-11-18")] }));
+    expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
   });
 });
 

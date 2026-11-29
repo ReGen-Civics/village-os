@@ -44,6 +44,41 @@ export interface WaitingOnMe {
   applications?: Array<{ id?: unknown }> | null;
 }
 
+/**
+ * A row of waiting-on-me's `openProposals` (shared/waitingOnYou.ts): a proposal from somebody with no account that waits on
+ * THIS reader, with the proposer's first name only. It is the one read of those proposals a reader who may not open the
+ * desk (`intake.moderate`) still has, so it is how Coming in serves a steward who is not an admin.
+ */
+export interface WaitingRow {
+  id?: unknown;
+  roles?: unknown;
+  proposer?: unknown;
+  ask?: unknown;
+  confirmedOn?: unknown;
+}
+
+/**
+ * An application that waits on the reader, seen through waiting-on-me alone: no stage and no walkthrough (the desk would
+ * say them), only what the row says. It is never drawn when the desk answered, which has it as a chip under its stone.
+ */
+export interface WaitingChip {
+  kind: "waiting";
+  /** The proposal's own id, which already starts `op-`. */
+  ref: string;
+  id: string;
+  /** The proposer's first name only, as the server sends it. */
+  name: string;
+  firstName: string;
+  roles: string[];
+  arrived: string | null;
+  who: string;
+  whoShort: string;
+  next: string;
+  yours: true;
+  /** What the row asks: `consent` (the reader's circle asks them) or `adopt` (they may adopt it or decline it). */
+  ask: "consent" | "adopt";
+}
+
 /** One application from a person with no account, as a chip under a stone. */
 export interface Chip {
   kind: "outside";
@@ -92,7 +127,7 @@ export interface MemberChip {
 }
 
 /** Either kind, for the card and the oldest line. */
-export type AnyChip = Chip | MemberChip;
+export type AnyChip = Chip | MemberChip | WaitingChip;
 
 export interface Band {
   roleId: string;
@@ -111,6 +146,8 @@ export interface ComingIn {
   withoutRole: Chip[];
   /** Members' open applications that name no seat this page knows, in the order they arrived. */
   membersWithoutRole: MemberChip[];
+  /** Applications that wait on the reader which the desk did not carry (all of them, for a reader the desk refuses), in the order they arrived. */
+  waiting: WaitingChip[];
   /** The oldest application, of either kind, whose next act is the reader's, or null. The card's one answer. */
   yourTurn: AnyChip | null;
   /** The oldest application of all, of either kind, for the card's line when nothing is the reader's. */
@@ -145,6 +182,33 @@ export function yoursOf(body: unknown): Set<string> {
   return ids;
 }
 
+/** The rows of waiting-on-me's `openProposals`, as chips; a body that is not the expected shape names none. */
+export function waitingChipsOf(body: unknown, skip: ReadonlySet<string> = new Set()): WaitingChip[] {
+  const rows = (body as { openProposals?: WaitingRow[] | null } | null)?.openProposals;
+  const out: WaitingChip[] = [];
+  if (!Array.isArray(rows)) return out;
+  for (const r of rows) {
+    const id = typeof r?.id === "string" ? r.id : "";
+    if (!id || skip.has(id)) continue;
+    const name = (typeof r.proposer === "string" ? r.proposer : "").trim() || NO_NAME;
+    out.push({
+      kind: "waiting",
+      ref: id,
+      id,
+      name,
+      firstName: firstNameOf(name),
+      roles: Array.isArray(r.roles) ? r.roles.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
+      arrived: typeof r.confirmedOn === "string" && r.confirmedOn ? r.confirmedOn : null,
+      who: "you",
+      whoShort: "you",
+      next: "",
+      yours: true,
+      ask: r.ask === "consent" ? "consent" : "adopt",
+    });
+  }
+  return out.sort(byArrival);
+}
+
 /** The ids of the member applications whose next act is this reader's. */
 export function memberYoursOf(body: unknown): Set<string> {
   const rows = (body as WaitingOnMe | null)?.applications;
@@ -168,6 +232,8 @@ export function comingInOf(
   yours: ReadonlySet<string> = new Set(),
   members: readonly DeskMember[] = [],
   memberYours: ReadonlySet<string> = new Set(),
+  /** waiting-on-me's body: what waits on the reader that the desk did not carry. */
+  waitingBody: unknown = null,
 ): ComingIn {
   const chipOf = (p: DeskApplication): Chip | null => {
     const stage = p.stage?.key;
@@ -249,11 +315,13 @@ export function comingInOf(
     for (const x of seats) bandOf(x.roleId, x.name).members.push(chip);
   }
 
-  const chips: AnyChip[] = [...all.map((a) => a.chip), ...memberAll.map((a) => a.chip)].sort(byArrival);
+  const waiting = waitingChipsOf(waitingBody, new Set(all.map((a) => a.chip.id)));
+  const chips: AnyChip[] = [...all.map((a) => a.chip), ...memberAll.map((a) => a.chip), ...waiting].sort(byArrival);
   return {
     bands: Array.from(bands.values()),
     withoutRole,
     membersWithoutRole,
+    waiting,
     yourTurn: chips.find((c) => c.yours) ?? null,
     oldest: chips[0] ?? null,
   };
