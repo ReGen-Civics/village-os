@@ -589,7 +589,9 @@ export default function Review() {
       </Layout>
     );
   }
-  if (forbidden && consent.refused && approvals.shut) {
+  // A reader Sera's list answered is never refused the page: the person who sets pay reads her pay rows here, the
+  // queue's key or not (Rye, 28 Nov 2026: "Immediately the treasurer has the power to set role pay (or any founders)").
+  if (forbidden && consent.refused && approvals.shut && sera.read.phase !== "listed") {
     return (
       <Layout>
         <div className={WORLD}>

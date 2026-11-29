@@ -40,6 +40,49 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.9 (2026-11-28)
+
+### What changed for your village
+
+- **The applicant's journey, part 3.** One email at each stage with the next step and who acts, in the village's frame with a button to the applicant's page. The applicant's page and profile card show the same next step, with "I've booked it" for a call, a way to refine the proposal at every stage, and a quiet way to withdraw. After the final conversation the applicant sends the proposal to the anchor circle, which is asked for consent only then. Reference contacts stay with the interviewers and the people who place roles. A role card's "Apply by" date sets when applications are reviewed. A role taken through the conversations starts on the first all-hands day on or after the next season begins, or at adoption when the welcoming role says so. An undecided application closes after 90 days.
+- **Sera's pay suggestions open the role's own pay control.** A pay row in Sera's list opens that role's pay setter, one role at a time, and "who sets pay" names the people who hold that power. Nothing is prefilled and nothing saves without the person's own press.
+- **Three plainer lines.** The empty Quest Board, the empty live room and the Module Library's opening line read in one voice.
+- **Under the hood.** The Admin Garden's band and its switches arrive as pieces nothing uses yet, and a timer on How we work together is cancelled when the page closes.
+
+### What you must do
+
+Nothing. To use the stage emails, the village's email must be set up as before. The welcoming role, the all-hands day, time and link, and the reminder days are village variables with defaults.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.8 is safe.
+
+---
+
+## 1.4.8 (2026-11-28)
+
+### What changed for your village
+
+- **A calmer review list.** On the admin review page each queue shows its first rows with "Show all", blocked items come first with their reason, a queue that did not load reads "unknown" and never zero, and Sera's differences are one row that opens her list. Reports, reported photographs, departures and invitation requests join the list, each shown only to the people who could already open it. Every row carries a tag for where it came from, and the tags filter the list.
+- **One count of what waits on you.** The review list, admin Home and the menu's small count now read the same numbers, counted before the list is cut into pages.
+- **Proposed changes live in the review list.** The page of batches an agent proposes is now the review list's Batches view. The old address still opens it.
+- **Admin has fewer thin tabs.** Four small admin tabs fold into the controls they belonged to, old addresses land in the right place, and five broken links and labels are fixed.
+- **A module's menu entry is the village's to name and place.** Turning a module on shows "In the menu as" and "Where", prefilled with the defaults. Admin's Menu page has a "Module entries" list to rename or move any of them later. Menu rules still hold, and a renamed page is found in search under both names.
+- **Admin search knows every admin act.** A registry of admin acts feeds admin search and Find anything for admins, so a function is found by what it does.
+- **Chat boxes on a phone.** After a reply lands, Send stays above the keyboard. Wide touch screens and very short screens are handled, and pinch-zoom is no longer read as a keyboard.
+- **The role-access notice opens the season plan.**
+- **Under the hood.** A test records who may call each admin route and fails when a gate changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Menu names and places are kept in the menu settings the village already has. Going back to 1.4.7 is safe.
+
+---
+
 ## 1.4.7 (2026-11-28)
 
 ### What changed for your village

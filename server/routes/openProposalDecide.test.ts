@@ -45,7 +45,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadVariables } from "../lib/variables";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { consentClosesAt, CONSENT_WORDS } from "../../shared/roleProposalConsent";
-import { DECIDE_WORDS, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
+import { DECIDE_WORDS, fullProposalLinkPath, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { userParty } from "../../shared/alignments";
@@ -401,8 +401,40 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await call("POST", url, { answer: "object", reason: "Changed my mind." }, ANA.id)).status).toBe(409);
       const objected = await call("POST", url, { answer: "object", reason: "We have a gate keeper already." }, BEN.id);
       expect(objected.status).toBe(200);
-      const read = (await page(id, MO.id)).body.proposal.consent;
-      expect(read).toMatchObject({ state: "objected", consented: 1, objected: 1, objections: ["We have a gate keeper already."] });
+      // THE REASONS, FOR THE CIRCLE AND THE APPLICANT ONLY (the lead, 27 Nov 2026: "no the anchor circle members and
+      // the applicant can see this but not anyone else"). A member of the circle asked reads them.
+      expect((await page(id, ANA.id)).body.proposal.consent).toMatchObject({ state: "objected", objected: 1, objections: ["We have a gate keeper already."] });
+      // A plain member reads the proposal and the count, never the reason.
+      const plain = await page(id, MO.id);
+      expect(plain.status).toBe(200);
+      expect(plain.body.proposal.consent).toMatchObject({ state: "objected", consented: 1, objected: 1, objections: [] });
+      expect(JSON.stringify(plain.body)).not.toContain("gate keeper already");
+      // A visitor reads nothing.
+      const visitor = await page(id, null);
+      expect(visitor.status).not.toBe(200);
+      expect(JSON.stringify(visitor.body ?? null)).not.toContain("gate keeper already");
+    });
+
+    it("the applicant reads the circle's reasons, by their status link and by their own account; nobody is named", async () => {
+      const REASON = "Two gate keepers is one too many.";
+      // By the status link: somebody with no account here.
+      const p = await send("objections-link@example.test", [gate]);
+      const ok = await call("POST", "/api/open-proposals/confirm", { token: p.token }, null);
+      expect(ok.status).toBe(200);
+      expect((await call("POST", `/api/governance/open-proposals/${p.id}/consent`, { answer: "object", reason: REASON }, BEN.id)).status).toBe(200);
+      const u = new URL(String(ok.body.statusPath), ORIGIN);
+      const mine = await call("GET", `/api/application-status/${p.id}?token=${u.searchParams.get("token")}`, undefined, null);
+      expect(mine.status).toBe(200);
+      expect(mine.body.status.objections).toEqual([REASON]);
+      // Who objected is never said.
+      for (const who of [BEN.name, BEN.id, BEN.email]) expect(JSON.stringify(mine.body)).not.toContain(who);
+      await q("UPDATE open_role_proposals SET status = 'withdrawn', decided_at = NOW(3) WHERE id = ?", [p.id]);
+
+      // By their own account: Mo applies from the address of Mo's account, and reads them on the proposal's page.
+      const own = await confirmed(MO.email, [gate]);
+      expect((await call("POST", `/api/governance/open-proposals/${own.id}/consent`, { answer: "object", reason: REASON }, BEN.id)).status).toBe(200);
+      expect((await page(own.id, MO.id)).body.proposal.consent.objections).toEqual([REASON]);
+      await q("UPDATE open_role_proposals SET status = 'withdrawn', decided_at = NOW(3) WHERE id = ?", [own.id]);
     });
   });
 
@@ -904,8 +936,9 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(tried.body.error).toBe("conversation_first");
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // A member who does not decide makes no link.
-      expect((await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, ANA.id)).status).toBe(403);
-      const made = await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, FOUNDER.id);
+      // D3: the path the page posts to (WayInNote.tsx), so a page naming a door nothing serves fails here.
+      expect((await call("POST", fullProposalLinkPath(id), {}, ANA.id)).status).toBe(403);
+      const made = await call("POST", fullProposalLinkPath(id), {}, FOUNDER.id);
       expect(made.status, JSON.stringify(made.body)).toBe(200);
       const url = new URL(made.body.url);
       expect(url.origin).toBe(new URL(ORIGIN).origin);
@@ -917,7 +950,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(form.body.open).toBe(true);
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
-      expect((await call("POST", `/api/governance/open-proposals/${full.id}/full-proposal-link`, {}, FOUNDER.id)).status).toBe(409);
+      expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
       expect((await page(full.id, FOUNDER.id)).body.proposal.kind).toBeNull();
     });
   });
@@ -1238,9 +1271,11 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const shown = await page(id, FOUNDER.id);
       expect(shown.body.proposal.addressUnconfirmed).toEqual({ words: OPEN_WORDS.addressUnconfirmed, account: OPEN_WORDS.addressUnconfirmedAccount });
       expect(shown.body.proposal.you.mayAdopt).toBe(false);
-      const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+      // With a buddy picked (QA pass 2): a refused adoption saves nothing, the buddy included.
+      const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { buddyUserId: ANA.id }, FOUNDER.id);
       expect(adopt.status).toBe(409);
       expect(adopt.body).toEqual({ error: "address_unconfirmed", message: OPEN_WORDS.addressUnconfirmedAccount });
+      expect(await (await import("../repos/openProposals")).buddyOf(pool, id)).toBeNull();
       expect(await q("SELECT id FROM seat_applications WHERE candidate_user_id = ?", [KEPT.id])).toEqual([]);
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // Nor is the account made the review's applicant, or told in its bell (security sweep, 14 Nov 2026):

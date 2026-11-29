@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { OPEN_WHY_MAX } from "./openProposals";
-import { VOICE_CLIP_WORDS_MAX, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, VOICE_WORDS, clipFieldLabel, clipLimitsOf, isClipField, parseSentVoice, storedVoiceOf, voiceKindOfType, voiceLength, voiceNoteKind } from "./voiceNotes";
+import { TAKE_MAX_SECONDS } from "./applyLimits";
+import { VOICE_CLIP_SECONDS_CEILING, VOICE_CLIP_SECONDS_DEFAULT, VOICE_CLIP_WORDS_MAX, VOICE_NOTE_KEPT_MAX_SECONDS, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, VOICE_WORDS, clipFieldLabel, clipLimitsOf, isClipField, parseSentVoice, storedVoiceOf, voiceKindOfType, voiceLength, voiceNoteKind } from "./voiceNotes";
 
 const bytes = (...head: number[]) => new Uint8Array([...head, ...new Array(16).fill(0)]);
 
@@ -39,6 +40,11 @@ describe("what a form may send", () => {
     expect(parseSentVoice({ consent: true, seconds: [42.4, 61], transcript: " I keep gates. " }, 2)).toEqual({ ok: true, value: { consent: true, seconds: [42, 61], transcript: "I keep gates." } });
     expect(parseSentVoice({ consent: true, seconds: [10, 10, 10, 10, 10, 10, 10], transcript: "" }, 7)).toEqual({ ok: false, error: VOICE_WORDS.tooMany });
     expect(parseSentVoice({ consent: true, seconds: [VOICE_NOTE_MAX_SECONDS + 60], transcript: "" }, 1)).toEqual({ ok: false, error: VOICE_WORDS.tooLong });
+    // The 5-minute cap (the lead, 28 Nov 2026): a whole 5:00 take goes, a 7-minute one is refused in the words that say 5.
+    expect(VOICE_NOTE_MAX_SECONDS).toBe(5 * 60);
+    expect(parseSentVoice({ consent: true, seconds: [300], transcript: "" }, 1)).toEqual({ ok: true, value: { consent: true, seconds: [300], transcript: "" } });
+    expect(parseSentVoice({ consent: true, seconds: [7 * 60], transcript: "" }, 1)).toEqual({ ok: false, error: VOICE_WORDS.tooLong });
+    expect(VOICE_WORDS.tooLong).toBe("Keep each recording under 5 minutes.");
     expect(parseSentVoice({ consent: true, seconds: [10], transcript: "" }, 2)).toEqual({ ok: false, error: VOICE_WORDS.tooLong });
     expect(parseSentVoice({ consent: true, seconds: [], transcript: "x".repeat(VOICE_TRANSCRIPT_MAX + 1) }, 0)).toEqual({ ok: false, error: VOICE_WORDS.transcriptTooLong });
   });
@@ -65,6 +71,12 @@ describe("a stored voice part", () => {
     expect(storedVoiceOf({ consent: true, notes: [{ ...note, kind: "exe" }], transcript: "Hi" })).toEqual({ consent: true, notes: [], transcript: "Hi" });
     expect(storedVoiceOf(null)).toBeNull();
   });
+
+  it("a take kept before the 5-minute cap reads its own length, up to the 7 minutes it could run then (28 Nov 2026)", () => {
+    expect(VOICE_NOTE_KEPT_MAX_SECONDS).toBe(7 * 60);
+    expect(storedVoiceOf({ consent: true, notes: [{ ...note, seconds: 400 }], transcript: "" })?.notes[0].seconds).toBe(400);
+    expect(storedVoiceOf({ consent: true, notes: [{ ...note, seconds: 9999 }], transcript: "" })?.notes[0].seconds).toBe(VOICE_NOTE_KEPT_MAX_SECONDS);
+  });
 });
 
 describe("clips beside answers (Rye, 14 Nov 2026)", () => {
@@ -87,9 +99,28 @@ describe("clips beside answers (Rye, 14 Nov 2026)", () => {
     for (const f of ["selfKnowledge", "name", "email", "value-25-title", "reference-4", "term-", "WHY", ""]) expect(isClipField(f), f).toBe(false);
     expect(clipFieldLabel("value-2-done")).toBe("Value 2: how we will know it is done");
     expect(clipLimitsOf({ max: 12, seconds: 60 })).toEqual({ max: 12, seconds: 60 });
-    expect(clipLimitsOf({ max: 99, seconds: 9999 })).toEqual({ max: 48, seconds: 420 });
+    expect(clipLimitsOf({ max: 99, seconds: 9999 })).toEqual({ max: 48, seconds: TAKE_MAX_SECONDS });
     expect(clipLimitsOf({ max: 0, seconds: 1 })).toEqual({ max: 0, seconds: 10 });
     expect(clipLimitsOf(undefined)).toEqual({ max: 24, seconds: 180 });
+  });
+
+  it("holds a village's clip length to the take's 5 minutes where the setting is read, and keeps its default (the lead, 28 Nov 2026)", () => {
+    expect(VOICE_CLIP_SECONDS_CEILING).toBe(5 * 60);
+    // A village stored at the old 7-minute ceiling, or anywhere past 5, records 5 minutes: no migration, the read clamps.
+    expect(clipLimitsOf({ max: 24, seconds: 7 * 60 }).seconds).toBe(300);
+    expect(clipLimitsOf({ max: 24, seconds: 301 }).seconds).toBe(300);
+    expect(clipLimitsOf({ max: 24, seconds: "420" }).seconds).toBe(300);
+    // At or under 5, the village's own length stands.
+    expect(clipLimitsOf({ max: 24, seconds: 300 }).seconds).toBe(300);
+    expect(clipLimitsOf({ max: 24, seconds: 180 }).seconds).toBe(180);
+    // No length given: the default, 3 minutes, as before.
+    expect(VOICE_CLIP_SECONDS_DEFAULT).toBe(180);
+    expect(clipLimitsOf({ max: 24 }).seconds).toBe(180);
+    // And the send is held to the clamped length: a 6-minute clip is refused with the 5-minute words.
+    const limits = clipLimitsOf({ max: 24, seconds: 7 * 60 });
+    const clip = (seconds: number) => parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds, words: "" }] }, 0, 1, limits);
+    expect(clip(300)).toMatchObject({ ok: true, value: { clips: [{ seconds: 300 }] } });
+    expect(clip(360)).toEqual({ ok: false, error: VOICE_WORDS.clipTooLong(300) });
   });
 
   it("reads stored clips back, dropping any that are not well formed", () => {

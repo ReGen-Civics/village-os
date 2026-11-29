@@ -2077,17 +2077,54 @@ export const VARIABLES: VariableDef[] = [
      * still reads that same registry number for its default. Constitutional,
      * so after launch only the highest tier moves it. Never below one: a
      * launch nobody votes on is not a launch.
+     *
+     * SINCE 2026-11-27 IT IS ALSO HOW MANY MUST SAY YES (Rye: the launch
+     * carries with "Not everyone, but at least 3 members holding the founder
+     * role"). One number, so a roll that may open can always carry: this many
+     * on the roll, and this many yeses. `shared/ballotSubjects.ts` holds it at
+     * three or above whatever is stored (`launchMinElectorate`).
      */
     key: "governance.launch_min_electorate",
     category: "Governance",
-    label: "Members it takes to launch",
+    label: "Yeses it takes to launch",
     description:
-      "How many members must hold a voice before the village can vote to start its Game. Every one of them has to say yes. The default is three: a founder and two more. Moving it costs the highest tier your village works at.",
+      "How many of the people the launch asks must say yes for the village to start its Game. The vote cannot open with fewer than this many on its roll, and it carries the moment this many have said yes, unless somebody on the roll has said no. The default is three, and it is never fewer. A founder sets it before the Game starts. After that it moves only by a vote at the highest tier your village works at.",
     type: "integer",
     unit: "members",
     default: String(SUBJECT_THRESHOLDS[VILLAGE_LAUNCH].minElectorate),
-    min: 1,
+    // Three is the floor nothing lowers (Rye, 2026-11-28): server/lib/dialWrite.ts refuses below it in words.
+    min: 3,
     max: 50,
+    criticality: "constitutional",
+  },
+  {
+    /*
+     * WHO THE LAUNCH ASKS, as the village's own dial. Rye, 2026-11-27: the
+     * launch carries on "at least 3 members holding the founder role", which
+     * is what this ships as. Rye, 2026-11-06: "EVERYTHING can change with the
+     * highest village vote", and no action may be left without a vote path. A
+     * village with fewer than three founders that can make no more (the role
+     * ends when issuance begins) would otherwise have no way to hold this
+     * vote, so who counts is a setting the village can move.
+     *
+     * Constitutional, and closed to the panel once the Game has started with
+     * the other vote rules (server/lib/launchDoors.ts). Read through
+     * `launchRollKindFrom`, so an unrecognised value is the rule as shipped.
+     */
+    // The literal, because the generated governance document reads this
+    // registry as source text. `LAUNCH_ROLL_KEY` in `shared/ballotSubjects.ts`
+    // holds the same string and `ballotSubjects.test.ts` pins the pair equal.
+    key: "governance.launch_roll",
+    category: "Governance",
+    label: "Who the launch vote asks",
+    description:
+      "Who is on the roll when the village votes to start its Game. Each person on it counts once, and a no from any one of them holds the vote until they change their answer. A founder sets this before the Game starts. After that it moves only by a vote at the highest tier your village works at, which every member answers.",
+    type: "choice",
+    default: "founders",
+    choices: [
+      { value: "founders", label: "Founding members", hint: "Only members who hold the founder role answer the launch vote." },
+      { value: "members", label: "Every member", hint: "Every member who holds a voice answers the launch vote." },
+    ],
     criticality: "constitutional",
   },
   {
@@ -3014,6 +3051,101 @@ export const VARIABLES: VariableDef[] = [
       "The role whose holders read everything gathered for an applicant (the reference follow-ups and every conversation's scorecard), hold the final conversation and then make the call. The adoption or decline itself goes through the usual doors, so this role should also carry the power to place people in roles. Paste the role id from the org chart. Leave it empty and the holders of that power make the final call.",
     type: "text",
     default: "",
+  },
+  {
+    key: "org.role_short_labels",
+    category: "The village's people",
+    label: "Short role names on an applicant's booking buttons",
+    description:
+      "What an applicant's booking button calls each role, one role per line as role-id = Label (for example ops-role = Ops). The button then reads Book with Ops, and never names a person. A role with no line here reads its full name. Paste each role id from the org chart.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.reference_questions",
+    category: "The village's people",
+    label: "The standard questions for a reference's follow-up",
+    description: "The questions that open in the notes box of whoever follows a reference up, the same for everyone, one per line. The notes stay with the team; the applicant only ever sees whether each reference was reached.",
+    type: "text",
+    default: "How do you know them, and for how long?\nWhat are they great at?\nWhere might they need support?\nWould you work with them again? Why?\nAnything else we should know?",
+  },
+  {
+    key: "org.nudge_book_days",
+    category: "The village's people",
+    label: "Days before an applicant is reminded to book a conversation",
+    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    type: "integer",
+    default: "5",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
+    key: "org.nudge_step_days",
+    category: "The village's people",
+    label: "Days before the team is reminded of a step that waits",
+    description: "A conversation not yet written up, or a reference not yet followed up, this many days on gives the role up next one heads-up on the bell. Once per step. It never moves the application.",
+    type: "integer",
+    default: "3",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
+    key: "org.close_warning_days",
+    category: "The village's people",
+    label: "Days after arrival when the team is warned an application will close",
+    description: "An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.",
+    type: "integer",
+    default: "75",
+    min: 1,
+    max: 365,
+    unit: "days",
+  },
+  {
+    key: "org.all_hands_day",
+    category: "The village's people",
+    label: "The all-hands meeting's day",
+    description:
+      "The weekday of the village's all-hands meeting, in English (Monday, Tuesday and so on). A newly accepted applicant starts on this day: the first one after their proposal is accepted that falls on or after the next season begins, unless Ops directed a start now. The start letter invites them to the meeting that day.",
+    type: "text",
+    default: "Monday",
+  },
+  {
+    key: "org.all_hands_time",
+    category: "The village's people",
+    label: "The all-hands meeting's time",
+    description: "The meeting's start time, as 24-hour clock time in the zone below (for example 12:00). The start letter says it with the zone.",
+    type: "text",
+    default: "12:00",
+  },
+  {
+    key: "org.all_hands_timezone",
+    category: "The village's people",
+    label: "The all-hands meeting's time zone",
+    description: "The time zone the meeting's time is in, as its standard name (for example America/Costa_Rica). The letter says it as Costa Rica time.",
+    type: "text",
+    default: "America/Costa_Rica",
+  },
+  {
+    key: "org.all_hands_link",
+    category: "The village's people",
+    label: "The all-hands meeting's video link",
+    description: "The video call a new member joins for the all-hands. Leave it empty and the start letter names the meeting without a link.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.application_close_days",
+    category: "The village's people",
+    label: "Days before an undecided application closes",
+    description:
+      "An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched.",
+    type: "integer",
+    default: "90",
+    min: 30,
+    max: 365,
+    unit: "days",
   },
   {
     key: "org.applicant_reply_days",

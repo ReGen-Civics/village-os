@@ -92,6 +92,17 @@ export function doorFrom(input: DoorInput & { launched: boolean }): Door {
   };
 }
 
+/**
+ * WHO SETS PAY, by the pay route's own door. The holder door the pay route asks (server/lib/holderDoor.ts) refuses an
+ * admin who is not a holder on a key the village holds, before launch as after. So where the village holds `role.pay`,
+ * the admins are never named beside its holders, and with nobody seated in it nobody can set pay right now (the lean
+ * review of #1914, 28 Nov 2026: the line said "and the admins set pay until the village launches" while the route
+ * answered those admins 409). Where the village does not hold it, this is `doorFrom`.
+ */
+export function payDoorFrom(input: DoorInput & { launched: boolean }): Door {
+  return input.villageHolder ? doorFrom({ ...input, launched: true }) : doorFrom(input);
+}
+
 /** The reads the door needs, handed in by the server, which owns the caches. The same inputs `/api/village/powers` reads. */
 export interface Deciders {
   roles(): DoorInput["roles"];
@@ -124,7 +135,9 @@ export async function doorsNow(
   const decideIn = await inputFor("org.decide");
   return {
     decides: doorFrom({ ...decideIn, launched }),
-    paySetBy: doorFrom({ ...(await inputFor("cash.pay")), launched }),
+    // `role.pay` is the power the pay route asks (PUT /api/org/roles/:id/pay, through the holder door). This read
+    // `cash.pay`, which is marking a payment made: it named people the pay route refuses.
+    paySetBy: payDoorFrom({ ...(await inputFor("role.pay")), launched }),
     // Who decides, by id, for the reader's own line (QA Q5); never sent.
     deciderIds: doorHolders(decideIn).map((h) => h.userId),
   };
