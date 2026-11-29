@@ -121,6 +121,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
+import { welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1009,13 +1010,12 @@ export function register(app: Express, deps: Deps): void {
    * here even when it holds the role (`voiceViewerOf`, the voice door's own test of the same thing).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
-    const roleId = stringVar("org.onboarding_role").trim();
-    if (!roleId) return false;
     const me = await authedUser(req);
     if (me?.id == null) return false;
     const pool = getPool();
+    // The one predicate (server/lib/onboardingRole.ts), with the voice door's own agent test beside it.
     if ((await voiceViewerOf(req, pool, me)).agent) return false;
-    return (await reviewRepo.liveHoldersOfRole(pool, roleId)).includes(String(me.id));
+    return welcomesPeopleNow(req, pool, me);
   };
 
   app.get("/api/admin/open-proposals", async (req, res) => {
