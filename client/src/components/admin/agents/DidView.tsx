@@ -30,9 +30,11 @@ function rowSentence(r: RecordRow, w: AgentWords): string {
 function rowFacts(r: RecordRow, w: AgentWords): string | null {
   const parts: string[] = [];
   if (r.kind === "refused") parts.push(r.ruleWords ? w.refusedRule(r.ruleWords) : w.refusedBare);
+  // An approved write: what it changed, then the approval, quoted last, as the agent typed it.
+  if (r.kind === "approved" && r.aboutName) parts.push(w.subjectOf(r.aboutName));
   if (r.kind === "approved") parts.push(r.approvedBy ? w.approvedBy(r.approvedBy, r.approvalNote ?? "") : w.approvedNoName);
   if (r.kind !== "approved" && !r.actorIsAgent && r.actorName) parts.push(w.forPerson(r.actorName));
-  if (r.aboutName) parts.push(w.touched(r.aboutName));
+  if (r.kind !== "approved" && r.aboutName) parts.push(w.touched(r.aboutName));
   if (r.kind === "asked") parts.push(w.askedLine);
   if (r.kind === "undone") parts.push(w.undoneLine);
   return parts.length ? parts.join(" ") : null;

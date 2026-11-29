@@ -67,7 +67,7 @@ describe("What agents did", () => {
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     expect(rows[0].textContent).toMatch(/An agent: Changed the Gardener role card\./);
-    expect(rows[0].textContent).toMatch(/The agent says Rye approved it: "yes, turn hers on"\. No person confirmed it in the app\./);
+    expect(rows[0].textContent).toMatch(/What it changed: Gardener\. No person confirmed it in the app\. The agent says Rye approved it: "yes, turn hers on"$/);
     expect(rows[1].textContent).toMatch(/Ops agent, an agent account: called Turn a member's task board on or off\./);
     expect(rows[1].textContent).toMatch(/It touched Jess\./);
     // A refusal reads "Refused" first, in its mark, and the rule it falls under sits under it.

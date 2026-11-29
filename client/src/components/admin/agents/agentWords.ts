@@ -99,8 +99,9 @@ export function useAgentWords() {
     forPerson: (name: string) => t({ message: `For ${name}, acting only as them.`, context: "Agents section, for whom a person's connector acted" }),
     touched: (name: string) => t({ message: `It touched ${name}.`, context: "Agents section, the member an act touched" }),
     approvedBy: (by: string, note: string) =>
-      t({ message: `The agent says ${by} approved it: "${note}". No person confirmed it in the app.`, context: "Agents section, who directed an approved write, as recorded" }),
+      t({ message: `No person confirmed it in the app. The agent says ${by} approved it: "${note}"`, context: "Agents section, who directed an approved write, as recorded; the words are quoted last, as recorded" }),
     approvedNoName: t({ message: "The record names no approver.", context: "Agents section, an approved write without an approver" }),
+    subjectOf: (what: string) => t({ message: `What it changed: ${what}.`, context: "Agents section, the target an approved write names" }),
     refusedRule: (words: string) => t({ message: `Under the rule: ${words}`, context: "Agents section, the always-a-person rule a refused path falls under" }),
     refusedBare: t({
       message: "The record keeps no reason. A guard or the route itself refused it.",
