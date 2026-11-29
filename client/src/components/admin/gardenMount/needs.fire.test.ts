@@ -77,6 +77,20 @@ describe("5c: a queue that did not load", () => {
   });
 });
 
+describe("Dee's Gate (the end test on train 153)", () => {
+  it("rows listed and never counted light the Gate, the Fire too, and never the Hall", () => {
+    const n = gardenNeeds(read({ listedBySource: { open: 3, application: 1 } }));
+    expect(n.lantern.gate).toBe("lit");
+    expect(n.lantern.fire).toBe("lit");
+    expect(n.lantern.hall).toBe("dark");
+  });
+
+  it("are read from the answer", () => {
+    const r = lanternsFrom({ sections: [], items: [], counts: { decisions: 0, waiting: 4 }, byPlace: {}, firstAt: {}, bySource: {}, listedBySource: { open: 3, application: 1, bad: "x" } });
+    expect(r.phase === "ready" && r.listedBySource).toEqual({ open: 3, application: 1 });
+  });
+});
+
 describe("the read", () => {
   it("takes blockedBySource and failedSources from the answer, and an older server's absence leaves them empty", () => {
     const body = (extra: object) => ({ sections: [], items: [], counts: { decisions: 0, waiting: 0 }, byPlace: {}, firstAt: {}, bySource: {}, ...extra });

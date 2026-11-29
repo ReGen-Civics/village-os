@@ -79,3 +79,17 @@ export function blockedBySource(all: readonly Pick<InboxItem, "source" | "blocke
 export function failedSources(sections: readonly { source: InboxSource; state: string }[]): InboxSource[] {
   return Array.from(new Set(sections.filter((s) => s.state === "failed").map((s) => s.source)));
 }
+
+/**
+ * The rows the list carries and never counts (an application, a proposal from outside: LISTED_NOT_COUNTED), by kind.
+ * They wait on this person all the same, so they light their place (the Gate's "Your move" for a steward who holds the
+ * onboarding role). A place lights for them and draws no number, as the applicants' rule asks.
+ */
+export function listedBySource(all: readonly Pick<InboxItem, "source" | "blocked">[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const i of all) {
+    if (!LISTED_NOT_COUNTED.includes(i.source) || i.blocked) continue;
+    out[i.source] = (out[i.source] ?? 0) + 1;
+  }
+  return out;
+}

@@ -15,6 +15,7 @@ import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pageInbox } from "../../shared/reviewInbox";
 import { readInbox, register } from "./reviewInbox";
+import { LANTERN_OF } from "../../shared/gardenLanternOf";
 
 type Answer = { status: number; body: unknown };
 
@@ -71,6 +72,19 @@ const ANSWERS: Record<string, Record<string, Answer>> = {
     "/api/governance/waiting-on-me": { status: 200, body: {
       applications: [{ id: "a1", seats: [{ name: "Water Steward" }], appliedOn: "2026-11-18T00:00:00.000Z" }, { id: "a2", seats: [{ name: "Kitchen Host" }], appliedOn: "2026-11-19T00:00:00.000Z" }],
       openProposals: [{ id: "o1", roles: [{ name: "Finance Scribe" }], ask: "consent", confirmedOn: "2026-11-17T00:00:00.000Z" }],
+    } },
+  },
+  // DEE, a steward who holds the onboarding role and not intake.moderate (the end test on train 153): the intake desk
+  // refuses her, and her own waiting read carries three proposals from outside and one application, her "Your move".
+  dee: {
+    "/api/admin/open-proposals": { status: 403, body: { error: "intake.moderate" } },
+    "/api/governance/waiting-on-me": { status: 200, body: {
+      applications: [{ id: "da1", seats: [{ name: "Seed Librarian" }], appliedOn: "2026-11-20T00:00:00.000Z" }],
+      openProposals: [
+        { id: "do1", roles: [{ name: "Seed Librarian" }], ask: "consent", confirmedOn: "2026-11-21T00:00:00.000Z" },
+        { id: "do2", roles: [{ name: "Seed Librarian" }], ask: "consent", confirmedOn: "2026-11-22T00:00:00.000Z" },
+        { id: "do3", roles: [{ name: "Kitchen Steward" }], ask: "consent", confirmedOn: "2026-11-23T00:00:00.000Z" },
+      ],
     } },
   },
   // A member who decides nothing.
@@ -298,6 +312,20 @@ describe("the deciders' read shows each person exactly what their own queues sho
       expect(Object.values(b.blockedBySource as Record<string, number>).reduce((a, n) => a + n, 0), who).toBe(b.counts.blocked ?? 0);
       expect(b, who).toHaveProperty("towerWaits");
     }
+  });
+
+  it("DEE'S GATE: the rows listed and never counted (applications, proposals from outside) are sent by kind, and both are the Gate's", async () => {
+    const dee = (await get("/api/admin/review/inbox", "dee")).body;
+    // Never a number about applicants in the one count.
+    expect(dee.counts.decisions).toBe(0);
+    expect(dee.byPlace).toEqual({});
+    // Listed, by kind, for the lanterns: three proposals from outside and one application.
+    expect(dee.listedBySource).toEqual({ open: 3, application: 1 });
+    // And both kinds are the Gate's, so her Gate plaque lights where her "Your move" is drawn.
+    expect([LANTERN_OF.open, LANTERN_OF.application]).toEqual(["gate", "gate"]);
+    // A person refused a queue learns nothing from it: the greeter's listed rows are her own read's.
+    expect((await get("/api/admin/review/inbox", "greeter")).body.listedBySource).toEqual({ application: 2, open: 1 });
+    expect((await get("/api/admin/review/inbox", "member")).body.listedBySource).toEqual({});
   });
 
   it("THE COUNT IS NEVER CARRIED ACROSS PEOPLE: each answer is this person's, worked out on this read, and may not be stored", async () => {
