@@ -145,6 +145,12 @@ describe.skipIf(!configured)("the role that welcomes people, the one predicate (
       const deciders = await applicationDeciders({ getPool: () => pool, liveHoldersOf: async (cap) => (cap === "org.seat" ? seatPowerHolders() : []) });
       expect(deciders.sort()).toEqual([COMMONER, STEWARD, WELCOMER].sort());
       expect(deciders).not.toContain(COMMUNITY_AGENT);
+      // Handed to the village: the community role decides "before the village is handed the placing power", so its
+      // people move no stage once the village holds org.seat. The welcoming role and the power's holders stay.
+      await q("INSERT INTO capability_holding (capability, holder_role_id) VALUES ('org.seat', 'village')");
+      const handed = await applicationDeciders({ getPool: () => pool, liveHoldersOf: async (cap) => (cap === "org.seat" ? seatPowerHolders() : []) });
+      expect(handed.sort()).toEqual([STEWARD, WELCOMER].sort());
+      await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
       // The welcoming role's own doors: never hers.
       expect(await welcomesPeople({ headers: {} }, pool, { id: COMMONER })).toBe(false);
       expect(await welcomesPeopleToRead(pool, { id: COMMONER })).toBe(false);
@@ -154,6 +160,7 @@ describe.skipIf(!configured)("the role that welcomes people, the one predicate (
       expect(await deciderAuthority(pool, STEWARD, [STEWARD])).toBeNull();
       expect(await deciderAuthority(pool, COMMUNITY_AGENT, [STEWARD])).toBeNull();
     } finally {
+      await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
       await named("");
     }
   });

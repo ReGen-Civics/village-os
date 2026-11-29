@@ -47,10 +47,12 @@
  * role does not take that vote from the village (`withOnboardingPeople`).
  */
 import type { Pool, PoolConnection } from "mysql2/promise";
-import type { HandOpenerRule } from "../../shared/powerHands";
+import { isVillageHeld, type Capability } from "../../shared/capabilities";
+import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
 import { liveHoldersOfRole, roleNamesById } from "../repos/applicationReview";
 import { agentIdsAmong } from "../repos/users";
 import { cameThroughAnAgent } from "./adminUncapped";
+import { villageHeldCapabilities } from "./capabilityHolding";
 import { stringVar } from "./variables";
 
 type Db = Pool | PoolConnection;
@@ -138,10 +140,25 @@ const SEAT_POWER = "org.seat";
  * welcoming role and the community role). For an application's own acts
  * only (shortlist, references, the final conversation, the scorecards, the
  * conversations' notes); never `liveHoldersOf("org.seat")` itself.
+ *
+ * The community role decides "before the village is handed the placing power" (Rye, 29 Nov 2026), so its people
+ * count here only where they count in the decide rule (`peopleDecide`): once the village holds `org.seat` they
+ * move no stage. The welcoming role's people are left as they were.
  */
 export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]> }): Promise<string[]> {
-  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), applicantDeciderPeople(deps.getPool())]);
-  return Array.from(new Set([...seat, ...people]));
+  const pool = deps.getPool();
+  const [seat, welcome, community, held] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), onboardingPeople(pool), communityPeople(pool), villageHeldCapabilities(pool)]);
+  const rule = whoMayPutHandToVillage(isVillageHeld(SEAT_POWER as Capability, held), seat);
+  return Array.from(new Set([...seat, ...welcome, ...(peopleDecide(rule) ? community : [])]));
+}
+
+/**
+ * Whether the people beside the placing power decide under this rule: the same reading `withOnboardingPeople`
+ * makes. A role holds the power live, or nobody holds it before any hand-off: yes. The village holds it (its
+ * ballot), or a scaffolding carries it: no.
+ */
+export function peopleDecide(rule: HandOpenerRule): boolean {
+  return rule.who === "live-holders" || (rule.who === "any-member" && rule.because === "nobody-holds-it");
 }
 
 /**
