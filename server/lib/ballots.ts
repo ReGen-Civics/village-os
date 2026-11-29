@@ -654,7 +654,16 @@ export interface VoterStanding {
    * reads as no. See `FOUNDERS_ONLY_VOTE`.
    */
   notAFoundingMember?: boolean;
+  /**
+   * The account voting is an agent's (`users.is_agent`). Its vote is refused
+   * on every ballot, by whichever path it arrives (the composed review of
+   * train 150). Absent reads as no.
+   */
+  isAgent?: boolean;
 }
+
+/** What an agent account is told when it tries to vote. */
+export const AGENT_VOTE = "An agent account does not vote. Votes are cast by the people of the village";
 
 /**
  * WHAT A FORMER MEMBER IS TOLD, ON A ROLL OR OFF IT (Rye, 2026-10-30: "yes
@@ -833,6 +842,7 @@ export async function castVote(
   // Before the roll is read: whether they are on it or not, the answer is the
   // same, and it names the real reason (`LEFT_THE_VILLAGE_VOTE`).
   if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_VOTE };
+  if (standing?.isAgent) return { ok: false, error: AGENT_VOTE };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT weight FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],

@@ -75,6 +75,12 @@ export interface LaunchRollDeps {
    * launch asks every member.
    */
   votingRoll: () => Promise<string[]>;
+  /**
+   * The ids of agent accounts (`users.is_agent`). An agent is never on a
+   * launch roll, whichever roll the village chose, and is never counted as a
+   * founder (the composed review of train 150). Absent reads as none.
+   */
+  agents?: () => Promise<string[]>;
 }
 
 export type NotOnTheRollReason = "not_signed_in" | "left";
@@ -99,7 +105,8 @@ export const FOUNDER_SEAT_WEIGHT = 1;
 
 /** Build the launch roll as it stands now. Reads, and writes nothing. */
 export async function launchRollNow(deps: LaunchRollDeps, kind: LaunchRollKind = "founders"): Promise<LaunchRoll> {
-  const everyone = (await deps.members()).filter((u) => String(u.id ?? "") !== "");
+  const agents = new Set(deps.agents ? await deps.agents() : []);
+  const everyone = (await deps.members()).filter((u) => String(u.id ?? "") !== "" && !agents.has(String(u.id)));
   const byId = (a: FounderRecord, b: FounderRecord) => String(a.id).localeCompare(String(b.id));
   const named = (u: FounderRecord) => ({
     id: String(u.id),
@@ -221,23 +228,16 @@ export function launchRollProblem(roll: LaunchRoll, standing: LaunchRollStanding
 export interface NobodyCanOpen {
   /** Founder accounts that have never signed in. Empty when nobody holds the role at all. */
   waitingOn: string[];
-  /** The village is issuing, so only an administrator may change roles. */
+  /** The village is issuing. Only a founder gives the founder role, so with none left nobody can. */
   issuing: boolean;
-  /**
-   * The founder role can still be given: the launch vote has not carried (Rye,
-   * 2026-11-28). In a village that is issuing an administrator may give it, so
-   * there is a way to a founder who can open the vote. Absent reads as false.
-   */
-  mayBeGiven?: boolean;
 }
 
-export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean, mayBeGiven = false): NobodyCanOpen | null {
+export function nobodyCanOpen(founders: LaunchRoll, founderPowerStands: boolean): NobodyCanOpen | null {
   if (founders.kind !== "founders") throw new Error("nobodyCanOpen reads the roll of founders, whatever roll the village chose");
   if (founders.founders.length > 0) return null;
   return {
     waitingOn: founders.notOnTheRoll.filter((f) => f.reason === "not_signed_in").map((f) => f.name),
     issuing: !founderPowerStands,
-    mayBeGiven,
   };
 }
 
