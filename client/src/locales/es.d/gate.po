@@ -287,9 +287,9 @@ msgstr "Miembros que se postulan"
 
 # needs-native-review: members' applications on Coming in, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, members applying with no seat named"
-msgid "Members applying, no seat named"
-msgstr "Miembros que se postulan, sin puesto indicado"
+msgctxt "admin gate, members applying with no role named"
+msgid "Members applying, no role named"
+msgstr "Miembros que se postulan, sin rol indicado"
 
 # needs-native-review: members' applications on Coming in, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
