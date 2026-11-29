@@ -40,6 +40,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.13 (2026-11-29)
+
+### What changed for your village
+
+- **The admin pages beside Admin open in their places.** With the Admin Garden switched on, the treasury, the open applications, the village board and the other admin pages that live outside Admin open inside the place they belong to. With the garden off, every page is exactly as it was.
+- **The Hall is a place.** The review list becomes the Hall, with its own views (Waiting, Held, Decided, Batches, Approvals, Decisions), the next thing waiting on top, and its groups. A form, a report or a moon recap can be decided on its card in the Hall.
+- **A form has one set of buttons in the garden.** Accept, Decline, Tomorrow, Next week, Redirect and Remove each set the form's state, so there is no separate status picker. The old admin keeps its picker until it is retired.
+- **The role that welcomes people runs the applicant process.** A person holding the village's welcoming role reads every application, moves it through its stages, sends the replies, edits role cards' own text, and accepts or declines applicants beside the people who hold the seating power. An agent account never does any of this.
+
+### What you must do
+
+Nothing. The garden follows your village's own switch, and the welcoming role is the one your village already names.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.12 is safe.
+
+---
+
 ## 1.4.12 (2026-11-29)
 
 ### What changed for your village
