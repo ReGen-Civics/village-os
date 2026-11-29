@@ -580,3 +580,19 @@ describe("the feedback queue's rows beyond the 300 its list sends", () => {
     expect(INBOX_READS.find((r) => r.path === "/api/admin/feedback")?.unlisted).toBe(unlistedFromFeedback);
   });
 });
+
+describe("the Gate's lantern (QA P4-1): lit only by a row that waits on the person", () => {
+  it("P4-1: an admin who may SEE the desk, with nothing in waiting-on-me, lights nothing; a desk row waiting-on-me also lists lights the Gate", async () => {
+    const { fromOpenProposalDesk, fromWaitingOnMe } = await import("./reviewInbox");
+    const { listedSources } = await import("./gardenInboxPlaces");
+    const desk = fromOpenProposalDesk({ proposals: [{ id: "p1", roles: ["Ops"], confirmedAt: "2026-11-20T00:00:00Z" }] });
+    const seenOnly = mergeSections([
+      { source: "open", state: "ok", items: [...fromWaitingOnMe({ openProposals: [] }), ...desk] },
+    ]);
+    expect(listedSources(seenOnly)).toEqual([]);
+    // The same proposal from both reads, in either order, waits on the person.
+    for (const items of [[...desk, ...fromWaitingOnMe({ openProposals: [{ id: "p1" }] })], [...fromWaitingOnMe({ openProposals: [{ id: "p1" }] }), ...desk]]) {
+      expect(listedSources(mergeSections([{ source: "open", state: "ok", items }]))).toEqual(["open"]);
+    }
+  });
+});

@@ -521,7 +521,8 @@ export function fromOpenProposalDesk(body: unknown): InboxItem[] {
     const o = obj(x);
     if (!o || !str(o.id)) return [];
     const roles = seatWords(o.roles);
-    return [{ key: `open:${o.id}`, source: "open" as const, kind: `open_proposal_${String(obj(o.stage)?.key ?? "desk")}`, code: null, summary: line(roles ? `A proposal from outside for ${roles}` : "", "A proposal from outside the village"), filedAt: str(o.confirmedAt) ?? str(o.createdAt), batch: null, decideAt: `/open-proposals/${o.id}`, touchesPerson: true }];
+    // A desk row is one this reader may SEE; it waits on them only when waiting-on-me also lists it (QA P4-1).
+    return [{ key: `open:${o.id}`, source: "open" as const, kind: `open_proposal_${String(obj(o.stage)?.key ?? "desk")}`, code: null, summary: line(roles ? `A proposal from outside for ${roles}` : "", "A proposal from outside the village"), filedAt: str(o.confirmedAt) ?? str(o.createdAt), batch: null, decideAt: `/open-proposals/${o.id}`, touchesPerson: false }];
   });
 }
 
@@ -702,14 +703,19 @@ export function orderInbox(items: readonly InboxItem[]): InboxItem[] {
  * and the agent read) appears once, under the first section that read it. In the list's one order (`orderInbox`).
  */
 export function mergeSections(sections: readonly InboxSection[]): InboxItem[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const out: InboxItem[] = [];
   for (const s of sections) {
     // A queue fed by two reads where one failed is `failed` and still lists what the other read gave.
     if (s.state !== "ok" && s.state !== "failed") continue;
     for (const item of s.items) {
-      if (seen.has(item.key)) continue;
-      seen.add(item.key);
+      const at = seen.get(item.key);
+      if (at !== undefined) {
+        // One row from two reads waits on the person when either read says so (the desk and waiting-on-me).
+        if (item.touchesPerson && !out[at].touchesPerson) out[at] = { ...out[at], touchesPerson: true };
+        continue;
+      }
+      seen.set(item.key, out.length);
       out.push(item);
     }
   }

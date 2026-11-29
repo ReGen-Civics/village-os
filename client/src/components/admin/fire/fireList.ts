@@ -81,8 +81,9 @@ export function fireList(lanterns: Lanterns, answer: InboxAnswer | null): FireLi
   const lit = GARDEN_PLACE_KEYS.filter((p) => result.fire.lit.includes(p));
   const unknownSources = [...answer.counts.unknown];
   const unknownPlaces = GARDEN_PLACE_KEYS.filter((p) => unknownSources.some((s) => placeOfSource(s) === p));
-  // An application that cannot apply yet lights nothing (the server's `listedSources` leaves it out).
-  const rowPlaces = new Set([...needs, ...blocked, ...applications.filter((r) => !r.item.blocked)].map((r) => r.place));
+  // An application that cannot apply yet, or one this reader may only see, lights nothing (the server's `listedSources`
+  // leaves both out: QA P4-1).
+  const rowPlaces = new Set([...needs, ...blocked, ...applications.filter((r) => !r.item.blocked && r.item.touchesPerson)].map((r) => r.place));
   const agrees = GARDEN_PLACE_KEYS.every((p) => (result.lantern[p] === "lit") === (p === "fire" ? rowPlaces.size > 0 : rowPlaces.has(p)));
   return { phase: "ready", needs, next: needs[0] ?? null, blocked, applications, lit, unknownSources, unknownPlaces, counts: answer.counts, agrees, needsResult: result };
 }

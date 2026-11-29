@@ -15,7 +15,7 @@ function serve(body: unknown, status = 200) {
 }
 
 const BODY = {
-  items: [it_("form", 1, "/admin?tab=submissions"), it_("feedback", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), it_("application", 4, "/role-applications/4")],
+  items: [it_("form", 1, "/admin?tab=submissions"), it_("feedback", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), { ...it_("application", 4, "/role-applications/4"), touchesPerson: true }],
   sections: ["form", "feedback", "cash", "application"].map((source) => ({ source, state: "ok", count: 1 })),
   counts: { decisions: 3, applications: 1, blocked: 0, unknown: [], waiting: 4 },
   byPlace: { hall: 2, store: 1 },
