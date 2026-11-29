@@ -373,3 +373,30 @@ describe("a queue whose route stopped at its read limit is counted at what it ho
     }
   });
 });
+
+describe("the feedback queue, whose list stops at the newest 300, is counted at what it holds", () => {
+  const sent = [
+    ...Array.from({ length: 120 }, (_, n) => ({ id: `fb-new-${n}`, kind: "bug", title: `Unread ${n}`, status: "new", created_at: "2026-11-27T00:00:00.000Z" })),
+    ...Array.from({ length: 180 }, (_, n) => ({ id: `fb-seen-${n}`, kind: "idea", title: `Read ${n}`, status: "seen", created_at: "2026-11-26T00:00:00.000Z" })),
+  ];
+  const answer = (totals: unknown) => async (path: string) =>
+    path === "/api/admin/feedback" ? { status: 200, body: { items: sent, ...(totals === undefined ? {} : { totals }) } } : { status: 404, body: null };
+
+  it("carries the unread rows beyond the ones sent on the section, and the one count and the page count them", async () => {
+    // The table holds 1204 items and 611 unread; the 300 newest hold 120 unread, so 491 unread are not in the list.
+    const sections = await readInbox(answer({ all: 1204, waiting: 611 }));
+    const feedback = sections.find((s) => s.source === "feedback");
+    expect(feedback?.items).toHaveLength(120);
+    expect(feedback?.unlisted).toBe(491);
+    const paged = pageInbox(sections);
+    expect(paged.sections.find((s) => s.source === "feedback")).toMatchObject({ count: 611, atLeast: 120, more: true });
+    expect(paged.counts.decisions).toBe(611);
+  });
+
+  it("an answer with no totals, or totals no larger than the unread sent, leaves the count at the rows sent", async () => {
+    for (const totals of [undefined, null, { waiting: 120 }, { waiting: 3 }, { all: 300 }]) {
+      const feedback = (await readInbox(answer(totals))).find((s) => s.source === "feedback");
+      expect(feedback?.unlisted, JSON.stringify(totals)).toBeUndefined();
+    }
+  });
+});

@@ -35,6 +35,7 @@ import {
 } from "./adminActs";
 import { CONTROL_ACTS, DIAL_ACTS, DIAL_ROUTE, OUTSIDE_ACTS, SECRET_ROUTE, SEED_ACTS, TAB_ACTS, dialAct } from "./adminActs/derived";
 import { FROZEN_ACT_IDS } from "./adminActs/frozenIds";
+import { RULED_PERSON_ONLY } from "./adminActs/ruled";
 import { mayPropose } from "./adminHelper";
 import { CONTROL_ENTRIES, OUTSIDE_ENTRIES, adminSearchHref, rankAdminSearch } from "./adminSearch";
 import { TAB_MODULE } from "./adminTabModules";
@@ -442,6 +443,19 @@ describe("the class is computed from the lists", () => {
     const refusing: PersonOnlyLists = { ...empty, proposalRefusal: (def) => (def?.key === ordinary.key ? "Not this one." : null) };
     expect(actReason(dial(ordinary.key), refusing)).toEqual({ list: "helper_money", key: HELPER_RULE_KEY, words: "Not this one." });
     expect(actClass(adminAct("tab.ledger")!, refusing)).toBe("read");
+  });
+
+  it("the second signature on a production key is a person's alone, by Rye's ruling of 28 Nov (question 44)", () => {
+    const cosign = adminAct("hall.keys.cosign")!;
+    expect(cosign.route).toMatchObject({ method: "POST", path: "/api/admin/planting-requests/:id/cosign" });
+    expect(actClass(cosign)).toBe("person-only");
+    expect(actReason(cosign)).toMatchObject({ list: "registry_ruling", key: "never_prepares_a_signature" });
+    expect(actReason(cosign)?.words).toContain("second signature on a production key");
+    expect(actCard(cosign).actClass).toBe("person-only");
+    // The ruling is read from the list it lives in: a list that rules nothing leaves the act to prepare.
+    expect(actClass(cosign, { ...PERSON_ONLY_LISTS, ruled: () => null })).toBe("prepare");
+    // The list only ever moves an act to the person's side: every act it names is a written one.
+    for (const id of Object.keys(RULED_PERSON_ONLY)) expect(actClass(adminAct(id)!), id).toBe("person-only");
   });
 
   it("the card carries the class, the reason and every connector rule, all computed", () => {
