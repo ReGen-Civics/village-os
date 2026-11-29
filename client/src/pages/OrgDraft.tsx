@@ -8,6 +8,7 @@
  * allows. Reads and acts are in `useDraftPage`; the pieces are in components/orgDraft, so a later visual layer
  * restyles them without touching either.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -208,7 +209,7 @@ function Actions({ view, decide, acts, onSaid }: { view: DraftView; decide: Deci
   );
 }
 
-export default function OrgDraft() {
+function OrgDraft() {
   const { draftId = "" } = useParams<{ draftId: string }>();
   const { load, acts } = useDraftPage(draftId);
   const { i18n, t } = useLingui();
@@ -364,3 +365,7 @@ export default function OrgDraft() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(OrgDraft);

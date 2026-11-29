@@ -30,6 +30,7 @@
  * A lazy route. Every desk is a lazy chunk of its own, and the privileged ones never join a shared group
  * (client/src/lib/privilegedChunks.ts), so a member who holds none of these powers downloads none of them.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Lock } from "lucide-react";
@@ -571,10 +572,14 @@ export function TreasuryBody() {
 }
 
 /** The member page: the Treasury's body in the site's Layout. */
-export default function GovernanceTreasury() {
+function GovernanceTreasury() {
   return (
     <Layout>
       <TreasuryBody />
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(GovernanceTreasury);

@@ -3,6 +3,7 @@
  * page it is decided on, named by its verb. The words per kind are `SOURCE_WORDS`; the row never judges or ranks.
  * Rows that are decided on the list itself draw their own component (the connector's cards, OrgDraftRow).
  */
+import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { CHIP_SOFT, DOOR, HINT, QUIET } from "@/components/journey/look";
@@ -45,7 +46,8 @@ export function doorOf(item: InboxItem): string {
   return item.decideAt;
 }
 
-export default function InboxRow({ item }: { item: InboxItem }) {
+/** `acts`: a place that decides the item in place (the Hall) draws its acts inside the row, under its words. */
+export default function InboxRow({ item, acts }: { item: InboxItem; acts?: ReactNode }) {
   const { i18n } = useLingui();
   const words = sourceText(item.source, i18n);
   const sent = item.filedAt ? i18n.date(new Date(item.filedAt), { day: "numeric", month: "short" }) : null;
@@ -78,6 +80,7 @@ export default function InboxRow({ item }: { item: InboxItem }) {
             <Trans context="review inbox: item, an agent's proposal lapses undecided">Lapses on {lapses} if nobody decides it</Trans>
           </p>
         ) : null}
+        {acts}
       </div>
       {item.noDoor ? null : (
         <Link href={doorOf(item)} className={`${DOOR} shrink-0 self-start whitespace-nowrap`}>

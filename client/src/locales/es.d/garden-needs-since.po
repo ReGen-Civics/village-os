@@ -1,0 +1,5 @@
+# needs-native-review: the garden's needs strip, since when a card has waited, 29 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "garden needs strip, since when a card has waited (a short date)"
+msgid "Since {day}"
+msgstr "Desde el {day}"

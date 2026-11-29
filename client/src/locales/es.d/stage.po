@@ -1,0 +1,35 @@
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, the story line while the story pages are off and a page is shown on its own"
+msgid "Your story pages are off as a whole. Visitors see the welcome page at your front door. Open to them on their own: {names}."
+msgstr "Tus páginas de la historia están apagadas en conjunto. Los visitantes ven la página de bienvenida en tu puerta de entrada. Abiertas para ellos por sí solas: {names}."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, the story line while a page is shown on its own, brief"
+msgid "Story pages off. Open on their own: {names}."
+msgstr "Páginas de la historia apagadas. Abiertas por sí solas: {names}."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, what hiding the story pages does while a page is shown on its own"
+msgid "Hiding them sends visitors to the welcome page. Every other story page answers not found, and its links leave the menu and footer. Open to visitors on their own: {names}. Your words are kept."
+msgstr "Ocultarlas lleva a los visitantes a la página de bienvenida. Cada otra página de la historia responde como no encontrada, y sus enlaces salen del menú y del pie. Abiertas para los visitantes por sí solas: {names}. Tus textos se guardan."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, what hiding the story pages does while a page is shown on its own, brief"
+msgid "Visitors get the welcome page. {names} stays open on its own. Words kept."
+msgstr "Los visitantes ven la página de bienvenida. {names} sigue abierta por sí sola. Textos guardados."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, hiding the story pages while a page is shown on its own, in one line"
+msgid "Visitors get the welcome page, and every other story page answers not found. Open to visitors on their own: {names}. Your words are kept."
+msgstr "Los visitantes ven la página de bienvenida, y cada otra página de la historia responde como no encontrada. Abiertas para los visitantes por sí solas: {names}. Tus textos se guardan."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, what the list means while the story pages are off and a page is shown on its own"
+msgid "Your story pages are off as a whole, so visitors see none of the pages below except the ones marked Showing to visitors, which you opened to them on their own. Each page's own switch sets whether it shows when they come on."
+msgstr "Tus páginas de la historia están apagadas en conjunto, así que los visitantes no ven ninguna de las páginas de abajo salvo las marcadas como Visible para visitantes, que abriste para ellos por sí solas. El interruptor de cada página fija si se muestra cuando se enciendan."
+
+# needs-native-review: the Stage, 28 Nov 2026
+msgctxt "stage, what the list means while a page is shown on its own, brief"
+msgid "All off now, except pages marked Showing to visitors. Each switch sets what shows when they come on."
+msgstr "Todo apagado por ahora, salvo las páginas marcadas como Visible para visitantes. Cada interruptor fija qué se muestra al encenderlas."
+

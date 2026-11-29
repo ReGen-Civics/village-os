@@ -18,7 +18,8 @@ import { KitAct } from "@/components/kit/KitAct";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
 import { setJourneyOn, type JourneySummary } from "@/components/admin/comms/journeysApi";
 import type { SampleLetter, WordsList } from "@/components/admin/comms/wordsApi";
-import { useRead } from "./towerReads";
+import TowerRefused from "./TowerRefused";
+import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
 import type { BriefSettings } from "./weekRows";
 
@@ -101,6 +102,7 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
   const [samples] = useRead<{ letters: SampleLetter[] }>("/admin/comms/letter-previews", password);
   const [line, setLine] = useState("");
   const commsOff = journeys.phase === "failed" && journeys.status === 404;
+  const refused = refusedRead(journeys);
   // Read with care: an answer without its list draws as an empty group, never a crash.
   const arr = <T,>(v: T[] | undefined | null): T[] => (Array.isArray(v) ? v : []);
   const journeyList = journeys.phase === "ready" ? arr(journeys.body.journeys) : [];
@@ -117,7 +119,8 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
         <p className={LEDE}>{words.autoLede}</p>
       </div>
       {commsOff && <p className={HINT}>{words.autoCommsOff}</p>}
-      {journeys.phase === "failed" && !commsOff && <p role="alert" className="text-sm text-destructive">{words.autoFailed}</p>}
+      {refused && <TowerRefused words={words} onOpenTab={onOpenTab} />}
+      {journeys.phase === "failed" && !commsOff && !refused && <p role="alert" className="text-sm text-destructive">{words.autoFailed}</p>}
 
       {journeys.phase === "ready" && (
         <div className={section}>

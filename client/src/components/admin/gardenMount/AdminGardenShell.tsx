@@ -51,6 +51,7 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { useGuidePresent } from "@/components/admin/dock/guideSeat";
+import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
 import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
@@ -136,6 +137,22 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const guideAt = useGuideInGarden();
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
   const guideOn = useGuidePresent();
+  // THE SIDE PANEL'S FOOT (train 153's review, item 2): it says the guide is off only while she is not drawn, and why.
+  // While she is off, the status route says whether for want of the village's own AI key ("Add the key", where the key
+  // is added) or by the switch ("Turn her on"). Asked only while she is off, never while she answers.
+  const guideShown = !!dock || guideOn;
+  const [helperOff, setHelperOff] = useState<"switch" | "key" | null>(null);
+  useEffect(() => {
+    if (guideShown || !token) return;
+    const ask = new AbortController();
+    fetchHelperStatus(token, ask.signal).then((s) => setHelperOff(s.on ? null : s.off)).catch(() => { /* the plain line stands */ });
+    return () => ask.abort();
+  }, [guideShown, token]);
+  const guideOff = guideShown
+    ? undefined
+    : helperOff === "key"
+      ? { mayTurnOn: true, href: "/admin?tab=integrations", reason: "key" as const }
+      : { mayTurnOn: true, href: "/admin?tab=variables&variable=platform.admin_guide_dock" };
   const names = usePlaceNames();
   const rowLabel = useId();
 
@@ -151,6 +168,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const lanterns = useLanterns(ground === null);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
+  // Since when a row waits, in words ("Since 2 Nov"), never the stored time stamp: the strip shows it on hover and says it
+  // to a screen reader (the live village showed "2026-11-02T20:33:35.000Z" there, 29 Nov 2026).
+  const sinceWords = (at: string | null | undefined): string | null => {
+    const when = at ? new Date(at) : null;
+    if (!when || Number.isNaN(when.getTime())) return null;
+    const day = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(when);
+    return t({ message: `Since ${day}`, context: "garden needs strip, since when a card has waited (a short date)" });
+  };
   // The "Needs you" strip: the list's own first rows, each a door to where it is decided, from the same read as the lanterns.
   const needsItems: NeedsItem[] = lanterns.phase === "ready"
     ? (lanterns.items ?? []).map((row) => {
@@ -160,7 +185,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           key: row.key,
           place,
           what: row.summary,
-          ...(row.filedAt ? { since: row.filedAt } : {}),
+          ...(sinceWords(row.filedAt) ? { since: sinceWords(row.filedAt)! } : {}),
           door: tabThere ? { onOpen: () => onOpenTab(tabThere) } : { href: row.decideAt },
         };
       })
@@ -322,8 +347,16 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                     </button>
                   );
                 })}
-                {rows.length > 0 && (
-                  <details className="relative" data-more-rooms="" open={!openView && tab !== null ? true : undefined}>
+                {/* One of the place's old rooms is open (the Fire at ?tab=home): its rooms stand in this row, as every other
+                    place's rooms do, so the row wraps like theirs. "More rooms" folds them only while a view is open. */}
+                {rows.length > 0 && !openView && tab !== null && rows.map(({ key, label }) => (
+                  <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
+                    className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                    {label}
+                  </button>
+                ))}
+                {rows.length > 0 && !(!openView && tab !== null) && (
+                  <details className="relative" data-more-rooms="">
                     <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                       <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
                     </summary>
@@ -362,7 +395,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
               </nav>
             ))}
-            {ground && views.length === 0 ? afterRow?.(ground) ?? null : null}
+            {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -390,7 +423,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           // The rail column takes the work's own gutter (24 px from sm up), whoever draws the rail: the shell's, or a
           // place's own rail that the kit portals into this slot.
           className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6"
-          panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={{ mayTurnOn: true, href: "/admin?tab=variables&variable=platform.admin_guide_dock" }} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
+          panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={guideOff} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           rail={Rail && ground ? <div data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}

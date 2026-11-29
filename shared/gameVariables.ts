@@ -28,6 +28,7 @@ import { isAnchorDateAcceptable } from "./villageMoon";
 import { villageSeasonsProblem } from "./villageSeasons";
 import { PREREQUISITES_KEY, prerequisitesProblem } from "./rolePrerequisites";
 import { villageWordsProblem } from "./applyLimits";
+import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
@@ -5410,6 +5411,8 @@ export function parseVariable(def: VariableDef, raw: string | undefined | null):
     case "decimal":
     case "percentage":
       return Number(value) || 0;
+    case "choice":
+      return legacyChoice(def.choices, value);
     default:
       return String(value);
   }

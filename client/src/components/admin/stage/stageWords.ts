@@ -89,6 +89,11 @@ export function useStageWords() {
         t({ message: "Your story pages are off. Visitors see the welcome page at your front door, and no story page answers.", context: "stage, the story line while the story pages are off" }),
         t({ message: "Story pages off.", context: "stage, the story line, brief" }),
       ),
+      offOwn: (names: string) =>
+        say(
+          t({ message: `Your story pages are off as a whole. Visitors see the welcome page at your front door. Open to them on their own: ${names}.`, context: "stage, the story line while the story pages are off and a page is shown on its own" }),
+          t({ message: `Story pages off. Open on their own: ${names}.`, context: "stage, the story line while a page is shown on its own, brief" }),
+        ),
       on: (n: number) =>
         say(
           t({ message: `Your story pages are showing. Visitors see your home page and the ${n} pages listed here.`, context: "stage, the story line while the story pages show" }),
@@ -101,6 +106,12 @@ export function useStageWords() {
         t({ message: "Hiding them sends visitors to the welcome page. Every story page answers not found, and its links leave the menu and footer. Your words are kept.", context: "stage, what hiding the story pages does" }),
         t({ message: "Visitors get the welcome page. Words kept.", context: "stage, what hiding the story pages does, brief" }),
       ),
+      hideLineOwn: (names: string) =>
+        say(
+          t({ message: `Hiding them sends visitors to the welcome page. Every other story page answers not found, and its links leave the menu and footer. Open to visitors on their own: ${names}. Your words are kept.`, context: "stage, what hiding the story pages does while a page is shown on its own" }),
+          t({ message: `Visitors get the welcome page. ${names} stays open on its own. Words kept.`, context: "stage, what hiding the story pages does while a page is shown on its own, brief" }),
+        ),
+      hideOneLineOwn: (names: string) => t({ message: `Visitors get the welcome page, and every other story page answers not found. Open to visitors on their own: ${names}. Your words are kept.`, context: "stage, hiding the story pages while a page is shown on its own, in one line" }),
       hideOneLine: t({ message: "Visitors get the welcome page, and every story page answers not found. Your words are kept.", context: "stage, hiding the story pages, in one line" }),
       hideTold: t({ message: "Nobody is sent a message. Visitors meet the change on their next visit.", context: "stage, who is told when the story pages hide" }),
       shown: (n: number) =>
@@ -147,6 +158,10 @@ export function useStageWords() {
       meaningOff: say(
         t({ message: "Your story pages are off as a whole, so visitors see none of the pages below while they stay off. Each page's own switch sets whether it shows when they come on. A page you show to visitors on its own opens to them at once.", context: "stage, what the list means while the story pages are off" }),
         t({ message: "All off now, except a page you show on its own. Each switch sets what shows when they come on.", context: "stage, what the list means while the story pages are off, brief" }),
+      ),
+      meaningOffOwn: say(
+        t({ message: "Your story pages are off as a whole, so visitors see none of the pages below except the ones marked Showing to visitors, which you opened to them on their own. Each page's own switch sets whether it shows when they come on.", context: "stage, what the list means while the story pages are off and a page is shown on its own" }),
+        t({ message: "All off now, except pages marked Showing to visitors. Each switch sets what shows when they come on.", context: "stage, what the list means while a page is shown on its own, brief" }),
       ),
       meaningOn: say(
         t({ message: "Anyone can open a page marked Showing. Hiding one takes it out of the menu and footer, buttons to it on your other pages go, and its address answers not found. Your words are kept. Showing one asks first.", context: "stage, what the list means while the story pages show" }),

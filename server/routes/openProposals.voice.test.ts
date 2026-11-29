@@ -25,7 +25,8 @@ import { VOICE_NOTE_MAX_BYTES, VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceNoteKin
 import { TINY_WEBM_OPUS } from "../lib/voiceRecordingFixtures";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
-import { createOrgRole } from "../lib/orgChart";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 import { readOpenProposal } from "../repos/openProposals";
 import { usersRepo } from "../repos/users";
 import { ATTACHMENT_WORDS } from "../../shared/proposalAttachments";
@@ -56,7 +57,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
   let base = "";
   let gate = "";
   let dir = "";
-  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, role: "admin" };
+  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, role: "admin", viewer: null as null | { id: string; role: string } };
   /** "Write down the words" on a kept recording: a stand-in service, a counting limiter, and the log lines. */
   const stored = {
     on: true,
@@ -87,7 +88,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
         res.status(401).json({ error: "auth_required" });
         return false;
       },
-      authedUser: async () => (state.admin ? { id: "u-desk", role: state.role } : null),
+      authedUser: async () => state.viewer ?? (state.admin ? { id: "u-desk", role: state.role } : null),
       commsPostOffice: { getPool: () => pool },
       deploymentOrigin: () => ORIGIN,
       projectName: () => "Test Village",
@@ -300,6 +301,45 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       expect(play.status).toBe(200);
       expect(play.headers.get("content-type")).toBe({ webm: "audio/webm", m4a: "audio/mp4", ogg: "audio/ogg" }[c.kind]);
       expect(Buffer.from(await play.arrayBuffer()).equals(c.bytes), c.name).toBe(true);
+    }
+  });
+
+  it("the desk's recordings play for the welcoming role's people (Rye, 29 Nov 2026: \"Yes\"), never for a member without the role or an agent in it", async () => {
+    const WELCOMER = { id: "u-opv-welcomer", role: "member" };
+    const AGENT = { id: "u-opv-agent", role: "member" };
+    const MEMBER = { id: "u-opv-member", role: "member" };
+    for (const u of [WELCOMER, AGENT, MEMBER]) await q("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?, 'x')", [u.id, u.id, `${u.id}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const welcome = await createOrgRole(pool, { id: "opv-role-welcome", name: "Human Ops", seats: 3, circleId: "c-land", aim: "Welcome people." });
+    for (const u of [WELCOMER, AGENT]) expect(await seatHolder(pool, welcome, { userId: u.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await q("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [welcome]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await loadVariables(pool);
+    try {
+      const r = await postVoice(proposal(ticked([20], "I keep gates.")), [{ name: "voice-1.webm", type: "audio/webm;codecs=opus", bytes: WEBM }]);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const id = lastId();
+      await q("UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ? WHERE id = ?", [new Date(), id]);
+      state.admin = false;
+      state.viewer = WELCOMER;
+      const desk = await fetch(`${base}/api/admin/open-proposals`).then((res) => res.json() as Promise<any>); // module-review-ok: a test calling its own local server
+      const row = desk.proposals.find((p: any) => p.id === id);
+      expect(row.voice?.notes?.length).toBe(1);
+      // Starting a transcription stays an admin's.
+      expect(desk.transcribeOn).toBe(false);
+      const href = row.voice.notes[0].href;
+      const play = await fetch(`${base}${href}`); // module-review-ok: a test calling its own local server
+      expect(play.status).toBe(200);
+      expect(Buffer.from(await play.arrayBuffer()).equals(WEBM)).toBe(true);
+      // A member without the role, and the agent account seated in it, hear nothing.
+      for (const who of [MEMBER, AGENT]) {
+        state.viewer = who;
+        expect((await fetch(`${base}/api/admin/open-proposals`)).status, who.id).toBe(401); // module-review-ok: a test calling its own local server
+        expect((await fetch(`${base}${href}`)).status, who.id).toBe(401); // module-review-ok: a test calling its own local server
+      }
+    } finally {
+      state.viewer = null;
+      await q("DELETE FROM game_variables WHERE config_key = 'org.onboarding_role'"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await loadVariables(pool);
     }
   });
 

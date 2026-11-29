@@ -33,6 +33,7 @@
  * nothing until a person accepts it. A change accepted before that release, or one of a kind that is never put back,
  * says why in one plain line (shared/proposalPutBack.ts).
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { Link, useLocation } from "wouter";
@@ -585,10 +586,14 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
  * The old page's address. It holds nothing of its own any more: it lands on the review page's Batches view, carrying
  * the search it came with, so every link ever sent to /admin/proposals still opens the control it was sent for.
  */
-export default function ProposedChanges() {
+function ProposedChanges() {
   const [, navigate] = useLocation();
   useEffect(() => {
     navigate(foldedProposalsAddress(window.location.search, window.location.hash), { replace: true });
   }, [navigate]);
   return null;
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ProposedChanges);

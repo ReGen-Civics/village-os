@@ -121,6 +121,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1005,27 +1006,32 @@ export function register(app: Express, deps: Deps): void {
   // ── The desk ──────────────────────────────────────────────────────────────
 
   /*
-   * THE ROLE THAT WELCOMES PEOPLE READS THE DESK (Rye, 29 Nov 2026: "Yes, let them"). A person who holds the village's
-   * onboarding role now (`org.onboarding_role`) sends the first reply, so they may READ the list of people applying from
-   * outside, beside everyone `intake.moderate` lets in. Only this read: every other desk door, and every decision on an
-   * application, keeps its own gate. Never an agent: an agent account, or anything through the connector, is refused
-   * here even when it holds the role (`voiceViewerOf`, the voice door's own test of the same thing).
+   * THE ROLE THAT WELCOMES PEOPLE KEEPS THE DESK (Rye, 29 Nov 2026: "Yes, let them", then "this role would need to be
+   * able to see these applicants ... full ability to move roles through the process"). A person who holds the
+   * village's onboarding role now (`org.onboarding_role`) reads the list of people applying from outside, and keeps
+   * its settings and its links, beside everyone `intake.moderate` lets in, and hears the applicants' recordings
+   * (Rye, 29 Nov 2026, asked whether the admin desk's voice opens to the same deciders: "Yes"). Starting a transcription
+   * stays an admin's. Never an agent: an agent account, or anything through the connector, is refused here
+   * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
-    const roleId = stringVar("org.onboarding_role").trim();
-    if (!roleId) return false;
+    if (!onboardingRoleId()) return false;
     const me = await authedUser(req);
     if (me?.id == null) return false;
     const pool = getPool();
+    // The one predicate (server/lib/onboardingRole.ts), with the voice door's own agent test beside it.
     if ((await voiceViewerOf(req, pool, me)).agent) return false;
-    return (await reviewRepo.liveHoldersOfRole(pool, roleId)).includes(String(me.id));
+    return welcomesPeopleNow(req, pool, me);
   };
 
   app.get("/api/admin/open-proposals", async (req, res) => {
-    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
+    const welcomer = await welcomesPeople(req);
+    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
     const pool = getPool();
-    // Their voice plays here for the village's admins alone, never an agent (server/lib/voiceForViewer.ts).
+    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
+    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
+    const hears = hearer.admin || welcomer;
     const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1055,7 +1061,7 @@ export function register(app: Express, deps: Deps): void {
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): flagged, never hidden.
         addressUnconfirmed: p.addressUnconfirmed ? OPEN_WORDS.addressUnconfirmed : null,
         // Their voice (Rye, 14 Nov 2026: "I want to be able to hear the applicants voice"), played here through the admin door below.
-        voice: hearer.admin && p.body.voice
+        voice: hears && p.body.voice
           ? {
               notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, href: adminVoiceHref(p.id, n.id) })),
               // Every clip, several beside one answer numbered in its label (the lead, 28 Nov 2026), so each one is heard.
@@ -1142,8 +1148,9 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    const welcomer = await welcomesPeople(req);
+    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
@@ -1163,7 +1170,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.put("/api/admin/open-proposals/settings", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const hasLink = req.body?.publicLink !== undefined;
     const hasTerm = req.body?.term !== undefined;
     if (!hasLink && !hasTerm) return res.status(400).json({ error: "Say whether the public link is on." });
@@ -1180,7 +1187,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, OPEN_NAME_MAX) : "";
@@ -1193,7 +1200,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links/:id/revoke", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const off = await store.revokeOpenLink(getPool(), String(req.params.id ?? ""), now());
     if (!off) return res.status(404).json({ error: "There is no link by that id that is still on." });
     res.json({ success: true, message: OPEN_WORDS.linkOff });

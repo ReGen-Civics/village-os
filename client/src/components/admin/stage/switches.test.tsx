@@ -155,3 +155,42 @@ describe("with the story pages showing", () => {
     await waitFor(() => expect(screen.getByText("That switch didn't save: You need the story power. It is back where it was.")).toBeTruthy());
   });
 });
+
+/** The view's lines, each true in all three states (the Love Letter shown on its own is the one page that opens while the rest stay off). */
+describe("every line on How we appear is true in each state", () => {
+  const story = (c: HTMLElement) => c.querySelector("[data-stage-story]")?.textContent ?? "";
+  const meaning = (c: HTMLElement) => c.querySelector("[data-stage-list-meaning]")?.textContent ?? "";
+
+  it("off, with no page shown on its own: nothing answers, and the list says visitors see none", () => {
+    config = { brochurePages: false, brochureHidden: [], brochureOpen: [] };
+    const { container } = draw();
+    expect(story(container)).toMatch(/no story page answers/);
+    expect(meaning(container)).toMatch(/visitors see none of the pages below/);
+    expect(container.textContent).not.toContain("Open to them on their own");
+  });
+
+  it("off, with the Love Letter shown on its own: the lines name it and never say none answers", () => {
+    config = { brochurePages: false, brochureHidden: [], brochureOpen: ["/love-letter"] };
+    const { container } = draw();
+    expect(story(container)).toContain("Open to them on their own: Love Letter.");
+    expect(story(container)).not.toMatch(/no story page answers/);
+    expect(meaning(container)).toMatch(/except the ones marked Showing to visitors/);
+    expect(meaning(container)).not.toMatch(/visitors see none of the pages below while/);
+    const row = container.querySelector('[data-stage-page="/love-letter"]') as HTMLElement;
+    expect(row.textContent).toContain("Showing to visitors");
+  });
+
+  it("on, with the Love Letter open: hiding says the letter stays open, not that every page answers not found", () => {
+    config = { brochurePages: true, brochureHidden: [], brochureOpen: ["/love-letter"] };
+    const { container } = draw();
+    expect(story(container)).toMatch(/Your story pages are showing/);
+    expect(container.textContent).toContain("every other story page answers not found. Open to visitors on their own: Love Letter.");
+    expect(container.textContent).not.toMatch(/Visitors get the welcome page, and every story page answers not found\./);
+  });
+
+  it("on, with nothing open on its own: the plain hiding line stands", () => {
+    config = { brochurePages: true, brochureHidden: [], brochureOpen: [] };
+    const { container } = draw();
+    expect(container.textContent).toMatch(/Visitors get the welcome page, and every story page answers not found\./);
+  });
+});

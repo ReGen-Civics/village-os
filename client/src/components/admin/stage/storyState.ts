@@ -5,7 +5,7 @@
  *
  * Pure: the shared rule (shared/brochure.ts) decides what is served; this only reads the config into its shape.
  */
-import { SWITCHABLE_PAGES, brochurePathServed, type BrochureState } from "@shared/brochure";
+import { SWITCHABLE_PAGES, brochurePathServed, isMemberDoor, type BrochureState } from "@shared/brochure";
 
 /** The switches in the config, or null while the config has not said (or says something that is not the switches). */
 export function storyFrom(config: unknown): BrochureState | null {
@@ -18,4 +18,12 @@ export function storyFrom(config: unknown): BrochureState | null {
 /** The story pages with a switch of their own that a visitor can open now, in menu order. */
 export function servedPages(state: BrochureState): string[] {
   return SWITCHABLE_PAGES.filter((p) => brochurePathServed(state, p));
+}
+
+/**
+ * The story pages a visitor can open on their own: a member's door the village opened to visitors, still served while
+ * the story pages as a whole are off (and kept when they are hidden). Empty when no page stands alone.
+ */
+export function shownOnTheirOwn(state: BrochureState): string[] {
+  return SWITCHABLE_PAGES.filter((p) => isMemberDoor(p) && (state.open ?? []).includes(p) && brochurePathServed({ ...state, enabled: false }, p));
 }

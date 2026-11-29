@@ -183,6 +183,26 @@ export function viewAddress(place: GardenPlaceKey, view: string, params: Readonl
   return `/admin?${q.toString()}`;
 }
 
+/**
+ * THE REVIEW LIST'S ADDRESS AS THE HALL'S VIEW (command-centre-rework/design/HALL.md 2.2), for a person in the garden:
+ * /admin/review?<search> becomes /admin?place=hall&view=<waiting|held|decided|batches>, carrying the list's own words
+ * (find, tags, kind). Pure. It lives here, with the other addresses Admin keeps, because Admin imports it eagerly and the
+ * Hall's own folder is the garden's code, fetched only when the garden draws (scripts/lib/distSplit.mjs, isGardenModule).
+ */
+const HALL_VIEWS = ["waiting", "held", "decided", "batches"] as const;
+const HALL_CARRIED = ["find", "tags", "kind"] as const;
+export function hallFromReview(search: string): string {
+  const from = new URLSearchParams(search);
+  const asked = from.get("view");
+  const view = (HALL_VIEWS as readonly string[]).includes(asked ?? "") ? asked! : "waiting";
+  const params: Record<string, string> = {};
+  for (const k of HALL_CARRIED) {
+    const v = from.get(k);
+    if (v) params[k] = v;
+  }
+  return viewAddress("hall", view, params).replace(/%2C/g, ",");
+}
+
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
 export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string }>> = Object.fromEntries(
   (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>

@@ -81,6 +81,20 @@ describe("5e: the guide's first words", () => {
     expect(onOpenTab).toHaveBeenCalledWith("submissions");
   });
 
+  it("the strip says since when a row waits in words, never the stored time stamp (the live village, 29 Nov)", () => {
+    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "2026-11-02T20:33:35.000Z", decideAt: "/admin?tab=submissions" }] };
+    show();
+    const card = document.querySelector<HTMLElement>('[data-need="f1"]')!;
+    expect(card.getAttribute("title")).toMatch(/^Since \d{1,2} Nov$|^Since Nov \d{1,2}$/);
+    expect(card.outerHTML).not.toMatch(/2026-11-02T/);
+  });
+
+  it("and a row with no time, or one that is not a time, says nothing about since when", () => {
+    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "not a time", decideAt: "/admin?tab=submissions" }] };
+    show();
+    expect(document.querySelector('[data-need="f1"]')?.getAttribute("title")).toBeNull();
+  });
+
   it("draws no \"Open the next\" while nothing waits", () => {
     show();
     expect(document.querySelector("[data-open-next]")).toBeNull();

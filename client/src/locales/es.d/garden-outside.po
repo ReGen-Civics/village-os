@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the garden's outside pages, the Stage while the story pages are off, 28 Nov 2026
+msgctxt "admin garden, the Stage while the story pages are off"
+msgid "The Village board is a story page, and your story pages are hidden. Show them to open the board here."
+msgstr "El tablero de la aldea es una página de la historia, y sus páginas de la historia están ocultas. Muéstrelas para abrir el tablero aquí."
+
+# needs-native-review: the garden's outside pages, the Stage once the board is served, 28 Nov 2026
+msgctxt "admin garden, open the board once its page is served"
+msgid "Open the Village board"
+msgstr "Abrir el tablero de la aldea"

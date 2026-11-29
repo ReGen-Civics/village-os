@@ -101,13 +101,18 @@ export function localWhisperOf(env: NodeJS.ProcessEnv = process.env): LocalWhisp
 }
 
 let localChecked: Promise<boolean> | null = null;
-/** Whether this server can write a recording down itself: the program, the model and ffmpeg are all here. Asked once per process. */
+/**
+ * Whether this server can write a recording down itself: the program runs, the model can be READ by this process (a
+ * stat is not enough: an image once shipped the model as root's alone, mode 600, and Integrations called a Whisper ready
+ * that exited 3 on every recording; Dockerfile, the runtime stage), and ffmpeg is here. Asked once per process.
+ */
 export function localWhisperReady(env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
   if (!localChecked) {
     const w = localWhisperOf(env);
     localChecked = (async () => {
       try {
         await fs.promises.access(w.bin, fs.constants.X_OK);
+        await fs.promises.access(w.model, fs.constants.R_OK);
         const st = await fs.promises.stat(w.model);
         if (st.size < 1024 * 1024) return false;
       } catch {

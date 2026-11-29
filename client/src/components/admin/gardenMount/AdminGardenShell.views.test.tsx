@@ -119,6 +119,17 @@ describe("a place's own views", () => {
     expect(document.querySelector("[data-place-views]")).toBeTruthy();
   });
 
+  it("with one of its old rooms open, its rooms stand in the row itself, one line like every other place's (train 153, item 5)", () => {
+    // The Fire at ?tab=home drew "More rooms" open beside its view, a box two lines tall that made the row wrap unevenly.
+    show({ tab: "ledger" });
+    const row = document.querySelector("[data-place-views]")!;
+    expect(row.querySelector("[data-more-rooms]")).toBeNull();
+    // Every child of the row is one button of one line: the view, then the rooms.
+    expect(Array.from(row.children).every((c) => c.tagName === "BUTTON")).toBe(true);
+    expect(row.querySelector('[data-admin-tab="ledger"]')?.getAttribute("aria-current")).toBe("page");
+    expect(row.firstElementChild?.getAttribute("data-place-view")).toBe("now");
+  });
+
   it("a view the place does not declare opens the place's first view, never the grounds", () => {
     show({ view: { place: "store", view: "nowhere", params: {} } });
     expect(screen.getByTestId("store-view").textContent).toBe("now for tok");

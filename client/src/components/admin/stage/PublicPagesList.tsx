@@ -14,6 +14,7 @@ import { useState } from "react";
 import { SWITCHABLE_PAGES, brochurePathServed, isMemberDoor } from "@shared/brochure";
 import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import ShowAsk from "./ShowAsk";
+import { shownOnTheirOwn } from "./storyState";
 import type { StorySwitches } from "./useStorySwitches";
 import type { StageWords } from "./stageWords";
 
@@ -50,7 +51,7 @@ export default function PublicPagesList({ words, switches, onOpenTab }: PublicPa
       </div>
 
       {/* What the states and the acts mean, said once for every row. */}
-      <p className={HINT} data-stage-list-meaning="">{state.enabled ? w.meaningOn : w.meaningOff}</p>
+      <p className={HINT} data-stage-list-meaning="">{state.enabled ? w.meaningOn : shownOnTheirOwn(state).length > 0 ? w.meaningOffOwn : w.meaningOff}</p>
 
       <ul className="flex flex-col">
         {SWITCHABLE_PAGES.map((path) => {

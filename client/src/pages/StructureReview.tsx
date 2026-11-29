@@ -44,6 +44,7 @@
  * batch, which is what the founder saw on 2026-10-20 with a draft open and no
  * word about it anywhere.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { Link, useParams } from "wouter";
@@ -152,7 +153,7 @@ const VIEWS: Array<{ id: MapView; label: string }> = [
 const card = "rounded-2xl border border-border bg-card text-card-foreground";
 const pillBase = "text-[11px] font-bold tracking-wide uppercase rounded-full px-2.5 py-0.5 border whitespace-nowrap";
 
-export default function StructureReview() {
+function StructureReview() {
   const { t } = useLingui();
   const params = useParams<{ batchId: string }>();
   const batchId = String(params?.batchId ?? "");
@@ -932,3 +933,7 @@ function choiceClass(on: boolean): string {
     on ? "border-notice text-notice" : "border-border text-foreground"
   }`;
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(StructureReview);

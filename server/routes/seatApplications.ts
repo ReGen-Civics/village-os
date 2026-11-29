@@ -79,7 +79,8 @@ import { plainLetterHtml } from "../lib/letterHtml";
 import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
 import { isVillageHeld, type Capability } from "../../shared/capabilities";
-import { whoMayPutHandToVillage } from "../../shared/powerHands";
+import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
+import { onboardingPeople, onboardingRoleId, welcomingAuthority, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
   adoptionPath,
@@ -169,7 +170,7 @@ import { tasksToAccept } from "../lib/sessionTasks";
 import { heldTensionsFor } from "../lib/roleTensions";
 import { runSeasonTurn, SEASON_TURN_EVERY_MS, SEASON_TURN_JOB, whenSeasonsSaved } from "../lib/seasonTurn";
 import { civilDayWords } from "../../shared/seasonPlans";
-import { isLapsed } from "../lib/orgChart";
+import { isLapsed, listOrgRoles } from "../lib/orgChart";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { prerequisiteRefusal } from "../lib/rolePrerequisites";
 
@@ -285,10 +286,18 @@ export function register(app: Express, deps: Deps): void {
   // One gentle reminder to a holder an application still waits on after 48 hours (server/lib/seatApplicationWaiting.ts).
   registerJob(REMIND_JOB, REMIND_EVERY_MS, async () => `${await remindWaitingHolders({ pool: getPool(), notify, liveHoldersOf })} reminder(s) asked`);
 
-  /** Who adopts seats today, and why: the raised-hand door's one rule over `org.seat`. */
-  async function adoptionRule(viewer: any, known?: Awaited<ReturnType<typeof capabilityCtx>>) {
+  /**
+   * Who adopts seats today, and why: the raised-hand door's one rule over `org.seat`, with the people holding the
+   * role that welcomes people beside its live holders (Rye, 29 Nov 2026, server/lib/onboardingRole.ts). Two things
+   * ride on it: `seatAlone`, the rule over `org.seat` by itself, which decides an application whose role proposal
+   * changes roles (that changes the structure, which the welcoming role does not); and `welcomers`, the people
+   * holding the welcoming role, who read every application's substance even where a ballot decides it.
+   */
+  async function adoptionRule(viewer: any, known?: Awaited<ReturnType<typeof capabilityCtx>>): Promise<HandOpenerRule & { seatAlone: HandOpenerRule; welcomers: readonly string[] }> {
     const ctx = known ?? (await capabilityCtx(viewer));
-    return whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld), await liveHoldersOf(ADOPTING_POWER));
+    const seatAlone = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld), await liveHoldersOf(ADOPTING_POWER));
+    const welcomers = await onboardingPeople(getPool());
+    return { ...withOnboardingPeople(seatAlone, welcomers), seatAlone, welcomers };
   }
 
   /**
@@ -297,7 +306,7 @@ export function register(app: Express, deps: Deps): void {
    * the candidate left out. Read off the same state `adoptionRule` reads, so
    * the words cannot promise a power nobody holds.
    */
-  async function adopterFacts(viewer: any, candidateId: string | null): Promise<AdopterFacts> {
+  async function adopterFacts(viewer: any, candidateId: string | null, changes = false): Promise<AdopterFacts> {
     const ctx = await capabilityCtx(viewer);
     const live = new Set(await liveHoldersOf(ADOPTING_POWER));
     const seated = loadRoleHolders();
@@ -308,11 +317,20 @@ export function register(app: Express, deps: Deps): void {
         return { name: r.name, holders: names };
       }),
     );
+    const villageHolds = isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld);
+    // The welcoming role adopts beside them (Rye, 29 Nov 2026), named as the rule reads it: while a role holds `org.seat`
+    // live, and when nobody does, until the village is handed the power; never on a proposal that changes roles.
+    const welcomers = !changes && !villageHolds ? (await onboardingPeople(getPool())).filter((id) => id !== candidateId && !live.has(id)) : [];
+    if (welcomers.length) {
+      const roleId = onboardingRoleId();
+      const names = (await Promise.all(welcomers.map((id) => nameOf(id)))).filter((x): x is string => !!x && x.trim() !== "");
+      groups.push({ name: (await listOrgRoles(getPool())).find((r) => r.id === roleId)?.name ?? roleId, holders: names });
+    }
     return {
-      villageHolds: isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld),
-      heldLive: live.size > 0,
+      villageHolds,
+      heldLive: live.size > 0 || welcomers.length > 0,
       groups,
-      othersHoldLive: Array.from(live).some((id) => id !== candidateId),
+      othersHoldLive: Array.from(live).some((id) => id !== candidateId) || welcomers.length > 0,
     };
   }
   adopters = adopterFacts;
@@ -422,7 +440,7 @@ export function register(app: Express, deps: Deps): void {
   async function served(
     a: StoredApplication,
     viewerId: string | null,
-    rule: Awaited<ReturnType<typeof adoptionRule>> | null,
+    ruleIn: Awaited<ReturnType<typeof adoptionRule>> | null,
     known?: { ballot: ApplicationBallot | null; seats: SeatForCapacity[]; view: TextView | null; proposal: StoredProposal | null; asks: StoredAsk[]; askRoles: AskRoles },
     /** Who adopts it in this village, in words, while it waits (E8). The one-application read says it; the list does not. */
     whoAdopts: string | null = null,
@@ -438,6 +456,10 @@ export function register(app: Express, deps: Deps): void {
     const proposed = new Map((proposal?.body.newRoles ?? []).map((r) => [r.id, typeof r.words.name === "string" ? r.words.name : r.id]));
     // A proposal that changes roles is decided by its circle or the power, never by a village vote (PR B).
     const changes = !!proposal && changesRoles(proposal.body);
+    // The acts follow the rule that decides this one: `org.seat` alone when it changes roles (server/lib/onboardingRole.ts).
+    const rule = ruleIn && changes ? ruleIn.seatAlone : ruleIn;
+    // The reads: the deciders, and the people holding the welcoming role whoever decides it (Rye, 29 Nov 2026).
+    const readsIt = !!viewerId && ((ruleIn?.who === "live-holders" && ruleIn.holders.includes(viewerId)) || !!ruleIn?.welcomers.includes(viewerId));
     const asks = proposal ? (known ? known.asks : ((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [])) : [];
     // The roles the asked hold, by title, for the tally (role proposals PR D). The list reads them once for every row.
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
@@ -462,12 +484,12 @@ export function register(app: Express, deps: Deps): void {
       // The goals the member listed, or the older words as one goal; `deliverables` is what is left beside them (joining lane PR 1).
       // About you (joining lane PR 2): references and the check are for the people who decide it. The candidate sees a count of their own, nobody else sees anything.
       aboutYou:
-        viewerId && !isCandidate && ((rule?.who === "live-holders" && rule.holders.includes(viewerId)) || asks.some((k) => k.userId === viewerId))
+        viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId))
           ? { references: a.answers?.references ?? [], about: a.answers?.about ?? {}, backgroundCheck: a.answers?.backgroundCheck ?? null }
           : null,
       // The terms we offer, with the history: the deciders only, on the one-application read (joining lane PR 4).
       offer: await (async () => {
-        const decider = !!viewerId && !isCandidate && ((rule?.who === "live-holders" && rule.holders.includes(viewerId)) || asks.some((k) => k.userId === viewerId));
+        const decider = !!viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId));
         if (known || !decider) return null;
         const subject = await loadSubject(pool, a.id);
         return subject ? deciderOffer(subject, await baseOf(pool, subject.roleIds)) : null;
@@ -931,12 +953,15 @@ export function register(app: Express, deps: Deps): void {
     const ctx = await capabilityCtx(viewer);
     const pool = getPool();
     const rule = await adoptionRule(viewer, ctx);
+    // An application whose role proposal changes roles waits on `org.seat` alone, never on the welcoming role.
+    const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC" }, rule, viewerId);
+    const holdsSeat = rule.seatAlone.who === "live-holders" && rule.seatAlone.holders.includes(viewerId);
+    const changing = holdsSeat || !waitingApps.length ? new Map() : await proposalsForApplications(pool, waitingApps.map((w) => w.id));
     const payload: WaitingPayload = {
-      applications: await applicationsWaitingOn(
-        { pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC" },
-        rule,
-        viewerId,
-      ),
+      applications: waitingApps.filter((w) => {
+        const p = changing.get(w.id);
+        return !p || !changesRoles(p.body);
+      }),
       drafts: (await publishDoorFor(pool, { userId: viewerId, isAdmin: ctx.isAdmin === true }, await liveHoldersOf(ORG_DECIDE)))
         ? await unfrozen(pool, await draftsWaiting(pool))
         : [],
@@ -968,7 +993,8 @@ export function register(app: Express, deps: Deps): void {
     let whoAdopts: string | null = null;
     if (a.status === "awaiting-holder") {
       const proposal = (await proposalsForApplications(getPool(), [a.id])).get(a.id) ?? null;
-      whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId)), changesRoles: !!proposal && changesRoles(proposal.body) });
+      const changes = !!proposal && changesRoles(proposal.body);
+      whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
     const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
@@ -1003,7 +1029,9 @@ export function register(app: Express, deps: Deps): void {
     }
     // The role proposal it came from, if any (role proposals PR B): adopting it applies the proposal's role changes.
     const proposal = (await proposalsForApplications(getPool(), [a.id])).get(a.id) ?? null;
-    return { user, a, rule: await adoptionRule(user), proposal };
+    const rule = await adoptionRule(user);
+    // A proposal that changes roles changes the structure: `org.seat` alone decides it, never the welcoming role.
+    return { user, a, rule: proposal && changesRoles(proposal.body) ? rule.seatAlone : rule, proposal };
   }
 
   /** The same words as the bell, by email too, under a key that carries the revision so a retry sends nothing twice. A failure is logged, never the holder's problem. */
@@ -1111,6 +1139,8 @@ export function register(app: Express, deps: Deps): void {
     const carrying = rolesCarrying(ADOPTING_POWER);
     const seatedIn = loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
     const pool = getPool();
+    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await welcomingAuthority(pool, actorId, await liveHoldersOf(ADOPTING_POWER));
     const now = new Date();
     const tz = seatCalendar().timezone || "UTC";
     let draftId: string | null = null;
@@ -1126,7 +1156,7 @@ export function register(app: Express, deps: Deps): void {
       pool,
       a.id,
       ["awaiting-holder"],
-      { via: "holder", ref: actorId, authority: `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) },
+      { via: "holder", ref: actorId, authority: welcoming ? welcoming.authority : `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) },
       { now, lapse: lapse(), calendar: seatCalendar() },
     );
     // Nothing adopted: the role changes made for it are put back.
@@ -1139,7 +1169,7 @@ export function register(app: Express, deps: Deps): void {
     let decided: string | null = null;
     if (proposal && outcome.kind !== "cannot") {
       const state = consentState((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [], now);
-      decided = decisionFor(state, now, tz, carrying.find((r) => r.id === seatedIn)?.name ?? null);
+      decided = decisionFor(state, now, tz, welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
       await setDecidedWords(pool, proposal.id, decided);
     }
     const status = outcome.kind === "held-full" ? "held-full" : outcome.kind === "cannot" ? "not-adopted" : "adopted";
