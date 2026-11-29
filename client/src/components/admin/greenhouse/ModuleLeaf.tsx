@@ -241,6 +241,11 @@ export default function ModuleLeaf(props: ModuleLeafProps) {
               {w[page.page]}
             </a>
           )}
+          {!c.core && (
+            <a href={`/modules/${encodeURIComponent(c.id)}`} className={DOOR} data-greenhouse-steward-door="">
+              {w.stewardTools}
+            </a>
+          )}
           <a href={`/modules/${encodeURIComponent(c.id)}`} className={`${LINK} inline-flex min-h-[44px] items-center text-sm`}>
             {w.asMembers}
           </a>

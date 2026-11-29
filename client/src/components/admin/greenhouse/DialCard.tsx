@@ -6,7 +6,9 @@
  *
  * Closed, a card is one row: its name, its value and its path line. Open, it shows the rest and its control.
  */
+import { useState } from "react";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
+import ProposeSlip from "./ProposeSlip";
 import { FIELD } from "@/components/journey/look";
 import type { CardPath, DialRow } from "./dials";
 import type { GreenhouseWords } from "./greenhouseWords";
@@ -24,9 +26,13 @@ export interface DialCardProps {
   /** The names of the modules that own it, where the card is drawn outside their leaf. */
   owners?: string;
   words: GreenhouseWords;
+  /** The way forward where the reader may not change it alone: the proposal slip (step 7). */
+  propose?: { token: string; supportNeeded: string | null };
 }
 
-export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path, owners, words }: DialCardProps) {
+export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path, owners, words, propose }: DialCardProps) {
+  const [proposing, setProposing] = useState(false);
+  const village = path === "village" || path === "held";
   const w = words.dials;
   const value = draft ?? d.value;
   const changed = draft !== undefined && draft !== d.value;
@@ -86,6 +92,14 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
               </button>
             )}
           </div>
+          {village && propose && (
+            <div className="flex flex-col gap-3">
+              <button type="button" aria-expanded={proposing} onClick={() => setProposing((p) => !p)} className="min-h-[44px] self-start rounded-lg border border-notice px-4 text-sm font-semibold text-foreground hover:bg-muted" data-greenhouse-propose-door={d.key}>
+                {w.proposeDoor}
+              </button>
+              {proposing && <ProposeSlip dial={d} token={propose.token} supportNeeded={propose.supportNeeded} shown={String(shown)} />}
+            </div>
+          )}
           {ceiling && (
             <p role="status" className="rounded-lg border border-notice/60 px-3 py-2 text-sm text-foreground">
               {ceiling}

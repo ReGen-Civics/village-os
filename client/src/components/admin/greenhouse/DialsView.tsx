@@ -15,7 +15,7 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { isMetaSetting } from "@shared/ballotSubjects";
 import { BTN_SECONDARY, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
-import { KitTextBox } from "@/components/kit";
+import { KitTextBox } from "@/components/kit/textBox";
 import { ADMIN_HEADER_ID } from "@/components/admin/AdminHelperHost";
 import { cardPath, changedDials, dialsByKind, dialsByModule, findDials, flattenDials, type DialRow, type VariablesAnswer } from "./dials";
 import { saveDials } from "./dialSave";
@@ -65,7 +65,9 @@ export function useDials(password: string) {
     load();
     return result;
   };
-  return { answer, dials, moduleNames, failed, load, drafts, draft, discard: () => setDrafts({}), save, changed: changedDials(dials, drafts) };
+  // The bar a proposal must clear before it opens for the vote, as the village set it (read, never typed).
+  const supportNeeded = dials.find((d) => d.key === "governance.proposal_support_threshold")?.value ?? null;
+  return { answer, dials, moduleNames, failed, load, drafts, draft, discard: () => setDrafts({}), save, changed: changedDials(dials, drafts), token: password, supportNeeded };
 }
 
 export type DialsState = ReturnType<typeof useDials>;
@@ -85,6 +87,7 @@ export function DialCards({ list, state, words, launched, openKey, setOpenKey, s
           path={cardPath(d, { launched, isMetaSetting })}
           owners={showOwners && d.modules?.length ? d.modules.map((id) => state.moduleNames.get(id) ?? id).join(", ") : undefined}
           words={words}
+          propose={{ token: state.token, supportNeeded: state.supportNeeded }}
         />
       ))}
     </div>

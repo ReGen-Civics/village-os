@@ -11,7 +11,7 @@
  */
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { KitPage } from "@/components/kit";
+import { KitPage } from "@/components/kit/KitPage";
 import "./greenhouse.css";
 
 export function GreenhouseFrame({ rail, dock, children }: { rail?: ReactNode; dock?: ReactNode; children: ReactNode }) {

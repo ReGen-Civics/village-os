@@ -14,8 +14,10 @@ import SaveBar from "@/components/SaveBar";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { EYEBROW } from "@/components/journey/look";
-import { KitTextBox } from "@/components/kit";
+import { KitTextBox } from "@/components/kit/textBox";
 import { GreenhouseFrame } from "./frame";
+import ChangesView from "./ChangesView";
+import SeasonView from "./SeasonView";
 import Shelf, { useShelfModules } from "./Shelf";
 import ModuleLeaf from "./ModuleLeaf";
 import DialsView, { DialCards, useDials } from "./DialsView";
@@ -33,7 +35,7 @@ export interface GreenhousePlaceProps {
 }
 
 /** A module's leaf, by an address that can be shared. */
-const moduleHref = (id: string) => `/admin${viewSearch("shelf", { module: id })}`;
+const moduleHref = (id: string) => `/admin${viewSearch("module", { module: id })}`;
 
 /**
  * The shelf's rail (RELEASE-1's `Rail`): Find a dial. Typing opens the Dials view with the words, and the cursor
@@ -91,6 +93,22 @@ export default function GreenhousePlace({ view, token: password, onOpenTab: open
   const [openDial, setOpenDial] = useState<string | null>(null);
   const launched = shelf.modules ? shelf.viewer.launched : null;
 
+  if (view === "changes") {
+    return (
+      <GreenhouseFrame>
+        <ChangesView token={password} onOpenView={onOpenView} />
+      </GreenhouseFrame>
+    );
+  }
+
+  if (view === "seasons") {
+    return (
+      <GreenhouseFrame>
+        <SeasonView token={password} onOpenTab={onOpenTab} />
+      </GreenhouseFrame>
+    );
+  }
+
   if (view === "dials") {
     return (
       <GreenhouseFrame>
@@ -102,7 +120,7 @@ export default function GreenhousePlace({ view, token: password, onOpenTab: open
   }
 
   const moduleId = paramOf(search, "module");
-  const openModule = (id: string) => goView(onOpenView, "shelf", { module: id });
+  const openModule = (id: string) => goView(onOpenView, "module", { module: id });
   const leafModule = moduleId ? shelf.modules?.find((m) => m.id === moduleId) : undefined;
   const backToShelf = () => goView(onOpenView, "shelf");
 
