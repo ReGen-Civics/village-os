@@ -66,6 +66,7 @@ import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "
 import Fireflies from "@/components/journey/nature/Fireflies";
 import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
 import { ARRIVE_AFTER_PAUSE_MS, arriveAt } from "./arriveAt";
+import MicInput from "@/components/form/MicInput";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
 type ModelRead = { model: ValuationModel; eeMeaningWritten: boolean; tokenNames: Record<string, string>; payDoor?: PayDoor };
@@ -476,7 +477,7 @@ export default function RolePayWithEngine({
           )}
           <label className="block">
             <span className={label}>{reasonNow === "Other" ? t({ message: "Say why", context: "role pay" }) : t({ message: "A note (optional)", context: "role pay" })}</span>
-            <input
+            <MicInput
               className={field}
               value={noteNow}
               onChange={(e) => {

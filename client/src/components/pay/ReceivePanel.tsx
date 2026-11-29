@@ -13,6 +13,7 @@ import { amountToMinor, parseAmount, payLinkUrl, PAY_NOTE_MAX, type Payee } from
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL } from "@/components/journey/look";
 import QrCode from "./QrCode";
 import { moneyBeside, type PayToken } from "./payMoney";
+import MicInput from "@/components/form/MicInput";
 
 export default function ReceivePanel({
   me,
@@ -101,7 +102,7 @@ export default function ReceivePanel({
             </label>
             <label className="block space-y-1">
               <span className={LABEL}>{t({ context: "pay page, receive", message: "What it is for" })}</span>
-              <input className={FIELD} value={note} maxLength={PAY_NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
+              <MicInput className={FIELD} value={note} maxLength={PAY_NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
             </label>
           </div>
           <p className="break-all rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground" data-pay-link>

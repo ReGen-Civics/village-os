@@ -45,6 +45,8 @@ import {
   type ConflictAgreementForReaders,
   type LadderRungNumber,
 } from "@shared/conflictAgreement";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface RoleOption {
   id: string;
@@ -273,7 +275,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                 <div key={i} className="rounded-lg border border-stone-200 p-3 space-y-2">
                   <label className={label}>
                     <Trans>Step {i + 1}: what happens</Trans>
-                    <textarea
+                    <GrowingTextField
                       className={area}
                       value={s.what}
                       onChange={(e) => set({ steps: draft.steps.map((x, j) => (j === i ? { ...x, what: e.target.value } : x)) })}
@@ -281,7 +283,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                   </label>
                   <label className={label}>
                     <Trans>Who is in the room</Trans>
-                    <input
+                    <MicInput
                       className={input}
                       value={s.whoInRoom}
                       placeholder={t`For example: the two of us and the care holder`}
@@ -380,7 +382,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                           howToReach: t`How to reach them`,
                         }[field]
                       }
-                      <input
+                      <MicInput
                         className={input}
                         value={c[field]}
                         onChange={(e) => set({ outsideContacts: draft.outsideContacts.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)) })}
@@ -467,7 +469,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
               </label>
               <label className={label}>
                 <Trans>In the village's own words</Trans>
-                <textarea className={area} value={draft.whenPowerInvolved.words} onChange={(e) => set({ whenPowerInvolved: { ...draft.whenPowerInvolved, words: e.target.value } })} />
+                <GrowingTextField className={area} value={draft.whenPowerInvolved.words} onChange={(e) => set({ whenPowerInvolved: { ...draft.whenPowerInvolved, words: e.target.value } })} />
               </label>
             </>
           )}
@@ -488,7 +490,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                           when: t`When to call them`,
                         }[field]
                       }
-                      <input
+                      <MicInput
                         className={input}
                         value={c[field]}
                         onChange={(e) => set({ safetyContacts: draft.safetyContacts.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)) })}
@@ -519,13 +521,13 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                   <label key={rung} className={label}>
                     <span className="text-sm font-medium text-stone-900">{LADDER_RUNGS[rung].name}</span>
                     <span className="block text-xs text-stone-600">{LADDER_RUNGS[rung].rule}</span>
-                    <textarea className={area} value={mine?.words ?? ""} placeholder={t`Leave empty if this village does not use this rung`} onChange={(e) => setWords(e.target.value)} />
+                    <GrowingTextField className={area} value={mine?.words ?? ""} placeholder={t`Leave empty if this village does not use this rung`} onChange={(e) => setWords(e.target.value)} />
                   </label>
                 );
               })}
               <label className={label}>
                 <Trans context="label of the appeal box on the consequences ladder">How someone appeals</Trans>
-                <textarea
+                <GrowingTextField
                   className={area}
                   value={draft.consequencesLadder.appeal}
                   onChange={(e) => set({ consequencesLadder: { ...draft.consequencesLadder, appeal: e.target.value } })}
@@ -541,11 +543,11 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                 <div key={i} className="rounded-lg border border-stone-200 p-3 space-y-2">
                   <label className={label}>
                     <Trans context="label of a practice's name">The practice</Trans>
-                    <input className={input} value={p.name} onChange={(e) => set({ practices: draft.practices.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+                    <MicInput className={input} value={p.name} onChange={(e) => set({ practices: draft.practices.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
                   </label>
                   <label className={label}>
                     <Trans context="when a practice happens">When</Trans>
-                    <input className={input} value={p.when} onChange={(e) => set({ practices: draft.practices.map((x, j) => (j === i ? { ...x, when: e.target.value } : x)) })} />
+                    <MicInput className={input} value={p.when} onChange={(e) => set({ practices: draft.practices.map((x, j) => (j === i ? { ...x, when: e.target.value } : x)) })} />
                   </label>
                   <button type="button" className={smallButton} onClick={() => set({ practices: removeAt(draft.practices, i) })}>
                     <Trans context="button that removes a practice">Remove this practice</Trans>
@@ -620,7 +622,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
         <div className="space-y-2">
           <label className={label}>
             <Trans>How this change serves the village's governing purpose</Trans>
-            <textarea className={area} value={purposeLine} disabled={busy} onChange={(e) => setPurposeLine(e.target.value)} />
+            <GrowingTextField className={area} value={purposeLine} disabled={busy} onChange={(e) => setPurposeLine(e.target.value)} />
           </label>
           <p className="text-xs text-stone-600">
             <Trans>Every member reads this line beside the vote, and it stays on the record.</Trans>

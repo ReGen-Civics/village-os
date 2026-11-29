@@ -18,6 +18,7 @@ import { QUIET_BUTTON, TAP } from "@/components/playerCard/cardParts";
 import { gameFetch } from "@/lib/gameApi";
 import { circleWordLabelIn, circleWordsIn, useCircleWords } from "./circleWords";
 import { parseCircleWord, type CircleWordKey } from "@shared/circleCharterParse";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface CircleEditState {
   /** The proposer has "Propose new words" switched on. */
@@ -93,7 +94,7 @@ export function ProposeWords({ wordKey, initial }: { wordKey: CircleWordKey; ini
           </label>
           <p className="text-xs text-muted-foreground">{W.proposeNote}</p>
           {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-          <textarea
+          <GrowingTextField
             id={id}
             value={text}
             onChange={(e) => setText(e.target.value)}

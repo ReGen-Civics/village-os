@@ -35,6 +35,7 @@ import type { ModuleTier } from "@shared/modules";
 import { useCatalyst } from "@/lib/gameApi";
 import { TendingHands } from "@/components/sacred/living";
 import { useMemo, useState } from "react";
+import MicInput from "@/components/form/MicInput";
 
 function BuilderCard({ guideUrl, poolUrl }: { guideUrl: string; poolUrl: string }) {
   return (
@@ -104,7 +105,7 @@ export function ShelfToolbar({
   const { t } = useLingui();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <input
+      <MicInput
         type="search"
         value={f.query}
         onChange={(e) => set({ query: e.target.value })}

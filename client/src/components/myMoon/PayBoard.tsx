@@ -26,6 +26,7 @@ import {
 import * as api from "./moonApi";
 import { useShareNames } from "@/components/ContributionWord";
 import { ERROR, INPUT, LABEL, MUTED, SMALL_BTN } from "./moonUi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const CHIP = "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium";
 const CHIP_TONE: Record<CashLineStatus | TokenLineStatus, string> = {
@@ -95,7 +96,7 @@ function ChangeForm({ line, init, onDone }: { line: PayBoardTokenLine; init: Req
       </label>
       <label className={LABEL}>
         <Trans context="pay board">Why it changed. The member reads this and can answer.</Trans>
-        <textarea value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
+        <GrowingTextField value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
       </label>
       {error ? <p role="alert" className={ERROR}>{error}</p> : null}
       <button type="button" className={`${SMALL_BTN} self-start`} disabled={busy || !reason.trim()} onClick={save}><Trans context="pay board">Save the change</Trans></button>

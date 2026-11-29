@@ -11,6 +11,7 @@ import type { PickerCircle } from "@shared/circlePicker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FOCUS, INPUT, LEDE, PRIMARY, SECONDARY } from "@/components/roleProposal/parts";
 import { newFromFile, newFromText, type NewFromCard } from "./roleEditApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 type Mode = "paste" | "file" | "link";
 
@@ -81,7 +82,7 @@ export default function NewRoleFromCard({ onClose, onMade }: { onClose: () => vo
             </button>
           ))}
         </div>
-        {mode === "paste" && <textarea className={`${INPUT} min-h-[160px]`} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label={t({ message: "The card's words", context: "new role from a card" })} />}
+        {mode === "paste" && <GrowingTextField className={`${INPUT} min-h-[160px]`} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label={t({ message: "The card's words", context: "new role from a card" })} />}
         {mode === "file" && <input ref={fileRef} type="file" accept=".docx,.pdf,.md,.txt" className={`${INPUT} py-2 ${FOCUS}`} aria-label={t({ message: "Choose a file", context: "new role from a card" })} />}
         {mode === "link" && <input className={INPUT} inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} aria-label={t({ message: "Link to a Google Doc shared with anyone who has the link", context: "new role from a card" })} />}
         <div className="flex flex-wrap gap-2">

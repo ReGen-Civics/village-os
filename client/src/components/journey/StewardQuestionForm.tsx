@@ -12,6 +12,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import { sendProposal } from "@/lib/proposals";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The id the page's question buttons point at (TargetContext.contactForm). */
 export const STEWARD_QUESTION_ANCHOR = "steward-question";
@@ -107,9 +109,9 @@ export default function StewardQuestionForm() {
     <div className="grid gap-1.5">
       <label htmlFor={fieldId(id)} className={LABEL}>{label}</label>
       {opts.area ? (
-        <textarea id={fieldId(id)} rows={4} maxLength={opts.max} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-28 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id)} />
+        <GrowingTextField id={fieldId(id)} rows={4} maxLength={opts.max} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-28 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id)} />
       ) : (
-        <input id={fieldId(id)} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id)} />
+        <MicInput id={fieldId(id)} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id)} />
       )}
       {wrong(id) ? (
         <p id={`${fieldId(id)}-error`} className="text-sm font-medium text-destructive" data-field-problem={id}>

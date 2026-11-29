@@ -22,6 +22,7 @@ import { GLOSS_MAX } from "@shared/power";
 import SeatTermField from "./SeatTermField";
 import type { PowerCircle, PowerData, PowerSeat } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -366,7 +367,7 @@ function CircleStep({
         </p>
       )}
       {method === "other" && (
-        <input
+        <MicInput
           value={gloss}
           onChange={(e) => setGloss(e.target.value.slice(0, GLOSS_MAX))}
           aria-label={t({ message: "Say your way of deciding in one line", context: "SetupWalk, aria-label" })}
@@ -427,7 +428,7 @@ function ShapeStep({
       </div>
       {shape && <p className="text-[11px] text-muted-foreground mb-2">{data.power.glossary.shapes.find((s) => s.id === shape)?.gloss}</p>}
       {shape === "other" && (
-        <input
+        <MicInput
           value={gloss}
           onChange={(e) => setGloss(e.target.value.slice(0, GLOSS_MAX))}
           aria-label={t({ message: "Say your shape in one line", context: "SetupWalk, aria-label" })}

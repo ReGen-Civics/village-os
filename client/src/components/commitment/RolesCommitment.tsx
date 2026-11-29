@@ -46,6 +46,7 @@ import {
 } from "@shared/commitment";
 import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
+import MicInput from "@/components/form/MicInput";
 
 export interface CommitmentSeat {
   id: string;
@@ -221,7 +222,7 @@ export default function RolesCommitment({ seats, mine: given }: { seats: readonl
         </summary>
         <label className="block">
           <span className={LABEL}>{t({ message: "A note for yourself (optional)", context: "commitment field" })}</span>
-          <input className={`${FIELD} mt-1 min-h-11`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />
+          <MicInput className={`${FIELD} mt-1 min-h-11`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />
         </label>
         {earlier.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm text-muted-foreground">

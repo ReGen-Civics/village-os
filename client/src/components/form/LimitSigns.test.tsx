@@ -80,7 +80,13 @@ describe("a box with a limit never cuts", () => {
   }
   function Line({ start }: { start: string }) {
     const [v, setV] = useState(start);
-    return <MicInput id="aim" aria-label="Aim" limit={10} value={v} onChange={setV} />;
+    // The standard one-line field (MicInput, a drop-in input) with the signs under it, as a page draws a limited line.
+    return (
+      <div>
+        <MicInput id="aim" aria-label="Aim" value={v} onChange={(e) => setV(e.target.value)} aria-invalid={v.length > 10 || undefined} aria-describedby="aim-count" />
+        <LimitSigns value={v} max={10} id="aim-count" />
+      </div>
+    );
   }
 
   it("a paste past the limit is kept whole, marked, and the box has no maxLength for the browser to cut with", () => {

@@ -26,7 +26,7 @@
  * button sits beside the box and each finished phrase is added to the end.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { appendSpoken } from "@/components/journal/GrowingTextarea";
 
 import { COUNTER, TEXTBOX, TEXTBOX_MAX } from "./roomUi";

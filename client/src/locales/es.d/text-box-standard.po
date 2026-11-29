@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the voice button's line on the first recording, where the sound goes, 28 Nov 2026
+#: client/src/components/MicButton.tsx
+msgctxt "mic button, the first recording"
+msgid "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything."
+msgstr "El servicio de voz de su navegador convierte lo que usted dice en palabras, y puede enviar el sonido a la empresa que lo opera. El servidor de esta aldea nunca recibe el sonido, solo las palabras que usted conserva. Hablar nunca envía ni guarda nada."
+
+# needs-native-review: read aloud while the voice button records, 28 Nov 2026
+#: client/src/components/MicButton.tsx
+msgctxt "mic button, while recording"
+msgid "Listening. Press stop or Escape when you are done."
+msgstr "Escuchando. Pulse detener o Escape cuando termine."
+
+# needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
+#: client/src/components/form/FullScreenWriter.tsx
+msgctxt "text box: leaves the full-screen writing view"
+msgid "Done writing full screen"
+msgstr "Terminar de escribir en pantalla completa"
+
+# needs-native-review: the button that opens a long text box full screen on a phone, 28 Nov 2026
+#: client/src/components/form/GrowingTextField.tsx
+msgctxt "text box: opens the box full screen on a phone"
+msgid "Write full screen"
+msgstr "Escribir en pantalla completa"
+
+# needs-native-review: the button that leaves the full-screen writing view on a phone, 28 Nov 2026
+#: client/src/components/form/FullScreenWriter.tsx
+msgctxt "text box: leaves the full-screen writing view"
+msgid "Done"
+msgstr "Listo"
+
+# needs-native-review: the companion welcome's line beside the mic, now naming no company, 28 Nov 2026
+#: client/src/components/companionWelcome/welcomeKit.tsx
+msgctxt "companion welcome, the mic"
+msgid "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works."
+msgstr "El micrófono usa el servicio de voz de su navegador para convertir lo que dice en texto, y puede enviar el sonido a la empresa que lo opera. Escribir siempre funciona."
