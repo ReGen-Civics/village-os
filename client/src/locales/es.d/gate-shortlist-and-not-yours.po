@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Gate's shortlist words (QA P4-4), 2026-11-29
+msgctxt "admin gate, what shortlisting does"
+msgid "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes."
+msgstr "Cuando la primera conversación queda escrita, abre la siguiente conversación para agendar, lo que inicia Referencias y propuesta y envía su carta. Hasta entonces la solicitud sigue en Nuestra revisión y no se envía ninguna carta."
+
+# needs-native-review: who is told after a shortlist (QA P4-4), 2026-11-29
+msgctxt "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts"
+msgid "{told}, when References and proposal starts"
+msgstr "{told}, cuando empiece Referencias y propuesta"
+
+# needs-native-review: the next act is for the application's own team (QA P4-11), 2026-11-29
+msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+msgid "What comes next is with this application's own team."
+msgstr "Lo que sigue está en manos del equipo de esta solicitud."

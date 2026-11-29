@@ -9,8 +9,9 @@ vi.mock("@/lib/gameApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gameApi")>()),
   gameFetch: vi.fn(async (path: string, init?: RequestInit) => {
     calls.push({ path, method: init?.method });
-    const body = answers[path.replace(/^\/api\/governance\//, "")];
-    return new Response(JSON.stringify(body ?? {}), { status: body === undefined ? 404 : 200, headers: { "Content-Type": "application/json" } });
+    const body = answers[path.replace(/^\/api\/governance\//, "")] as { __status?: number } | undefined;
+    const status = body === undefined ? 404 : (body.__status ?? 200);
+    return new Response(JSON.stringify(body ?? {}), { status, headers: { "Content-Type": "application/json" } });
   }),
   useGameConfig: () => ({ project: { name: "Hollow Oak" } }),
 }));
@@ -99,10 +100,38 @@ describe("the Next act panel", () => {
   });
 
   it("says what comes next did not load, and leaves the page below to work", async () => {
-    delete answers["applications/op-p1/walkthrough"];
+    answers["applications/op-p1/walkthrough"] = { __status: 500 };
     const { container } = render(<NextAct appId="op-p1" version={0} />);
     await waitFor(() => expect(container.querySelector("[data-gate-next-act=failed]")).toBeTruthy());
     expect(container.textContent).toContain("What comes next did not load. The page below still works.");
+  });
+
+  it("says a refusal as not theirs, never as a failed read (QA P4-11: the server's 404, not here for you)", async () => {
+    delete answers["applications/op-p1/walkthrough"];
+    const { container } = render(<NextAct appId="op-p1" version={0} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-next-act=not-yours]")).toBeTruthy());
+    expect(container.textContent).toContain("What comes next is with this application's own team.");
+    expect(container.textContent).not.toContain("did not load");
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("after a shortlist that opened nothing yet, says no letter went (QA P4-4: the stage stays at Our review)", async () => {
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application." }, { mayFirstReply: false, mayShortlist: true });
+    const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Shortlist" });
+    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("Until then the application stays at Our review and no letter goes.");
+    answers["applications/op-p1/walkthrough"] = walk({ now: "review", primary: "ask_references", next: "Book the first conversation." }, { mayShortlist: false, mayAskReferences: true });
+    rerender(<NextAct appId="op-p1" version={1} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Next: Book the first conversation."));
+  });
+
+  it("and once it reached References and proposal, says the letter went", async () => {
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application." }, { mayFirstReply: false, mayShortlist: true });
+    const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Shortlist" });
+    answers["applications/op-p1/walkthrough"] = walk({ now: "references", primary: "ask_references", next: "Ask for references." }, { mayShortlist: false, mayAskReferences: true });
+    rerender(<NextAct appId="op-p1" version={1} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent ?? "").toMatch(/^Done\. Maya has been told by email: “.+”\. Next: Ask for references\.$/));
   });
 
   it("holds no number about applicants, no score and no level", async () => {
