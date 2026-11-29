@@ -94,7 +94,9 @@ export default function MayView({ token }: { token: string }) {
                       </ul>
                     </>
                   ) : null}
-                  <p className="agents-gap">{w.countedFrom}</p>
+                  <p className="agents-gap">
+                    {w.countedFrom} {w.readAt(w.fromList, paths.at)}
+                  </p>
                   <p className="kit-small">{w.adminRequestOnly}</p>
                   {s.openMarked.map((g) => (
                     <details key={g.area} className="agents-fold" data-fold={g.area}>

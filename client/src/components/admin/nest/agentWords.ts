@@ -59,6 +59,10 @@ export function useAgentWords() {
         t({ message: `${what} didn't load. Retry.`, context: "Agents section, a read failed, brief" }),
       ),
     reload: t({ message: "Read it again", context: "Agents section, a button after a failed read" }),
+    readAt: (what: string, at: number) =>
+      t({ message: `${what}, read at ${new Intl.DateTimeFormat(i18n.locale || "en", { hour: "2-digit", minute: "2-digit" }).format(new Date(at))}.`, context: "Agents section, which read a figure came from and when" }),
+    fromRecord: t({ message: "From the agent record", context: "Agents section, the read a count came from" }),
+    fromList: t({ message: "From this village's agents' list", context: "Agents section, the read a count came from" }),
     notOnRoster: t({ message: "An account not on the roster", context: "Agents section, an actor the players list does not name" }),
 
     // ── What agents did ──

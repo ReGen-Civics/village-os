@@ -7,7 +7,7 @@
  * stays and can make a new key again at once: the held stop is not built.
  */
 import { useState } from "react";
-import { KitAct } from "@/components/kit/KitAct";
+import { KitTells } from "@/components/kit/KitAct";
 import { KitList, KitRow } from "@/components/kit/KitPieces";
 import { NestFrame } from "./frame";
 import { isRefused, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AuditRow, type PlayerRow } from "./agentReads";
@@ -29,9 +29,11 @@ function markOf(audit: readonly AuditRow[], id: string): AuditRow | null {
 function StopIt({ token, id, name, w }: { token: string; id: string; name: string; w: AgentWords }) {
   const [phase, setPhase] = useState<"idle" | "asking" | "busy" | { done: number } | { failed: string }>("idle");
   return (
-    <KitAct kind="cannot-undo" does={w.stopDoes(name)} told={w.stopTold}>
+    <div className="kit-act" data-kit-act="cannot-undo">
       {phase === "asking" || phase === "busy" ? (
         <div className="agents-ask" role="group" aria-label={w.stopPress(name)}>
+          {/* What this does and who is told, drawn at the moment of the press (Release 8, "say it once"). */}
+          <KitTells does={w.stopDoes(name)} told={w.stopTold} />
           <p className="kit-text">{w.stopAsk(name)}</p>
           <div className="kit-acts">
             <button
@@ -59,7 +61,7 @@ function StopIt({ token, id, name, w }: { token: string; id: string; name: strin
       )}
       {typeof phase === "object" && "done" in phase ? <p role="status" className="kit-quiet">{w.stopped(name, phase.done)}</p> : null}
       {typeof phase === "object" && "failed" in phase ? <p role="alert" className="agents-alert">{w.stopFailed(phase.failed)}</p> : null}
-    </KitAct>
+    </div>
   );
 }
 
@@ -95,7 +97,6 @@ function AgentCard({ id, w, token, player, audit, actions, names, onOpenView }: 
         </dd>
       </dl>
       <StopIt token={token} id={id} name={name} w={w} />
-      <p className="agents-gap">{w.stopNotHeld}</p>
     </article>
   );
 }
@@ -119,6 +120,7 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
       <section className="agents-stack" data-agents-view="agents" aria-labelledby="agents-each-title">
         <h2 id="agents-each-title" className="agents-title">{w.eachAgentTitle}</h2>
         <p className="kit-text">{w.eachLede}</p>
+        <p className="agents-gap" data-agents-gap="stop">{w.stopNotHeld}</p>
         {accounts.phase === "loading" ? (
           <p className="kit-quiet" role="status">{w.loading}</p>
         ) : accounts.phase === "failed" ? (

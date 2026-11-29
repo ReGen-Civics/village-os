@@ -66,7 +66,7 @@ describe("What agents did", () => {
   it("lists every act and every refusal newest first, and says what the record does not hold", async () => {
     const calls = server();
     draw("did");
-    expect(await screen.findByText("4 of the 4 newest agent acts.")).toBeTruthy();
+    expect(await screen.findByText(/^4 of the 4 newest agent acts\. From the agent record, read at /)).toBeTruthy();
     const list = screen.getByRole("list", { name: "What agents did" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
@@ -88,7 +88,7 @@ describe("What agents did", () => {
     const routeOf = rows[1].querySelector(".agents-route") as HTMLElement;
     expect(routeOf.closest("details")).toBeTruthy();
     expect(rows[1].querySelector(".kit-row-title")!.textContent).not.toMatch(/\/api\//);
-    expect(screen.getByText("4 of the 4 newest agent acts.")).toBeTruthy();
+
     for (const c of calls) {
       expect(c.method).toBe("GET");
       expect(SECTION_READS as readonly string[]).toContain(c.url);
@@ -98,7 +98,7 @@ describe("What agents did", () => {
   it("narrows to one kind from the view's address", async () => {
     server();
     draw("did", { kind: "refused" });
-    expect(await screen.findByText("1 of the 4 newest agent acts.")).toBeTruthy();
+    expect(await screen.findByText(/^1 of the 4 newest agent acts\./)).toBeTruthy();
   });
 
   it("draws the Block line when the record is refused, and the gap when only approvals are", async () => {
@@ -129,7 +129,9 @@ describe("Each agent", () => {
     expect(within(card).getByText(/^No person is named\. Every agent account will name the one person it answers to/)).toBeTruthy();
     expect(within(card).getByText(/^Not shown to an admin today/)).toBeTruthy();
     expect(within(card).getByText(/The record shows it acting with 1 key\./)).toBeTruthy();
-    expect(within(card).getByText(/^Today it can make a new key again at once\. A stop that holds/)).toBeTruthy();
+    // True of every agent, so said once above the cards.
+    expect(screen.getAllByText(/^Today it can make a new key again at once\. A stop that holds/)).toHaveLength(1);
+    expect(within(card).queryByText(/^Today it can make a new key again at once/)).toBeNull();
     expect(screen.getByText("Full access is off. No role's agent has it.")).toBeTruthy();
     // Your own connector: its name and the start of its key, as Your agent shows it.
     expect(screen.getByText("My laptop")).toBeTruthy();
@@ -141,8 +143,10 @@ describe("Each agent", () => {
     const calls = server();
     draw("agents");
     const card = await screen.findByRole("article", { name: "Ops agent" });
-    expect(within(card).getByText(/The account itself stays/)).toBeTruthy();
+    // What it does is drawn at the moment of the press, never standing open under the button.
+    expect(within(card).queryByText(/The account itself stays/)).toBeNull();
     fireEvent.click(within(card).getByRole("button", { name: "Stop Ops agent" }));
+    expect(within(card).getByText(/The account itself stays/)).toBeTruthy();
     expect(within(card).getByText(/^Stop Ops agent now\? Its sessions and keys end\. The account stays/)).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Not yet" }));
     expect(calls.some((c) => c.method === "POST")).toBe(false);

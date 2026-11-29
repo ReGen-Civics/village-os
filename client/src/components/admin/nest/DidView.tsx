@@ -142,7 +142,9 @@ export default function DidView({ token, params }: DidViewProps) {
           <p className="kit-quiet">{w.didEmpty}</p>
         ) : (
           <>
-            <p className="kit-quiet" data-agents-count="">{w.didCount(shown!.length, rows!.length)}</p>
+            <p className="kit-quiet" data-agents-count="">
+              {w.didCount(shown!.length, rows!.length)} {actions.phase === "ready" ? w.readAt(w.fromRecord, actions.at) : null}
+            </p>
             {shown!.length === 0 && filtered ? (
               <p className="kit-quiet">{w.didNone}</p>
             ) : (

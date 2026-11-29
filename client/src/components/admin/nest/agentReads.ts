@@ -26,13 +26,14 @@ export const SECTION_READS = [
 /** The most the record's read gives in one answer (listAgentActions caps `limit` at 500). */
 export const ACTIONS_READ_LIMIT = 500;
 
-export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T } | { phase: "failed"; status: number; error: string };
+/** A read: loading, answered (with when it was read), or failed with its status. A failed read never reads as empty. */
+export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T; at: number } | { phase: "failed"; status: number; error: string };
 
 async function getJson<T>(url: string, token: string): Promise<Read<T>> {
   try {
     const res = await fetch(url, { headers: authHeaders(token) });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) return { phase: "ready", body: data as T };
+    if (res.ok) return { phase: "ready", body: data as T, at: Date.now() };
     return { phase: "failed", status: res.status, error: refusal(data, "") };
   } catch {
     return { phase: "failed", status: 0, error: "" };
