@@ -63,6 +63,7 @@
  * ratchet on that file holds. MOUNTED BELOW requireModule("governance") for the
  * /api/governance prefix, which is what keeps the module's gate in front of it.
  */
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { judgeTermsStep, writtenKeys } from "../../shared/termsWords";
 import { OFFER_LABELS, OFFER_WORDS, openTalks } from "../../shared/counterOffer";
@@ -293,10 +294,11 @@ export function register(app: Express, deps: Deps): void {
    * changes roles (that changes the structure, which the welcoming role does not); and `welcomers`, the people
    * holding the welcoming role, who read every application's substance even where a ballot decides it.
    */
-  async function adoptionRule(viewer: any, known?: Awaited<ReturnType<typeof capabilityCtx>>): Promise<HandOpenerRule & { seatAlone: HandOpenerRule; welcomers: readonly string[] }> {
+  async function adoptionRule(viewer: any, known?: Awaited<ReturnType<typeof capabilityCtx>>, req?: unknown): Promise<HandOpenerRule & { seatAlone: HandOpenerRule; welcomers: readonly string[] }> {
     const ctx = known ?? (await capabilityCtx(viewer));
     const seatAlone = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld), await liveHoldersOf(ADOPTING_POWER));
-    const welcomers = await onboardingPeople(getPool());
+    // Through the connector the welcoming role counts for nothing (review of train 154, item 3): a person's, never their token's.
+    const welcomers = req !== undefined && cameThroughAnAgent(req) ? [] : await onboardingPeople(getPool());
     return { ...withOnboardingPeople(seatAlone, welcomers), seatAlone, welcomers };
   }
 
@@ -848,7 +850,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: "That is not a member id.", field: "candidate" });
     }
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : null;
-    const rule = await adoptionRule(viewer);
+    const rule = await adoptionRule(viewer, undefined, req);
     const pool = getPool();
     const all = candidate ? await applicationsOfCandidates(pool, [candidate]) : await listApplications(pool);
     const isSelf = candidate !== null && candidate === String(viewer.id);
@@ -952,7 +954,7 @@ export function register(app: Express, deps: Deps): void {
     const viewerId = String(viewer.id);
     const ctx = await capabilityCtx(viewer);
     const pool = getPool();
-    const rule = await adoptionRule(viewer, ctx);
+    const rule = await adoptionRule(viewer, ctx, req);
     // An application whose role proposal changes roles waits on `org.seat` alone, never on the welcoming role.
     const waitingApps = await applicationsWaitingOn({ pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC" }, rule, viewerId);
     const holdsSeat = rule.seatAlone.who === "live-holders" && rule.seatAlone.holders.includes(viewerId);
@@ -996,7 +998,7 @@ export function register(app: Express, deps: Deps): void {
       const changes = !!proposal && changesRoles(proposal.body);
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
-    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts);
+    const application = await served(a, String(viewer.id), await adoptionRule(viewer, undefined, req), undefined, whoAdopts);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
@@ -1029,7 +1031,7 @@ export function register(app: Express, deps: Deps): void {
     }
     // The role proposal it came from, if any (role proposals PR B): adopting it applies the proposal's role changes.
     const proposal = (await proposalsForApplications(getPool(), [a.id])).get(a.id) ?? null;
-    const rule = await adoptionRule(user);
+    const rule = await adoptionRule(user, undefined, req);
     // A proposal that changes roles changes the structure: `org.seat` alone decides it, never the welcoming role.
     return { user, a, rule: proposal && changesRoles(proposal.body) ? rule.seatAlone : rule, proposal };
   }

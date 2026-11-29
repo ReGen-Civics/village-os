@@ -46,6 +46,8 @@ import type { Pool } from "mysql2/promise";
 import type { PublishDeps } from "../lib/orgDraftDecide";
 import { ORG_DECIDE, publishDoorFor, publishOrgDraft, draftReadiness, type PublishDoor } from "../lib/orgDraftDecide";
 import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
+import { readHeldBy } from "../../shared/agentHolders";
+import { readPayGroup } from "../../shared/roleParameters";
 import { addChange, createDraft, getDraft, listDrafts, withdrawDraft } from "../lib/orgDrafts";
 import { listOrgAssignments, listOrgRoles, type OrgRole } from "../lib/orgChart";
 import { firstNameOf } from "../lib/peopleLock";
@@ -99,6 +101,48 @@ type Gate = {
 
 /** The editor's doors: the publish door's two, and "card", the welcoming role's door to a card's own content. */
 export type EditDoor = PublishDoor | "card";
+
+/** Said when the card door meets pay, who may hold the role, or its listing (the review of train 154). */
+const CARD_DOOR_KEEPS = "Through the card's own door you change its words. Its pay, who may hold it and whether it is listed stay with the people who hold those powers.";
+
+/** A value in one canonical form, keys sorted, so a field sent back unchanged compares equal to the stored one. */
+function canonical(v: unknown): string {
+  const norm = (x: unknown): unknown =>
+    Array.isArray(x) ? x.map(norm) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, norm((x as Record<string, unknown>)[k])])) : x ?? null;
+  return JSON.stringify(norm(v));
+}
+
+/**
+ * THE CARD DOOR KEEPS TO A CARD'S WORDS (review of train 154, blocker 1). Rye gave the welcoming role "edit the cards",
+ * and role pay stays with the treasurer until the treasurer hands that power on. So through the "card" door a save may
+ * not change the pay on offer, who may hold the role (`heldBy`, which can let an agent hold it), or whether the role is
+ * listed (`listed`, `comingSoon`). The editor sends those fields on every save, unchanged or not, so each is compared
+ * with the role's stored value: a change is refused, an unchanged value is dropped from the save.
+ */
+export function cardDoorBody(state: { parameters: Record<string, unknown>; pay: unknown }, body: Record<string, unknown>): { ok: true; body: Record<string, unknown> } | { ok: false; field: string } {
+  const out: Record<string, unknown> = { ...body };
+  if (body.pay !== undefined) {
+    // Read as the save reads it (readPayGroup), so an unchanged pay in another form is not taken for a change.
+    const read = readPayGroup(body.pay);
+    if (!read.ok || canonical(read.value) !== canonical(state.pay)) return { ok: false, field: "pay" };
+    delete out.pay;
+  }
+  const asked = body.parameters && typeof body.parameters === "object" && !Array.isArray(body.parameters) ? { ...(body.parameters as Record<string, unknown>) } : null;
+  if (asked) {
+    const same: Record<string, (a: unknown, b: unknown) => boolean> = {
+      heldBy: (a, b) => (readHeldBy(a) ?? null) === (readHeldBy(b) ?? null),
+      listed: (a, b) => (a === null || a === undefined ? true : a === true || a === "true" || Number(a) === 1) === (b !== false),
+      comingSoon: (a, b) => (a === true || a === "true" || Number(a) === 1) === (b === true),
+    };
+    for (const [k, eq] of Object.entries(same)) {
+      if (!(k in asked)) continue;
+      if (!eq(asked[k], state.parameters[k])) return { ok: false, field: k };
+      delete asked[k];
+    }
+    out.parameters = asked;
+  }
+  return { ok: true, body: out };
+}
 
 /** Said when the card door meets the structure. */
 const CARD_DOOR_STRUCTURE = "Moving a role to another circle, or making a new one, is for a holder of the power to decide the structure.";
@@ -481,12 +525,20 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
   app.post(`${BASE}/:id`, async (req, res) => {
     const me = await gate(req, res, "save", WRITES);
     if (!me) return;
-    const body = req.body && typeof req.body === "object" ? req.body : {};
+    let body: Record<string, unknown> = req.body && typeof req.body === "object" ? req.body : {};
     const pool = g.getPool();
     // Through the card door a save may not move the role to another circle: that is the structure's.
     if (me.door === "card" && body.circleId !== undefined && body.circleId !== null) {
       const now = (await listOrgRoles(pool)).find((r) => r.id === String(req.params.id ?? ""));
       if (!now || String(body.circleId).trim() !== (now.circleId ?? "")) return res.status(403).json({ error: "structure", message: CARD_DOOR_STRUCTURE });
+    }
+    // Nor change the pay, who may hold the role, or its listing (cardDoorBody above).
+    if (me.door === "card") {
+      const role = (await listOrgRoles(pool)).find((r) => r.id === String(req.params.id ?? ""));
+      if (!role) return res.status(404).json({ error: "not_found" });
+      const kept = cardDoorBody(await editorState(pool, role), body);
+      if (!kept.ok) return res.status(403).json({ error: "card_door", field: kept.field, message: CARD_DOOR_KEEPS });
+      body = kept.body;
     }
     const out = await saveRoleEdit({ pool, publish: g.publishDeps }, String(req.params.id ?? ""), me.userId, {
       words: body.words,
@@ -533,7 +585,9 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     // Through the card door, only an edit of this card's own content is put back, never a move or another role's change.
     if (me.door === "card") {
       const d = await getDraft(g.getPool(), String(req.params.draftId ?? ""));
-      const contentOnly = !!d && d.changes.every((c) => c.op === "update_seat" && c.orgRoleId === found.role.id && !Object.prototype.hasOwnProperty.call(c.payload ?? {}, "circleId"));
+      // Nor a change of the pay on offer, who may hold the role, or its listing (cardDoorBody above).
+      const kept = ["circleId", "termsOffer", "heldBy", "listed", "comingSoon"];
+      const contentOnly = !!d && d.changes.every((c) => c.op === "update_seat" && c.orgRoleId === found.role.id && !kept.some((k) => Object.prototype.hasOwnProperty.call(c.payload ?? {}, k)));
       if (!contentOnly) return res.status(403).json({ error: "structure", message: CARD_DOOR_STRUCTURE });
     }
     const out = await revertEdit({ pool: g.getPool(), publish: g.publishDeps }, found.role.id, String(req.params.draftId ?? ""), me.userId);

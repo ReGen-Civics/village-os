@@ -621,5 +621,37 @@ describe.skipIf(!configured)("Edit this role", () => {
       // CONTROL: the holder of org.decide may.
       expect((await call("POST", `/api/org/role-edit/${id}/history/${move.draftId}/revert`, "holder-1")).status).toBe(200);
     });
+
+    it("never the pay, who may hold it, or its listing (review of train 154); the editor's unchanged fields still save", async () => {
+      const { id } = await seedRole();
+      const st = (await call("GET", `/api/org/role-edit/${id}`, WELCOMER)).json.state;
+      const kept = { heldBy: st.parameters.heldBy ?? null, listed: st.parameters.listed, comingSoon: st.parameters.comingSoon };
+      // The editor sends pay and the listing details on every save: sent back unchanged, the words save.
+      const same = await call("POST", `/api/org/role-edit/${id}`, WELCOMER, { words: { aim: "Kept words" }, pay: st.pay, parameters: kept });
+      expect(same.status, JSON.stringify(same.json)).toBe(200);
+      expect((await row(id)).aim).toBe("Kept words");
+      // A change to any of the three is refused, naming the field, and nothing is written.
+      const otherHolder = (st.parameters.heldBy ?? "person") === "agent" ? "person" : "agent";
+      for (const [field, ask] of [
+        ["pay", { pay: { kind: "stipend", amount: 999, currency: "USD", per: "month" } }],
+        ["heldBy", { parameters: { ...kept, heldBy: otherHolder } }],
+        ["listed", { parameters: { ...kept, listed: !st.parameters.listed } }],
+        ["comingSoon", { parameters: { ...kept, comingSoon: !st.parameters.comingSoon } }],
+      ] as const) {
+        const refused = await call("POST", `/api/org/role-edit/${id}`, WELCOMER, { words: { aim: `Changed ${field}` }, ...ask });
+        expect(refused.status, field).toBe(403);
+        expect(refused.json).toMatchObject({ error: "card_door", field });
+        expect((await row(id)).aim, field).toBe("Kept words");
+      }
+      // CONTROL: a holder of org.decide changes who may hold it.
+      holders = new Set(["holder-1"]);
+      expect((await call("POST", `/api/org/role-edit/${id}`, "holder-1", { parameters: { heldBy: otherHolder } })).status).toBe(200);
+      // And a change of who may hold it is theirs to put back, never hers.
+      const history = await call("GET", `/api/org/role-edit/${id}/history`, WELCOMER);
+      const held = history.json.entries.find((e: any) => e.fromEditor && e.changes.some((c: any) => c.field === "heldBy"));
+      expect(held).toBeTruthy();
+      const back = await call("POST", `/api/org/role-edit/${id}/history/${held.draftId}/revert`, WELCOMER);
+      expect(back.status).toBe(403);
+    });
   });
 });

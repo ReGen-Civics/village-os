@@ -108,6 +108,8 @@ export interface ReviewDeps extends Pick<DecideDeps, "getPool" | "notify" | "not
   reviewFirst?: () => boolean;
   /** The role that sends first replies (`org.onboarding_role`). Absent or empty reads as nobody. */
   onboardingRole?: () => string;
+  /** This request came through the connector: the welcoming role counts for nothing (server/lib/onboardingRole.ts). */
+  viaAgent?: boolean;
   /** Tells the person who proposed, by email and on their profile (server/lib/applicantUpdates.ts). Absent tells nobody. */
   tellApplicant?: import("./applicantUpdates").TellApplicant;
 }
