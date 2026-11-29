@@ -8,6 +8,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { useGuideSpeaking } from "@/components/admin/garden/speaking";
+import type { BrochurePath } from "@shared/brochure";
+
+/** A story page with a switch of its own: every story page but the board's (shared/brochure.ts SWITCHABLE_PAGES). */
+type SwitchablePage = Exclude<BrochurePath, "/project-history">;
 
 export function useStageWords() {
   const { t } = useLingui();
@@ -91,6 +95,96 @@ export function useStageWords() {
           t({ message: `Story pages showing: ${n}.`, context: "stage, the story line, brief" }),
         ),
       library: t({ message: "Change it in the Library", context: "stage, the door to the Pages tab" }),
+      show: t({ message: "Show the story pages", context: "stage, the master switch" }),
+      hide: t({ message: "Hide the story pages", context: "stage, the master switch" }),
+      hideLine: say(
+        t({ message: "Hiding them sends visitors to the welcome page. Every story page answers not found, and its links leave the menu and footer. Your words are kept.", context: "stage, what hiding the story pages does" }),
+        t({ message: "Visitors get the welcome page. Words kept.", context: "stage, what hiding the story pages does, brief" }),
+      ),
+      shown: (n: number) =>
+        say(
+          t({ message: `Thanks. Your story pages are showing. Visitors now open your home page and ${n} more.`, context: "stage, after showing the story pages" }),
+          t({ message: `Showing. Home and ${n} more.`, context: "stage, after showing the story pages, brief" }),
+        ),
+      hidden: say(
+        t({ message: "Thanks. Your story pages are hidden. Visitors see the welcome page.", context: "stage, after hiding the story pages" }),
+        t({ message: "Hidden. Welcome page.", context: "stage, after hiding the story pages, brief" }),
+      ),
+      refused: (text: string) =>
+        say(
+          t({ message: `That switch didn't save: ${text} It is back where it was.`, context: "stage, a switch the server refused" }),
+          t({ message: "Didn't save. Back as it was.", context: "stage, a switch the server refused, brief" }),
+        ),
+      fallback: t({ message: "The server did not say why.", context: "stage, a refusal with no sentence" }),
+      ask: {
+        title: t({ message: "Show the story pages to everyone?", context: "stage, the ask before showing the story pages" }),
+        lead: t({ message: "Anyone on the internet can then open:", context: "stage, the ask before showing the story pages" }),
+        home: t({ message: "Your home page, in place of the welcome page, with Build progress on it", context: "stage, the ask: the front door" }),
+        board: t({ message: "The Village board's own address. A visitor who opens it meets only its sign-in door; your team reaches the board there and in the menu", context: "stage, the ask: the board's address" }),
+        menus: t({ message: "Each gets its place in the menu and the footer, a line in the list search engines read, and a share card. Find anything offers them again.", context: "stage, the ask: what comes with each page" }),
+        gate: t({ message: "The investor page shows only its welcome and form until you let someone in.", context: "stage, the ask: the investor gate is on" }),
+        stayHidden: (n: number, names: string) => t({ message: plural(n, { one: `# page stays hidden by its own switch: ${names}.`, other: `# pages stay hidden by their own switch: ${names}.` }), context: "stage, the ask: pages off on their own" }),
+        yes: t({ message: "Yes, show them to everyone", context: "stage, the ask's yes" }),
+        no: t({ message: "Not yet", context: "stage, the ask's no" }),
+      },
+    },
+    list: {
+      eyebrow: t({ message: "What shows, and to whom", context: "stage, the list of public pages" }),
+      heading: t({ message: "What a visitor can open", context: "stage, the list of public pages" }),
+      frontDoor: t({ message: "The front door", context: "stage, the first row of the list" }),
+      arriveHome: t({ message: "Visitors arrive at your home page.", context: "stage, the front door row" }),
+      arriveWelcome: t({ message: "Visitors arrive at the welcome page.", context: "stage, the front door row" }),
+      library: t({ message: "Change the words in the Library", context: "stage, door to the Pages tab" }),
+      showing: t({ message: "Showing", context: "stage, a page's state" }),
+      hidden: t({ message: "Hidden", context: "stage, a page's state" }),
+      offRest: t({ message: "Off with the rest", context: "stage, a page's state" }),
+      openLine: say(t({ message: "Anyone can open it.", context: "stage, a page that shows" }), t({ message: "Open to all.", context: "stage, a page that shows, brief" })),
+      letterOpenLine: t({ message: "Anyone can read it, even while your other story pages are off.", context: "stage, the Love Letter opened to visitors" }),
+      hiddenLine: say(t({ message: "Hidden by its own switch.", context: "stage, a page hidden on its own" }), t({ message: "Hidden.", context: "stage, a page hidden on its own, brief" })),
+      offLine: say(
+        t({ message: "It shows when your story pages are on. Nothing changes for visitors now.", context: "stage, a page while the story pages are off" }),
+        t({ message: "Off with the rest.", context: "stage, a page while the story pages are off, brief" }),
+      ),
+      hidePageLine: say(
+        t({ message: "Hiding it: it leaves the menu and footer, buttons to it on your other pages go, and its address answers not found. Your words are kept.", context: "stage, what hiding one page does" }),
+        t({ message: "Hiding it: leaves menus. Words kept.", context: "stage, what hiding one page does, brief" }),
+      ),
+      showPage: t({ message: "Show this page", context: "stage, one page's switch" }),
+      hidePage: t({ message: "Hide this page", context: "stage, one page's switch" }),
+      letterQuestion: t({ message: "Members always read it. Show it to visitors too while your other story pages are off?", context: "stage, the Love Letter's visitor switch" }),
+      letterShow: t({ message: "Show it to visitors", context: "stage, the Love Letter's visitor switch" }),
+      letterClose: t({ message: "Members only again", context: "stage, the Love Letter's visitor switch" }),
+      nowShowing: (name: string) => t({ message: `Thanks. ${name} is showing.`, context: "stage, after one page's switch" }),
+      nowHidden: (name: string) => t({ message: `Thanks. ${name} is hidden.`, context: "stage, after one page's switch" }),
+      ask: {
+        page: (name: string) => t({ message: `Show ${name} to everyone?`, context: "stage, the ask before showing one page" }),
+        pageLine: t({ message: "Anyone can open it, and it returns to the menu and the footer.", context: "stage, the ask before showing one page" }),
+        letter: (name: string) => t({ message: `Show ${name} to visitors too?`, context: "stage, the ask before opening the Love Letter to visitors" }),
+        letterLine: t({ message: "Anyone can then read the letter your members sign.", context: "stage, the ask before opening the Love Letter to visitors" }),
+        yes: t({ message: "Yes, show it", context: "stage, the ask's yes" }),
+        no: t({ message: "Not yet", context: "stage, the ask's no" }),
+      },
+    },
+    pageName: (path: string): string => {
+      const names: Record<SwitchablePage, string> = {
+        "/investor": t({ message: "Investor journey", context: "stage, a story page" }),
+        "/steward": t({ message: "Steward journey", context: "stage, a story page" }),
+        "/resident": t({ message: "Resident journey", context: "stage, a story page" }),
+        "/prosperity": t({ message: "Prosperity journey", context: "stage, a story page" }),
+        "/love-letter": t({ message: "Love Letter", context: "stage, a story page" }),
+        "/visit": t({ message: "Visit", context: "stage, a story page" }),
+        "/work-with-us": t({ message: "Work with us", context: "stage, a story page" }),
+        "/opportunities": t({ message: "Business opportunities", context: "stage, a story page" }),
+        "/housing": t({ message: "Housing", context: "stage, a story page" }),
+        "/master-plan": t({ message: "Master plan", context: "stage, a story page" }),
+        "/team": t({ message: "Team", context: "stage, a story page" }),
+        "/how-we-create": t({ message: "How we create", context: "stage, a story page" }),
+        "/good-neighbor": t({ message: "Good Neighbor", context: "stage, a story page" }),
+        "/co-creators-guide": t({ message: "Co-creators guide", context: "stage, a story page" }),
+        "/resident-rights": t({ message: "Resident rights", context: "stage, a story page" }),
+        "/steward-rights": t({ message: "Steward rights", context: "stage, a story page" }),
+      };
+      return (names as Record<string, string>)[path] ?? path;
     },
   };
 }

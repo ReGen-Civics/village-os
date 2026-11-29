@@ -10,18 +10,22 @@
  */
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import StageFrame from "./frame";
-import StoryLine from "./StoryLine";
+import StorySwitch from "./StorySwitch";
+import { useStorySwitches } from "./useStorySwitches";
+import { useInvestorGate } from "./useInvestorGate";
 import FaceView from "./FaceView";
 import BoardView from "./BoardView";
 import { useStageWords } from "./stageWords";
 
 export function View({ view, token, onOpenTab }: PlaceViewProps) {
   const words = useStageWords();
+  const switches = useStorySwitches(token, words.story.fallback);
+  const gate = useInvestorGate(token);
   return (
     <StageFrame>
-      <StoryLine words={words} />
+      <StorySwitch words={words} switches={switches} gate={gate} />
       <div className="flex min-w-0 flex-col gap-4" data-stage-view-open={view}>
-        {view === "board" ? <BoardView password={token} words={words} onOpenTab={onOpenTab} /> : <FaceView words={words} onOpenTab={onOpenTab} />}
+        {view === "board" ? <BoardView password={token} words={words} onOpenTab={onOpenTab} /> : <FaceView words={words} switches={switches} onOpenTab={onOpenTab} />}
       </div>
     </StageFrame>
   );
