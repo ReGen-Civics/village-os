@@ -47,6 +47,9 @@ import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
 import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
+// From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
+import { KitPage } from "@/components/kit/KitPage";
+import { SidePanel } from "@/components/kit/SidePanel";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
 
 /** The road to launch, the band's one door while the village has not launched. */
@@ -103,6 +106,12 @@ export interface AdminGardenShellProps {
   afterRow?: (place: GardenPlaceKey) => ReactNode | null;
   /** The guide's dock. Left out, what you see takes the whole width. */
   dock?: ReactNode;
+  /**
+   * Find anything (Admin's search), for the side panel's top. With it given, the garden draws the kit's page: the
+   * work in two thirds and ONE side panel in the last third (Find above the guide), at the same place in the tree on
+   * the grounds and in every place, so the guide's conversation and a typed search survive a move. A sheet on a phone.
+   */
+  find?: ReactNode;
   /** The open tab's page, exactly as the old shell draws it. */
   children: ReactNode;
 }
@@ -116,7 +125,7 @@ export default function AdminGardenShell(props: AdminGardenShellProps) {
 }
 
 /** Inside <Garden>, where the lens and the place names are a person's own. */
-function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, children }: AdminGardenShellProps) {
+function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = null, onOpenView, token = "", onHome, settle = (k: string) => k, onSeeOldAdmin, header, pagesClass, switches, rowsFor, afterRow, dock, find, children }: AdminGardenShellProps) {
   const { t, i18n } = useLingui();
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
@@ -190,15 +199,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const views = ground && onOpenView ? viewsOf(ground) : [];
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
+  // A place's own Rail and Dock (its panel.tsx), handed to the kit page while that place is open.
+  const Rail = ground ? lazyPart<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>(ground, "Rail") : null;
+  const PlaceDock = ground ? lazyPart<{ tab: string | null; view: string | null }>(ground, "Dock") : null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
     : null;
 
-  return (
-    <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(placeTitle) : header}
-      <GardenFrame band={band} dock={dock ?? <GuideSlot />} dockState={dock ? "docked" : guideAt}>
+  // What the person works on: the map on the grounds, or the place with its row and its page.
+  const work = (
+    <>
         {ground === null ? (
           // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
           // item with auto margins in a flex column is not stretched, so the land had no width and every building
@@ -288,6 +299,26 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
             )}
           </section>
         )}
+    </>
+  );
+
+  return (
+    <div className="min-h-screen" data-admin-garden="">
+      {typeof header === "function" ? header(placeTitle) : header}
+      <GardenFrame band={band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+        {find ? (
+        <div style={{ ["--kit-sticky-top" as string]: "10rem" }} data-garden-kit="">
+        <KitPage
+          panel={<SidePanel find={find} guide={dock ?? <GuideSlot />} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
+          panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
+          barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
+          rail={Rail && ground ? <Suspense fallback={null}><Rail tab={tab} view={openView?.view ?? null} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></Suspense> : undefined}
+          dock={PlaceDock ? <Suspense fallback={null}><PlaceDock tab={tab} view={openView?.view ?? null} /></Suspense> : undefined}
+        >
+          {work}
+        </KitPage>
+        </div>
+        ) : work}
       </GardenFrame>
     </div>
   );

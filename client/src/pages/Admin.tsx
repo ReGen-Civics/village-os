@@ -7795,6 +7795,7 @@ export default function Admin() {
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
+  const adminSearch = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />;
   const headerFor = (title: { name: string; help: string } | null = null) => (
     <AdminHeader
       villageName={villageName}
@@ -7811,7 +7812,8 @@ export default function Admin() {
       extra={<AdminSeraChip password={password} />}
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
-      search={<AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />}
+      // In the garden Find anything sits at the top of the side panel, so the header carries none of its own.
+      search={garden ? undefined : adminSearch}
     />
   );
   const helper = (
@@ -7929,6 +7931,7 @@ export default function Admin() {
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
+          find={adminSearch}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
           header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}
