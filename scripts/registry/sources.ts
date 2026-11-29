@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import type { AgentTier, Item, Kind, Rel, Who } from "./model";
+import { valueOfRoute, valueProblems, type AgentTier, type Item, type Kind, type Problem, type Rel, type ValueFacts, type ValueTables, type Who } from "./model";
 
 import { ADMIN_ACTS, actClass, actHref, actModule, actReason, actConsequence, type AdminAct } from "../../shared/adminActs";
 import { ADMIN_TABS } from "../../shared/adminTabs";
@@ -38,6 +38,7 @@ import { FIND_PAGES } from "../../shared/findPages";
 import { POWERS } from "../../server/lib/capabilityRegistry";
 import { ROUTE_POWERS } from "../../server/lib/operatorRoutes";
 import { MCP_TOOLS } from "../../server/lib/agentMcp";
+import { AWAITING_INSTRUCTION_CHECK, CLOSED_NOW, OPENED_BY_RULING, VALUE_DECIDED_BY_HAND, VALUE_ROUTES_DERIVED } from "../../shared/valueRoutes";
 
 export const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const rel = (abs: string) => path.relative(ROOT, abs).split(path.sep).join("/");
@@ -605,6 +606,30 @@ function readMatrix(): Map<string, Record<string, number>> {
   return out;
 }
 
+// ── Value: shared/valueRoutes.ts is the one source for a route ────────────
+
+const VALUE_TABLES: ValueTables = {
+  file: "shared/valueRoutes.ts",
+  derived: VALUE_ROUTES_DERIVED,
+  byHand: VALUE_DECIDED_BY_HAND,
+  ruled: OPENED_BY_RULING,
+  lists: [
+    ["closed-now", CLOSED_NOW],
+    ["awaiting-instruction-check", AWAITING_INSTRUCTION_CHECK],
+    ["opened-by-ruling", OPENED_BY_RULING.map((o) => o.route)],
+  ],
+};
+
+/** Each route's scan, kept for the cross-check: its chain to the ledger, or null where the scan finds none. */
+const SCANNED = new Map<string, string[] | null>();
+
+/** A route's value fields: the word from shared/valueRoutes.ts, after the registry's own scan is recorded beside it. */
+function routeValue(key: string, nodes: readonly ts.Node[], p: Parsed): Pick<Item, "movesValue" | "value"> {
+  SCANNED.set(key, movesValue(nodes, p) === "yes" ? valueChain(nodes) : null);
+  const value = valueOfRoute(key, VALUE_TABLES);
+  return { movesValue: value?.moves ? "yes" : "not-seen", ...(value ? { value } : {}) };
+}
+
 // ── The agent's tier, computed by the functions that give an act its class ─
 
 function agentOf(a: Pick<AdminAct, "route">): AgentTier {
@@ -622,6 +647,8 @@ export interface Read {
   counts: Record<string, number>;
   /** Sources the design names that are not on main yet, each with why. */
   notYetSources: { source: string; why: string }[];
+  /** Where the registry's scan and shared/valueRoutes.ts disagree, and value routes in no money list or in two. */
+  valueProblems: Problem[];
 }
 
 const pageOf = (patterns: ReadonlySet<string>, address: string | undefined): string | null => {
@@ -721,11 +748,11 @@ export function readAll(): Read {
       who: door,
       ...(matrix.get(r.key) ? { measured: matrix.get(r.key) } : {}),
       agent: agentOf({ route: { method: r.method as NonNullable<AdminAct["route"]>["method"], path: r.path } }),
-      movesValue: movesValue(nodes, r.p),
+      ...routeValue(r.key, nodes, r.p),
       relations,
       source: r.file,
       status: "live",
-      facts: { method: r.method, path: r.path, ...(REACHES.get(nodes.find((n) => REACHES.get(n)) ?? nodes[0]) ? { valueChain: valueChain(nodes) } : {}), ...(acts.length ? { acts: acts.map((a) => `act:${a.id}`) } : {}), ...(callers.length ? { calledFrom: callers.slice(0, 8) } : {}) },
+      facts: { method: r.method, path: r.path, ...(acts.length ? { acts: acts.map((a) => `act:${a.id}`) } : {}), ...(callers.length ? { calledFrom: callers.slice(0, 8) } : {}) },
     });
   }
 
@@ -895,7 +922,8 @@ export function readAll(): Read {
     const nodes = fold(j.nodes[0], j.p);
     const s = said(nodes, j.p, subjectSet);
     const mv = movesValue(nodes, j.p);
-    items.push({ id: `job:${j.name}`, kind: "job", title: j.name, movesValue: mv, relations: saidRelations(s), source: j.file, facts: { every: j.every, ...(mv === "yes" ? { valueChain: valueChain(nodes) } : {}) } });
+    const value: ValueFacts | undefined = mv === "yes" ? { from: "the registry's scan of the job's code (shared/valueRoutes.ts covers routes only)", moves: true, chain: valueChain(nodes).join(" > ") } : undefined;
+    items.push({ id: `job:${j.name}`, kind: "job", title: j.name, movesValue: mv, ...(value ? { value } : {}), relations: saidRelations(s), source: j.file, facts: { every: j.every } });
   }
 
   for (const t of MCP_TOOLS) {
@@ -948,6 +976,7 @@ export function readAll(): Read {
     items,
     unread,
     counts,
+    valueProblems: valueProblems(SCANNED, VALUE_TABLES),
     notYetSources: [
       { source: "the road lane's requirement view", why: "it places every requirement, seed, module need and wizard field on one of the fourteen stones; until it is on main the launch file lists them by their own groups and there are no stone entries" },
       { source: "the wizard's steps and fields", why: "they are read through the requirement view, which is not on main yet" },

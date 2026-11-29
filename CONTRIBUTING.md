@@ -186,6 +186,35 @@ The same gates apply, the same writing rules apply, and the same migration rules
 diff to one thing. A pull request that fixes a bug and also renames four files is two reviews
 wearing one hat.
 
+### Adding an admin tab, a control or a page beside Admin
+
+Register it and freeze its id in the same pull request. The registry of acts
+(`shared/adminActs.ts`) holds one entry for every admin function, and admin search, the guide and
+every button read that one list. A tab joins it the day it joins `shared/adminTabs.ts`, and a control
+or a page beside Admin the day it joins `shared/adminSearch.ts`. Any other act is one row in the file
+of its place under `shared/adminActs/`. The header of `shared/adminActs.ts` lists the six steps.
+
+Then add the id to `FROZEN_ACT_IDS` in `shared/adminActs/frozenIds.ts`. An id is an address that
+links, the guide and the search land by, so it never changes once shipped, and a line is never taken
+off that list: an act that goes away keeps its line and gets a redirect. `shared/adminActs.test.ts`
+fails by name when you forget. A missing line prints `add to shared/adminActs/frozenIds.ts: <the ids>`,
+and a renamed or removed id prints `renamed or removed: <the ids>`. A dial needs no line, because its
+id is its key.
+
+Say which switch the page sits behind. An act on a page that a village serves only while its story
+pages are on carries that story page as `brochure` (`shared/adminActs/stage.ts` does it for the village
+board), and an act on a page behind a module carries the `module`, or takes it from its tab
+(`shared/adminTabModules.ts`). Without the switch, admin search offers a link to a page the village is
+not serving, and the person lands on the not-found page.
+
+Keep every list of words clear of one trap: no entry in a list of words may end in " import" or
+" export". The image build's probe (the long `RUN node -e` line in the `Dockerfile`) reads the built
+server for module names and cannot tell a string from code, so the closing quote and the next entry's
+opening quote read as a module named `, ` that no image holds. Put the word first ("import a profile")
+or use it alone. `shared/adminActsImageProbe.test.ts` scans every act for it. It shipped red once
+because the image is built only when a pull request touches the compose path, so nothing else had read
+the words.
+
 Commit messages follow `type(scope): subject` with a body explaining why. Match the log.
 
 ## Review capacity is finite, and here is what that means

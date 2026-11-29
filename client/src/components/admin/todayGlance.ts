@@ -109,24 +109,43 @@ export function connectionRows(input: ConnInput): ConnectionRow[] {
  * `decisions` is the one count, or null when it did not load: then the sentence says so and never "nothing".
  * `alsoListed` is what the list holds beside the count (blocked rows, applications): with any, "nothing is waiting"
  * is not said either.
+ * `unknown` is how many queues did not load. The count is then a floor, and the sentence says so with the words
+ * the one count uses everywhere else (reviewInbox/DecisionsLine.tsx): "At least 3 decisions", and, when no queue that
+ * loaded holds one, that how many wait is unknown. It never prints a number it does not have.
  */
-export function glanceSentence(decisions: number | null, rows: ConnectionRow[], alsoListed = 0): string {
-  const requests = decisions === null ? -1 : decisions === 0 && alsoListed > 0 ? -1 : decisions;
-  const req = decisions === null ? "The count of decisions did not load" : decisions === 1 ? "1 decision" : `${decisions} decisions`;
+export function glanceSentence(decisions: number | null, rows: ConnectionRow[], alsoListed = 0, unknown = 0): string {
+  const floor = decisions !== null && unknown > 0;
+  // With a queue unknown there is no firm zero: "nothing is waiting" is never said.
+  const requests = decisions === null || floor ? -1 : decisions === 0 && alsoListed > 0 ? -1 : decisions;
+  // "How many decisions wait on you is unknown" is a whole sentence, so what follows it is a new one, not a clause.
+  const noNumber = floor && decisions === 0;
+  const req =
+    decisions === null
+      ? "The count of decisions did not load"
+      : noNumber
+        ? "How many decisions wait on you is unknown"
+        : floor
+          ? decisions === 1
+            ? "At least 1 decision"
+            : `At least ${decisions} decisions`
+          : decisions === 1
+            ? "1 decision"
+            : `${decisions} decisions`;
   const broken = rows.filter((r) => r.state === "broken").length;
   const needs = rows.filter((r) => r.state === "needs").length;
   if (broken > 0) {
     const c = broken === 1 ? "1 connection is broken right now" : `${broken} connections are broken right now`;
-    return `${req}, ${c}.`;
+    return noNumber ? `${req}. ${c}.` : `${req}, ${c}.`;
   }
   if (needs > 0) {
     const c = needs === 1 ? "1 connection needs you" : `${needs} connections need you`;
     const all = needs === rows.length;
     if (requests === 0) return all ? "Every connection needs you." : `${c}. Everything else is fine.`;
+    if (noNumber) return all ? `${req}. Every connection needs you.` : `${req}. ${c}. Everything else is fine.`;
     return all ? `${req}, and ${c}.` : `${req}, ${c}, everything else is fine.`;
   }
   if (requests === 0) return "Nothing is waiting, and every connection is fine.";
-  return `${req}, everything else is fine.`;
+  return noNumber ? `${req}. Everything else is fine.` : `${req}, everything else is fine.`;
 }
 
 /** The last look `who` took on this device. A look by somebody else, or one kept before the one count, is no look. */

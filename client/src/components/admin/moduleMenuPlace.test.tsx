@@ -20,6 +20,7 @@ import MenuPanel from "./MenuPanel";
 import TurnOnAction from "@/components/modules/TurnOnAction";
 import type { LibraryViewer } from "@shared/moduleSwitch";
 import { resetUnsavedForTests } from "@/lib/unsavedChanges";
+import { moduleNameInMenu } from "@shared/moduleMenu";
 
 type Call = { url: string; method: string; body: any };
 let calls: Call[];
@@ -64,11 +65,26 @@ describe("turning a module on from the Module Library", () => {
   it("shows the name and the place as they stand, and with the defaults kept writes nothing to the menu", async () => {
     wrap(<TurnOnAction ids={["feed"]} all={[feed]} viewer={steward} />);
     const name = (await screen.findByLabelText("In the menu as")) as HTMLInputElement;
-    expect(name.value).toBe("");
+    // The default name is in the field, ready to edit, and kept as it is it saves nothing.
+    expect(name.value).toBe("Feed");
     expect(name.placeholder).toBe("Feed");
     expect((screen.getByLabelText("Where") as HTMLSelectElement).value).toBe("Community::Conversations");
     // The preview: Community as members will meet it, the forum and the feed in Conversations.
     expect(document.querySelector('[data-menu-preview="Community"]')?.textContent).toContain("Feed");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    });
+    await waitFor(() => expect(lifecycleWrites().length).toBe(1));
+    expect(menuWrites()).toEqual([]);
+  });
+
+  it("keeps the name unset when the default is typed back, and edits it like any field", async () => {
+    wrap(<TurnOnAction ids={["feed"]} all={[feed]} viewer={steward} />);
+    const name = (await screen.findByLabelText("In the menu as")) as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Fee" } });
+    expect(name.value).toBe("Fee");
+    fireEvent.change(name, { target: { value: "Feed" } });
+    expect(name.value).toBe("Feed");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     });
@@ -147,5 +163,15 @@ describe("Admin, Menu, Module entries", () => {
     const heading = await screen.findByText("Module entries");
     await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(window.location.search).toBe("?tab=setup");
+  });
+});
+
+describe("the module page's heading", () => {
+  it("reads the name the menu shows: the village's rename, else the catalogue's", () => {
+    expect(moduleNameInMenu("feed", {})).toBeNull();
+    expect(moduleNameInMenu("feed", { "/feed": "Town Square" })).toBe("Town Square");
+    expect(moduleNameInMenu("feed", { "/feed": "  " })).toBeNull();
+    // The map has three entries and no one name in the menu, so it keeps its own.
+    expect(moduleNameInMenu("map", { "/map": "Our Land" })).toBeNull();
   });
 });

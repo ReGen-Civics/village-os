@@ -843,6 +843,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
           expect(letter.text, mode).not.toMatch(/this moon|next season|Season of Roots begins/);
           // The adopter reads the same day.
           expect(message, mode).toContain("their roles start on Monday 5 January 2037.");
+          // The bell says what the email says (the review of 28 Nov 2026). This village marks no anchor circle, so both say
+          // the village said yes; the next test marks one.
+          expect(state.notices.filter((x) => x.userId === who.id && x.type === "applicant_update").map((x) => x.title), mode).toContain(letter.subject);
           // The invite is for that day's all-hands: 12:00 in Costa Rica is 18:00 UTC.
           expect(ics, mode).toContain("DTSTART:20370105T180000Z");
           // The seat starts that day, and nobody holds the role or is told they took it up before then.
@@ -892,14 +895,56 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
           expect(await holds(who.id, gate), mode).toBe(true);
           expect(tookUp(who.id), mode).toHaveLength(1);
           // A season role started now runs to the end of the season it was proposed for; a moon role to its moon's end.
-          if (mode === "season") expect(seat.ends_on).toBe(NEXT.endsOn);
-          else expect(letter.text).toContain(`Your roles run from ${wordsIn("en").day(day)} to the next new moon, ${wordsIn("en").day(seat.ends_on)}.`);
+          if (mode === "season") {
+            expect(seat.ends_on).toBe(NEXT.endsOn);
+            // The letter says that day (the review of 28 Nov 2026).
+            expect(letter.text).toContain(`Your roles start today, ${dated(day)}.\nYour roles run until ${dated(seat.ends_on)}.`);
+          } else {
+            expect(letter.text).toContain(`Your roles run from ${wordsIn("en").day(day)} to the next new moon, ${wordsIn("en").day(seat.ends_on)}.`);
+            // A moon that ends by the next all-hands says so beside the meeting, with the carry on; one that runs past it says nothing more.
+            const endsFirst = `Your roles this moon run until ${dated(seat.ends_on)}, before that meeting. In their last week you can ask to carry on into the next moon.`;
+            if (nextAllHands >= seat.ends_on) expect(letter.text).toContain(endsFirst);
+            else expect(letter.text).not.toContain("before that meeting");
+          }
           // The team's view says why.
           const walk = await call("GET", `${app(id)}/walkthrough`, undefined, IA.id);
           expect(JSON.stringify(walk.body)).toContain("because Ops chose to start now");
         };
         if (mode === "moon") await inMoonMode(run);
         else await run();
+      }
+    });
+
+    it("THE BELL SAYS WHAT THE EMAIL SAYS (the review of 28 Nov 2026): with an anchor circle, the yes on the profile names it as the letter does; CONTROL: never 'said yes'", async () => {
+      await q("UPDATE circles SET is_anchor = 1 WHERE id = 'c-sl'");
+      try {
+        const who = await account();
+        const id = await throughTheFlow(who.email);
+        const { letter } = await adopt(id);
+        expect(letter.subject).toBe("The Core Circle accepted your proposal");
+        const bell = state.notices.filter((x) => x.userId === who.id && x.type === "applicant_update").map((x) => x.title);
+        expect(bell).toContain("The Core Circle accepted your proposal");
+        expect(bell.some((t) => /said yes to your proposal/.test(t))).toBe(false);
+      } finally {
+        await q("UPDATE circles SET is_anchor = 0 WHERE id = 'c-sl'");
+      }
+    });
+
+    it("NO ACCOUNT YET (the review of 28 Nov 2026): the adopter reads the start day the invitation letter names; with start now, that the roles start when the account is made", async () => {
+      for (const startNow of [false, true]) {
+        n += 1;
+        const email = `invitee-${n}@example.test`;
+        const id = await throughTheFlow(email);
+        if (startNow) expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
+        const { message, letter } = await adopt(id);
+        expect(message).toContain("Adopted. Their invitation went to them by email.");
+        if (startNow) {
+          expect(message).toContain("Their roles start when they make their account, because Ops chose to start now.");
+          expect(message).not.toContain("Their roles start on");
+        } else {
+          expect(letter.text).toContain("You start on Monday 5 January 2037.");
+          expect(message).toContain("Their roles start on Monday 5 January 2037.");
+        }
       }
     });
 

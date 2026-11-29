@@ -76,6 +76,7 @@ import { listOrgRoles } from "../lib/orgChart";
 import { recordChangeOutcome, recordStagedOutcome } from "../lib/suggestionOutcome";
 import { closeStaged, closeStagedForChange, heldOf, markPublished, releaseReconsider, stagedById, type StagedRow } from "../repos/suggestionStaging";
 import { afterRelease, HELD_FOR_FILER, readReconsider, sameAsLive, stageAndSort, type Filing } from "../lib/connectorStaging";
+import { loopbackPathRefused } from "../lib/loopbackPath";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members" | "contentRepo" | "faqsRepo" | "seasonState" | "capabilityCtx"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
@@ -224,7 +225,7 @@ export function register(app: Express, deps: Deps): void {
 
   /** Run a route as the person in this request, over the loopback, and read its JSON. */
   const runAs = (req: express.Request): Run => async (method, path, body) => {
-    if (!path.startsWith("/api/") || path.startsWith("/api/agent/")) return { status: 400, body: { error: "not a route a proposal may call" } };
+    if (loopbackPathRefused(path)) return { status: 400, body: { error: "not a route a proposal may call" } };
     const r = await fetch(`http://127.0.0.1:${port()}${path}`, { // module-review-ok: the loopback to this same process, run as the person who pressed Accept, never an outside host
       method,
       headers: {

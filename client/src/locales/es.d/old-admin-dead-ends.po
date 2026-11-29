@@ -1,0 +1,228 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: Letters, cancelling a scheduled letter asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters: ask before cancelling a scheduled letter"
+msgid "Cancel this letter?"
+msgstr "¿Cancelar esta carta?"
+
+# needs-native-review: Letters, cancelling a scheduled letter asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters: cancel the scheduled letter"
+msgid "Cancel the letter"
+msgstr "Cancelar la carta"
+
+# needs-native-review: Letters, cancelling a scheduled letter asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters: keep the letter scheduled"
+msgid "Keep it scheduled"
+msgstr "Mantenerla programada"
+
+# needs-native-review: Letters, cancelling a scheduled letter asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters: what cancelling a scheduled letter does"
+msgid "It will not go out, and you can change it and send it later."
+msgstr "No saldrá, y usted puede cambiarla y enviarla más tarde."
+
+# needs-native-review: Game Mechanics search, a dial changed only by a proposal, 28 Nov 2026
+#: client/src/components/admin/VariablesTab.tsx
+msgctxt "Game Mechanics search: a dial no page edits, changed by a proposal"
+msgid "Changed by a proposal on How we work together"
+msgstr "Se cambia con una propuesta en Cómo trabajamos juntos"
+
+# needs-native-review: Game Mechanics search, every match over every dial, 28 Nov 2026
+#: client/src/components/admin/VariablesTab.tsx
+msgctxt "Game Mechanics search: every match over every dial"
+msgid "{0, plural, one {# of {total} dials matches} other {# of {total} dials match}}"
+msgstr "{0, plural, one {# de {total} ajustes coincide} other {# de {total} ajustes coinciden}}"
+
+# needs-native-review: Game Mechanics search, the matches a module owns, 28 Nov 2026
+#: client/src/components/admin/VariablesTab.tsx
+msgctxt "Game Mechanics search: the matches a module owns"
+msgid "{0, plural, one {# match is changed on another page} other {# matches are changed on other pages}}"
+msgstr "{0, plural, one {# resultado se cambia en otra página} other {# resultados se cambian en otras páginas}}"
+
+# needs-native-review: Game Mechanics search, where a module's dial is set, 28 Nov 2026
+#: client/src/components/admin/VariablesTab.tsx
+msgctxt "Game Mechanics search: where a module's dial is set"
+msgid "Set on the {0} card"
+msgstr "Se fija en la tarjeta de {0}"
+
+# needs-native-review: Journeys, stopping one person's journey asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "JourneyDetail: ask before stopping one person's journey"
+msgid "Stop this journey for this person?"
+msgstr "¿Detener este recorrido para esta persona?"
+
+# needs-native-review: Journeys, stopping one person's journey asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "JourneyDetail: keep the person on the journey"
+msgid "Keep them on it"
+msgstr "Dejarla en el recorrido"
+
+# needs-native-review: Journeys, stopping one person's journey asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "JourneyDetail: stop the journey for this person"
+msgid "Stop it for them"
+msgstr "Detenerlo para esta persona"
+
+# needs-native-review: Journeys, stopping one person's journey asks in the page, 28 Nov 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "JourneyDetail: what stopping one person's journey does"
+msgid "Nothing more from it reaches them."
+msgstr "Ya no le llegará nada más de este recorrido."
+
+# needs-native-review: Letters, how people say yes when nobody has, 28 Nov 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "LetterComposer: how people say yes to letters"
+msgid "Members say yes in their own settings, under Email from the village. People without an account say yes from the email choices link in an email from the village, and confirm it by email."
+msgstr "Los miembros dicen que sí en su propia configuración, en Correo de la aldea. Quienes no tienen cuenta dicen que sí desde el enlace de opciones de correo en un correo de la aldea, y lo confirman por correo."
+
+# needs-native-review: Letters, how people say yes when nobody has, 28 Nov 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "LetterComposer: link to the setting where a member says yes to letters"
+msgid "See where members say yes"
+msgstr "Ver dónde dicen que sí los miembros"
+
+# needs-native-review: Letters, how people say yes when nobody has, 28 Nov 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "LetterComposer: the preview reaches nobody"
+msgid "Nobody in this audience has said yes to letters yet."
+msgstr "Nadie en este público ha dicho que sí a las cartas todavía."
+
+# needs-native-review: the Mint's lede, which changes wait for the moon, 28 Nov 2026
+#: client/src/pages/Mint.tsx
+msgctxt "Mint, p: the lede, which rules wait for the moon and which dials change at once"
+msgid "What this village pays for, and what it has issued. A change to what it pays takes effect at the next moon, so nothing can be raised and lowered around a settlement. The dials under When voice can be claimed change at once."
+msgstr "Lo que esta aldea paga y lo que ha emitido. Un cambio en lo que paga entra en vigor en la siguiente luna, así nada puede subirse y bajarse alrededor de una liquidación. Los ajustes de Cuándo se puede reclamar la voz cambian de inmediato."
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: a removal waits for Save"
+msgid "Nothing changes until you save, and Discard brings it back."
+msgstr "Nada cambia hasta que usted guarde, y Descartar la trae de vuelta."
+
+# needs-native-review: Season tab, the role terms a save would move, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: a role term the save would end now"
+msgid "{0}: the term ends at once. It was due to end on {1}."
+msgstr "{0}: el periodo termina de inmediato. Debía terminar el {1}."
+
+# needs-native-review: Season tab, the role terms a save would move, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: a role term the save would lengthen"
+msgid "{0}: the term runs on to {1}, later than {2}."
+msgstr "{0}: el periodo sigue hasta el {1}, después del {2}."
+
+# needs-native-review: Season tab, the role terms a save would move, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: a role term the save would shorten"
+msgid "{0}: the term ends on {1}, sooner than {2}."
+msgstr "{0}: el periodo termina el {1}, antes del {2}."
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: a season with no name yet"
+msgid "This season"
+msgstr "Esta temporada"
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: ask before removing a season"
+msgid "Remove {called}?"
+msgstr "¿Quitar {called}?"
+
+# needs-native-review: Season tab, the role terms a save would move, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: before Save, the role terms a save would move"
+msgid "{0, plural, one {Saving this moves the term of # role that ends with its season.} other {Saving this moves the terms of # roles that end with their season.}}"
+msgstr "{0, plural, one {Guardar esto mueve el periodo de # rol que termina con su temporada.} other {Guardar esto mueve los periodos de # roles que terminan con su temporada.}}"
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: keep the season"
+msgid "Keep it"
+msgstr "Mantenerla"
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: remove the season from the list"
+msgid "Remove it"
+msgstr "Quitarla"
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: removing a season moves no role term"
+msgid "{termsEndingWithIt, plural, one {The term of # role ends with it and keeps the date it has.} other {The terms of # roles end with it and keep the dates they have.}}"
+msgstr "{termsEndingWithIt, plural, one {El periodo de # rol termina con ella y conserva la fecha que tiene.} other {Los periodos de # roles terminan con ella y conservan las fechas que tienen.}}"
+
+# needs-native-review: Season tab, removing a season asks first, 28 Nov 2026
+#: client/src/components/admin/SeasonAsks.tsx
+msgctxt "Season tab: what removing a season takes"
+msgid "{goals, plural, =0 {{called} comes off the list with its dates and what it is for.} one {{called} comes off the list with its dates, what it is for and its # goal.} other {{called} comes off the list with its dates, what it is for and its # goals.}}"
+msgstr "{goals, plural, =0 {{called} sale de la lista con sus fechas y su propósito.} one {{called} sale de la lista con sus fechas, su propósito y su # meta.} other {{called} sale de la lista con sus fechas, su propósito y sus # metas.}}"
+
+# needs-native-review: the in-page question that replaces the browser's own, 28 Nov 2026
+#: client/src/components/admin/AskFirst.tsx
+msgctxt "ask first: the act failed in transit"
+msgid "That did not reach the server, so nothing changed."
+msgstr "Eso no llegó al servidor, así que nada cambió."
+
+# needs-native-review: the in-page question that replaces the browser's own, 28 Nov 2026
+#: client/src/components/admin/AskFirst.tsx
+msgctxt "ask first: the yes button while the act is out"
+msgid "Working..."
+msgstr "Trabajando..."
+
+# needs-native-review: a refused dial save opens the way to propose, 28 Nov 2026
+#: client/src/components/dials/dialDoors.tsx
+msgctxt "dial editor: the door a refused save opens, to write a proposal for that dial"
+msgid "Propose the change to the village"
+msgstr "Proponer el cambio a la aldea"
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by a badge before the village holds the power"
+msgid "You hold the power behind this desk through a badge."
+msgstr "Usted tiene el poder detrás de este escritorio por una insignia."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by a badge before the village holds the power"
+msgid "You hold the powers behind these {count} desks through a badge."
+msgstr "Usted tiene los poderes detrás de estos {count} escritorios por una insignia."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by a role before the village holds the power"
+msgid "You hold the power behind this desk through your role."
+msgstr "Usted tiene el poder detrás de este escritorio por su rol."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by a role before the village holds the power"
+msgid "You hold the powers behind these {count} desks through your role."
+msgstr "Usted tiene los poderes detrás de estos {count} escritorios por su rol."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by the admin short-circuit"
+msgid "You hold the power behind this desk as an admin. Once the village holds it, it gives it by its vote."
+msgstr "Usted tiene el poder detrás de este escritorio como administrador. Cuando la aldea lo tenga, lo dará por su voto."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder by the admin short-circuit"
+msgid "You hold the powers behind these {count} desks as an admin. Once the village holds them, it gives them by its vote."
+msgstr "Usted tiene los poderes detrás de estos {count} escritorios como administrador. Cuando la aldea los tenga, los dará por su voto."
+
+# needs-native-review: the Treasury says how its holder holds each power, 28 Nov 2026
+#: client/src/pages/GovernanceTreasury.tsx
+msgctxt "treasury: hero, a holder"
+msgid "The village gave you the powers behind these {count} desks by its vote."
+msgstr "La aldea le dio, por su voto, los poderes detrás de estos {count} escritorios."

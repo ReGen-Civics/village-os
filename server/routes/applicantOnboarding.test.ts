@@ -37,6 +37,8 @@ import { register, tidyOpenProposals } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
+import { scorecardHref } from "../lib/applicationReview";
+import { walkthroughHref } from "../lib/applicantOnboarding";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -243,6 +245,37 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(w.body.walkthrough.track.now).toBe("review");
       expect(w.body.walkthrough.track.primary).toBe("decide");
       expect(state.sent.filter((m) => m.idempotencyKey.includes(id) && m.idempotencyKey.includes("declined"))).toEqual([]);
+    });
+  });
+
+  describe("the first reply (D1, the Gate's overseer, 28 Nov 2026)", () => {
+    it("on the default path the walkthrough offers it to whoever its route lets through, and its stamp opens the shortlist", async () => {
+      const id = await confirmed("firstreply@example.test");
+      // The placer: the stage's act is the first reply, and it is offered.
+      const placer = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(placer.track).toMatchObject({ now: "review", primary: "first_reply" });
+      expect(placer.you.mayFirstReply).toBe(true);
+      // CONTROL: an interviewer holding neither the welcoming role nor the power is not offered it, and the route refuses them too.
+      const interviewer = (await walk(id, IA.id)).body.walkthrough;
+      expect(interviewer.track.primary).toBe("first_reply");
+      expect(interviewer.you.mayFirstReply).toBe(false);
+      expect((await call("POST", `${app(id)}/first-reply`, {}, IA.id)).status).toBe(403);
+      // Name the Channel Role as the role that welcomes people: its holder is offered it now, and the route agrees.
+      await variable("org.onboarding_role", roleA);
+      try {
+        expect((await walk(id, IA.id)).body.walkthrough.you.mayFirstReply).toBe(true);
+        const sent = await call("POST", `${app(id)}/first-reply`, {}, IA.id);
+        expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+        expect(sent.body.stamped).toBe(true);
+      } finally {
+        await variable("org.onboarding_role", "");
+      }
+      // Who is told: the applicant, by the first reply letter, once.
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:first_reply`)).toHaveLength(1);
+      // The shortlist is the act now, and the first reply is offered no more.
+      const after = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(after.track.primary).toBe("shortlist");
+      expect(after.you).toMatchObject({ mayFirstReply: false, mayShortlist: true });
     });
   });
 
@@ -521,6 +554,14 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       // A shortlist or a final conversation has no place on a member application.
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(404);
       expect((await call("POST", `${app(id)}/final-conversation`, {}, FOUNDER.id)).status).toBe(404);
+    });
+
+    it("D2: a member application's notice links land on its page's walkthrough, never on scorecards it does not draw", async () => {
+      const id = "sa-firstrole-0002";
+      expect(scorecardHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      expect(walkthroughHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      // CONTROL: an open proposal's page draws the scorecards, and its links still land there.
+      expect(scorecardHref("op-0123456789abcdef0123")).toBe("/open-proposals/op-0123456789abcdef0123#scorecards");
     });
 
     it("CONTROL: a member who already holds a role is not asked, and their application has no walkthrough", async () => {

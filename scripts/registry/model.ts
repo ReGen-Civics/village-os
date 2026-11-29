@@ -68,12 +68,119 @@ export interface AgentTier {
   list?: string;
   rule?: string;
   why?: string;
-  /**
-   * Set where its code reaches the ledger and no list makes it a person's alone. The connector's money rule is a
-   * pattern on the path (shared/agentAdmin.ts), so a value route with another shape reads "prepares". This says so
-   * on the entry, so no agent reads "prepares" as leave to move value.
-   */
-  movesValueUnheld?: true;
+}
+
+/** The money lists of shared/valueRoutes.ts. Each route that moves value sits in exactly one. */
+export type ValueList = "closed-now" | "awaiting-instruction-check" | "opened-by-ruling";
+
+/**
+ * Where an entry's word on value comes from. For a route the one source is shared/valueRoutes.ts: its derived table
+ * (read off the handlers), the routes a person decided, and the three money lists. The registry's own scan only
+ * cross-checks that table. For a job, which those lists do not cover, the registry's scan is the source.
+ */
+export interface ValueFacts {
+  /** The file or reader the word comes from. */
+  from: string;
+  moves: boolean;
+  /** For a route: read off its handler (VALUE_ROUTES_DERIVED), or decided by a person (VALUE_DECIDED_BY_HAND). */
+  decided?: "from-the-handler" | "by-a-person";
+  /** The calls from the handler or job to the ledger posting. */
+  chain?: string;
+  /** Where a person decided it: the file and line, and why. */
+  at?: string;
+  why?: string;
+  /** The one money list that holds the route. */
+  list?: ValueList;
+  /** What that list means for an agent today, in a sentence. It describes the connector and decides nothing. */
+  forAgents?: string;
+  /** For a route a dated ruling opened: who ruled and when, the ruling's words, and the question for the founder. */
+  ruling?: string;
+  rulingWords?: string;
+  forTheFounder?: string;
+}
+
+/**
+ * The parts of shared/valueRoutes.ts the registry reads, handed in so this file stays pure and the self-test can hand
+ * in fixtures: the table read off the handlers, the routes a person decided, the routes a ruling opened, and the three
+ * money lists in their order.
+ */
+export interface ValueTables {
+  file: string;
+  derived: Readonly<Record<string, string>>;
+  byHand: readonly { route: string; moves: boolean; at: string; why: string }[];
+  ruled: readonly { route: string; ruling: string; words: string; why: string; forTheFounder?: string }[];
+  lists: ReadonlyArray<readonly [ValueList, readonly string[]]>;
+}
+
+/** What each money list means for an agent today. Each describes the connector as it stands and decides nothing. */
+export const FOR_AGENTS: Record<ValueList, string> = {
+  "closed-now": "The connector's money rule names this route (CLOSED_NOW), so it is always a person's act.",
+  "awaiting-instruction-check":
+    "Kept as the connector had it before the money fix, which agent.tier gives. The recorded-instruction check that will cover every value route is not built yet, so nothing asks an agent for a recorded instruction today.",
+  "opened-by-ruling": "A dated ruling opened this route to an agent; ruling, rulingWords and why say where value moves and what keeps it shut.",
+};
+
+/** The money lists that hold a route, in their order. Exactly one is right; the check says so when it is not. */
+export function listsHolding(key: string, t: ValueTables): ValueList[] {
+  return t.lists.filter(([, keys]) => keys.includes(key)).map(([name]) => name);
+}
+
+/** A route's word on value from the tables, or nothing when they name the route nowhere. */
+export function valueOfRoute(key: string, t: ValueTables): ValueFacts | undefined {
+  const hand = t.byHand.find((d) => d.route === key);
+  const derived = Object.prototype.hasOwnProperty.call(t.derived, key) ? t.derived[key] : undefined;
+  if (!hand && derived === undefined) return undefined;
+  const moves = hand ? hand.moves : true;
+  const v: ValueFacts = hand
+    ? { from: t.file, moves, decided: "by-a-person", at: hand.at, why: hand.why }
+    : { from: t.file, moves, decided: "from-the-handler", chain: derived };
+  if (!moves) return v;
+  const [list] = listsHolding(key, t);
+  if (list) {
+    v.list = list;
+    v.forAgents = FOR_AGENTS[list];
+  }
+  const r = t.ruled.find((o) => o.route === key);
+  if (r) {
+    v.ruling = r.ruling;
+    v.rulingWords = r.words;
+    v.why = r.why;
+    if (r.forTheFounder) v.forTheFounder = r.forTheFounder;
+  }
+  return v;
+}
+
+/**
+ * THE CROSS-CHECK. The registry's own scan of each handler (`scanned`: route key to its chain, or null where the scan
+ * finds none), set beside the derived table: a route one reader sees reach the ledger and the other does not is a
+ * disagreement, and the check fails on it, because one of the two readers has gone wrong. A route a person decided is
+ * left to that person, except where they said it moves nothing and the scan finds a way to the ledger. Every route
+ * that moves value sits in exactly one money list, and a list names only routes that move value.
+ */
+export function valueProblems(scanned: ReadonlyMap<string, readonly string[] | null>, t: ValueTables): Problem[] {
+  const out: Problem[] = [];
+  const id = (key: string) => `route:${key}`;
+  const hand = new Map(t.byHand.map((d) => [d.route, d]));
+  const derives = (key: string) => Object.prototype.hasOwnProperty.call(t.derived, key);
+  for (const key of Object.keys(t.derived)) {
+    if (!scanned.has(key)) out.push({ rule: "5 value cross-check", id: id(key), what: `${t.file} derives this route and the registry reads no such route` });
+    else if (!scanned.get(key) && !hand.has(key)) out.push({ rule: "5 value cross-check", id: id(key), what: `${t.file} derives a way to the ledger (${t.derived[key]}) and the registry's scan finds none` });
+  }
+  for (const [key, chain] of scanned) {
+    if (!chain) continue;
+    const h = hand.get(key);
+    if (h && !h.moves) out.push({ rule: "5 value cross-check", id: id(key), what: `a person decided it moves nothing (${h.at}) and the registry's scan finds a way to the ledger: ${chain.join(" > ")}` });
+    else if (!h && !derives(key)) out.push({ rule: "5 value cross-check", id: id(key), what: `the registry's scan finds a way to the ledger (${chain.join(" > ")}) and ${t.file} does not derive it` });
+  }
+  for (const d of t.byHand) if (!scanned.has(d.route)) out.push({ rule: "5 value cross-check", id: id(d.route), what: `${t.file} decides this route by hand and the registry reads no such route` });
+  const moving = new Set([...Object.keys(t.derived), ...t.byHand.filter((d) => d.moves).map((d) => d.route)]);
+  for (const key of [...moving].sort()) {
+    const lists = listsHolding(key, t);
+    if (lists.length !== 1)
+      out.push({ rule: "5 value list", id: id(key), what: lists.length ? `moves value and sits in ${lists.length} money lists (${lists.join(", ")}); it belongs in one` : `moves value and sits in no money list of ${t.file}` });
+  }
+  for (const [name, keys] of t.lists) for (const key of keys) if (!moving.has(key)) out.push({ rule: "5 value list", id: id(key), what: `the ${name} list names it and ${t.file} does not find that it moves value` });
+  return out;
 }
 
 /** Who may use it, as a DESCRIPTION of its door. Never read as a gate. */
@@ -101,6 +208,7 @@ export interface Item {
   measured?: Record<string, number>;
   agent?: AgentTier;
   movesValue?: "yes" | "not-seen";
+  value?: ValueFacts;
   relations: Rel[];
   source?: string;
   status?: "live" | "partial" | "held";
@@ -118,7 +226,10 @@ export interface Words {
   imported?: string;
   /** Hand-kept relations, checked like any other. */
   relations?: Rel[];
-  /** A stricter word on value: a person may say a route moves value where the scan sees nothing, and must say why. */
+  /**
+   * A stricter word on value, for a job only: a person may say a job moves value where the scan sees nothing, and must
+   * say why. A route's value has its one home in shared/valueRoutes.ts (VALUE_DECIDED_BY_HAND), and words refuse it.
+   */
   movesValue?: { yes: true; why: string };
   /** For rules: the files and tests that enforce it. */
   enforcedBy?: string[];
@@ -139,6 +250,7 @@ export interface Entry {
   agent?: AgentTier;
   movesValue?: "yes" | "not-seen";
   movesValueWhy?: string;
+  value?: ValueFacts;
   relations: Rel[];
   inbound: Inbound[];
   source?: string;
@@ -223,9 +335,13 @@ export function assemble(items: readonly Item[], words: Readonly<Record<string, 
     for (const f of w?.testedBy ?? []) rels.push({ rel: "tested-by", to: `file:${f}` });
     let movesValue = it.movesValue;
     let movesValueWhy: string | undefined;
-    if (w?.movesValue?.yes) {
+    let value = it.value;
+    if (w?.movesValue && it.kind === "route") {
+      problems.push({ rule: "5 value has one home", id: it.id, what: "hand words mark a route's value: a route is decided in shared/valueRoutes.ts (VALUE_DECIDED_BY_HAND), so move it there" });
+    } else if (w?.movesValue?.yes) {
       movesValue = "yes";
       movesValueWhy = w.movesValue.why;
+      value = { from: "hand", moves: true, why: w.movesValue.why };
     }
     entries.push({
       id: it.id,
@@ -240,6 +356,7 @@ export function assemble(items: readonly Item[], words: Readonly<Record<string, 
       ...(it.agent ? { agent: it.agent } : {}),
       ...(movesValue ? { movesValue } : {}),
       ...(movesValueWhy ? { movesValueWhy } : {}),
+      ...(value ? { value } : {}),
       relations: uniqRels(rels),
       inbound: [],
       ...(it.source ? { source: it.source } : {}),

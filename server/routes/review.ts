@@ -78,6 +78,7 @@ import {
   markProposalDecided,
   proposalById,
   proposalQueue,
+  proposalTotal,
   proposalsInBatch,
   reopenProposalsFor,
   reresolveSubjects,
@@ -102,6 +103,7 @@ import { readProposedSeats, type LiveCircle } from "../lib/proposedSeats";
 import {
   acceptQuestProposal,
   questProposalQueue,
+  questProposalTotal,
   rejectQuestProposal,
   type HumanReward,
 } from "../lib/questProposals";
@@ -276,7 +278,7 @@ export function register(app: Express, deps: Deps): void {
     if (!readsProposals && !readsQuestsAlone) return res.status(401).json({ error: "auth_required" });
     const readsQuests = readsProposals || readsQuestsAlone;
     const pool = getPool();
-    const [proposals, quests, drops, drafts, previewContext] = await Promise.all([
+    const [proposals, quests, drops, drafts, previewContext, proposalsWaiting, questsWaiting] = await Promise.all([
       readsProposals ? proposalQueue(pool, "proposed") : Promise.resolve([] as ExternalProposalRow[]),
       readsQuests
         ? questProposalQueue(pool, "proposed")
@@ -284,6 +286,10 @@ export function register(app: Express, deps: Deps): void {
       readsProposals ? recentDrops(pool, 30) : Promise.resolve([] as Awaited<ReturnType<typeof recentDrops>>),
       readsProposals ? listDrafts(pool, { status: "open" }) : Promise.resolve(null),
       readsProposals ? loadPreviewContext(pool) : Promise.resolve(null),
+      // The true number of each queue. Each list above stops at the most one read sends (500), so `counts` below is
+      // what was sent, and a queue longer than that counts short in anything that reads it as the queue's number.
+      readsProposals ? proposalTotal(pool, "proposed") : Promise.resolve(0),
+      readsQuests ? questProposalTotal(pool, "proposed") : Promise.resolve(0),
     ]);
 
     const batches = new Map<string, ReturnType<typeof toCard>[]>();
@@ -350,6 +356,9 @@ export function register(app: Express, deps: Deps): void {
       stuckDrafts,
       openDrafts,
       counts: { proposals: proposals.length, quests: quests.length },
+      // How many wait in each queue, whatever was sent above: never below `counts` (a row decided between the two reads
+      // can only make the list longer than the count, so the larger of the two is said).
+      totals: { proposals: Math.max(proposalsWaiting, proposals.length), quests: Math.max(questsWaiting, quests.length) },
       scope: { proposals: readsProposals, quests: readsQuests },
     });
   });
