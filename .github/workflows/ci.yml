@@ -170,6 +170,9 @@ jobs:
   # stale. distFreshness hashes EVERY input of a bundle built on another
   # machine, because an mtime on the downloading runner proves nothing about
   # it (see that file's header), and the check prints how many it hashed.
+  # "Another machine" is the checkout directory's inode and birth time, not
+  # the hostname: on the first run of this, verify's runner had the build
+  # runner's hostname and path (scripts/lib/checkoutIdentity.mjs).
   #
   # WHY A JOB OF ITS OWN, AND NOT verify. `needs:` waits for a whole job, and
   # verify takes 6m38s to 10m10s (main, 28 Nov), so shards that needed verify
@@ -186,14 +189,24 @@ jobs:
   #   tests-ran-once   23s to 30s, starting after the slowest shard
   #   whole run        13m39s to 14m44s: the slowest shard, then tests-ran-once
   #
-  # AFTER: the same path with this job in front of it and the shard's own build
-  # taken out, so about this job's length (about 1m40s) less the shard build it
-  # replaces (about 1m20s), plus the download and the check. Roughly half a
-  # minute longer at worst, for seven fewer builds a run and every job testing
-  # the same bytes. The measured run is in the pull request that made this
-  # change; read docs/ARCHITECTURE.md ("How CI runs the gate") for the numbers.
-  # (Shards that started at once and polled for the artifact would win that
-  # half minute back, at the cost of an API poll in every job. Not done.)
+  # AFTER, measured on this change's own pull_request run (46202598838):
+  #
+  #   build            1m45s (the build itself 1m22s, the upload 2s, 9.5 MB)
+  #   verify           8m58s, starting at +1m49s
+  #   test (i/6)       8m22s to 10m35s; download 1s to 3s, the check 1s
+  #   browser-smoke    12m02s, of which 5m08s was its checkout failing to reach
+  #                    github.com twice (a runner fault); about 7m without it
+  #   tests-ran-once   26s, done at +12m52s
+  #
+  # The suite now starts 2m37s to 2m52s into the run, against 1m32s to 2m23s
+  # before: this job in front (1m47s) less the shard's own build. So the path
+  # is about half a minute to a minute longer by construction, and the run is
+  # still decided by the slowest shard's Test step, which moved by minutes
+  # between identical runners in the runs above (this one's was 9m35s). What
+  # it buys: seven fewer builds a run (about six runner-minutes net) and one
+  # bundle under every job. (Shards that started at once and polled for the
+  # artifact would win most of that back, at the cost of an API poll in every
+  # job. Not done.)
   #
   # A RE-RUN. The artifact is named by the attempt that built it, and every
   # job reads that attempt from this job's output, so `gh run rerun --failed`

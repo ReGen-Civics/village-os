@@ -26,6 +26,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkoutIdentity } from "./lib/checkoutIdentity.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "check-dist-artifact.mjs");
@@ -67,7 +68,10 @@ git(root, ["commit", "-q", "-m", "base"]);
 const HEAD = git(root, ["rev-parse", "HEAD"]);
 
 const ELSEWHERE = { host: "the-build-runner", root: "/home/runner/work/village-os/village-os" };
-const HERE_NOW = { host: os.hostname(), root };
+// What the real build scripts stamp, from the same helper distFreshness reads with.
+const HERE_NOW = checkoutIdentity(root);
+// Run 46202598838: another runner with this runner's hostname and path. Only the directory differs.
+const TWIN = { ...HERE_NOW, dir: "1:1" };
 
 /** A dist as `pnpm build` leaves it, with both freshness receipts. */
 function makeDist({ builtOn = ELSEWHERE, sha = HEAD.slice(0, 7) } = {}) {
@@ -200,6 +204,17 @@ try {
     const r = checkIt();
     passes(r, "the mtime pre-filter is trusted in the checkout that built");
     assert.match(r.out, /freshness: 0 of 2 inputs hashed \(server receipt written here, client receipt here\)/, r.out);
+    git(root, ["checkout", "-q", "--", "server/a.ts"]);
+  });
+
+  check("a receipt with this host and this path but another checkout directory is elsewhere, so the stale edit is refused", () => {
+    makeDist({ builtOn: TWIN });
+    writeReceipt();
+    write("server/a.ts", "export const a = 'not what was built';\n");
+    fs.utimesSync(at("server/a.ts"), new Date("2001-01-01"), new Date("2001-01-01"));
+    const r = checkIt();
+    refused(r, /have changed since it was built: server\/a\.ts/, "hostname twin");
+    assert.match(r.out, /2 of 2 inputs hashed \(server receipt written elsewhere/, r.out);
     git(root, ["checkout", "-q", "--", "server/a.ts"]);
   });
 

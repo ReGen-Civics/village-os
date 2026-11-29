@@ -17,8 +17,8 @@
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { checkoutIdentity } from "./lib/checkoutIdentity.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "dist", ".build-inputs.client.json");
@@ -63,6 +63,6 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 // builtOn: where this receipt was written. server/db/distFreshness.ts lets an
 // mtime vouch for an input only in this same checkout on this same machine; a
 // bundle that travelled (ci.yml's build artifact) has every input hashed.
-const builtOn = { host: os.hostname(), root: ROOT };
+const builtOn = checkoutIdentity(ROOT);
 fs.writeFileSync(OUT, `${JSON.stringify({ builtAt: Date.now(), builtOn, client }, null, 0)}\n`);
 console.log(`  dist/public receipt written from ${Object.keys(client).length} client inputs`);

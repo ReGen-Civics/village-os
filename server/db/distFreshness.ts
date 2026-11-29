@@ -37,22 +37,28 @@
  * other jobs as an artifact, a bundle routinely arrives from another machine,
  * and there a source file older than `builtAt` proves nothing: it was checked
  * out on a different disk from a commit the bundle may never have seen. Each
- * receipt therefore records where it was written (`builtOn`, the hostname and
- * the checkout path), and a receipt from anywhere else, or one too old to
- * say, has EVERY input hashed. A downloaded bundle is judged on content alone;
- * a stale one is refused by name even when every mtime says "untouched".
- * `distFreshnessReport()` returns how many inputs were hashed, so a caller can
- * show that this is what happened (scripts/check-dist-artifact.mjs prints it).
+ * receipt therefore records where it was written (`builtOn`: the hostname, the
+ * checkout path, and the checkout directory's own inode and creation time,
+ * because GitHub's runners reuse hostnames and paths across machines), and a
+ * receipt from anywhere else, or one too old to say, has EVERY input hashed.
+ * scripts/lib/checkoutIdentity.mjs is the one definition, for the build
+ * scripts that write it and for this file that reads it. A downloaded bundle
+ * is judged on content alone; a stale one is refused by name even when every
+ * mtime says "untouched". `distFreshnessReport()` returns how many inputs were
+ * hashed, so a caller can show that this is what happened
+ * (scripts/check-dist-artifact.mjs prints it).
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { writtenHere as identityMatches } from "../../scripts/lib/checkoutIdentity.mjs";
 
-/** Where a receipt was written: the machine and the checkout. */
+/** Where a receipt was written: the machine, the checkout path, the checkout directory. */
 export interface BuiltOn {
   host: string;
   root: string;
+  /** `<inode>:<birth time in ns>` of the checkout directory. */
+  dir?: string;
 }
 
 export interface ServerManifest {
@@ -101,22 +107,14 @@ function digest(file: string): string | null {
   }
 }
 
-/** Windows paths compare without case; a drive letter typed either way is the same checkout. */
-function samePath(a: string, b: string): boolean {
-  const x = path.resolve(a);
-  const y = path.resolve(b);
-  return process.platform === "win32" ? x.toLowerCase() === y.toLowerCase() : x === y;
-}
-
 /**
  * May an mtime here vouch for an input this receipt hashed? Only when the
- * receipt was written on this machine, in this checkout. A receipt with no
- * `builtOn` predates the field and cannot say, so it gets the full hash: the
- * slow answer is the safe one.
+ * receipt was written on this machine, in this checkout directory. A receipt
+ * with no `builtOn`, or no `dir`, predates the field and cannot say, so it gets
+ * the full hash: the slow answer is the safe one.
  */
 function writtenHere(on: BuiltOn | undefined): boolean {
-  if (!on || typeof on.host !== "string" || typeof on.root !== "string") return false;
-  return on.host === os.hostname() && samePath(on.root, ROOT);
+  return identityMatches(on, ROOT);
 }
 
 function changedSince(

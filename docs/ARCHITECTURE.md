@@ -2022,7 +2022,10 @@ must match a digest written at build time, and `server/db/distFreshness.ts`
 must find it fresh against the sources in the job's own checkout. The
 freshness receipts were written on another runner, so there every input is
 hashed and no local mtime can vouch for one: a stale bundle is still refused
-by name. A job that cannot get the build fails; none builds for itself. The
+by name. "Another runner" is decided by the checkout directory's inode and
+birth time (`scripts/lib/checkoutIdentity.mjs`), because GitHub reuses
+hostnames: on the first run, verify's runner had the build runner's hostname
+and path. A job that cannot get the build fails; none builds for itself. The
 nine jobs a green counts keep their names; `build` is a tenth in front of
 them, and a red `build` turns all nine red.
 
@@ -2030,10 +2033,16 @@ The critical path BEFORE, on three main push runs (28 Nov 2026): eight jobs
 each ran their own build (50s to 1m25s); `verify` took 6m38s to 10m10s,
 `browser-smoke` 7m18s to 7m59s, the shards 7m57s to 14m10s, and the run
 13m39s to 14m44s, which is the slowest shard plus `tests-ran-once` (about
-25s). AFTER: the same path with the `build` job (about 1m40s) in front and
-the slowest shard's own build (about 1m20s) taken out, so roughly half a
-minute longer at worst, for seven fewer builds a run and one bundle under
-every job. The measured run is in the pull request that made the change.
+25s). The suite started 1m32s to 2m23s into the run.
+
+AFTER, on the change's own run (46202598838): `build` 1m45s, `verify` 8m58s,
+the shards 8m22s to 10m35s (download and check 2s to 4s), `tests-ran-once`
+done at 12m52s, `browser-smoke` 12m02s of which 5m08s was its checkout failing
+to reach github.com. The suite now starts 2m37s to 2m52s in, so the path is
+about half a minute to a minute longer by construction; the slowest shard's
+Test step, which moves by minutes between identical runners, still decides
+the run. What that buys: seven fewer builds a run and one bundle under every
+job.
 
 Pushing `main` deploys production, so the gate is the release process:
 nothing merges red, and nothing green is assumed to work until the loop has
