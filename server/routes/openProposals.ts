@@ -150,7 +150,7 @@ import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposa
 import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow, readTranscriptionChoice, transcriptionSettings, writeTranscriptionChoice } from "../lib/voiceTranscription";
 import { TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
-import { limitState } from "../repos/rateHits";
+import { countInWindow, limitState } from "../repos/rateHits";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
 import { checkProposalFiles, checkVoiceClips, checkVoiceNotes, readVoiceNote, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
 
@@ -495,7 +495,7 @@ export function register(app: Express, deps: Deps): void {
   // "Draft my answers from what I said" (Rye, 14 Nov 2026): the same door, roles and season goals as the form.
   registerVoiceDraft(app, { door, offered, seasonGoals: async () => target((await settings()).term)?.goals.map((g) => g.text) ?? [], limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), authedUser, clientIp, ipBucket, villageName: projectName });
   // "Write down my words" (the lead, 17 Nov 2026): one take to the village's transcription service, behind the same door and caps of its own.
-  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), ...(deps.voiceTranscribe ?? {}) });
+  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), countHits: (key, windowMs) => countInWindow(getPool(), key, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), ...(deps.voiceTranscribe ?? {}) });
 
   app.get("/api/open-proposals/form", async (req, res) => {
     const d = await door(req.query.link);

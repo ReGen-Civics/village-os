@@ -24,6 +24,8 @@ import type { BudgetLook } from "./budgetLook";
 import BudgetLineRow from "./BudgetLineRow";
 import { readBudgetSheet, type SheetRow } from "./budgetSheet";
 import { CATEGORY_WORDS } from "./budgetWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface Props {
   call: BudgetCall;
@@ -258,11 +260,11 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={look.label}>
         {t({ message: "Label", context: "budget line field" })}
-        <input id={`${idp}-label`} className={look.field} value={f.label} onChange={(e) => set({ ...f, label: e.target.value })} placeholder={t({ message: "Garden crew pay", context: "budget line field example" })} />
+        <MicInput id={`${idp}-label`} className={look.field} value={f.label} onChange={(e) => set({ ...f, label: e.target.value })} placeholder={t({ message: "Garden crew pay", context: "budget line field example" })} />
       </label>
       <label className={look.label}>
         {t({ message: "Period", context: "budget line field" })}
-        <input id={`${idp}-period`} className={look.field} value={f.period} onChange={(e) => set({ ...f, period: e.target.value })} />
+        <MicInput id={`${idp}-period`} className={look.field} value={f.period} onChange={(e) => set({ ...f, period: e.target.value })} />
       </label>
       <label className={look.label}>
         {t({ message: "Category", context: "budget line field" })}
@@ -282,17 +284,17 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
         <>
           <label className={look.label}>
             {t({ message: "Circle (empty for the whole village)", context: "budget line field" })}
-            <input id={`${idp}-circle`} className={look.field} value={f.circle} onChange={(e) => set({ ...f, circle: e.target.value })} />
+            <MicInput id={`${idp}-circle`} className={look.field} value={f.circle} onChange={(e) => set({ ...f, circle: e.target.value })} />
           </label>
           <label className={look.label}>
             {t({ message: "Role (if the line pays one role)", context: "budget line field" })}
-            <input id={`${idp}-role`} className={look.field} value={f.role} onChange={(e) => set({ ...f, role: e.target.value })} />
+            <MicInput id={`${idp}-role`} className={look.field} value={f.role} onChange={(e) => set({ ...f, role: e.target.value })} />
           </label>
         </>
       )}
       <label className={`${look.label} sm:col-span-2`}>
         {t({ message: "Note", context: "budget line field" })}
-        <input id={`${idp}-note`} className={look.field} value={f.note} onChange={(e) => set({ ...f, note: e.target.value })} />
+        <MicInput id={`${idp}-note`} className={look.field} value={f.note} onChange={(e) => set({ ...f, note: e.target.value })} />
       </label>
     </div>
   );
@@ -331,11 +333,11 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
           </label>
           <label className={look.label}>
             {t({ message: "Or paste the cells", context: "budget upload field" })}
-            <textarea id="budget-sheet" rows={5} className={`${look.field} font-mono`} value={sheet} onChange={(e) => { setSheet(e.target.value); setPreview(null); }} />
+            <GrowingTextField id="budget-sheet" rows={5} className={`${look.field} font-mono`} value={sheet} onChange={(e) => { setSheet(e.target.value); setPreview(null); }} />
           </label>
           <label className={look.label}>
             {t({ message: "A name for this upload (optional)", context: "budget upload field" })}
-            <input className={look.field} value={sourceLabel} maxLength={120} onChange={(e) => setSourceLabel(e.target.value)} placeholder={t({ message: "November budget sheet", context: "budget upload field example" })} />
+            <MicInput className={look.field} value={sourceLabel} maxLength={120} onChange={(e) => setSourceLabel(e.target.value)} placeholder={t({ message: "November budget sheet", context: "budget upload field example" })} />
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
             <input type="checkbox" className="mt-1 accent-notice" checked={whole} onChange={(e) => { setWhole(e.target.checked); setPreview(null); }} />

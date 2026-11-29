@@ -21,6 +21,7 @@ import type { GuestDoor } from "@shared/comms/guests";
 import { useModule } from "@/modules/ModuleProvider";
 import { i18n } from "@/i18n/i18n";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const jsonHeaders = (): Record<string, string> => ({ "Content-Type": "application/json" });
 
@@ -126,7 +127,7 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
       <p className="text-sm text-foreground"><Trans context="GuestRsvpForm, p">Come as a guest. No account needed.</Trans></p>
       <label className="block text-xs text-muted-foreground">
         Your name
-        <input
+        <MicInput
           value={name}
           onChange={(e) => setName(e.target.value)}
           required

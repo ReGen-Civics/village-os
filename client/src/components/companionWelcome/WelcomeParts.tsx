@@ -17,6 +17,7 @@ export function NameBox({ initial, quiet, onSend }: { initial: string; quiet: bo
       <label htmlFor="cw-name" className="sr-only">
         <Trans context="companion welcome">A name for your companion</Trans>
       </label>
+      {/* textbox-ok: the welcome's own mic sits beside it and sets the whole name */}
       <input
         id="cw-name"
         className={INPUT}

@@ -19,6 +19,7 @@ import {
 } from "./moon";
 import { BTN_GOLD, BTN_LINK, EYEBROW, HINT, INPUT, NIGHT_CARD } from "./ui";
 import { Trans } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const ROW: Record<Frequency, number> = { siddhi: 0, gift: 1, shadow: 2 };
 
@@ -120,7 +121,7 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
         <div className="mt-2 flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-sm text-foreground">
             {promptFor(mine)}
-            <textarea className={`${INPUT} min-h-24 py-2`} value={text} onChange={(e) => setText(e.target.value)} />
+            <GrowingTextField className={`${INPUT} min-h-24 py-2`} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm text-foreground">{FREQUENCY_PROMPT}</legend>

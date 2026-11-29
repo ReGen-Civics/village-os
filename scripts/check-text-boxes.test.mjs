@@ -44,6 +44,10 @@ const ok = (cond, label) => {
   ok(counted(`export const A = () => <input readOnly value="x" />;`) === 0, "a read-only field is exempt");
   ok(counted(`export const A = ({ s }) => <input type={s ? "text" : "password"} />;`) === 0, "a show-or-hide password is exempt");
   ok(counted(`export const A = ({ k }) => <input type={k} />;`) === 1, "a type the script cannot read counts");
+  ok(counted(`export const A = () => <input type="text" name="hp" tabIndex={-1} autoComplete="off" />;`) === 0, "a honeypot is exempt");
+  ok(counted(`export const A = () => <input tabIndex={-1} />;`) === 1, "tabIndex -1 alone is not a honeypot");
+  ok(counted(`export const A = () => <input maxLength={3} />;`) === 0, "a three-letter code is exempt");
+  ok(counted(`export const A = () => <input maxLength={40} />;`) === 1, "a forty-character name is not");
   ok(counted(`export const A = () => (\n  // textbox-ok: a hex colour, never spoken\n  <input value="#fff" />\n);`) === 0, "a waiver on the line above holds");
   ok(counted(`export const A = () => <input /* textbox-ok: a slug */ value="a-b" />;`) === 0, "a waiver on the tag holds");
   ok(counted(`export const A = () => <input /* textbox-ok: */ value="a-b" />;`) === 1, "a waiver with no reason does not");

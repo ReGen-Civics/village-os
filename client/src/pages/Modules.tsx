@@ -35,6 +35,7 @@ import type { ModuleTier } from "@shared/modules";
 import { useCatalyst } from "@/lib/gameApi";
 import { TendingHands } from "@/components/sacred/living";
 import { useMemo, useState } from "react";
+import MicInput from "@/components/form/MicInput";
 
 function BuilderCard({ guideUrl, poolUrl }: { guideUrl: string; poolUrl: string }) {
   return (
@@ -104,7 +105,7 @@ export function ShelfToolbar({
   const { t } = useLingui();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <input
+      <MicInput
         type="search"
         value={f.query}
         onChange={(e) => set({ query: e.target.value })}
@@ -196,11 +197,16 @@ export function ModuleLibraryBody() {
                 <Trans context="module library lede: said to a reader who can turn a module on">Turn on the ones your village wants.</Trans>{" "}
               </>
             )}
-            A village{" "}
-            <InfoTip tip={`Every module ships off. ${catalyst.aNameCap} turns one on for members or for everyone, and the four core modules are always there.`}><Trans context="Modules, InfoTip">turns on</Trans></InfoTip>{" "}
-            what it needs and leaves the rest on the shelf, and every card{" "}
-            <InfoTip tip={`On a card, "${TIER_PILL.connected}" means the module talks to a service that runs somewhere else, and "${TIER_PILL.managed}" means a vendor runs it for you. A card with neither pill runs entirely here.`}><Trans context="Modules, InfoTip">wears its pills</Trans></InfoTip>{" "}
-            so you can read it at a glance.
+            {/* Rye, 28 Nov 2026: for a reader who can turn modules on, the lede is his two sentences and nothing after them. */}
+            {!viewer.canSwitch && (
+              <>
+                A village{" "}
+                <InfoTip tip={`Every module ships off. ${catalyst.aNameCap} turns one on for members or for everyone, and the four core modules are always there.`}><Trans context="Modules, InfoTip">turns on</Trans></InfoTip>{" "}
+                what it needs and leaves the rest on the shelf, and every card{" "}
+                <InfoTip tip={`On a card, "${TIER_PILL.connected}" means the module talks to a service that runs somewhere else, and "${TIER_PILL.managed}" means a vendor runs it for you. A card with neither pill runs entirely here.`}><Trans context="Modules, InfoTip">wears its pills</Trans></InfoTip>{" "}
+                so you can read it at a glance.
+              </>
+            )}
           </p>
           {steward && !viewer.launched && (
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">

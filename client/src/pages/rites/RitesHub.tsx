@@ -18,6 +18,7 @@ import { BottomNav, Qr, RitesWorld, Stamps, TopBar } from "@/components/rites/pa
 import { ritesGet, ritesSend, type MeView, type RitesError } from "@/components/rites/ritesApi";
 import ModuleGate from "@/components/modules/ModuleGate";
 import { gameFetch } from "@/lib/gameApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 interface Newcomers {
   mayPair: boolean;
@@ -71,7 +72,7 @@ function Greeting({ newcomerId, initial }: { newcomerId: string; initial: string
         setSaved(true);
       }}
     >
-      <textarea className="in" value={text} maxLength={400} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
+      <GrowingTextField className="in" value={text} maxLength={400} onChange={(e) => { setText(e.target.value); setSaved(false); }} />
       <button className="btn gold small" style={{ marginTop: 8 }} disabled={!text.trim()}>
         {saved ? <Trans context="rites">Saved</Trans> : <Trans context="rites">Save the first word</Trans>}
       </button>
@@ -108,7 +109,7 @@ function Invite() {
           <label className="f" htmlFor="letter-line" style={{ marginTop: 0 }}>
             <Trans context="rites">A line in your own words</Trans>
           </label>
-          <textarea id="letter-line" className="in" maxLength={200} value={line} aria-describedby="letter-line-hint" onChange={(e) => { setLine(e.target.value); setSaved(false); }} />
+          <GrowingTextField id="letter-line" className="in" maxLength={200} value={line} aria-describedby="letter-line-hint" onChange={(e) => { setLine(e.target.value); setSaved(false); }} />
           <p id="letter-line-hint" className="tiny muted" style={{ marginTop: 6 }}>
             <Trans context="rites">Anyone holding the link reads this line. Keep private places and plans out of it.</Trans>
           </p>

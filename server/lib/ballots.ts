@@ -97,6 +97,7 @@ import {
   rerunQuorumPct,
 } from "../../shared/quorumFallback";
 import { closeAndOpenQuorumRerun } from "../repos/ballotReruns";
+import { agentsAmong } from "../repos/agentAccounts";
 import { deleteYesVote, openYesBallotIds } from "../repos/launchYesTakeBack";
 // 0219: the judgement line the proposer writes, and which subjects carry one.
 import { normaliseAlignment } from "../../shared/governingPurpose";
@@ -419,7 +420,10 @@ export async function openBallot(pool: Pool, input: OpenBallotInput): Promise<Op
    */
   const alignmentProblem = await purposeAlignmentRefusal(pool, input.subjectType, input.purposeAlignment);
   if (alignmentProblem) return { ok: false, error: alignmentProblem };
-  const electorate = input.electorate.filter((e) => e.userId);
+  // An agent account is on no roll, whoever built this one (the village's roll leaves them out already): it does not
+  // vote, so it may not count toward quorum or carry a delegation's weight.
+  const agents = await agentsAmong(pool, input.electorate.map((e) => e.userId));
+  const electorate = input.electorate.filter((e) => e.userId && !agents.has(e.userId));
   if (electorate.length === 0) {
     return { ok: false, error: "Nobody is eligible to vote on this, so the ballot refuses to open. Check who holds ballot.vote and, in custom mode, who holds weight" };
   }

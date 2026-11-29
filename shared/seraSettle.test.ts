@@ -6,8 +6,8 @@
  * Each block names the guard it holds, and the controls break that guard.
  */
 import { describe, expect, it } from "vitest";
-import type { Difference, DifferenceSubject } from "./seraDifferences";
-import { answerState, bulkPlan, changeLine, changesFor, draftHasChanged, withAnswers, type SettledRow } from "./seraSettle";
+import type { Difference, DifferenceSubject, FlagKey } from "./seraDifferences";
+import { answerState, BY_HAND_FLAGS, bulkLeftOut, bulkPlan, changeLine, changesFor, draftHasChanged, withAnswers, type SettledRow } from "./seraSettle";
 
 let n = 0;
 type Over = Omit<Partial<Difference>, "subject"> & { subject?: Partial<DifferenceSubject> };
@@ -191,8 +191,27 @@ describe("bulk takes only what may be taken together (R2, R30, R31)", () => {
     expect(bulkPlan(all, all).take).toEqual([plain]);
   });
 
+  // The coordinator's review of #1908: only the marks every new role carries are a person's to take it past.
+  it("by hand never takes a new role marked Check first for anything but being new", () => {
+    const others: FlagKey[] = ["matchedByName", "matchedEarlier", "matchedTwice", "sameNameAsLive", "wasOurs", "circleNotHere", "circleUnknown", "severalCircles", "duplicatePageId", "namesAMember", "heldHere"];
+    for (const key of others) {
+      const marked = diff({ kind: "roleAdd", lane: "decision", field: null, flags: [{ key: "baseUnknown" }, { key: "firstSight" }, { key }], bulkEligible: false, autoEligible: false });
+      expect(bulkLeftOut(marked, true), key).toBe("checkFirst");
+    }
+    // Every key the list can carry is either a person's to take past or in the list above: the record is keyed by
+    // FlagKey, so a new key fails the tests typecheck until it is placed.
+    const every: Record<FlagKey, true> = {
+      baseUnknown: true, firstSight: true, matchedByName: true, matchedEarlier: true, matchedTwice: true, sameNameAsLive: true,
+      wasOurs: true, circleNotHere: true, circleUnknown: true, severalCircles: true, duplicatePageId: true, namesAMember: true, heldHere: true,
+    };
+    expect([...BY_HAND_FLAGS, ...others].sort()).toEqual(Object.keys(every).sort());
+    const onlyNew = diff({ kind: "roleAdd", lane: "decision", field: null, flags: [{ key: "baseUnknown" }], bulkEligible: false, autoEligible: false });
+    expect(bulkLeftOut(onlyNew, true)).toBeNull();
+  });
+
   it("by hand never takes a new role that may not be taken at all, nor one that goes with its new circle", () => {
-    const named = diff({ kind: "roleAdd", lane: "decision", field: null, flags: [{ key: "namesAMember" }], bulkEligible: false, takeable: false, namesAMember: true });
+    // Marked only as new, so the tick takes it past Check first, and it still may not be taken.
+    const named = diff({ kind: "roleAdd", lane: "decision", field: null, flags: [{ key: "baseUnknown" }, { key: "firstSight" }], bulkEligible: false, takeable: false });
     expect(bulkPlan([named], [named], new Set([named.key])).leftOut.map((l) => l.why)).toEqual(["notTakeable"]);
     const { circle, roles } = newCircleWithRoles();
     const plan = bulkPlan([roles[0]], [circle, ...roles], new Set([roles[0].key]));

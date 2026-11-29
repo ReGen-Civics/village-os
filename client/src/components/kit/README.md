@@ -14,6 +14,9 @@ In code, for a place folder `components/admin/<place>/` (the folder named by the
   with a non-eager `import.meta.glob` and `React.lazy`, and passes Rail and Dock to KitPage as `rail` and `dock`.
 - `KitPage` is imported in exactly one file of the place, `frame.tsx`, which passes an empty `panel`. When the shell
   mounts KitPage itself, `frame.tsx` becomes a pass-through and nothing else in the place changes.
+  A place's `frame.tsx` may keep its KitPage: inside the shell's KitPage it is a pass-through. It draws only its
+  children, hands its `saveBar` and `dock` up to the outer's slots (and its `rail` too, when the outer has none; the
+  shell's own rail wins), and ignores its `panel`, `panelName`, `barLabel` and `folded`.
 - No file of the place draws a panel, a chat, Find anything or Scarlet, and none draws a `<textarea>` of its own.
 - **Import from the files, never the barrel**: `@/components/kit/KitPage`, `@/components/kit/KitSlip`,
   `@/components/kit/textBox` and so on. A barrel import once pulled the whole garden onto the members' side.
