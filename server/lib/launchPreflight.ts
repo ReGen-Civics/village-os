@@ -42,8 +42,9 @@
  * PURE. Every input is a fact the route read (server/routes/launchPreflight.ts).
  */
 import type { CarryFacts, CarryLang, Person } from "./launchCarryChanges";
+import { civilDateKey } from "../../shared/lunar";
 
-export type PreflightId = "door" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover";
+export type PreflightId = "door" | "opener" | "stones" | "governance" | "roll" | "stewards" | "season" | "handover";
 
 export interface PreflightCondition {
   id: PreflightId;
@@ -77,8 +78,19 @@ export interface PreflightFacts {
   governanceOn: boolean;
   /** The launch vote that is open now, or null. */
   voteOpen: { answered: number; onTheRoll: number; closesOn: string } | null;
-  /** Everybody the proposal could name for the steward role today. */
+  /**
+   * Everybody the proposal could name for the steward role today: a founder on the vote's roll as it would freeze,
+   * the two tests the propose route makes (`launchSlateProblem`, server/lib/launchProposal.ts).
+   */
   candidates: Person[];
+  /**
+   * Who may open the vote today: the founders on the roll of founders, people present here (`launchRoll("founders")`,
+   * which leaves out an account that has left, is not present, or is an agent's). The propose route lets only a person
+   * holding the founder role open it. Empty: nobody can, whatever else is met.
+   */
+  openers: Person[];
+  /** The village's own clock, so every day on the card is the day the village reads (the propose notice's clock). */
+  timeZone: string;
   /** Who chose what the launch hands over, and the day, or null when nobody has. */
   handoverChosen: { by: string; on: string } | null;
 }
@@ -99,6 +111,7 @@ interface Words {
   headingBrief: { open: string; carried: string; ready: string; short(n: number): string };
   /** The heading's second sentence: the conditions the card lists as open that do not hold the vote back. */
   besides: { ready(m: number): string; short(m: number): string; brief(m: number): string };
+  opener: { some(names: string): [string, string]; none: [string, string] };
   door: {
     ahead: [string, string];
     open(answered: number, of: number, closesOn: string): [string, string];
@@ -139,6 +152,7 @@ const EN: Words = {
   nobody: "nobody",
   title: {
     door: "The vote itself",
+    opener: "Who can open it",
     stones: "The stones that block the vote",
     governance: "Where the vote is held",
     roll: "The launch roll",
@@ -162,6 +176,13 @@ const EN: Words = {
     ready: (m) => (m === 1 ? "One is still open, and it does not hold the vote back." : `${m} are still open, and they do not hold the vote back.`),
     short: (m) => (m === 1 ? "One more is open, and it does not hold the vote back." : `${m} more are open, and they do not hold the vote back.`),
     brief: (m) => `${m} open, not blocking.`,
+  },
+  opener: {
+    some: (names) => [`Opening the vote is a founder's act, and ${names} can open it.`, `Opened by a founder: ${names}.`],
+    none: [
+      "Nobody can open this vote today. Opening it is a founder's act, and no account holding the founder role is a person present in the village now: each has left, has not signed in, or is an agent's.",
+      "Nobody can open it.",
+    ],
   },
   door: {
     ahead: ["This village has not held its launch vote, and none is open.", "Not held yet."],
@@ -190,12 +211,12 @@ const EN: Words = {
     ],
     away: (name, reason) =>
       reason === "not_signed_in"
-        ? `${name} holds the founder role and has never signed in: signing in once is enough.`
+        ? `${name} holds the founder role and does not count as present here, so that account is not on the roll.`
         : `${name} holds the founder role and has left the village, so that account does not count.`,
   },
   stewards: {
     choose: (names) => [`The founder who opens the vote names who carries the steward role, from: ${names}. Whoever is named and accepts holds it when the vote carries.`, `Named at the ask, from: ${names}.`],
-    nobodyToName: ["Nobody holds the founder role, so nobody can be named. With nobody named, nobody is seated and no power crosses.", "Nobody to name."],
+    nobodyToName: ["No founder on the vote's roll can be named. With nobody named, nobody is seated and no power crosses.", "Nobody to name."],
     named: (named, accepted) => [`Named on the open vote: ${named}. Accepted so far: ${accepted}.`, `Named: ${named}. Accepted: ${accepted}.`],
     namedNobody: ["The open vote names nobody. If it carries, nobody is seated and no power crosses.", "Nobody named."],
   },
@@ -220,6 +241,7 @@ const ES: Words = {
   nobody: "nadie",
   title: {
     door: "La votación en sí",
+    opener: "Quién puede abrirla",
     stones: "Las piedras que bloquean la votación",
     governance: "Dónde se celebra la votación",
     roll: "La lista del lanzamiento",
@@ -243,6 +265,13 @@ const ES: Words = {
     ready: (m) => (m === 1 ? "Una sigue abierta, y no detiene la votación." : `${m} siguen abiertas, y no detienen la votación.`),
     short: (m) => (m === 1 ? "Otra más está abierta, y no detiene la votación." : `Otras ${m} están abiertas, y no detienen la votación.`),
     brief: (m) => `${m} abiertas, sin bloquear.`,
+  },
+  opener: {
+    some: (names) => [`Abrir la votación le corresponde a una persona fundadora, y ${names} puede abrirla.`, `La abre una persona fundadora: ${names}.`],
+    none: [
+      "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y ninguna cuenta con el rol de fundación es una persona presente en la aldea ahora: cada una se ha ido, no ha iniciado sesión o es de un agente.",
+      "Nadie puede abrirla.",
+    ],
   },
   door: {
     ahead: ["Esta aldea no ha celebrado su votación de lanzamiento, y no hay ninguna abierta.", "Aún no celebrada."],
@@ -271,7 +300,7 @@ const ES: Words = {
     ],
     away: (name, reason) =>
       reason === "not_signed_in"
-        ? `${name} tiene el rol de fundación y nunca ha iniciado sesión: basta con iniciar sesión una vez.`
+        ? `${name} tiene el rol de fundación y no cuenta como presente aquí, así que esa cuenta no está en la lista.`
         : `${name} tiene el rol de fundación y ha dejado la aldea, así que esa cuenta no cuenta.`,
   },
   stewards: {
@@ -298,7 +327,16 @@ const ES: Words = {
 
 const WORDS: Record<CarryLang, Words> = { en: EN, es: ES };
 
-const day = (iso: string | null): string => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : "");
+/** The day an instant falls on in the village's clock (the propose notice's `deadlineInVillage` reads the same). */
+export function villageDay(at: unknown, timeZone: string): string {
+  const d = at instanceof Date ? at : new Date(String(at ?? ""));
+  if (!at || !Number.isFinite(d.getTime())) return "";
+  try {
+    return civilDateKey(d, timeZone || "UTC");
+  } catch {
+    return civilDateKey(d, "UTC");
+  }
+}
 
 /** The pre-flight card, from today's facts. */
 export function launchPreflight(facts: PreflightFacts, lang: CarryLang = "en"): Preflight {
@@ -319,8 +357,14 @@ export function launchPreflight(facts: PreflightFacts, lang: CarryLang = "en"): 
     "door",
     !carried && !facts.voteOpen,
     true,
-    carried ? w.door.carried(day(c.launchedAt)) : facts.voteOpen ? w.door.open(facts.voteOpen.answered, facts.voteOpen.onTheRoll, facts.voteOpen.closesOn) : w.door.ahead,
+    carried ? w.door.carried(villageDay(c.launchedAt, facts.timeZone)) : facts.voteOpen ? w.door.open(facts.voteOpen.answered, facts.voteOpen.onTheRoll, facts.voteOpen.closesOn) : w.door.ahead,
   );
+
+  // Who can open it: only a person holding the founder role (the propose route), so a village with none reads short
+  // whatever else is met. Asked only while the vote is ahead.
+  if (!carried && !facts.voteOpen) {
+    add("opener", facts.openers.length > 0, true, facts.openers.length ? w.opener.some(list(facts.openers.map((p) => p.name))) : w.opener.none, "/admin?tab=players");
+  }
 
   // The stones.
   const stoneTitles = list(facts.openStones.map((s) => s.title));

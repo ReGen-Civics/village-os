@@ -305,7 +305,7 @@ export function stoneOfWizardStep(step: string): Placed {
  * Every box the wizard draws, as `<group>.<key>` of the brand record, with the
  * step it is drawn in. A field sits on its step's stone. The test holds this
  * list to the two lists the wizard publishes (`IDENTITY_WIZARD_FIELDS` and
- * each step's measured `fields`). The last five are drawn inline by the wizard
+ * each step's measured `fields`). The last four are drawn inline by the wizard
  * and published nowhere, so they are here by reading the page, and a box added
  * there the same way is one this file cannot see.
  */

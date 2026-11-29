@@ -126,6 +126,8 @@ type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "overLimi
   liveHoldersOf(capability: string): Promise<string[]>;
   /** The village's currency as configured, "" when it is not set (R8). */
   projectCurrency(): string;
+  /** What the village calls its membership agreement, "" when it has no word of its own. */
+  commitmentName?(): string;
   /** The roles whose definition carries a power (`rolesCarrying`, server/index.ts). */
   rolesCarrying(capability: string): Array<{ id: string; name: string }>;
   /** Every role holding (`loadRoleHolders`, server/index.ts), for the role a writer acts through. */
@@ -362,7 +364,7 @@ export function register(app: Express, deps: Deps): void {
     const needed = ctx.stageIndexOf(MEMBER_RUNG);
     if (needed < 0 || ctx.stageIndex < needed) {
       // The rule is unchanged: the member rung. The words name the way to it, and the door (the road's Claim stone says the same).
-      res.status(403).json({ error: "members_only", message: "The budget is read by members of the village. Sign the membership agreement, and once the village accepts your signing the budget opens to you.", fixAt: "/love-letter" });
+      res.status(403).json({ error: "members_only", message: `The budget is read by members of the village. Sign the ${(deps.commitmentName?.() ?? "").trim() || "membership agreement"}, and once the village accepts your signing the budget opens to you.`, fixAt: "/love-letter" });
       return null;
     }
     return { user, ctx };

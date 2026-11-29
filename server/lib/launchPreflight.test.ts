@@ -7,7 +7,7 @@
  * to exactly the conditions the propose route itself refuses without.
  */
 import { describe, expect, it } from "vitest";
-import { launchPreflight, type PreflightFacts, type PreflightId } from "./launchPreflight";
+import { launchPreflight, villageDay, type PreflightFacts, type PreflightId } from "./launchPreflight";
 import type { CarryFacts } from "./launchCarryChanges";
 import { seasonTurnAtLaunch } from "./launchSeasonTurn";
 
@@ -48,6 +48,8 @@ function ready(over: Partial<PreflightFacts> = {}): PreflightFacts {
     governanceOn: true,
     voteOpen: null,
     candidates: [person("ida"), person("wren"), person("ruth")],
+    openers: [person("wren")],
+    timeZone: "UTC",
     handoverChosen: { by: "Ruth Fenn", on: "2026-12-20" },
     ...over,
   };
@@ -66,7 +68,7 @@ describe("a village ready to open its vote", () => {
     expect(card.canOpen).toBe(true);
     expect(card.heading).toBe("Every condition the vote needs is met. A founder can open it.");
     expect(card.headingBrief).toBe("Ready to open.");
-    expect(card.conditions.map((c) => c.id)).toEqual(["door", "stones", "governance", "roll", "stewards", "season", "handover"]);
+    expect(card.conditions.map((c) => c.id)).toEqual(["door", "opener", "stones", "governance", "roll", "stewards", "season", "handover"]);
     for (const c of card.conditions) {
       expect(c.met, c.id).toBe(true);
       expect(c.fixAt, `${c.id}: a condition that holds has nothing to fix`).toBeNull();
@@ -86,7 +88,7 @@ describe("a village ready to open its vote", () => {
   });
 
   it("marks which conditions the server itself refuses without", () => {
-    expect(card.conditions.filter((c) => c.blocks).map((c) => c.id)).toEqual(["door", "stones", "governance", "roll"]);
+    expect(card.conditions.filter((c) => c.blocks).map((c) => c.id)).toEqual(["door", "opener", "stones", "governance", "roll"]);
   });
 });
 
@@ -121,7 +123,7 @@ describe("a condition the server refuses without", () => {
     const card = launchPreflight(ready({ carry: carry({ roll: { kind: "founders", yesNeeded: 3, onIt: [person("wren"), person("ruth")], notOnIt: [{ ...person("ida"), reason: "not_signed_in" }] } }) }));
     expect(card.canOpen).toBe(false);
     expect(line(card, "roll").proof).toBe(
-      "2 on the roll, and the vote needs 3: Wren Ashby and Ruth Fenn. Ida Kestrel holds the founder role and has never signed in: signing in once is enough.",
+      "2 on the roll, and the vote needs 3: Wren Ashby and Ruth Fenn. Ida Kestrel holds the founder role and does not count as present here, so that account is not on the roll.",
     );
     expect(line(card, "roll").brief).toBe("2 of 3 on the roll.");
     // Two things short is said as a number, never as a sentence about effort.
@@ -225,5 +227,34 @@ describe("the heading counts what the card lists", () => {
 
   it("a card with nothing open says only the first sentence", () => {
     expect(launchPreflight(ready()).heading).toBe("Every condition the vote needs is met. A founder can open it.");
+  });
+});
+
+describe("the review's findings on what the card says (29 Nov 2026)", () => {
+  it("NOBODY CAN OPEN IT: with no founder present who is a person, the card does not say a founder can open it", () => {
+    const card = launchPreflight(ready({ openers: [] }));
+    expect(card.canOpen).toBe(false);
+    expect(line(card, "opener")).toMatchObject({ met: false, blocks: true, brief: "Nobody can open it.", fixAt: "/admin?tab=players" });
+    expect(card.heading).toBe("One condition stands between here and the vote.");
+    expect(card.heading).not.toContain("A founder can open it");
+  });
+
+  it("names who can open it, and asks nothing about it once the vote is open", () => {
+    expect(line(launchPreflight(ready()), "opener")).toMatchObject({ met: true, brief: "Opened by a founder: Wren Ashby." });
+    const open = launchPreflight(ready({ voteOpen: { answered: 1, onTheRoll: 3, closesOn: "2027-01-06" } }));
+    expect(open.conditions.some((c) => c.id === "opener")).toBe(false);
+  });
+
+  it("every day on the card is the village's day: a vote closing at 03:00 UTC closes the day before west of UTC", () => {
+    expect(villageDay("2027-01-06T03:00:00Z", "America/Costa_Rica")).toBe("2027-01-05");
+    expect(villageDay("2027-01-06T03:00:00Z", "UTC")).toBe("2027-01-06");
+    expect(villageDay(null, "UTC")).toBe("");
+    expect(villageDay("not a day", "UTC")).toBe("");
+  });
+
+  it("says only what the presence rule knows of an account off the roll, and promises no fix", () => {
+    const card = launchPreflight(ready({ carry: carry({ roll: { kind: "founders", yesNeeded: 3, onIt: [person("wren")], notOnIt: [{ ...person("ida"), reason: "not_signed_in" }] } }) }));
+    expect(line(card, "roll").proof).toContain("Ida Kestrel holds the founder role and does not count as present here");
+    expect(line(card, "roll").proof).not.toMatch(/never signed in|Signing in once|signing in once/);
   });
 });

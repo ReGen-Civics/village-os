@@ -387,7 +387,7 @@ const EN: Words = {
     rollShort: (on, need) => `${on} on the launch roll, and the vote needs ${need}. It cannot open yet.`,
     founderAway: (name, reason) =>
       reason === "not_signed_in"
-        ? `${name} holds the founder role and is not on the launch roll, because the account has never signed in. Signing in once is enough.`
+        ? `${name} holds the founder role and is not on the launch roll, because the account does not count as present here.`
         : `${name} holds the founder role and is not on the launch roll, because the account has left the village. It does not count.`,
     nobodyAccepted: "Nobody has accepted the steward role on the open vote. If it carries this way, nobody is seated, no power crosses, and an admin keeps the pay doors and hand minting.",
     payLeftOut: (n, names) =>
@@ -533,7 +533,7 @@ const ES: Words = {
     rollShort: (on, need) => `${on} en la lista del lanzamiento, y la votación necesita ${need}. Aún no puede abrirse.`,
     founderAway: (name, reason) =>
       reason === "not_signed_in"
-        ? `${name} tiene el rol de fundación y no está en la lista del lanzamiento, porque la cuenta nunca ha iniciado sesión. Basta con iniciar sesión una vez.`
+        ? `${name} tiene el rol de fundación y no está en la lista del lanzamiento, porque la cuenta no cuenta como presente aquí.`
         : `${name} tiene el rol de fundación y no está en la lista del lanzamiento, porque la cuenta ha dejado la aldea. No cuenta.`,
     nobodyAccepted: "Nadie ha aceptado el rol de custodia en la votación abierta. Si se aprueba así, nadie lo ocupa, ningún poder se traspasa, y una administración conserva las puertas de pago y la acuñación a mano.",
     payLeftOut: (n, names) =>
