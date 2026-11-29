@@ -23,7 +23,8 @@ export type Read<T> =
 export interface LedgerRead {
   invariants?: { ok?: boolean };
   tokens?: Array<{ tokenType: string; heldByMembers: number; name?: string }>;
-  systemAccounts?: Array<{ id: string; faucet?: boolean; tokenType: string | null; issuedToDate?: number }>;
+  // The route leaves issuedToDate out for an account that is not a faucet; a captured answer may say null.
+  systemAccounts?: Array<{ id: string; faucet?: boolean; tokenType: string | null; issuedToDate?: number | null }>;
 }
 /** GET /api/admin/tokens, admin: the scale of each token, to show ledger units as the token's own amounts. */
 export interface TokensRead {
