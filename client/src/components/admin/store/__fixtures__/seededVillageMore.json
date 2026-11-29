@@ -1,0 +1,150 @@
+{
+ "note": "Captured from the seeded money village (scripts/qa/store-village.mjs) as the first founder; trimmed to the fields pictureMore.ts reads.",
+ "resources": {
+  "budgets": [
+   {
+    "id": "budget-1795910446795-et12",
+    "circleId": "community-life-council",
+    "amountMinor": 200000,
+    "mode": "cap",
+    "unit": "USD",
+    "isExample": false
+   }
+  ],
+  "circles": [
+   {
+    "id": "community-life-council",
+    "name": "Community Life Council"
+   }
+  ],
+  "tokens": [
+   {
+    "slug": "credits",
+    "name": "Village Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "earned-equity",
+    "name": "Earned Equity",
+    "decimals": 0
+   },
+   {
+    "slug": "equity",
+    "name": "Village Equity",
+    "decimals": 0
+   },
+   {
+    "slug": "ex-credits",
+    "name": "Example Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "ex-workshop",
+    "name": "Example Workshop Passes",
+    "decimals": 2
+   },
+   {
+    "slug": "gratitude",
+    "name": "Gratitude",
+    "decimals": 0
+   },
+   {
+    "slug": "library-credit",
+    "name": "Library Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "stay-credit",
+    "name": "Stay Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "village-voice",
+    "name": "Village Voice",
+    "decimals": 2
+   },
+   {
+    "slug": "voice",
+    "name": "Voice",
+    "decimals": 0
+   }
+  ]
+ },
+ "treasuries": {
+  "treasuries": {}
+ },
+ "accounts": {
+  "accounts": [
+   {
+    "orgRoleId": "store-water-keeper",
+    "label": "Water Keeper",
+    "balances": {
+     "credits": 0
+    },
+    "decimals": {
+     "credits": 2
+    },
+    "tokenNames": {
+     "credits": "Village Credits"
+    }
+   }
+  ]
+ },
+ "owed": [],
+ "redemptions": {
+  "redemptions": [
+   {
+    "id": "rdm-1795910440342-4wz7i9",
+    "token": "credits",
+    "tokenName": "Village Credits",
+    "amount": 20,
+    "state": "requested",
+    "memberName": "Gus Keeper"
+   }
+  ]
+ },
+ "orgRedemptions": {
+  "holdsKey": true,
+  "waiting": [
+   {
+    "id": "ordm-1795910443018-pikno0",
+    "ventureLabel": "Water Keeper",
+    "token": "credits",
+    "tokenName": "Village Credits",
+    "credits": 10,
+    "currency": "USD",
+    "grossMinor": 1000
+   }
+  ]
+ },
+ "exits": {
+  "exits": [
+   {
+    "id": "exit-1795910445633-a144",
+    "userName": "Ivy Leaver",
+    "status": "open",
+    "noticeEndsAt": "2026-12-20T00:00:45.000Z"
+   }
+  ]
+ },
+ "economy": {
+  "settlementPreview": {
+   "seats": 2,
+   "duesPayers": 0,
+   "mints": []
+  }
+ },
+ "grants": {
+  "requests": [
+   {
+    "id": "amr-1795910439105-oa4b55",
+    "tokenSlug": "credits",
+    "tokenName": "Village Credits",
+    "amount": 500,
+    "status": "pending",
+    "toName": "Hal Member",
+    "requestedByName": "Fay Treasurer"
+   }
+  ]
+ }
+}
