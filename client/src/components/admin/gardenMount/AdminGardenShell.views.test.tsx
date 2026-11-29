@@ -98,10 +98,10 @@ describe("a place's own views", () => {
     expect(document.querySelector("[data-place-views]")).toBeTruthy();
   });
 
-  it("a view the place does not declare is not drawn: the address falls to the place's tab or the grounds", () => {
+  it("a view the place does not declare opens the place's first view, never the grounds", () => {
     show({ view: { place: "store", view: "nowhere", params: {} } });
-    expect(screen.queryByTestId("store-view")).toBeNull();
-    expect(document.querySelector("[data-garden-home]")).toBeTruthy();
+    expect(screen.getByTestId("store-view").textContent).toBe("now for tok");
+    expect(document.querySelector("[data-garden-home]")).toBeNull();
   });
 });
 

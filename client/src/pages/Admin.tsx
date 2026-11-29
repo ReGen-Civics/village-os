@@ -7756,7 +7756,7 @@ export default function Admin() {
   useEffect(() => {
     if (!password || !viewNamed || garden || !gardenNow.known) return;
     // A place that names its own page for this (the Ceiba's road) sends the person there.
-    const away = viewWhenOff(viewNamed.place, viewNamed.view);
+    const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
     if (away) { window.location.replace(away); return; }
     const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
     if (!first) return;
