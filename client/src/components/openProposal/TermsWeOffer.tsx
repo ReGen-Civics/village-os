@@ -20,6 +20,7 @@ import { moneyWords } from "@shared/roleRewardWords";
 import { perPeriod } from "@/components/roleCard/rewardWords";
 import { gameFetch } from "@/lib/gameApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface ServedDeciderOffer {
   revision: number;
@@ -193,7 +194,7 @@ export default function TermsWeOffer({ offer, mayEdit, savePath, onSaved, prefil
             {mayEdit ? (
               <label className="mt-3 block">
                 <span className="text-sm font-semibold text-foreground">{t`Our wording for this proposal`}</span>
-                <textarea
+                <GrowingTextField
                   rows={3}
                   maxLength={OFFER_WORD_MAX}
                   value={wordsFor(r.key, r.current)}

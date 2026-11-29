@@ -14,6 +14,8 @@ import type { BudgetCategory } from "@shared/budgets";
 import { sentenceOf, type BudgetRead } from "./budgetApi";
 import type { BudgetLook } from "./budgetLook";
 import { CATEGORY_WORDS } from "./budgetWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The kinds of line, read off the words keyed by the union (budgetWords.ts), so no shared/budgets chunk is fetched. */
 const KINDS = Object.keys(CATEGORY_WORDS) as BudgetCategory[];
@@ -96,7 +98,7 @@ export default function BudgetSuggest({ read, door, bearer, look, onClose }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={`${look.label} flex flex-col gap-1`}>
           {t({ message: "What the line is for", context: "budget suggestion field" })}
-          <input className={look.field} value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} />
+          <MicInput className={look.field} value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} />
         </label>
         <label className={`${look.label} flex flex-col gap-1`}>
           {t({ message: "Kind", context: "budget suggestion field" })}
@@ -112,7 +114,7 @@ export default function BudgetSuggest({ read, door, bearer, look, onClose }: {
         </label>
         <label className={`${look.label} flex flex-col gap-1 sm:col-span-2`}>
           {t({ message: "Why", context: "budget suggestion field" })}
-          <textarea className={look.field} rows={3} value={why} maxLength={2000} onChange={(e) => setWhy(e.target.value)} />
+          <GrowingTextField className={look.field} rows={3} value={why} maxLength={2000} onChange={(e) => setWhy(e.target.value)} />
         </label>
       </div>
       {said ? (

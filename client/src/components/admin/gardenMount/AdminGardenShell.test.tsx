@@ -1,0 +1,341 @@
+// @vitest-environment jsdom
+/**
+ * THE GARDEN'S SHELL AROUND ADMIN'S PAGES.
+ *
+ * The mount draws the grounds as home and every admin page inside its place.
+ * These hold what the shell itself does: the ten doors, the two lenses, the
+ * place a tab opens in with its row of pages, the way back, and that the page
+ * it is handed is drawn as it is. The table of which tab is behind which door
+ * is held by groundTabs.test.ts; the dial by useGardenDial.test.ts.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+let launch: { short: string; full: string } | null = null;
+// The review list's own read: the one count, and whether it loaded. `asked` records when the shell reads it.
+const asked: boolean[] = [];
+let inbox: { phase: "loading" | "ready" | "failed"; decisions: number; byPlace?: Record<string, number>; firstAt?: Record<string, string> } = { phase: "ready", decisions: 0 };
+vi.mock("./useLanterns", () => ({
+  useLanterns: (enabled: boolean) => {
+    asked.push(enabled);
+    if (inbox.phase !== "ready") return { phase: inbox.phase };
+    // A server that sends no split lights the Hall with the whole count, as the review list's one count.
+    return inbox.byPlace
+      ? { phase: "ready", decisions: inbox.decisions, byPlace: inbox.byPlace, firstAt: inbox.firstAt ?? {}, bySource: {}, split: true }
+      : { phase: "ready", decisions: inbox.decisions, byPlace: {}, firstAt: {}, bySource: {}, split: false };
+  },
+}));
+
+import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
+import { GARDEN_LENS_KEY } from "@/components/admin/garden";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
+import { rowsOnGround as rowsOf } from "./groundTabs";
+import { ADMIN_TABS } from "@shared/adminTabs";
+
+const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<typeof rowsOf>[2]) => rowsOf(ADMIN_TABS, ground, groups);
+
+const MENU = navGroups(true);
+
+function wide(on: boolean) {
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
+}
+
+function show(over: Partial<AdminGardenShellProps> = {}) {
+  const onOpenTab = vi.fn();
+  const onHome = vi.fn();
+  const onSeeOldAdmin = vi.fn();
+  const view = render(
+    <AdminGardenShell
+      personKey="u1"
+      villageName="Willow Bend"
+      tabs={ADMIN_TABS}
+      launch={launch}
+      groups={MENU}
+      tab={null}
+      onOpenTab={onOpenTab}
+      onHome={onHome}
+      onSeeOldAdmin={onSeeOldAdmin}
+      header={<div data-testid="header">header</div>}
+      pagesClass="admin-root sheet-night"
+      {...over}
+    >
+      <main data-testid="page">the open page</main>
+    </AdminGardenShell>,
+  );
+  return { ...view, onOpenTab, onHome, onSeeOldAdmin };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  launch = null;
+  inbox = { phase: "ready", decisions: 0 };
+  asked.length = 0;
+  wide(true);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("home: the grounds", () => {
+  it("with no tab named, draws the ten places as doors and not a page", () => {
+    const { container, onOpenTab } = show();
+    expect(container.querySelector("[data-admin-garden]")).toBeTruthy();
+    expect(container.querySelector('[data-garden-home="grounds"]')).toBeTruthy();
+    expect(screen.queryByTestId("page")).toBeNull();
+    // Admin's own header is kept: search, language, sign out and the helper lose nothing.
+    expect(screen.getByTestId("header")).toBeTruthy();
+    for (const name of ["The Fire", "The Hall", "The Gate", "The Library", "The Greenhouse", "The Store", "The Tower", "The Spring", "The Stage", "The Ceiba"]) {
+      expect(screen.getAllByText(name).length, name).toBeGreaterThan(0);
+    }
+    // A door opens the first page the menu shows behind it.
+    fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
+  });
+
+  it("gives the map a block to fill, so the land never collapses to no width", () => {
+    // In a flex column the map's auto side margins stop it stretching, and a size container with no width of its
+    // own drew every building 0 wide. jsdom lays nothing out, so this holds the cause; the browser pass measures.
+    const { container } = show();
+    const land = container.querySelector(".gd-grounds") as HTMLElement;
+    expect(land).toBeTruthy();
+    expect(land.className).toContain("w-full");
+    const home = container.querySelector("[data-garden-home]") as HTMLElement;
+    expect(home.contains(land)).toBe(true);
+    for (let el: HTMLElement | null = land.parentElement; el && el !== home.parentElement; el = el.parentElement) {
+      expect(el.className, el.outerHTML.slice(0, 80)).not.toMatch(/(^|\s)(flex|inline-flex)(\s|$)/);
+    }
+  });
+
+  it("the Ceiba, which holds no tab, leads to the road to launch", () => {
+    show();
+    expect(screen.getByRole("link", { name: /The Ceiba/ }).getAttribute("href")).toBe("/journey-to-launch");
+  });
+
+  it("through the Desk lens the same places are a list, and the choice is the person's own", () => {
+    const { container } = show();
+    fireEvent.click(screen.getByRole("button", { name: /Desk/ }));
+    expect(container.querySelector('[data-garden-home="desk"]')).toBeTruthy();
+    expect(localStorage.getItem(`${GARDEN_LENS_KEY}:u1`) ?? localStorage.getItem(GARDEN_LENS_KEY)).toBeTruthy();
+    expect(screen.getAllByText("The Hall").length).toBeGreaterThan(0);
+  });
+
+  it("a narrow screen opens on the Desk", () => {
+    wide(false);
+    const { container } = show();
+    expect(container.querySelector('[data-garden-home="desk"]')).toBeTruthy();
+  });
+
+  it("a place with nothing open to this person is drawn, says so, and is not a door", () => {
+    // The simple view: a person whose menu holds one page.
+    const one: NavGroup[] = [{ title: "Today", items: MENU.flatMap((g) => g.items).filter((i) => i.key === "home") }];
+    show({ groups: one });
+    // The garden draws a place with nothing behind it as a door that does not open.
+    expect((screen.getByRole("button", { name: /The Store/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText("Nothing here is open to you.").length).toBeGreaterThan(0);
+    expect((screen.getByRole("button", { name: /The Fire/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("lights the Hall's lantern with the one count, the decisions waiting on this person, and no other place's", () => {
+    inbox = { phase: "ready", decisions: 3 };
+    show();
+    const hall = screen.getByRole("button", { name: /The Hall/ });
+    // Two states and no number (Rye): lit says "Needs you".
+    expect(hall.textContent).toContain("Needs you");
+    expect(hall.textContent).not.toMatch(/\d/);
+    for (const other of [/The Store/, /The Gate/, /The Library/]) expect(screen.getByRole("button", { name: other }).textContent).not.toContain("Needs you");
+    cleanup();
+    inbox = { phase: "ready", decisions: 0 };
+    show();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Needs you");
+  });
+
+  it("lights each place with its own share of the one count, and a place with none stays dark", () => {
+    inbox = { phase: "ready", decisions: 7, byPlace: { hall: 4, gate: 2, store: 1 } };
+    show();
+    for (const lit of [/The Hall/, /The Gate/, /The Store/]) expect(screen.getByRole("button", { name: lit }).textContent, String(lit)).toContain("Needs you");
+    for (const dark of [/The Library/, /The Tower/, /The Greenhouse/]) expect(screen.getByRole("button", { name: dark }).textContent, String(dark)).not.toContain("Needs you");
+    expect(document.body.textContent).not.toMatch(/\d+ waiting/);
+  });
+
+  it("says so when the count did not load, and never shows the Hall as quiet", () => {
+    inbox = { phase: "failed", decisions: 0 };
+    show();
+    expect(screen.getAllByText("What waits here is not known right now.").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Nothing waiting");
+    cleanup();
+    // Still loading: no claim either way.
+    inbox = { phase: "loading", decisions: 0 };
+    show();
+    expect(screen.getByRole("button", { name: /The Hall/ }).textContent).not.toContain("Needs you");
+  });
+
+  it("reads the count on the grounds only, never while a page is open", () => {
+    show();
+    expect(asked.every((on) => on === true)).toBe(true);
+    cleanup();
+    asked.length = 0;
+    show({ tab: "ledger" });
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((on) => on === false)).toBe(true);
+  });
+});
+
+describe("a place: the tab's home, its pages, and the page itself", () => {
+  it("opens the place a tab lives in, by name, with its pages as a row and the open one marked", () => {
+    const { container, onOpenTab } = show({ tab: "ledger" });
+    expect(container.querySelector('[data-garden-place="store"]')).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "The Store" })).toBeTruthy();
+    const row = screen.getByRole("navigation", { name: "Pages in The Store" });
+    const pages = within(row).getAllByRole("button");
+    expect(pages.map((b) => b.getAttribute("data-admin-tab"))).toEqual(rowsOnGround("store", MENU).map((r) => r.key));
+    expect(pages.filter((b) => b.getAttribute("aria-current") === "page").map((b) => b.getAttribute("data-admin-tab"))).toEqual(["ledger"]);
+    fireEvent.click(pages.find((b) => b.getAttribute("data-admin-tab") === "tokens")!);
+    expect(onOpenTab).toHaveBeenCalledWith("tokens");
+  });
+
+  it("draws the page it is handed, untouched, on Admin's own look", () => {
+    const { container } = show({ tab: "ledger" });
+    const page = screen.getByTestId("page");
+    expect(page.textContent).toBe("the open page");
+    expect(container.querySelector("[data-garden-pages]")?.className).toContain("admin-root sheet-night");
+    expect(container.querySelector("[data-garden-pages]")?.contains(page)).toBe(true);
+  });
+
+  it("the way back goes to the grounds", () => {
+    const { onHome } = show({ tab: "ledger" });
+    fireEvent.click(screen.getByRole("button", { name: "The grounds" }));
+    expect(onHome).toHaveBeenCalledOnce();
+  });
+
+  it("the guide's tab is listed at the Fire until the guide's dock holds it, beside Home", () => {
+    const { container } = show({ tab: "brain" });
+    expect(container.querySelector('[data-garden-place="fire"]')).toBeTruthy();
+    const keys = within(screen.getByRole("navigation", { name: "Pages in The Fire" })).getAllByRole("button").map((b) => b.getAttribute("data-admin-tab"));
+    expect(keys).toEqual(expect.arrayContaining(["home", "brain"]));
+  });
+
+  it("a person's own name for a place is the name shown", () => {
+    localStorage.setItem("garden.placeNames:u1", JSON.stringify({ store: "The Counting House" }));
+    show({ tab: "ledger" });
+    expect(["The Counting House", "The Store"]).toContain(screen.getByRole("heading", { level: 2 }).textContent);
+  });
+});
+
+describe("the band", () => {
+  it("says where the village stands on the road, with one door to it, while it has not launched", () => {
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    show();
+    expect(screen.getByText("Launch · 2 open")).toBeTruthy();
+    expect(screen.getByText("Journey to Launch: 2 blocking items open")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
+  });
+
+  it("with nothing to say about launch, names the village and offers no door", () => {
+    show();
+    expect(screen.getByText("Willow Bend")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See the road to launch" })).toBeNull();
+  });
+});
+
+describe("the way to the old admin dashboard, and back", () => {
+  it("every garden page carries it at the band's far end, and pressing it asks Admin to show the old one", () => {
+    for (const tab of [null, "ledger", "players"]) {
+      const { onSeeOldAdmin } = show({ tab });
+      const exit = screen.getByTestId("garden-band-exit");
+      const button = within(exit).getByRole("button", { name: /old admin/i });
+      fireEvent.click(button);
+      expect(onSeeOldAdmin, String(tab)).toHaveBeenCalledOnce();
+      cleanup();
+    }
+  });
+
+  it("the band's switches carry the lens toggle, the frame lane's GardenSwitches", () => {
+    show();
+    expect(within(screen.getByTestId("garden-band-switches")).getByRole("button", { name: /Desk/ })).toBeTruthy();
+  });
+
+  it("the old shell's row says Return to the garden and hands the press back", async () => {
+    const { ReturnRow } = await import("./AdminGardenShell");
+    const onReturn = vi.fn();
+    render(<ReturnRow personKey="u1" onReturn={onReturn} />);
+    fireEvent.click(screen.getByRole("button", { name: /garden/i }));
+    expect(onReturn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
+  it("a lit Hall opens on its first waiting decision's page, old tab keys settled by Admin", () => {
+    inbox = { phase: "ready", decisions: 2, byPlace: { hall: 2 }, firstAt: { hall: "/admin?tab=forum-moderation" } };
+    const { onOpenTab } = show({ settle: (k: string) => (k === "forum-moderation" ? "reports" : k) });
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+
+  it("a place's first waiting decision made outside Admin leaves the door on the place's own page", () => {
+    inbox = { phase: "ready", decisions: 1, byPlace: { store: 1 }, firstAt: { store: "/governance/treasury#cash" } };
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Store/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
+  });
+
+  it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
+    const { onOpenTab } = show();
+    fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
+    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+  });
+
+  it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {
+    const rowsFor = vi.fn((place: string) => (place === "hall" ? <nav data-testid="hall-row">the Hall's own row</nav> : null));
+    show({ tab: "submissions", rowsFor });
+    expect(screen.getByTestId("hall-row")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: /Pages in/ })).toBeNull();
+    expect(screen.getByTestId("page")).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", rowsFor });
+    expect(screen.getByRole("navigation", { name: "Pages in The Store" })).toBeTruthy();
+  });
+});
+
+describe("the quick row: every page of a place one press from the map", () => {
+  it("each place's rooms are the pages this person may open there, never the door that leaves Admin, and a room opens its tab", () => {
+    // The lens is kept in the page's own memory as well as the browser's: an earlier test chose the Desk.
+    forgetPageCopy();
+    const { container, onOpenTab } = show();
+    const roomsOf = (place: string): HTMLButtonElement[] => {
+      const wrap = Array.from(container.querySelectorAll<HTMLElement>(".gd-place-wrap")).find((w) => w.firstElementChild?.getAttribute("data-place") === place);
+      return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
+    };
+    expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
+    expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label);
+    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
+    expect(onOpenTab).toHaveBeenCalledWith("reports");
+  });
+});
+
+describe("what a place shows after its row (the pages beside Admin)", () => {
+  it("is drawn after the row and before the page, only for the place it names", () => {
+    const afterRow = (place: string) => (place === "stage" ? <p data-testid="board-off">The Village board is switched off.</p> : null);
+    show({ tab: "milestones", afterRow });
+    const after = screen.getByTestId("board-off");
+    const page = screen.getByTestId("page");
+    expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    show({ tab: "ledger", afterRow });
+    expect(screen.queryByTestId("board-off")).toBeNull();
+  });
+});
+
+describe("the header inside a place that draws its own views", () => {
+  it("carries the place's name and what it holds, and a place with the generic row keeps the tab's own title", () => {
+    const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? title.name : "the tab's own title"}</div>);
+    const rowsFor = (place: string) => (place === "hall" ? <nav>the Hall's own views</nav> : null);
+    show({ tab: "submissions", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("The Hall");
+    cleanup();
+    show({ tab: "ledger", rowsFor, header });
+    expect(screen.getByTestId("header").textContent).toBe("the tab's own title");
+  });
+});

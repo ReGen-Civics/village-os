@@ -42,6 +42,7 @@ import {
   type GatheringRow,
   type PlacesPayload,
 } from "@/components/seasonPlaces/seasonApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export type JoinState =
   "loading" | "members" | "error" | "none" | "applied" | "picked" | "no-season";
@@ -243,7 +244,7 @@ export default function JoinSeason({
             ))}
             <label className="block space-y-1 pt-2">
               <span className={LABEL}>{W.wordsLabel}</span>
-              <textarea
+              <GrowingTextField
                 className={FIELD}
                 rows={3}
                 maxLength={600}

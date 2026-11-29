@@ -22,6 +22,7 @@ import { dateWords } from "@shared/sessionDecisions";
 
 import { BTN_PRIMARY, BTN_QUIET, CHIP, HINT, INPUT, LABEL } from "./roomUi";
 import { adviceCall } from "./adviceCall";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export default function AdviceCard({
   request,
@@ -126,7 +127,7 @@ export default function AdviceCard({
           <label htmlFor={`${idBase}-advice`} className={LABEL}>
             {ADVICE_COPY.yourAdvice}
           </label>
-          <textarea
+          <GrowingTextField
             id={`${idBase}-advice`}
             className={`${INPUT} min-h-[5rem]`}
             maxLength={ADVICE_LIMITS.advice}
@@ -149,7 +150,7 @@ export default function AdviceCard({
           <label htmlFor={`${idBase}-decision`} className={LABEL}>
             {ADVICE_COPY.decisionLabel}
           </label>
-          <textarea
+          <GrowingTextField
             id={`${idBase}-decision`}
             className={`${INPUT} min-h-[4rem]`}
             maxLength={ADVICE_LIMITS.decision}

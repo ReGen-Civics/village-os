@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the empty Quest Board, the founder's ruling, 28 Nov 2026 (the verb is now Propose)
+#: client/src/pages/Quests.tsx
+msgid "No Quests posted yet. Propose the first one."
+msgstr "Todavía no hay misiones publicadas. Proponga la primera."
+
+# needs-native-review: the waiting dots read the queues that did not load, 28 Nov 2026
+#: client/src/components/nav/WaitingCount.tsx
+msgctxt "the menu: at least this many things wait on the reader, read aloud, while a queue did not load"
+msgid "At least {n} waiting on you"
+msgstr "Al menos {n} esperan su respuesta"
+
+# needs-native-review: the waiting dots read the queues that did not load, 28 Nov 2026
+#: client/src/components/nav/WaitingCount.tsx
+msgctxt "the menu: at least this many, read aloud beside a row that already says waiting on you"
+msgid "At least {n}"
+msgstr "Al menos {n}"
+
+# needs-native-review: a row of the review list that no page decides yet, 28 Nov 2026
+#: client/src/components/reviewInbox/InboxRow.tsx
+msgctxt "review inbox: a row that no page decides yet"
+msgid "No page decides this yet, so it waits here."
+msgstr "Ninguna página decide esto todavía, así que espera aquí."
+
+# needs-native-review: Find by code says where it looked, 28 Nov 2026
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code"
+msgid "No {foundCode} that you may see, among what waits and the {0} most recent decisions."
+msgstr "No hay nada con el código {foundCode} que usted pueda ver, entre lo que espera y las {0} decisiones más recientes."
+
+# needs-native-review: Find by code says where it looked, one decision, 28 Nov 2026
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code, one decision"
+msgid "No {foundCode} that you may see, among what waits and the most recent decision."
+msgstr "No hay nada con el código {foundCode} que usted pueda ver, entre lo que espera y la decisión más reciente."
+
+# needs-native-review: Find by code says where it looked, a reader with no history, 28 Nov 2026
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code, no history"
+msgid "No {foundCode} that you may see, among what waits."
+msgstr "No hay nada con el código {foundCode} que usted pueda ver, entre lo que espera."
+
+# needs-native-review: the feedback tab says a read that failed, 28 Nov 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback read failed"
+msgid "The feedback list didn't load. Try again."
+msgstr "La lista de comentarios no cargó. Intente de nuevo."
+
+# needs-native-review: the retry press of a list that did not load, 28 Nov 2026
+#: client/src/components/admin/ReadFailed.tsx
+msgctxt "ReadFailed, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
