@@ -478,6 +478,11 @@ msgctxt "the agenda library"
 msgid "Nothing added yet."
 msgstr "Nothing added yet."
 
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code, no history"
+msgid "No {foundCode} that you may see, among what waits."
+msgstr "No {foundCode} that you may see, among what waits."
+
 #: client/src/components/review/SeraInDraft.tsx
 msgctxt "sera answers"
 msgid "for {about}'s name"
@@ -1027,6 +1032,11 @@ msgctxt "all photos view"
 msgid "Opening..."
 msgstr "Opening..."
 
+#: client/src/components/nav/WaitingCount.tsx
+msgctxt "the menu: at least this many things wait on the reader, read aloud, while a queue did not load"
+msgid "At least {n} waiting on you"
+msgstr "At least {n} waiting on you"
+
 #. placeholder {0}: new Date(e.openedAt).toLocaleDateString()
 #. placeholder {1}: e.resolvedAt ? `, closed ${new Date(e.resolvedAt).toLocaleDateString()}` : ""
 #: client/src/pages/Admin.tsx
@@ -1447,6 +1457,11 @@ msgctxt "governance page: who decides what"
 msgid "how it is made"
 msgstr "how it is made"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting to someone whose name the page does not have, brief"
+msgid "Hi."
+msgstr "Hi."
+
 #: client/src/pages/Opportunities.tsx
 msgctxt "Opportunities, h2"
 msgid "Interested in an Opportunity?"
@@ -1696,6 +1711,11 @@ msgctxt "founding application refusal"
 msgid "Say why you, and why now."
 msgstr "Say why you, and why now."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting to someone whose name the page does not have"
+msgid "Evening."
+msgstr "Evening."
+
 #: client/src/components/admin/garden/speaking.tsx
 msgctxt "garden map legend, places not built, brief"
 msgid "Scaffolding: not set up."
@@ -1822,6 +1842,11 @@ msgstr "Built by"
 msgctxt "LandTab, label"
 msgid "How wide across, in metres"
 msgstr "How wide across, in metres"
+
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, closes the full consequence panel under an everyday act"
+msgid "less"
+msgstr "less"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -2250,6 +2275,11 @@ msgctxt "game variable cycle.settlement_mode, choice proposal, hint"
 msgid "The moon's split is frozen and put to a ballot. Passing it releases exactly the amounts shown."
 msgstr "The moon's split is frozen and put to a ballot. Passing it releases exactly the amounts shown."
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the press failed with no words from the server"
+msgid "This didn't go through. Try again."
+msgstr "This didn't go through. Try again."
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: feedbackLabel"
 msgid "Your feedback"
@@ -2643,6 +2673,11 @@ msgctxt "role card"
 msgid "The aim is still to be written down."
 msgstr "The aim is still to be written down."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question on the road to launch"
+msgid "What does this step mean?"
+msgstr "What does this step mean?"
+
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: actionHolderLabel"
 msgid "Who holds it"
@@ -2653,6 +2688,11 @@ msgstr "Who holds it"
 msgctxt "Breadcrumb, button"
 msgid "showing {0} · clear"
 msgstr "showing {0} · clear"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested request on the road to launch"
+msgid "Walk me through what is left."
+msgstr "Walk me through what is left."
 
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgctxt "hidden map, logging a place"
@@ -3335,6 +3375,11 @@ msgctxt "thanks composer: message field"
 msgid "What you saw them do"
 msgstr "What you saw them do"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a reply is on its way, brief"
+msgid "Thinking"
+msgstr "Thinking"
+
 #: client/src/components/admin/PowerGroupDialogs.tsx
 msgctxt "PowerGroupDialogs, p"
 msgid "Or help them reach {stageName} first, and appoint them after."
@@ -3438,6 +3483,11 @@ msgctxt "HandoverTab, p"
 msgid "Nobody holds {roleName} yet. Until someone is appointed, the only way anyone can use this power is a break-glass."
 msgstr "Nobody holds {roleName} yet. Until someone is appointed, the only way anyone can use this power is a break-glass."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the list of what the guide prepared, brief"
+msgid "To approve"
+msgstr "To approve"
+
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review"
 msgid "Your split"
@@ -3466,6 +3516,11 @@ msgstr "The human needs your village is here to meet"
 #: client/src/components/notebook/NotebookDocument.tsx
 msgid "Delete it for good"
 msgstr "Delete it for good"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: the value today"
+msgid "Now"
+msgstr "Now"
 
 #: client/src/components/admin/pages/PagesEditor.tsx
 msgctxt "PagesEditor, p"
@@ -3903,6 +3958,11 @@ msgstr "{0, plural, one {# capture is waiting on this phone.} other {# captures 
 msgctxt "game variable hiddenmap.unlock_pins, label"
 msgid "Vouched pins that open the whole map"
 msgstr "Vouched pins that open the whole map"
+
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, the garden has no light look yet"
+msgid "The garden is night only for now. For the light look, see the old admin dashboard."
+msgstr "The garden is night only for now. For the light look, see the old admin dashboard."
 
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: areas of interest"
@@ -4632,6 +4692,11 @@ msgctxt "live session room: addActionCheck"
 msgid "Add an action check to the agenda"
 msgstr "Add an action check to the agenda"
 
+#: client/src/components/admin/ReadFailed.tsx
+msgctxt "ReadFailed, button"
+msgid "Try again"
+msgstr "Try again"
+
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks composer: allowance failed to load"
 msgid "Your allowance didn't load. Reload to see it."
@@ -4739,6 +4804,11 @@ msgstr "This phone could not prepare that photo safely, so it was not added. Try
 msgctxt "role draft, only the founding roles are open"
 msgid "No other role is open right now. The founding roles are open:"
 msgstr "No other role is open right now. The founding roles are open:"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up on the road to launch"
+msgid "What comes next?"
+msgstr "What comes next?"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -5082,6 +5152,11 @@ msgctxt "admin compare"
 msgid "The proposals could not be read just now. Try again in a moment."
 msgstr "The proposals could not be read just now. Try again in a moment."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers, brief"
+msgid "{name}, on a lent key."
+msgstr "{name}, on a lent key."
+
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgctxt "applicant's application status, adoption"
 #~ msgid "The circle said yes. We'd love you on the team. Your invitation to make your account is in your email."
@@ -5371,6 +5446,11 @@ msgstr "The {count} steps of your application"
 #~ msgid "Delivers"
 #~ msgstr "Delivers"
 
+#: client/src/components/admin/FeedbackCut.tsx
+msgctxt "Admin, feedback list cut"
+msgid "Showing the newest {shown} of {all} items. The older ones are not listed here."
+msgstr "Showing the newest {shown} of {all} items. The older ones are not listed here."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable village.source_url, description"
 msgid "The footer shows a second source link, named for your village, when this is set. Leave it empty if you run the software as published, because the footer already links the public Village OS code. If this village runs a changed version, set it to the https address of your own copy of the code, because the licence says the people who use your village must be able to get it."
@@ -5449,6 +5529,11 @@ msgctxt "NeedChips, span"
 msgid "Helps with:"
 msgstr "Helps with:"
 
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_guide_dock, description"
+msgid "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are."
+msgstr "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are."
+
 #: client/src/components/roleDraft/DraftCarry.tsx
 msgid "Adopted, and yours from the start of next season: {adoptedNames}."
 msgstr "Adopted, and yours from the start of next season: {adoptedNames}."
@@ -5457,6 +5542,11 @@ msgstr "Adopted, and yours from the start of next season: {adoptedNames}."
 msgctxt "PowersMap, p"
 msgid "One thread through the village, and the doors each node opens."
 msgstr "One thread through the village, and the doors each node opens."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, one thing blocks"
+msgid "One thing blocks the launch. Shall we take it now?"
+msgstr "One thing blocks the launch. Shall we take it now?"
 
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgctxt "hidden map, logging a place"
@@ -6112,6 +6202,11 @@ msgctxt "CircleLines, span"
 msgid "Open · who will hold it?"
 msgstr "Open · who will hold it?"
 
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, the consequence panel"
+msgid "What this does"
+msgstr "What this does"
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "open proposal review, the button's full name"
 msgid "Change {label}"
@@ -6143,7 +6238,7 @@ msgctxt "roles page, other ways to join: the game's door"
 msgid "Explore the game"
 msgstr "Explore the game"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "The helper stays off until your village decides to use AI in Admin. Whoever governs that here says yes first."
 msgstr "The helper stays off until your village decides to use AI in Admin. Whoever governs that here says yes first."
@@ -6176,6 +6271,11 @@ msgstr "Character classes"
 #~ msgctxt "landing hero main act"
 #~ msgid "Join the founding team"
 #~ msgstr "Join the founding team"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place, the list of its rooms, brief"
+msgid "Rooms"
+msgstr "Rooms"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.quorum_fallback, label"
@@ -6232,6 +6332,11 @@ msgctxt "privacy settings: under the heading"
 msgid "Members signed in always see your first name."
 msgstr "Members signed in always see your first name."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Which circles do we have?"
+msgstr "Which circles do we have?"
+
 #. placeholder {0}: comms?.webhook.configured ? "Planted" : "Not planted yet"
 #: client/src/components/setupGame/SpringPlot.tsx
 msgctxt "SpringPlot, li"
@@ -6267,6 +6372,11 @@ msgstr "Preview"
 msgctxt "founding team view: the team drawn in rings"
 msgid "Formation"
 msgstr "Formation"
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, the conversation that helps inside Admin"
+msgid "Admin"
+msgstr "Admin"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module messaging, description"
@@ -6459,6 +6569,11 @@ msgctxt "application backup file"
 msgid "Ramp-up"
 msgstr "Ramp-up"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words when the host says nothing waits"
+msgid "Nothing needs you tonight. The Game is running without you, which is the point."
+msgstr "Nothing needs you tonight. The Game is running without you, which is the point."
+
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
 msgid "per whole token"
@@ -6542,6 +6657,11 @@ msgstr "Open link"
 msgctxt "OnchainCard, a"
 msgid "Govern and move these on Hypha <0/>"
 msgstr "Govern and move these on Hypha <0/>"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers"
+msgid "{name} is answering, on Claude with a key the platform lends for now."
+msgstr "{name} is answering, on Claude with a key the platform lends for now."
 
 #: client/src/components/roleCard/lineupParts.tsx
 msgctxt "founding team: the domains a role holds"
@@ -7435,6 +7555,11 @@ msgctxt "proposal wizard: a field a check names"
 msgid "An agreement"
 msgstr "An agreement"
 
+#: client/src/components/admin/garden/Place.tsx
+msgctxt "garden place closed to this person, its name read aloud"
+msgid "{shownName}, closed to you"
+msgstr "{shownName}, closed to you"
+
 #: client/src/pages/RequestMembership.tsx
 msgctxt "RequestMembership, a"
 msgid "<0/>See calls and events"
@@ -7935,6 +8060,11 @@ msgctxt "the bell: a section heading"
 msgid "People"
 msgstr "People"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, opens the review page, brief"
+msgid "Review page"
+msgstr "Review page"
+
 #: client/src/pages/RoleDraft.tsx
 msgid "No goals are set for this season yet."
 msgstr "No goals are set for this season yet."
@@ -7967,6 +8097,11 @@ msgstr "The pictures a member picks from when they make their character: two for
 msgctxt "role card fact: a role that can be shared"
 msgid "Full or part time, from {lo}%"
 msgstr "Full or part time, from {lo}%"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the organizing conversation is for, brief"
+msgid "Organizing, from your brief."
+msgstr "Organizing, from your brief."
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: PACK_WORDS: added"
@@ -8326,7 +8461,9 @@ msgstr "Quests, claims and submissions, tied to the named members who made them.
 #~ msgid "If you say yes to updates on the next step, we also add you to our email list, kept with an email service. We never sell any of it."
 #~ msgstr "If you say yes to updates on the next step, we also add you to our email list, kept with an email service. We never sell any of it."
 
+#. placeholder {0}: (c.references ?? []).join("; ")
 #. placeholder {0}: m.consulted.references.join("; ")
+#: client/src/components/admin/dock/DockCards.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "what the launch guide read"
 msgid "References: {0}."
@@ -8352,6 +8489,11 @@ msgctxt "rites interest form"
 msgid "Your name"
 msgstr "Your name"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, one change is ready, brief"
+msgid "1 to approve."
+msgstr "1 to approve."
+
 #: client/src/components/power/SetupWalk.tsx
 msgctxt "SetupWalk, aria-label"
 msgid "Pick a shape"
@@ -8361,6 +8503,11 @@ msgstr "Pick a shape"
 msgctxt "proposal goals list"
 msgid "Pick one"
 msgstr "Pick one"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the same drafted change already waits"
+msgid "The same change already waits on the review page, as {code}."
+msgstr "The same change already waits on the review page, as {code}."
 
 #: client/src/components/roleCard/WaitlistAdmin.tsx
 msgctxt "roles page, admins only: one sign-up's tick"
@@ -8520,6 +8667,11 @@ msgstr "Yes, submit it"
 msgctxt "LookPanel, span"
 msgid "passes, and your colour's lightness was adjusted to stay readable"
 msgstr "passes, and your colour's lightness was adjusted to stay readable"
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, home"
+msgid "The grounds"
+msgstr "The grounds"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module gratitude, description"
@@ -8768,6 +8920,11 @@ msgstr "No role is tagged to any of these needs, so there is no role count to gi
 msgctxt "site menu: a folder"
 msgid "This season"
 msgstr "This season"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was held before review, brief"
+msgid "Held before review."
+msgstr "Held before review."
 
 #: client/src/components/governance/wizardValidators.ts
 msgctxt "proposal wizard: a field a check names"
@@ -9553,6 +9710,11 @@ msgctxt "PowersMap, p"
 msgid "Doors open as you walk, and the village entrusts the rest through its roles."
 msgstr "Doors open as you walk, and the village entrusts the rest through its roles."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Find a setting for me."
+msgstr "Find a setting for me."
+
 #: client/src/components/journal/FeedbackSentList.tsx
 msgctxt "FeedbackSentList, h2"
 msgid "Sent"
@@ -9793,6 +9955,11 @@ msgstr "Loading the record…"
 msgctxt "live sessions: empty"
 msgid "No circle has a meeting rhythm yet."
 msgstr "No circle has a meeting rhythm yet."
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question about organizing"
+msgid "How do we handle a disagreement?"
+msgstr "How do we handle a disagreement?"
 
 #. placeholder {0}: thanksName.toLowerCase()
 #: client/src/components/profileDash/TreasuryPanel.tsx
@@ -10681,6 +10848,11 @@ msgctxt "Admin, label"
 msgid "Disclaimer"
 msgstr "Disclaimer"
 
+#: client/src/components/admin/dock/replyLinks.tsx
+msgctxt "guide dock, a link's words: the module library page"
+msgid "the Module Library"
+msgstr "the Module Library"
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Kept ours for {n}. They stay out of the list until they change again."
@@ -11096,6 +11268,11 @@ msgstr "Calendar layers"
 msgctxt "season page"
 msgid "Changes not filed yet"
 msgstr "Changes not filed yet"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words at a first meeting, brief"
+msgid "I'm {guide}. What Game are you starting?"
+msgstr "I'm {guide}. What Game are you starting?"
 
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "accept a suggested edit"
@@ -12332,6 +12509,11 @@ msgctxt "game variable unit"
 msgid "people"
 msgstr "people"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested request"
+msgid "Draft an FAQ for residents."
+msgstr "Draft an FAQ for residents."
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable look.light_paper, label"
 msgid "Light mode's paper"
@@ -12481,6 +12663,11 @@ msgstr "Base URL, like https://openrouter.ai/api/v1"
 msgctxt "coming up, the seed drawing"
 msgid "{filled, plural, one {Seed of Life, # of seven circles filled} other {Seed of Life, # of seven circles filled}}"
 msgstr "{filled, plural, one {Seed of Life, # of seven circles filled} other {Seed of Life, # of seven circles filled}}"
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "No. This cannot be undone."
+msgstr "No. This cannot be undone."
 
 #: client/src/components/map/statChipWords.ts
 msgctxt "map chip example hearts, label"
@@ -12741,6 +12928,11 @@ msgctxt "ProfileImport, p"
 msgid "Each role is tagged with its own needs once the role exists, and only with needs your village has taken on."
 msgstr "Each role is tagged with its own needs once the role exists, and only with needs your village has taken on."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the list of what the guide prepared is empty"
+msgid "Nothing waits for your yes."
+msgstr "Nothing waits for your yes."
+
 #: client/src/pages/Governance.tsx
 msgctxt "governance page: who decides what"
 msgid "who is asked first"
@@ -12863,6 +13055,12 @@ msgctxt "VoteWidget, p"
 msgid "{0}. Vote below whenever you want to decide this one yourself."
 msgstr "{0}. Vote below whenever you want to decide this one yourself."
 
+#: client/src/components/form/FullScreenWriter.tsx
+#: client/src/components/form/GrowingTextField.tsx
+msgctxt "text box: opens the box full screen on a phone"
+msgid "Write full screen"
+msgstr "Write full screen"
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.founding_first_cycle, label"
 msgid "What the first cycle looks like"
@@ -12891,6 +13089,11 @@ msgstr "It is in the {projectName} team's inbox. It is not in the queue a stewar
 #: client/src/pages/RoleDraft.tsx
 msgid "This browser won't keep your selection (private mode or site data blocked). It stays until you leave the page."
 msgstr "This browser won't keep your selection (private mode or site data blocked). It stays until you leave the page."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was sent to review, brief"
+msgid "Sent."
+msgstr "Sent."
 
 #: client/src/pages/RightsAndAgreements.tsx
 msgctxt "rights and agreements page: what a chapter holds"
@@ -12945,6 +13148,11 @@ msgstr "My moon"
 msgctxt "CommunityCalendarCard, button"
 msgid "Give it back"
 msgstr "Give it back"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "How do Quests work here?"
+msgstr "How do Quests work here?"
 
 #: client/src/components/commandCentre/PlanEditor.tsx
 msgctxt "PlanEditor, placeholder"
@@ -14041,6 +14249,11 @@ msgctxt "full role card parameters block"
 msgid "About this role"
 msgstr "About this role"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a change drafted for the review page"
+msgid "A change I drafted for review"
+msgstr "A change I drafted for review"
+
 #: client/src/pages/rites/Door.tsx
 msgid "A code that asks to join through you"
 msgstr "A code that asks to join through you"
@@ -14673,6 +14886,11 @@ msgctxt "FaqSection, span"
 msgid "FAQ"
 msgstr "FAQ"
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: cancels the second confirmation"
+msgid "Back"
+msgstr "Back"
+
 #. placeholder {0}: r.fields.map((f) => label(f.field, f.label)).join(", ")
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: a revision"
@@ -14879,6 +15097,16 @@ msgstr "Submit for next season"
 msgctxt "module menu place: the entry's name field"
 msgid "In the menu as"
 msgstr "In the menu as"
+
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "The grounds"
+msgstr "The grounds"
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's old pages behind its own views"
+msgid "More rooms"
+msgstr "More rooms"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgctxt "open proposal card field"
@@ -15191,6 +15419,11 @@ msgctxt "a proposal's state chip"
 msgid "did not pass"
 msgstr "did not pass"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting to someone whose name the page does not have"
+msgid "Morning."
+msgstr "Morning."
+
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, h3"
 msgid "Hypha Bridge"
@@ -15267,6 +15500,11 @@ msgstr "What I look after"
 msgctxt "module progression, for whom"
 msgid "Villages where trust grows in steps and everyone can see the stairs."
 msgstr "Villages where trust grows in steps and everyone can see the stairs."
+
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the village has the guide off"
+msgid "The guide is off for this village."
+msgstr "The guide is off for this village."
 
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: youConsented"
@@ -15377,6 +15615,12 @@ msgstr "{n} of your quests were consented."
 #~ msgid "Up to {maxMb} MB. Location data is removed before it is stored."
 #~ msgstr "Up to {maxMb} MB. Location data is removed before it is stored."
 
+#. placeholder {0}: found.searched
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code"
+msgid "No {foundCode} that you may see, among what waits and the {0} most recent decisions."
+msgstr "No {foundCode} that you may see, among what waits and the {0} most recent decisions."
+
 #. placeholder {0}: types.length
 #: client/src/components/admin/pages/VisitProgramEditor.tsx
 msgctxt "VisitProgramEditor, button"
@@ -15469,6 +15713,11 @@ msgstr "Adopt: suggestions on {name}"
 msgctxt "role progress, filters"
 msgid "Season and circle"
 msgstr "Season and circle"
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, the choice of conversation"
+msgid "What to talk about"
+msgstr "What to talk about"
 
 #: client/src/pages/EmailPages.tsx
 msgctxt "email preferences: a switch"
@@ -15856,6 +16105,11 @@ msgctxt "profile: the applicant's next-step card, link to the status page"
 msgid "Open your application"
 msgstr "Open your application"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: puts it ready to save"
+msgid "Review and save"
+msgstr "Review and save"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, span"
 msgid "licence"
@@ -15865,6 +16119,11 @@ msgstr "licence"
 msgctxt "role proposal: goFailed"
 msgid "That did not save, so you are still on this step. Your words are kept on this page. Check your connection, then try again."
 msgstr "That did not save, so you are still on this step. Your words are kept on this page. Check your connection, then try again."
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, closes the dock"
+msgid "Close the guide"
+msgstr "Close the guide"
 
 #: client/src/components/admin/PlayerCard.tsx
 msgctxt "PlayerCard, placeholder"
@@ -16107,6 +16366,11 @@ msgstr "Replace your village's Anthropic key"
 msgctxt "game variable entrance.look_minutes, description"
 msgid "While the village can send email, entering the portal sends a 6-digit code to the visitor's address, and they go straight in. They can look around for this many minutes, or until they open the number of pages below, whichever comes first. The next page they open asks for the code. The step never covers a page they are reading."
 msgstr "While the village can send email, entering the portal sends a 6-digit code to the visitor's address, and they go straight in. They can look around for this many minutes, or until they open the number of pages below, whichever comes first. The next page they open asks for the code. The step never covers a page they are reading."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "Can it be undone"
+msgstr "Can it be undone"
 
 #: client/src/pages/Visit.tsx
 msgctxt "Visit, logistics card"
@@ -16364,6 +16628,11 @@ msgctxt "the agenda library"
 msgid "Add agenda items for future sessions. You can add anything: each session decides which topics to explore."
 msgstr "Add agenda items for future sessions. You can add anything: each session decides which topics to explore."
 
+#: client/src/components/MicButton.tsx
+msgctxt "mic button, the first recording"
+msgid "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything."
+msgstr "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything."
+
 #. placeholder {0}: role.name
 #: client/src/components/governance/TermsEight.tsx
 msgctxt "terms commitment, one of several roles"
@@ -16379,6 +16648,11 @@ msgstr "Your commitment: {0}"
 msgctxt "WizardField, label"
 msgid "Add a rule to this proposal"
 msgstr "Add a rule to this proposal"
+
+#: client/src/components/admin/garden/Place.tsx
+msgctxt "garden place, its lantern is lit"
+msgid "Needs you"
+msgstr "Needs you"
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: profilePropose"
@@ -16558,6 +16832,11 @@ msgstr "Every place on the land as a living invitation: what it is, which stage 
 msgctxt "applicant onboarding: stateWords.later"
 msgid "Later"
 msgstr "Later"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a question did not send, brief"
+msgid "Not sent. Retry."
+msgstr "Not sent. Retry."
 
 #: client/src/pages/HiddenMap.tsx
 msgctxt "hidden map page"
@@ -17159,6 +17438,11 @@ msgctxt "roles page goals"
 msgid "No goals are set for this season yet."
 msgstr "No goals are set for this season yet."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers, brief"
+msgid "{name}, through org memory."
+msgstr "{name}, through org memory."
+
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
 msgid "How widely it should be switched on"
 msgstr "How widely it should be switched on"
@@ -17456,6 +17740,10 @@ msgstr "Your list"
 #~ msgid "Hide the walk invitation"
 #~ msgstr "Hide the walk invitation"
 
+#: client/src/pages/Quests.tsx
+msgid "No Quests posted yet. Propose the first one."
+msgstr "No Quests posted yet. Propose the first one."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.paid_plantings_per_week, label"
 msgid "Vouched plantings paid per member each week"
@@ -17694,6 +17982,11 @@ msgctxt "CrowdpoolCampaign, p"
 msgid "This raising didn't load. Come back in a little while."
 msgstr "This raising didn't load. Come back in a little while."
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, held only by default"
+msgid "Held by default: {list}. Nobody holds this place by name yet."
+msgstr "Held by default: {list}. Nobody holds this place by name yet."
+
 #: client/src/components/TakeCurrentPrice.tsx
 msgid "You took it on at its earlier price, and your claim keeps that one unless you choose the new price shown above."
 msgstr "You took it on at its earlier price, and your claim keeps that one unless you choose the new price shown above."
@@ -17813,6 +18106,11 @@ msgstr "Your aim in this role"
 msgctxt "moon recap: SPLIT_PAY_WORDS: cappedNote"
 msgid "The split gave this role more time than it was priced at, so it pays {ROLE_PAY_CAP_PCT}% of its terms, the most a role pays."
 msgstr "The split gave this role more time than it was priced at, so it pays {ROLE_PAY_CAP_PCT}% of its terms, the most a role pays."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the organizing conversation is for"
+msgid "Answers on organizing, from your village's own brief first."
+msgstr "Answers on organizing, from your village's own brief first."
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
 #~ msgctxt "founding application first day"
@@ -18065,6 +18363,11 @@ msgctxt "SaberraOutboxPanel, caption"
 msgid "The newest items, without their words"
 msgstr "The newest items, without their words"
 
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, contracts the dock"
+msgid "Bring the guide back to the side"
+msgstr "Bring the guide back to the side"
+
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: newInvitationAsked"
 msgid "Their invitation expired, and they asked for a new one."
@@ -18305,6 +18608,11 @@ msgctxt "Layout, Link"
 msgid "Quests"
 msgstr "Quests"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was sent to review, brief"
+msgid "Sent as {code}."
+msgstr "Sent as {code}."
+
 #: client/src/components/review/OwedCancels.tsx
 msgctxt "OwedCancels, p"
 msgid "Their erasure, or their exit as a former member, could not cancel it, because Stripe was not connected or did not answer{aged}. The admins' notices list each subscription id. With Stripe connected, Finish them cancels each one here. If you cancelled them in the Stripe dashboard yourself, say so and the village stops asking."
@@ -18396,6 +18704,11 @@ msgstr "no data"
 msgctxt "pricing desk"
 msgid "Likely {0} to {1}"
 msgstr "Likely {0} to {1}"
+
+#: client/src/pages/AdminReview.tsx
+msgctxt "review inbox: nothing found for a code, one decision"
+msgid "No {foundCode} that you may see, among what waits and the most recent decision."
+msgstr "No {foundCode} that you may see, among what waits and the most recent decision."
 
 #: client/src/pages/Places.tsx
 msgctxt "coming soon: the places and photographs pages"
@@ -18810,6 +19123,11 @@ msgstr "Full or part time"
 msgid "Choose where this is first."
 msgstr "Choose where this is first."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What can you help me with?"
+msgstr "What can you help me with?"
+
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, no powers"
 msgid "No powers held"
@@ -18905,6 +19223,11 @@ msgstr "<0>Withdrawn: </0>{0}, made private, deleted, or written by a member who
 msgctxt "EventsAdminPanel, label"
 msgid "Description"
 msgstr "Description"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "How do I add a gathering?"
+msgstr "How do I add a gathering?"
 
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
@@ -19245,7 +19568,7 @@ msgctxt "calendar turnings heading"
 msgid "This moon's turnings"
 msgstr "This moon's turnings"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal: new value"
 msgid "Becomes"
 msgstr "Becomes"
@@ -19404,6 +19727,11 @@ msgstr "1 role is open now, from {from} to the next new moon on {to}."
 msgctxt "Review, toast"
 msgid "Accepted, and this role cannot apply yet. The reason is on this page, beside a way to withdraw it."
 msgstr "Accepted, and this role cannot apply yet. The reason is on this page, beside a way to withdraw it."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change waits to be saved, brief"
+msgid "Waiting for Save."
+msgstr "Waiting for Save."
 
 #: client/src/components/playerCard/playerCardHealthMessages.ts
 msgctxt "player card health, handover check no runbook"
@@ -20366,6 +20694,11 @@ msgctxt "investor interest: investor type"
 msgid "A family office"
 msgstr "A family office"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words when the host says nothing waits, brief"
+msgid "Nothing needs you."
+msgstr "Nothing needs you."
+
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: your voice"
 msgid "Your vote counts your {token} balance when each vote opens."
@@ -20400,6 +20733,11 @@ msgstr "Say why"
 msgctxt "PlayerCard, span"
 msgid "Search players"
 msgstr "Search players"
+
+#: client/src/components/MicButton.tsx
+msgctxt "mic button, while recording"
+msgid "Listening. Press stop or Escape when you are done."
+msgstr "Listening. Press stop or Escape when you are done."
 
 #: client/src/components/today/WeekStrip.tsx
 msgctxt "week strip, the new moon on a day"
@@ -20514,6 +20852,16 @@ msgstr "Cleared from the list in the last week"
 msgctxt "game variable resources.circle_cap_bonus_pct, description"
 msgid "The share of a circle's UNMINTED capacity that comes back to the circle as a bonus, once the village has voted that the circle completed its work. It applies only to circles running on a spending cap, because a cap's unused room disappears when the period turns and there is nothing to reward in a treasury, which the circle simply keeps. COUNTED AS A PERCENTAGE of what the circle did not issue, so 10 against 1000 of unused room pays 100. A bonus is newly minted, so it meets this village's issuance cap for the cycle it is paid in and can be refused there. 0 means no bonus is ever paid, and the completion vote still stands on its own as the village's answer about the work."
 msgstr "The share of a circle's UNMINTED capacity that comes back to the circle as a bonus, once the village has voted that the circle completed its work. It applies only to circles running on a spending cap, because a cap's unused room disappears when the period turns and there is nothing to reward in a treasury, which the circle simply keeps. COUNTED AS A PERCENTAGE of what the circle did not issue, so 10 against 1000 of unused room pays 100. A bonus is newly minted, so it meets this village's issuance cap for the cycle it is paid in and can be refused there. 0 means no bonus is ever paid, and the completion vote still stands on its own as the village's answer about the work."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: reads the record back again"
+msgid "Read again"
+msgstr "Read again"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the toggle for the speaking dial's quiet setting"
+msgid "Brief and quiet"
+msgstr "Brief and quiet"
 
 #: client/src/components/governance/LiveDecisionsBand.tsx
 #~ msgctxt "LiveDecisionsBand, Link"
@@ -20668,6 +21016,11 @@ msgstr "Four-letter type (optional)"
 msgctxt "add a photo form"
 msgid "What is in it?"
 msgstr "What is in it?"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question at a first meeting"
+msgid "What should I set up first?"
+msgstr "What should I set up first?"
 
 #: client/src/components/valuation/NoSignBandNote.tsx
 msgctxt "no-sign band"
@@ -20831,6 +21184,11 @@ msgstr "No round is open yet. When the pot's holder opens one, ideas are welcome
 msgctxt "moon recap: MY_MOON_WORDS: notOn"
 msgid "The end-of-moon review is not open on this village."
 msgstr "The end-of-moon review is not open on this village."
+
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_garden, label"
+msgid "The garden in Admin"
+msgstr "The garden in Admin"
 
 #: client/src/pages/OpenProposal.tsx
 msgid "Optional. Plain text. They read it on their status page and in our email. It is part of their own application, and nobody else sees it."
@@ -21444,6 +21802,11 @@ msgctxt "game variable library.intake_member_cycle_cap, label"
 msgid "Intake credits per member per cycle"
 msgstr "Intake credits per member per cycle"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question at a first meeting"
+msgid "What does starting a Game mean here?"
+msgstr "What does starting a Game mean here?"
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.tours_resumed, description"
 msgid "Off, the application's first step and the steward page's first steps show only the webinar or community call: every way, link or step that names a land tour, a visit to the land, a potluck or a shared meal is hidden. On, they all show again, as written. Nothing is deleted either way."
@@ -21666,6 +22029,11 @@ msgstr "There is no application at this address."
 msgid "This asks {name} for {what}. It sends the roles you picked, your \"Why you\" and your aim, and nothing else: not your references, links, files, name or email. Nothing is sent until you press it."
 msgstr "This asks {name} for {what}. It sends the roles you picked, your \"Why you\" and your aim, and nothing else: not your references, links, files, name or email. Nothing is sent until you press it."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up on the road to launch"
+msgid "Why does that matter?"
+msgstr "Why does that matter?"
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module crowdpool, benefit 4"
 msgid "Partner funder cards carry the hub's own cached numbers"
@@ -21829,6 +22197,11 @@ msgctxt "settings: inner life door"
 msgid "Your character"
 msgstr "Your character"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the helper conversation is for"
+msgid "Finds a page or a setting, and prepares changes for your yes."
+msgstr "Finds a page or a setting, and prepares changes for your yes."
+
 #: client/src/components/followUps/FollowUps.tsx
 msgctxt "follow-ups: a blocking ask"
 msgid "Someone is stuck until it is done"
@@ -21891,6 +22264,11 @@ msgstr "Change anything you like before it is saved. Empty answers are left out.
 msgctxt "role card rewards: the full role's listed price"
 msgid "Listed compensation: {full} for the full role*"
 msgstr "Listed compensation: {full} for the full role*"
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, a finished reply read to a screen reader"
+msgid "{speaker} says: {reply}"
+msgstr "{speaker} says: {reply}"
 
 #: client/src/components/admin/AgentPathTree.tsx
 msgctxt "agent paths, a group"
@@ -22106,6 +22484,11 @@ msgstr "You added the same reference twice."
 msgctxt "SubmissionDesk, button"
 msgid "Save this view"
 msgstr "Save this view"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, opens the review page"
+msgid "Open the review page"
+msgstr "Open the review page"
 
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, button"
@@ -22456,6 +22839,11 @@ msgctxt "PullACard, li"
 msgid "Sun in gate {0}, line {1}"
 msgstr "Sun in gate {0}, line {1}"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question on the road to launch"
+msgid "What is blocking the launch?"
+msgstr "What is blocking the launch?"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: QUEUE_WORDS: taxFormMissing"
 msgid "Tax form not valid on the expected date"
@@ -22728,6 +23116,11 @@ msgstr "{n} tasks on your list are due soon."
 msgctxt "player card, aim"
 msgid "My aim this season"
 msgstr "My aim this season"
+
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote's roll holds one account that is now an agent's"
+msgid "{who} is on this vote's roll and the account is now an agent's, so that answer cannot be given."
+msgstr "{who} is on this vote's roll and the account is now an agent's, so that answer cannot be given."
 
 #: client/src/components/canvas/CanvasWorkbookSheet.tsx
 msgctxt "workbook cover, a line for the date"
@@ -23478,6 +23871,11 @@ msgstr "Card image"
 msgid "The public page names them by organisation or role. Members see the name and how to reach them, and can ask them to talk."
 msgstr "The public page names them by organisation or role. Members see the name and how to reach them, and can ask them to talk."
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "The power used"
+msgstr "The power used"
+
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
 msgid "% of the day"
@@ -23506,6 +23904,11 @@ msgstr "Title"
 msgctxt "live session room: sitMinutes"
 msgid "Minutes"
 msgstr "Minutes"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change was saved by a person"
+msgid "Saved."
+msgstr "Saved."
 
 #: client/src/components/characters/PortraitStudio.tsx
 msgctxt "PortraitStudio, the note beside Show it on my profile: where a shown portrait also appears"
@@ -23677,6 +24080,11 @@ msgstr "The two of us talk it through, in person. In the room: the two of us."
 msgctxt "landing, the steward card's label while the founding team is on"
 msgid "Paid role"
 msgstr "Paid role"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, files the drafted change into the review queue, brief"
+msgid "Send"
+msgstr "Send"
 
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: read"
@@ -24477,6 +24885,11 @@ msgctxt "task handed to a role"
 msgid "Declined. They'll see why."
 msgstr "Declined. They'll see why."
 
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the village has the guide off and this person cannot turn her on"
+msgid "The guide is off for this village. A founder can turn her on in Settings."
+msgstr "The guide is off for this village. A founder can turn her on in Settings."
+
 #: client/src/pages/RoleDraft.tsx
 msgid "Apply for this role"
 msgstr "Apply for this role"
@@ -24504,6 +24917,11 @@ msgstr "Opened from a pay suggestion {agent} lists. Before: {before}. Saved: {sa
 msgctxt "EventsAdminPanel, placeholder"
 msgid "A salad for twelve"
 msgstr "A salad for twelve"
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: between where a line comes from and where it goes"
+msgid "to"
+msgstr "to"
 
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -24653,6 +25071,11 @@ msgstr "Today"
 msgctxt "venture redemption"
 msgid "Kept sealed. Only the people who run this venture and the Treasury see it in full."
 msgstr "Kept sealed. Only the people who run this venture and the Treasury see it in full."
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, held only by default, nobody named, brief"
+msgid "Nobody by name yet."
+msgstr "Nobody by name yet."
 
 #: client/src/components/SaveBar.tsx
 msgctxt "save bar"
@@ -25996,6 +26419,11 @@ msgctxt "AgentsPanel, p"
 msgid "No account is marked as an agent's."
 msgstr "No account is marked as an agent's."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What is still not set up?"
+msgstr "What is still not set up?"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: PACK_WORDS: confirm"
 msgid "Import"
@@ -26244,6 +26672,11 @@ msgctxt "CommsLetters, h3"
 msgid "History"
 msgstr "History"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What should I turn on first?"
+msgstr "What should I turn on first?"
+
 #: client/src/components/hiddenMap/PinPanel.tsx
 #: client/src/pages/HiddenMap.tsx
 msgid "That did not go through."
@@ -26386,6 +26819,11 @@ msgstr "Link a campaign"
 msgctxt "open work: why the lead quest was chosen"
 msgid "It grows from your roots."
 msgstr "It grows from your roots."
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the Hall when its count did not load"
+msgid "What waits here is not known right now."
+msgstr "What waits here is not known right now."
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, suited to"
@@ -26771,7 +27209,9 @@ msgctxt "review inbox: an org chart draft"
 msgid "Put this draft to the village? A vote opens, and the village decides it."
 msgstr "Put this draft to the village? A vote opens, and the village decides it."
 
+#. placeholder {0}: (c.ownRecord ?? []).join("; ")
 #. placeholder {0}: m.consulted.ownRecord.join("; ")
+#: client/src/components/admin/dock/DockCards.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "what the launch guide read"
 msgid "Your calls: {0}."
@@ -26984,6 +27424,11 @@ msgstr "Review it"
 msgctxt "game variable redemption.process_text, label"
 msgid "How redemption works here"
 msgstr "How redemption works here"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place closed to this person, the button that asks for it"
+msgid "Ask to hold this"
+msgstr "Ask to hold this"
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, label"
@@ -27662,6 +28107,11 @@ msgctxt "shape the role"
 msgid "Shape this piece"
 msgstr "Shape this piece"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, one thing blocks, brief"
+msgid "1 blocks the launch. Start?"
+msgstr "1 blocks the launch. Start?"
+
 #: client/src/components/Layout.tsx
 msgctxt "site header"
 msgid "Sign in"
@@ -27925,7 +28375,7 @@ msgctxt "YourCompanions, aria-label"
 msgid "How to get a look"
 msgstr "How to get a look"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, opens an admin page"
 msgid "Open {label}"
 msgstr "Open {label}"
@@ -28171,6 +28621,11 @@ msgctxt "live session room: nightTomorrow"
 msgid "Tomorrow, 9:00"
 msgstr "Tomorrow, 9:00"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, several changes are ready"
+msgid "{count} changes are ready for your yes. They wait at the bottom of the page, and nothing is saved until you press Save."
+msgstr "{count} changes are ready for your yes. They wait at the bottom of the page, and nothing is saved until you press Save."
+
 #. placeholder {0}: pin.vouches
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgid "{0, plural, one {# vouch} other {# vouches}}"
@@ -28195,6 +28650,11 @@ msgstr "Stages mark how deep someone is in"
 msgctxt "task board: bell.undo"
 msgid "Open it again"
 msgstr "Open it again"
+
+#: client/src/components/admin/garden/Place.tsx
+msgctxt "garden place with something waiting, its name read aloud"
+msgid "{shown}, needs you"
+msgstr "{shown}, needs you"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind role_proposal_consent_ask"
@@ -28314,6 +28774,12 @@ msgstr "How far one posted price may move from the previous one, in percent. Big
 msgctxt "RedemptionPanel, p"
 msgid "How redemption works here"
 msgstr "How redemption works here"
+
+#: client/src/components/kit/KitAct.tsx
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the consequence panel"
+msgid "Who is told"
+msgstr "Who is told"
 
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, button"
@@ -28489,6 +28955,11 @@ msgstr "Alone"
 msgctxt "pricing desk"
 msgid "Your figure for {0}"
 msgstr "Your figure for {0}"
+
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote that cannot carry"
+msgid "{left} can still answer and {yesNeeded} yeses are needed, so this vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll."
+msgstr "{left} can still answer and {yesNeeded} yeses are needed, so this vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll."
 
 #: client/src/components/power/SeatHistory.tsx
 msgctxt "SeatHistory, p"
@@ -28850,6 +29321,11 @@ msgctxt "module redemption, promise"
 msgid "A member turns tokens they hold into something real, and the village says when it happened."
 msgstr "A member turns tokens they hold into something real, and the village says when it happened."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question about organizing"
+msgid "How should we welcome new members?"
+msgstr "How should we welcome new members?"
+
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgctxt "funding rounds"
 msgid "Withdraw it"
@@ -28997,6 +29473,11 @@ msgstr "Propose my own compensation"
 msgctxt "governance now: door"
 msgid "Accept it"
 msgstr "Accept it"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "How many roles are still open?"
+msgstr "How many roles are still open?"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h2"
@@ -29215,6 +29696,11 @@ msgstr "Post price"
 msgctxt "JourneyView, div"
 msgid "Your next yes"
 msgstr "Your next yes"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: opens the setting's own place"
+msgid "Take me there"
+msgstr "Take me there"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind role_proposal_feedback"
@@ -30062,6 +30548,7 @@ msgid "Next: for how many"
 msgstr "Next: for how many"
 
 #: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/dock/GuideDock.tsx
 msgctxt "admin helper, question box placeholder"
 msgid "How do I…"
 msgstr "How do I…"
@@ -30386,6 +30873,11 @@ msgctxt "SubmissionDesk, h2"
 msgid "Form Submissions"
 msgstr "Form Submissions"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question at a first meeting"
+msgid "Can I change this later?"
+msgstr "Can I change this later?"
+
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Every change to the rules is on the record\", enforcedBy"
 msgid "mechanics_changes table (drizzle/0042) + the variables write path"
@@ -30698,6 +31190,11 @@ msgstr "Open →"
 #~ msgid "Watch the last recording"
 #~ msgstr "Watch the last recording"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, under the list of what the guide prepared"
+msgid "Each change waits here until you say yes. Nothing is saved before that."
+msgstr "Each change waits here until you say yes. Nothing is saved before that."
+
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, button"
 msgid "Unbind"
@@ -30717,6 +31214,11 @@ msgstr "wears its pills"
 msgctxt "review inbox: a row, what it is"
 msgid "Erasures to retry"
 msgstr "Erasures to retry"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the launch conversation is for, brief"
+msgid "What is left before launch."
+msgstr "What is left before launch."
 
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, p"
@@ -30838,6 +31340,11 @@ msgstr "Talk it out"
 msgctxt "companion lens sheet"
 msgid "In your own words"
 msgstr "In your own words"
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "What moves"
+msgstr "What moves"
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, span"
@@ -32201,6 +32708,11 @@ msgctxt "live session room: wrapUp"
 msgid "Wrap it up"
 msgstr "Wrap it up"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Which settings should I look at first?"
+msgstr "Which settings should I look at first?"
+
 #: client/src/components/admin/LetterDraftsPanel.tsx
 msgid "An agent drafted these and sent nothing. Read each one, change what you like, and send it or discard it."
 msgstr "An agent drafted these and sent nothing. Read each one, change what you like, and send it or discard it."
@@ -32245,6 +32757,7 @@ msgctxt "module forum, name"
 msgid "Forum & Decisions"
 msgstr "Forum & Decisions"
 
+#: client/src/components/admin/dock/GuideDock.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgid "Ask about any step…"
 msgstr "Ask about any step…"
@@ -32317,6 +32830,11 @@ msgstr "Read it through, then answer."
 #~ msgctxt "level-up seed of life"
 #~ msgid "{walked} of {total} stages walked"
 #~ msgstr "{walked} of {total} stages walked"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the launch conversation is for"
+msgid "Shows what is left before the launch, one step at a time."
+msgstr "Shows what is left before the launch, one step at a time."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable look.default_mode, choice dark, label"
@@ -32548,6 +33066,11 @@ msgctxt "circle card, not met yet"
 msgid "Has not met yet"
 msgstr "Has not met yet"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What does this page show?"
+msgstr "What does this page show?"
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module exchange, benefit 2"
 msgid "Posted prices with a change cap, never a market"
@@ -32775,6 +33298,11 @@ msgstr "What keeps small tensions small"
 msgctxt "sera answers"
 msgid "Someone here rewrote it on {at}."
 msgstr "Someone here rewrote it on {at}."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, one change is ready"
+msgid "One change is ready for your yes. It waits at the bottom of the page, and nothing is saved until you press Save."
+msgstr "One change is ready for your yes. It waits at the bottom of the page, and nothing is saved until you press Save."
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable needs.launch_requirement, description"
@@ -33327,9 +33855,9 @@ msgid "On now. The agent's list of allowed paths is still yours to edit, and eve
 msgstr "On now. The agent's list of allowed paths is still yours to edit, and every change still needs an approval note from a person."
 
 #: client/src/pages/AdminReview.tsx
-msgctxt "review inbox: nothing found for a code"
-msgid "Nothing waiting is called {foundCode}, among what you may see."
-msgstr "Nothing waiting is called {foundCode}, among what you may see."
+#~ msgctxt "review inbox: nothing found for a code"
+#~ msgid "Nothing waiting is called {foundCode}, among what you may see."
+#~ msgstr "Nothing waiting is called {foundCode}, among what you may see."
 
 #: client/src/components/power/HandsForPower.tsx
 msgctxt "HandsForPower, p"
@@ -33622,7 +34150,7 @@ msgctxt "game variable season_crew.needs_place, label"
 msgid "A circle needs a season place to pick a team"
 msgstr "A circle needs a season place to pick a team"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal: current value"
 msgid "Now"
 msgstr "Now"
@@ -34111,6 +34639,11 @@ msgstr "Written"
 msgctxt "CommsLetters, p"
 msgid "Village news, to the people who said yes to it. At most {0} a day, ten minutes apart. {1} went in the last 24 hours."
 msgstr "Village news, to the people who said yes to it. At most {0} a day, ten minutes apart. {1} went in the last 24 hours."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the guide did not load, brief"
+msgid "Guide didn't load. Retry."
+msgstr "Guide didn't load. Retry."
 
 #: client/src/components/power/SeatAction.tsx
 #~ msgctxt "role card button, signed out"
@@ -35062,6 +35595,11 @@ msgctxt "YourCompanions, button"
 msgid "Yes, with my changes"
 msgstr "Yes, with my changes"
 
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, back to home"
+msgid "The grounds"
+msgstr "The grounds"
+
 #: client/src/components/map/statChipWords.ts
 msgctxt "map chip members, what it counts"
 msgid "Accounts in the village. Closed accounts and examples are not counted."
@@ -35582,6 +36120,11 @@ msgctxt "player card health, handover check purpose written"
 msgid "Purpose written"
 msgstr "Purpose written"
 
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback read failed"
+msgid "The feedback list didn't load. Try again."
+msgstr "The feedback list didn't load. Try again."
+
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: section"
 msgid "Approvals"
@@ -36034,6 +36577,11 @@ msgctxt "Decision Matrix column, before its answer"
 msgid "Who is told:"
 msgstr "Who is told:"
 
+#: client/src/components/admin/garden/Place.tsx
+msgctxt "garden place, what waits there could not be read"
+msgid "What waits here is not known right now."
+msgstr "What waits here is not known right now."
+
 #: client/src/components/review/SeraCompare.tsx
 msgctxt "sera compare"
 msgid "added:"
@@ -36140,10 +36688,20 @@ msgctxt "portal entrance: what draws you, a founding seeder"
 msgid "Becoming a \"Founding Seeder\""
 msgstr "Becoming a \"Founding Seeder\""
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: a holder outside the app, such as a bank account the app only records"
+msgid "{name}, outside the app"
+msgstr "{name}, outside the app"
+
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what it is"
 msgid "A place waiting for your vouch"
 msgstr "A place waiting for your vouch"
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band when the village has no name"
+msgid "Admin"
+msgstr "Admin"
 
 #: client/src/components/pay/ScanLink.tsx
 msgctxt "pay page, scanning a code"
@@ -36269,10 +36827,20 @@ msgstr "Saved in the clear, from before this platform encrypted these keys. Any 
 #~ msgid "Suggested {0} a {1}; they propose {2} ({3}).{4}"
 #~ msgstr "Suggested {0} a {1}; they propose {2} ({3}).{4}"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: the value it would have"
+msgid "Becomes"
+msgstr "Becomes"
+
 #: client/src/components/priorities/MyWeekCard.tsx
 msgctxt "profile, set your top priority for this week"
 msgid "Set this week's"
 msgstr "Set this week's"
+
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote's roll: between the last two names"
+msgid "and"
+msgstr "and"
 
 #: client/src/pages/EntranceCode.tsx
 #: client/src/pages/VisitorSignIn.tsx
@@ -36320,6 +36888,11 @@ msgstr "Adopted on {adoptedDay} by the village's vote."
 msgctxt "draft page"
 msgid "Link copied"
 msgstr "Link copied"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the guide cannot answer"
+msgid "The guide can't answer right now. Add a key under Integrations, or try again tomorrow."
+msgstr "The guide can't answer right now. Add a key under Integrations, or try again tomorrow."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.onboarding_role, label"
@@ -36646,7 +37219,7 @@ msgctxt "admin header, jumps to the page's own filters"
 msgid "Change the filters"
 msgstr "Change the filters"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, connect step"
 msgid "Sign in at console.anthropic.com and create an API key for the village."
 msgstr "Sign in at console.anthropic.com and create an API key for the village."
@@ -37031,6 +37604,11 @@ msgctxt "your path, the whole path page"
 msgid "Now"
 msgstr "Now"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, what she can do"
+msgid "Ask me where something lives, or name a change and I'll prepare it for your yes."
+msgstr "Ask me where something lives, or name a change and I'll prepare it for your yes."
+
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
 msgid "Which badge, and who would wear it."
@@ -37096,7 +37674,7 @@ msgctxt "PathJourneyOptions, h4"
 msgid "This path"
 msgstr "This path"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "Your helper is switched off"
 msgstr "Your helper is switched off"
@@ -37900,6 +38478,11 @@ msgctxt "game variable village.satellite_provider, choice sentinel2, hint"
 msgid "Needs the address of a Sentinel-2 WMS service."
 msgstr "Needs the address of a Sentinel-2 WMS service."
 
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "Every admin page lives in a place here. Open one to work there."
+msgstr "Every admin page lives in a place here. Open one to work there."
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 #~ msgctxt "game variable look.light_paper, choice sea-chart, label"
 #~ msgid "Sea chart"
@@ -38107,7 +38690,7 @@ msgctxt "GameMechanics, fold summary"
 msgid "{lawCount} laws that no vote can change"
 msgstr "{lawCount} laws that no vote can change"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "I read settings, help text and the shape of the org chart. I never read applications, proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
 msgstr "I read settings, help text and the shape of the org chart. I never read applications, proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
@@ -38491,6 +39074,11 @@ msgctxt "SaberraConfigPanel, p"
 msgid "{0} reached the review queue."
 msgstr "{0} reached the review queue."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the same drafted change already waits, brief"
+msgid "Already waiting."
+msgstr "Already waiting."
+
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: shortlisted"
 msgid "Shortlisted."
@@ -38746,6 +39334,11 @@ msgstr "Held, and not reachable through the map yet."
 msgctxt "a proposal's saved split"
 msgid "Saved by {0} on {1}. Only the people who decide see this."
 msgstr "Saved by {0} on {1}. Only the people who decide see this."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the total for one currency or token"
+msgid "In all"
+msgstr "In all"
 
 #: client/src/components/priorities/RaisedAsksCard.tsx
 msgid "Where your asks sit"
@@ -39245,7 +39838,7 @@ msgctxt "garden band, the way to the old admin"
 msgid "See the old admin dashboard"
 msgstr "See the old admin dashboard"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, connect step"
 msgid "Open Integrations, find \"Anthropic, the AI guide\", paste the key and save."
 msgstr "Open Integrations, find \"Anthropic, the AI guide\", paste the key and save."
@@ -39349,6 +39942,11 @@ msgstr "The village did not take every change. Each one says why, on its run."
 msgctxt "voice transcription switch"
 msgid "Write down my words automatically"
 msgstr "Write down my words automatically"
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, expands the dock"
+msgid "Open the guide wide"
+msgstr "Open the guide wide"
 
 #: client/src/components/admin/QuestsTab.tsx
 msgctxt "admin quests: the mark-all panel"
@@ -39542,6 +40140,11 @@ msgctxt "rites"
 msgid "Show their invitation again"
 msgstr "Show their invitation again"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where does the guide's own key go?"
+msgstr "Where does the guide's own key go?"
+
 #: client/src/components/myMoon/PayBoard.tsx
 msgctxt "pay board"
 msgid "Approve selected"
@@ -39723,6 +40326,11 @@ msgstr "{0}{1}. Retiring rests them, keeps their history, and never unseats anyb
 msgctxt "review response"
 msgid "Suggest an edit"
 msgstr "Suggest an edit"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words at a first meeting"
+msgid "Welcome. I'm {guide}. You're starting a Game, and you get to design it. Tell me about the village you want to play in, and we'll set the first conditions together."
+msgstr "Welcome. I'm {guide}. You're starting a Game, and you get to design it. Tell me about the village you want to play in, and we'll set the first conditions together."
 
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: the purses, read aloud"
@@ -39954,6 +40562,7 @@ msgid "All roles"
 msgstr "All roles"
 
 #: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/dock/GuideDock.tsx
 msgctxt "admin helper, sends the question"
 msgid "Send"
 msgstr "Send"
@@ -40167,6 +40776,11 @@ msgstr "no tick"
 msgctxt "NotificationBell, p"
 msgid "Reading the village."
 msgstr "Reading the village."
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's pages"
+msgid "Pages in {placeName}"
+msgstr "Pages in {placeName}"
 
 #: client/src/components/admin/SubmissionDesk.tsx
 msgctxt "SubmissionDesk, button"
@@ -40603,6 +41217,11 @@ msgstr "What they gave for each step"
 msgctxt "NeedsPanel, h3"
 msgid "How much of each person's needs"
 msgstr "How much of each person's needs"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up"
+msgid "Where is that page?"
+msgstr "Where is that page?"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
@@ -41184,6 +41803,11 @@ msgctxt "VisionLayer, div"
 msgid "No vision is drawn yet. A structural draft with objectives becomes the ghost layer here."
 msgstr "No vision is drawn yet. A structural draft with objectives becomes the ghost layer here."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was sent to review"
+msgid "Sent to review. Nothing changes until a person accepts it there."
+msgstr "Sent to review. Nothing changes until a person accepts it there."
+
 #: client/src/i18n/LanguagePicker.tsx
 msgctxt "language picker"
 msgid "Translated automatically"
@@ -41498,6 +42122,11 @@ msgctxt "admin compare"
 msgid "Nothing in this split"
 msgstr "Nothing in this split"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What does preview mean for a module?"
+msgstr "What does preview mean for a module?"
+
 #. placeholder {0}: RASHI[moon.rashi]
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion welcome"
@@ -41796,6 +42425,11 @@ msgctxt "HousingAdminPanel, h3"
 msgid "Reservation requests"
 msgstr "Reservation requests"
 
+#: client/src/components/nav/WaitingCount.tsx
+msgctxt "the menu: at least this many, read aloud beside a row that already says waiting on you"
+msgid "At least {n}"
+msgstr "At least {n}"
+
 #: client/src/components/governance/ObjectionPanel.tsx
 msgctxt "voice field purpose: raise an objection"
 msgid "A risk or concern you see in this proposal and what could go wrong."
@@ -41881,9 +42515,9 @@ msgid "Tensions raised to this role"
 msgstr "Tensions raised to this role"
 
 #: client/src/components/companionWelcome/welcomeKit.tsx
-msgctxt "companion welcome, the mic"
-msgid "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works."
-msgstr "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works."
+#~ msgctxt "companion welcome, the mic"
+#~ msgid "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works."
+#~ msgstr "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module journal, for whom"
@@ -42375,6 +43009,11 @@ msgctxt "game variable hypha.founder_base_address, description"
 msgid "The 0x address that created your DAO and issued its first tokens on Base. The Hypha Bridge panel reads it to list every token this account holds, so you can confirm which contract is which: issue yourself even a tiny amount of each token on Hypha first, because an issuance is what puts the contract on chain."
 msgstr "The 0x address that created your DAO and issued its first tokens on Base. The Hypha Bridge panel reads it to list every token this account holds, so you can confirm which contract is which: issue yourself even a tiny amount of each token on Hypha first, because an issuance is what puts the contract on chain."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I set the timezone?"
+msgstr "Where do I set the timezone?"
+
 #: client/src/pages/Modules.tsx
 msgctxt "module library lede: said to a reader who can turn a module on"
 msgid "Turn on the ones your village wants."
@@ -42413,6 +43052,11 @@ msgstr "Open place"
 msgctxt "proposal wizard"
 msgid "The village reads this beside the sentence that stands today, so write the whole thing and not the part you are changing."
 msgstr "The village reads this beside the sentence that stands today, so write the whole thing and not the part you are changing."
+
+#: client/src/components/kit/KitAct.tsx
+msgctxt "shared kit, opens the full consequence panel under an everyday act"
+msgid "more"
+msgstr "more"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: rhythm.circle"
@@ -42713,6 +43357,11 @@ msgstr "Say it your way"
 msgctxt "open proposal attachments"
 msgid "Remove link {0}"
 msgstr "Remove link {0}"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting, brief"
+msgid "Hi {firstName}."
+msgstr "Hi {firstName}."
 
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, n of"
@@ -43152,6 +43801,11 @@ msgstr "Never by stage (role or badge only)"
 msgid "Your note (needed to decline)"
 msgstr "Your note (needed to decline)"
 
+#: client/src/components/companionWelcome/welcomeKit.tsx
+msgctxt "companion welcome, the mic"
+msgid "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works."
+msgstr "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works."
+
 #: client/src/components/admin/TokensTab.tsx
 msgctxt "TokensTab, rename refused"
 msgid "Rename failed"
@@ -43320,7 +43974,7 @@ msgctxt "draft page: a field"
 msgid "What it looks after"
 msgstr "What it looks after"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "The helper runs on Claude, using an Anthropic key that belongs to your village. It turns on by itself as soon as the key is saved, and the key never comes back to your browser."
 msgstr "The helper runs on Claude, using an Anthropic key that belongs to your village. It turns on by itself as soon as the key is saved, and the key never comes back to your browser."
@@ -43485,6 +44139,11 @@ msgctxt "roles page, other ways to join"
 msgid "Propose a new role"
 msgstr "Propose a new role"
 
+#: client/src/components/admin/dock/replyLinks.tsx
+msgctxt "guide dock, a link's words: the Admin page"
+msgid "Admin"
+msgstr "Admin"
+
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: who must act"
 msgid "Nobody holds the power to change the org chart, so a village vote decides it."
@@ -43630,6 +44289,11 @@ msgstr "Written on {0}"
 msgctxt "prosperity packet form: a field to fix"
 msgid "Say what you would like to build."
 msgstr "Say what you would like to build."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting"
+msgid "Afternoon, {firstName}."
+msgstr "Afternoon, {firstName}."
 
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
@@ -44394,6 +45058,11 @@ msgstr "Largest photograph a member may upload"
 #~ msgid "The village's cash, in the open: what it plans to pay this moon and what is left."
 #~ msgstr "The village's cash, in the open: what it plans to pay this moon and what is left."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I connect email?"
+msgstr "Where do I connect email?"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MOON_WORDS: takeBackLine"
 msgid "Back to Draft. Any approval given is cleared."
@@ -44580,6 +45249,11 @@ msgctxt "ModuleConfigPanels, p"
 msgid "Both of these are read every time somebody opens /resources. Neither had a control until now."
 msgstr "Both of these are read every time somebody opens /resources. Neither had a control until now."
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place closed to this person, brief"
+msgid "Closed"
+msgstr "Closed"
+
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "save bar, which item failed"
 msgid "Circle {name}"
@@ -44594,6 +45268,11 @@ msgstr "nothing blocking"
 msgctxt "module map, description"
 msgid "The living org chart: circles, the roles that orbit them, who holds each role, which roles are open calls, plus a concierge that routes 'I want to help with X' to the right person."
 msgstr "The living org chart: circles, the roles that orbit them, who holds each role, which roles are open calls, plus a concierge that routes 'I want to help with X' to the right person."
+
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail that waits on someone else, e.g. Waits on Ada's co-sign"
+msgid "Waits on {who}"
+msgstr "Waits on {who}"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module hypha, for whom"
@@ -44799,8 +45478,8 @@ msgid "One line"
 msgstr "One line"
 
 #: client/src/pages/Quests.tsx
-msgid "No Quests posted yet. Post the first one."
-msgstr "No Quests posted yet. Post the first one."
+#~ msgid "No Quests posted yet. Post the first one."
+#~ msgstr "No Quests posted yet. Post the first one."
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, the door"
@@ -45041,6 +45720,11 @@ msgstr "You said no."
 msgctxt "role editor card"
 msgid "Now:"
 msgstr "Now:"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What can this village run?"
+msgstr "What can this village run?"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.pay_shape, description"
@@ -45678,6 +46362,11 @@ msgctxt "quest step: a photo's alt text"
 msgid "A photo you added for this step"
 msgstr "A photo you added for this step"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I add a Quest?"
+msgstr "Where do I add a Quest?"
+
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us: help under a question"
 msgid "How would this serve the community, the land, the guests, the ecosystem, or the mission?"
@@ -46004,6 +46693,11 @@ msgstr "Who can read it"
 msgctxt "BridgePanel, button"
 msgid "Taken"
 msgstr "Taken"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: opens the setting's own place, brief"
+msgid "Open"
+msgstr "Open"
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: heading"
@@ -47051,6 +47745,7 @@ msgctxt "garden desk"
 msgid "Places"
 msgstr "Places"
 
+#: client/src/components/admin/dock/GuideDock.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "launch guide tab"
 msgid "Organizing"
@@ -47154,6 +47849,11 @@ msgstr "Choose a goal"
 msgctxt "circle card, see card"
 msgid "See their card"
 msgstr "See their card"
+
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, the mark on the card for what waits on this person"
+msgid "Your move"
+msgstr "Your move"
 
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare saved split"
@@ -47377,6 +48077,11 @@ msgctxt "WizardStepper: screen reader, after the current step"
 msgid ", you are here"
 msgstr ", you are here"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers, brief"
+msgid "{name}, on your own key."
+msgstr "{name}, on your own key."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable valuation.band_below_pct, description"
 msgid "The valuation engine suggests a figure for a role's pay or a quest's price. A figure from this far under the suggestion up to the top of the band is set by one person's word. A figure lower than that needs a written reason and a second signer, or the village decides. A whole percent of the suggestion: 20 means the band starts at 80% of it, and 0 means nothing under the suggestion is inside. Leave it blank to follow the valuation model, which is 10% unless the village saved its own."
@@ -47448,6 +48153,11 @@ msgstr "This village keeps the names of the people holding them for members. Eve
 msgctxt "change request: what review means"
 msgid "The people whose roles look after these settings are asked to look."
 msgstr "The people whose roles look after these settings are asked to look."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, files the drafted change into the review queue"
+msgid "Send to review"
+msgstr "Send to review"
 
 #: client/src/pages/Governance.tsx
 msgctxt "governance page section heading"
@@ -47766,6 +48476,11 @@ msgstr "The library's answer (JSON, optional: leave empty to read from the libra
 msgctxt "founding application refusal"
 msgid "Tick the box to say you agree to the background check, or give at least two references."
 msgstr "Tick the box to say you agree to the background check, or give at least two references."
+
+#: client/src/components/admin/dock/DockCards.tsx
+msgctxt "guide dock, the choice between the village's guide and Sera"
+msgid "Who you're talking to"
+msgstr "Who you're talking to"
 
 #: client/src/components/comms/GatheringEmailSettings.tsx
 msgctxt "GatheringEmailSettings, p"
@@ -48223,6 +48938,11 @@ msgstr "Any member starts a run and ticks the steps; a run with a required step 
 msgid "Putting a change to the whole village opens a vote every member is rung about, and this account does not open those yet. Say what you would change to whoever keeps the exit policy, or in the forum."
 msgstr "Putting a change to the whole village opens a vote every member is rung about, and this account does not open those yet. Say what you would change to whoever keeps the exit policy, or in the forum."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What is a season here?"
+msgstr "What is a season here?"
+
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "AsksPanel, button"
 msgid "Not mine"
@@ -48445,6 +49165,11 @@ msgstr "A morning and evening practice, a weekly pulse, a debrief after calls, a
 msgctxt "game variable exchange.swap_spread_bps, description"
 msgid "In basis points, so half a percent is expressible (50 = 0.50%). This is a POLICY dial, not the safety mechanism: a swap can never profit the member even at 0, because the amount they hand over always rounds up. At 0 the confirm card reads 'the village keeps nothing on this swap'."
 msgstr "In basis points, so half a percent is expressible (50 = 0.50%). This is a POLICY dial, not the safety mechanism: a swap can never profit the member even at 0, because the amount they hand over always rounds up. At 0 the confirm card reads 'the village keeps nothing on this swap'."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers"
+msgid "{name} is answering, on Claude with your village's own Anthropic key."
+msgstr "{name} is answering, on Claude with your village's own Anthropic key."
 
 #: client/src/components/mobile/MobileTabBar.tsx
 msgctxt "bottom tab bar"
@@ -49006,6 +49731,11 @@ msgctxt "sera changes"
 msgid "{witness} finished Quests to witness"
 msgstr "{witness} finished Quests to witness"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the guide did not load"
+msgid "The guide didn't load. Reload to try again."
+msgstr "The guide didn't load. Reload to try again."
+
 #: client/src/components/admin/comms/CommsSettings.tsx
 #~ msgctxt "CommsSettings, h2"
 #~ msgid "Comms Settings"
@@ -49211,6 +49941,11 @@ msgctxt "reviewer's terms panel, one role's commitment"
 msgid "The commitment we'd agree on for {0}"
 msgstr "The commitment we'd agree on for {0}"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, nothing blocks, brief"
+msgid "Nothing blocks the launch."
+msgstr "Nothing blocks the launch."
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module forum, data"
 msgid "Threads, replies and recorded decisions, under each author's name."
@@ -49318,6 +50053,11 @@ msgctxt "sera answers"
 msgid "Nothing was taken."
 msgstr "Nothing was taken."
 
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, the suggestions above the talk box"
+msgid "Suggested next steps"
+msgstr "Suggested next steps"
+
 #: client/src/components/profileDash/QuestsDoor.tsx
 msgctxt "profile My work: the door to Quests, for a member who holds a role"
 msgid "Your roles carry your work. Quests are how others in the village chip in, and the board is there whenever you want one."
@@ -49403,6 +50143,11 @@ msgctxt "task board: sheets.taken.toast"
 msgid "It's yours now."
 msgstr "It's yours now."
 
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail that waits, when the caller named nobody"
+msgid "Waits on someone else"
+msgstr "Waits on someone else"
+
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, dt"
 msgid "You can swap"
@@ -49418,7 +50163,9 @@ msgctxt "OrgChartTab, button"
 msgid "Unseat"
 msgstr "Unseat"
 
+#. placeholder {0}: (c.brief ?? []).join("; ")
 #. placeholder {0}: m.consulted.brief.join("; ")
+#: client/src/components/admin/dock/DockCards.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "what the launch guide read"
 msgid "Your brief: {0}."
@@ -49964,6 +50711,11 @@ msgctxt "WorkWithUsTab, label"
 msgid "Intro paragraph"
 msgstr "Intro paragraph"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting in the organizing conversation"
+msgid "Ask me about organizing: how you decide, a disagreement, new members, the legal shell. I read your village's brief first, then its own calls, and both come before the books."
+msgstr "Ask me about organizing: how you decide, a disagreement, new members, the legal shell. I read your village's brief first, then its own calls, and both come before the books."
+
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
 msgid "A line in your own words"
@@ -50339,6 +51091,11 @@ msgctxt "applicant onboarding: listHeading"
 msgid "Applications by stage"
 msgstr "Applications by stage"
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place closed to this person"
+msgid "Closed to you"
+msgstr "Closed to you"
+
 #: client/src/components/admin/OrgAccountsPanel.tsx
 msgctxt "admin venture accounts"
 msgid "History"
@@ -50409,7 +51166,12 @@ msgstr "One of your roles is due its review. Propose how you will hold it next s
 #~ msgid "Seated"
 #~ msgstr "Seated"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up on the road to launch"
+msgid "Where do I do that?"
+msgstr "Where do I do that?"
+
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, opens the setting's own place"
 msgid "Take me there"
 msgstr "Take me there"
@@ -51160,6 +51922,11 @@ msgctxt "module network, benefit 4"
 msgid "Foundations for co-hiring, shared events and resource pooling"
 msgstr "Foundations for co-hiring, shared events and resource pooling"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, the count is not known, brief"
+msgid "Ask what blocks the launch."
+msgstr "Ask what blocks the launch."
+
 #: client/src/components/admin/MintDesk.tsx
 msgid "Minting to your own account is refused."
 msgstr "Minting to your own account is refused."
@@ -51203,6 +51970,11 @@ msgstr "Railway dashboard → your service → Settings → Networking → add y
 msgctxt "Contribute, p"
 msgid "{0}, receipt #{1}"
 msgstr "{0}, receipt #{1}"
+
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_guide_dock, label"
+msgid "The guide's dock in Admin"
+msgstr "The guide's dock in Admin"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: taxFormSignedOn"
@@ -51358,6 +52130,11 @@ msgstr "Growing edge"
 msgctxt "founding application why starter"
 msgid "Start with: {s}"
 msgstr "Start with: {s}"
+
+#: client/src/components/admin/dock/replyLinks.tsx
+msgctxt "guide dock, a link's words: the review page"
+msgid "the review page"
+msgstr "the review page"
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: loadingRoles"
@@ -52306,6 +53083,11 @@ msgctxt "follow-ups: heading"
 msgid "One thing is yours to do"
 msgstr "One thing is yours to do"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: declines it"
+msgid "Not now"
+msgstr "Not now"
+
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role progress, a measure"
 msgid "Still in the role at day 30"
@@ -52425,6 +53207,11 @@ msgctxt "SettingHistory, aria-label"
 msgid "History of {label}"
 msgstr "History of {label}"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a reply is on its way"
+msgid "{guide} is thinking"
+msgstr "{guide} is thinking"
+
 #: client/src/components/ProfileJourney.tsx
 msgctxt "ProfileJourney, h2"
 msgid "Where It Came From"
@@ -52512,6 +53299,11 @@ msgctxt "StructureReview, p"
 msgid "Settle it above."
 msgstr "Settle it above."
 
+#: client/src/components/form/FullScreenWriter.tsx
+msgctxt "text box: leaves the full-screen writing view"
+msgid "Done"
+msgstr "Done"
+
 #: client/src/components/power/roleSheetMirror.ts
 msgctxt "role card"
 msgid "This role asks for no rung."
@@ -52597,6 +53389,11 @@ msgstr "Adopt now? The role's words change for everyone."
 msgctxt "player card, load roles"
 msgid "{n, plural, one {# role} other {# roles}}"
 msgstr "{n, plural, one {# role} other {# roles}}"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Which page changes the menu?"
+msgstr "Which page changes the menu?"
 
 #: client/src/components/orgDraft/DraftChangeCard.tsx
 msgctxt "draft page: editing a field"
@@ -52840,6 +53637,11 @@ msgctxt "pricing desk"
 msgid "Use the suggestion on all {0} inside the band"
 msgstr "Use the suggestion on all {0} inside the band"
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place, the list of its rooms"
+msgid "Rooms in {place}"
+msgstr "Rooms in {place}"
+
 #: client/src/components/admin/ModuleStewardPanel.tsx
 msgctxt "ModuleStewardPanel, h2"
 msgid "For the people who run this village"
@@ -52973,6 +53775,11 @@ msgctxt "the bell: why a notice of this kind matters, kind role_proposal_consent
 msgid "A member proposes roles in a circle you hold a role in. Consent or object within 2 business days."
 msgstr "A member proposes roles in a circle you hold a role in. Consent or object within 2 business days."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I add a role?"
+msgstr "Where do I add a role?"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "Denies capabilities (beats role and stage grants)"
@@ -53011,6 +53818,11 @@ msgstr "The uploads volume holds files from five doors: proposal attachments, br
 msgctxt "Admin, p"
 msgid "No active suspensions."
 msgstr "No active suspensions."
+
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's sheet on a phone"
+msgid "Close {panelName}"
+msgstr "Close {panelName}"
 
 #: client/src/components/myMoon/PayBoard.tsx
 msgctxt "pay board"
@@ -53415,10 +54227,20 @@ msgstr "A different value for one of the changes. The author may take it in."
 #~ msgid "Shortcuts"
 #~ msgstr "Shortcuts"
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: who asked for this and when"
+msgid "Asked for by {asker}, {askedOn}"
+msgstr "Asked for by {asker}, {askedOn}"
+
 #: client/src/components/fireflyPath/SaveLater.tsx
 msgctxt "founding application, save and finish later: link copied"
 msgid "Copied"
 msgstr "Copied"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What needs me today?"
+msgstr "What needs me today?"
 
 #: client/src/components/review/ConsentQueue.tsx
 msgctxt "consent queue: a step photo's alt text"
@@ -54014,7 +54836,7 @@ msgstr "In a chat, ask Claude about your moon. It asks you before it changes any
 msgid "What does the circle call this meeting?"
 msgstr "What does the circle call this meeting?"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal"
 msgid "Waiting on the save bar at the bottom. Nothing changes until you press Save there."
 msgstr "Waiting on the save bar at the bottom. Nothing changes until you press Save there."
@@ -54247,6 +55069,16 @@ msgstr "Connect an agent"
 msgctxt "admin portal visitors: keep in touch answer"
 msgid "No"
 msgstr "No"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What does this page control?"
+msgstr "What does this page control?"
+
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "you are here"
+msgstr "you are here"
 
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you reference"
@@ -54915,6 +55747,11 @@ msgctxt "sera answers"
 msgid "Choose one, or write your own."
 msgstr "Choose one, or write your own."
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: the act went through, the read-back failed"
+msgid "Sent. Its record could not be read back yet."
+msgstr "Sent. Its record could not be read back yet."
+
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: startFirst"
 msgid "Start the first item"
@@ -55138,6 +55975,11 @@ msgctxt "sera answers"
 msgid "including {n} roles inside {name}"
 msgstr "including {n} roles inside {name}"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change waits to be saved"
+msgid "Waiting for your Save at the bottom of the page. Nothing is saved until you press it."
+msgstr "Waiting for your Save at the bottom of the page. Nothing is saved until you press it."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.voice_weighting, choice hypha-mirror, hint"
 msgid "Sensing is weighted by each member's Voice token balance, so the informal step previews how a formal Hypha decision would land."
@@ -55343,6 +56185,11 @@ msgstr "A vote"
 msgctxt "PlayerCard, div"
 msgid "{0} · joined {1}"
 msgstr "{0} · joined {1}"
+
+#: client/src/components/proposals/ChangeCard.tsx
+msgctxt "proposed changes, a change the village guide drafted for this person"
+msgid "{name}, drafted by the guide"
+msgstr "{name}, drafted by the guide"
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: addItemButton"
@@ -56416,7 +57263,7 @@ msgctxt "game variable stay.credits_transferable, label"
 msgid "Members can gift credits to each other"
 msgstr "Members can gift credits to each other"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal: an empty value"
 msgid "(blank)"
 msgstr "(blank)"
@@ -56567,6 +57414,11 @@ msgstr "Done work to accept"
 msgctxt "HyphaModulePanel, p"
 msgid "The Base account address above has not been saved yet, and this looks up whatever is saved. Press Save on that field first."
 msgstr "The Base account address above has not been saved yet, and this looks up whatever is saved. Press Save on that field first."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, who answers"
+msgid "{name} is answering, through your village's org memory connection."
+msgstr "{name} is answering, through your village's org memory connection."
 
 #: client/src/components/SeatClaimCard.tsx
 msgctxt "SeatClaimCard, button"
@@ -56871,6 +57723,11 @@ msgctxt "Admin, p"
 msgid "A shape becomes a season's by setting its id on the season itself, in Admin, Season."
 msgstr "A shape becomes a season's by setting its id on the season itself, in Admin, Season."
 
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the link that turns the guide on"
+msgid "Turn her on"
+msgstr "Turn her on"
+
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
 msgid "Back to all {headCount}"
@@ -56936,7 +57793,7 @@ msgctxt "moon recap: MY_MOON_WORDS: sent"
 msgid "Sent."
 msgstr "Sent."
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal"
 msgid "Saved."
 msgstr "Saved."
@@ -57205,6 +58062,11 @@ msgctxt "privacy settings: the calendar switch"
 msgid "Your stays and gatherings, by date."
 msgstr "Your stays and gatherings, by date."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I add our logo?"
+msgstr "Where do I add our logo?"
+
 #. placeholder {0}: plural(a.questFeed?.waiting ?? 0, "quest")
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "SaberraBridgeBoard, p"
@@ -57456,7 +58318,7 @@ msgctxt "moon recap: MOON_WORDS: roomView"
 msgid "Room view"
 msgstr "Room view"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "If your village uses Sera for its org memory, connecting Sera also turns the helper on. A village Anthropic key is used first when both are set."
 msgstr "If your village uses Sera for its org memory, connecting Sera also turns the helper on. A village Anthropic key is used first when both are set."
@@ -57529,6 +58391,7 @@ msgid "{0} to {1} of {total}"
 msgstr "{0} to {1} of {total}"
 
 #: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/dock/GuideDock.tsx
 msgctxt "admin helper panel"
 msgid "Your question"
 msgstr "Your question"
@@ -57822,6 +58685,11 @@ msgctxt "Decisions, p"
 msgid "Across {votes}, an average of {0}% of the village's weight has spoken."
 msgstr "Across {votes}, an average of {0}% of the village's weight has spoken."
 
+#: client/src/components/form/FullScreenWriter.tsx
+msgctxt "text box: leaves the full-screen writing view"
+msgid "Done writing full screen"
+msgstr "Done writing full screen"
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module stays, name"
 msgid "Stays"
@@ -57981,6 +58849,11 @@ msgstr "The village voted this one across."
 msgctxt "open proposal: the contract's pay"
 msgid "Their ask was above {ROLE_PAY_CAP_PCT}% of the listed price, so it is held there."
 msgstr "Their ask was above {ROLE_PAY_CAP_PCT}% of the listed price, so it is held there."
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What is this page for?"
+msgstr "What is this page for?"
 
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: candidateOpens"
@@ -58658,9 +59531,9 @@ msgid "Proposed through the village's public page. Adopted, they hold these role
 msgstr "Proposed through the village's public page. Adopted, they hold these roles from the season's first day."
 
 #: client/src/components/admin/garden/Place.tsx
-msgctxt "garden place, its name read aloud"
-msgid "{shown}, {count, plural, one {# waiting} other {# waiting}}"
-msgstr "{shown}, {count, plural, one {# waiting} other {# waiting}}"
+#~ msgctxt "garden place, its name read aloud"
+#~ msgid "{shown}, {count, plural, one {# waiting} other {# waiting}}"
+#~ msgstr "{shown}, {count, plural, one {# waiting} other {# waiting}}"
 
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgctxt "approval inbox"
@@ -58712,6 +59585,11 @@ msgstr "<0>weighs {0}</0>"
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "Loading the conflict agreement…"
 msgstr "Loading the conflict agreement…"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting"
+msgid "Evening, {firstName}."
+msgstr "Evening, {firstName}."
 
 #: client/src/components/places/PhotoViewer.tsx
 msgctxt "place photo viewer"
@@ -58820,6 +59698,11 @@ msgstr "What I have built before:"
 msgctxt "hidden map, the moment the map opens"
 msgid "Maps opened"
 msgstr "Maps opened"
+
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote that can still carry"
+msgid "{left} can still answer, and the vote can still carry."
+msgstr "{left} can still answer, and the vote can still carry."
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the guide's ask, heading; {guide} is the village guide's name"
@@ -58940,6 +59823,11 @@ msgstr "Saving."
 #~ msgid "Material Library"
 #~ msgstr "Material Library"
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders"
+msgid "Held by {list}."
+msgstr "Held by {list}."
+
 #. placeholder {0}: i.text
 #: client/src/components/priorities/PriorityBoard.tsx
 msgctxt "priority board, choose an item's status"
@@ -58979,6 +59867,11 @@ msgstr "What it does"
 msgctxt "open work filter: quests that ask most of a person"
 msgid "Heavy, over 60%"
 msgstr "Heavy, over 60%"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up"
+msgid "What should I do first?"
+msgstr "What should I do first?"
 
 #: client/src/pages/Pay.tsx
 msgctxt "pay page tab"
@@ -59685,6 +60578,11 @@ msgctxt "review inbox: a row, the door"
 msgid "Read the report"
 msgstr "Read the report"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question about organizing"
+msgid "What does our brief say about this?"
+msgstr "What does our brief say about this?"
+
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page"
 msgid "Not recorded"
@@ -60079,7 +60977,7 @@ msgctxt "game variable hiddenmap.basemap_max_zoom, label"
 msgid "Closest the picture under the pins will zoom"
 msgstr "Closest the picture under the pins will zoom"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "Prefer your hosting? Add a variable named ANTHROPIC_API_KEY to the village's service in Railway instead. Railway restarts the service, which takes roughly two minutes."
 msgstr "Prefer your hosting? Add a variable named ANTHROPIC_API_KEY to the village's service in Railway instead. Railway restarts the service, which takes roughly two minutes."
@@ -60168,6 +61066,11 @@ msgstr "Save and finish later"
 msgctxt "SaberraConfigPanel, li"
 msgid "{k}: cut short. The service holds more than one sync reads."
 msgstr "{k}: cut short. The service holds more than one sync reads."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change was declined"
+msgid "Left as it was."
+msgstr "Left as it was."
 
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgctxt "funding rounds"
@@ -60481,6 +61384,11 @@ msgctxt "circle consent: tally"
 msgid "None"
 msgstr "None"
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place closed to this person, the button that asks for it, brief"
+msgid "Ask to hold"
+msgstr "Ask to hold"
+
 #. placeholder {0}: r.from
 #: client/src/components/proposals/Diff.tsx
 msgctxt "proposed changes: a list row"
@@ -60535,6 +61443,11 @@ msgstr "Sending-budget multiplier: Guest"
 msgctxt "draft page: who must act"
 msgid "The village, in the vote that is open now."
 msgstr "The village, in the vote that is open now."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, several things block, brief"
+msgid "{blocking} block the launch. Start?"
+msgstr "{blocking} block the launch. Start?"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -61460,6 +62373,11 @@ msgctxt "Admin, h3"
 msgid "Award a badge"
 msgstr "Award a badge"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, several things block"
+msgid "{count} things block the launch. Shall we take the first one?"
+msgstr "{count} things block the launch. Shall we take the first one?"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
 msgid "Item name"
@@ -61565,6 +62483,11 @@ msgctxt "SetupWalk, p"
 msgid "Who takes it up?"
 msgstr "Who takes it up?"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what she reads and never reads, brief"
+msgid "Reads settings, help text and the org chart's shape. Never applications, proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money."
+msgstr "Reads settings, help text and the org chart's shape. Never applications, proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money."
+
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library"
 msgid "Agenda items for any circle"
@@ -61609,6 +62532,12 @@ msgstr "Add a link"
 msgctxt "open proposal decide: wordsHeading"
 msgid "In their words"
 msgstr "In their words"
+
+#. placeholder {0}: joined(people)
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, a role and the people seated in it"
+msgid "{role} ({0})"
+msgstr "{role} ({0})"
 
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "voice field label: feedback detail"
@@ -61751,6 +62680,11 @@ msgctxt "calendar spiral: this day is today"
 msgid "today"
 msgstr "today"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, under a reply: where what she prepared is, brief"
+msgid "Under To approve."
+msgstr "Under To approve."
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: rhythm.overridesHint"
 msgid "Move one moon's walkthrough or circle day, for a holiday or another meeting day. Leave a day empty to keep the usual one."
@@ -61866,6 +62800,11 @@ msgstr "Numbers"
 msgctxt "open proposal: commitment heading"
 msgid "Commitment and pay"
 msgstr "Commitment and pay"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the guide cannot answer, brief"
+msgid "Guide unavailable. Add a key, or try tomorrow."
+msgstr "Guide unavailable. Add a key, or try tomorrow."
 
 #. placeholder {0}: r.name
 #. placeholder {0}: role.name
@@ -62139,6 +63078,11 @@ msgctxt "JourneyView, h3"
 msgid "The forest today"
 msgstr "The forest today"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, the count is not known"
+msgid "Ask me what blocks the launch, or about any step that is left."
+msgstr "Ask me what blocks the launch, or about any step that is left."
+
 #: client/src/components/admin/OrgAccountsPanel.tsx
 msgctxt "admin venture accounts"
 msgid "Open account"
@@ -62317,6 +63261,11 @@ msgstr "A few sentences about who you are and what you bring to the village."
 msgctxt "the bell: why a notice of this kind matters, kind season_crew_applied"
 msgid "Somebody applied to take part this season with a circle you pick for."
 msgstr "Somebody applied to take part this season with a circle you pick for."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the list of what the guide prepared"
+msgid "Ready for your yes"
+msgstr "Ready for your yes"
 
 #: client/src/components/admin/ArchetypesPanel.tsx
 msgctxt "admin character classes: after loading a set of stock portraits"
@@ -62552,6 +63501,7 @@ msgctxt "journal guide tasks: marks a task done"
 msgid "Mark done"
 msgstr "Mark done"
 
+#: client/src/components/admin/dock/GuideDock.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "launch guide tab"
 msgid "Launch"
@@ -63294,6 +64244,11 @@ msgctxt "site menu"
 msgid "Protocols"
 msgstr "Protocols"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the day's answers are used up, brief"
+msgid "No answers left today. Back tomorrow."
+msgstr "No answers left today. Back tomorrow."
+
 #: client/src/components/QuestSteps.tsx
 msgctxt "quest step: remove a piece"
 msgid "Take this off the step"
@@ -63625,6 +64580,11 @@ msgstr "An honour the village gives. Nothing is owed."
 msgctxt "the bell: why a notice of this kind matters, kind mention"
 msgid "Somebody used your name in a thread and meant you to see it."
 msgstr "Somebody used your name in a thread and meant you to see it."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, under a reply: where what she prepared is"
+msgid "I prepared this. It waits under Ready for your yes."
+msgstr "I prepared this. It waits under Ready for your yes."
 
 #. placeholder {0}: memberName || "this member"
 #: client/src/components/admin/InvoluntaryExitDialog.tsx
@@ -64167,7 +65127,7 @@ msgctxt "game variable calendar.cross_quarters, description"
 msgid "Also put the four midpoints between the solstices and equinoxes on the calendar. Off by default; the quarter days themselves are always shown."
 msgstr "Also put the four midpoints between the solstices and equinoxes on the calendar. Off by default; the quarter days themselves are always shown."
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, switch step"
 msgid "Open Game Mechanics and find \"The guide's helper in Admin\" under Platform."
 msgstr "Open Game Mechanics and find \"The guide's helper in Admin\" under Platform."
@@ -64414,6 +65374,11 @@ msgstr "Show only this circle"
 msgctxt "the bell: several notices of one kind batched into a line, kind cash_paid"
 msgid "{n} cash payments were marked paid."
 msgstr "{n} cash payments were marked paid."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, loading, brief"
+msgid "Opening"
+msgstr "Opening"
 
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 msgid "Name a role above first."
@@ -65018,6 +65983,11 @@ msgctxt "role term preset platform:whole-stipend-seat, blurb"
 msgid "A fixed monthly stipend and allowance for three moons, with a weekly rhythm."
 msgstr "A fixed monthly stipend and allowance for three moons, with a weekly rhythm."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question about organizing"
+msgid "How do we decide things well together?"
+msgstr "How do we decide things well together?"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "Nothing would change."
@@ -65062,6 +66032,11 @@ msgstr "Go live"
 msgctxt "module conflict-evolution, description"
 msgid "A conflict agreement the village writes and changes by vote: where a conflict goes, who takes it and who covers, how soon a member hears back, a contact outside the village, and a private ask to the ombuds. While it is on, the village names a working conflict door before it is asked to start its Game."
 msgstr "A conflict agreement the village writes and changes by vote: where a conflict goes, who takes it and who covers, how soon a member hears back, a contact outside the village, and a private ask to the ombuds. While it is on, the village names a working conflict door before it is asked to start its Game."
+
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote's roll holds accounts that are now agents'"
+msgid "{who} are on this vote's roll and the accounts are now agents', so those answers cannot be given."
+msgstr "{who} are on this vote's roll and the accounts are now agents', so those answers cannot be given."
 
 #: client/src/components/admin/garden/speaking.tsx
 msgctxt "garden ground picker"
@@ -65232,6 +66207,11 @@ msgstr "A name for this upload (optional)"
 msgctxt "progression: opens every power, grouped"
 msgid "Show me everything"
 msgstr "Show me everything"
+
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_garden, description"
+msgid "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what."
+msgstr "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what."
 
 #: client/src/pages/Admin.tsx
 #~ msgctxt "Admin, placeholder"
@@ -65994,6 +66974,11 @@ msgstr "Opening the round"
 msgid "Blank takes the file's name"
 msgstr "Blank takes the file's name"
 
+#: client/src/components/reviewInbox/InboxRow.tsx
+msgctxt "review inbox: a row that no page decides yet"
+msgid "No page decides this yet, so it waits here."
+msgstr "No page decides this yet, so it waits here."
+
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, span"
 msgid "Archived in {source}"
@@ -66248,7 +67233,7 @@ msgctxt "the phone's More sheet: the search's row"
 msgid "Find a page, a role, a quest"
 msgstr "Find a page, a role, a quest"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, takes the proposed change off the save bar"
 msgid "Take it off the bar"
 msgstr "Take it off the bar"
@@ -66269,9 +67254,9 @@ msgid "coming soon"
 msgstr "coming soon"
 
 #: client/src/components/admin/garden/Place.tsx
-msgctxt "garden place, things waiting"
-msgid "{count, plural, one {# waiting} other {# waiting}}"
-msgstr "{count, plural, one {# waiting} other {# waiting}}"
+#~ msgctxt "garden place, things waiting"
+#~ msgid "{count, plural, one {# waiting} other {# waiting}}"
+#~ msgstr "{count, plural, one {# waiting} other {# waiting}}"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind quest_idea_declined"
@@ -66548,6 +67533,11 @@ msgstr "Waiting on you"
 msgctxt "IdentityPackPanel, toast"
 msgid "Reference added. Save it from the bar at the bottom."
 msgstr "Reference added. Save it from the bar at the bottom."
+
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, the dock's own name"
+msgid "{guide}, your guide"
+msgstr "{guide}, your guide"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "founding application keys"
@@ -67602,6 +68592,11 @@ msgctxt "live session room: backlogSoFar"
 msgid "In the backlog so far"
 msgstr "In the backlog so far"
 
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
+msgid "Open Comms Settings"
+msgstr "Open Comms Settings"
+
 #: client/src/pages/Modules.tsx
 msgctxt "module library lede: what the page holds"
 msgid "Every tool this platform has."
@@ -67668,6 +68663,11 @@ msgstr "Consequences, and how to appeal"
 msgctxt "AgentsPanel, button"
 msgid "Mark as an agent account"
 msgstr "Mark as an agent account"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do visitors read these?"
+msgstr "Where do visitors read these?"
 
 #: client/src/components/ErrorBoundary.tsx
 msgctxt "offline card: the device has no connection"
@@ -67975,6 +68975,11 @@ msgctxt "the agenda library: the reader added this item, and when"
 msgid "Added by you · {date}"
 msgstr "Added by you · {date}"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested request"
+msgid "Put the Library in preview."
+msgstr "Put the Library in preview."
+
 #: client/src/components/admin/StageFloorPicker.tsx
 msgctxt "StageFloorPicker, aria-label"
 msgid "Grant a stage to the selected players"
@@ -68013,6 +69018,11 @@ msgstr "<0>{0}</0> in the {1}: \"{2}\". {3}"
 msgctxt "game variable health.alert_change_pct, label"
 msgid "Alert when a metric moves this much"
 msgstr "Alert when a metric moves this much"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, under the list of what the guide prepared, brief"
+msgid "Nothing is saved until you approve."
+msgstr "Nothing is saved until you approve."
 
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
@@ -68087,6 +69097,11 @@ msgstr "Members who know you can also vouch for you on <0>your page</0>. {vouche
 #: client/src/components/valuation/RolePayWithEngine.tsx
 msgid "Could be as little as"
 msgstr "Could be as little as"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words when the host says nothing waits"
+msgid "Nothing needs you this afternoon. The Game is running without you, which is the point."
+msgstr "Nothing needs you this afternoon. The Game is running without you, which is the point."
 
 #: client/src/components/openProposal/ConversationGuide.tsx
 msgctxt "conversation guide: failed"
@@ -68814,6 +69829,11 @@ msgstr "My own figure"
 #~ msgid "Your proposal sets your rewards: propose your own price, and we agree it together in your first moon's contract."
 #~ msgstr "Your proposal sets your rewards: propose your own price, and we agree it together in your first moon's contract."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what sending a draft to review does, brief"
+msgid "Goes to review. No change until accepted."
+msgstr "Goes to review. No change until accepted."
+
 #: client/src/components/modules/SuggestDial.tsx
 msgctxt "pick a change request to add to"
 msgid "Which change request"
@@ -69288,6 +70308,11 @@ msgctxt "role proposal: openShared"
 msgid "Open the shared view"
 msgstr "Open the shared view"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was sent to review"
+msgid "Sent to review as {code}. Nothing changes until a person accepts it there."
+msgstr "Sent to review as {code}. Nothing changes until a person accepts it there."
+
 #: client/src/components/proposals/BatchCard.tsx
 msgctxt "proposed changes"
 msgid "Did not land"
@@ -69475,7 +70500,8 @@ msgctxt "admin quest safety"
 msgid "Hands-on quest on site"
 msgstr "Hands-on quest on site"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/dock/GuideDock.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, opens the Integrations page"
 msgid "Open Integrations"
 msgstr "Open Integrations"
@@ -69700,6 +70726,11 @@ msgstr "Paths"
 #~ msgid "How light mode draws the member pages. Plain is the clean Golden Hour page. Sea chart turns it into an old sea chart: aged, crumpled paper with a burnt edge, role cards on torn and scorched sheets, and Garamond headings. Dark mode and Admin stay as they are."
 #~ msgstr "How light mode draws the member pages. Plain is the clean Golden Hour page. Sea chart turns it into an old sea chart: aged, crumpled paper with a burnt edge, role cards on torn and scorched sheets, and Garamond headings. Dark mode and Admin stay as they are."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: declines it, brief"
+msgid "Skip"
+msgstr "Skip"
+
 #: client/src/components/fireflyPath/limitProblems.ts
 msgctxt "founding application check, a box over its limit"
 msgid "Your story with us"
@@ -69743,6 +70774,11 @@ msgstr "Ask whoever looks after the village queues to pass one on to you."
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgid "Proposed by {0} on {1}."
 msgstr "Proposed by {0} on {1}."
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "What should I connect first?"
+msgstr "What should I connect first?"
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: claimed"
@@ -69941,6 +70977,11 @@ msgstr "Approved, issues at launch"
 msgctxt "map members only: sign in"
 msgid "I am a member: sign in"
 msgstr "I am a member: sign in"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, nobody at all"
+msgid "Nobody holds this place yet."
+msgstr "Nobody holds this place yet."
 
 #: client/src/components/canvas/DecisionMatrixRows.tsx
 msgctxt "Decision Matrix column, before its answer"
@@ -70297,7 +71338,7 @@ msgstr "A spoken rite is a ceremony: one line at a time on the newcomer's phone,
 msgid "{0, plural, one {# role} other {# roles}}"
 msgstr "{0, plural, one {# role} other {# roles}}"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "Connect Claude to turn on your helper"
 msgstr "Connect Claude to turn on your helper"
@@ -70321,6 +71362,11 @@ msgstr "a gathering"
 msgctxt "sera pay"
 msgid "Set pay for {n} roles, one at a time"
 msgstr "Set pay for {n} roles, one at a time"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what the helper conversation is for, brief"
+msgid "Finds things. Prepares changes."
+msgstr "Finds things. Prepares changes."
 
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
 #: client/src/components/canvas/DecisionMatrixRows.tsx
@@ -70476,6 +71522,11 @@ msgctxt "CarryAcross, p"
 msgid "Nothing is retired yet. {0}, {1}."
 msgstr "Nothing is retired yet. {0}, {1}."
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I change the village's name?"
+msgstr "Where do I change the village's name?"
+
 #: client/src/components/admin/comms/CommsPeople.tsx
 msgctxt "CommsPeople, button"
 msgid "Search"
@@ -70590,6 +71641,11 @@ msgstr "Entrusted by the village"
 msgctxt "budget desk loading"
 msgid "Opening the budget editor…"
 msgstr "Opening the budget editor…"
+
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "done"
+msgstr "done"
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: notFound"
@@ -70711,7 +71767,7 @@ msgstr "Open it"
 msgid "How leaving a role works"
 msgstr "How leaving a role works"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal"
 msgid "Proposed change"
 msgstr "Proposed change"
@@ -71388,6 +72444,11 @@ msgctxt "role progress, signed out"
 msgid "Sign in to see how roles are going."
 msgstr "Sign in to see how roles are going."
 
+#: client/src/components/admin/dock/replyLinks.tsx
+msgctxt "guide dock, a link's words when nothing names the page"
+msgid "Open the page"
+msgstr "Open the page"
+
 #: client/src/components/admin/garden/speaking.tsx
 msgctxt "garden map legend, brief"
 msgid "Lit: needs you."
@@ -71617,6 +72678,11 @@ msgstr "{0} inside the band"
 #: client/src/components/canvas/CanvasBlockFrames.tsx
 msgid "Anybody in the village can suggest a change to it under Say."
 msgstr "Anybody in the village can suggest a change to it under Say."
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place with no page for this person"
+msgid "Nothing here is open to you."
+msgstr "Nothing here is open to you."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module canvas, benefit 3"
@@ -72570,6 +73636,11 @@ msgctxt "heading over a module's settings"
 msgid "Its settings"
 msgstr "Its settings"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting in the organizing conversation, brief"
+msgid "Ask about organizing. Your brief first, then your calls, then the books."
+msgstr "Ask about organizing. Your brief first, then your calls, then the books."
+
 #: client/src/components/fireflyPath/SaveLater.tsx
 msgctxt "founding application, save and finish later"
 msgid "Your private link to finish later"
@@ -72733,6 +73804,11 @@ msgctxt "approval inbox: how it works"
 msgid "Nothing here is live yet."
 msgstr "Nothing here is live yet."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: an empty value"
+msgid "(blank)"
+msgstr "(blank)"
+
 #: client/src/components/yourList/LibraryImportPanel.tsx
 msgctxt "LibraryImportPanel, button"
 msgid "Undo this import"
@@ -72777,6 +73853,11 @@ msgstr "Loading the membership letter..."
 msgctxt "admin search, input placeholder"
 msgid "Search settings, pages and buttons"
 msgstr "Search settings, pages and buttons"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a drafted change was held before review"
+msgid "Held before review. It waits under Held on the review page."
+msgstr "Held before review. It waits under Held on the review page."
 
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
@@ -72896,6 +73977,11 @@ msgstr "Nobody else holds the power to approve this yet, so it waits. The stewar
 msgctxt "live session room: heldBy"
 msgid "Held by"
 msgstr "Held by"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: takes it back from waiting to be saved, brief"
+msgid "Remove"
+msgstr "Remove"
 
 #: client/src/components/admin/ModuleStewardPanel.tsx
 msgctxt "ModuleStewardPanel: the proposal's summary for a menu name and place"
@@ -73266,6 +74352,11 @@ msgstr "{n} cycles settled with a share for you."
 #~ msgid "{pays} pay changes are left out. Pay is set by a person."
 #~ msgstr "{pays} pay changes are left out. Pay is set by a person."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: takes it back from waiting to be saved"
+msgid "Set it aside"
+msgstr "Set it aside"
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.tier_routine_quorum_pct, description"
 msgid "The least share of the village's voting weight that must turn up before an ordinary change to the Game can be decided. Ordinary means a number the village tunes while it plays. 0 leaves it entirely to your own quorum setting above, which is the shipped posture. Raise it to ask for more attention on every change, however small."
@@ -73423,6 +74514,11 @@ msgctxt "application safety net"
 msgid "Your email app opens with a message ready. Attach the file you downloaded, and any files you meant to upload, such as your CV."
 msgstr "Your email app opens with a message ready. Attach the file you downloaded, and any files you meant to upload, such as your CV."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the same drafted change already waits, brief"
+msgid "Already waiting as {code}."
+msgstr "Already waiting as {code}."
+
 #. placeholder {0}: POOL_REASON_COPY[m.pool.reason]
 #: client/src/components/admin/ModuleStewardPanel.tsx
 msgctxt "ModuleStewardPanel, span"
@@ -73443,6 +74539,11 @@ msgstr "The role asks {pct}% of your commitment"
 msgctxt "game variable entrance.background_video_mobile, description"
 msgid "A smaller copy of the background video for screens 768 pixels wide or less, so a phone downloads less. Leave it blank to use the main video on phones too."
 msgstr "A smaller copy of the background video for screens 768 pixels wide or less, so a phone downloads less. Leave it blank to use the main video on phones too."
+
+#: client/src/components/kit/KitPieces.tsx
+msgctxt "shared kit, a stone on the trail, read aloud after its name"
+msgid "to come"
+msgstr "to come"
 
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
@@ -73745,6 +74846,11 @@ msgctxt "Admin, th"
 msgid "Token"
 msgstr "Token"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting"
+msgid "Morning, {firstName}."
+msgstr "Morning, {firstName}."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable gratitude.require_message, description"
 msgid "When on, Gratitude cannot be sent silently. The message is what makes recognition mean something to the person receiving it."
@@ -74045,6 +75151,11 @@ msgstr "OpenAI"
 msgctxt "LetterComposer: the preview reaches nobody"
 msgid "Nobody in this audience has said yes to letters yet."
 msgstr "Nobody in this audience has said yes to letters yet."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip"
+msgid "Nobody is told."
+msgstr "Nobody is told."
 
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, conflict steps heading"
@@ -74662,6 +75773,11 @@ msgctxt "InventoryCard, h4"
 msgid "Stays"
 msgstr "Stays"
 
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I name the season?"
+msgstr "Where do I name the season?"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: settings.holdNote"
 msgid "Note"
@@ -75277,6 +76393,11 @@ msgctxt "open proposal decide: appliedFromOutside"
 msgid "Applied through the village's public page. Adopted, they begin with a first cycle together."
 msgstr "Applied through the village's public page. Adopted, they begin with a first cycle together."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change"
+msgid "A change I prepared"
+msgstr "A change I prepared"
+
 #: client/src/pages/Circles.tsx
 msgctxt "Circles, h4"
 msgid "Who's In It"
@@ -75791,7 +76912,7 @@ msgctxt "admin typography: the role an uploaded font fills"
 msgid "Body text"
 msgstr "Body text"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper panel"
 msgid "Ask me how to do something in Admin, where a setting lives, or what a control does. If you want something changed, I will show you the change first and you decide."
 msgstr "Ask me how to do something in Admin, where a setting lives, or what a control does. If you want something changed, I will show you the change first and you decide."
@@ -75860,6 +76981,11 @@ msgstr "Read the binding English"
 msgctxt "role card rows: how it is filled, the total time"
 msgid "{total} of conversations in all"
 msgstr "{total} of conversations in all"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the same drafted change already waits"
+msgid "The same change already waits on the review page."
+msgstr "The same change already waits on the review page."
 
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "reviewer's terms panel for a proposal"
@@ -75940,7 +77066,7 @@ msgctxt "SeraLinkPanel, button"
 msgid "Count who would be matched"
 msgstr "Count who would be matched"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, switch step"
 msgid "Turn it on. It also needs the village's own Anthropic key on the server."
 msgstr "Turn it on. It also needs the village's own Anthropic key on the server."
@@ -75949,6 +77075,11 @@ msgstr "Turn it on. It also needs the village's own Anthropic key on the server.
 msgctxt "Admin, div"
 msgid "All invariants hold: per-token conservation ≡ 0, the balance cache matches the transfers, no Hypha token has ledger rows, and nothing but faucets is negative."
 msgstr "All invariants hold: per-token conservation ≡ 0, the balance cache matches the transfers, no Hypha token has ledger rows, and nothing but faucets is negative."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change was declined, brief"
+msgid "Left."
+msgstr "Left."
 
 #: client/src/pages/RoleDraft.tsx
 msgctxt "role draft step"
@@ -75964,6 +77095,11 @@ msgstr "Quests coming soon"
 msgctxt "proposal wizard"
 msgid "These are the powers a village can go on to hold. A power that could never leave the admin panel is not on this list, because giving a role one would be a job description and never a step toward anything."
 msgstr "These are the powers a village can go on to hold. A power that could never leave the admin panel is not on this list, because giving a role one would be a job description and never a step toward anything."
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do members see the calendar?"
+msgstr "Where do members see the calendar?"
 
 #: client/src/components/playerCard/playerCardHealthMessages.ts
 msgctxt "player card health, no circle"
@@ -76198,6 +77334,11 @@ msgctxt "DecisionOutcome, dt"
 msgid "Participation"
 msgstr "Participation"
 
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's fold control"
+msgid "Fold {panelName} away"
+msgstr "Fold {panelName} away"
+
 #: client/src/components/fireflyPath/applyWords.ts
 #~ msgctxt "founding application intro"
 #~ msgid "What your first month with us would look like, and when you could begin."
@@ -76212,6 +77353,11 @@ msgstr "{n} notices about your agent inbox."
 msgctxt "role proposal: copyFailed"
 msgid "Copy did not work. Select the link and copy it."
 msgstr "Copy did not work. Select the link and copy it."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change: puts it ready to save, brief"
+msgid "Save"
+msgstr "Save"
 
 #. placeholder {0}: c.currentValue
 #: client/src/pages/GameMechanics.tsx
@@ -76274,6 +77420,11 @@ msgstr "Forgot your password?"
 msgctxt "role card: a commitment inside a sentence"
 msgid "how the next holder is chosen"
 msgstr "how the next holder is chosen"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, brief"
+msgid "Holders: {list}."
+msgstr "Holders: {list}."
 
 #: client/src/components/roleCard/CardTips.tsx
 msgctxt "role card tooltip: the word"
@@ -76473,6 +77624,11 @@ msgctxt "admin protocols editor"
 msgid "Required"
 msgstr "Required"
 
+#: client/src/components/admin/dock/GuideDock.tsx
+msgctxt "guide dock, labels the words that were heard by voice"
+msgid "You said"
+msgstr "You said"
+
 #: client/src/pages/Partner.tsx
 msgctxt "partner form"
 msgid "Your project or business"
@@ -76636,6 +77792,11 @@ msgstr "Whoever holds this can {0}."
 msgctxt "StagePanel, h2"
 msgid "What you can do here"
 msgstr "What you can do here"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up"
+msgid "Tell me more."
+msgstr "Tell me more."
 
 #: client/src/components/admin/SigningKeyCard.tsx
 msgctxt "signing key"
@@ -76970,6 +78131,11 @@ msgstr "Show the shareable minutes"
 msgctxt "founding application refusal"
 msgid "Keep each recording under {takeMinutes} minutes."
 msgstr "Keep each recording under {takeMinutes} minutes."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: what the server wrote, read back"
+msgid "Written"
+msgstr "Written"
 
 #: client/src/components/WorkPayBlock.tsx
 msgctxt "WorkPayBlock, p"
@@ -77555,6 +78721,11 @@ msgctxt "review inbox: held"
 msgid "The same was discarded recently as {discarded}."
 msgstr "The same was discarded recently as {discarded}."
 
+#: client/src/components/launch/StartTheGame.tsx
+msgctxt "StartTheGame, an open vote that cannot carry, the number not known"
+msgid "This vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll."
+msgstr "This vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, div"
 msgid "Compressing…"
@@ -77579,6 +78750,11 @@ msgstr "Journey to Launch"
 #: client/src/components/canvas/CanvasBlockFrames.tsx
 msgid "Nothing the village runs speaks to {name} yet."
 msgstr "Nothing the village runs speaks to {name} yet."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: closes the slip"
+msgid "Close"
+msgstr "Close"
 
 #: client/src/components/pay/ReceivePanel.tsx
 msgctxt "pay page, receive"
@@ -77623,6 +78799,11 @@ msgstr "What this change does"
 msgctxt "CommsWords, p"
 msgid "Choose an email to read its words."
 msgstr "Choose an email to read its words."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what she reads and never reads"
+msgid "I read settings, help text and the shape of the org chart. I don't read applications, proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money."
+msgstr "I read settings, help text and the shape of the org chart. I don't read applications, proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money."
 
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: seal"
@@ -77888,7 +79069,7 @@ msgstr "Festival Season"
 msgid "A Markdown, text, PDF or Word (.docx) file, up to {0} MB"
 msgstr "A Markdown, text, PDF or Word (.docx) file, up to {0} MB"
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal"
 msgid "Left as it was."
 msgstr "Left as it was."
@@ -78085,6 +79266,11 @@ msgstr "The rest of this page opens when you sign in: your own intents, offers t
 #~ msgctxt "character card, link to the quest board"
 #~ msgid "Try a quest on the board"
 #~ msgstr "Try a quest on the board"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested follow-up"
+msgid "Say that in plainer words."
+msgstr "Say that in plainer words."
 
 #: client/src/components/roleCard/WaitlistLetter.tsx
 msgctxt "waitlist letter: the heading"
@@ -78646,6 +79832,11 @@ msgstr "It stops by itself at the limit and keeps everything you said."
 msgid "This comes from the village's conflict agreement now, with the care and cover roles, the reply time and the outside contact."
 msgstr "This comes from the village's conflict agreement now, with the care and cover roles, the reply time and the outside contact."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, loading"
+msgid "Opening the guide"
+msgstr "Opening the guide"
+
 #: client/src/components/launch/StartTheGame.tsx
 msgctxt "StartTheGame, a village already issuing"
 msgid "This village is already issuing {tokens}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in."
@@ -78660,6 +79851,11 @@ msgstr "No goal for {roleName}"
 msgctxt "role card front: the last day to apply, as plain text beside the card"
 msgid "Apply by {dayMonth}"
 msgstr "Apply by {dayMonth}"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, several changes are ready, brief"
+msgid "{ready} to approve."
+msgstr "{ready} to approve."
 
 #: client/src/pages/Journal.tsx
 msgctxt "Journal, p"
@@ -78816,6 +80012,11 @@ msgstr "Your reflection, confirmed as your own words"
 #: client/src/components/admin/AiAgentsApprovalPanel.tsx
 msgid "The approval of AI agents could not be read. Reload to try again."
 msgstr "The approval of AI agents could not be read. Reload to try again."
+
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "Yes, this can be undone."
+msgstr "Yes, this can be undone."
 
 #: client/src/lib/noticeKindWordsI18n.ts
 #~ msgctxt "the bell: several notices of one kind batched into a line, kind application_reference_owner"
@@ -79220,6 +80421,11 @@ msgctxt "review inbox: a row, the door"
 msgid "Read the draft"
 msgstr "Read the draft"
 
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: can it be undone"
+msgid "It is corrected only by a new line."
+msgstr "It is corrected only by a new line."
+
 #: client/src/pages/YourPath.tsx
 msgctxt "your path, the whole path page"
 msgid "Also on your path"
@@ -79271,6 +80477,11 @@ msgstr "Close"
 #: client/src/components/journey/TestRun.tsx
 msgid "<0>{0}</0>: {1}, about {2} times"
 msgstr "<0>{0}</0>: {1}, about {2} times"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, what sending a draft to review does"
+msgid "It goes to the review page. Nothing changes until a person accepts it there."
+msgstr "It goes to the review page. Nothing changes until a person accepts it there."
 
 #: client/src/pages/VillageMap.tsx
 msgctxt "VillageMap, aria-label"
@@ -79418,6 +80629,11 @@ msgstr "Add another photo"
 msgctxt "role editor"
 msgid "a year"
 msgstr "a year"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the list of what the guide prepared is empty, brief"
+msgid "All clear."
+msgstr "All clear."
 
 #: client/src/components/admin/ModuleStewardPanel.tsx
 msgctxt "ModuleStewardPanel, p"
@@ -79619,6 +80835,11 @@ msgstr "Taking a photo down closes every open report on it."
 #~ msgid "Terms"
 #~ msgstr "Terms"
 
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's fold control"
+msgid "Open {panelName}"
+msgstr "Open {panelName}"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: taxFormNone"
 msgid "None"
@@ -79803,6 +81024,11 @@ msgctxt "SpringPackets, p"
 msgid "Bulk email law asks for a real postal address in every letter's footer."
 msgstr "Bulk email law asks for a real postal address in every letter's footer."
 
+#: client/src/components/admin/dock/replyLinks.tsx
+msgctxt "guide dock, a link's words: the launch checklist page"
+msgid "the road to launch"
+msgstr "the road to launch"
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable moon_review.far_off_pct, label"
 msgid "When a moon counts as far from what was agreed"
@@ -79900,6 +81126,11 @@ msgstr "Change it"
 msgctxt "live session room: arrivalHeading"
 msgid "How the room arrived"
 msgstr "How the room arrived"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, held only by default, brief"
+msgid "By default: {list}. Nobody by name yet."
+msgstr "By default: {list}. Nobody by name yet."
 
 #: client/src/pages/Mint.tsx
 msgctxt "Mint, h2"
@@ -80050,7 +81281,7 @@ msgstr "Save the visit"
 msgid "No Quests match. Clear a filter to see more."
 msgstr "No Quests match. Clear a filter to see more."
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, puts the proposed change on the save bar"
 msgid "Review and save"
 msgstr "Review and save"
@@ -80388,6 +81619,11 @@ msgctxt "governance now: kind"
 msgid "A tension for your role"
 msgstr "A tension for your role"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a change drafted for the review page, brief"
+msgid "Draft"
+msgstr "Draft"
+
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
 msgid "Sera's range is in the form. Read it, change it if you like, then save."
@@ -80437,12 +81673,17 @@ msgctxt "role proposal: profileSubmitted"
 msgid "Your role proposal"
 msgstr "Your role proposal"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting on the road to launch, nothing blocks"
+msgid "Nothing blocks the launch. Ask me about any step that is left."
+msgstr "Nothing blocks the launch. Ask me about any step that is left."
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module redemption, setup"
 msgid "Write how a member actually gets paid, pick the currency, follow the exchange's price or set your own, and set the limits before going live. The legal card comes first."
 msgstr "Write how a member actually gets paid, pick the currency, follow the exchange's price or set your own, and set the limits before going live. The legal card comes first."
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, declines the proposed change"
 msgid "Not now"
 msgstr "Not now"
@@ -80841,6 +82082,11 @@ msgctxt "Admin, aria-label"
 msgid "Delete this document"
 msgstr "Delete this document"
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her first words when the host says nothing waits"
+msgid "Nothing needs you this morning. The Game is running without you, which is the point."
+msgstr "Nothing needs you this morning. The Game is running without you, which is the point."
+
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
 msgid "Files (optional)"
@@ -81145,6 +82391,11 @@ msgctxt "Review, a step"
 msgid "Change anything you want."
 msgstr "Change anything you want."
 
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, her greeting to someone whose name the page does not have"
+msgid "Afternoon."
+msgstr "Afternoon."
+
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: followedUp"
 msgid "Followed up"
@@ -81193,6 +82444,11 @@ msgstr "Each field where that happened is marked below with what changed. Read t
 msgctxt "place photo viewer"
 msgid "Keep it"
 msgstr "Keep it"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, the day's answers are used up"
+msgid "The guide has answered all it can for today. It starts again tomorrow."
+msgstr "The guide has answered all it can for today. It starts again tomorrow."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: picked"
@@ -81626,7 +82882,7 @@ msgctxt "guide feedback: what the guide does with it"
 msgid "Passed on in your words. The team decides what happens next."
 msgstr "Passed on in your words. The team decides what happens next."
 
-#: client/src/components/admin/AdminHelperPanel.tsx
+#: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, connect step"
 msgid "Come back here and open the helper again."
 msgstr "Come back here and open the helper again."
@@ -81680,6 +82936,11 @@ msgstr "Participant"
 msgctxt "why a budget line does not count"
 msgid "it is in another currency with no rate locked"
 msgstr "it is in another currency with no rate locked"
+
+#: client/src/components/kit/KitRooms.tsx
+msgctxt "shared kit, the rooms row, the rooms not redrawn yet"
+msgid "More rooms"
+msgstr "More rooms"
 
 #: client/src/components/launch/StartTheGame.tsx
 #~ msgctxt "StartTheGame, Link"
@@ -82770,6 +84031,11 @@ msgctxt "role card focus line, from 80%"
 msgid "Deeply committed: {village} is your main work, about four days a week"
 msgstr "Deeply committed: {village} is your main work, about four days a week"
 
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, held only by default, nobody named"
+msgid "Nobody holds this place by name yet."
+msgstr "Nobody holds this place by name yet."
+
 #: client/src/components/valuation/PricingDesk.tsx
 msgctxt "pricing desk"
 msgid "Every open quest, the engine's suggestion beside it, and one tap to use it. For the Treasurer."
@@ -82784,6 +84050,11 @@ msgstr "More agreements"
 msgctxt "role editor: commitment"
 msgid "Flexible: less can work"
 msgstr "Flexible: less can work"
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band's door"
+msgid "See the road to launch"
+msgstr "See the road to launch"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable quest.minimum_ages, description"
@@ -82809,6 +84080,11 @@ msgstr "Choose the season goal value {n} serves."
 msgctxt "game variable roles.prerequisites, description"
 msgid "Roles that ask for something completed before a member may apply: a product they paid for, a quest consented to them, or both. One entry per role, joined by semicolons: role-id = product:product-id, quest:quest-id. A reversed payment does not count. Leave it blank and no role asks for anything."
 msgstr "Roles that ask for something completed before a member may apply: a product they paid for, a quest consented to them, or both. One entry per role, joined by semicolons: role-id = product:product-id, quest:quest-id. A reversed payment does not count. Leave it blank and no role asks for anything."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a prepared change, brief"
+msgid "Change"
+msgstr "Change"
 
 #: client/src/components/fireflyPath/applyBackup.ts
 msgctxt "application backup file"
@@ -83053,6 +84329,11 @@ msgstr "Send the not-invited letter"
 msgctxt "role card"
 msgid "The village is looking for someone to hold this role."
 msgstr "The village is looking for someone to hold this role."
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, after her greeting, what she can do, brief"
+msgid "Ask, or name a change."
+msgstr "Ask, or name a change."
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgctxt "open proposal conversations"
@@ -83565,7 +84846,9 @@ msgctxt "Network, p"
 msgid "Villages running this platform can hear each other: what one needs, another may have. Each village chooses whom it listens to."
 msgstr "Villages running this platform can hear each other: what one needs, another may have. Each village chooses whom it listens to."
 
+#. placeholder {0}: (c.readers ?? []).join("; ")
 #. placeholder {0}: m.consulted.readers.join("; ")
+#: client/src/components/admin/dock/DockCards.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgid "Read from the village record: {0}."
 msgstr "Read from the village record: {0}."
@@ -83574,6 +84857,11 @@ msgstr "Read from the village record: {0}."
 msgctxt "place photo viewer"
 msgid "Take down"
 msgstr "Take down"
+
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, nobody at all, brief"
+msgid "No holders yet."
+msgstr "No holders yet."
 
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, span"
@@ -83700,6 +84988,11 @@ msgstr "Planned amount"
 #~ msgctxt "pay board"
 #~ msgid "Credits"
 #~ msgstr "Credits"
+
+#: client/src/components/admin/dock/dockWords.tsx
+msgctxt "guide dock, a question did not send"
+msgid "Your question didn't send. Try again."
+msgstr "Your question didn't send. Try again."
 
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page button"
@@ -84229,6 +85522,11 @@ msgstr "A person"
 msgctxt "Layout, Link"
 msgid "Village Network"
 msgstr "Village Network"
+
+#: client/src/components/admin/dock/dockSuggestions.ts
+msgctxt "guide dock, a suggested question"
+msgid "Where do I set the season's dates?"
+msgstr "Where do I set the season's dates?"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"

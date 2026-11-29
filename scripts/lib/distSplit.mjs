@@ -423,6 +423,33 @@ export function memberChunksHolding(graph, split, isWanted) {
 /** The folder the Admin Garden's own code lives in. */
 export const GARDEN_DIR = "client/src/components/admin/garden/";
 
+/** The garden's art table: what draws the paintings. Loaded only when the garden draws. */
+export const GARDEN_ART_MODULE = "shared/gardenArt.ts";
+
+/** What /admin loads before any garden choice: Admin itself, and the home page it opens on with the dial off. */
+export const ADMIN_DIAL_OFF_PAGES = ["client/src/pages/Admin.tsx", "client/src/components/admin/HomeBase.tsx"];
+
+/**
+ * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module (the art table, or anything in GARDEN_DIR) that the
+ * static load of `pages` reaches, by chunk. Static imports only: the garden's own shell is a lazy import Admin makes
+ * once the dial is on, and that is the one way in. Empty is the rule. A page the graph does not hold is skipped.
+ */
+export function gardenOnDialOffLoad(graph, pages = ADMIN_DIAL_OFF_PAGES) {
+  const chunks = new Map(graph.chunks.map((c) => [c.file, c]));
+  const out = [];
+  for (const page of pages) {
+    const holder = graph.chunks.find((c) => Object.keys(c.modules ?? {}).includes(page));
+    if (!holder) continue;
+    for (const file of closure([holder.file], (f) => chunks.get(f)?.imports ?? [])) {
+      const modules = Object.entries(chunks.get(file)?.modules ?? {})
+        .filter(([id, rendered]) => rendered > 0 && (id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR)))
+        .map(([id]) => id);
+      if (modules.length) out.push({ page, chunk: file, modules });
+    }
+  }
+  return out;
+}
+
 /**
  * What one route's first view loads, from the chunk graph: every chunk
  * index.html loads, and the page's chunk with its static imports, plus the
