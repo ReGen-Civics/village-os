@@ -200,6 +200,26 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     resetUnsavedForTests();
   });
 
+  it("a tab opened from a place's view leaves no place or view in the address, and stays drawn", async () => {
+    // A view's door to an old room calls the same setActiveTab a door on the grounds does (the Spring's "Open What is
+    // failing"). The view's whole address goes, its own parameters too, or the follower would draw the view again.
+    serve("on");
+    window.history.replaceState({}, "", "/admin?place=store&view=now&id=7");
+    render(<Admin />);
+    const door = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('[data-garden-home] [data-place="store"]');
+      expect(d).toBeTruthy();
+      return d!;
+    });
+    fireEvent.click(door);
+    await waitFor(() => expect(document.querySelector('[data-garden-place="store"]')).toBeTruthy());
+    expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/);
+    // And it stays: the follower finds no view in the address to put back.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/);
+    expect(document.querySelector("[data-garden-pages] main")).toBeTruthy();
+  });
+
   it("a village that turned it on opens on the garden at once on the next visit", async () => {
     localStorage.setItem(GARDEN_DIAL_KEPT, "1");
     serve("on");

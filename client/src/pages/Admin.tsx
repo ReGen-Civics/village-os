@@ -7681,6 +7681,12 @@ export default function Admin() {
     setTabNamed(true);
     setViewNamed(null);
     const p = new URLSearchParams(window.location.search);
+    // Leaving a place's view for a tab: the view's address goes with it (`place`, `view` and the view's own
+    // parameters), or the address follower would read the view back and draw it again over the tab.
+    const leaving = viewFromSearch(window.location.search);
+    for (const k of leaving ? Object.keys(leaving.params) : []) p.delete(k);
+    p.delete("place");
+    p.delete("view");
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
     for (const [k, v] of Object.entries(params ?? {})) p.set(k, v);
