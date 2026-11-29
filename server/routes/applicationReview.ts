@@ -46,6 +46,7 @@ import {
   type ReviewDeps,
 } from "../lib/applicationReview";
 import { decideRule, placeOnRoles } from "../lib/openProposalDecide";
+import { welcomesPeople } from "../lib/onboardingRole";
 import { addressAccount } from "../lib/applicantAccount";
 import { askForNewInvitation } from "../lib/applicantFollowups";
 import { registerJob } from "../lib/scheduler";
@@ -348,9 +349,9 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (await overLimit(`application-first-reply:${userId}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
     if (!ref) return res.status(404).json(NOT_HERE);
-    // The role named in the village's settings, or the power to fill roles when none is named.
-    const roleId = stringVar("org.onboarding_role").trim();
-    const mayReply = (roleId && (await repo.liveHoldersOfRole(getPool(), roleId)).includes(userId)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
+    // The people holding the role named in the village's settings (never an agent, never through the connector:
+    // server/lib/onboardingRole.ts), or the power to fill roles.
+    const mayReply = (await welcomesPeople(req, getPool(), viewer)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
     if (!mayReply) return res.status(403).json({ error: "not_a_holder", message: "The first reply is for the role that welcomes people." });
     if (await isApplicant(work, ref, userId)) return res.status(403).json({ error: "own", message: REVIEW_WORDS.own });
     const stamped = await stampFirstReply(work, ref, userId);

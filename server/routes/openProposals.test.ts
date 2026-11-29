@@ -1069,7 +1069,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       expect((await call("GET", "/api/admin/open-proposals")).status).toBe(401);
     });
 
-    it("lets a person who holds the onboarding role READ it, and nothing else; never a non-holder, never an agent (Rye, 29 Nov 2026)", async () => {
+    it("lets a person who holds the onboarding role read it and keep its settings and links; never a non-holder, never an agent (Rye, 29 Nov 2026)", async () => {
       const WELCOMER = { id: "u-welcomer", name: "Dee Gatewell" };
       const AGENT = { id: "u-agent-welcomer", name: "Oro Connector" };
       const insertUser = "INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?, 'x') ON DUPLICATE KEY UPDATE name = VALUES(name)"; // module-review-ok: fixture rows in the S5 scratch schema
@@ -1093,22 +1093,33 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         const desk = await call("GET", "/api/admin/open-proposals");
         expect(desk.status, JSON.stringify(desk.body)).toBe(200);
         expect(Array.isArray(desk.body.proposals)).toBe(true);
+        // Starting a transcription stays an admin's (the recordings themselves: openProposals.voice.test.ts).
         expect(desk.body.transcribeOn).toBe(false);
-        for (const p of desk.body.proposals) expect(p.voice).toBeNull();
-        // Reading only: every other desk door keeps intake.moderate.
+        // The desk's settings and links are hers too (Rye, 29 Nov 2026: "full ability to move roles through the process").
+        const set = await call("PUT", "/api/admin/open-proposals/settings", { publicLink: true });
+        expect(set.status, JSON.stringify(set.body)).toBe(200);
+        const made = await call("POST", "/api/admin/open-proposals/links", { label: "For Dee's neighbour" });
+        expect(made.status, JSON.stringify(made.body)).toBe(200);
+        expect((await call("POST", `/api/admin/open-proposals/links/${made.body.id}/revoke`)).status).toBe(200);
+        // The voice and its transcription stay an admin's (R6): the welcoming role asks them nothing new.
+        expect((await call("POST", "/api/admin/open-proposals/voice/transcribe-waiting")).status).toBe(403);
+        // A member who does not hold the role is refused, at every desk door.
+        state.viewer = MEMBER;
+        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
         expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
         expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
         expect((await call("POST", "/api/admin/open-proposals/links/opl-x/revoke")).status).toBe(403);
-        // A member who does not hold the role is refused.
-        state.viewer = MEMBER;
-        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
         // An agent account seated in the very same role is refused.
         state.viewer = AGENT;
         expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
+        expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
+        expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
         // And the holder's own account through the connector is refused too.
         state.viewer = WELCOMER;
         const viaConnector = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
         expect(viaConnector.status).toBe(403);
+        const setViaConnector = await fetch(`${base}/api/admin/open-proposals/settings`, { method: "PUT", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ publicLink: false }) }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(setViaConnector.status).toBe(403);
       } finally {
         await setRole("");
         state.viewer = null;

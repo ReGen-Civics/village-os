@@ -61,6 +61,7 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
+import { isOnboardingPerson, welcomingAuthority } from "../lib/onboardingRole";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
 import { identityKey, OPEN_NAME_MAX, OPEN_WORDS } from "../../shared/openProposals";
@@ -274,26 +275,30 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const actorIdentity = actor?.email ? identityKey(String(actor.email)) : null;
     const sameperson = !!actorIdentity && !!p.email && identityKey(p.email) === actorIdentity;
     const refusal = adoptRefusal(rule, actorId, sameperson ? actorId : (own ?? `open:${p.id}`));
-    if (!refusal) return { ok: true as const, rule, own };
+    // A person holding the welcoming role reads every application's substance, whoever decides it (Rye, 29 Nov 2026).
+    const welcomes = await isOnboardingPerson(getPool(), actorId);
+    if (!refusal) return { ok: true as const, rule, own, welcomes };
     const body =
       refusal.error === "own_terms"
         ? { error: "own_proposal", message: DECIDE_WORDS.ownProposal }
         : rule.who !== "live-holders"
           ? { error: "not_at_the_door", message: DECIDE_WORDS.door[rule.because] }
           : { error: "not_a_holder", message: DECIDE_WORDS.notAHolder };
-    return { ok: false as const, status: refusal.status, body, rule, own };
+    return { ok: false as const, status: refusal.status, body, rule, own, welcomes };
   }
 
   /**
    * WHO SEES THE LINKS AND FILES (Rye, 10 Nov 2026: "deciders only"): the live
    * holders of the power that seats people, and the circle's holders asked to
    * consent or object. Never the applicant, never another member who can read
-   * the page, never an admin for being one.
+   * the page, never an admin for being one. And the people holding the role
+   * that welcomes people (Rye, 29 Nov 2026: "this role would need to be able
+   * to see these applicants"), even where a ballot decides it.
    */
   function decidesIt(may: Awaited<ReturnType<typeof deciding>>, asks: readonly StoredAsk[], viewerId: string): boolean {
     if (may.own === viewerId || (!may.ok && may.body.error === "own_proposal")) return false;
     const holds = may.rule.who === "live-holders" && may.rule.holders.includes(viewerId);
-    return holds || asks.some((a) => a.userId === viewerId);
+    return holds || may.welcomes || asks.some((a) => a.userId === viewerId);
   }
 
   /**
@@ -927,11 +932,13 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const carrying = deps.rolesCarrying(ADOPTING_POWER);
     const seatedIn = deps.loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
+    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await welcomingAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     // The record names a role, never a person: "after the circle consented", or "by the founder's power".
-    const decidedBase = decisionFor(consentState(asks, at), at, tz(), carrying.find((r) => r.id === seatedIn)?.name ?? null);
+    const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
     const decided = `${decidedBase}${theMoonNow ? ", for the moon running now" : ""}${waitsForSeat ? `, ${DECIDE_WORDS.forWhenASeatOpens}` : ""}`;
-    const decision = { words: decided, authority: `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };
+    const decision = { words: decided, authority: welcoming ? welcoming.authority : `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };
     // A note for the applicant, when the decider wrote one: kept on the proposal, shown on their status page, in the letter.
     const note = cleanNote(req.body?.note);
     const roles = await rolesOf(pool, p);
