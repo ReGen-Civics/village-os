@@ -52,6 +52,7 @@ import AdminSearch from "@/components/admin/search/AdminSearch"; import { Season
 import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
+import ReadFailed from "@/components/admin/ReadFailed";
 import { isSnoozed } from "@/components/admin/adminSnooze";
 import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
@@ -403,10 +404,6 @@ export function ReportsTab({ password, forum = true, messages = true }: { passwo
         )}
       </div>
 
-      {/* The category list, which the forum has validated on every write and
-          read on every request since it shipped, with no editor anywhere. */}
-      {forum && <ForumCategoriesEditor password={password} />}
-
       <div className="flex flex-wrap gap-2">
         {(["open", "resolved", "dismissed"] as const).map((s) => (
           <button
@@ -436,6 +433,11 @@ export function ReportsTab({ password, forum = true, messages = true }: { passwo
           ? <ForumReportCard key={`forum:${q.r.id}`} r={q.r} open={status === "open"} busy={busy === `forum:${q.r.id}`} act={act} />
           : <MessageReportCard key={`message:${q.r.id}`} r={q.r} busy={busy === `message:${q.r.id}`} act={act} />))}
       </div>
+
+      {/* The category list, which the forum has validated on every write and read on every request since it shipped, with
+          no editor anywhere. It sits BELOW the queue: the reports are what a moderator came to read, and the editor was
+          the first thing on the page (polish after train 148, P7). */}
+      {forum && <ForumCategoriesEditor password={password} />}
     </div>
   );
 }
@@ -7503,16 +7505,18 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
  * controls whether the platform team ALSO sees a copy (content, never
  * names). Status is a five-state pipeline, same vocabulary as submissions.
  */
-function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false); // a read that failed is said, never drawn as an empty list (C4)
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/admin/feedback`, { headers: authHeaders(password) });
-      setData(await res.json());
-    } catch { setData(null); }
+      const body = res.ok ? await res.json() : null;
+      setData(body); setFailed(!Array.isArray(body?.items));
+    } catch { setData(null); setFailed(true); }
     setLoading(false);
   }, [password]);
   useEffect(() => { load(); }, [load]);
@@ -7555,6 +7559,8 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
       </div>
       {loading && !data ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading…</Trans></div>
+      ) : failed ? (
+        <ReadFailed onRetry={load}><Trans context="Admin, feedback read failed">The feedback list didn't load. Try again.</Trans></ReadFailed>
       ) : (data?.items ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. Members send it from the guide's panel in the corner (Share feedback), or from the footer's Report a Bug link.</Trans></p>
       ) : (

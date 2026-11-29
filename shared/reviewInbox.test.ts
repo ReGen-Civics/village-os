@@ -472,6 +472,34 @@ describe("every Open door leads somewhere", () => {
   });
 });
 
+describe("no row opens bare /admin (polish after train 148, D2)", () => {
+  it("the five kinds that did now open the page that decides them, and a suggested edit says no page does", async () => {
+    const { ADMIN_TABS } = await import("./adminTabs");
+    const tab = (door: string) => new URLSearchParams(door.split("?")[1] ?? "").get("tab");
+    const cycles = fromCycles({ due: [{ id: "c1", label: "Moon 4" }] });
+    const letters = fromLetters({ letters: [{ id: "l1", subject: "A letter", createdAt: "2026-11-20T00:00:00.000Z" }] });
+    const drafts = fromAssistantDrafts({ drafts: [{ id: "d1", kind: "page", rationale: "A draft", proposedAt: "2026-11-20T00:00:00.000Z" }] });
+    const feedback = fromFeedback({ items: [{ id: 1, kind: "idea", title: "An idea", status: "new", created_at: "2026-11-20T00:00:00.000Z" }] });
+    const suggestions = fromSuggestions({ suggestions: [{ id: "g1", control: "budget_lines", controlLabel: "Budget lines", status: "open", suggestedAt: "2026-11-20T00:00:00.000Z" }] });
+    expect([cycles, letters, drafts, feedback].map((r) => r.map((i) => i.decideAt))).toEqual([["/admin?tab=cycles"], ["/admin?tab=players"], ["/admin?tab=drafts"], ["/admin?tab=feedback"]]);
+    // Each tab is a real Admin tab, so the door lands on a page that has something to press.
+    for (const door of [...cycles, ...letters, ...drafts, ...feedback].map((i) => i.decideAt)) expect(ADMIN_TABS.some((t) => t.key === tab(door)), door).toBe(true);
+    // A suggested edit has no deciding page yet: its row is on the list, with no door, and says nothing leads anywhere.
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0]).toMatchObject({ noDoor: true, decideAt: "/admin/review" });
+    // Every other row that a reader writes keeps no door-less flag.
+    for (const i of [...cycles, ...letters, ...drafts, ...feedback]) expect(i.noDoor, i.key).toBeUndefined();
+  });
+
+  it("no door a reader writes is the bare /admin, which lands on Home with nothing to press", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("shared/reviewInbox.ts", "utf8");
+    const doors = [...src.matchAll(/decideAt: (?:inApp\([^)]*\) \?\? )?[`"]([^`"]+)[`"]/g)].map((m) => m[1]);
+    expect(doors.length).toBeGreaterThan(20);
+    expect(doors.filter((d) => /^\/admin\/?$/.test(d))).toEqual([]);
+  });
+});
+
 describe("find by code takes every shape a code is written in", () => {
   const base = { source: "connector" as const, kind: "page_content", summary: "x", filedAt: null, decideAt: "/admin/proposals", touchesPerson: false };
   const items = [
