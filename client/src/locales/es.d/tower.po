@@ -97,6 +97,12 @@ msgstr "El escritorio"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, Connection, the ask before resuming"
+msgid "Let email flow again?"
+msgstr "¿Dejar fluir el correo de nuevo?"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, the test failed, brief"
 msgid "Test failed. Send another."
 msgstr "La prueba falló. Envíe otra."
@@ -178,6 +184,12 @@ msgstr "{shown} de {total}"
 msgctxt "the Tower, the desk, who is left out"
 msgid "{n} more in this group are left out: no yes to letters, a pause, or an address that stopped taking email."
 msgstr "{n} personas más de este grupo quedan fuera: no dijeron sí a las cartas, están en pausa o su dirección dejó de recibir correo."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the one-line connection state, not connected"
+msgid "Mail is not connected yet, so nothing leaves the village. {left} steps are left."
+msgstr "El correo aún no está conectado, así que nada sale de la aldea. Quedan {left} pasos."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -463,6 +475,12 @@ msgstr "Las cartas de la aldea se abren cuando Comunicaciones de la aldea está 
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, Connection, resume"
+msgid "Yes, let email flow again"
+msgstr "Sí, dejar fluir el correo de nuevo"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, refused"
 msgid "Running the village's email is an appointment. Ask an admin, or ask for the power in Power groups."
 msgstr "Llevar el correo de la aldea es un nombramiento. Pregunte a quien administra, o pida el poder en Grupos de poder."
@@ -478,6 +496,12 @@ msgstr "Conexión"
 msgctxt "the Tower, the desk, an empty audience, brief"
 msgid "Nobody said yes yet."
 msgstr "Nadie ha dicho sí todavía."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, the ask before turning a journey on"
+msgid "Turn this journey on?"
+msgstr "¿Encender este recorrido?"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -628,6 +652,12 @@ msgstr "Abrir Personas"
 msgctxt "the Tower, a door to the Sent mail room"
 msgid "Open Sent mail"
 msgstr "Abrir Correo enviado"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, Connection, the ask before pausing"
+msgid "Pause all automated email?"
+msgstr "¿Pausar todo el correo automático?"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -805,6 +835,12 @@ msgstr "Las palabras"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, what starts a journey and who gets it, in one line"
+msgid "{starts}. {who}"
+msgstr "{starts}. {who}"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, open a step's editor"
 msgid "Change"
 msgstr "Cambiar"
@@ -955,6 +991,12 @@ msgstr "Eso no se guardó."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the one-line connection state, mail goes, one step left"
+msgid "Mail goes out, and 1 setup step is left."
+msgstr "El correo sale, y queda 1 paso de configuración."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, automatic lede"
 msgid "Every message the village sends without a press: what starts it, who gets it, its words, and when it last went."
 msgstr "Cada mensaje que la aldea envía sin que nadie pulse: qué lo inicia, quién lo recibe, sus palabras y cuándo salió por última vez."
@@ -1006,6 +1048,12 @@ msgstr "Cancelada."
 msgctxt "the Tower, a page: what the village sends by itself"
 msgid "Automatic"
 msgstr "Automático"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, Connection, pause all"
+msgid "Yes, pause all automated email"
+msgstr "Sí, pausar todo el correo automático"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -1219,6 +1267,12 @@ msgstr "Recorridos"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, leave a journey off"
+msgid "Keep it off"
+msgstr "Dejarlo apagado"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, a door to the settings page where a member says yes"
 msgid "See what members see"
 msgstr "Ver lo que ven los miembros"
@@ -1327,6 +1381,12 @@ msgstr "Enciende el recorrido. Sus correos van a las personas a quienes va, a la
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the one-line connection state, mail goes, steps left"
+msgid "Mail goes out, and {left} setup steps are left."
+msgstr "El correo sale, y quedan {left} pasos de configuración."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, today's comms tabs folded behind one pill"
 msgid "More rooms"
 msgstr "Más salas"
@@ -1417,6 +1477,12 @@ msgstr "Nadie se entera. Los enlaces de contraseña, las confirmaciones que la g
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the one-line connection state, not connected, one step left"
+msgid "Mail is not connected yet, so nothing leaves the village. 1 step is left."
+msgstr "El correo aún no está conectado, así que nada sale de la aldea. Queda 1 paso."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week, change a scheduled letter's words"
 msgid "Change it"
 msgstr "Cambiarla"
@@ -1432,6 +1498,12 @@ msgstr "Comunicaciones está ensayando: esta carta va solo al buzón de ensayo, 
 msgctxt "the Tower, needs you, failures"
 msgid "{n} emails failed this week. Each one says why."
 msgstr "{n} correos fallaron esta semana. Cada uno dice por qué."
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, turn a journey on"
+msgid "Yes, turn it on"
+msgstr "Sí, encenderlo"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -1570,6 +1642,12 @@ msgstr "No se muestra: quién pulsó, los avisos solo de campana, las palabras d
 msgctxt "the Tower, open a step's editor that is not done"
 msgid "Set up"
 msgstr "Configurar"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, an ask, change nothing"
+msgid "Keep it as it is"
+msgstr "Dejarlo como está"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts

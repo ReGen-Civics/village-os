@@ -13,7 +13,7 @@
  * own today, and the shelf says so. Words open in the Words room, where today's editor is, unchanged.
  */
 import { useState } from "react";
-import { BTN_NOTICE, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, H2, HINT, LEDE, TILE } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, H2, HINT, LEDE, LINK, TILE } from "@/components/journey/look";
 import { KitAct } from "@/components/kit/KitAct";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
 import { setJourneyOn, type JourneySummary } from "@/components/admin/comms/journeysApi";
@@ -47,36 +47,47 @@ function LastWent({ origin, password, words, shared = false }: { origin: string;
 function JourneyRow({ j, password, words, onChanged, onOpenTab }: { j: JourneySummary; password: string; words: TowerWords; onChanged: (line: string) => void; onOpenTab: (tab: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** Turn on starts email to people: its full panel and the confirm open on the press, in the row. */
+  const [asking, setAsking] = useState(false);
   const flip = async (on: boolean) => {
     setBusy(true);
     setError("");
     const a = await setJourneyOn(password, j.key, on);
     setBusy(false);
     if (!a.ok) return setError(a.error);
+    setAsking(false);
     onChanged(on ? words.turnedOn : words.turnedOff);
   };
   const on = j.state === "on";
+  const door = `${LINK} inline-flex min-h-11 items-center text-sm`;
   return (
-    <li className={`${TILE} space-y-2`} data-tower-auto="journey" data-tower-auto-state={j.state}>
+    <li className={`${TILE} space-y-1`} data-tower-auto="journey" data-tower-auto-state={j.state}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold text-foreground">{j.title}</p>
         <span className={CHIP_SOFT}>{on ? words.autoOn : words.autoOff}</span>
       </div>
-      <p className="text-sm text-foreground">{words.autoSteps(j.steps.map((s) => s.timing).join(" · "))}</p>
-      <p className={HINT}>{words.whoKind(j.emailKind)}</p>
+      <p className="text-sm text-foreground">{words.autoRowLine(j.steps.map((s) => s.timing).join(" · "), words.whoKind(j.emailKind))}</p>
       {on && <p className={HINT}>{words.autoOnNow(j.active)}</p>}
       {on ? (
         <KitAct kind="everyday" does={words.offDoes} told={words.nobodyTold} line={words.offLine}>
           <button type="button" disabled={busy} onClick={() => void flip(false)} className={BTN_SECONDARY}>{words.turnOff}</button>
         </KitAct>
+      ) : asking ? (
+        <div className="space-y-2" role="group" aria-label={words.onAsk} data-tower-on-ask="">
+          <p className="text-sm font-semibold text-foreground">{words.onAsk}</p>
+          <KitAct kind="sends" does={words.onDoes} told={words.whoKind(j.emailKind)}>
+            <button type="button" disabled={busy} onClick={() => void flip(true)} className={BTN_NOTICE}>{words.onYes}</button>
+            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={BTN_SECONDARY}>{words.keepOff}</button>
+          </KitAct>
+        </div>
       ) : (
-        <KitAct kind="sends" does={words.onDoes} told={words.whoKind(j.emailKind)}>
-          <button type="button" disabled={busy} onClick={() => void flip(true)} className={BTN_NOTICE}>{words.turnOn}</button>
-        </KitAct>
+        <div>
+          <button type="button" disabled={busy} onClick={() => setAsking(true)} className={BTN_NOTICE}>{words.turnOn}</button>
+        </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => onOpenTab("comms-journeys")} className={BTN_SECONDARY}>{words.openJourney}</button>
-        <button type="button" onClick={() => onOpenTab("comms-words")} className={BTN_SECONDARY}>{words.editWords}</button>
+      <div className="flex flex-wrap gap-x-4">
+        <button type="button" onClick={() => onOpenTab("comms-journeys")} className={door}>{words.openJourney}</button>
+        <button type="button" onClick={() => onOpenTab("comms-words")} className={door}>{words.editWords}</button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </li>
@@ -90,7 +101,11 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
   const [samples] = useRead<{ letters: SampleLetter[] }>("/admin/comms/letter-previews", password);
   const [line, setLine] = useState("");
   const commsOff = journeys.phase === "failed" && journeys.status === 404;
-  const others = list.phase === "ready" ? list.body.groups.filter((g) => !g.journeyKey && g.items.length > 0) : [];
+  // Read with care: an answer without its list draws as an empty group, never a crash.
+  const arr = <T,>(v: T[] | undefined | null): T[] => (Array.isArray(v) ? v : []);
+  const journeyList = journeys.phase === "ready" ? arr(journeys.body.journeys) : [];
+  const others = list.phase === "ready" ? arr(list.body.groups).filter((g) => !g.journeyKey && arr(g.items).length > 0) : [];
+  const codeLetters = samples.phase === "ready" ? arr(samples.body.letters) : [];
   const b = brief.phase === "ready" ? (brief.body.config ?? { enabled: true, day: 0, hour: 18 }) : null;
   const day = b ? new Date(2026, 0, 4 + b.day).toLocaleDateString(undefined, { weekday: "short" }) : "";
   const section = "space-y-3";
@@ -109,7 +124,7 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
           <h3 className={EYEBROW}>{words.autoJourneys}</h3>
           <LastWent origin="journey" password={password} words={words} shared />
           <ul className="space-y-3">
-            {journeys.body.journeys.map((j) => (
+            {journeyList.map((j) => (
               <JourneyRow key={j.key} j={j} password={password} words={words} onOpenTab={onOpenTab} onChanged={(said) => { setLine(said); reloadJourneys(); }} />
             ))}
           </ul>
@@ -157,12 +172,12 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
         </div>
       )}
 
-      {samples.phase === "ready" && samples.body.letters.length > 0 && (
+      {codeLetters.length > 0 && (
         <div className={section}>
           <h3 className={EYEBROW}>{words.autoCode}</h3>
           <p className={HINT}>{words.autoCodeLine}</p>
           <ul className="space-y-2">
-            {samples.body.letters.map((l) => (
+            {codeLetters.map((l) => (
               <li key={l.id} className={TILE} data-tower-auto="code">
                 <p className="font-semibold text-foreground">{l.label}</p>
                 <p className={HINT}>{l.subject}</p>

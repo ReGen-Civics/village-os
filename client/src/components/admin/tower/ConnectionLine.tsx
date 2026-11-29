@@ -41,12 +41,25 @@ export interface ConnectionLineProps {
   apply: (d: SettingsPayload) => void;
   reload: () => void;
   onOpenConnection: () => void;
+  /** On Connection: the test, Pause all and the sender's editor. Elsewhere: the state in one line and its door. */
+  full?: boolean;
 }
 
-export default function ConnectionLine({ password, words, data, failed, apply, reload, onOpenConnection }: ConnectionLineProps) {
+/** The state in one sentence, for the one line on every page but Connection. */
+export function shortLineOf(state: ConnectionState, words: TowerWords): string {
+  if (state.kind === "not-connected") return state.sends ? words.shortStepsLeft(state.left) : words.shortNotConnected(state.left);
+  return lineOf(state, words);
+}
+
+/** When the one line takes the warning look: nothing leaves, a test failed, or email is held. */
+export const lineWarns = (state: ConnectionState): boolean => (state.kind === "not-connected" && !state.sends) || state.kind === "test-failed" || state.kind === "paused";
+
+export default function ConnectionLine({ password, words, data, failed, apply, reload, onOpenConnection, full = false }: ConnectionLineProps) {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [senderOpen, setSenderOpen] = useState(false);
+  /** Pause all's ask: closed until the press, then the full panel and the confirm, in the page. */
+  const [asking, setAsking] = useState(false);
   const tries = useRef(0);
   const waiting = !!data && testIsWaiting(data);
 
@@ -82,6 +95,21 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
   }
   const state = connectionState(data, words.rehearsalAdmins);
   const paused = !!data.settings?.paused;
+  if (!full) {
+    // Every page but Connection: the state in one sentence and one door. The warning look when it matters.
+    const warn = lineWarns(state);
+    return (
+      <section
+        aria-label={words.viewConnection}
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 ${warn ? "border-notice bg-notice/10" : "border-border bg-card"}`}
+        data-tower-line={state.kind}
+        data-tower-line-warn={warn ? "" : undefined}
+      >
+        <p role="status" aria-live="polite" className="text-sm text-foreground">{shortLineOf(state, words)}</p>
+        <button type="button" onClick={onOpenConnection} className={`${LINK} inline-flex min-h-11 items-center text-sm`}>{words.openConnection}</button>
+      </section>
+    );
+  }
   return (
     <section aria-label={words.viewConnection} className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5" data-tower-line={state.kind}>
       <p role="status" aria-live="polite" className="text-base text-foreground">
@@ -97,24 +125,37 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
           <SenderEditor data={data} password={password} apply={apply} />
         </div>
       )}
-      {state.kind === "not-connected" && !state.sends ? (
-        <div>
-          <button type="button" onClick={onOpenConnection} className={BTN_NOTICE}>{words.openConnection}</button>
-        </div>
-      ) : (
+      {!(state.kind === "not-connected" && !state.sends) && (
         <KitAct kind="everyday" does={words.lineTestDoes} told={words.testTold} line={words.lineTestLine}>
           <button type="button" disabled={busy || !data.me?.email} onClick={() => void act("/admin/comms/settings/test", "POST", {}, words.testNotSentLine)} className={BTN_NOTICE}>
             {busy ? words.sending : words.sendTest}
           </button>
         </KitAct>
       )}
-      {/* Pause all keeps the full panel before the press (TOWER.md, Settled: Full panel). */}
-      <div className="space-y-2">
-        <KitTells does={paused ? words.resumeDoes : words.pauseDoes} told={words.pauseTold} />
-        <button type="button" disabled={busy} onClick={() => void act("/admin/comms/settings", "PUT", { paused: !paused }, words.notSaved)} className={BTN_SECONDARY}>
-          {paused ? words.resume : words.pauseAll}
-        </button>
-      </div>
+      {/* Pause all: its full panel belongs to the press. Closed until then; then the panel and the confirm, in the page. */}
+      {asking ? (
+        <div className="space-y-2" role="group" aria-label={paused ? words.resumeAsk : words.pauseAsk} data-tower-pause-ask="">
+          <p className="text-sm font-semibold text-foreground">{paused ? words.resumeAsk : words.pauseAsk}</p>
+          <KitTells does={paused ? words.resumeDoes : words.pauseDoes} told={words.pauseTold} />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void act("/admin/comms/settings", "PUT", { paused: !paused }, words.notSaved).then(() => setAsking(false))}
+              className={BTN_SECONDARY}
+            >
+              {paused ? words.resumeYes : words.pauseYes}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={BTN_SECONDARY}>{words.keepAsIs}</button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <button type="button" disabled={busy} onClick={() => setAsking(true)} className={BTN_SECONDARY}>
+            {paused ? words.resume : words.pauseAll}
+          </button>
+        </div>
+      )}
       {state.kind === "not-connected" && !state.sends && <p className="text-sm text-foreground">{words.joinLine}</p>}
       {refused && <p role="alert" className="text-sm text-destructive">{refused}</p>}
     </section>

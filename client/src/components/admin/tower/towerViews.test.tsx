@@ -54,18 +54,34 @@ afterEach(() => {
 });
 
 describe("the connection line", () => {
-  it("says the connection in one sentence on the desk and on Connection, with its door", async () => {
+  it("is one sentence and one door on every page but Connection, with no test, no pause and no panel", async () => {
+    for (const view of ["desk", "week", "automatic", "record"] as const) {
+      server();
+      render(<TowerPlace password="pw" view={view} onOpenTab={() => {}} onOpenView={() => {}} />);
+      const found = await screen.findByText("Mail goes out, and 3 setup steps are left.");
+      const line = found.closest("[data-tower-line]") as HTMLElement;
+      expect(within(line).getByRole("button", { name: "Open Connection" })).toBeTruthy();
+      expect(within(line).queryByRole("button", { name: "Send me a test" })).toBeNull();
+      expect(within(line).queryByRole("button", { name: /Pause all/ })).toBeNull();
+      expect(within(line).queryByText("What this does")).toBeNull();
+      expect(line.hasAttribute("data-tower-line-warn")).toBe(false);
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("on Connection holds the test and Pause all, whose full panel and confirm open only on the press", async () => {
     server();
-    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-    expect(await screen.findByText(/^Mail goes out, and 3 setup steps are left: The sending domain, Delivery reports, Send yourself a test\./)).toBeTruthy();
-    // Mail does go (a key and a sender are set), so the line never says nothing leaves, and the join line is not drawn.
-    expect(screen.queryByText(/nothing leaves the village/)).toBeNull();
-    expect(screen.queryByText(/^Until mail is connected/)).toBeNull();
-    const line = document.querySelector("[data-tower-line]") as HTMLElement;
-    expect(within(line).getByRole("button", { name: "Send me a test" })).toBeTruthy();
-    cleanup();
     render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
-    expect(await screen.findByText(/^Mail goes out, and 3 setup steps are left/)).toBeTruthy();
+    const line = (await screen.findByText(/^Mail goes out, and 3 setup steps are left: The sending domain, Delivery reports, Send yourself a test\./)).closest("[data-tower-line]") as HTMLElement;
+    expect(within(line).getByRole("button", { name: "Send me a test" })).toBeTruthy();
+    expect(within(line).queryByText("What this does")).toBeNull();
+    fireEvent.click(within(line).getByRole("button", { name: "Pause all automated email" }));
+    expect(within(line).getByText("Pause all automated email?")).toBeTruthy();
+    expect(within(line).getByText("What this does")).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Yes, pause all automated email" })).toBeTruthy();
+    fireEvent.click(within(line).getByRole("button", { name: "Keep it as it is" }));
+    expect(within(line).queryByText("What this does")).toBeNull();
     expect(await screen.findByRole("heading", { name: "Connection" })).toBeTruthy();
   });
 });
@@ -138,17 +154,20 @@ describe("nothing in the Tower's folder holds a key, and nothing hands one to th
 });
 
 describe("with no key", () => {
-  it("says nothing leaves, offers the way to Connection in the test's place, and says joining goes by hand", async () => {
+  it("says nothing leaves, in the warning look, with the door to Connection; joining by hand is said on Connection", async () => {
     const original = SETTINGS.key.configured;
     SETTINGS.key.configured = false;
     try {
       server();
       render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-      expect(await screen.findByText(/^Mail is not connected yet, so nothing leaves the village\./)).toBeTruthy();
-      expect(screen.getByText(/^Until mail is connected, a yes to someone asking to join sends them nothing\./)).toBeTruthy();
-      const line = document.querySelector("[data-tower-line]") as HTMLElement;
-      expect(within(line).queryByRole("button", { name: "Send me a test" })).toBeNull();
+      const line = (await screen.findByText(/^Mail is not connected yet, so nothing leaves the village\. 3 steps are left\.$/)).closest("[data-tower-line]") as HTMLElement;
+      expect(line.hasAttribute("data-tower-line-warn")).toBe(true);
       expect(within(line).getByRole("button", { name: "Open Connection" })).toBeTruthy();
+      cleanup();
+      render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
+      expect(await screen.findByText(/^Until mail is connected, a yes to someone asking to join sends them nothing\./)).toBeTruthy();
+      const full = document.querySelector("[data-tower-line]") as HTMLElement;
+      expect(within(full).queryByRole("button", { name: "Send me a test" })).toBeNull();
     } finally {
       SETTINGS.key.configured = original;
     }

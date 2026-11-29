@@ -73,6 +73,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
           apply={applySettings}
           reload={reloadSettings}
           onOpenConnection={openConnection}
+          full={view === "connection"}
         />
         {view === "automatic" ? (
           <Automatic password={password} words={words} onOpenTab={onOpenTab} />

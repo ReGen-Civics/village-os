@@ -92,7 +92,8 @@ export default function RecordPage({ password, words, params, onOpenView }: Reco
   const go = (next: Record<string, string>) => onOpenView("record", recordFilters(next));
   const field = (k: string, v: string) => setDraft((d) => ({ ...d, [k]: v }));
   const page = Number(filters.page ?? 0);
-  const body = list.phase === "ready" ? list.body : null;
+  // Read with care: an answer without its list (a server one release behind) draws as an empty record, never a crash.
+  const body = list.phase === "ready" ? { ...list.body, messages: Array.isArray(list.body.messages) ? list.body.messages : [], total: Number(list.body.total) || 0, pageSize: Number(list.body.pageSize) || 50 } : null;
   return (
     <section aria-labelledby="tower-record" className={`${CARD} space-y-5`} data-tower-record="">
       <div className="space-y-1">

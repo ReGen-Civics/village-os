@@ -51,14 +51,14 @@ describe("Automatic", () => {
     server();
     render(<TowerPlace password="pw" view="automatic" onOpenTab={() => {}} onOpenView={() => {}} />);
     expect(await screen.findByText("Welcome for a new member")).toBeTruthy();
-    expect(screen.getByText("Steps: Day 0 · Day 3")).toBeTruthy();
+    expect(screen.getByText("Day 0 · Day 3. People on the path who said yes to path emails.")).toBeTruthy();
     expect(screen.getByText("8 people on it now")).toBeTruthy();
     expect((await screen.findAllByText(/^Last went: /)).length).toBeGreaterThan(0);
     expect(screen.getByText("Your gathering is tomorrow")).toBeTruthy();
     expect(screen.getByText("Join answers")).toBeTruthy();
   });
 
-  it("switching a journey off shows its one line before the press and calls today's route; switching on keeps the full panel", async () => {
+  it("switching a journey off shows its one line before the press and calls today's route; switching on opens the full panel and the confirm on the press", async () => {
     const calls = server();
     render(<TowerPlace password="pw" view="automatic" onOpenTab={() => {}} onOpenView={() => {}} />);
     await screen.findByText("Welcome for a new member");
@@ -67,9 +67,14 @@ describe("Automatic", () => {
     await screen.findByText("It is off. No email of it goes until it is on again.");
     const writes = () => calls.filter((c) => c.method !== "GET");
     expect(writes().map((c) => [c.url.replace(/^.*\/api/, ""), c.body])).toEqual([["/admin/comms/journeys/welcome/state", { state: "off" }]]);
+    // Turn on starts email to people: its full panel and the confirm open on the press, and nothing is written before.
     const turnOn = await screen.findByRole("button", { name: "Turn on" });
-    expect(screen.getByText("What this does")).toBeTruthy();
+    expect(screen.queryByText("What this does")).toBeNull();
     fireEvent.click(turnOn);
+    expect(screen.getByText("Turn this journey on?")).toBeTruthy();
+    expect(screen.getByText("What this does")).toBeTruthy();
+    expect(writes()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, turn it on" }));
     await waitFor(() => expect(writes()).toHaveLength(2));
     expect(writes()[1].body).toEqual({ state: "on" });
   });

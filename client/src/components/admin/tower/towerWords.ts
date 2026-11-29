@@ -227,6 +227,24 @@ export function useTowerWords() {
       t({ message: "Paused: it waits in the queue.", context: "the Tower, the desk, pause all on, brief" }),
     ),
     // The connection line (2.6), one state at a time.
+    // The connection line in one sentence, on every Tower page but Connection.
+    shortStepsLeft: (left: number) =>
+      left === 1
+        ? t({ message: "Mail goes out, and 1 setup step is left.", context: "the Tower, the one-line connection state, mail goes, one step left" })
+        : t({ message: `Mail goes out, and ${left} setup steps are left.`, context: "the Tower, the one-line connection state, mail goes, steps left" }),
+    shortNotConnected: (left: number) =>
+      left === 1
+        ? t({ message: "Mail is not connected yet, so nothing leaves the village. 1 step is left.", context: "the Tower, the one-line connection state, not connected, one step left" })
+        : t({ message: `Mail is not connected yet, so nothing leaves the village. ${left} steps are left.`, context: "the Tower, the one-line connection state, not connected" }),
+    pauseAsk: t({ message: "Pause all automated email?", context: "the Tower, Connection, the ask before pausing" }),
+    pauseYes: t({ message: "Yes, pause all automated email", context: "the Tower, Connection, pause all" }),
+    resumeAsk: t({ message: "Let email flow again?", context: "the Tower, Connection, the ask before resuming" }),
+    resumeYes: t({ message: "Yes, let email flow again", context: "the Tower, Connection, resume" }),
+    keepAsIs: t({ message: "Keep it as it is", context: "the Tower, an ask, change nothing" }),
+    onAsk: t({ message: "Turn this journey on?", context: "the Tower, automatic, the ask before turning a journey on" }),
+    onYes: t({ message: "Yes, turn it on", context: "the Tower, automatic, turn a journey on" }),
+    keepOff: t({ message: "Keep it off", context: "the Tower, automatic, leave a journey off" }),
+    autoRowLine: (starts: string, who: string) => t({ message: `${starts}. ${who}`, context: "the Tower, automatic, what starts a journey and who gets it, in one line" }),
     lineStepsLeft: (left: number, names: readonly string[]) => say(
       left === 1
         ? t({ message: `Mail goes out, and 1 setup step is left: ${names.join(", ")}.`, context: "the Tower, the connection line, mail goes and one step is left" })
