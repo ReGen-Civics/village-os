@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.17 (2026-11-29)
+
+### What changed for your village
+
+- **The Sun Watchtower: the village's vitals in one building.** A twelfth building on the grounds opens eight vitals at a glance: what needs you, applications, money, the season, the road to launch, mail, health and agents. Each one is read fresh from its own building, says "Not known" when it could not read and "Closed to you" when it is not yours to see, and opens its building when you press it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.16 is safe.
+
+---
+
 ## 1.4.16 (2026-11-29)
 
 ### What changed for your village
