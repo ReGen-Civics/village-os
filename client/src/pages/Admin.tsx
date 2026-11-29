@@ -7428,9 +7428,9 @@ export default function Admin() {
     if (!adminSignIn && memberGarden.phase === "loading") return null;
     // Only a person with at least one place open to them has a garden: a member with no power, or an agent, has none.
     if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
-      // A place's own view is drawn for them only where it is their door (the server's answer): the Gate's "Coming in".
-      const door = viewNamed ? memberGarden.answer.doors[viewNamed.place] : undefined;
-      const theirs = viewNamed && door && viewFromSearch(door.slice(door.indexOf("?")))?.view === viewNamed.view ? viewNamed : null;
+      // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
+      // view's reads keep their own gates. A place not theirs draws the grounds.
+      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : null;
       return (
         <Suspense fallback={null}>
           <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />

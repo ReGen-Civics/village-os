@@ -106,6 +106,14 @@ describe("Admin(): a member without an admin sign-in, the garden on", () => {
     expect(document.querySelector("[data-member-place]")).toBeNull();
   });
 
+  it("P3-2: the Gate's other views (One application, from a row's Open) draw for them too, never the grounds", async () => {
+    serve({ on: true, member: true, places: ["gate"], doors: { gate: "/admin?place=gate&view=coming-in" } });
+    window.history.replaceState({}, "", "/admin?place=gate&view=application&id=a1");
+    render(<Admin />);
+    await waitFor(() => expect(document.querySelector('[data-member-place="gate"]')).toBeTruthy());
+    expect(document.querySelector("[data-member-garden] .gd-grounds")).toBeNull();
+  });
+
   it("asks the server only its own answer: no admin route is read for a member's garden", async () => {
     serve({ on: true, member: true, places: ["store"], doors: { store: "/governance/treasury#desks" } });
     render(<Admin />);
