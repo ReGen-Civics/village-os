@@ -19,3 +19,10 @@
 
 /* One application's path (step 2): the way back, then the page's own body. */
 .gate-path { display: grid; gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+
+/* The Next act panel above one application's path (step 3). */
+.gate-next { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
+.gate-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-small { margin: 0; }
+.gate-live { margin: 0; min-height: 1.25rem; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-next h4:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }

@@ -64,7 +64,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
   const chipRow = (c: Chip) => {
     const first = c.firstName;
     const when = arrivedOn(c.arrived);
-    const who = c.who;
+    const who = c.whoShort;
     return (
     <KitRow
       key={c.ref}
@@ -112,7 +112,7 @@ function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel
   const roles = mine ? list(mine.roles) : "";
   const first = mine?.firstName ?? "";
   const oldFirst = oldest?.firstName ?? "";
-  const oldWho = oldest?.who ?? "";
+  const oldWho = oldest?.whoShort ?? "";
   const when = mine ? arrivedOn(mine.arrived) : "";
 
   if (!oldest) {

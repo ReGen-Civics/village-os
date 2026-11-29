@@ -231,13 +231,15 @@ export default function OpenProposal() {
  * profile, exactly as before; the Gate's path draws it inside its own page (no layout, no back link, no second world).
  * Nothing here imports the Gate: a member route must never reach `components/admin/`.
  */
-export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = false }: {
+export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = false, onChanged }: {
   id: string;
   Frame?: ComponentType<{ children: ReactNode }>;
   /** The way back above the page. Left out: "Your profile". `null`: none. */
   back?: ReactNode | null;
   /** Draw without the profile's world: for a frame that draws its own ground. Left out: the page as members see it. */
   bare?: boolean;
+  /** Told after the page has read again following an act, for a frame that shows something about the same application. */
+  onChanged?: () => void;
 }) {
   const DW = useDecideWords();
   const { t } = useLingui();
@@ -296,6 +298,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     const link = answer.data.invitation?.link ?? answer.data.link ?? null;
     setSaid({ ok: true, text: String(answer.data.message ?? ""), link });
     await load();
+    onChanged?.();
   };
 
   const answerConsent = async (answer: ConsentAnswer, reason?: string) => {
@@ -404,7 +407,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 The door answers 404 to anybody who is not part of this application, and then nothing renders. */}
             <Walkthrough
               applicationRef={p.id}
-              onChanged={() => void load()}
+              onChanged={() => void load().then(() => onChanged?.())}
               onStage={setStage}
               decideOnPage={!!side && p.status === "confirmed" && (p.you.mayAdopt || p.you.mayDecline || (!!p.you.mayReview && !!p.review))}
             />
@@ -520,7 +523,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             {p.status === "confirmed" && (
               <ReviewPanel
                 applicationRef={p.id}
-                onChanged={() => void load()}
+                onChanged={() => void load().then(() => onChanged?.())}
                 moonEnded={!!p.term && new Date().toISOString().slice(0, 10) > p.term.endsOn}
                 mayAdopt={p.you.mayAdopt}
                 nobodyAtTheDoor={p.door.because !== DOOR.aRoleHolds}

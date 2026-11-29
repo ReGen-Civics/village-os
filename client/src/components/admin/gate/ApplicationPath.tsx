@@ -11,28 +11,36 @@
  * page imports nothing of the Gate (held by applicationPath.test.tsx).
  */
 import "./gate.css";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
 import { OpenProposalBody } from "@/pages/OpenProposal";
+import NextAct from "./NextAct";
 
 /** The Gate draws the page itself: no member layout around it. */
 const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
 
-/** The ref the Gate's address carries: `op-<id>` for an application from a person with no account. */
-export const opIdOf = (ref: string | undefined): string | null => (ref && ref.startsWith("op-") && ref.length > 3 ? ref.slice(3) : null);
+/**
+ * The proposal's own id out of the Gate's address (`id=op-0f59...`: a proposal's id already starts `op-`). The first
+ * addresses of step 2 carried `op-` twice (`id=op-op-0f59...`); that form still lands, so no copied link breaks.
+ */
+export const opIdOf = (ref: string | undefined): string | null => {
+  if (!ref) return null;
+  if (ref.startsWith("op-op-")) return ref.length > 6 ? ref.slice(3) : null;
+  return ref.startsWith("op-") && ref.length > 3 ? ref : null;
+};
 
-export default function ApplicationPath({ appRef, onBack }: { appRef: string | undefined; onBack: () => void }) {
+export default function ApplicationPath({ appRef }: { appRef: string | undefined }) {
   const id = opIdOf(appRef);
+  // After every press the page below reloads itself and says so here, and the panel above reads again.
+  const [version, setVersion] = useState(0);
   const toMemberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
   return (
     <section className="gate-path" data-gate-view="application">
-      <div>
-        <button type="button" className="gate-open" onClick={onBack} data-gate-back="">
-          <Trans context="admin gate, the way back from one application">Coming in</Trans>
-        </button>
-      </div>
       {id ? (
-        <OpenProposalBody id={id} Frame={NoLayout} back={null} bare />
+        <>
+          <NextAct appId={id} version={version} />
+          <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
+        </>
       ) : toMemberPage ? (
         <p className="gate-note" data-gate-member-application="">
           <Trans context="admin gate, a member's application not drawn here yet">

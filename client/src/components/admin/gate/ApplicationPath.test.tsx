@@ -1,49 +1,67 @@
 // @vitest-environment jsdom
-/** One application's path inside the Gate (step 2): the deciders' page's body in the Gate's own frame, and never the reverse. */
+/** One application's path inside the Gate (steps 2 and 3): the Next act panel above the deciders' page's body, in the Gate's own frame, and never the reverse. */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 
 const seen: Array<{ id: string; back: unknown; bare: unknown; frame: string }> = [];
+let changed: (() => void) | undefined;
 vi.mock("@/pages/OpenProposal", () => ({
-  OpenProposalBody: ({ id, Frame, back, bare }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; bare?: boolean }) => {
+  OpenProposalBody: ({ id, Frame, back, bare, onChanged }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; bare?: boolean; onChanged?: () => void }) => {
     seen.push({ id, back, bare, frame: Frame.name });
+    changed = onChanged;
     return <Frame><div data-testid="body">proposal {id}</div></Frame>;
+  },
+}));
+const panels: Array<{ appId: string; version: number }> = [];
+vi.mock("./NextAct", () => ({
+  default: ({ appId, version }: { appId: string; version: number }) => {
+    panels.push({ appId, version });
+    return <div data-testid="panel">panel {appId} v{version}</div>;
   },
 }));
 
 import ApplicationPath, { opIdOf } from "./ApplicationPath";
 
-afterEach(() => { cleanup(); seen.length = 0; });
+afterEach(() => { cleanup(); seen.length = 0; panels.length = 0; changed = undefined; });
 
 describe("one application, inside the Gate", () => {
-  it("reads the proposal's id out of the Gate's own reference", () => {
-    expect(opIdOf("op-abc123")).toBe("abc123");
-    for (const bad of [undefined, "", "op-", "sa-12", "abc"]) expect(opIdOf(bad)).toBeNull();
+  it("reads the proposal's own id out of the address, and still reads the doubled form step 2 first sent", () => {
+    expect(opIdOf("op-abc123")).toBe("op-abc123");
+    expect(opIdOf("op-op-abc123")).toBe("op-abc123");
+    for (const bad of [undefined, "", "op-", "op-op-", "sa-12", "abc"]) expect(opIdOf(bad)).toBeNull();
   });
 
-  it("draws the deciders' page's body with no layout, no back link and no world of its own", () => {
-    render(<ApplicationPath appRef="op-p2" onBack={() => {}} />);
-    expect(screen.getByTestId("body").textContent).toBe("proposal p2");
-    expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ id: "p2", back: null, bare: true, frame: "NoLayout" });
+  it("draws the Next act panel above the deciders' page's body, which has no layout, no back link and no world of its own", () => {
+    const { container } = render(<ApplicationPath appRef="op-p2" />);
+    const order = Array.from(container.querySelectorAll("[data-testid]")).map((e) => e.getAttribute("data-testid"));
+    expect(order).toEqual(["panel", "body"]);
+    expect(seen[0]).toMatchObject({ id: "op-p2", back: null, bare: true, frame: "NoLayout" });
+    expect(panels[0]).toEqual({ appId: "op-p2", version: 0 });
   });
 
-  it("has Coming in one press back", () => {
-    const back = vi.fn();
-    render(<ApplicationPath appRef="op-p2" onBack={back} />);
-    fireEvent.click(screen.getByRole("button", { name: "Coming in" }));
-    expect(back).toHaveBeenCalledTimes(1);
+  it("has no Coming in button of its own: the place's row already has one", () => {
+    render(<ApplicationPath appRef="op-p2" />);
+    expect(screen.queryByRole("button", { name: "Coming in" })).toBeNull();
+  });
+
+  it("makes the panel read again each time the page below has changed", () => {
+    render(<ApplicationPath appRef="op-p2" />);
+    act(() => changed?.());
+    expect(panels[panels.length - 1]).toEqual({ appId: "op-p2", version: 1 });
+    act(() => changed?.());
+    expect(panels[panels.length - 1].version).toBe(2);
   });
 
   it("sends a member's application to its own page for now, and says an address that names none names none", () => {
-    const { container, unmount } = render(<ApplicationPath appRef="sa-77" onBack={() => {}} />);
+    const { container, unmount } = render(<ApplicationPath appRef="sa-77" />);
     expect(seen).toHaveLength(0);
+    expect(panels).toHaveLength(0);
     expect((container.querySelector("[data-gate-member-application] a") as HTMLAnchorElement).getAttribute("href")).toBe("/role-applications/77");
     unmount();
-    render(<ApplicationPath appRef={undefined} onBack={() => {}} />);
+    render(<ApplicationPath appRef={undefined} />);
     expect(screen.getByRole("alert").textContent).toContain("This address names no application.");
     expect(seen).toHaveLength(0);
   });

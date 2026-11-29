@@ -12,7 +12,7 @@
  *   - order applicants by anything but the day they arrived (the first reply's clock is a date, never a rank);
  *   - read a score card, a level or a gut answer. Nothing here can: the desk does not send them.
  */
-import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { PLACING_POWER_WORDS, TRACK, type TrackStage } from "@shared/applicantOnboarding";
 
 /** The part of a desk row this page reads. */
 export interface DeskApplication {
@@ -31,7 +31,7 @@ export interface WaitingOnMe {
 
 /** One application as a chip under a stone. */
 export interface Chip {
-  /** The Gate's own reference for it (`op-<id>` is an application from a person with no account). */
+  /** The Gate's own reference for it: the proposal's own id, which already starts `op-` for an application from a person with no account. */
   ref: string;
   id: string;
   name: string;
@@ -41,8 +41,10 @@ export interface Chip {
   /** The day it arrived, as the server sent it (an ISO day), or null. */
   arrived: string | null;
   stage: TrackStage;
-  /** Whose move it is, in the walkthrough's words ("Ops", "the applicant"). */
+  /** Whose move it is, in the walkthrough's own words ("Ops Steward", "the holders of the power to place people in roles"). The path says it whole. */
   who: string;
+  /** The same, short enough for a chip: nothing wraps to three lines (see `shortWho`). */
+  whoShort: string;
   /** The walkthrough's next sentence. */
   next: string;
   /** Whether the next act is this reader's. */
@@ -72,6 +74,19 @@ export interface ComingIn {
 
 const NO_NAME = "Someone";
 
+/**
+ * A chip's "Waiting on": the role's own short name, or the power's holders in a few words. The walkthrough's phrase for the
+ * placing power is a whole sentence, and a sentence that ends in "Nobody. The decision is made." is no name at all.
+ */
+export function shortWho(who: string): string {
+  const w = who.trim();
+  if (!w) return "";
+  if (w === PLACING_POWER_WORDS) return "the placing power's holders";
+  if (w.toLowerCase().startsWith("nobody")) return "nobody";
+  const first = w.split(/[.;]/)[0].trim();
+  return first.length > 32 ? `${first.slice(0, 30).trimEnd()}…` : first;
+}
+
 export const emptyStages = (): Record<TrackStage, Chip[]> =>
   Object.fromEntries(TRACK.map((s) => [s, [] as Chip[]])) as unknown as Record<TrackStage, Chip[]>;
 
@@ -98,7 +113,7 @@ export function comingInOf(desk: readonly DeskApplication[], yours: ReadonlySet<
     if (!p.id || !stage || !TRACK.includes(stage)) return null;
     const name = (p.name ?? "").trim() || NO_NAME;
     return {
-      ref: `op-${p.id}`,
+      ref: p.id,
       id: p.id,
       name,
       firstName: firstNameOf(name),
@@ -106,6 +121,7 @@ export function comingInOf(desk: readonly DeskApplication[], yours: ReadonlySet<
       arrived: p.confirmedAt ?? null,
       stage,
       who: p.stage?.who ?? "",
+      whoShort: shortWho(p.stage?.who ?? ""),
       next: p.stage?.next ?? "",
       yours: yours.has(p.id),
       conversation: p.kind === "conversation",
