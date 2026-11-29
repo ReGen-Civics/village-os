@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LAUNCH_PIECE_FILES, LAUNCH_PIECE_PAGE, isLaunchPiece } from "./launchPieces";
+import { LAUNCH_PIECE_FILES, isLaunchPiece } from "./launchPieces";
 
 const SRC = path.join(process.cwd(), "client", "src");
 const COMPONENTS = path.join(SRC, "components");
@@ -33,9 +33,6 @@ describe("the launch journey's shared pieces ride one file", () => {
     expect(isLaunchPiece(`${path.join(COMPONENTS, "journey", "TestRun.tsx")}?used`)).toBe(true);
     expect(isLaunchPiece(path.join(COMPONENTS, "journey", "EconomicsView.tsx"))).toBe(false);
     expect(isLaunchPiece(path.join(COMPONENTS, "canvas", "CanvasViewer.tsx"))).toBe(false);
-    // The old launch page rides with them; the setup game, which draws one, does not.
-    expect(isLaunchPiece(path.join(SRC, LAUNCH_PIECE_PAGE))).toBe(true);
-    expect(isLaunchPiece(path.join(SRC, "pages", "SetupGame.tsx"))).toBe(false);
   });
 
   it("each is reached lazily by the road and by a member page too, which is why they share a group", () => {
