@@ -231,13 +231,13 @@ export default function OpenProposal() {
  * profile, exactly as before; the Gate's path draws it inside its own page (no layout, no back link, no second world).
  * Nothing here imports the Gate: a member route must never reach `components/admin/`.
  */
-export function OpenProposalBody({ id, Frame = Layout, back: backLink, world = WORLD }: {
+export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = false }: {
   id: string;
   Frame?: ComponentType<{ children: ReactNode }>;
   /** The way back above the page. Left out: "Your profile". `null`: none. */
   back?: ReactNode | null;
-  /** The class of the page's world. Left out: the profile's look. `""`: none, for a frame that draws its own. */
-  world?: string;
+  /** Draw without the profile's world: for a frame that draws its own ground. Left out: the page as members see it. */
+  bare?: boolean;
 }) {
   const DW = useDecideWords();
   const { t } = useLingui();
@@ -319,7 +319,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, world = W
 
   if (!user || state === "members") {
     return (
-      <Frame><div className={world}>
+      <Frame><div className={bare ? undefined : `${WORLD}`}>
         <div className="container max-w-3xl px-4 py-8">
           {back}
           <div className="mt-6 rounded-xl border border-border bg-card p-8 text-center">
@@ -346,7 +346,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, world = W
   const founding = !!p && (!!p.review || !!p.founding);
 
   return (
-    <Frame><div className={world}>
+    <Frame><div className={bare ? undefined : `${WORLD}`}>
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (

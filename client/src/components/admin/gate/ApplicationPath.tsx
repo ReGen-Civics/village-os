@@ -25,14 +25,14 @@ export default function ApplicationPath({ appRef, onBack }: { appRef: string | u
   const id = opIdOf(appRef);
   const toMemberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
   return (
-    <section className="gate-path" data-gate-view="application" aria-label="Application">
+    <section className="gate-path" data-gate-view="application">
       <div>
         <button type="button" className="gate-open" onClick={onBack} data-gate-back="">
           <Trans context="admin gate, the way back from one application">Coming in</Trans>
         </button>
       </div>
       {id ? (
-        <OpenProposalBody id={id} Frame={NoLayout} back={null} world="" />
+        <OpenProposalBody id={id} Frame={NoLayout} back={null} bare />
       ) : toMemberPage ? (
         <p className="gate-note" data-gate-member-application="">
           <Trans context="admin gate, a member's application not drawn here yet">
