@@ -35,7 +35,8 @@ describe("every admin tab has a door on the grounds", () => {
 
   it("the guide's acts are listed at the Macaw Nest, where Scarlet lives, and the Village brain at the Library", () => {
     for (const place of ADMIN_PLACES) expect(GROUNDS, place).toContain(groundOf(place));
-    expect(groundOf("guide")).toBe("nest");
+    // "guide" is no longer a place in the table: its acts are the Macaw Nest's own.
+    expect((ADMIN_PLACES as readonly string[]).includes("guide")).toBe(false);
     expect(groundOf("frame")).toBe("fire");
     expect(groundOf("store")).toBe("store");
     // Rye, 28 Nov 2026: the brain's one home is the Library; the Nest shows a door to it.

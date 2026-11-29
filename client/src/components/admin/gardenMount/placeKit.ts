@@ -18,7 +18,7 @@
  * Nothing here decides who may open anything: a view draws inside Admin, behind Admin's own sign-in, and every route
  * it calls keeps its own gate.
  */
-import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { lazy, useEffect, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 import type { InboxSource } from "@shared/reviewInboxSources";
@@ -52,7 +52,7 @@ export interface PlaceMeta {
    * platform's table puts here (shared/gardenLanternOf.ts). The lanterns, the Fire's list and the guide's greeting
    * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
    */
-  lights?: readonly InboxSource[];
+  lights?: readonly (InboxSource | `form:${string}`)[];
   /**
    * Where one of this place's views opens when the garden is not drawn (its switch off, or this person on the old
    * admin), as an address with `{view}` standing for the view's key: `"/admin/road/{view}"`. Left out: the place's
@@ -64,7 +64,7 @@ export interface PlaceMeta {
 /** What a place's panel.tsx may export, all optional. */
 export interface PlaceParts {
   View?: ComponentType<PlaceViewProps>;
-  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
+  Rail?: ComponentType<{ tab: string | null; view: string | null; params: Readonly<Record<string, string>>; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
   Dock?: ComponentType<{ tab: string | null; view: string | null }>;
 }
 
@@ -201,4 +201,21 @@ export function viewWhenOff(place: GardenPlaceKey, view: string, params: Readonl
   for (const [k, v] of Object.entries(params)) if (!q.has(k)) q.set(k, v);
   const rest = q.toString();
   return rest ? `${path}?${rest}` : path;
+}
+
+/**
+ * A place's panel.tsx, once loaded: which of View, Rail and Dock it exports. null until it has loaded, or when the place
+ * has none. The shell reads it so a place with no Rail gets no empty rail column and its work takes the whole width.
+ */
+export function usePlaceParts(place: GardenPlaceKey | null): PlaceParts | null {
+  const [parts, setParts] = useState<{ place: GardenPlaceKey; mod: PlaceParts } | null>(null);
+  useEffect(() => {
+    if (!place) return;
+    const load = PANEL_OF.get(place);
+    if (!load) return;
+    let live = true;
+    load().then((mod) => { if (live) setParts({ place, mod }); }).catch(() => { /* drawn without its panel */ });
+    return () => { live = false; };
+  }, [place]);
+  return parts && parts.place === place ? parts.mod : null;
 }

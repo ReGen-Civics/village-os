@@ -39,7 +39,7 @@
  * `?tab=<key>` is still the whole address of a page. Its place is derived, so
  * every link ever sent still lands on its control, now inside its place.
  */
-import { Suspense, useId, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
@@ -47,8 +47,9 @@ import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
-import { firstView, hasView, lazyPart, PLACE_META, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
+import { useGuidePresent } from "@/components/admin/dock/guideSeat";
 // From the kit's own files, never its barrel (the barrel pulls the whole kit into whatever imports it).
 import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
@@ -90,7 +91,7 @@ export interface AdminGardenShellProps {
   /** "See the old admin dashboard": this person leaves the garden, remembered on this device (useGardenDial.ts). */
   onSeeOldAdmin: () => void;
   /** Admin's header as it is today: search, language, night, sign out, the helper. */
-  header: ReactNode | ((place: { name: string; help: string } | null) => ReactNode);
+  header: ReactNode | ((place: { name: string; help: string } | null, inline?: ReactNode) => ReactNode);
   /** The class Admin's pages draw on (its night look or its light one). */
   pagesClass: string;
   /** The frame lane's two switches, for the band. Left out: the lens toggle, on the grounds. */
@@ -132,6 +133,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const { lens } = useGardenLens();
   // The guide in the frame's own slot (#1896): this person's choice while the village's dock dial is on, shut while off.
   const guideAt = useGuideInGarden();
+  // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
+  const guideOn = useGuidePresent();
   const names = usePlaceNames();
   const rowLabel = useId();
 
@@ -152,13 +155,12 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     ? (lanterns.items ?? []).map((row) => {
         const place = LANTERN_OF[row.source as InboxSource] ?? "hall";
         const tabThere = tabOfDoor(row.decideAt, place, tabs, groups, settle);
-        const label = t({ message: "Open it", context: "admin garden, the Needs-you strip's door" });
         return {
           key: row.key,
           place,
           what: row.summary,
           ...(row.filedAt ? { since: row.filedAt } : {}),
-          door: tabThere ? { label, onOpen: () => onOpenTab(tabThere) } : { label, href: row.decideAt },
+          door: tabThere ? { onOpen: () => onOpenTab(tabThere) } : { href: row.decideAt },
         };
       })
     : [];
@@ -212,6 +214,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     />
   );
 
+  // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
+  // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
+  const folded = useShortWide();
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
@@ -219,8 +224,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
   // A place's own Rail and Dock (its panel.tsx), handed to the kit page while that place is open.
-  const Rail = ground ? lazyPart<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>(ground, "Rail") : null;
-  const PlaceDock = ground ? lazyPart<{ tab: string | null; view: string | null }>(ground, "Dock") : null;
+  // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
+  const parts = usePlaceParts(ground);
+  const Rail = parts?.Rail ?? null;
+  const PlaceDock = parts?.Dock ?? null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
@@ -255,7 +262,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
-                <p className="text-sm text-muted-foreground">{i18n._(GARDEN_PLACES[ground].holds)}</p>
+                <p className="text-sm text-muted-foreground">{PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds)}</p>
               </div>
             </div>
             {ownRow ?? (views.length > 0 ? (
@@ -283,7 +290,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                         </button>
                       ))}
                     </div>
+                    {/* The pages beside Admin that open from this place: in "More rooms" too, so the place keeps one row. */}
+                    {afterRow?.(ground!) ?? null}
                   </details>
+
                 )}
               </nav>
             ) : rows.length > 0 && (
@@ -307,7 +317,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
               </nav>
             ))}
-            {ground ? afterRow?.(ground) ?? null : null}
+            {ground && views.length === 0 ? afterRow?.(ground) ?? null : null}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -327,16 +337,16 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
 
   return (
     <div className="min-h-screen" data-admin-garden="">
-      {typeof header === "function" ? header(placeTitle) : header}
-      <GardenFrame band={band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+      {typeof header === "function" ? header(placeTitle, folded ? band : undefined) : header}
+      <GardenFrame band={folded && typeof header === "function" ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
         {find ? (
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage
-          panel={<SidePanel find={find} guide={dock ?? <GuideSlot />} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
+          panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={{ mayTurnOn: true, href: "/admin?tab=variables&variable=platform.admin_guide_dock" }} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
-          rail={Rail && ground ? <Suspense fallback={null}><Rail tab={tab} view={openView?.view ?? null} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></Suspense> : undefined}
-          dock={PlaceDock ? <Suspense fallback={null}><PlaceDock tab={tab} view={openView?.view ?? null} /></Suspense> : undefined}
+          rail={Rail && ground ? <div className="pl-4 sm:pl-6" data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
+          dock={PlaceDock ? <PlaceDock tab={tab} view={openView?.view ?? null} /> : undefined}
         >
           {work}
         </KitPage>
@@ -359,4 +369,21 @@ export function ReturnRow({ personKey, onReturn }: { personKey: string; onReturn
       <ReturnToGarden personKey={personKey} onPress={onReturn} />
     </div>
   );
+}
+
+/** A window at least 1024 wide and at most 860 tall: the band folds into the header's row. */
+export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
+
+function useShortWide(): boolean {
+  const query = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(SHORT_WIDE).matches;
+  const [on, setOn] = useState(query);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const m = window.matchMedia(SHORT_WIDE);
+    const sync = () => setOn(m.matches);
+    sync();
+    m.addEventListener?.("change", sync);
+    return () => m.removeEventListener?.("change", sync);
+  }, []);
+  return on;
 }

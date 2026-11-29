@@ -19,10 +19,20 @@ import { PLACE_META } from "./placeKit";
 import type { Lanterns } from "./useLanterns";
 
 /** The kinds of decision that light a place: its own place.ts `lights`, or the platform's table. */
-export function lightsOf(place: GardenPlaceKey): readonly InboxSource[] {
+export function lightsOf(place: GardenPlaceKey): readonly (InboxSource | `form:${string}`)[] {
   const own = PLACE_META[place]?.lights;
   if (own) return own;
   return (Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === place);
+}
+
+/** The form types (`form:<type>`) that places other than this one light for themselves. */
+function claimedFormTypes(place: GardenPlaceKey): string[] {
+  const out: string[] = [];
+  for (const other of GARDEN_PLACE_KEYS) {
+    if (other === place) continue;
+    for (const s of PLACE_META[other]?.lights ?? []) if (s.startsWith("form:")) out.push(s);
+  }
+  return out;
 }
 
 /** Each place's waits, from one read: one entry per decision waiting, by its kind. */
@@ -42,7 +52,12 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
       continue;
     }
     const waiting: string[] = [];
-    for (const source of lightsOf(place)) for (let i = 0; i < (read.bySource[source] ?? 0); i++) waiting.push(source);
+    for (const source of lightsOf(place)) {
+      // Every form, less the types another place lights for itself, so no form is counted at two places.
+      const claimed = source === "form" ? claimedFormTypes(place).reduce((n, t) => n + (read.bySource[t] ?? 0), 0) : 0;
+      const n = Math.max(0, (read.bySource[source] ?? 0) - claimed);
+      for (let i = 0; i < n; i++) waiting.push(source);
+    }
     out[place] = { known: true, waiting };
   }
   return out;

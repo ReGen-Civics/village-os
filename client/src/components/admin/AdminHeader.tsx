@@ -39,6 +39,7 @@ export default function AdminHeader({
   defaultLocale = null,
   onHelper,
   search,
+  inline,
 }: {
   villageName: string;
   siteUrl: string;
@@ -60,6 +61,8 @@ export default function AdminHeader({
   onHelper?: () => void;
   /** The Admin search (search/AdminSearch.tsx), shown at every width. */
   search?: ReactNode;
+  /** The garden's band, folded into this row on a short window so the map keeps its height. */
+  inline?: ReactNode;
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
@@ -103,6 +106,7 @@ export default function AdminHeader({
             )}
           </div>
         </div>
+        {inline ? <div className="hidden min-w-0 flex-1 justify-center lg:flex" data-header-inline="">{inline}</div> : null}
         <div className="flex shrink-0 items-center gap-2">
           {search}
           <div className="hidden sm:contents">{extra}</div>
