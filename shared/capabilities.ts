@@ -257,7 +257,17 @@ export type Capability =
   // refused whatever else the holder may do (server/lib/liveView.ts). The gate
   // is asked on every request the token makes, so losing the seat ends it.
   // Seat-only: no stage unlocks it and no badge may grant it.
-  | "qa.live_view"; // see the live game read-only through a personal QA token
+  | "qa.live_view" // see the live game read-only through a personal QA token
+  // ── The welcome guide's read (Rye, 29 Nov 2026) ─────────────────────────
+  //
+  // "a badge for "welcome guide / interviewer" that we can give to any member
+  // who would then be able to see everything in the onboarding process". READ
+  // ONLY: the applications desk, every application's page with its substance,
+  // files and voice, the walkthrough, the scorecards and the conversations'
+  // notes. It opens no act: deciding, moving a stage, writing a note or a
+  // score, a reply, a letter, the desk's settings and role cards all stay with
+  // the doors that had them. Role-only (no stage unlocks it) and badge-grantable.
+  | "applicants.read"; // see everything in the onboarding process, read only
 
 /**
  * The canonical list, as a VALUE: badge validation and unlock diffs iterate
@@ -324,6 +334,7 @@ export const ALL_CAPABILITIES: Capability[] = [
   "operator.secrets",
   "operator.recover",
   "qa.live_view",
+  "applicants.read",
 ];
 
 /**
@@ -406,6 +417,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "operator.secrets": "Write the village's provider keys and email sender",
   "operator.recover": "Run the village's repair tools",
   "qa.live_view": "See the live game read-only, signed in as yourself, through a personal QA token",
+  "applicants.read": "See everything in the onboarding process, read only",
 };
 
 /**
@@ -795,6 +807,11 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
   // FALSE: not a village power to hand over. It is a way of looking, it gates no act,
   // and its holders are whoever the village seats in its QA role.
   "qa.live_view": false,
+  // FALSE, for the reason `ballot.vote` gives: nothing refuses ANYBODY on this key. It is a
+  // way of looking that opens the onboarding reads BESIDE the gates those doors already ask,
+  // so an administrator is never turned away by it and there is no "past" to reach. Its
+  // holders are the members a badge or a role names (Rye, 29 Nov 2026).
+  "applicants.read": false,
 };
 
 /**
@@ -811,7 +828,7 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * ── THIS IS A READING OF THOSE WORDS, AND IT HAS A PRODUCT CONSEQUENCE ─────
  *
  * "All powers" is read here as ALL TRANSFERABLE POWERS, which is 34 keys
- * today. The other 25 are not withheld from anybody: they are personal acts
+ * today. The other 26 are not withheld from anybody: they are personal acts
  * and deployment plumbing that were never anyone's to hold, and `TRANSFERABLE`
  * carries the reasoning key by key.
  *
@@ -871,7 +888,9 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * ("go with your recommendations on all of them"), which moved only the
  * first: 34 and 24. `qa.live_view` (the lead, 25 Nov 2026) was born held
  * back, a way of looking given by the QA seat, which moved only the second:
- * 34 and 25.
+ * 34 and 25. `applicants.read` (Rye, 29 Nov 2026) was born held back for the
+ * same reason, a way of looking given by a badge, which moved only the second:
+ * 34 and 26.
  *
  * This sentence was itself wrong for one batch, and it is the reason the check
  * below reads the WHOLE paragraph rather than three sentences. It claimed
@@ -1117,6 +1136,9 @@ export const DENIABLE: Record<Capability, boolean> = {
   "operator.recover": true,
   // A job: looking at the live game for QA. Taking it away silences no voice.
   "qa.live_view": true,
+  // A job too: reading the onboarding process as a welcome guide or interviewer. A warning
+  // may pause it; it is nobody's say in a decision.
+  "applicants.read": true,
 };
 
 /**
@@ -1284,6 +1306,9 @@ export const BADGE_GRANTABLE: Record<Capability, boolean> = {
   "session.template": true,
   "companion.use": true,
   "module.switch": true,
+  // The badge the ruling names (Rye, 29 Nov 2026: "a badge for "welcome guide / interviewer"
+  // that we can give to any member"). Read only, so a badge is the honest way to give it.
+  "applicants.read": true,
 };
 
 /**

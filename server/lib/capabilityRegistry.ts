@@ -394,6 +394,25 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/admin/governance/land-due",
     ],
   },
+  /*
+   * The welcome guide's read (Rye, 29 Nov 2026), beside the gate each door already asked. The
+   * application page and its files and voice are `${BASE}/:id...` in
+   * server/routes/openProposalDecide.ts, which the rot test cannot read verbatim, so the surface
+   * names them in words.
+   */
+  {
+    capability: "applicants.read",
+    title: "Welcome guide or interviewer",
+    surface: "Reading the applications desk, each application with its files and voice, the walkthrough, the scorecards and the conversations' notes",
+    routes: [
+      "/api/admin/open-proposals",
+      "/api/admin/open-proposals/:id/voice/:noteId",
+      "/api/governance/role-applications/:id",
+      "/api/governance/applications/:ref/walkthrough",
+      "/api/governance/applications/:ref/scorecards",
+      "/api/governance/applications/:ref/conversation-notes/:id/file",
+    ],
+  },
 ];
 
 /**
@@ -504,6 +523,12 @@ export const WIRED_BUT_HELD_BACK: Readonly<Record<string, string>> = {
     "door for an administrator to be turned away from, so handing it over would record a " +
     "promise the code could not keep. Open a rule change on the rung that decides who is on " +
     "the roll, and the whole roll decides it.",
+  "applicants.read":
+    "It is a way of looking, given to a welcome guide or an interviewer by a badge or a role. Every " +
+    "door it opens already lets in the people it let in before, administrators among them, so " +
+    "nothing in the product turns anybody away on this key alone and there is no door to hand to " +
+    "the village. It reads only: deciding, moving a stage, scoring, notes and replies stay with " +
+    "the doors that had them.",
 };
 
 /**
