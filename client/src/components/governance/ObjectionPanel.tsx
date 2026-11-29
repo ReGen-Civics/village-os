@@ -189,11 +189,7 @@ export default function ObjectionPanel({
     <section className="rounded-xl border border-border bg-card p-4">
       <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
         <Trans context="ObjectionPanel, h3"><Hand className="w-4 h-4 text-notice" aria-hidden="true" />
-        Objections
-        <InfoTip
-          tip="An objection names a consequence the village should avoid. Only an objection blocks a consent decision. A worry without reasoning behind it is recorded as a concern instead."
-          label="What an objection is"
-        /></Trans>
+        <InfoTip tip="An objection names a consequence the village should avoid. Only an objection blocks a consent decision. A worry without reasoning behind it is recorded as a concern instead.">Objections</InfoTip></Trans>
       </h3>
       <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
         {standing === 0
@@ -237,7 +233,7 @@ export default function ObjectionPanel({
                     <GitBranch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="text-muted-foreground"><Trans context="ObjectionPanel, span">The proposal changed after this. The version that came next:</Trans></span>
                     <Link
-                      href={`/decisions/${lineage[o.id].ballotId}`}
+                      href={`/governance/decisions/${lineage[o.id].ballotId}`}
                       className="rounded font-semibold underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {lineage[o.id].title}

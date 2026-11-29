@@ -32,6 +32,7 @@
  * which holds those same rows, and the headings were four words apart. The
  * trail is one list now and it marks the reader's rows; see `WeightRecord`.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { Link } from "wouter";
@@ -60,6 +61,9 @@ import { BTN_NOTICE, BTN_SECONDARY, EYEBROW, H1, LEDE, WORLD } from "@/component
 import YourTurn from "@/components/governance/YourTurn";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { byArrival } from "@/components/governance/deciderOrder";
+import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
+import ChangeRequestsSection from "@/components/governance/ChangeRequestsSection";
+import { authToken } from "@/lib/gameApi";
 
 /**
  * How much of the record one read buys. The route's own default, stated here
@@ -67,7 +71,7 @@ import { byArrival } from "@/components/governance/deciderOrder";
  */
 const RECORD_PAGE = 100;
 
-export default function Decisions() {
+function Decisions() {
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -91,6 +95,8 @@ export default function Decisions() {
   // load as the rest of the rail instead of hiding behind an admin door.
   const [record, setRecord] = useState<WeightRecordData | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Try again reads the list again in place (QA P9-B1): a failed read is said, with a way back, and never a blank list.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (!governance || !user) return;
@@ -113,7 +119,7 @@ export default function Decisions() {
     return () => {
       alive = false;
     };
-  }, [governance, user]);
+  }, [governance, user, round]);
 
   /**
    * The next page of the record, when a member asks for it.
@@ -137,6 +143,14 @@ export default function Decisions() {
     } else setProblem(next.error);
     setReadingMore(false);
   };
+
+  // A link to a section (#changes, the change requests) lands on it once the page has drawn it.
+  const drawn = ballots !== null;
+  useEffect(() => {
+    if (!drawn) return;
+    const id = window.location.hash.replace(/^#/, "");
+    if (id) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
+  }, [drawn]);
 
   const groups = useMemo(() => {
     const all = ballots ?? [];
@@ -179,6 +193,9 @@ export default function Decisions() {
             Start a proposal
           </Trans></Link>
         </div>
+        <div className="mt-6">
+          <GovernanceTabs signedIn={!!authToken()} />
+        </div>
       </header>
 
       <div className="container max-w-6xl px-4 py-8">
@@ -193,8 +210,13 @@ export default function Decisions() {
                 a bare column. What was missing is the second door, for the
                 visitor with no account to sign in with. */}
             <div className="mt-5">
-              <SignInDoors next="/decisions" />
+              <SignInDoors next="/governance/decisions" />
             </div>
+          </div>
+        ) : ballots === null && problem ? (
+          <div role="alert" className="space-y-3 rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive" data-decisions-failed="">
+            <p><Trans context="Decisions, the list of votes did not load">The village's decisions didn't load.</Trans></p>
+            <button type="button" className="underline underline-offset-4" onClick={() => { setProblem(null); setRound((n) => n + 1); }}><Trans context="Decisions, read the list of votes again">Try again</Trans></button>
           </div>
         ) : ballots === null ? (
           <div className="flex justify-center py-16">
@@ -208,6 +230,10 @@ export default function Decisions() {
                   {problem}
                 </p>
               )}
+
+              {/* Change requests are a kind of decision (the lead, 27 Nov 2026): the list that was /changes. With no vote
+                  waiting on the reader they lead the page, so a phone opens on what a member can take part in now. */}
+              {groups.mine.length === 0 ? <ChangeRequestsSection /> : null}
 
               {/* No ballot has ever run here, open or closed (UNFINISHED-AREAS 13): the area is coming, said plainly. */}
               {ballots.length === 0 && (
@@ -225,10 +251,12 @@ export default function Decisions() {
                 emptyNote={ballots.length > 0 ? "You have voted in everything that is open to you." : null}
                 turn={
                   groups.mine[0] ? (
-                    <YourTurn to={`/decisions/${groups.mine[0].id}`} label={t({ message: "Open the one that has waited longest", context: "decisions: your turn" })} />
+                    <YourTurn to={`/governance/decisions/${groups.mine[0].id}`} label={t({ message: "Open the one that has waited longest", context: "decisions: your turn" })} />
                   ) : null
                 }
               />
+              {/* A vote waiting on the reader comes first; the change requests follow it. */}
+              {groups.mine.length > 0 ? <ChangeRequestsSection /> : null}
               <Group
                 title={t({ message: "Waiting to be closed", context: "Decisions, title" })}
                 blurb="The voting period ended. Nothing here closes itself: a person has to close it and say what the village decided."
@@ -269,11 +297,7 @@ export default function Decisions() {
               <div className="rounded-xl border border-border bg-card p-4">
                 <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                   <Trans context="Decisions, h3"><Scale className="w-4 h-4 text-notice" aria-hidden="true" />
-                  How this works
-                  <InfoTip
-                    tip="A proposal gathers support first. Once it has enough, someone opens a ballot, which freezes who may vote and how much each vote weighs."
-                    label="How a decision travels"
-                  /></Trans>
+                  <InfoTip tip="A proposal gathers support first. Once it has enough, someone opens a ballot, which freezes who may vote and how much each vote weighs.">How this works</InfoTip></Trans>
                 </h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   <Trans context="Decisions, p">Thresholds and weights freeze the moment a ballot opens, so nothing anyone changes later can rewrite a
@@ -443,3 +467,7 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
     </div>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decisions);

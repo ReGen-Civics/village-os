@@ -7,21 +7,22 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import ThemeSwitch, { useLogoMask } from "@/components/ThemeSwitch";
 import { useAuth } from "@/contexts/AuthContext";
+import { menuRolesAllow } from "@/lib/adminAccess";
 import { useModules } from "@/modules/ModuleProvider";
 // A member's bell and counts load on their own: a visitor who is not signed in never draws them, so they stay off the first page's scripts (MAX_BOOT_JS_KB).
 const NotificationBell = lazy(() => import("@/components/NotificationBell"));
-const TaskCountBadge = lazy(() => import("@/components/tasks/TaskCountBadge"));
-const MessageCountBadge = lazy(() => import("@/components/messages/MessageCountBadge"));
+const WaitingCount = lazy(() => import("@/components/nav/WaitingCount")); // the account button's dot (nav/WaitingCount.tsx)
 import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTreasuryDoors";
 import { altOr, useGameConfig } from "@/lib/gameApi";
-import { NAV, ACCOUNT_MENU, isGroup, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
+import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
 import { currentFor, litFor } from "@/config/navBearings";
-import { useVillageMenu } from "@/hooks/useVillageMenu";
+import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
 const MobileFab = lazy(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
-const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More (phone doors v4, 25 Nov 2026)
+const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
+const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
 const MemberMoments = lazy(() => import("./MemberMoments")); // nothing on arrival, so off the first page (MemberMoments.tsx)
 import NextStepTrail from "./NextStepTrail";
 import { SITE_FOOTER_SIGNOFF } from "@shared/pageContent/site";
@@ -30,26 +31,39 @@ import { storyPageShown } from "@/lib/brochure";
 import { MachineTranslationNote } from "@/i18n/machineTranslation";
 import { useNewcomerShows } from "@/lib/newcomer";
 import FooterBlurb from "@/components/FooterBlurb";
+import FooterJoin from "@/components/FooterJoin";
 import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
+import MenuRows from "@/components/nav/MenuRows";
 import NavDropdown from "@/components/nav/NavDropdown";
 import Breadcrumbs from "@/components/nav/Breadcrumbs";
 import { useCrumbLeafValue } from "@/components/nav/crumbLeaf";
+import AccountCount from "@/components/nav/AccountCount";
+import { MenuFirefly, MenuFolderNames, MenuWaitingFor, folderWord } from "@/components/nav/menuFolders";
+import { Firefly, FireflyPicker, SeasonMark } from "@/components/nav/joyDoors";
+import SearchSlot from "@/components/search/SearchSlot";
 import VisitorLink, { useVerifiedVisitor } from "@/components/VisitorLink";
+import { openGuideFeedback } from "@/lib/guideFeedback";
 
 interface LayoutProps {
   children: React.ReactNode;
+  /**
+   * On a phone the header scrolls away with the page instead of following it (the entrance gate, the lead,
+   * 26 Nov 2026: "Header is following me on mobile"). A wide screen keeps it sticky.
+   */
+  headerScrollsOnPhone?: boolean;
 }
 
-export default function Layout({ children }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
   const bare = isBareRoute(location);
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, loading: authLoading } = useAuth();
   const visitor = useVerifiedVisitor(!!user); // a visitor with a profile, and no member account
   const { t, i18n } = useLingui();
   // Named, so the catalog reads "Your account, {firstName}" and not "{0}".
@@ -70,16 +84,15 @@ export default function Layout({ children }: LayoutProps) {
   const villageSource = servedVillageSourceUrl(cfg?.villageSourceUrl); // https only; "" hides the link (shared/sourceUrl.ts)
   // One subscription for the whole shell instead of thirteen useModule calls.
   // The nav is data now (config/nav.ts), and a list cannot call a hook per row.
-  const { modules } = useModules();
+  const { modules, loaded: modulesLoaded } = useModules();
   const moduleOn = (id?: string) => !id || modules.some((m) => m.id === id);
   const lifecycleOf = (id?: string) => modules.find((m) => m.id === id)?.lifecycle;
 
   // A link survives when its module is on AND the viewer holds one of its
-  // roles. Both absent means everyone sees it. The role is read once into a
-  // local so a signed-out viewer (no user, no role) filters out by the same
-  // test rather than a second branch.
+  // roles. Both absent means everyone sees it. `menuRolesAllow` reads the
+  // roles (client/src/lib/adminAccess.ts): a signed-out viewer filters out by
+  // the same test, and admin access through a power group opens an admin entry.
   const tokenName = useTokenName("Recognition");
-  const role = user?.role;
   // Asked of the gate once per sign-in (GET /api/treasury/doors); unknown or refused shows nothing.
   const treasuryOpen = anyTreasuryDoor(useTreasuryDoors(user ? token : null));
   // The brochure pages are the first village's own story (shared/brochure.ts).
@@ -88,8 +101,8 @@ export default function Layout({ children }: LayoutProps) {
   // this page") loses its entry and its link the same way. While the config
   // loads they stay out rather than flash in.
   const storyShown = (href: string) => storyPageShown(cfg, href);
-  // The village's own menu (gap G5, shared/menuDoc.ts): a label and a hidden flag per entry, its group names. Gates still decide who sees what.
-  const menu = useVillageMenu();
+  // The village's own menu (gap G5, shared/menuDoc.ts): labels, hidden entries, group names and its module entries' places, laid over the menu once (config/navPlaces.ts). Gates still decide who sees what.
+  const menu = useVillageMenu(), { nav: NAV_PLACED, account: ACCOUNT_PLACED } = usePlacedMenu(menu.places);
   const siteMenu = useSiteMenuWords(cfg?.site?.menu, cfg?.paths); // the village's story-page names, translated where it has
   // The front door (24 Nov 2026): a newcomer is not offered a member's working areas (config/nav.ts, `newcomers`).
   const { shows: forNewcomer, showsHref, newcomer } = useNewcomerShows();
@@ -98,8 +111,8 @@ export default function Layout({ children }: LayoutProps) {
     forNewcomer(item) &&
     moduleOn(item.module) &&
     (!item.unlessModule || !moduleOn(item.unlessModule)) &&
-    (!item.brochure || storyShown(item.href)) &&
-    (!item.roles || (!!role && item.roles.includes(role))) &&
+    (!item.brochure || storyShown(item.story ?? item.href)) &&
+    menuRolesAllow(item.roles, user) &&
     (item.signedIn === undefined || item.signedIn === !!user) &&
     (!item.door || (item.door === "treasury" && !!user && treasuryOpen));
 
@@ -111,7 +124,7 @@ export default function Layout({ children }: LayoutProps) {
     if (own) return { ...link, label: own };
     if (link.token) return { ...link, label: tokenName };
     // A story page carries the village's own name for it (Admin, Pages, Whole site).
-    const named = link.brochure ? siteMenu?.[link.href] : undefined;
+    const named = link.brochure ? siteMenu?.[link.story ?? link.href] : undefined;
     return platformWords(link, i18n, named?.subtitle, named?.label);
   };
   // The footer keeps its own wording for a story page until the village renames it; the commitment page follows the village's word.
@@ -122,13 +135,27 @@ export default function Layout({ children }: LayoutProps) {
   // Groups collapse to nothing when every child is filtered out, so a fork with
   // its optional modules off never renders an empty dropdown.
   const groupItems = (group: NavGroup) => group.items.filter(visible).map(withTokenLabel);
-  const navEntries = NAV.filter((e) => (isGroup(e) ? groupItems(e).length > 0 : visible(e))).map((e) =>
+  // A group that `leads` for newcomers comes first for them (the lead, 27 Nov 2026: "having join be first").
+  const ordered = newcomer ? [...NAV_PLACED.filter((e) => isGroup(e) && e.leads === "newcomers"), ...NAV_PLACED.filter((e) => !(isGroup(e) && e.leads === "newcomers"))] : NAV_PLACED;
+  const navEntries = ordered.filter((e) => (isGroup(e) ? groupItems(e).length > 0 : visible(e))).map((e) =>
     isGroup(e) ? { ...e, label: menu.groups[e.label] || navWord(e.label, i18n) } : withTokenLabel(e),
   );
   // Where the page sits in the menu this reader sees, the village's renames and hidden entries included (config/navBearings.ts).
-  const lit = litFor(location, visible, menu, (g) => navWord(g, i18n));
+  const lit = litFor(location, visible, menu, (g) => navWord(g, i18n), NAV_PLACED);
   const leaf = useCrumbLeafValue(); // the page's own name for the breadcrumb (nav/crumbLeaf.tsx)
-  const accountItems = ACCOUNT_MENU.filter(visible).map((l) => ({ ...l, label: menu.labels[l.href] || navWord(l.label, i18n) }));
+  const accountItems = ACCOUNT_PLACED.filter(visible).map((l) => ({ ...l, label: menu.labels[l.href] || navWord(l.label, i18n) }));
+  // One firefly on one entry new since this member last looked (nav/menuJoys.tsx), and Govern's waiting dot.
+  // Chosen only once the modules, the config, the sign-in and the newcomer answer are all in (the menu's QA, round 1).
+  const [firefly, setFirefly] = useState<string | null>(null);
+  const fireflyReady = modulesLoaded && !!cfg && !authLoading && !!user && !newcomer;
+  const waitingFor = user && !newcomer ? String(user.id) : null;
+  // The folder the lit entry sits in, when it draws as one (two or more visible links), for the full breadcrumb.
+  const litSub = lit?.item.sub && NAV_PLACED.filter(isGroup).some((g) => g.items.filter((i) => visible(i) && i.sub === lit.item.sub).length > 1) ? lit.item.sub : null;
+  // A breadcrumb step with no page of its own opens the menu there: the group's dropdown when the bar shows, else the menu.
+  const openMenuAt = () => {
+    const trigger = lit?.group ? document.querySelector<HTMLButtonElement>(`[data-wayfinding="menu"] button[aria-controls="${navMenuId(lit.group)}"]`) : null;
+    if (trigger && trigger.offsetParent) { trigger.click(); trigger.focus(); } else { setOpenMobileGroup(lit?.group ?? null); setMobileMenuOpen(true); }
+  };
 
   // Footer-only modules. A gated footer link would be a dead end on a fresh
   // fork, because every one of these pages renders NotFound with its module
@@ -138,6 +165,8 @@ export default function Layout({ children }: LayoutProps) {
   const crowdpoolModule = moduleOn("crowdpool");
   const staysModule = moduleOn("stays");
   const toolsModule = moduleOn("tools");
+  const libraryModule = moduleOn("library");
+  const hiddenMapModule = moduleOn("hidden-map");
   const healthModule = moduleOn("health");
   const mapModule = moduleOn("map");
 
@@ -181,7 +210,17 @@ export default function Layout({ children }: LayoutProps) {
       requestAnimationFrame(focusDrawerIfAsked);
     };
     window.addEventListener("open-mobile-menu", openMenu);
-    return () => window.removeEventListener("open-mobile-menu", openMenu);
+    // "village:open-menu" (the search lane's empty state, 27 Nov 2026): the bar's first dropdown where the bar shows,
+    // else the same menu More opens. Announced while mounted, so a page can tell whether anything will answer.
+    const w = window as Window & { __openMenuReady?: boolean };
+    const openAny = () => {
+      const first = document.querySelector<HTMLButtonElement>('[data-wayfinding="menu"] button[aria-controls]');
+      if (first?.offsetParent) { first.click(); first.focus(); } else openMenu();
+    };
+    window.addEventListener("village:open-menu", openAny);
+    w.__openMenuReady = true;
+    window.dispatchEvent(new CustomEvent("village:open-menu-ready", { detail: true }));
+    return () => { window.removeEventListener("open-mobile-menu", openMenu); window.removeEventListener("village:open-menu", openAny); delete w.__openMenuReady; window.dispatchEvent(new CustomEvent("village:open-menu-ready", { detail: false })); };
   }, []);
   // The bar's More button reads this for its aria-expanded (lib/mobileMenuState.ts).
   useEffect(() => announceMobileMenu(mobileMenuOpen), [mobileMenuOpen]);
@@ -200,7 +239,11 @@ export default function Layout({ children }: LayoutProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [mobileMenuOpen]);
 
+  // The footer's Join column (FooterJoin.tsx): first for a signed-out reader, after Community for a signed-in one.
+  const joinColumn = <FooterJoin storyShown={storyShown} footerName={footerName} commerce={commerceModule} crowdpool={crowdpoolModule && showsHref("/campaigns")} />;
+
   return (
+    <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
     <div className="flex flex-col min-h-screen">
       {/*
        * Skip link. Measured before it existed: 40 to 63 focus stops between the
@@ -224,7 +267,9 @@ export default function Layout({ children }: LayoutProps) {
           header carries the sticky positioning now (a sticky child of a
           header only as tall as itself would scroll away with it). The
           contents keep their indentation so this stays a four-line change. */}
-      <header className="sticky top-0 z-50">
+      {/* The class stays one literal: designConsistency.test.ts reads it as the site header's known position. On a
+          phone, `data-header-scrolls-on-phone` lets the header scroll away (index.css). */}
+      <header className="sticky top-0 z-50 print:hidden" data-header-scrolls-on-phone={headerScrollsOnPhone ? "" : undefined}>
       <nav className="bg-teal-deep text-white shadow-lg">
         <div className="container py-4 flex items-center justify-between">
           {/* One anchor, not two. wouter's Link renders the <a> itself, so a
@@ -300,6 +345,8 @@ export default function Layout({ children }: LayoutProps) {
                   setOpen={(v) => setOpenGroup(v ? entry.label : null)}
                   lifecycleOf={lifecycleOf}
                   lit={lit}
+                  opens={newcomer ? entry.opens : null}
+                  waitingFor={entry.href === "/governance" ? waitingFor : null}
                 />
               ) : (
                 <Link
@@ -315,7 +362,7 @@ export default function Layout({ children }: LayoutProps) {
             )}
 
             {/* The language selector (spec i18n US2; mock approved by Rye 2026-11-06). */}
-            <ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} />
+            <SearchSlot place="desktop" /><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} />
 
             {user ? (
               <div className="flex items-center gap-3">
@@ -338,18 +385,18 @@ export default function Layout({ children }: LayoutProps) {
                     aria-expanded={accountOpen}
                     aria-haspopup="true"
                     aria-controls="account-menu"
-                    // Named for a screen reader at every width, because the
-                    // visible name below hides between lg and xl.
-                    aria-label={t({ message: `Your account, ${firstName}`, context: "site header" })}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-teal-deep"
+                    // Named for a screen reader at every width (the visible name hides between lg and xl), and with the
+                    // waiting count when one shows, so the name says what the dot says (nav/WaitingCount.tsx).
+                    className="relative flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-teal-deep"
                   >
-                    <User className="w-4 h-4" />
+                    <User aria-hidden="true" className="w-4 h-4" /><span className="sr-only">{t({ message: `Your account, ${firstName}`, context: "site header" })}</span>
                     {/* Icon only from lg to xl. Between 1024px and 1280px the
                         bar is at its fullest, and a member's first name was
                         what pushed the village name out of the header (it read
                         "A..." at 1024px with the bell beside it). */}
-                    <span className="lg:hidden xl:inline">{user.name.split(" ")[0]}</span>
+                    <span aria-hidden="true" className="lg:hidden xl:inline">{user.name.split(" ")[0]}</span>
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${accountOpen ? "rotate-180" : ""}`} />
+                    {waitingFor ? <Suspense fallback={null}><WaitingCount who={waitingFor} variant="dot" /></Suspense> : null}
                   </button>
                   <AnimatePresence>
                     {accountOpen && (
@@ -359,30 +406,28 @@ export default function Layout({ children }: LayoutProps) {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute top-full right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-sm overflow-hidden z-50"
+                        className="absolute top-full right-0 mt-2 w-60 bg-card border border-border rounded-xl shadow-sm overflow-hidden z-50"
                       >
-                        {accountItems.map((item) => (
+                        <p data-menu-eyebrow="" className="pl-11 pr-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-widest text-notice"><SeasonMark /><Trans context="the phone's More sheet: heading">Yours</Trans></p>
+                        <MenuRows links={accountItems} here={lit?.href} gutter={<span aria-hidden="true" className="size-5 shrink-0" />} rowClassName="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm text-foreground hover:bg-muted" listClassName="ml-4 border-l-2 border-border [&_a]:pl-3" renderLink={(item) => (
                           <Link
-                            key={item.href}
                             href={item.href}
-                            className="flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-gray-50 transition-colors"
+                            className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors"
                             onClick={() => setAccountOpen(false)}
                           >
-                            <MenuIcon href={item.href} fallback={item.icon} />{item.label}
-                            {item.count === "tasks" && <Suspense fallback={null}><TaskCountBadge who={user.id} /></Suspense>}
-                            {item.count === "messages" && <Suspense fallback={null}><MessageCountBadge who={user.id} /></Suspense>}
+                            <MenuIcon href={item.href} fallback={item.icon} />{item.label}<AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                           </Link>
-                        ))}
+                        )} />
                         <button
                           type="button"
                           onClick={() => { setAccountOpen(false); logout(); }}
-                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-coral hover:bg-gray-50 transition-colors text-left border-t border-gray-100"
+                          className="w-full flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-coral hover:bg-muted transition-colors text-left border-t border-border"
                           // "Everywhere" is honest, not decorative: tokenVersion
                           // is the only revocation lever, so this ends the
                           // session on every device the member is signed in on.
                           title={t({ message: "Sign out everywhere", context: "site header" })}
                         >
-                          <LogOut className="w-4 h-4" />
+                          <LogOut aria-hidden="true" className="size-5 shrink-0" />
                           <Trans context="site header">Sign out everywhere</Trans>
                         </button>
                       </m.div>
@@ -412,18 +457,32 @@ export default function Layout({ children }: LayoutProps) {
             )}
           </div>
 
-          {/* Mobile Menu Button (bell beside it when signed in) */}
-          <div className="lg:hidden flex items-center gap-2 text-white">
-            <span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
+          {/* Mobile Menu Button (bell beside it when signed in). On a phone the bar reads Paths, the bell, Menu (the
+              lead, 27 Nov 2026: "one button for paths ... and another button for menu to then open up the same thing
+              that the bottom right more button opens up"): Menu opens the very sheet More opens (MoreSheet), so the
+              two doors can never show different menus, and a visitor with no More tab still has one. */}
+          <div className="lg:hidden flex items-center gap-1 min-[360px]:gap-2 text-white">
+            <SearchSlot place="phone" /><span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
+            <button
+              type="button"
+              onClick={() => { setMobileMenuOpen(false); setPathsOpen(true); }}
+              aria-haspopup="dialog"
+              aria-expanded={pathsOpen}
+              data-header-paths=""
+              className="md:hidden inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <Trans context="site header: the phone's Paths button">Paths</Trans>
+            </button>
             {user && <Suspense fallback={<span aria-hidden="true" className="inline-block size-9 pointer-coarse:size-11 pointer-coarse:-m-1 max-md:size-11 max-md:-m-1" />}><NotificationBell memberId={user.id} /></Suspense>}
-            {/* Icon-only, so it needs a spoken name and a state. Phones use the bar's More instead (MoreSheet). */}
+            {/* Icon-only, so it needs a spoken name and a state. On a phone it opens More's sheet (MoreSheet). */}
             <button
               ref={menuButton}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? t({ message: "Close menu", context: "site header" }) : t({ message: "Open menu", context: "site header" })}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-menu"
-              className="text-white hidden md:inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg -m-2 focus-visible:outline-2 focus-visible:outline-white"
+              data-header-menu=""
+              className="text-white inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg -m-2 focus-visible:outline-2 focus-visible:outline-white"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -461,7 +520,7 @@ export default function Layout({ children }: LayoutProps) {
                         onClick={() => setOpenMobileGroup(openMobileGroup === entry.label ? null : entry.label)}
                         aria-expanded={openMobileGroup === entry.label}
                         aria-current={lit?.group === entry.label ? "true" : undefined}
-                        className={`flex items-center justify-between w-full text-white hover:underline transition-colors text-sm py-2 ${lit?.group === entry.label ? "font-semibold" : ""}`}
+                        className={`flex min-h-11 items-center justify-between w-full text-white hover:underline transition-colors text-sm py-2 ${lit?.group === entry.label ? "font-semibold" : ""}`}
                       >
                         <span className="relative">{entry.label}{lit?.group === entry.label ? <LitRule /> : null}</span>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openMobileGroup === entry.label ? "rotate-180" : ""}`} />
@@ -474,18 +533,17 @@ export default function Layout({ children }: LayoutProps) {
                             exit={{ opacity: 0, height: 0 }}
                             className="overflow-hidden pl-3 border-l border-white/20 ml-1"
                           >
-                            {groupItems(entry).map((item) => (
+                            <MenuRows links={groupItems(entry)} here={lit?.href} opens={newcomer ? entry.opens : null} gutter={<span aria-hidden="true" className="size-5 shrink-0" />} rowClassName="flex min-h-11 w-full items-center gap-2 py-1.5 text-left text-sm text-white hover:underline" listClassName="ml-1 border-l border-white/20 pl-3" renderLink={(item) => (
                               <Link
-                                key={item.href}
                                 href={item.href}
                                 aria-current={currentFor(lit, item.href)}
-                                className={`flex items-center gap-2 transition-colors text-sm py-1.5 ${item.accent ? "text-amber-on-band hover:underline" : "text-white hover:underline"} ${currentFor(lit, item.href) ? "font-semibold underline decoration-2 underline-offset-4" : ""}`}
+                                className={`flex min-h-11 items-center gap-2 transition-colors text-sm py-1.5 ${item.accent ? "text-amber-on-band hover:underline" : "text-white hover:underline"} ${currentFor(lit, item.href) ? "font-semibold underline decoration-2 underline-offset-4" : ""}`}
                                 onClick={() => { setMobileMenuOpen(false); setOpenMobileGroup(null); }}
                               >
                                 <MenuIcon href={item.href} fallback={item.icon} />{item.label}
-                                {lifecycleOf(item.module) === "preview" ? " (preview)" : ""}
+                                {lifecycleOf(item.module) === "preview" ? " (preview)" : ""}<Firefly href={item.href} />
                               </Link>
-                            ))}
+                            )} />
                           </m.div>
                         )}
                       </AnimatePresence>
@@ -512,21 +570,19 @@ export default function Layout({ children }: LayoutProps) {
                   {!user && visitor && <VisitorLink place="menu" onClick={() => setMobileMenuOpen(false)} />}
                   {user ? (
                     <>
-                      {accountItems.map((item) => (
+                      <MenuRows links={accountItems} here={lit?.href} gutter={<span aria-hidden="true" className="size-5 shrink-0" />} rowClassName="flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm text-white hover:underline" listClassName="ml-1 border-l border-white/20 pl-3" renderLink={(item) => (
                         <Link
-                          key={item.href}
                           href={item.href}
                           className="flex min-h-11 items-center gap-2 text-white hover:underline transition-colors text-sm py-2"
                           onClick={() => setMobileMenuOpen(false)}
                         >
                           <MenuIcon href={item.href} fallback={item.icon} />{item.href === "/profile" && !menu.labels[item.href] ? t({ message: `My Profile (${user.name.split(" ")[0]})`, context: "site menu, the drawer's profile link with the member's first name" }) : item.label}
-                          {item.count === "tasks" && <Suspense fallback={null}><TaskCountBadge who={user.id} /></Suspense>}
-                          {item.count === "messages" && <Suspense fallback={null}><MessageCountBadge who={user.id} /></Suspense>}
+                          <AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                         </Link>
-                      ))}
+                      )} />
                       <button
                         onClick={() => { setMobileMenuOpen(false); logout(); }}
-                        className="block text-white hover:opacity-80 transition-opacity text-sm py-2 text-left"
+                        className="flex min-h-11 items-center text-white hover:opacity-80 transition-opacity text-sm py-2 text-left"
                       >
                         <Trans context="site header">Sign out everywhere</Trans>
                       </button>
@@ -562,21 +618,22 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
-      <NextStepTrail />
+      {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
+      <div className="contents print:hidden"><NextStepTrail /></div>
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
       <main id="main" tabIndex={-1} className="flex-1 min-h-svh max-md:pb-[var(--fab-clear)]">
         {/* Below its menu entry, a page gets the trail back up (nav/Breadcrumbs.tsx); an entry's own page gets none. */}
-        {lit && !lit.exact ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} /> : null}
+        {lit && !lit.exact ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
         {children}
         <MachineTranslationNote />
       </main>
 
       {/* Footer */}
-      <footer className="bg-teal-deep text-white py-16">
+      <footer className="bg-teal-deep text-white py-16 print:hidden">
         <div className="container">
-          <div className="grid md:grid-cols-5 gap-12 mb-12">
+          <div className="grid md:grid-cols-3 lg:grid-cols-6 gap-12 mb-12">
             {/* Brand */}
             <div className="md:col-span-1">
               {/* The box is reserved WHILE THE CONFIG LOADS and only then, which
@@ -602,209 +659,21 @@ export default function Layout({ children }: LayoutProps) {
               <FooterBlurb text={cfg?.project?.footerBlurb} />
             </div>
 
-            {/* Your Journey */}
-            <div>
-              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Your Journey</Trans></h2>
-              <ul className="space-y-0">
-                {storyShown("/investor") && (
-                  <li>
-                    <Link href="/investor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/investor", "Investor")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/steward") && (
-                  <li>
-                    <Link href="/steward" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/steward", "Village Steward")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/resident") && (
-                  <li>
-                    <Link href="/resident" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/resident", "Resident")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/prosperity") && (
-                  <li>
-                    <Link href="/prosperity" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/prosperity", "Prosperity Creator")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/love-letter") && (
-                  <li>
-                    <Link href="/love-letter" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {storyName("/love-letter")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/visit") && (
-                  <li>
-                    <Link href="/visit" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/visit", "Plan a Visit")}
-                    </Link>
-                  </li>
-                )}
-                <li hidden={!showsHref("/gratitude")}>
-                  <Link href="/gratitude" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">{tokenName} Wall</Trans>
-                  </Link>
-                </li>
-                {/* Work with us: the four ways to build, top of /roles, and the partner form (the lead, 23 Nov 2026). */}
-                <li><Link href="/roles#four-ways" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center" data-footer-four-ways="">{footerName("/work-with-us", "Work With Us")}</Link></li>
-                <li><Link href="/partner" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">{t({ message: "Become a partner", context: "four ways to build: a partnership" })}</Link></li>
-              </ul>
-            </div>
+            {user ? null : joinColumn}
 
-            {/* Governance & Structure */}
+            {/* Village: the place and its life. The footer's columns are the menu's groups, each page under its own (the menu's QA, round 2, 27 Nov 2026). */}
             <div>
-              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Governance</Trans></h2>
+              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Village</Trans></h2>
               <ul className="space-y-0">
-                <li>
-                  <Link href="/governance" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">How we work together</Trans>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/circles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">Circles</Trans>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/roles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">Roles & Leadership</Trans>
-                  </Link>
-                </li>
-                {storyShown("/how-we-create") && (
-                  <li>
-                    <Link href="/how-we-create" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/how-we-create", "How We Create")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/good-neighbor") && (
-                  <li>
-                    <Link href="/good-neighbor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/good-neighbor", "Good Neighbor Criteria")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/team") && (
-                  <li>
-                    <Link href="/team" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/team", "Our Team")}
-                    </Link>
-                  </li>
-                )}
-                {/* Three pages the app mounted and then linked from nowhere.
-                    The module-gated two must stay gated: both render NotFound
-                    when their module is off, which is the default for every
-                    optional module, so an ungated link would be a dead end on
-                    a fresh fork. /exit-policy is core and always reachable. */}
-                <li hidden={newcomer /* the rules are for members (the lead, 24 Nov 2026); the page stays reachable */}>
-                  <Link href="/game-mechanics" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">Game Mechanics</Trans>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/exit-policy" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">Leaving Well</Trans>
-                  </Link>
-                </li>
-                {networkModule && showsHref("/network") && (
-                  <li>
-                    <Link href="/network" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Village Network</Trans>
-                    </Link>
-                  </li>
-                )}
-                {/* The health dashboard had one door in the whole client, the
-                    Village menu, and a menu reshuffle would have taken it. */}
-                {healthModule && (
-                  <li>
-                    <Link href="/village-health" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Village Health</Trans>
-                    </Link>
-                  </li>
-                )}
-                {/* The review queue. Signed-in only, because a visitor has no
-                    use for it, and NOT gated on admin here: the whole point of
-                    that page is that a steward who is not an admin can open
-                    it, and a door only admins can see would put it back where
-                    it started. The page itself says plainly when the person
-                    looking may not open it, so a member who follows this link
-                    without the capability gets a sentence and never a blank
-                    screen. */}
-                {user && showsHref("/review") && (
-                  <li>
-                    <Link href="/review" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Review Queue</Trans>
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            {/* Resources */}
-            <div>
-              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Resources</Trans></h2>
-              <ul className="space-y-0">
-                {storyShown("/co-creators-guide") && (
-                  <li>
-                    <Link href="/co-creators-guide" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/co-creators-guide", "Co-Creators Guide")}
-                    </Link>
-                  </li>
-                )}
-                <li>
-                  <Link href="/feedback" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                    <Trans context="Layout, Link">Report a Bug / Share an Idea</Trans>
-                  </Link>
-                </li>
                 <li>
                   <Link href="/quests" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
                     <Trans context="Layout, Link">Quests</Trans>
                   </Link>
                 </li>
-                {commerceModule && (
-                  <li>
-                    <Link href="/contribute" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Contribute</Trans>
-                    </Link>
-                  </li>
-                )}
-                {/* Three module pages that lived behind exactly one menu entry
-                    each. The footer is the second door: it is on every page, it
-                    survives a nav reshuffle, and it costs a fork nothing when
-                    the module is off. */}
-                {crowdpoolModule && showsHref("/campaigns") && (
-                  <li>
-                    <Link href="/campaigns" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Crowd pooling</Trans>
-                    </Link>
-                  </li>
-                )}
-                {staysModule && (
-                  <li>
-                    <Link href="/stay" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Stay With Us</Trans>
-                    </Link>
-                  </li>
-                )}
-                {toolsModule && showsHref("/tools") && (
-                  <li>
-                    <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Village Tools</Trans>
-                    </Link>
-                  </li>
-                )}
                 {mapModule && showsHref("/places") && (
                   <li>
                     <Link href="/places" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Places, Photographed</Trans>
+                      <Trans context="Layout, footer link to the places page">Places</Trans>
                     </Link>
                   </li>
                 )}
@@ -815,10 +684,56 @@ export default function Layout({ children }: LayoutProps) {
                     </Link>
                   </li>
                 )}
-                {storyShown("/opportunities") && (
+                {storyShown("/good-neighbor") && (
                   <li>
-                    <Link href="/opportunities" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/opportunities", "Business Opportunities")}
+                    <Link href="/rights#good-neighbor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      {footerName("/good-neighbor", "Good Neighbor Criteria")}
+                    </Link>
+                  </li>
+                )}
+                {staysModule && (
+                  <li>
+                    <Link href="/stay" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Stay</Trans>
+                    </Link>
+                  </li>
+                )}
+                {/* The library's second way in, beside the tools (its other was Your First Walk, removed 27 Nov 2026). */}
+                {libraryModule && showsHref("/library") && (
+                  <li>
+                    <Link href="/library" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Library</Trans>
+                    </Link>
+                  </li>
+                )}
+                {/* The hidden map's second way in, a member's (it left the phone sheet's Also yours, QA 27 Nov 2026). */}
+                {hiddenMapModule && showsHref("/hidden-map") && (
+                  <li>
+                    <Link href="/hidden-map" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Hidden map</Trans>
+                    </Link>
+                  </li>
+                )}
+                {/* The health dashboard had one door in the whole client, the
+                    Village menu, and a menu reshuffle would have taken it. */}
+                {healthModule && showsHref("/village-health") && (
+                  <li>
+                    <Link href="/village-health" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Village Health</Trans>
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Community: the people and the story */}
+            <div>
+              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Community</Trans></h2>
+              <ul className="space-y-0">
+                {storyShown("/team") && (
+                  <li>
+                    <Link href="/team" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      {footerName("/team", "Our Team")}
                     </Link>
                   </li>
                 )}
@@ -829,6 +744,105 @@ export default function Layout({ children }: LayoutProps) {
                     </Link>
                   </li>
                 )}
+                {storyShown("/love-letter") && (
+                  <li>
+                    <Link href="/love-letter" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      {storyName("/love-letter")}
+                    </Link>
+                  </li>
+                )}
+                {networkModule && showsHref("/network") && (
+                  <li>
+                    <Link href="/network" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Village Network</Trans>
+                    </Link>
+                  </li>
+                )}
+                <li hidden={!showsHref("/gratitude")}>
+                  <Link href="/gratitude" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    {tokenName}
+                  </Link>
+                </li>
+                <li>
+                  {/* Opens the guide's panel on this page, so a screenshot shows the page they mean (lib/guideFeedback.ts). */}
+                  <button type="button" onClick={openGuideFeedback} className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center text-left">
+                    <Trans context="Layout, Link">Share Feedback</Trans>
+                  </button>
+                </li>
+                {toolsModule && showsHref("/tools") && (
+                  <li>
+                    <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link">Village Tools</Trans>
+                    </Link>
+                  </li>
+                )}
+                {eventsUrl && (
+                  <li>
+                    <a
+                      href={eventsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                    >
+                      <Trans context="Layout, a">Events</Trans>
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Join: the ways in, here for a signed-in reader (first for a signed-out one, above) */}
+            {user ? joinColumn : null}
+
+            {/* Govern: how the village is run; the footer's words match the menu's (the menu's QA, 27 Nov 2026) */}
+            <div>
+              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Govern</Trans></h2>
+              <ul className="space-y-0">
+                <li>
+                  <Link href="/governance/how" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Trans context="Layout, Link">How we work together</Trans>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/circles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Trans context="Layout, Link">Circles</Trans>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/roles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Trans context="Layout, Link">Roles</Trans>
+                  </Link>
+                </li>
+                {storyShown("/how-we-create") && (
+                  <li>
+                    <Link href="/how-we-create" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      {footerName("/how-we-create", "How We Create")}
+                    </Link>
+                  </li>
+                )}
+                {storyShown("/co-creators-guide") && (
+                  <li>
+                    <Link href="/co-creators-guide" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      {footerName("/co-creators-guide", "Co-Creators Guide")}
+                    </Link>
+                  </li>
+                )}
+                {/* Three pages the app mounted and then linked from nowhere.
+                    The module-gated two must stay gated: both render NotFound
+                    when their module is off, which is the default for every
+                    optional module, so an ungated link would be a dead end on
+                    a fresh fork. /exit-policy is core and always reachable. */}
+                <li hidden={newcomer /* the rules are for members (the lead, 24 Nov 2026); the page stays reachable */}>
+                  <Link href="/governance/how#game-mechanics" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Trans context="Layout, Link">Game Mechanics</Trans>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/rights#leaving-well" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Trans context="Layout, Link">Leaving Well</Trans>
+                  </Link>
+                </li>
+                {/* Waiting on you is the account menu's (Your things), so it is not repeated here (the menu's QA, round 3). */}
               </ul>
             </div>
 
@@ -845,18 +859,6 @@ export default function Layout({ children }: LayoutProps) {
                       className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
                     >
                       <Trans context="Layout, a">Main Website</Trans>
-                    </a>
-                  </li>
-                )}
-                {eventsUrl && (
-                  <li>
-                    <a
-                      href={eventsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
-                    >
-                      <Trans context="Layout, a">Events</Trans>
                     </a>
                   </li>
                 )}
@@ -921,6 +923,7 @@ export default function Layout({ children }: LayoutProps) {
       {!bare && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
 
       <MobileTabBar inMenu={!!lit} />
+      {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
       <Suspense fallback={null}><MobileFab /></Suspense>
       {/* ONCE, deliberately. The bell above renders twice (desktop bar, mobile
@@ -928,6 +931,8 @@ export default function Layout({ children }: LayoutProps) {
           surface and the page's single polite live region live here so a
           member never sees the same moment twice. */}
       {user && <Suspense fallback={null}><MemberMoments /></Suspense>}
+      {fireflyReady ? <FireflyPicker hrefs={[...NAV_PLACED.filter(isGroup).flatMap((g) => g.items.filter(visible)), ...accountItems].map((l) => l.href)} here={location} onPick={setFirefly} /> : null}
     </div>
+    </MenuWaitingFor.Provider></MenuFirefly.Provider></MenuFolderNames.Provider>
   );
 }

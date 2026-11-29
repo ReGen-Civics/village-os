@@ -37,6 +37,8 @@ import { register, tidyOpenProposals } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
+import { scorecardHref } from "../lib/applicationReview";
+import { walkthroughHref } from "../lib/applicantOnboarding";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -55,8 +57,9 @@ const OUTSIDER = person("u-ob-out", "Olly Out");
 const NEWBIE = person("u-ob-new", "Nia New");
 
 const REFS = [
-  { name: "Ana Reference", contact: "ana.reference@example.test", how: "We built a school garden together.", ally: "She runs the valley seed library." },
-  { name: "Ben Reference", contact: "+506 8888 1234", how: "He hired me for two harvests.", ally: "" },
+  // Each with an email and one of WhatsApp, a US phone or Signal (the lead, 27 Nov 2026).
+  { name: "Ana Reference", email: "ana.reference@example.test", whatsapp: "+506 8888 1234", how: "We built a school garden together.", ally: "She runs the valley seed library." },
+  { name: "Ben Reference", email: "ben.reference@example.test", usPhone: "(415) 555-0132", how: "He hired me for two harvests.", ally: "" },
 ];
 
 describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
@@ -213,8 +216,9 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     const id = await confirmed(email, locale);
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
     expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
-    const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:update:references`)!;
-    const token = tokenOf(letter);
+    // References' one letter waits for the first conversation's write-up too (QA round 5): the status link is signed here.
+    const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`);
+    const token = signLink("application_status", { ref: id }, 1);
     const given = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(token)}`, { references: REFS }, null);
     expect(given.status, JSON.stringify(given.body)).toBe(200);
     return { id, token, letter };
@@ -237,8 +241,41 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const [p] = await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]);
       expect(p.status).toBe("confirmed");
       const w = await walk(id, FOUNDER.id);
-      expect(w.body.walkthrough.track.now).toBe("decision");
+      // Not shortlisted: it stays in our review, with the decline as the next act (six stages, 27 Nov 2026).
+      expect(w.body.walkthrough.track.now).toBe("review");
+      expect(w.body.walkthrough.track.primary).toBe("decide");
       expect(state.sent.filter((m) => m.idempotencyKey.includes(id) && m.idempotencyKey.includes("declined"))).toEqual([]);
+    });
+  });
+
+  describe("the first reply (D1, the Gate's overseer, 28 Nov 2026)", () => {
+    it("on the default path the walkthrough offers it to whoever its route lets through, and its stamp opens the shortlist", async () => {
+      const id = await confirmed("firstreply@example.test");
+      // The placer: the stage's act is the first reply, and it is offered.
+      const placer = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(placer.track).toMatchObject({ now: "review", primary: "first_reply" });
+      expect(placer.you.mayFirstReply).toBe(true);
+      // CONTROL: an interviewer holding neither the welcoming role nor the power is not offered it, and the route refuses them too.
+      const interviewer = (await walk(id, IA.id)).body.walkthrough;
+      expect(interviewer.track.primary).toBe("first_reply");
+      expect(interviewer.you.mayFirstReply).toBe(false);
+      expect((await call("POST", `${app(id)}/first-reply`, {}, IA.id)).status).toBe(403);
+      // Name the Channel Role as the role that welcomes people: its holder is offered it now, and the route agrees.
+      await variable("org.onboarding_role", roleA);
+      try {
+        expect((await walk(id, IA.id)).body.walkthrough.you.mayFirstReply).toBe(true);
+        const sent = await call("POST", `${app(id)}/first-reply`, {}, IA.id);
+        expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+        expect(sent.body.stamped).toBe(true);
+      } finally {
+        await variable("org.onboarding_role", "");
+      }
+      // Who is told: the applicant, by the first reply letter, once.
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:first_reply`)).toHaveLength(1);
+      // The shortlist is the act now, and the first reply is offered no more.
+      const after = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(after.track.primary).toBe("shortlist");
+      expect(after.you).toMatchObject({ mayFirstReply: false, mayShortlist: true });
     });
   });
 
@@ -251,14 +288,23 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id);
       expect((await call("POST", `${app(id)}/references/ask`, {}, OUTSIDER.id)).status).toBe(403);
       expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
-      const letters = state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:references`);
+      // ONE EMAIL AT REFERENCES (QA rounds 4 and 5): asked before the first conversation is written up, the stage's letter
+      // waits for it, so it carries the ask AND the conversation after; nothing goes at the ask alone.
+      expect(state.sent.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:stage:references`))).toEqual([]);
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:references`)).toEqual([]);
+      const [first] = await interviews(id);
+      const card = await call("GET", `${app(id)}/scorecards`, undefined, IA.id);
+      const criteria = card.body.scorecards.criteria as Array<{ id: string }>;
+      expect((await call("POST", `${app(id)}/interviews/${first.id}/score`, { entries: criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })), gut: { answer: "yes", note: "" } }, IA.id)).status).toBe(200);
+      const letters = state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`);
       expect(letters).toHaveLength(1);
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:references`)).toEqual([]);
       expect(letters[0].to.email).toBe("ask@example.test");
-      expect(letters[0].subject).toContain("lista corta");
+      expect(letters[0].subject).toContain("referencias");
       expect(letters[0].text).toContain(`${ORIGIN}/application-status/${id}?token=`);
       // Asked twice: refused, and no second letter.
       expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(409);
-      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:references`)).toHaveLength(1);
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`)).toHaveLength(1);
     });
   });
 
@@ -266,18 +312,28 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     it("by the link, once; each goes to the follow-up role and the team hears they arrived", async () => {
       const { id, token } = await withReferences("give@example.test");
       const rows = await refRows(id);
+      // Nobody is named an owner (ruling 22, QA round 5): each waits for somebody who may read it to claim it.
       expect(rows.map((r: any) => [r.position, r.name, r.owner_role_id, r.owner_user_id])).toEqual([
-        [1, "Ana Reference", roleHR, null],
-        [2, "Ben Reference", roleHR, null],
+        [1, "Ana Reference", "", null],
+        [2, "Ben Reference", "", null],
       ]);
       const told = state.notices.filter((n) => n.type === "application_references_in").map((n) => n.userId).sort();
-      expect(told).toEqual([FOUNDER.id, FINAL.id, HR.id].sort());
+      // "Interviewers + placers" (ruling 22): the placer, the final-call role and the conversation's holder; not the follow-up role.
+      expect(told).toEqual([FOUNDER.id, FINAL.id, IA.id].sort());
       // No name or contact rides on a notice.
       expect(JSON.stringify(state.notices)).not.toContain("ana.reference@example.test");
-      // A second list is refused and writes nothing.
-      const again = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(token)}`, { references: [REFS[0]] }, null);
-      expect(again.status).toBe(409);
-      expect(await refRows(id)).toHaveLength(2);
+      // THE EDIT (the lead, 27 Nov 2026): while nobody has reached out, a second list replaces the first, and the team
+      // is not told twice.
+      const noticesBefore = state.notices.length;
+      const again = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(token)}`, { references: [REFS[1], REFS[0]] }, null);
+      expect(again.status, JSON.stringify(again.body)).toBe(200);
+      expect((await refRows(id)).map((r: any) => r.name)).toEqual(["Ben Reference", "Ana Reference"]);
+      expect(state.notices.length).toBe(noticesBefore);
+      // Once somebody has followed one up, the list is the team's: refused, and nothing changes.
+      await q("UPDATE application_references SET followed_up_at = NOW(3) WHERE application_ref = ? AND position = 1", [id]);
+      const late = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(token)}`, { references: [REFS[0], REFS[1]] }, null);
+      expect(late.status).toBe(409);
+      expect((await refRows(id)).map((r: any) => r.name)).toEqual(["Ben Reference", "Ana Reference"]);
       // CONTROL: a wrong token is the same 404 as an unknown ref.
       expect((await call("POST", `/api/application-status/${id}/references?token=nope`, { references: REFS }, null)).status).toBe(404);
     });
@@ -290,12 +346,16 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(early.status).toBe(409);
       expect(early.body.error).toBe("not_asked");
       await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id);
-      const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:update:references`)!;
-      const bad = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(tokenOf(letter))}`, { references: [REFS[0], { name: "No Way", contact: "nowhere", how: "x" }] }, null);
+      // The applicant's status link (References' letter waits for the first write-up, QA round 5).
+      const linkToken = signLink("application_status", { ref: id }, 1);
+      const bad = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(linkToken)}`, { references: [REFS[0], { name: "No Way", email: "no.way@example.test", how: "x" }] }, null);
       expect(bad.status).toBe(400);
-      expect(bad.body).toMatchObject({ error: "contact", row: 1 });
+      // An email alone is refused: one of WhatsApp, a US phone or Signal too (the lead, 27 Nov 2026).
+      expect(bad.body).toMatchObject({ error: "channel", row: 1 });
+      const badNumber = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(linkToken)}`, { references: [REFS[0], { name: "No Way", email: "no.way@example.test", usPhone: "12", how: "x" }] }, null);
+      expect(badNumber.body).toMatchObject({ error: "contact", row: 1 });
       // The status page asks at least two too (the lead, 19 Nov 2026).
-      const one = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(tokenOf(letter))}`, { references: [REFS[0]] }, null);
+      const one = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(linkToken)}`, { references: [REFS[0]] }, null);
       expect([one.status, one.body.error]).toEqual([400, "too_few"]);
       expect(await refRows(id)).toEqual([]);
     });
@@ -304,7 +364,8 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const { id, token } = await withReferences("page@example.test");
       const s = await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(token)}`, undefined, null);
       expect(s.status).toBe(200);
-      expect(s.body.status.referencesAsked).toEqual({ given: 2, mayAdd: false });
+      // Editable while nobody has reached out (the lead, 27 Nov 2026).
+      expect(s.body.status.referencesAsked).toEqual({ given: 2, mayAdd: false, mayEdit: true, reached: [false, false] });
       expect(s.body.status.path.map((p: any) => p.label)).toContain("References");
       const text = JSON.stringify(s.body);
       for (const secret of ["Ana Reference", "ana.reference@example.test", "8888", "seed library"]) expect(text).not.toContain(secret);
@@ -312,76 +373,87 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
   });
 
   describe("who reads the references", () => {
-    it("the reviewers, the final-call role and the owner read the details; another member gets a 404", async () => {
+    it("'Interviewers + placers' read the details; the follow-up role's holder with no conversation role and another member get a 404", async () => {
       const { id } = await withReferences("read@example.test");
-      for (const who of [FOUNDER.id, FINAL.id, HR.id]) {
+      // The placer, the final-call role and the first conversation's holder.
+      for (const who of [FOUNDER.id, FINAL.id, IA.id]) {
         const w = await walk(id, who);
         expect(w.status, who).toBe(200);
-        expect(w.body.walkthrough.references.list.map((r: any) => r.contact)).toEqual(["ana.reference@example.test", "+506 8888 1234"]);
+        expect(w.body.walkthrough.references.list.map((r: any) => r.contact)).toEqual(["Email: ana.reference@example.test\nWhatsApp: +506 8888 1234", "Email: ben.reference@example.test\nUS phone: (415) 555-0132"]);
       }
-      const out = await walk(id, OUTSIDER.id);
-      expect(out.status).toBe(404);
-      expect(JSON.stringify(out.body)).not.toContain("ana.reference");
+      for (const who of [OUTSIDER.id, HR.id]) {
+        const out = await walk(id, who);
+        if (out.status === 200) expect(out.body.walkthrough.references.list).toEqual([]);
+        else expect(out.status).toBe(404);
+        expect(JSON.stringify(out.body)).not.toContain("ana.reference");
+      }
     });
 
-    it("a reference given to a member leaves the role: the member reads and writes it, the role holder no longer does", async () => {
+    it("NOBODY IS NAMED AN OWNER (ruling 22, QA round 5): the owner door is gone; the member who claims a reference writes its notes, and nobody else", async () => {
       const { id } = await withReferences("owner@example.test");
       const [ana] = await refRows(id);
-      // Only the team picks: the owner role's holder cannot hand it on.
-      expect((await call("POST", `${app(id)}/references/${ana.id}/owner`, { userId: IB.id }, HR.id)).status).toBe(403);
-      const set = await call("POST", `${app(id)}/references/${ana.id}/owner`, { userId: IB.id }, FOUNDER.id);
-      expect(set.status, JSON.stringify(set.body)).toBe(200);
-      expect(state.notices.filter((n) => n.type === "application_reference_owner").map((n) => n.userId)).toEqual([IB.id]);
-
-      const ib = await walk(id, IB.id);
-      expect(ib.status).toBe(200);
-      expect(ib.body.walkthrough.references.list.map((r: any) => [r.name, r.mine])).toEqual([["Ana Reference", true]]);
-      expect(ib.body.walkthrough.references.total).toBe(2);
-
-      // The follow-up role's holder is no reviewer here: it reads only what it still owns, Ben.
-      const hr = await walk(id, HR.id);
-      expect(hr.body.walkthrough.references.list.map((r: any) => r.name)).toEqual(["Ben Reference"]);
-
-      expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, HR.id)).status).toBe(403);
-      const saved = await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her. Warm, and keen to swap seeds with the village.", followedUp: true }, IB.id);
+      expect((await call("POST", `${app(id)}/references/${ana.id}/owner`, { userId: IB.id }, FOUNDER.id)).status).toBe(404);
+      // Unclaimed, nobody writes its notes.
+      expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, IA.id)).status).toBe(403);
+      expect((await call("POST", `${app(id)}/references/${ana.id}/claim`, {}, IA.id)).status).toBe(200);
+      expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, FOUNDER.id)).status).toBe(403);
+      const saved = await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her. Warm, and keen to swap seeds with the village.", followedUp: true }, IA.id);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);
       const after = (await refRows(id))[0];
-      expect([after.notes_by, after.notes]).toEqual([IB.id, "Called her. Warm, and keen to swap seeds with the village."]);
+      expect([after.notes_by, after.notes]).toEqual([IA.id, "Called her. Warm, and keen to swap seeds with the village."]);
     });
   });
 
   describe("the final conversation and the gathered view", () => {
-    it("is one more conversation, held by the final-call role, opening in order; the final-call role reads every scorecard", async () => {
+    it("is one more conversation, held by the final-call role, opened only by the team's move; the final-call role reads every scorecard", async () => {
       const { id } = await withReferences("final@example.test");
       expect((await call("POST", `${app(id)}/final-conversation`, {}, OUTSIDER.id)).status).toBe(403);
-      const added = await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id);
-      expect(added.status, JSON.stringify(added.body)).toBe(200);
-      expect(added.body.opened).toBe(false);
-      expect((await interviews(id)).map((i: any) => [i.interviewer_role_id, Number(i.is_final), i.state])).toEqual([
-        [roleA, 0, "open"],
-        [roleFinal, 1, "waiting"],
-      ]);
-      expect((await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id)).status).toBe(409);
+      // One conversation open at a time: the Channel Role's is still open, so the move waits (QA round 1).
+      const early = await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id);
+      expect([early.status, early.body.error]).toEqual([409, "talks_first"]);
+      expect((await interviews(id)).map((i: any) => Number(i.is_final))).toEqual([0]);
 
-      // The Channel Role writes up its conversation; the final one opens and its holder is asked.
+      // The Channel Role writes up its conversation; nothing opens by itself.
       const ivs = await interviews(id);
       const card = await call("GET", `${app(id)}/scorecards`, undefined, IA.id);
       const criteria = card.body.scorecards.criteria as Array<{ id: string }>;
       const scored = await call("POST", `${app(id)}/interviews/${ivs[0].id}/score`, { entries: criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })), gut: { answer: "yes", note: "" } }, IA.id);
       expect(scored.status, JSON.stringify(scored.body)).toBe(200);
-      expect((await interviews(id))[1].state).toBe("open");
+      expect((await interviews(id)).map((i: any) => Number(i.is_final))).toEqual([0]);
+
+      // QA ROUND 4, CASE A: references given but not followed up. The page offers no move, and the door refuses the
+      // final-call holder too: nothing opens and the proposal stays open to refine.
+      const notYet = await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id);
+      expect([notYet.status, notYet.body.error]).toEqual([409, "not_references"]);
+      expect((await interviews(id)).map((i: any) => Number(i.is_final))).toEqual([0]);
+      expect((await walk(id, FINAL.id)).body.walkthrough.you.mayAddFinal).toBe(false);
+      // Each owner follows up (fixture: the follow-up itself is tested above).
+      await q("UPDATE application_references SET followed_up_at = NOW(3) WHERE application_ref = ?", [id]);
+      expect((await walk(id, FINAL.id)).body.walkthrough.you.mayAddFinal).toBe(true);
+
+      // The team moves it to the final conversation: it opens at once and its holder is asked.
+      const added = await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id);
+      expect(added.status, JSON.stringify(added.body)).toBe(200);
+      expect(added.body.opened).toBe(true);
+      expect((await interviews(id)).map((i: any) => [i.interviewer_role_id, Number(i.is_final), i.state])).toEqual([
+        [roleA, 0, "scored"],
+        [roleFinal, 1, "open"],
+      ]);
+      expect((await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id)).status).toBe(409);
       expect(state.notices.some((n) => n.type === "application_interview_turn" && n.userId === FINAL.id)).toBe(true);
+      const ivsAfter = await interviews(id);
 
       // Gathered: the final-call role reads the scorecard without holding the power to place people in roles, and has not interviewed yet.
       const w = await walk(id, FINAL.id);
       expect(w.body.walkthrough.scorecards.mayRead).toBe(false);
       // CONTROL for the line above: the anchoring rule. The final-call role IS an interviewer now, so it reads after its own card.
-      const finalCard = await call("POST", `${app(id)}/interviews/${ivs[1].id}/score`, { entries: criteria.map((c) => ({ criterionId: c.id, level: "strong", evidence: "Clear." })), gut: { answer: "yes", note: "" } }, FINAL.id);
+      const finalCard = await call("POST", `${app(id)}/interviews/${ivsAfter[1].id}/score`, { entries: criteria.map((c) => ({ criterionId: c.id, level: "strong", evidence: "Clear." })), gut: { answer: "yes", note: "" } }, FINAL.id);
       expect(finalCard.status, JSON.stringify(finalCard.body)).toBe(200);
       const gathered = await walk(id, FINAL.id);
       expect(gathered.body.walkthrough.scorecards.mayRead).toBe(true);
       expect(gathered.body.walkthrough.scorecards.interviews[0].entries[0].evidence).toBe("Heard it.");
-      expect(gathered.body.walkthrough.track.now).not.toBe("final_interview");
+      // Ruling 7: the final written up waits for the proposal to be sent to the anchor circle.
+      expect(gathered.body.walkthrough.track).toMatchObject({ now: "final_interview", primary: "send_to_circle" });
     });
 
     it("the final-call role reads the scorecards before any conversation of its own, as the power to place people does", async () => {
@@ -406,7 +478,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);
       expect(desk.status).toBe(200);
       const row = desk.body.proposals.find((p: any) => p.id === id);
-      expect(row.stage).toMatchObject({ key: "followups", label: "Follow-ups and intuition conversations" });
+      expect(row.stage).toMatchObject({ key: "references", label: "References and proposal" });
       expect(row.stage.who).toContain("People and Operations");
     });
   });
@@ -446,7 +518,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       // Before anyone asks: the walkthrough shows the references step, and the member's own read says nothing is asked.
       const before = await walk(id, FOUNDER.id);
       expect(before.status, JSON.stringify(before.body)).toBe(200);
-      expect(before.body.walkthrough.track.stages.map((x: any) => x.key)).toEqual(["received", "references", "followups", "decision"]);
+      expect(before.body.walkthrough.track.stages.map((x: any) => x.key)).toEqual(["received", "references", "agreement", "start"]);
       expect(before.body.walkthrough.track.primary).toBe("ask_references");
       expect(before.body.walkthrough.you).toMatchObject({ mayAskReferences: true, mayShortlist: false, mayAddFinal: false });
       expect((await mine(id, NEWBIE.id)).body.references).toBeNull();
@@ -471,17 +543,25 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const given = await call("POST", `${app(id)}/references`, { references: REFS }, NEWBIE.id);
       expect(given.status, JSON.stringify(given.body)).toBe(200);
       expect((await mine(id, NEWBIE.id)).body.references).toEqual({ asked: true, given: 2, mayAdd: false });
-      // Each went to the follow-up role, and the reviewers read the details; the applicant and an outsider get a 404.
+      // Nobody is named an owner (ruling 22); the placers read the details; the applicant and an outsider get a 404.
       const rows = await refRows(id);
-      expect(rows.map((r: any) => r.owner_role_id)).toEqual([roleHR, roleHR]);
+      expect(rows.map((r: any) => r.owner_role_id)).toEqual(["", ""]);
       const w = await walk(id, FOUNDER.id);
-      expect(w.body.walkthrough.references.list.map((r: any) => r.contact)).toEqual(REFS.map((r) => r.contact));
-      expect(w.body.walkthrough.track.now).toBe("followups");
+      expect(w.body.walkthrough.references.list.map((r: any) => r.contact)).toEqual(["Email: ana.reference@example.test\nWhatsApp: +506 8888 1234", "Email: ben.reference@example.test\nUS phone: (415) 555-0132"]);
+      expect(w.body.walkthrough.track.now).toBe("references");
       expect((await walk(id, NEWBIE.id)).status).toBe(404);
       expect((await walk(id, OUTSIDER.id)).status).toBe(404);
       // A shortlist or a final conversation has no place on a member application.
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(404);
       expect((await call("POST", `${app(id)}/final-conversation`, {}, FOUNDER.id)).status).toBe(404);
+    });
+
+    it("D2: a member application's notice links land on its page's walkthrough, never on scorecards it does not draw", async () => {
+      const id = "sa-firstrole-0002";
+      expect(scorecardHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      expect(walkthroughHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      // CONTROL: an open proposal's page draws the scorecards, and its links still land there.
+      expect(scorecardHref("op-0123456789abcdef0123")).toBe("/open-proposals/op-0123456789abcdef0123#scorecards");
     });
 
     it("CONTROL: a member who already holds a role is not asked, and their application has no walkthrough", async () => {
@@ -586,6 +666,77 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect((await notesOf(id)).map((n: any) => n.author_user_id)).toEqual([FOUNDER.id]);
       await clearReviewOf(pool, [id], new Date());
       expect(await notesOf(id)).toEqual([]);
+    });
+  });
+
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE MOVES AN APPLICATION THROUGH (Rye, 29 Nov 2026: "full ability to move roles through
+   * the process, send replies"). Three people: a person holding the onboarding role (passes), a member without it
+   * (OUTSIDER, refused), and an agent account seated in the role (refused). Kept last: the role named here stays out
+   * of every test above.
+   */
+  describe("the role that welcomes people (Rye, 29 Nov 2026)", () => {
+    const WELCOMER = person("u-ob-welcomer", "Dee Gatewell");
+    const AGENT = person("u-ob-welcome-agent", "Oro Connector");
+    let welcome = "";
+
+    beforeAll(async () => {
+      for (const p of [WELCOMER, AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      // A circle of its own: its holders are never asked to consent, so what they may do they do as the role.
+      await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-ob-welcome', 'Welcome Circle', '[]', 0)");
+      welcome = await createOrgRole(pool, { id: "ob-role-welcome", name: "Welcome Keeper", seats: 4, circleId: "c-ob-welcome", aim: "Welcome the people who apply." });
+      const until = new Date("2036-12-01T00:00:00Z");
+      expect(await seatHolder(pool, welcome, { userId: WELCOMER.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, welcome, { userId: AGENT.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
+      await variable("org.onboarding_role", welcome);
+    });
+
+    afterAll(async () => {
+      await variable("org.onboarding_role", "");
+    });
+
+    it("reads the walkthrough as a placer: the holder of the role yes, a member without it and an agent seated in it no", async () => {
+      const id = await confirmed("welcome-walk@example.test");
+      const mine = await walk(id, WELCOMER.id);
+      expect(mine.status, JSON.stringify(mine.body)).toBe(200);
+      expect(mine.body.walkthrough.you).toMatchObject({ holdsPower: true, mayFirstReply: true, mayShortlist: true });
+      expect((await walk(id, OUTSIDER.id)).status).toBe(404);
+      // An agent account is refused at the door, whatever role it sits in (Rye: "Actually 2 is no").
+      const agent = await walk(id, AGENT.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body).toMatchObject({ error: "agent_account" });
+    });
+
+    it("sends the first reply; never a member without the role, an agent seated in it, or her own account through the connector", async () => {
+      const id = await confirmed("welcome-reply@example.test");
+      for (const who of [OUTSIDER.id, AGENT.id]) expect((await call("POST", `${app(id)}/first-reply`, {}, who)).status, who).toBe(403);
+      state.viewer = WELCOMER.id;
+      try {
+        const viaConnector = await fetch(`${base}${app(id)}/first-reply`, { method: "POST", headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(viaConnector.status).toBe(403);
+      } finally {
+        state.viewer = null;
+      }
+      const sent = await call("POST", `${app(id)}/first-reply`, {}, WELCOMER.id);
+      expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+      expect(sent.body.stamped).toBe(true);
+    });
+
+    it("moves it a stage: the shortlist, the references letter and start-now; refused for a member without the role and an agent seated in it", async () => {
+      const id = await confirmed("welcome-move@example.test");
+      for (const who of [OUTSIDER.id, AGENT.id]) {
+        expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, who)).status, who).toBe(403);
+        expect((await call("POST", `${app(id)}/start-now`, {}, who)).status, who).toBe(403);
+      }
+      const short = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, WELCOMER.id);
+      expect(short.status, JSON.stringify(short.body)).toBe(200);
+      for (const who of [OUTSIDER.id, AGENT.id]) expect((await call("POST", `${app(id)}/references/ask`, {}, who)).status, who).toBe(403);
+      const asked = await call("POST", `${app(id)}/references/ask`, {}, WELCOMER.id);
+      expect(asked.status, JSON.stringify(asked.body)).toBe(200);
+      const now = await call("POST", `${app(id)}/start-now`, {}, WELCOMER.id);
+      expect(now.status, JSON.stringify(now.body)).toBe(200);
     });
   });
 });

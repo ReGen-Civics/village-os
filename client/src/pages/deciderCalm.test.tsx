@@ -128,7 +128,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("/decisions/:id, one decision", () => {
+describe("/governance/decisions/:id, one decision", () => {
   const open = (over: Record<string, unknown> = {}) =>
     serve({
       "/api/governance/ballots/b1": () => json(ballot(over)),
@@ -239,7 +239,7 @@ describe("/decisions, the list", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(fireflyLayers()).toHaveLength(1);
-    expect(within(door() as HTMLElement).getByRole("link").getAttribute("href")).toBe("/decisions/b-old");
+    expect(within(door() as HTMLElement).getByRole("link").getAttribute("href")).toBe("/governance/decisions/b-old");
   });
 
   it("lights nothing when nothing waits on you", async () => {
@@ -252,6 +252,23 @@ describe("/decisions, the list", () => {
     await screen.findByText("You have voted in everything that is open to you.");
     expect(door()).toBeNull();
     expect(fireflyLayers()).toHaveLength(0);
+  });
+
+  it("P9-B1: a ballots read answering 500 says the decisions didn't load, with Try again, and the list comes back on the press", async () => {
+    let fail = true;
+    serve({ "/api/governance/ballots?limit=100": () => (fail ? json({ error: "boom" }, 500) : json([card("b1", "Back again", 2)])) });
+    render(
+      <Router>
+        <Decisions />
+      </Router>,
+    );
+    const alert = await screen.findByText("The village's decisions didn't load.");
+    expect(alert.closest("[role=alert]")).toBeTruthy();
+    expect(screen.queryByText("Reading the village's decisions")).toBeNull();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Waiting on you" })).toBeTruthy();
+    expect(screen.queryByText("The village's decisions didn't load.")).toBeNull();
   });
 });
 

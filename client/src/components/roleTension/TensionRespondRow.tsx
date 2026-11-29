@@ -23,6 +23,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT, LABEL } from "@/components/sessions/roomUi";
 import { TENSION_COPY, TENSION_LIMITS, tensionRespondUrl, type HeldTension, type TensionAction } from "@shared/roleTensions";
 import PlaceInLine from "@/components/priorities/PlaceInLine";
+import MicInput from "@/components/form/MicInput";
 
 const refusalOf = (body: unknown): string => {
   const said = body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string" ? (body as { error: string }).error.trim() : "";
@@ -101,7 +102,7 @@ export default function TensionRespondRow({
             <label htmlFor={noteId} className={LABEL}>
               {TENSION_COPY.noteLabel}
             </label>
-            <input
+            <MicInput
               id={noteId}
               type="text"
               value={note}

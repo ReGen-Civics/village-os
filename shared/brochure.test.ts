@@ -13,12 +13,14 @@ import {
   brochurePatchProblem,
   brochurePathServed,
   brochureState,
+  isBrochurePath,
 } from "./brochure";
-import { PAGE_SPECS } from "./pageContent";
+import { EDITED_PAGE_PATHS } from "./pageContent";
 
 describe("which pages carry a switch of their own", () => {
   it("is every story page the Pages editor edits, and nothing else", () => {
-    const edited = PAGE_SPECS.map((s) => s.path).filter((p) => (BROCHURE_PATHS as readonly string[]).includes(p));
+    // The investor page counts: its spec is the server's (KEPT_PAGES), and the editor still edits it.
+    const edited = EDITED_PAGE_PATHS.filter((p) => (BROCHURE_PATHS as readonly string[]).includes(p));
     expect([...SWITCHABLE_PAGES].sort()).toEqual([...new Set(edited)].sort());
   });
 });
@@ -105,3 +107,21 @@ describe("a member door opened to visitors (gap G15)", () => {
   });
 });
 
+
+describe("a story page that became a chapter of /rights (the rights fold, 27 Nov 2026)", () => {
+  it("follows its old page's switch under its anchor, in any case and with a query", () => {
+    const state = { enabled: true, hidden: ["/good-neighbor"] };
+    expect(brochurePathServed(state, "/rights#good-neighbor")).toBe(false);
+    expect(brochurePathServed(state, "/Rights?x=1#Good-Neighbor")).toBe(false);
+    expect(brochurePathServed(state, "/rights#resident-rights")).toBe(true);
+    expect(brochurePathServed({ enabled: false, hidden: [] }, "/rights#steward-rights")).toBe(false);
+  });
+
+  it("leaves /rights itself, and Leaving Well, always served", () => {
+    const off = { enabled: false, hidden: [] };
+    expect(isBrochurePath("/rights")).toBe(false);
+    expect(brochurePathServed(off, "/rights")).toBe(true);
+    expect(brochurePathServed(off, "/rights#leaving-well")).toBe(true);
+    expect(brochurePathServed(off, "/rights?focus=begin-departure#leaving-well")).toBe(true);
+  });
+});

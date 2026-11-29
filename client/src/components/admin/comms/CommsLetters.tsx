@@ -13,6 +13,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import type { LetterState } from "@shared/comms/letters";
+import AskFirst from "@/components/admin/AskFirst";
 import LetterComposer from "./LetterComposer";
 import {
   cancelLetter,
@@ -69,11 +70,12 @@ function Numbers({ l }: { l: LetterView }) {
 function Scheduled({ password, l, onChanged }: { password: string; l: LetterView; onChanged: (note: string) => void }) {
   const [when, setWhen] = useState("");
   const [error, setError] = useState("");
-  const cancel = async () => {
-    if (!window.confirm("Cancel this letter? It will not go out, and you can change it and send it later.")) return;
+  /** Cancel the scheduled letter, asked first in the page (AskFirst). A refusal stays in the question. */
+  const cancel = async (): Promise<string | null> => {
     const answer = await cancelLetter(password, l.id);
-    if (!answer.ok) return setError(answer.error);
+    if (!answer.ok) return answer.error;
     onChanged("Cancelled. Open it to change it or send it again.");
+    return null;
   };
   const move = async () => {
     const iso = localToIso(when);
@@ -97,9 +99,15 @@ function Scheduled({ password, l, onChanged }: { password: string; l: LetterView
       <button type="button" disabled={!when} onClick={move} className="text-gray-900 underline disabled:opacity-50">
         <Trans context="CommsLetters, button">Reschedule
       </Trans></button>
-      <button type="button" onClick={cancel} className="text-red-700 underline">
-        <Trans context="CommsLetters, button">Cancel
-      </Trans></button>
+      <AskFirst
+        controlClass="text-red-700 underline"
+        control={<Trans context="CommsLetters, button">Cancel</Trans>}
+        title={<Trans context="CommsLetters: ask before cancelling a scheduled letter">Cancel this letter?</Trans>}
+        body={<Trans context="CommsLetters: what cancelling a scheduled letter does">It will not go out, and you can change it and send it later.</Trans>}
+        keep={<Trans context="CommsLetters: keep the letter scheduled">Keep it scheduled</Trans>}
+        yes={<Trans context="CommsLetters: cancel the scheduled letter">Cancel the letter</Trans>}
+        onYes={cancel}
+      />
       {error && <span className="text-red-700">{error}</span>}
     </div>
   );
@@ -153,7 +161,10 @@ export default function CommsLetters({ password }: { password: string }) {
       {!data.ready && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <Trans context="CommsLetters, p">This village cannot send email yet. Finish the setup in Comms Settings, then come back to send.
-        </Trans></p>
+        </Trans>{" "}
+          <a href="/admin?tab=comms-settings" className="font-medium underline underline-offset-2" data-letters-setup="">
+            <Trans context="CommsLetters, link to the mail setup when email cannot be sent yet">Open Comms Settings</Trans>
+          </a></p>
       )}
       {note && <p className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">{note}</p>}
 

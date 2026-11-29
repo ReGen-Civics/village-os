@@ -26,6 +26,7 @@ import {
 import * as api from "./moonApi";
 import { useShareNames } from "@/components/ContributionWord";
 import { ERROR, INPUT, LABEL, MUTED, SMALL_BTN } from "./moonUi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const CHIP = "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium";
 const CHIP_TONE: Record<CashLineStatus | TokenLineStatus, string> = {
@@ -95,7 +96,7 @@ function ChangeForm({ line, init, onDone }: { line: PayBoardTokenLine; init: Req
       </label>
       <label className={LABEL}>
         <Trans context="pay board">Why it changed. The member reads this and can answer.</Trans>
-        <textarea value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
+        <GrowingTextField value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
       </label>
       {error ? <p role="alert" className={ERROR}>{error}</p> : null}
       <button type="button" className={`${SMALL_BTN} self-start`} disabled={busy || !reason.trim()} onClick={save}><Trans context="pay board">Save the change</Trans></button>
@@ -305,11 +306,15 @@ function PayBoardLoader({ password }: { password: string }) {
 }
 
 /** Closed until opened, so the desk reads no pay it was not asked for. */
-export default function PayBoard({ password }: { password: string }) {
+export default function PayBoard({ password, className = "flex flex-col gap-3 rounded-xl border border-border bg-card p-4" }: {
+  password: string;
+  /** Its own bordered box by default; Governance's Treasury draws it as a part of its End of Moon card. */
+  className?: string;
+}) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   return (
-    <section id="pay-board" aria-label={t({ message: "Pay by member", context: "pay board" })} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <section id="pay-board" aria-label={t({ message: "Pay by member", context: "pay board" })} className={className}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="m-0 text-lg font-semibold text-foreground"><Trans context="pay board">Pay by member</Trans></h3>

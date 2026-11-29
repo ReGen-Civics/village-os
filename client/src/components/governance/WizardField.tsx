@@ -47,6 +47,8 @@ import { AimAssist } from "./SeraDraftFields";
 import { useVillagePresets } from "@/lib/seatPresetsRead";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useWizardWords } from "@/components/governance/wizardWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export interface MechanicsVariableLite {
   key: string;
@@ -106,10 +108,9 @@ export default function WizardField({
 
   const label = (
     <label htmlFor={id} className="block text-sm font-semibold text-foreground">
-      {ww(field.label)}
+      {field.tip ? <InfoTip tip={ww(field.tip)}>{ww(field.label)}</InfoTip> : ww(field.label)}
       {field.required && <span className="ml-1 text-destructive" aria-hidden="true">*</span>}
       {field.required && <span className="sr-only"> <Trans context="WizardField, span">(required)</Trans></span>}
-      {field.tip && <InfoTip tip={ww(field.tip)} label={`What ${ww(field.label).toLowerCase()} means`} />}
     </label>
   );
 
@@ -141,7 +142,7 @@ export default function WizardField({
       return (
         <div>
           {label}
-          <textarea
+          <GrowingTextField
             {...common}
             rows={field.rows ?? 4}
             maxLength={field.maxLength}
@@ -329,7 +330,7 @@ export default function WizardField({
       return (
         <div>
           {label}
-          <input
+          <MicInput
             {...common}
             type="text"
             maxLength={field.maxLength}
@@ -402,7 +403,7 @@ function PickField({
     return (
       <div>
         {labelNode}
-        <input
+        <MicInput
           id={inputId}
           type="search"
           value={query}

@@ -19,6 +19,30 @@ import { isLifecycle } from "../../shared/moduleSwitch";
 import { INBOX_WORDS, TERM_WORDS, neverProposable, plain, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { getDraft as getMapDraft, publishedVersion } from "./mapScene";
 import { hasListingColumn, rolesWithListing } from "../repos/agentProposals";
+import { pageSpecForSection } from "../../shared/pageContent";
+
+/**
+ * A page's words named as Admin Pages names the page ("the Team page" for `page-team`), never by its content key (QA
+ * pass 1, item 2: the card read "Change the words on page-team"). A block no page spec claims keeps its key.
+ */
+export function pageCopyName(section: string): string {
+  const spec = pageSpecForSection(section);
+  return spec ? `the ${spec.label} page` : section;
+}
+
+/** The title a page-words filing carries. */
+export function pageCopyTitle(section: string): string {
+  return `Change the words on ${pageCopyName(section)}`;
+}
+
+/**
+ * The title and the first line of a page-words card as they are shown: a row filed before the name, which carries the
+ * key ("Change the words on page-team", "Page words: page-team"), reads with the page's name. Anything else is as filed.
+ */
+export function pageCopyShown(text: string): string {
+  const old = /^(Change the words on |Page words: )(page-[A-Za-z0-9_-]+)$/.exec(text);
+  return old ? `${old[1]}${pageCopyName(old[2])}` : text;
+}
 
 /** What filing reads from the village. Passed in, so the village's own state stays in server/index.ts. */
 export interface FilingDeps {
@@ -126,12 +150,12 @@ export async function filePageCopy(deps: FilingDeps, args: Record<string, unknow
   if (current === undefined) return { ok: false, error: "There is no page content block by that name." };
   const path = `/api/admin/content/${encodeURIComponent(section)}`;
   const body: InboxBody = {
-    words: { what: `Page words: ${section}`, before: plain(current, 700), after: plain(content, 700) },
+    words: { what: `Page words: ${pageCopyName(section)}`, before: plain(current, 700), after: plain(content, 700) },
     call: { method: "PUT", path, body: content, headers: { "x-content-was": deps.contentVersion(current) } },
     revert: { method: "PUT", path, body: current },
   };
   if (!fits(body)) return { ok: false, error: INBOX_WORDS.tooLong };
-  return { ok: true, kind: "page_copy", title: `Change the words on ${section}`, body };
+  return { ok: true, kind: "page_copy", title: pageCopyTitle(section), body };
 }
 
 /** Publishing the current map draft: the scene itself is read when a person approves, so it is the draft as it stands then. */

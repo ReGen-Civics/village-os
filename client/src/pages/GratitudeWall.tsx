@@ -61,6 +61,7 @@ import Fireflies from "@/components/journey/nature/Fireflies";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H1, HINT, LEDE, WORLD } from "@/components/journey/look";
 import type { WallEntry } from "@shared/gratitudeVoices";
 import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
+import MicInput from "@/components/form/MicInput";
 
 interface SentEntry {
   toId?: string | null;
@@ -478,8 +479,9 @@ export default function GratitudeWall() {
                       {budget && budget.total > 0 ? (
                         // D-24: a plain line, never a meter. The hearts below already show what is held.
                         <span data-allowance-line="" className="text-sm text-muted-foreground">
-                          {t({ message: "Each cycle every member receives an allowance to send.", context: "thanks composer: the plain allowance line" })}
-                          <InfoTip tip={t({ message: "Your allowance refills when the cycle turns. Sending moves it from your allowance to the person you thank; it never costs you anything you earned.", context: "thanks composer: the allowance tooltip" })} label={t({ message: "How the allowance works", context: "thanks composer: tooltip label" })} tapBox />
+                          <Trans context="thanks composer: the plain allowance line">
+                            Each cycle every member receives an <InfoTip tip={t({ message: "Your allowance refills when the cycle turns. Sending moves it from your allowance to the person you thank; it never costs you anything you earned.", context: "thanks composer: the allowance tooltip" })}>allowance</InfoTip> to send.
+                          </Trans>
                         </span>
                       ) : budget && budget.total <= 0 ? (
                         <span className="text-xs italic text-muted-foreground">
@@ -521,7 +523,7 @@ export default function GratitudeWall() {
                         <SuggestionChips selected={form.to} onPick={(to) => setForm({ ...form, to })} refreshKey={sentCount} />
 
                         <div className="mb-3 grid gap-3 sm:grid-cols-[1fr_110px]">
-                          <input
+                          <MicInput
                             // type="text", and that IS the fix: `type="email"`
                             // made the browser refuse a handle.
                             type="text"

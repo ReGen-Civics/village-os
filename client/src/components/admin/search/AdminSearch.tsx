@@ -24,10 +24,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Search, X, ArrowRight, Clock } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { RosterPerson } from "@shared/findAdmin";
 import { adminSearchHref, controlsOn, rankAdminSearch, type AdminSearchEntry } from "@shared/adminSearch";
 import { API_BASE, authHeaders } from "../adminApi";
 import type { NavGroup } from "../adminNavGroups";
-import { goTo, isSearchShortcut, readRecent, rememberPlace, searchEntries, type RecentPlace } from "./adminSearchModel";
+import { usePlaceEntries } from "./placeIndex";
+import { goTo, isSearchShortcut, readRecent, rememberPlace, rosterEntries, searchEntries, type RecentPlace } from "./adminSearchModel";
 
 type Row =
   | { type: "entry"; entry: AdminSearchEntry }
@@ -51,7 +53,14 @@ export default function AdminSearch({
     control: t({ message: "Button or field", context: "admin search, kind of result" }),
     dial: t({ message: "Dial", context: "admin search, kind of result" }),
     outside: t({ message: "Page", context: "admin search, kind of result" }),
+    // An act lands on the page that holds its control (shared/adminActs.ts): the same words as a control.
+    act: t({ message: "Button or field", context: "admin search, kind of result" }),
+    // A place of the garden, or one of its pages.
+    place: t({ message: "Page", context: "admin search, kind of result" }),
+    person: t({ message: "Person", context: "admin search, kind of result" }),
   };
+  const playersLine = t({ message: "On the Players page, in the Gate", context: "admin search, where a person from the roster opens" });
+  const places = usePlaceEntries();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [served, setServed] = useState<AdminSearchEntry[] | null>(null);
@@ -85,11 +94,34 @@ export default function AdminSearch({
     return () => ctrl.abort();
   }, [open, served, password]);
 
+  // The roster, read from the Players page's own route the first time search opens. Its own door answers: a failure or a
+  // refusal leaves no people, and the rest of search stands.
+  const [roster, setRoster] = useState<RosterPerson[] | null>(null);
+  useEffect(() => {
+    if (!open || roster) return;
+    const ctrl = new AbortController();
+    fetch(`${API_BASE}/admin/players`, { headers: authHeaders(password), signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: unknown) => {
+        const list = Array.isArray(rows) ? (rows as Array<Partial<RosterPerson> | null>) : [];
+        setRoster(
+          list
+            .filter((p): p is Partial<RosterPerson> & { id: string } => !!p && (typeof p.id === "string" || typeof p.id === "number"))
+            .map((p) => ({ id: String(p.id), name: String(p.name ?? ""), email: typeof p.email === "string" ? p.email : null, handle: typeof p.handle === "string" ? p.handle : null })),
+        );
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setRoster([]);
+      });
+    return () => ctrl.abort();
+  }, [open, roster, password]);
+
   useEffect(() => {
     if (open) setRecent(readRecent());
   }, [open]);
 
-  const all = useMemo(() => searchEntries(groups, served ?? []), [groups, served]);
+  const people = useMemo(() => rosterEntries(roster ?? [], playersLine), [roster, playersLine]);
+  const all = useMemo(() => searchEntries(groups, [...(served ?? []), ...people], places), [groups, served, people, places]);
   const ranked = useMemo(() => (query.trim() ? rankAdminSearch(query, all, 12) : []), [query, all]);
   const best = ranked[0]?.kind === "page" ? ranked[0] : null;
   const jumps = useMemo(() => (best?.tab ? controlsOn(best.tab, all) : []), [best, all]);

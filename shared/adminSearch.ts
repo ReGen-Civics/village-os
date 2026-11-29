@@ -11,6 +11,7 @@
  *   a control   /admin?tab=<tab>&setting=<id>     (the page focuses it)
  *   a dial      /admin?tab=variables&variable=<key>
  *   a page outside Admin   its own path
+ *   an act      the page that holds its control: /admin?tab=<tab>, or its own path
  *
  * So the search bar, the village's guide, a launch checklist row and a lane
  * pasting a link into a pull request all land on the same control.
@@ -34,10 +35,18 @@
  * client/src/components/admin/settingFocus.ts). An entry whose page does not
  * land yet would promise a button and deliver a page, which is the failure
  * this file exists to end. The client test checks every control's tab exists.
+ *
+ * ── THE REGISTRY OF ACTS GROWS FROM THIS FILE ──────────────────────────────
+ *
+ * shared/adminActs.ts gives every admin function one entry: the controls and
+ * the outside pages below (their ids unchanged), every tab, every dial, and
+ * the acts on pages that do not land on a control yet. Those last are kind
+ * "act": the address is the page that holds the control, which is the honest
+ * promise until the page lands on it. Both searches read the registry.
  */
 import type { Capability } from "./capabilities";
 
-export type AdminSearchKind = "page" | "control" | "dial" | "outside";
+export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act" | "place" | "person";
 
 export interface AdminSearchEntry {
   /** Stable, and part of the address. Never renamed: a rename breaks every link to it. */
@@ -51,12 +60,19 @@ export interface AdminSearchEntry {
   synonyms: readonly string[];
   /** The Admin tab it lives on (page, control, dial). */
   tab?: string;
-  /** The path of a page outside /admin. */
+  /** The path of a page outside /admin, or of the page that draws a dial Game Mechanics does not. */
   path?: string;
   /** The capability its route asks the gate for. Absent: any admin. */
   capability?: Capability;
   /** The module it needs on. Absent: always there. */
   module?: string;
+  /** Modules any ONE of which shows it: a tab that answers for more than one (shared/adminTabModules.ts). */
+  modulesAny?: readonly string[];
+  /**
+   * The story page it lives on (shared/brochure.ts), as `FindPage.brochure` names one: offered only while this
+   * village serves that page, so a search never lands on the not-found page. Absent: not a story page.
+   */
+  brochure?: string;
 }
 
 // ── Pages: synonyms for the Admin tabs ─────────────────────────────────────
@@ -68,7 +84,6 @@ export interface AdminSearchEntry {
 
 export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   "comms-settings": ["mail settings", "email settings", "comms settings", "email", "mail", "inbox", "sender", "send test", "test email", "resend", "domain", "postal address", "pause email"],
-  "email-settings": ["mail settings", "email settings"],
   "comms-letters": ["letter", "newsletter", "announcement", "broadcast", "write to everyone", "send a letter"],
   "comms-journeys": ["journey", "automation", "drip", "sequence", "reminders", "welcome emails"],
   "comms-words": ["email words", "template", "subject line", "mail words"],
@@ -76,9 +91,8 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   "comms-sent": ["sent mail", "bounced", "bounce", "delivery", "email log", "did it send"],
   "comms-overview": ["mail overview", "email overview", "queue", "run now"],
   submissions: ["forms", "requests", "applications", "visit request", "wish to join", "form submissions"],
-  "quest-claims": ["witness", "claims", "finished quests"],
-  "forum-moderation": ["forum reports", "moderation", "flagged posts", "reported post"],
-  "message-reports": ["reported message", "flagged message"],
+  // One queue since 27 Nov 2026: the words both old tabs were found by.
+  reports: ["forum reports", "moderation", "flagged posts", "reported post", "message reports", "reported message", "flagged message"],
   failures: ["what is failing", "errors", "failed", "broken", "retry"],
   players: ["members", "people", "players", "access", "make admin", "member list"],
   "org-chart": ["roles", "circles", "seats", "appoint", "role pay", "holders"],
@@ -109,13 +123,19 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
  */
 export const TAB_FIRST_CONTROL: Readonly<Record<string, string>> = {
   "comms-settings": "comms.test-email",
-  "email-settings": "comms.test-email",
 };
 
 // ── Controls: the buttons and fields a page lands on ───────────────────────
 
 /** The prefix every mail checklist control's id carries (`comms.<SetupKey>`). */
 export const COMMS_SETTING_PREFIX = "comms.";
+
+/**
+ * The visit program editor, on the Visit page inside Pages. The one editor of
+ * that document since 27 Nov 2026 (it had a tab of its own, `visit-config`,
+ * whose address now lands here: client/src/components/admin/adminTabAliases.ts).
+ */
+export const VISIT_PROGRAM_SETTING = "visit.program";
 
 export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
   {
@@ -203,6 +223,12 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
     synonyms: ["rehearsal", "preview mail", "test inbox"],
   },
   {
+    id: VISIT_PROGRAM_SETTING, kind: "control", tab: "pages",
+    title: "Visit program",
+    help: "How a visit works, in this village's words: the ways to visit and the logistics.",
+    synonyms: ["visit", "ways to visit", "visit types", "logistics", "visit page"],
+  },
+  {
     id: "season.timezone", kind: "control", tab: "season",
     title: "The village's timezone",
     help: "The timezone the village's days, moons and reminders run on.",
@@ -213,6 +239,20 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
     title: "The village's currency",
     help: "The currency prices and dues are shown in.",
     synonyms: ["currency", "money", "dollars", "colones", "prices"],
+  },
+  // A module's own menu entry: its name and its place, chosen by the village (the lead, 27 Nov 2026). Both land on Admin,
+  // Menu, Module entries (client/src/components/admin/ModuleMenuList.tsx), saved under story.tell like the rest of the menu.
+  {
+    id: "menu.module-name", kind: "control", tab: "setup", capability: "story.tell",
+    title: "Rename a module's menu entry",
+    help: "The name a module's entry has in the menu. Blank keeps the module's own name.",
+    synonyms: ["rename menu entry", "menu name", "module name in the menu", "call it something else", "menu label"],
+  },
+  {
+    id: "menu.module-place", kind: "control", tab: "setup", capability: "story.tell",
+    title: "Move a module's menu entry",
+    help: "Where a module's entry sits in the menu: its group, a folder in it, and its position.",
+    synonyms: ["move menu entry", "menu place", "where in the menu", "reorder the menu", "menu position", "put it in a folder"],
   },
   {
     id: "exit.closing", kind: "control", tab: "exits-admin",
@@ -227,32 +267,48 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
 export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
   { id: "page.modules", kind: "outside", path: "/modules", title: "Module library", help: "The parts of the village, and which are on.", synonyms: ["modules", "features", "turn on"] },
   { id: "page.review", kind: "outside", path: "/review", title: "Review queue", help: "Changes waiting for a steward to look at them.", synonyms: ["review", "queue", "structure review"] },
-  { id: "page.approvals", kind: "outside", path: "/approvals", title: "Approvals", help: "Things waiting for your yes.", synonyms: ["approve", "approval inbox"] },
+  // Quest claims was an Admin tab holding one link (folded 27 Nov 2026). Its name still finds the work.
+  { id: "page.quest-claims", kind: "outside", path: "/admin/review?kind=claim", title: "Quest claims", help: "Finished quests waiting for a witness, on the review list.", synonyms: ["witness", "claims", "finished quests", "finished work"] },
+  { id: "page.approvals", kind: "outside", path: "/governance/work#approvals", title: "Approvals", help: "Things waiting for your yes, in Your work.", synonyms: ["approve", "approval inbox"] },
   { id: "page.proposals", kind: "outside", path: "/admin/proposals", title: "What your agent proposed", help: "Changes an agent proposed, waiting for a person to accept.", synonyms: ["agent proposals", "proposed changes", "accept"] },
   { id: "page.mint", kind: "outside", path: "/admin/mint", title: "Mint desk", help: "Issue tokens, with every guard the mint has.", synonyms: ["mint", "issue tokens"], capability: "token.mint" },
-  { id: "page.treasury", kind: "outside", path: "/treasury", title: "Treasury", help: "The treasurer's desk: End of Moon review and payouts.", synonyms: ["treasurer", "end of moon", "moon review", "invoices"] },
-  { id: "page.pricing", kind: "outside", path: "/pricing", title: "Pricing desk", help: "Every open quest beside the engine's suggested price.", synonyms: ["pricing", "quest price"] },
-  { id: "page.budget", kind: "outside", path: "/budget", title: "Cash budget", help: "The cash the village plans to pay this moon.", synonyms: ["budget"] },
+  { id: "page.treasury", kind: "outside", path: "/governance/treasury#desks", title: "Treasury", help: "The treasurer's desks: End of Moon pay, cash to pay out, quest prices and the mint.", synonyms: ["treasurer", "end of moon", "moon review", "invoices", "cash payouts", "bank transfer"] },
+  { id: "page.pricing", kind: "outside", path: "/governance/treasury#prices", title: "Pricing desk", help: "Every open quest beside the engine's suggested price.", synonyms: ["pricing", "quest price"] },
+  { id: "page.budget", kind: "outside", path: "/governance/treasury#cash-budget", title: "Cash budget", help: "The cash the village plans to pay this moon.", synonyms: ["budget"] },
   { id: "page.powers", kind: "outside", path: "/powers", title: "Powers", help: "Every power, and who holds it.", synonyms: ["powers", "capabilities", "who can"] },
-  { id: "page.role-measures", kind: "outside", path: "/role-measures", title: "Role measures", help: "How each role's work is measured.", synonyms: ["measures", "role measures"] },
-  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"] },
-  { id: "page.changes", kind: "outside", path: "/changes", title: "Change requests", help: "Requests to change how the village works.", synonyms: ["change request"] },
+  { id: "page.role-measures", kind: "outside", path: "/admin/role-progress", title: "How roles are going", help: "Every circle's applications, stages and roles kept, tracked live.", synonyms: ["measures", "role measures", "how roles are going"] },
+  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"], module: "governance" },
+  { id: "page.changes", kind: "outside", path: "/governance/decisions#changes", title: "Change requests", help: "Requests to change how the village works, in Decisions.", synonyms: ["change request"], module: "governance" },
   { id: "page.launch", kind: "outside", path: "/journey-to-launch", title: "Launch plan", help: "Everything still to do before the village launches.", synonyms: ["launch", "go live", "checklist", "journey to launch"] },
   { id: "page.setup-game", kind: "outside", path: "/setup-game", title: "Setup game", help: "The same setup, as a garden to plant.", synonyms: ["setup game", "garden"] },
-  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"] },
+  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"], module: "network" },
 ];
 
 // ── Addresses ──────────────────────────────────────────────────────────────
 
 /** The one address an entry lands on. */
 export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path">): string {
-  if (e.kind === "outside") return e.path ?? "/admin";
+  // A place of the garden, or one of its views, lands on its own address (`/admin?place=<place>&view=<view>`).
+  if (e.kind === "outside" || e.kind === "place" || e.kind === "person") return e.path ?? "/admin";
+  // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
+  if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";
-  if (e.kind === "dial") return `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
+  // A dial lands where it is drawn: its own path when the registry names one (a module's card, or the proposal page
+  // for a core module's dial: `dialHome`, shared/adminActs/derived.ts), Game Mechanics otherwise.
+  if (e.kind === "dial") return e.path ?? `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
   if (e.kind === "control") return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(e.id)}`;
   const first = TAB_FIRST_CONTROL[tab];
   if (first) return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(first)}`;
   return `/admin?tab=${encodeURIComponent(tab)}`;
+}
+
+/**
+ * Where a dial is set, inside the garden: the Greenhouse's Dials, open at that dial. The same address Admin already
+ * reads for an old Game Mechanics link (`place=greenhouse&view=dials&variable=<key>`, the Greenhouse's `serves`),
+ * held equal to placeKit's `viewAddress` by adminSearch.places.test.ts.
+ */
+export function dialGardenHref(key: string): string {
+  return `/admin?place=greenhouse&view=dials&variable=${encodeURIComponent(key)}`;
 }
 
 /** A dial as an entry. Labels and descriptions only, never a value: a value can carry a key. */
@@ -273,6 +329,11 @@ const STOP = new Set(["the", "a", "an", "to", "of", "my", "me", "i", "how", "do"
 
 function norm(s: string): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** A name without its leading "the": the garden's places are named "The Gate" and looked for as "gate". */
+function bare(s: string): string {
+  return s.replace(/^the /, "");
 }
 
 function words(s: string): string[] {
@@ -311,13 +372,15 @@ export function scoreEntry(query: string, e: AdminSearchEntry): number {
     if (inTitle || inSyn || inHelp) hit++;
   }
   if (ws.length > 1 && hit === ws.length) n += 10;
-  if (n > 0 && e.kind === "page") n += 2;
+  if (n > 0 && (e.kind === "page" || e.kind === "place")) n += 2;
   // A page's own name, typed whole, is that page: no control or dial can
   // outrank it however many of its synonyms also match. "Introductions" once
   // opened the dial "Introductions one person receives per day" (100 for the
   // page against about 119 for the dial: title prefix, an equal synonym and
   // the word bonuses), so Enter on a tab's own name missed the tab.
   if (e.kind === "page" && title === q) n += EXACT_PAGE;
+  // The same for a place of the garden: "The Gate" and "Gate" are the Gate, never the dial "Admin sign-in gate".
+  if (e.kind === "place" && (title === q || bare(title) === bare(q))) n += EXACT_PAGE;
   return n;
 }
 

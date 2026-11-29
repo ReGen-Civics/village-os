@@ -13,6 +13,7 @@ import { FileUp, Link2, ClipboardPaste } from "lucide-react";
 import { FOCUS, INPUT, LEDE, PRIMARY, SECONDARY } from "@/components/roleProposal/parts";
 import type { WordValue } from "@shared/roleProposals";
 import { importFile, importText, type Imported } from "./roleEditApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** What a ticked card fills: words as text, and the form's other fields by name. */
 export interface Fill {
@@ -150,7 +151,7 @@ export default function BringInCard({ roleId, onFill }: { roleId: string; onFill
         {modeButton("file", <FileUp className="size-4" />, t({ message: "File", context: "role editor card" }))}
         {modeButton("link", <Link2 className="size-4" />, t({ message: "Google Doc", context: "role editor card" }))}
       </div>
-      {mode === "paste" && <textarea className={`${INPUT} min-h-[140px]`} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label={t({ message: "The card's words", context: "role editor card" })} />}
+      {mode === "paste" && <GrowingTextField className={`${INPUT} min-h-[140px]`} value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label={t({ message: "The card's words", context: "role editor card" })} />}
       {mode === "file" && <input ref={fileRef} type="file" accept=".docx,.pdf,.md,.txt" className={`${INPUT} py-2 ${FOCUS}`} aria-label={t({ message: "Choose a file", context: "role editor card" })} />}
       {mode === "link" && <input className={INPUT} inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} aria-label={t({ message: "Link to a Google Doc shared with anyone who has the link", context: "role editor card" })} />}
       <button type="button" className={PRIMARY} disabled={busy} onClick={() => void readIt()}>

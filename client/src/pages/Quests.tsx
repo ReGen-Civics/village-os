@@ -257,9 +257,8 @@ export default function Quests() {
             {/* R47: the Trail line leads, the reward word keeps its tooltip,
                 and the Lore line comes last, after the numbers. */}
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-4">
-              <Trans context="Quests, p">Take a Quest, do the work, turn it in.
-            </Trans><GlossaryTip slot="quest" word={t({ message: "Quest", context: "glossary: the word a tip explains" })} /></p>
-            {/* The two rewards a quest names on its card, each explained once here: a mark cannot sit inside a card's
+              <Trans context="Quests, p">Take a <GlossaryTip slot="quest">Quest</GlossaryTip>, do the work, turn it in.</Trans></p>
+            {/* The two rewards a quest names on its card, each explained once here: a tip cannot sit inside a card's
                 link, and the village's own token names come from its config (the lead, 25 Nov 2026). */}
             <RewardWords />
             {comingSoon ? (
@@ -604,7 +603,7 @@ export default function Quests() {
                 door={{ label: t({ message: "Propose a Quest", context: "empty quest board: the one door" }), href: "/propose-quest" }}
                 className="max-w-3xl mx-auto mb-8 justify-center"
               >
-                {word("empty", "questsLine") ?? t`No Quests posted yet. Post the first one.`}
+                {word("empty", "questsLine") ?? t`No Quests posted yet. Propose the first one.`}
               </QuietEmpty>
               {/* The other ways to build, under an empty board (the lead, 23 Nov 2026). */}
               <ContributorRoutes variant="links" except={["quest"]} heading={t({ message: "Other ways to build the village", context: "empty quest board: the other ways to build" })} className="mx-auto mb-16 max-w-3xl" />
@@ -722,7 +721,7 @@ export default function Quests() {
               <Trans context="Quests, p">{villageName} sets its own rules for {currencyName}, {valueName} and its other tokens.
               {conversionNote ? ` ${conversionNote}` : ""}</Trans>
             </p>
-            <Link href="/game-mechanics" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
+            <Link href="/governance/how#game-mechanics" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2">
               <Trans context="Quests, Link">See this village's rules
             </Trans></Link>
           </div>
@@ -733,7 +732,7 @@ export default function Quests() {
   );
 }
 
-/** "Quests pay in Village Credits and Village Voice.", each name with its mark, drawn only while both are explained. */
+/** "Quests pay in Village Credits and Village Voice.", each name wearing its own tip, drawn only while one is explained. */
 function RewardWords() {
   const credits = useValueTokenName("credits");
   const voice = useGameConfig()?.currency?.names?.["village-voice"] ?? "Voice";
@@ -742,7 +741,7 @@ function RewardWords() {
   return (
     <p className="text-sm text-muted-foreground max-w-2xl mx-auto mb-4" data-reward-words="">
       <Trans context="quests board: the line that names the two rewards">
-        Quests pay in {credits}<GlossaryTip slot="credits" word={credits} /> and {voice}<GlossaryTip slot="voice" word={voice} />.
+        Quests pay in <GlossaryTip slot="credits">{credits}</GlossaryTip> and <GlossaryTip slot="voice">{voice}</GlossaryTip>.
       </Trans>
     </p>
   );

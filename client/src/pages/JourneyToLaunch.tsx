@@ -22,8 +22,10 @@ import { TestRun } from "@/components/journey/TestRun";
 import { ViewTab } from "@/components/canvas/CanvasBaseline";
 import { CanvasView } from "@/components/canvas/CanvasView";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOldDoor } from "@/lib/roadDoor";
+import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken, fetchGameMe } from "@/lib/gameApi";
 import {
   Check,
@@ -43,7 +45,10 @@ import StartTheGame, { type LaunchVote } from "@/components/launch/StartTheGame"
 import HandOverPowers from "@/components/governance/HandOverPowers";
 import { useBrochurePages } from "@/lib/brochure";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { launchDoors, launchRecord, type LaunchFactsAnswer } from "@shared/launchFacts";
+import { readLaunchFacts } from "@/lib/launchReads";
+import { useLaunchLabelWords } from "@/lib/launchWords";
 
 /**
  * THE SECTION EACH REQUIREMENT SITS IN.
@@ -173,10 +178,22 @@ function viewOfFixAt(fixAt: string): JourneyView | null {
 }
 
 export default function JourneyToLaunch() {
+  const { t } = useLingui();
   const brochureOn = useBrochurePages() === true;
   const { user, loading } = useAuth();
-  const isAdmin = !!user && (user.role === "admin" || user.role === "founder");
+  const isAdmin = hasAdminAccess(user);
+  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  const roadDoor = useOldDoor(user, loading);
   const [status, setStatus] = useState<any>(null);
+  /**
+   * Where the village stands, as facts (`shared/launchFacts.ts`). The checklist
+   * payload carries `launchedAt` and nothing else about it, and the doors behind
+   * this page read three different facts, so each control below reads its own.
+   * Null until the read arrives, and null if it fails: the page then falls back
+   * to `launchedAt`, which is what it read before.
+   */
+  const [standing, setStanding] = useState<LaunchFactsAnswer | null>(null);
+  const standingWords = useLaunchLabelWords();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState("");
   const [view, setViewState] = useState<JourneyView>(viewFromAddress);
@@ -238,6 +255,9 @@ export default function JourneyToLaunch() {
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => { setStatus(d); setFailed(false); })
       .catch(() => setFailed(true));
+    // Asked fresh beside the checklist, so the two never describe different moments.
+    const token = authToken();
+    if (token) void readLaunchFacts(token, { fresh: true }).then(setStanding);
   }, []);
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
   useEffect(() => {
@@ -276,11 +296,11 @@ export default function JourneyToLaunch() {
    */
   const [askRefusal, setAskRefusal] = useState("");
   const askTheVillage = () => {
-    if (
-      !window.confirm(
-        "Open the vote on starting the Game? Every member on the roll will be asked, and it needs all of them to answer and all of them to agree.",
-      )
-    ) {
+    // A village already issuing opens a RATIFYING vote, and is told so before it presses (Rye, 2026-11-27).
+    const asking = (status?.vote as LaunchVote | undefined)?.ratifying
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
+    if (!window.confirm(asking)) {
       return;
     }
     setBusy("launch");
@@ -311,6 +331,7 @@ export default function JourneyToLaunch() {
    *
    * An admin walks into the whole page, as before.
    */
+  if (roadDoor) return <Redirect to={roadDoor} replace />;
   if (loading) return <Layout><div className="py-24 text-center text-muted-foreground"><Trans context="JourneyToLaunch, div">Checking your access…</Trans></div></Layout>;
   if (!user) {
     return (
@@ -379,6 +400,14 @@ export default function JourneyToLaunch() {
   const items: any[] = status?.items ?? [];
   const launched = !!status?.launchedAt;
   const vote: LaunchVote | null = status?.vote ?? null;
+  const facts = standing?.facts ?? null;
+  // The row buttons' door (`POST /api/admin/launch/confirm`) refuses once the checklist froze.
+  const rowsOpen = facts ? launchDoors(facts).rowsOpen : !launched;
+  // Whether the village VOTED, or was only marked launched by the old one-press act. The checklist payload carries
+  // the ballot too, so the header says the right one even when the facts could not be read.
+  const record = facts ? launchRecord(facts) : launched ? (status?.launchedByBallotId ? "voted" : "marked") : null;
+  const launchedOn = launched ? new Date(status.launchedAt).toLocaleDateString() : "";
+  const standingWord = standing ? standingWords(standing.label) : "";
 
   return (
     <Layout>
@@ -395,8 +424,10 @@ export default function JourneyToLaunch() {
             {launched ? "This village is live" : "Everything between here and open doors"}
           </h1>
           <p className="text-white text-sm max-w-2xl mb-6">
-            {launched
-              ? `The village voted to start its Game on ${new Date(status.launchedAt).toLocaleDateString()}. This checklist stays as the record of what that took.`
+            {launched && record === "marked" ? (
+              <Trans context="JourneyToLaunch, p">This village was marked launched on {launchedOn}. No launch vote carried. This checklist stays as the record of what that took.</Trans>
+            ) : launched
+              ? `The village voted to start its Game on ${launchedOn}. This checklist stays as the record of what that took.`
               : "Live status, not a to-do list someone forgot to update: every item below is either observed by the server right now, or confirmed by a named admin."}
           </p>
           <p className="text-sm mb-6">
@@ -412,6 +443,12 @@ export default function JourneyToLaunch() {
             * the handover is a journey, never a grade. The two counts say what
             * a founder can act on, and the rows below say which.
             */}
+          {/* Once the checklist froze the header above says where the village stands, so the label steps back. */}
+          {standing && !standing.facts.checklistFrozen && (
+            <p data-testid="journey-standing" className={`text-white text-xs mb-1 ${shownView === "canvas" ? "hidden" : ""}`}>
+              <Trans context="JourneyToLaunch, p">Where the village stands: {standingWord}</Trans>
+            </p>
+          )}
           {status && !launched && (
             <p data-testid="journey-remaining" className={`text-white text-xs ${shownView === "canvas" ? "hidden" : ""}`}>
               <Trans context="JourneyToLaunch, p">{status.blockingOpen} blocking · {status.recommendedOpen} recommended remaining
@@ -521,7 +558,7 @@ export default function JourneyToLaunch() {
                                   {i.fixLabel} <ChevronRight className="w-3 h-3" />
                                 </Link>
                               )}
-                              {i.checkKey.startsWith("manual:") && (
+                              {rowsOpen && i.checkKey.startsWith("manual:") && (
                                 <button
                                   onClick={() => confirm(i.id, i.state !== "ok")}
                                   disabled={busy === i.id}
@@ -547,7 +584,7 @@ export default function JourneyToLaunch() {
                                 * this is where naming none is recorded, with
                                 * a name and an instant on it.
                                 */}
-                              {i.declinable && (
+                              {rowsOpen && i.declinable && (
                                 <button
                                   onClick={() => confirm(i.id, i.declinedBy ? false : "declined")}
                                   disabled={busy === i.id}
@@ -585,6 +622,7 @@ export default function JourneyToLaunch() {
                 <StartTheGame
                   status={status}
                   vote={vote}
+                  facts={facts}
                   isFounder={user?.role === "founder"}
                   busy={busy === "launch"}
                   onAsk={askTheVillage}
@@ -599,6 +637,7 @@ export default function JourneyToLaunch() {
           )}
         </div>
       </div>
+      {/* The launch guide, the member's own. The garden's dock lives on the road (/admin/road), never on this page. */}
       <LaunchGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} />
     </Layout>
   );

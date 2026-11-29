@@ -35,6 +35,7 @@ import type { ModuleTier } from "@shared/modules";
 import { useCatalyst } from "@/lib/gameApi";
 import { TendingHands } from "@/components/sacred/living";
 import { useMemo, useState } from "react";
+import MicInput from "@/components/form/MicInput";
 
 function BuilderCard({ guideUrl, poolUrl }: { guideUrl: string; poolUrl: string }) {
   return (
@@ -104,7 +105,7 @@ export function ShelfToolbar({
   const { t } = useLingui();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <input
+      <MicInput
         type="search"
         value={f.query}
         onChange={(e) => set({ query: e.target.value })}
@@ -154,7 +155,12 @@ export function ShelfToolbar({
   );
 }
 
-export default function Modules() {
+/**
+ * THE LIBRARY'S BODY, without the site's Layout around it. The page below draws it inside the Layout, as it always
+ * has. The garden's Greenhouse (components/admin/greenhouse) draws the same body inside Admin's frame, so a steward in
+ * the garden reads the shelf without leaving it. Nothing in it changed in the split.
+ */
+export function ModuleLibraryBody() {
   const catalyst = useCatalyst();
   const { data, failed } = useCatalog();
   const viewer = viewerOf(data);
@@ -173,8 +179,6 @@ export default function Modules() {
   );
 
   return (
-    <Layout>
-      {/* The night world (public launch QA, 24 Nov 2026): the sheet's look, same words. */}
       <div className={WORLD}>
       {/* Inherited by every heading, card and term below: a long word a village gives a shelf or a module wraps instead of widening the page. */}
       <div className="container max-w-5xl py-8 sm:py-12 [overflow-wrap:anywhere]">
@@ -182,12 +186,27 @@ export default function Modules() {
           <h1 className={H1}><Trans context="Modules, h1">Module Library</Trans></h1>
           {/* The cards themselves are single links, so the pill mechanics
               live up here where a tooltip trigger is legal HTML. */}
+          {/* R49 (the founder's pick, 28 Nov 2026, docs/COPY_STYLE_KEY.md): what the page holds, then what to do
+              there. The page is public, so a visitor and a member read it too, and neither can turn anything on. The
+              first sentence is for every reader. The second is drawn only where the catalog says this reader may turn
+              a module on with one press (`viewer.canSwitch`, the answer that also draws the page's own Turn on). */}
           <p className="text-muted-foreground mt-2 max-w-2xl leading-relaxed">
-            Everything this platform can be, one card at a time. A village{" "}
-            <InfoTip tip={`Every module ships off. ${catalyst.aNameCap} turns one on for members or for everyone, and the four core modules are always there.`}><Trans context="Modules, InfoTip">turns on</Trans></InfoTip>{" "}
-            what it needs and leaves the rest on the shelf, and every card{" "}
-            <InfoTip tip={`On a card, "${TIER_PILL.connected}" means the module talks to a service that runs somewhere else, and "${TIER_PILL.managed}" means a vendor runs it for you. A card with neither pill runs entirely here.`}><Trans context="Modules, InfoTip">wears its pills</Trans></InfoTip>{" "}
-            so you can read it at a glance.
+            <Trans context="module library lede: what the page holds">Every tool this platform has.</Trans>{" "}
+            {viewer.canSwitch && (
+              <>
+                <Trans context="module library lede: said to a reader who can turn a module on">Turn on the ones your village wants.</Trans>{" "}
+              </>
+            )}
+            {/* Rye, 28 Nov 2026: for a reader who can turn modules on, the lede is his two sentences and nothing after them. */}
+            {!viewer.canSwitch && (
+              <>
+                A village{" "}
+                <InfoTip tip={`Every module ships off. ${catalyst.aNameCap} turns one on for members or for everyone, and the four core modules are always there.`}><Trans context="Modules, InfoTip">turns on</Trans></InfoTip>{" "}
+                what it needs and leaves the rest on the shelf, and every card{" "}
+                <InfoTip tip={`On a card, "${TIER_PILL.connected}" means the module talks to a service that runs somewhere else, and "${TIER_PILL.managed}" means a vendor runs it for you. A card with neither pill runs entirely here.`}><Trans context="Modules, InfoTip">wears its pills</Trans></InfoTip>{" "}
+                so you can read it at a glance.
+              </>
+            )}
           </p>
           {steward && !viewer.launched && (
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
@@ -246,6 +265,14 @@ export default function Modules() {
         )}
       </div>
       </div>
+  );
+}
+
+export default function Modules() {
+  return (
+    <Layout>
+      {/* The night world (public launch QA, 24 Nov 2026): the sheet's look, same words. */}
+      <ModuleLibraryBody />
     </Layout>
   );
 }

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
 // Nineteen icons left this list when navGroups and CONTENT_SECTIONS moved to
 // client/src/components/admin/: they were the nav's icons, not this file's.
 import CirclePicker from "@/components/circles/CirclePicker";
@@ -23,7 +23,7 @@ import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
-import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
+import { changedKeys, confirmLeave, installLeaveGuard } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
@@ -37,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
@@ -47,24 +47,33 @@ import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import { adminRootClass, readAdminNight, writeAdminNight } from "@/components/admin/adminNight";
 import { AdminSeraChip, SeraAdminHome } from "@/components/admin/AdminSeraLink";
 import { tabFromSearch } from "@/components/admin/adminAreas";
-import AdminSearch from "@/components/admin/search/AdminSearch";
+import { leftAdminTarget, settleTabAddress, tabLanding } from "@/components/admin/adminTabAliases";
+import AdminSearch from "@/components/admin/search/AdminSearch"; import { SeasonRemove, SeasonSeatTerms, type FollowingSeat } from "@/components/admin/SeasonAsks";
 import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
+import ReadFailed from "@/components/admin/ReadFailed";
 import { isSnoozed } from "@/components/admin/adminSnooze";
 import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
 
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
+// The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
+const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
+// The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
+const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
+// "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
+// The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
+const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
+const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
-const PricingDeskTab = lazy(() => import("@/components/admin/PricingDeskTab"));
-const BudgetsTab = lazy(() => import("@/components/admin/BudgetsTab"));
-// Compare proposals side by side (the lead, 20 Nov 2026), lazy so the first page never pays for it.
+const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
 const CompareTab = lazy(() => import("@/components/admin/CompareTab"));
 const RoleDiscoverTab = lazy(() => import("@/components/admin/RoleDiscoverTab"));
 const ArtLibraryTab = lazy(() => import("@/components/admin/ArtLibraryTab"));
 import { TIER_PILL } from "@shared/moduleCatalog";
-import { adminNavRailClass, filterNavByModules, TAB_MODULE, type TabBadge } from "@/lib/adminNav";
+import { adminNavRailClass, filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
 import { AdminGoLive } from "@/components/modules/GoLiveCard";
 import type { ModuleLifecycle } from "@shared/modules";
 import type { UploadsSweepReport } from "@shared/uploadsSweep";
@@ -78,9 +87,19 @@ import NoticeWordsPanel from "@/components/admin/NoticeWordsPanel";
 import LookPanel from "@/components/LookPanel";
 import IdentityPackPanel from "@/components/IdentityPackPanel";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import FeedbackShot from "@/components/admin/FeedbackShot";
+import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
+import { hasAdminAccess } from "@/lib/adminAccess";
+import { authToken } from "@/lib/gameApi";
+import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
+import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
+import { hallFromReview, hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
 import { putSubmissionStatus } from "@/components/admin/submissionStatus";
@@ -96,6 +115,7 @@ import EventsAdminPanel from "@/components/EventsAdminPanel";
 import ResourcesAdminPanel from "@/components/power/ResourcesAdminPanel";
 import { CrowdpoolAdminTab, ForumCategoriesEditor, ToolsCategoriesEditor } from "@/components/admin/ModuleConfigPanels";
 import VillageAnswers from "@/components/admin/VillageAnswers";
+import { useLaunchBanner } from "@/components/admin/launchBanner";
 import VillageCurrencyField from "@/components/admin/VillageCurrencyField";
 import { BadgeDefinitionRow } from "@/components/admin/BadgeMultipliersEditor";
 import SeasonTimezoneField from "@/components/admin/SeasonTimezoneField";
@@ -117,6 +137,7 @@ import SetupSection from "@/components/admin/SetupSection";
 import BrandTextField from "@/components/admin/BrandTextField";
 import HandoverTab from "@/components/admin/HandoverTab";
 import AdminGate from "@/components/admin/AdminGate";
+import CreditSaleMissing, { readCreditSale } from "@/components/admin/CreditSaleMissing";
 import FailuresTab from "@/components/admin/FailuresTab";
 import PortalVisitorsTab from "@/components/admin/PortalVisitorsTab";
 import SecretsKeyBanner, { SealedSaveButton } from "@/components/admin/SecretsKeyBanner";
@@ -157,7 +178,7 @@ async function saveProblem(res: Response, fallback = ""): Promise<string> {
 }
 
 /**
- * One locale decision for the moderation queues, so a card and the line under
+ * One locale decision for the Reports queue, so a card and the line under
  * it never disagree about how a date looks.
  */
 function shortDate(iso: string): string {
@@ -165,8 +186,8 @@ function shortDate(iso: string): string {
 }
 
 /**
- * Who closed a report, and when. Both moderation queues render it, so the
- * forum and the message queue stay one pattern for a moderator.
+ * Who closed a report, and when. Both kinds of card in the Reports queue
+ * render it, so a forum report and a message report stay one pattern.
  */
 function ResolutionNote({ report }: { report: { status: string; resolvedBy?: string | null; resolvedAt?: string | null } }) {
   const line = resolutionLine(report, shortDate);
@@ -175,218 +196,210 @@ function ResolutionNote({ report }: { report: { status: string; resolvedBy?: str
 }
 
 /**
- * Forum moderation, which had no surface at all.
+ * ONE REPORTS QUEUE: every flag a member raises, on the forum or in a private
+ * message (cut C7, 27 Nov 2026).
  *
- * Three endpoints have existed since the forum shipped — the report queue,
- * resolving a report, and hiding or locking a thread — and not one of them had
- * a caller anywhere in the client. Meanwhile the server auto-hides a thread
- * once enough people softly report it. So the village could silence a
- * conversation on its own, and the stewards had no way to see that it had
- * happened, why, or how to put it back. Moderation that only ever removes is
- * not moderation.
+ * It was two tabs, Moderation and Message Reports, built to match on purpose:
+ * the same status chips, the same card, the same two verbs. A moderator
+ * learned one pattern and still had two places to look. It is one list now,
+ * newest first, and each card keeps every act its own tab had.
+ *
+ * THE FORUM HALF. Three endpoints have existed since the forum shipped (the
+ * report queue, resolving a report, and hiding or locking a thread) and for a
+ * long time none had a caller. Meanwhile the server auto-hides a thread once
+ * enough people softly report it, so the village could silence a conversation
+ * on its own and the stewards had no way to see it or put it back. Moderation
+ * that only ever removes is not moderation.
+ *
+ * THE MESSAGES HALF, AND WHAT IT DELIBERATELY DOES NOT SHOW. Private
+ * correspondence is the whole difference. The server hands over one message
+ * body and the thread it sat in, and that is all a card renders: no
+ * surrounding lines, no author name, no link into the conversation. A direct
+ * thread is never named, because its name is the two people in it. The page
+ * says so out loud, so a moderator knows they are judging one line and not a
+ * thread.
+ *
+ * EACH HALF FOLLOWS ITS MODULE. `/api/admin/forum` and `/api/admin/messages`
+ * each mount behind their module, so the queue reads only the half that is on
+ * (TAB_MODULES in client/src/lib/adminNav.ts).
  */
-function ForumModerationTab({ password }: { password: string }) {
-  const [status, setStatus] = useState<"open" | "resolved" | "dismissed">("open");
-  const [reports, setReports] = useState<any[] | null>(null);
-  const [busy, setBusy] = useState<string>("");
+type QueuedReport = { kind: "forum"; r: any } | { kind: "message"; r: MessageReport };
+/** The address comes first: scripts/check-admin-reach.mjs reads a call's first argument to find a route's door. */
+type ReportAct = (url: string, method: "PUT" | "POST", body: unknown, okMsg: string, fallback: string, key: string) => void;
 
-  const load = useCallback(() => {
-    setReports(null);
-    fetch(`${API_BASE}/admin/forum/reports?status=${status}`, { headers: authHeaders(password) })
-      .then((r) => (r.ok ? r.json() : []))
-      .then(setReports)
-      .catch(() => setReports([]));
-  }, [password, status]);
-  useEffect(load, [load]);
+const reportTime = (q: QueuedReport) => new Date(q.r.at).getTime() || 0;
 
-  const act = async (url: string, body: any, okMsg: string, key: string) => {
-    setBusy(key);
-    try {
-      const res = await fetch(url, {
-        method: url.includes("/reports/") ? "PUT" : "POST",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Failed");
-      toast.success(okMsg);
-      load();
-    } catch (e: any) {
-      toast.error(e?.message || "Failed");
-    } finally {
-      setBusy("");
-    }
-  };
-
+/** A forum report: read it, hide it or put it back, lock replies, and close the report. */
+function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: boolean; act: ReportAct }) {
+  const moderate = (body: unknown, okMsg: string) => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, "POST", body, okMsg, "Failed", `forum:${r.id}`);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/forum/reports/${r.id}`, "PUT", { status }, okMsg, "Failed", `forum:${r.id}`);
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-display font-bold text-gray-900"><Trans context="Admin, h2">Moderation</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
-          <Trans context="Admin, p">What the village has flagged, and what it has already hidden on its own.
-          Hiding is always reversible. Nothing here deletes anyone's words.
-        </Trans></p>
+    <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="forum">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <p className="font-medium text-gray-900 break-words">{r.threadTitle}</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            <Trans context="Admin, p">{r.severity === "hard" ? "Serious report" : "Flagged"} by {r.reporter} ·{" "}
+            {new Date(r.at).toLocaleDateString()}
+            {r.replyId ? " · on a reply" : ""}</Trans>
+          </p>
+          {r.reason && <p className="text-sm text-gray-600 mt-2 break-words">"{r.reason}"</p>}
+          {/* Who closed it and when. Written on every close since the
+              queue shipped, and read by nobody until now. */}
+          <ResolutionNote report={r} />
+        </div>
+        {r.alreadyHidden && (
+          <span className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1 shrink-0">
+            <Trans context="Admin, span">Auto-hidden
+          </Trans></span>
+        )}
       </div>
-
-      {/* The category list, which the forum has validated on every write and
-          read on every request since it shipped, with no editor anywhere. */}
-      <ForumCategoriesEditor password={password} />
-
-      <div className="flex flex-wrap gap-2">
-        {(["open", "resolved", "dismissed"] as const).map((s) => (
+      <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
+        <a
+          href={`/forum/${r.threadId}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50"
+        >
+          <Trans context="Admin, a">Read it
+        </Trans></a>
+        {r.alreadyHidden ? (
           <button
-            key={s}
-            onClick={() => setStatus(s)}
-            aria-pressed={status === s}
-            className={`text-sm rounded-lg px-3 py-1.5 border capitalize transition-colors ${
-              status === s
-                ? "bg-teal-deep text-white border-teal-deep"
-                : "bg-white text-gray-600 border-gray-200 hover:border-teal-deep/40"
-            }`}
+            disabled={busy}
+            onClick={() => moderate({ action: "restore" }, "Back in the open")}
+            className="text-xs text-emerald-700 border border-emerald-200 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 disabled:opacity-40"
           >
-            {s}
-          </button>
-        ))}
-      </div>
-
-      {reports === null && <p className="text-sm text-muted-foreground"><Trans context="Admin, p">Loading…</Trans></p>}
-      {reports?.length === 0 && (
-        <p className="text-sm text-gray-500 bg-gray-50 border border-gray-100 rounded-xl p-6">
-          <Trans context="Admin, p">Nothing {status}. A quiet queue is the good outcome.
-        </Trans></p>
-      )}
-
-      <div className="space-y-3">
-        {(reports ?? []).map((r) => (
-          <div key={r.id} className="bg-white border border-gray-100 rounded-xl p-4">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="min-w-0">
-                <p className="font-medium text-gray-900 break-words">{r.threadTitle}</p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  <Trans context="Admin, p">{r.severity === "hard" ? "Serious report" : "Flagged"} by {r.reporter} ·{" "}
-                  {new Date(r.at).toLocaleDateString()}
-                  {r.replyId ? " · on a reply" : ""}</Trans>
-                </p>
-                {r.reason && <p className="text-sm text-gray-600 mt-2 break-words">"{r.reason}"</p>}
-                {/* Who closed it and when. Written on every close since the
-                    queue shipped, and read by nobody until now. */}
-                <ResolutionNote report={r} />
-              </div>
-              {r.alreadyHidden && (
-                <span className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1 shrink-0">
-                  <Trans context="Admin, span">Auto-hidden
-                </Trans></span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
-              <a
-                href={`/forum/${r.threadId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50"
-              >
-                <Trans context="Admin, a">Read it
-              </Trans></a>
-              {r.alreadyHidden ? (
-                <button
-                  disabled={busy === r.id}
-                  onClick={() => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, { action: "restore" }, "Back in the open", r.id)}
-                  className="text-xs text-emerald-700 border border-emerald-200 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 disabled:opacity-40"
-                >
-                  <Trans context="Admin, button">Put it back
-                </Trans></button>
-              ) : (
-                <button
-                  disabled={busy === r.id}
-                  onClick={() => {
-                    const reason = window.prompt("Why is this being hidden? The author is told.");
-                    if (reason === null) return;
-                    act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, { action: "hide", reason }, "Hidden", r.id);
-                  }}
-                  className="text-xs text-red-600 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 disabled:opacity-40"
-                >
-                  <Trans context="Admin, button">Hide it
-                </Trans></button>
-              )}
-              <button
-                disabled={busy === r.id}
-                onClick={() => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, { action: "lock" }, "Locked to new replies", r.id)}
-                className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
-              >
-                <Trans context="Admin, button">Lock replies
-              </Trans></button>
-              {status === "open" && (
-                <>
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => act(`${API_BASE}/admin/forum/reports/${r.id}`, { status: "resolved" }, "Marked handled", r.id)}
-                    className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    <Trans context="Admin, button">Handled
-                  </Trans></button>
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => act(`${API_BASE}/admin/forum/reports/${r.id}`, { status: "dismissed" }, "Dismissed", r.id)}
-                    className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    <Trans context="Admin, button">Nothing wrong here
-                  </Trans></button>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
+            <Trans context="Admin, button">Put it back
+          </Trans></button>
+        ) : (
+          <button
+            disabled={busy}
+            onClick={() => {
+              const reason = window.prompt("Why is this being hidden? The author is told.");
+              if (reason === null) return;
+              moderate({ action: "hide", reason }, "Hidden");
+            }}
+            className="text-xs text-red-600 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 disabled:opacity-40"
+          >
+            <Trans context="Admin, button">Hide it
+          </Trans></button>
+        )}
+        <button
+          disabled={busy}
+          onClick={() => moderate({ action: "lock" }, "Locked to new replies")}
+          className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
+        >
+          <Trans context="Admin, button">Lock replies
+        </Trans></button>
+        {open && (
+          <>
+            <button
+              disabled={busy}
+              onClick={() => close("resolved", "Marked handled")}
+              className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
+            >
+              <Trans context="Admin, button">Handled
+            </Trans></button>
+            <button
+              disabled={busy}
+              onClick={() => close("dismissed", "Dismissed")}
+              className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
+            >
+              <Trans context="Admin, button">Nothing wrong here
+            </Trans></button>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-/**
- * Direct-message reports, which went into a void.
- *
- * Members have always been able to flag a line in a private conversation
- * (`Messages.tsx`), the server has always stored it, and the queue that reads
- * those rows plus the route that resolves one have had no caller anywhere in
- * the client. So somebody reporting harassment got a success path into
- * nothing, and the platform never told them otherwise.
- *
- * Built to match the forum queue above on purpose: the same status chips, the
- * same card, the same two verbs. A moderator learns one pattern.
- *
- * WHAT THIS DELIBERATELY DOES NOT SHOW. Private correspondence is the whole
- * difference from the forum queue. The server hands over one message body and
- * the thread it sat in, and that is all this renders: no surrounding lines, no
- * author name, no link into the conversation. A direct thread is never named,
- * because its name is the two people in it. The card says so out loud, so a
- * moderator knows they are judging one line and not a thread.
- */
-function MessageReportsTab({ password }: { password: string }) {
+/** A report on one private message: the one line, why it was flagged, and the two ways to close it. */
+function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; act: ReportAct }) {
+  const line = reportedLine(r);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/messages/reports/${r.id}`, "PUT", { status }, okMsg, "That report could not be updated.", `message:${r.id}`);
+  return (
+    <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="message">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <p className="font-medium text-gray-900 break-words">{reportPlace(r)}</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            <Trans context="Admin, p">Reported by {r.reporter} · {new Date(r.at).toLocaleDateString()}</Trans>
+          </p>
+        </div>
+        {r.deleted && (
+          <span className="text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-full px-2.5 py-1 shrink-0">
+            <Trans context="Admin, span">Deleted by its author
+          </Trans></span>
+        )}
+      </div>
+
+      <blockquote
+        className={`mt-3 border-l-2 pl-3 text-sm break-words ${
+          line.present ? "border-gray-300 text-gray-800" : "border-gray-200 text-gray-500 italic"
+        }`}
+      >
+        {line.text}
+      </blockquote>
+
+      {r.reason && (
+        <p className="text-sm text-gray-600 mt-2 break-words">
+          <Trans context="Admin, p">Why they flagged it: "{r.reason}"
+        </Trans></p>
+      )}
+
+      <ResolutionNote report={r} />
+
+      {canAct(r) && (
+        <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
+          <button
+            disabled={busy}
+            onClick={() => close("resolved", "Marked handled")}
+            className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
+          >
+            <Trans context="Admin, button">Handled
+          </Trans></button>
+          <button
+            disabled={busy}
+            onClick={() => close("dismissed", "Dismissed")}
+            className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
+          >
+            <Trans context="Admin, button">Nothing wrong here
+          </Trans></button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ReportsTab({ password, forum = true, messages = true }: { password: string; forum?: boolean; messages?: boolean }) {
   const [status, setStatus] = useState<ReportStatus>("open");
-  const [reports, setReports] = useState<MessageReport[] | null>(null);
+  const [reports, setReports] = useState<QueuedReport[] | null>(null);
   const [busy, setBusy] = useState<string>("");
 
   const load = useCallback(() => {
     setReports(null);
-    fetch(`${API_BASE}/admin/messages/reports?status=${status}`, { headers: authHeaders(password) })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows) => setReports(Array.isArray(rows) ? rows : []))
-      .catch(() => setReports([]));
-  }, [password, status]);
+    const rows = (res: Promise<Response>) => res.then((r) => (r.ok ? r.json() : [])).then((d) => (Array.isArray(d) ? d : [])).catch(() => []);
+    Promise.all([
+      forum ? rows(fetch(`${API_BASE}/admin/forum/reports?status=${status}`, { headers: authHeaders(password) })) : [],
+      messages ? rows(fetch(`${API_BASE}/admin/messages/reports?status=${status}`, { headers: authHeaders(password) })) : [],
+    ]).then(([posts, lines]) => {
+      const all: QueuedReport[] = [...posts.map((r: any) => ({ kind: "forum" as const, r })), ...lines.map((r: MessageReport) => ({ kind: "message" as const, r }))];
+      setReports(all.sort((a, b) => reportTime(b) - reportTime(a)));
+    });
+  }, [password, status, forum, messages]);
   useEffect(load, [load]);
 
-  const resolve = async (id: string, next: "resolved" | "dismissed", okMsg: string) => {
-    setBusy(id);
+  const act: ReportAct = async (url, method, body, okMsg, fallback, key) => {
+    setBusy(key);
     try {
-      const res = await fetch(`${API_BASE}/admin/messages/reports/${id}`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ status: next }),
-      });
+      const res = await fetch(url, { method, headers: authHeaders(password, { "Content-Type": "application/json" }), body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "That report could not be updated."));
+      if (!res.ok) throw new Error(refusal(data, fallback));
       toast.success(okMsg);
       load();
     } catch (e: any) {
-      toast.error(e?.message || "That report could not be updated.");
+      toast.error(e?.message || fallback);
     } finally {
       setBusy("");
     }
@@ -395,10 +408,18 @@ function MessageReportsTab({ password }: { password: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-display font-bold text-gray-900"><Trans context="Admin, h2">Message Reports</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
-          <Trans context="Admin, p">Lines members have flagged inside private conversations. {DISCLOSURE_NOTE}</Trans>
-        </p>
+        <h2 className="text-2xl font-display font-bold text-gray-900"><Trans context="Admin, h2">Reports</Trans></h2>
+        {forum && (
+          <p className="text-sm text-gray-500 mt-1">
+            <Trans context="Admin, p">What the village has flagged, and what it has already hidden on its own.
+            Hiding is always reversible. Nothing here deletes anyone's words.
+          </Trans></p>
+        )}
+        {messages && (
+          <p className="text-sm text-gray-500 mt-1">
+            <Trans context="Admin, p">Lines members have flagged inside private conversations. {DISCLOSURE_NOTE}</Trans>
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -426,62 +447,15 @@ function MessageReportsTab({ password }: { password: string }) {
       )}
 
       <div className="space-y-3">
-        {(reports ?? []).map((r) => {
-          const line = reportedLine(r);
-          return (
-            <div key={r.id} className="bg-white border border-gray-100 rounded-xl p-4">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <p className="font-medium text-gray-900 break-words">{reportPlace(r)}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    <Trans context="Admin, p">Reported by {r.reporter} · {new Date(r.at).toLocaleDateString()}</Trans>
-                  </p>
-                </div>
-                {r.deleted && (
-                  <span className="text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-full px-2.5 py-1 shrink-0">
-                    <Trans context="Admin, span">Deleted by its author
-                  </Trans></span>
-                )}
-              </div>
-
-              <blockquote
-                className={`mt-3 border-l-2 pl-3 text-sm break-words ${
-                  line.present ? "border-gray-300 text-gray-800" : "border-gray-200 text-gray-500 italic"
-                }`}
-              >
-                {line.text}
-              </blockquote>
-
-              {r.reason && (
-                <p className="text-sm text-gray-600 mt-2 break-words">
-                  <Trans context="Admin, p">Why they flagged it: "{r.reason}"
-                </Trans></p>
-              )}
-
-              <ResolutionNote report={r} />
-
-              {canAct(r) && (
-                <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => void resolve(r.id, "resolved", "Marked handled")}
-                    className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    <Trans context="Admin, button">Handled
-                  </Trans></button>
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => void resolve(r.id, "dismissed", "Dismissed")}
-                    className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
-                  >
-                    <Trans context="Admin, button">Nothing wrong here
-                  </Trans></button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {(reports ?? []).map((q) => (q.kind === "forum"
+          ? <ForumReportCard key={`forum:${q.r.id}`} r={q.r} open={status === "open"} busy={busy === `forum:${q.r.id}`} act={act} />
+          : <MessageReportCard key={`message:${q.r.id}`} r={q.r} busy={busy === `message:${q.r.id}`} act={act} />))}
       </div>
+
+      {/* The category list, which the forum has validated on every write and read on every request since it shipped, with
+          no editor anywhere. It sits BELOW the queue: the reports are what a moderator came to read, and the editor was
+          the first thing on the page (polish after train 148, P7). */}
+      {forum && <ForumCategoriesEditor password={password} />}
     </div>
   );
 }
@@ -744,7 +718,7 @@ function prettyType(t: string) {
 
 // ── Submissions Tab ───────────────────────────────────────────────────────────
 
-export function SubmissionsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [filter, setFilter] = useSubmissionFilter();
   const [loading, setLoading] = useState(true);
@@ -811,13 +785,13 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                   {expanded === s.id ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                 </div>
               </button>
-              <SubmissionHandling password={password} submission={s} onChanged={load} />
+              <SubmissionHandling password={password} submission={s} onChanged={load} oneSystem={oneSystem} />
 
               {expanded === s.id && (
                 <div className="px-5 py-4 border-t border-gray-100 bg-gray-50">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
-                    <select
+                    {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
                       value={s.status ?? "new"}
                       onChange={(e) => setStatus(s.id, e.target.value, s.type)}
                       className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
@@ -825,7 +799,7 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                       {SUBMISSION_STATUSES.map((st) => (
                         <option key={st} value={st}>{prettyType(st)}</option>
                       ))}
-                    </select>
+                    </select>}
                     {s.userId && (
                       <span className="text-xs text-emerald-600">
                         <Trans context="Admin, span">Signed-in member{s.userName ? ` · ${s.userName}` : ""}{s.rewarded ? " · welcomed into the game ✓" : ""}</Trans>
@@ -2417,134 +2391,12 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
   );
 }
 
-// ── Visit Program Admin Tab (NEW-5) ───────────────────────────────────────────
-
-interface VisitType {
-  id: string;
-  title: string;
-  duration: string;
-  format: string;
-  cost: string;
-  description: string;
-  cta_label: string;
-  cta_url: string;
-  order: number;
-}
-
-interface VisitConfig {
-  hero_subtitle: string;
-  visit_types: VisitType[];
-  logistics: { getting_there: string; accommodation: string; what_to_bring: string; contact_note: string };
-}
-
-function VisitAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
-  const [cfg, setCfg] = useState<VisitConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/admin/visit-config`, { headers: authHeaders(password) });
-      setCfg(await res.json());
-    } catch { toast.error(t({ message: "Failed to load", context: "Admin, toast" })); }
-    setLoading(false);
-  }, [password]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const save = async () => {
-    if (!cfg) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`${API_BASE}/admin/visit-config`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(cfg),
-      });
-      // The server refuses a call-to-action link that points into the investor
-      // vault, and it says which door is open in a whole sentence. Throwing an
-      // empty Error here turned that sentence into "Save failed", so an admin
-      // met a wall with no reason on it and no way to guess the reason.
-      if (!res.ok) throw new Error(await saveProblem(res));
-      toast.success(t({ message: "Saved", context: "Admin, toast" }));
-    } catch (e) { toast.error(e instanceof Error && e.message ? e.message : "Save failed"); }
-    setSaving(false);
-  };
-
-  const updateVisitType = (idx: number, patch: Partial<VisitType>) => {
-    if (!cfg) return;
-    const next = { ...cfg, visit_types: cfg.visit_types.map((v, i) => i === idx ? { ...v, ...patch } : v) };
-    setCfg(next);
-  };
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Visit Program</Trans></h2>
-          <p className="text-sm text-gray-500 mt-1"><Trans context="Admin, p">Controls the /visit page.</Trans></p>
-        </div>
-        <button onClick={save} disabled={saving || loading} className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50">
-          {saving ? "Saving..." : "Save"}
-        </button>
-      </div>
-      {loading || !cfg ? (
-        <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>
-      ) : (
-        <div className="space-y-6">
-          <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="Admin, label">Hero Subtitle</Trans></label>
-            <textarea
-              value={cfg.hero_subtitle}
-              onChange={(e) => setCfg({ ...cfg, hero_subtitle: e.target.value })}
-              rows={2}
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y"
-            />
-          </div>
-
-          <div>
-            <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3"><Trans context="Admin, h3">Visit Types</Trans></h3>
-            <div className="space-y-3">
-              {cfg.visit_types.map((v, idx) => (
-                <div key={v.id} className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="text" value={v.title} onChange={(e) => updateVisitType(idx, { title: e.target.value })} placeholder={t({ message: "Title", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                    <input type="text" value={v.duration} onChange={(e) => updateVisitType(idx, { duration: e.target.value })} placeholder={t({ message: "Duration", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                    <input type="text" value={v.format} onChange={(e) => updateVisitType(idx, { format: e.target.value })} placeholder={t({ message: "Format", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                    <input type="text" value={v.cost} onChange={(e) => updateVisitType(idx, { cost: e.target.value })} placeholder={t({ message: "Cost", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                  </div>
-                  <textarea value={v.description} onChange={(e) => updateVisitType(idx, { description: e.target.value })} placeholder={t({ message: "Description", context: "Admin, placeholder" })} rows={2} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="text" value={v.cta_label} onChange={(e) => updateVisitType(idx, { cta_label: e.target.value })} placeholder={t({ message: "CTA Label", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                    <input type="text" value={v.cta_url} onChange={(e) => updateVisitType(idx, { cta_url: e.target.value })} placeholder={t({ message: "https://..., mailto:..., or /visit. Blank shows the contact form", context: "Admin, placeholder" })} className="px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3"><Trans context="Admin, h3">Logistics</Trans></h3>
-            <div className="space-y-3">
-              {(["getting_there", "accommodation", "what_to_bring", "contact_note"] as const).map((k) => (
-                <div key={k}>
-                  <label className="text-xs font-medium text-gray-500 block mb-1">{k.replace(/_/g, " ")}</label>
-                  <textarea
-                    value={cfg.logistics[k]}
-                    onChange={(e) => setCfg({ ...cfg, logistics: { ...cfg.logistics, [k]: e.target.value } })}
-                    rows={2}
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+// ── Visit Program: one editor, inside Pages (cut C6, 27 Nov 2026) ─────────────
+//
+// The Visit Program tab lived here. Two editors wrote the same document, and
+// this one could only change the cards a village started with. The one that
+// stays is components/admin/pages/VisitProgramEditor.tsx, on the Visit page
+// in Pages, and `?tab=visit-config` lands on it (adminTabAliases.ts).
 
 // ── Investor Summary Admin Tab (NEW-6) ────────────────────────────────────────
 
@@ -2583,9 +2435,10 @@ function InvestorSummaryAdminTab({ password }: { password: string }) { const { t
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify(cfg),
       });
-      // Same reason as VisitAdminTab above: this page is public, the server
-      // refuses a CTA that would publish a vault document, and the admin has
-      // to be able to read why.
+      // This page is public, and the server refuses a CTA that would publish a
+      // vault document. It says which door is open in a whole sentence, and an
+      // empty Error here turned that sentence into "Save failed", so the
+      // server's own words go on the toast.
       if (!res.ok) throw new Error(await saveProblem(res));
       toast.success(t({ message: "Saved", context: "Admin, toast" }));
     } catch (e) { toast.error(e instanceof Error && e.message ? e.message : "Save failed"); }
@@ -2655,38 +2508,11 @@ function InvestorSummaryAdminTab({ password }: { password: string }) { const { t
   );
 }
 
-// ── Game Admin: Quest Claims, a door to /review ───────────────────────────────
-
-/**
- * The consent queue lives on /review now (client/src/components/review/ConsentQueue.tsx).
- *
- * This tab was the only consent screen for as long as the server has let a
- * steward who is not an admin consent, and `AdminGate` refused every one of
- * them. Its amount box also opened at a hardcoded 50, a certain 409 on any
- * quest whose advertised range leaves 50 out. The screen on /review answers
- * anybody holding `quest.consent`, opens each box on the quest's floor and
- * refuses what the consent route would refuse, so this stays only as a door
- * where admins already look for it.
- */
-function QuestClaimsTab() {
-  return (
-    <div>
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Quest Claims</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1"><Trans context="Admin, p">Consent releases the reward. Value only moves with a human yes.</Trans></p>
-      </div>
-      <div className="bg-white border border-gray-100 rounded-xl p-5">
-        <p className="text-sm text-gray-700">
-          <Trans context="Admin, p">Finished work waiting for a witness is on the Review page, beside the other things a steward
-          decides. Stewards who are not admins can open it there.
-        </Trans></p>
-        <a href="/review" className="inline-block mt-3 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium">
-          <Trans context="Admin, a">Open Review
-        </Trans></a>
-      </div>
-    </div>
-  );
-}
+// ── Quest Claims: folded into the review list (cut C4, 27 Nov 2026) ───────────
+//
+// The tab held one link. Finished work waiting for a witness is a kind on the
+// review list, which answers anybody holding `quest.consent`, and
+// `?tab=quest-claims` redirects to it (adminTabAliases.ts).
 
 /**
  * The quest LIBRARY, not the claims on it.
@@ -4234,7 +4060,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
  * reasons shown, not hidden), append-only prices with a required note,
  * treasury stock under the shared mint cap, and the order book.
  */
-function ExchangeAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function ExchangeAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [off, setOff] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -4375,72 +4201,6 @@ function ExchangeAdminTab({ password }: { password: string }) { const { t } = us
           </>
         )}
       </div>
-
-      {/* L9: the library-credit sale card. Selling a shelf-backed credit
-          changes what the token IS, so it opens like trading opened —
-          read here, accepted by a named admin, stamped by the server. */}
-      {data?.creditSale?.libraryOn && (
-        <div className={`rounded-xl border p-5 ${data.creditSale.open ? "border-teal-deep/30 bg-teal-deep/5" : "border-amber-200 bg-amber-50/50"}`}>
-          <h3 className="font-semibold text-gray-900 mb-1">
-            <Trans context="Admin, h3">Selling library credits is {data.creditSale.open ? "OPEN" : "CLOSED"}</Trans>
-          </h3>
-          {data.creditSale.open ? (
-            <>
-              <p className="text-xs text-gray-500 mb-3">
-                <Trans context="Admin, p">Library credits can be listed and sold for fiat like any credit token.
-                Accepted {data.creditSale.ack?.acceptedAt ? new Date(data.creditSale.ack.acceptedAt).toLocaleDateString() : "-"} by{" "}
-                {data.creditSale.ack?.acceptedBy ?? "-"} (card {data.creditSale.ack?.cardVersion}). Swapping stays sealed regardless.
-              </Trans></p>
-              <button
-                onClick={async () => {
-                  if (!window.confirm("Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.")) return;
-                  const d = await call("/admin/modules/library/config", { config: { creditSaleEnabled: false } }, "PUT");
-                  if (d) { toast.success("Credit sales closed"); load(); }
-                }}
-                className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
-              >
-                <Trans context="Admin, button">Close credit sales
-              </Trans></button>
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-gray-500 mb-2">
-                <Trans context="Admin, p">Before you open this, read what it changes (card {data.creditSale.cardVersion}):
-              </Trans></p>
-              <ul className="text-xs text-gray-600 space-y-1.5 mb-3 list-disc pl-4">
-                <li>
-                  <Trans context="Admin, li">Today every library credit is backed by a physical item someone brought
-                  to the shelf. A SOLD credit is backed by money instead, and after the
-                  sale, the two are indistinguishable claims on the same shelves.
-                </Trans></li>
-                <li>
-                  <Trans context="Admin, li">If more credits circulate than the shelves can honor, the promise
-                  behind every credit, including the earned ones, weakens. Stock
-                  the treasury conservatively and watch the ledger's two provenances
-                  (sys:library-mint = shelf-backed intake; sys:mint = sold stock).
-                </Trans></li>
-                <li>
-                  <Trans context="Admin, li">Prepaid credits can be a regulated product (gift-card and escheatment
-                  law in some places). This is the point to ask a lawyer, not after.
-                </Trans></li>
-                <li><Trans context="Admin, li">Fiat still flows IN only, and credits still never swap. This card opens the shop, never the market.</Trans></li>
-              </ul>
-              <button
-                onClick={async () => {
-                  if (!window.confirm(`Accept caution card ${data.creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`)) return;
-                  const d = await call("/admin/modules/library/config", {
-                    config: { creditSaleEnabled: true, creditSaleAck: { cardVersion: data.creditSale.cardVersion } },
-                  }, "PUT");
-                  if (d) { toast.success("Credit sales open. List and price library-credit below"); load(); }
-                }}
-                className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
-              >
-                <Trans context="Admin, button">Accept and open credit sales
-              </Trans></button>
-            </>
-          )}
-        </div>
-      )}
 
       {/* Listings */}
       <div className="bg-white border border-gray-100 rounded-xl p-5">
@@ -4974,8 +4734,12 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
  * the loan pipeline with its single terminal, and the invariants made
  * visible: escrow reconciliation and supply-vs-backing.
  */
-function LibraryAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (tab: string) => void }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function LibraryAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (tab: string) => void }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
+  // The credit-sale card's state. The exchange's own read serves it (GET /api/admin/exchange), and
+  // answers only while the exchange is on; when it does not answer, the place says why (CreditSaleMissing).
+  // Read on its own, so the desk never waits for the exchange's books.
+  const [creditSale, setCreditSale] = useState<any>(null);
   const [off, setOff] = useState(false);
   const [loading, setLoading] = useState(true);
   const [players, setPlayers] = useState<any[]>([]);
@@ -4985,6 +4749,8 @@ function LibraryAdminTab({ password, onOpenTab }: { password: string; onOpenTab:
 
   const load = useCallback(async () => {
     setLoading(true);
+    fetch(`${API_BASE}/admin/exchange`, { headers: authHeaders(password) })
+      .then(readCreditSale).then(setCreditSale).catch(() => setCreditSale({ missing: "unread" }));
     try {
       const [lRes, pRes] = await Promise.all([
         fetch(`${API_BASE}/admin/library`, { headers: authHeaders(password) }),
@@ -5061,6 +4827,75 @@ function LibraryAdminTab({ password, onOpenTab }: { password: string; onOpenTab:
           <p className="text-sm font-semibold text-gray-900"><Trans context="Admin, p">{data?.poolBalance} credit(s)</Trans></p>
         </div>
       </div>
+
+      {/* L9: the library-credit sale card. Selling a shelf-backed credit
+          changes what the token IS, so it opens like trading opened —
+          read here, accepted by a named admin, stamped by the server.
+          It sat inside the Exchange tab until 27 Nov 2026; it is the
+          library's switch (`library.creditSaleEnabled`), so it is here. */}
+      {creditSale?.missing && <CreditSaleMissing why={creditSale.missing} />}
+      {creditSale?.libraryOn && (
+        <div className={`rounded-xl border p-5 ${creditSale.open ? "border-teal-deep/30 bg-teal-deep/5" : "border-amber-200 bg-amber-50/50"}`}>
+          <h3 className="font-semibold text-gray-900 mb-1">
+            <Trans context="Admin, h3">Selling library credits is {creditSale.open ? "OPEN" : "CLOSED"}</Trans>
+          </h3>
+          {creditSale.open ? (
+            <>
+              <p className="text-xs text-gray-500 mb-3">
+                <Trans context="Admin, p">Library credits can be listed and sold for fiat like any credit token.
+                Accepted {creditSale.ack?.acceptedAt ? new Date(creditSale.ack.acceptedAt).toLocaleDateString() : "-"} by{" "}
+                {creditSale.ack?.acceptedBy ?? "-"} (card {creditSale.ack?.cardVersion}). Swapping stays sealed regardless.
+              </Trans></p>
+              <button
+                onClick={async () => {
+                  if (!window.confirm("Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.")) return;
+                  const d = await call("/admin/modules/library/config", { config: { creditSaleEnabled: false } }, "PUT");
+                  if (d) { toast.success("Credit sales closed"); load(); }
+                }}
+                className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
+              >
+                <Trans context="Admin, button">Close credit sales
+              </Trans></button>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-gray-500 mb-2">
+                <Trans context="Admin, p">Before you open this, read what it changes (card {creditSale.cardVersion}):
+              </Trans></p>
+              <ul className="text-xs text-gray-600 space-y-1.5 mb-3 list-disc pl-4">
+                <li>
+                  <Trans context="Admin, li">Today every library credit is backed by a physical item someone brought
+                  to the shelf. A SOLD credit is backed by money instead, and after the
+                  sale, the two are indistinguishable claims on the same shelves.
+                </Trans></li>
+                <li>
+                  <Trans context="Admin, li">If more credits circulate than the shelves can honor, the promise
+                  behind every credit, including the earned ones, weakens. Stock
+                  the treasury conservatively and watch the ledger's two provenances
+                  (sys:library-mint = shelf-backed intake; sys:mint = sold stock).
+                </Trans></li>
+                <li>
+                  <Trans context="Admin, li">Prepaid credits can be a regulated product (gift-card and escheatment
+                  law in some places). This is the point to ask a lawyer, not after.
+                </Trans></li>
+                <li><Trans context="Admin, li">Fiat still flows IN only, and credits still never swap. This card opens the shop, never the market.</Trans></li>
+              </ul>
+              <button
+                onClick={async () => {
+                  if (!window.confirm(`Accept caution card ${creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`)) return;
+                  const d = await call("/admin/modules/library/config", {
+                    config: { creditSaleEnabled: true, creditSaleAck: { cardVersion: creditSale.cardVersion } },
+                  }, "PUT");
+                  if (d) { toast.success("Credit sales open. List and price library-credit on the Exchange screen"); load(); }
+                }}
+                className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
+              >
+                <Trans context="Admin, button">Accept and open credit sales
+              </Trans></button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Intake */}
       <div className="bg-white border border-gray-100 rounded-xl p-5">
@@ -6465,7 +6300,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                 {proposal.ballotId && (
                   <>
                     {" "}
-                    <a href={`/decisions/${proposal.ballotId}`} className="underline">
+                    <a href={`/governance/decisions/${proposal.ballotId}`} className="underline">
                       <Trans context="Admin, a">Read the decision
                     </Trans></a>
                     .
@@ -6861,9 +6696,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
             <div key={s.id} className={`border rounded-xl overflow-hidden ${isCurrent ? "border-teal-deep" : "border-gray-200"}`}>
               <div className={`flex items-center justify-between px-4 py-2 text-xs font-semibold ${isCurrent ? "bg-teal-deep/10 text-teal-deep" : "bg-gray-50 text-gray-500"}`}>
                 <span>{isCurrent ? "Running now" : upcoming ? "Upcoming" : "Past"}</span>
-                <button onClick={() => setSeasons(seasons.filter((_, idx) => idx !== i))} className="text-red-700 hover:text-red-800 font-medium">
-                  <Trans context="Admin, button">Remove
-                </Trans></button>
+                <SeasonRemove name={s.name} goals={(s.goals ?? []).length} termsEndingWithIt={(cfg.seatsFollowing ?? []).filter((x: FollowingSeat) => x.seasonId === s.id).length} onRemove={() => setSeasons(seasons.filter((_, idx) => idx !== i))} />
               </div>
               <div className="p-4 space-y-3">
                 <div className="grid sm:grid-cols-3 gap-3">
@@ -6918,463 +6751,14 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
           <span className="text-xs text-muted-foreground">({cfg.suggestion.startsOn} → {cfg.suggestion.endsOn})</span>
         )}
       </button>
-      <SaveBar count={saving ? Math.max(seasonChanges, 1) : seasonChanges} onSave={() => save()} onDiscard={() => setCfg(base)} />
+      <SeasonSeatTerms seats={cfg.seatsFollowing} seasons={seasons} timezone={cfg.timezone ?? ""} /><SaveBar count={saving ? Math.max(seasonChanges, 1) : seasonChanges} onSave={() => save()} onDiscard={() => setCfg(base)} />
     </div>
   );
 }
 
-// ── One hero image: upload (compressed for you) or point at your own URL ──────
-
-function BrandImageField({
-  label, value, fallback, alt, password, onChange, onAltChange, altUnavailable,
-}: {
-  label: string;
-  value: string;
-  fallback: string;
-  alt: string;
-  password: string;
-  onChange: (v: string) => void;
-  onAltChange: (v: string) => void;
-  /**
-   * Why this image has no alt text to write, when it has none.
-   *
-   * The favicon is the one case: it renders as `<link rel="icon">`, so there is
-   * no `alt` attribute for a value to reach. The field used to be offered
-   * anyway and the value went into storage that nothing read. An accessibility
-   * control that discards what a founder types also records the work as done,
-   * which is worse than the missing control.
-   */
-  altUnavailable?: string;
-}) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
-  const [uploading, setUploading] = useState(false);
-  const [note, setNote] = useState("");
-  const [showUrl, setShowUrl] = useState(false);
-
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    setUploading(true);
-    setNote("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`${API_BASE}/admin/brand/image`, {
-        method: "POST", headers: authHeaders(password), body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(refusal(data, "Upload failed"));
-      onChange(data.url);
-      const saved = data.originalBytes && data.bytes
-        ? `, ${Math.round(data.originalBytes / 1024)}KB down to ${Math.round(data.bytes / 1024)}KB`
-        : "";
-      setNote(`Uploaded${saved}. Remember to save.`);
-    } catch (e: any) {
-      toast.error(e?.message || "Upload failed");
-    }
-    setUploading(false);
-  };
-
-  const src = value || fallback;
-
-  return (
-    <div>
-      <label className="text-xs font-medium text-gray-500 block mb-1">{label}</label>
-
-      {/* Preview at the shape it actually renders in, so nothing gets beheaded */}
-      <div className="relative aspect-[16/9] w-full rounded-lg bg-gray-100 overflow-hidden border border-gray-200 mb-2">
-        {src
-          ? <img src={src} alt="" className="w-full h-full object-cover" />
-          : <div className="w-full h-full flex items-center justify-center text-[11px] text-muted-foreground"><Trans context="Admin, div">No image yet</Trans></div>}
-        {uploading && (
-          <div className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs text-gray-600">
-            <Trans context="Admin, div">Compressing…
-          </Trans></div>
-        )}
-      </div>
-
-      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-deep text-white text-xs font-medium cursor-pointer hover:bg-teal-deep-dark">
-        <Upload className="w-3.5 h-3.5" />
-        {value ? "Replace image" : "Upload image"}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
-          className="hidden"
-          disabled={uploading}
-          onChange={(e) => { pick(e.target.files?.[0]); e.currentTarget.value = ""; }}
-        />
-      </label>
-
-      <button
-        type="button"
-        onClick={() => setShowUrl((s) => !s)}
-        className="ml-2 text-[11px] text-gray-500 underline hover:text-gray-700"
-      >
-        {showUrl ? "hide URL" : "or use a URL"}
-      </button>
-
-      {showUrl && (
-        <input
-          type="url"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={fallback}
-          className="w-full mt-2 px-3 py-2 text-sm border border-gray-200 rounded-lg"
-        />
-      )}
-
-      {altUnavailable ? (
-        <p className="text-[11px] text-gray-500 mt-2 border-l-2 border-gray-200 pl-2">{altUnavailable}</p>
-      ) : (
-        <label className="block mt-2 text-[11px] text-gray-500">
-          Alt text, read aloud by screen readers
-          <input
-            type="text"
-            value={alt}
-            onChange={(e) => onAltChange(e.target.value)}
-            placeholder={t({ message: "Describe what is in this picture", context: "Admin, placeholder" })}
-            className="w-full mt-1 px-3 py-2 min-h-[44px] text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep"
-          />
-        </label>
-      )}
-
-      {note && <p className="text-[11px] text-emerald-600 mt-1">{note}</p>}
-      <p className="text-[11px] text-muted-foreground mt-0.5">
-        <Trans context="Admin, p">Landscape works best. Big photos are resized and compressed automatically.
-      </Trans></p>
-    </div>
-  );
-}
-
-// ── Setup Wizard: the white-label front door — make this site your project's ───
-
-/* Exported for client/src/pages/Admin.setupWizard.test.tsx, which is the only
-   caller outside this file. The Admin shell below still renders it directly. */
-export function SetupWizard({ password, onOpenTab, onOpenHelper }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
-  const [brand, setBrand] = useState<any>(null);
-  const [defaults, setDefaults] = useState<any>(null);
-  const [savingSection, setSavingSection] = useState<string | null>(null);
-  const [savedBrand, setSavedBrand] = useState<any>(null); // As the server holds it: the save bar counts against this.
-  const [savedCurrency, setSavedCurrency] = useState(""); // As last stored, so the picker can say when a choice is not saved yet.
-  const wizard = useWizardFacts();
-  const needsSetup = useSetupObservations(password);
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/admin/brand`, { headers: authHeaders(password) });
-      const data = await res.json();
-      setBrand(data.brand); setSavedBrand(data.brand);
-      setSavedCurrency(String(data.brand?.project?.fiatCurrency ?? ""));
-      setDefaults(data.defaults);
-    } catch { toast.error(t({ message: "Failed to load setup", context: "Admin, toast" })); }
-  }, [password]);
-
-  useEffect(() => { load(); }, [load]);
-
-  /** Null when it landed, the server's reason when it did not. Groups not in `partial` keep their unsaved edits. */
-  const saveBrand = async (section: string, partial: any): Promise<string | null> => {
-    setSavingSection(section);
-    try {
-      const res = await fetch(`${API_BASE}/admin/brand`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify(partial),
-      });
-      if (!res.ok) { setSavingSection(null); return refusal(await res.json().catch(() => ({})), "Save failed"); }
-      const data = await res.json();
-      setSavedBrand(data.brand); void refreshGameConfig();
-      setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).filter((k) => !(k in partial)).map((k) => [k, prev[k]])) }));
-      setSavedCurrency(String(data.brand?.project?.fiatCurrency ?? ""));
-      setSavingSection(null);
-      return null;
-    } catch { setSavingSection(null); return "Save failed"; }
-  };
-  const brandGroups = (["project", "images"] as const).filter((g) => savedBrand && brand && changedKeys(savedBrand[g] ?? {}, brand[g] ?? {}).length > 0);
-  const brandChanges = brandGroups.reduce((n, g) => n + changedKeys(savedBrand[g] ?? {}, brand[g] ?? {}).length, 0);
-  const saveBrandBar = async (): Promise<SaveResult> => (await saveEach(brandGroups.map((g) => ({
-    key: g, label: g === "project" ? "Identity" : "Pictures", run: () => saveBrand(g, { [g]: brand[g] }),
-  })))).result;
-
-  const setField = (group: "project" | "currency" | "images", key: string, value: string) =>
-    setBrand({ ...brand, [group]: { ...brand[group], [key]: value } });
-
-  const toggleStep = (key: string) => {
-    const next = { ...brand.setup, [key]: !brand.setup[key] };
-    setBrand({ ...brand, setup: next });
-    void saveBrand("setup", { setup: next }).then((why) => { if (why) toast.error(why); });
-  };
-
-  if (!brand || !defaults) return <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>;
-
-  /* Counted where readable (guide, identity, needs, pictures), ticked where not. See setupProgress.ts. */
-  const rows = measureSetup(brand, needsSetup.observations);
-  const doneCount = rows.filter((r) => r.done).length;
-  const setupComplete = doneCount === rows.length;
-
-  /** Clears the hand-ticked flags so the walkthrough (and its progress bar)
-   *  comes back. None of the actual settings are touched, and the two measured
-   *  rows keep reading the record either way. */
-  const resetSetup = () => {
-    const cleared = Object.fromEntries(SETUP_STEPS.map((s) => [s.key, false]));
-    setBrand({ ...brand, setup: cleared });
-    void saveBrand("setup", { setup: cleared }).then((why) => { if (why) toast.error(why); });
-  };
-
-  /* `project` only. The two `currency` calls came out with the dead boxes, and
-     narrowing the type is what stops a third one going back in by hand. The box
-     itself, and the "Show nothing here" choice on the Tagline and the Footer
-     introduction (R088), are client/src/components/admin/BrandTextField.tsx. */
-  const brandField = (group: "project", key: string, label: string, defaultVal: string) => (
-    <BrandTextField
-      key={key}
-      fieldKey={key}
-      label={label}
-      defaultVal={defaultVal}
-      project={brand[group]}
-      onProject={(next) => setBrand((b: any) => ({ ...b, [group]: next }))}
-    />
-  );
-
-
-  const imageField = (key: string, label: string, altUnavailable?: string) => (
-    <div key={key}><BrandImageField
-      label={label}
-      value={brand.images[key] ?? ""}
-      fallback={defaults.images[key]}
-      alt={brand.images[`${key}Alt`] ?? ""}
-      password={password}
-      onChange={(v) => setField("images", key, v)}
-      onAltChange={(v) => setField("images", `${key}Alt`, v)}
-      altUnavailable={altUnavailable}
-    /><PathArtFocusField imageKey={key} images={brand.images} fallback={defaults.images[key]} onChange={(k, v) => setField("images", k, v)} /></div>
-  );
-
-  /* SetupSection is a module-scope import and MUST stay one. It was declared
-     here, inside this body, which made a new component type on every render
-     and remounted all six steps (and the focused input) on every keystroke.
-     See client/src/components/admin/SetupSection.tsx for the full account. */
-  const step = { rows, setup: brand.setup, onToggleStep: toggleStep };
-
-  return (
-    <div>
-      <div className="mb-6">
-        {/* Once every step is done this stops being an onboarding wizard and
-            becomes the place you come back to — so it changes posture, not just
-            its name. The steps stay editable either way. */}
-        <h2 className="text-xl font-bold text-gray-900">
-          {setupComplete ? "Project Settings" : "Make This Site Yours"}
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-          {setupComplete
-            ? "Your project's identity, pictures, and numbers. Change any of it any time."
-            : "Everything you need to turn this into your project's coordination game. Blank fields keep the platform default as the suggestion."}
-        </p>
-        <p className="text-xs text-muted-foreground mt-2">
-          <Trans context="Admin, p">Your agent or guide, Identity, What this village is for and Pictures are counted from what is
-          connected and saved, so they go back to unfinished if that changes. The other four steps are yours to tick.
-        </Trans></p>
-        {!setupComplete ? (
-          <div className="flex items-center gap-3 mt-4">
-            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden max-w-xs">
-              <div className="h-2 bg-teal-deep rounded-full transition-all" style={{ width: `${(doneCount / rows.length) * 100}%` }} />
-            </div>
-            <span className="text-sm text-gray-500"><Trans context="Admin, span">{doneCount} / {rows.length} steps</Trans></span>
-          </div>
-        ) : (
-          <button
-            onClick={resetSetup}
-            className="mt-3 text-xs text-gray-500 underline hover:text-gray-700"
-          >
-            <Trans context="Admin, button">Re-run the setup walkthrough
-          </Trans></button>
-        )}
-      </div>
-
-      {/* A project from ReGen Civics brings its file here. Identity goes into the boxes below, unsaved (ProfileImportDoor.tsx). */}
-      <GuideSetupStep {...step} password={password} status={needsSetup.guide.status} onRead={needsSetup.guide.reread} onOpenHelper={onOpenHelper} />
-      <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />
-
-      <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle="What your project is called.">
-        <div className="grid md:grid-cols-2 gap-4 mb-4">
-          {/* catalystName is a LABEL and not a role: renaming it changes no permission (see client/src/lib/gameApi.ts).
-              It is deliberately NOT one of the measured Identity fields in setupProgress.ts, because it ships with a
-              working default and counting it would leave Identity unfinished forever for a village happy with it. */}
-          {IDENTITY_WIZARD_FIELDS.map(([key, label]) => brandField("project", key, label, defaults.project[key] ?? ""))}
-          {/* The village's own nouns (gap G4), saved on their own. */}
-          <VocabularyPanel password={password} />
-          {/* Picked by name, so a founder never has to know the code (VillageCurrencyField.tsx). */}
-          <VillageCurrencyField
-            value={String(brand.project?.fiatCurrency ?? "")}
-            saved={savedCurrency}
-            platformDefault={defaults.project?.fiatCurrency ?? ""}
-            onChange={(c) => setField("project", "fiatCurrency", c)}
-          />
-          {/*
-            THE TWO CURRENCY BOXES ARE GONE, and they were dead when they were
-            here. `mergedConfig()` (server/index.ts) computes
-            `pick(registryName, pick(brandName, configName))` for the
-            recognition currency, so the token registry beat this box every
-            time; `nameLower` is derived from that name and was never read at
-            all. Typing here changed a stored value nothing displayed. The
-            launch checklist then read the same dead field, so naming the token
-            correctly under Tokens left the checklist red forever while typing
-            in this box turned it green and changed nothing.
-
-            One name, one place to set it. This line is the door.
-          */}
-          <div className="md:col-span-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
-            <p className="text-xs font-medium text-muted-foreground mb-0.5"><Trans context="Admin, p">What your tokens are called</Trans></p>
-            <p className="text-xs text-muted-foreground">
-              <Trans context="Admin, p">Every token this village runs is named in one place, including the
-              one members earn for recognition. A rename there follows to every
-              page that says the word.
-            </Trans></p>
-            <button
-              type="button"
-              onClick={() => onOpenTab("tokens")}
-              className="mt-1.5 text-xs font-medium text-teal-deep underline"
-            >
-              <Trans context="Admin, button">Open Tokens →
-            </Trans></button>
-          </div>
-          {brandField("project", "siteUrl", "Main website URL (blank = no outside links)", (defaults.project as any).siteUrl ?? "")}
-          {brandField("project", "eventsUrl", "Events page URL (optional)", (defaults.project as any).eventsUrl ?? "")}
-          {brandField("project", "contactEmail", "Contact email for enquiries (blank hides every email button)", (defaults.project as any).contactEmail ?? "")}
-          {brandField("project", "footerBlurb", "Footer introduction (one sentence)", (defaults.project as any).footerBlurb ?? "")}
-        </div>
-        {/* `currency` left out of the payload on purpose now that no box here
-            writes it. The route merges rather than replaces, so an old stored
-            value stays exactly where it is; nothing reads it, and this screen
-            no longer adds to it. */}
-        <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">Instantly updates the game layer (profile, recognition, season banner, pulse). Page marketing copy is edited under Content below.</Trans></p>
-      </SetupSection>
-
-      {/* 0219: the sentence every later change is judged against, and the one
-          launch requirement a founder can only answer in their own words. */}
-      <PurposeStatementPanel password={password} />
-
-      <NeedsSetupStep {...step} onOpenTab={onOpenTab} summary={needsSetup.summary} />
-
-      <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle="Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.">
-        <div className="grid md:grid-cols-3 gap-4 mb-4">
-          {imageField("hero", "Homepage hero")}
-          {imageField("investorHero", "Investor hero")}
-          {imageField("residentHero", "Resident hero")}
-          {imageField("stewardHero", "Steward hero")}
-          {imageField("prosperityHero", "Prosperity hero")}
-          {imageField("masterPlanHero", "Master plan hero")}
-          {imageField("logo", "Header logo (~64px tall, transparent)")}
-          {imageField("heartLogo", "Footer mark (~90px tall, transparent)")}
-          {imageField(
-            "favicon",
-            "Browser tab icon (square)",
-            "A tab icon has no alt text. Browsers name the tab from the page title, so there is nothing here for a screen reader to read.",
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture.</Trans></p>
-        {/* Typography lives with Pictures: both are "how the village looks".
-            Self-contained component — see client/src/components/TypographyPanel.tsx. */}
-        <LookPanel password={password} />
-        <TypographyPanel password={password} />
-        <SoundsPanel password={password} />
-        <IdentityPackPanel password={password} />
-        <MenuPanel password={password} />
-        <NoticeWordsPanel password={password} />
-      </SetupSection>
-
-      <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle="The editable figures on your site.">
-        <p className="text-sm text-gray-600 mb-3">
-          <Trans context="Admin, p">Village dues live in the Settings tab, and so do the land and money figures the
-          investor page and the master plan show. Every one of them ships blank. A blank figure
-          means the page shows no figure at all, so your site only ever states what you stated.
-        </Trans></p>
-        <button onClick={() => onOpenTab("settings")} className="px-4 py-2 bg-white border border-gray-200 text-teal-deep rounded-lg text-sm font-medium hover:bg-gray-50">
-          <Trans context="Admin, button">Open Settings →
-        </Trans></button>
-      </SetupSection>
-
-      <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle="Rewrite the words, questions, milestones, and quests for your project.">
-        <div className="space-y-2">
-          {SETUP_CONTENT_EDITORS.map((c) => (
-            <div key={c.tab} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg px-4 py-2.5">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-gray-900">{c.label}</div>
-                <div className="text-xs text-gray-500 truncate">{contentEditorHint(c, wizard.brochureOn)}</div>
-              </div>
-              <button onClick={() => onOpenTab(c.tab)} className="shrink-0 px-3 py-1.5 text-xs font-medium text-teal-deep border border-gray-200 rounded-lg hover:bg-gray-50">
-                <Trans context="Admin, button">Open →
-              </Trans></button>
-            </div>
-          ))}
-        </div>
-        {/* The five character classes are content too, and until now the only
-            way to reword them was a redeploy of the seed. */}
-        <ArchetypesPanel password={password} />
-      </SetupSection>
-
-      {/*
-        * THE EDITORS LEFT THIS PAGE ON 2026-09-23. A founder styling their
-        * land wants to watch it change while they decide, which a wizard step
-        * cannot do. All three now open from the map's own dock, under the
-        * Village Settings button the artifact already carried, and that button
-        * used to send a founder HERE: the trip was a round one.
-        *
-        * The panels moved without changing, which is what makes this a link
-        * and not a rewrite (map/VillageSettingsDoor.tsx mounts the same
-        * three). The step stays because a missing step six reads as one
-        * somebody forgot.
-        */}
-      <SetupSection {...step} id="map" title={t({ message: "Map & styling", context: "Admin, title" })} subtitle="How the Living Map draws your land. The editors live on the map itself.">
-        <p className="text-sm text-gray-600 mb-4">
-          <Trans context="Admin, p">Your colours, the welcome walk and the village's own words for roads, water and zones are all
-          edited on the map. Open the land and use the Village Settings button on the map's dock: the map
-          repaints as you save, so you see every change where it lands.
-        </Trans></p>
-        <Link
-          href={wizard.mapOn ? "/map" : "/modules/map"}
-          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-deep"
-        >
-          {wizard.mapOn ? "Open the map" : "Switch the map on first"}
-        </Link>
-      </SetupSection>
-
-      <SetupSection {...step} id="technical" title={t({ message: "Go live", context: "Admin, title" })} subtitle="One-time technical setup, for you, your developer or your own AI assistant.">
-        <ol className="space-y-4 text-sm text-gray-700">
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">1. Run the published image</Trans></p>
-            <p className="text-gray-500 mb-1"><Trans context="Admin, p">On one computer, docker compose up -d from the starter kit. On a host such as Railway, a service running:</Trans></p>
-            <pre className="bg-gray-900 text-green-300 text-xs rounded-lg p-3 overflow-x-auto">ghcr.io/regen-civics/village-os:&lt;version&gt;</pre>{/* brand-ok: the upstream platform's own repository or image address, never a village's brand */}
-          </li>
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">2. Add a persistent data volume</Trans></p>
-            <p className="text-gray-500 mb-1"><Trans context="Admin, p">Photographs and documents live here. Without it, every deploy wipes them.</Trans></p>
-            <pre className="bg-gray-900 text-green-300 text-xs rounded-lg p-3 overflow-x-auto">railway volume add --mount-path /app/data</pre>
-          </li>
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">3. Write the settings</Trans></p>
-            <pre className="bg-gray-900 text-green-300 text-xs rounded-lg p-3 overflow-x-auto">{`node scripts/fork-init.mjs \\
-  --village-name "Your Village" \\
-  --admin-email you@example.org \\
-  --domain your-domain`}</pre>
-            <p className="text-gray-500 mt-1"><Trans context="Admin, p">It writes .env with every secret generated. Copy the values into your host's variables yourself. The Resend email key can also go in later, under {CONNECTIONS_GROUP_TITLE}.</Trans></p>
-          </li>
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">4. Point your domain</Trans></p>
-            <p className="text-gray-500"><Trans context="Admin, p">Railway dashboard → your service → Settings → Networking → add your custom domain, then add the CNAME it gives you at your DNS host.</Trans></p>
-          </li>
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">5. Social image & favicon</Trans></p>
-            <p className="text-gray-500"><Trans context="Admin, p">Set the sentence and picture a shared link shows in Make it yours, Pages, Whole site. The tab icon is in Pictures. Both apply live, with no deploy.</Trans></p>
-          </li>
-          <li>
-            <p className="font-medium text-gray-900"><Trans context="Admin, p">6. Full reference</Trans></p>
-            <p className="text-gray-500">See <code>START_HERE.md</code> and <code>docs/PROVISIONING.md</code> in the Village OS repository, and <code>AGENTS.md</code> for your AI assistant.</p>
-          </li>
-        </ol>
-      </SetupSection>
-      <SaveBar count={brandChanges} onSave={saveBrandBar} onDiscard={() => setBrand((b: any) => ({ ...b, project: savedBrand.project, images: savedBrand.images }))} />
-    </div>
-  );
-}
-
-// ── Settings: editable project numbers (village dues, etc.) ───────────────────
+// The Setup Wizard lives in client/src/components/admin/SetupWizard.tsx (a pure move, 29 Nov 2026), so the road can draw it.
+import { SetupWizard } from "@/components/admin/SetupWizard";
+export { SetupWizard };
 
 function SettingsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [settings, setSettings] = useState<any>(null);
@@ -7685,21 +7069,23 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
 }
 
 /**
- * S66: the village's own feedback queue. Everything submitted through
- * /feedback lands here, whatever the relay is set to — the relay only
+ * S66: the village's own feedback queue. Everything submitted through the guide's panel (once
+ * /feedback) lands here, whatever the relay is set to — the relay only
  * controls whether the platform team ALSO sees a copy (content, never
  * names). Status is a five-state pipeline, same vocabulary as submissions.
  */
-function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false); // a read that failed is said, never drawn as an empty list (C4)
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/admin/feedback`, { headers: authHeaders(password) });
-      setData(await res.json());
-    } catch { setData(null); }
+      const body = res.ok ? await res.json() : null;
+      setData(body); setFailed(!Array.isArray(body?.items));
+    } catch { setData(null); setFailed(true); }
     setLoading(false);
   }, [password]);
   useEffect(() => { load(); }, [load]);
@@ -7742,10 +7128,13 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
       </div>
       {loading && !data ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading…</Trans></div>
+      ) : failed ? (
+        <ReadFailed onRetry={load}><Trans context="Admin, feedback read failed">The feedback list didn't load. Try again.</Trans></ReadFailed>
       ) : (data?.items ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. The door is at /feedback (also linked in the footer).</Trans></p>
+        <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. Members send it from the guide's panel in the corner (Share feedback), or from the footer's Report a Bug link.</Trans></p>
       ) : (
         <div className="space-y-3 max-w-3xl">
+          <FeedbackCut shown={(data?.items ?? []).length} total={data?.totals?.all} />
           {(data?.items ?? []).map((f: any) => (
             <div key={f.id} className="bg-white border border-gray-100 rounded-xl p-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -7756,7 +7145,7 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
                     </span>
                     {f.title}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1 whitespace-pre-wrap">{f.detail}</p>
+                  <p className="text-xs text-gray-500 mt-1 whitespace-pre-wrap">{f.detail}</p>{f.screenshot_file ? <FeedbackShot id={String(f.id)} password={password} /> : null}
                   <p className="text-[11px] text-muted-foreground mt-1.5">
                     {new Date(f.created_at).toLocaleString()}
                     {f.submitter_name && ` · from ${f.submitter_name}`}
@@ -7783,33 +7172,30 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
 }
 
 /**
- * S64: a persistent strip above the admin header, gone the day the village
- * is marked launched. It reads the same /api/admin/launch the journey page
- * renders — one registry, no second opinion about what remains.
+ * S64: a persistent strip above the admin header, gone the day the launch
+ * checklist becomes a record. Its rule and words are components/admin/launchBanner.ts,
+ * which reads the launch facts and shares the journey's one read of the checklist.
  */
-function LaunchBanner({ password }: { password: string }) {
-  const [status, setStatus] = useState<any>(null);
-  useEffect(() => {
-    fetch(`${API_BASE}/admin/launch`, { headers: authHeaders(password) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setStatus)
-      .catch(() => {});
-  }, [password]);
+/**
+ * The launch strip's two lines, for the garden's band. Read HERE, in Admin's own chunk, and handed to the garden:
+ * imported by the garden's chunk too, the strip's read had two importers and the build moved it into a chunk
+ * members download.
+ */
+function WithLaunchLines({ password, children }: { password: string; children: (lines: ReturnType<typeof useLaunchBanner>) => ReactNode }) {
+  return <>{children(useLaunchBanner(password))}</>;
+}
 
-  if (!status || status.launchedAt) return null;
-  // What is left, as the journey page says it. A "done of total" count here was a score (R55).
-  const recommended = Number(status.recommendedOpen ?? 0);
-  const blocking = `${status.blockingOpen} blocking item${status.blockingOpen === 1 ? "" : "s"} open`;
-  const short = status.blockingOpen > 0 ? `Launch · ${status.blockingOpen} open` : "Launch · nothing blocking";
-  const full = `Journey to Launch: ${status.blockingOpen > 0 ? blocking : "nothing blocking, ready when a founder asks the village"} · ${recommended} recommended remaining`;
+function LaunchBanner({ password }: { password: string }) {
+  const lines = useLaunchBanner(password);
+  if (!lines) return null;
   return (
     <a
       href="/journey-to-launch"
       className="flex items-center gap-2 bg-amber-400 px-3 py-2 text-sm font-medium text-teal-950 hover:bg-amber-300 sm:px-6"
     >
       <span className="min-w-0 flex-1 truncate">
-        <span className="sm:hidden">{short}</span>
-        <span className="hidden sm:inline">{full}</span>
+        <span className="sm:hidden">{lines.short}</span>
+        <span className="hidden sm:inline">{lines.full}</span>
       </span>
       <span className="shrink-0" aria-hidden="true">→</span>
     </a>
@@ -7835,17 +7221,35 @@ export default function Admin() {
   // a specific admin screen; "go to Integrations" had no address. Same
   // `activeTab`/`setActiveTab` contract, so the ~35 call sites are untouched,
   // and back/forward now walk tab history the way a browser should.
+  // A folded tab's key opens the tab that holds its control now (adminTabAliases.ts), and its old address is
+  // rewritten in place: in an effect, never while rendering, and before any panel has mounted to read it.
   const [activeTab, setActiveTabState] = useState<string>(() => tabFromSearch(window.location.search));
+  // Whether the address names a tab. The garden reads it: with none named, the grounds are home.
+  const [tabNamed, setTabNamed] = useState<boolean>(() => !!new URLSearchParams(window.location.search).get("tab"));
+  // A place's own view (`?place=<place>&view=<view>`, gardenMount/placeKit.ts): the garden draws it; it names no tab.
+  const [viewNamed, setViewNamed] = useState(() => viewFromSearch(window.location.search));
+  useEffect(() => { settleTabAddress(); }, []);
   const tabNow = useRef(activeTab);
   const tabHref = useRef(window.location.href);
   useEffect(() => { tabNow.current = activeTab; tabHref.current = window.location.href; }, [activeTab]);
-  const setActiveTab = useCallback((tab: string) => {
+  const setActiveTab = useCallback((asked: string) => {
+    // A folded tab's key still works from any button that names it: it opens where its control lives now.
+    const { tab, params } = tabLanding(asked);
     // Unsaved edits on the open panel ask first (lib/unsavedChanges.ts).
     if (tab !== tabFromSearch(window.location.search) && !confirmLeave()) return;
     setActiveTabState(tab);
+    setTabNamed(true);
+    setViewNamed(null);
     const p = new URLSearchParams(window.location.search);
+    // Leaving a place's view for a tab: the view's address goes with it (`place`, `view` and the view's own
+    // parameters), or the address follower would read the view back and draw it again over the tab.
+    const leaving = viewFromSearch(window.location.search);
+    for (const k of leaving ? Object.keys(leaving.params) : []) p.delete(k);
+    p.delete("place");
+    p.delete("view");
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
+    for (const [k, v] of Object.entries(params ?? {})) p.set(k, v);
     window.history.pushState({}, "", `${window.location.pathname}?${p.toString()}`);
     // Choosing from low in the rail leaves you scrolled past the top of the
     // panel you just opened; every tab change starts at its own beginning.
@@ -7855,14 +7259,47 @@ export default function Admin() {
   }, []);
   useEffect(() => {
     const onPop = () => {
-      const next = tabFromSearch(window.location.search);
+      const next = tabFromSearch(settleTabAddress());
       // Back to another tab with edits waiting: ask, and stay put on a no.
       if (next !== tabNow.current && !confirmLeave()) { window.history.pushState({}, "", tabHref.current); return; }
       setActiveTabState(next);
+      setTabNamed(!!new URLSearchParams(window.location.search).get("tab"));
+      setViewNamed(viewFromSearch(window.location.search));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // WHAT IS DRAWN FOLLOWS THE ADDRESS, however it changed under /admin: a row's link to an old tab pressed inside a
+  // place's view (the Hall's "Read the report", "Open the form"), a redirect, Back, a typed address. The router's search
+  // redraws Admin on every change; `place` and `view` when present, otherwise the tab, settled to where it lives now.
+  // A change Admin made itself already matches, so this sets nothing then.
+  // UNSAVED EDITS ASK FIRST, exactly as a tab switch does (lib/unsavedChanges.ts, the same words), before anything is
+  // drawn: a link press is asked by the leave guard's click listener (installed here too, so a surface that only counts
+  // its changes is covered); a change made any other way is asked here. Staying puts the address back where it was.
+  useEffect(() => { installLeaveGuard(); }, []);
+  const drawnKey = (tab: string, named: boolean, view: unknown) => JSON.stringify([tab, named, view]);
+  const drawn = useRef(drawnKey(activeTab, tabNamed, viewNamed));
+  const drawnHref = useRef(window.location.href);
+  useEffect(() => { drawn.current = drawnKey(activeTab, tabNamed, viewNamed); drawnHref.current = window.location.href; }, [activeTab, tabNamed, viewNamed]);
+  const addressSearch = useSearch();
+  useEffect(() => {
+    // Only Admin's own address: a redirect away (the Module Library's old tab to /modules) is not followed here.
+    if (window.location.pathname.replace(/\/+$/, "") !== "/admin") return;
+    const search = settleTabAddress();
+    const nextView = viewFromSearch(search);
+    const named = !!new URLSearchParams(search).get("tab");
+    const nextTab = tabFromSearch(search);
+    if (drawnKey(nextTab, named, nextView) !== drawn.current && !confirmLeave()) {
+      window.history.replaceState(window.history.state, "", drawnHref.current);
+      return;
+    }
+    drawnHref.current = window.location.href;
+    const moved = nextTab !== tabNow.current;
+    setActiveTabState(nextTab);
+    setTabNamed(named);
+    setViewNamed((was) => (JSON.stringify(was) === JSON.stringify(nextView) ? was : nextView));
+    if (moved) window.scrollTo({ top: 0 });
+  }, [addressSearch]);
   // Drives where the setup panel sits in the nav and what it's called: a front
   // door while you're still setting up, ordinary settings once you're done.
   const [setupComplete, setSetupComplete] = useState(false);
@@ -7888,6 +7325,79 @@ export default function Admin() {
   });
   useEffect(() => { writeStored("local", "admin.navOpen", navOpen ? "1" : "0"); }, [navOpen]);
   const [night, setNight] = useState<boolean>(() => readAdminNight());
+  // Whether this person is in the garden: the village's dial is on and they have not chosen the old admin.
+  // Off, unknown or unreadable: the shell below, exactly as it is today.
+  const personKey = String(user?.id ?? "");
+  const gardenNow = useInGarden(password, personKey);
+  const garden = gardenNow.inGarden;
+  // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
+  // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
+  const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
+  const [adminSignIn, setAdminSignIn] = useState(false);
+  // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect, a
+  // view's own links), so Admin reads the search through the router and redraws (gardenOutside/outsideAddress.ts).
+  const adminSearch = useSearch();
+  const [, adminNavigate] = useLocation();
+  useEffect(() => {
+    const seen = viewFromSearch(adminSearch);
+    // Only while the address still names that view: when the follower above asked about unsaved edits and the person
+    // stayed, it put the address back, and drawing the view here would replace the panel anyway (review of train 154).
+    if (JSON.stringify(viewFromSearch(window.location.search)) !== JSON.stringify(seen)) return;
+    if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
+  }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
+  // has a `page` view on that view (its old address, ?tab=outside, keeps working).
+  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  useEffect(() => {
+    if (!movesTo) return;
+    const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
+    if (!to) return;
+    adminNavigate(to, { replace: true });
+    setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
+    setTabNamed(false);
+  }, [movesTo?.href]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
+  const goGrounds = useCallback(() => {
+    if (!confirmLeave()) return;
+    window.history.pushState({}, "", window.location.pathname);
+    setTabNamed(false);
+    setViewNamed(null);
+    window.scrollTo({ top: 0 });
+  }, []);
+  // A place's own view opens by its address, which a person can bookmark and share.
+  const openView = useCallback((place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}) => {
+    if (!confirmLeave()) return;
+    window.history.pushState({}, "", viewAddress(place, view, params));
+    setViewNamed({ place, view, params });
+    setTabNamed(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+  // In the garden an old tab a place now draws as a view takes that view's own address, in place (no new history
+  // entry), so a link copied from the address bar is the new one. Only once the dial has answered: a device that saw the
+  // garden on draws it before the answer, and a rewrite then would leave the old address on a view the garden-off rule
+  // below turns into the place's first old tab (the Module Library's address landed on another tab, not the library).
+  useEffect(() => {
+    if (!garden || !gardenNow.known || viewNamed || !tabNamed) return;
+    const served = viewForTab(activeTab, window.location.search);
+    if (!served) return;
+    window.history.replaceState({}, "", viewAddress(served.place, served.view, served.params));
+    setViewNamed(served);
+    setTabNamed(false);
+  }, [garden, gardenNow.known, viewNamed, tabNamed, activeTab]);
+  // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
+  // old tab, in place, so a shared link still lands where the person can work.
+  useEffect(() => {
+    if (!password || !viewNamed || garden || !gardenNow.known) return;
+    // A place that names its own page for this (the Ceiba's road) sends the person there.
+    const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
+    if (away) { window.location.replace(away); return; }
+    const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
+    if (!first) return;
+    window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
+    setActiveTabState(first);
+    setTabNamed(true);
+    setViewNamed(null);
+  }, [password, viewNamed, garden, gardenNow.known]);
   useEffect(() => { writeAdminNight(night); }, [night]);
 
   useEffect(() => {
@@ -7904,11 +7414,186 @@ export default function Admin() {
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
   const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
-  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra") {
+  // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
+  // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
+  if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
+  // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
+  // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
+  // review list is the Hall's own page.
+  const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
+  if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
+  const left = leftAdminTarget(activeTab);
+  if (left) return <Redirect to={left} replace />;
   if (!password) {
+    if (!adminSignIn && memberGarden.phase === "loading") return null;
+    // Only a person with at least one place open to them has a garden: a member with no power, or an agent, has none.
+    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
+      // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
+      // view's reads keep their own gates. A place not theirs draws the grounds.
+      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : null;
+      return (
+        <Suspense fallback={null}>
+          <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />
+        </Suspense>
+      );
+    }
     return <AdminGate onAuth={setPassword} />;
+  }
+
+  // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
+  // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
+  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />;
+  const headerFor = (title: { name: string; help: string } | null = null, inline?: ReactNode) => (
+    <AdminHeader
+      inline={inline}
+      villageName={villageName}
+      siteUrl={siteUrl}
+      tab={activeTab}
+      // On the garden's grounds no page is open, so the header names the grounds, never the last page opened.
+      grounds={garden && !tabNamed && !viewNamed}
+      title={title}
+      userName={user?.name ?? ""}
+      // In the garden the look is night and is not switched: its light look is not built yet.
+      night={garden || night}
+      onNight={garden ? undefined : setNight}
+      onSignOut={() => setPassword(null)}
+      extra={<AdminSeraChip password={password} />}
+      defaultLocale={cfg?.defaultLocale ?? null}
+      onHelper={() => setHelperOpen(true)}
+      // In the garden Find anything sits at the top of the side panel, so the header carries none of its own.
+      search={garden ? undefined : adminFind}
+    />
+  );
+  const helper = (
+    <AdminHelperHost
+      garden={garden}
+      open={helperOpen}
+      setOpen={setHelperOpen}
+      password={password}
+      groups={shownGroups}
+      tab={activeTab}
+      onOpenTab={setActiveTab}
+    />
+  );
+  // min-w-0 lets a flex child actually shrink — without it a wide
+  // table inside sets the floor and the page scrolls sideways. The
+  // padding steps down on small screens, where 32px a side was a
+  // tenth of the width.
+  const pages = (
+    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
+      {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
+      {(activeTab === "home" || activeTab === "setup") && (
+        <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
+      )}
+      {/* The Go-live card (L1): mounts once, above whichever panel is
+          open, keyed by the open tab's module. It also feeds the nav
+          filter, so the rail and the card ride one fetch. */}
+      {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
+      {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
+      <ProposedChangesLink password={password} always={activeTab === "home"} />
+      <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
+      <AdminHelp tab={activeTab} />
+      {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
+      {activeTab === "modules" && <SeraAdminHome />}
+      <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
+        onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
+      {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
+      <VillageAnswers password={password} />
+      {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
+      {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
+      {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
+      {activeTab === "submissions" && <SubmissionsTab password={password} oneSystem={garden} />}
+      {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
+      {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
+      {activeTab === "comms-overview" && <CommsOverview password={password} />}
+      {activeTab === "comms-journeys" && <CommsJourneys password={password} />}
+      {activeTab === "comms-words" && <CommsWords password={password} />}
+      {activeTab === "comms-people" && <CommsPeople password={password} />}
+      {activeTab === "comms-letters" && <CommsLetters password={password} />}
+      {activeTab === "comms-sent" && <CommsSentMail password={password} />}
+      {activeTab === "integrations" && <IntegrationsTab password={password} />}
+      {activeTab === "feedback" && <FeedbackAdminTab password={password} />}
+      {activeTab === "reports" && <ReportsTab password={password} forum={moduleIsOn(moduleLifecycles, "forum")} messages={moduleIsOn(moduleLifecycles, "messaging")} />}
+      {activeTab === "products" && <ProductsAdminTab password={password} />}
+      {activeTab === "investor-vault" && <InvestorVaultTab password={password} />}
+      {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
+      {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
+      {activeTab === "quests-admin" && <QuestsTab password={password} />}
+      {activeTab === "players" && <PlayersTab password={password} />}
+      {activeTab === "game-roles" && <GameRolesTab password={password} />}
+      {activeTab === "handover" && <HandoverTab password={password} />}
+      {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "housing" && <HousingAdminPanel password={password} />}
+      {activeTab === "org-chart" && <OrgChartTab password={password} />}
+      {(activeTab === "compare" || activeTab === "menu-use") && <Suspense fallback={null}>{activeTab === "compare" ? <CompareTab password={password} /> : <MenuUseTab password={password} />}</Suspense>}
+      {activeTab === "role-discover" && <Suspense fallback={null}><RoleDiscoverTab password={password} /></Suspense>}
+      {activeTab === "art-library" && <Suspense fallback={null}><ArtLibraryTab password={password} /></Suspense>}
+      {activeTab === "governance-weights" && <VotingWeightsPanel password={password} />}
+      {activeTab === "brain" && <VillageBrainTab password={password} />}
+      {activeTab === "failures" && <FailuresTab password={password} />}
+      {activeTab === "portal-visitors" && <PortalVisitorsTab password={password} />}
+      {activeTab === "drafts" && <DraftQueueTab password={password} />}
+      {activeTab === "seasons-patterns" && <SeasonPatternsTab password={password} />}
+      {activeTab === "circles-map" && <CirclesMapTab password={password} />}
+      {activeTab === "land" && <LandTab password={password} />}
+      {activeTab === "tools-admin" && <ToolsAdminTab password={password} />}
+      {activeTab === "crowdpool-admin" && <CrowdpoolAdminTab password={password} />}
+      {activeTab === "stays-admin" && <StaysAdminTab password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "exchange-admin" && <ExchangeAdminTab password={password} />}
+      {activeTab === "badges-admin" && <BadgesAdminTab password={password} />}
+      {activeTab === "library-admin" && <LibraryAdminTab password={password} onOpenTab={setActiveTab} />}
+      {activeTab === "health-admin" && <HealthAdminTab password={password} />}
+      {activeTab === "resources-admin" && <ResourcesAdminPanel password={password} />}
+      {activeTab === "exits-admin" && <ExitsAdminTab password={password} />}
+      {activeTab === "calls-admin" && <CallsAdminTab password={password} />}
+      {activeTab === "intents-admin" && <IntentsAdminTab password={password} />}
+      {/* The nav's own lifecycle map, so the registry and the rail never disagree on which modules run. */}
+      {activeTab === "tokens" && <TokensTab password={password} lifecycles={moduleLifecycles} />}
+      {activeTab === "ledger" && <LedgerTab password={password} />}
+      {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
+      {activeTab === "cycles" && <CyclesTab password={password} />}
+      {activeTab === "variables" && <VariablesTab password={password} />}
+      {activeTab === "season" && <SeasonTab password={password} />}
+      {activeTab === "settings" && <SettingsTab password={password} />}
+      {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
+      {activeTab === "faqs" && <FaqAdminTab password={password} />}
+      {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
+      {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
+    </main>
+  );
+
+  if (garden) {
+    return (
+      <Suspense fallback={null}>
+        <WithLaunchLines password={password}>{(launch) => (
+        <AdminGardenShell
+          personKey={personKey}
+          villageName={villageName}
+          tabs={withOutsideTab(TAB_TABLE, outside)}
+          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} /></Suspense>}
+          launch={launch}
+          groups={shownGroups}
+          tab={tabNamed ? activeTab : null}
+          // An old tab a place now draws as one of its views opens that view, the rest of its address handed over.
+          view={viewNamed ?? (tabNamed ? viewForTab(activeTab, window.location.search) : null)}
+          onOpenView={openView}
+          token={password}
+          onOpenTab={setActiveTab}
+          onHome={goGrounds}
+          onSeeOldAdmin={gardenNow.seeOldAdmin}
+          find={adminFind}
+          settle={(key) => tabLanding(key).tab}
+          pagesClass="admin-root sheet-night bg-gray-50"
+          header={(title, inline) => <>{headerFor(outside?.found ? { name: outside.found.page.label, help: "" } : title, inline)}{helper}<UndoBar /></>}
+        >
+          {pages}
+        </AdminGardenShell>
+        )}</WithLaunchLines>
+      </Suspense>
+    );
   }
 
   return (
@@ -7916,28 +7601,12 @@ export default function Admin() {
       {/* S64: the journey banner. Every admin sees the road to launch at the
           top of every admin visit until a founder marks the village launched —
           then it retires itself. */}
+      {gardenNow.switchOn && gardenNow.oldChosen && (
+        <Suspense fallback={null}><GardenReturnRow personKey={personKey} onReturn={gardenNow.returnToGarden} /></Suspense>
+      )}
       <LaunchBanner password={password} />
-      <AdminHeader
-        villageName={villageName}
-        siteUrl={siteUrl}
-        tab={activeTab}
-        userName={user?.name ?? ""}
-        night={night}
-        onNight={setNight}
-        onSignOut={() => setPassword(null)}
-        extra={<AdminSeraChip password={password} />}
-        defaultLocale={cfg?.defaultLocale ?? null}
-        onHelper={() => setHelperOpen(true)}
-        search={<AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />}
-      />
-      <AdminHelperHost
-        open={helperOpen}
-        setOpen={setHelperOpen}
-        password={password}
-        groups={shownGroups}
-        tab={activeTab}
-        onOpenTab={setActiveTab}
-      />
+      {headerFor()}
+      {helper}
 
       <div className="flex w-full">
         <AdminNav
@@ -7955,93 +7624,7 @@ export default function Admin() {
           onSignOut={() => setPassword(null)}
         />
 
-        {/* min-w-0 lets a flex child actually shrink — without it a wide
-            table inside sets the floor and the page scrolls sideways. The
-            padding steps down on small screens, where 32px a side was a
-            tenth of the width. */}
-        <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
-          {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
-          {(activeTab === "home" || activeTab === "setup") && (
-            <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
-          )}
-          {/* The Go-live card (L1): mounts once, above whichever panel is
-              open, keyed by the open tab's module. It also feeds the nav
-              filter, so the rail and the card ride one fetch. */}
-          <TourCard wait={activeTab === "home"} />
-          <ProposedChangesLink password={password} always={activeTab === "home"} />
-          <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
-          <AdminHelp tab={activeTab} />
-          {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
-          {activeTab === "modules" && <SeraAdminHome />}
-          <AdminGoLive token={password} moduleId={TAB_MODULE[activeTab] ?? null}
-            onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
-          {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
-          <VillageAnswers password={password} />
-          {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
-          {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
-          {activeTab === "submissions" && <SubmissionsTab password={password} />}
-          {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
-          {(activeTab === "comms-settings" || activeTab === "email-settings") && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
-          {activeTab === "comms-overview" && <CommsOverview password={password} />}
-          {activeTab === "comms-journeys" && <CommsJourneys password={password} />}
-          {activeTab === "comms-words" && <CommsWords password={password} />}
-          {activeTab === "comms-people" && <CommsPeople password={password} />}
-          {activeTab === "comms-letters" && <CommsLetters password={password} />}
-          {activeTab === "comms-sent" && <CommsSentMail password={password} />}
-          {activeTab === "integrations" && <IntegrationsTab password={password} />}
-          {activeTab === "feedback" && <FeedbackAdminTab password={password} />}
-          {activeTab === "forum-moderation" && <ForumModerationTab password={password} />}
-          {activeTab === "message-reports" && <MessageReportsTab password={password} />}
-          {activeTab === "products" && <ProductsAdminTab password={password} />}
-          {activeTab === "investor-vault" && <InvestorVaultTab password={password} />}
-          {activeTab === "uploaded-files" && <UploadedFilesTab password={password} />}
-          {activeTab === "training-modules" && <TrainingModulesTab password={password} />}
-          {activeTab === "quests-admin" && <QuestsTab password={password} />}
-          {activeTab === "quest-claims" && <QuestClaimsTab />}
-          {activeTab === "players" && <PlayersTab password={password} />}
-          {activeTab === "game-roles" && <GameRolesTab password={password} />}
-          {activeTab === "handover" && <HandoverTab password={password} />}
-          {activeTab === "needs-admin" && <NeedsPanel password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "housing" && <HousingAdminPanel password={password} />}
-          {activeTab === "org-chart" && <OrgChartTab password={password} />}
-          {activeTab === "compare" && <Suspense fallback={null}><CompareTab password={password} /></Suspense>}
-          {activeTab === "role-discover" && <Suspense fallback={null}><RoleDiscoverTab password={password} /></Suspense>}
-          {activeTab === "art-library" && <Suspense fallback={null}><ArtLibraryTab password={password} /></Suspense>}
-          {activeTab === "pricing-desk" && <Suspense fallback={null}><PricingDeskTab password={password} /></Suspense>}
-          {activeTab === "budgets" && <Suspense fallback={null}><BudgetsTab password={password} /></Suspense>}
-          {activeTab === "governance-weights" && <VotingWeightsPanel password={password} />}
-          {activeTab === "brain" && <VillageBrainTab password={password} />}
-          {activeTab === "failures" && <FailuresTab password={password} />}
-          {activeTab === "portal-visitors" && <PortalVisitorsTab password={password} />}
-          {activeTab === "drafts" && <DraftQueueTab password={password} />}
-          {activeTab === "seasons-patterns" && <SeasonPatternsTab password={password} />}
-          {activeTab === "circles-map" && <CirclesMapTab password={password} />}
-          {activeTab === "land" && <LandTab password={password} />}
-          {activeTab === "tools-admin" && <ToolsAdminTab password={password} />}
-          {activeTab === "crowdpool-admin" && <CrowdpoolAdminTab password={password} />}
-          {activeTab === "stays-admin" && <StaysAdminTab password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "exchange-admin" && <ExchangeAdminTab password={password} />}
-          {activeTab === "badges-admin" && <BadgesAdminTab password={password} />}
-          {activeTab === "library-admin" && <LibraryAdminTab password={password} onOpenTab={setActiveTab} />}
-          {activeTab === "health-admin" && <HealthAdminTab password={password} />}
-          {activeTab === "resources-admin" && <ResourcesAdminPanel password={password} />}
-          {activeTab === "exits-admin" && <ExitsAdminTab password={password} />}
-          {activeTab === "calls-admin" && <CallsAdminTab password={password} />}
-          {activeTab === "intents-admin" && <IntentsAdminTab password={password} />}
-          {/* The nav's own lifecycle map, so the registry and the rail never disagree on which modules run. */}
-          {activeTab === "tokens" && <TokensTab password={password} lifecycles={moduleLifecycles} />}
-          {activeTab === "ledger" && <LedgerTab password={password} />}
-          {activeTab === "cash-payouts" && <CashPayoutsTab password={password} />}
-          {activeTab === "cycles" && <CyclesTab password={password} />}
-          {activeTab === "variables" && <VariablesTab password={password} />}
-          {activeTab === "season" && <SeasonTab password={password} />}
-          {activeTab === "settings" && <SettingsTab password={password} />}
-          {activeTab === "work-with-us" && <WorkWithUsTab password={password} />}
-          {activeTab === "faqs" && <FaqAdminTab password={password} />}
-          {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
-          {activeTab === "visit-config" && <VisitAdminTab password={password} />}
-          {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
-        </main>
+        {pages}
       </div>
     </div>
   );

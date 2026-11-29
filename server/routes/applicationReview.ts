@@ -27,6 +27,7 @@
  * The status doors answer the step, who acts next and by when, by role. The
  * scorecard door answers 404 to the applicant, as to anyone who is not on it.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import { kindOfRef, REVIEW_WORDS } from "../../shared/applicationReview";
 import { DECIDE_WORDS, OPEN_PROPOSAL_ID, openProposalHref } from "../../shared/openProposalDecide";
@@ -40,12 +41,13 @@ import {
   reviewClockTick,
   scorecardsFor,
   stampFirstReply,
-  statusByToken,
+  closedByToken, statusByToken,
   statusOf,
   submitScore,
   type ReviewDeps,
 } from "../lib/applicationReview";
 import { decideRule, placeOnRoles } from "../lib/openProposalDecide";
+import { welcomesPeople } from "../lib/onboardingRole";
 import { addressAccount } from "../lib/applicantAccount";
 import { askForNewInvitation } from "../lib/applicantFollowups";
 import { registerJob } from "../lib/scheduler";
@@ -56,6 +58,10 @@ import type { DecideRouteDeps } from "./openProposalDecide";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
+import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, withdrawApplication } from "../lib/applicantOnboarding";
+import { emailKeyOf } from "../../shared/comms/address";
+import { REFINE_ERRORS } from "../../shared/proposalRefine";
+import path from "node:path";
 
 /** A status token: the first email's random one is 32 characters, a signed link's is about 130. */
 const TOKEN_MAX = 300;
@@ -66,6 +72,8 @@ export const REVIEW_CLOCK_JOB = "application-review-clock";
 const NOT_HERE = { error: "not_found", message: REVIEW_WORDS.notFound };
 
 export function registerApplicationReview(app: Express, deps: DecideRouteDeps & { overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>; clientIp?(req: any): string }): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.applicationReview], applicantDoorGuard(deps));
   const { authedUser, guardCapability, getPool, overLimit } = deps;
   const now = () => (deps.now ? deps.now() : new Date());
   const work: ReviewDeps = {
@@ -104,9 +112,118 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
     if (await overLimit(`application-status:${deps.clientIp ? deps.clientIp(req) : "x"}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const s = ref && token ? await statusByToken(work, ref, token) : null;
+    // A proven link to an application since closed and cleared says so (QA round 5).
+    if (!s && ref && token && (await closedByToken(work, ref, token))) return res.status(410).json({ error: "closed" });
     // One answer for an unknown ref and a wrong token, so a ref cannot be probed.
     if (!s) return res.status(404).json(NOT_HERE);
-    res.set("Cache-Control", "no-store").json({ status: s });
+    // The six stages (the lead, 27 Nov 2026): stage keys and states, and the refine form's state. Never a note.
+    res.set("Cache-Control", "no-store").json({ status: { ...s, sixStages: await applicantStagesOf(work, ref as string) } });
+  });
+
+  /** The applicant refines their proposal at References and proposal, by their status link (shared/proposalRefine.ts). */
+  app.post("/api/application-status/:ref/proposal", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-refine:${deps.clientIp ? deps.clientIp(req) : "x"}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    const out = await refineProposal(work, ref, req.body);
+    out.ok ? res.json({ success: true, versions: out.versions }) : res.status(out.status).json({ error: out.error, message: REFINE_ERRORS[out.error] });
+  });
+
+  // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────
+  /* By the emailed link, or signed in as the applicant. Quiet: no letter goes. */
+  app.post("/api/application-status/:ref/withdraw", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-withdraw:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    const out = await withdrawApplication(work, ref);
+    out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  app.post("/api/governance/applications/:ref/withdraw", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-withdraw:${String(viewer.id)}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    const out = await withdrawApplication(work, ref);
+    out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  // ── Send it to the anchor circle (ruling 7, the lead, 27 Nov 2026) ────────
+  /* After the final conversation is written up: the applicant by their link or account, or Ops or the Visionary
+     signed in from the walkthrough. The proposal is fixed from that moment. */
+  app.post("/api/application-status/:ref/to-circle", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-to-circle:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    const out = await sendToCircle(work, ref, { applicant: true });
+    out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  app.post("/api/governance/applications/:ref/to-circle", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-to-circle:${String(viewer.id)}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref) return res.status(404).json(NOT_HERE);
+    const own = await isApplicant(work, ref, String(viewer.id));
+    const out = await sendToCircle(work, ref, own ? { applicant: true } : { viewerId: String(viewer.id) });
+    out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  // ── "I've booked it" (the lead, 27 Nov 2026; shared/callBooked.ts) ─────────
+  /* The applicant says when the call they booked is, for the conversation open now. By the emailed link, or signed in. */
+  app.post("/api/application-status/:ref/booked", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-booked:${deps.clientIp ? deps.clientIp(req) : "x"}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    const out = await bookedByApplicant(work, ref, req.body?.at);
+    out.ok ? res.json({ success: true, at: out.at }) : res.status(out.status).json({ error: out.error });
+  });
+
+  app.post("/api/governance/applications/:ref/booked", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-booked:${String(viewer.id)}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    const out = await bookedByApplicant(work, ref, req.body?.at);
+    out.ok ? res.json({ success: true, at: out.at }) : res.status(out.status).json({ error: out.error });
+  });
+
+  /** The same, signed in as the applicant. */
+  app.post("/api/governance/applications/:ref/proposal", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-refine:${String(viewer.id)}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    const out = await refineProposal(work, ref, req.body);
+    out.ok ? res.json({ success: true, versions: out.versions }) : res.status(out.status).json({ error: out.error, message: REFINE_ERRORS[out.error] });
+  });
+
+  /**
+   * THE APPLICANT'S NEXT STEP ON THEIR OWN PROFILE (the lead, 27 Nov 2026: "show them clearly their next step in
+   * their profile"). The signed-in member's newest application still waiting, read through the same proof as the
+   * signed-in status page (`isApplicant`: an account the application is trusted to be), with the same served shape.
+   * No application of theirs waiting: `{ next: null }`, and the profile draws nothing.
+   */
+  app.get("/api/me/application-next", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-next:${String(viewer.id)}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const email = typeof viewer.email === "string" ? viewer.email : "";
+    for (const p of email ? await store.waitingAllFromAddress(getPool(), emailKeyOf(email)) : []) {
+      if (!(await isApplicant(work, p.id, String(viewer.id)))) continue;
+      const s = await statusOf(work, p.id);
+      if (!s) continue;
+      return res.set("Cache-Control", "no-store").json({ next: { ref: p.id, status: { ...s, sixStages: await applicantStagesOf(work, p.id) } } });
+    }
+    res.set("Cache-Control", "no-store").json({ next: null });
   });
 
   app.get("/api/governance/applications/:ref/status", async (req, res) => {
@@ -117,7 +234,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
     const s = await statusOf(work, ref);
     if (!s) return res.status(404).json(NOT_HERE);
-    res.set("Cache-Control", "no-store").json({ status: s });
+    res.set("Cache-Control", "no-store").json({ status: { ...s, sixStages: await applicantStagesOf(work, ref) } });
   });
 
   // ── The applicant answers the terms we changed (joining lane PR 4) ────────
@@ -235,9 +352,9 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (await overLimit(`application-first-reply:${userId}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
     if (!ref) return res.status(404).json(NOT_HERE);
-    // The role named in the village's settings, or the power to fill roles when none is named.
-    const roleId = stringVar("org.onboarding_role").trim();
-    const mayReply = (roleId && (await repo.liveHoldersOfRole(getPool(), roleId)).includes(userId)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
+    // The people holding the role named in the village's settings (never an agent, never through the connector:
+    // server/lib/onboardingRole.ts), or the power to fill roles.
+    const mayReply = (await welcomesPeople(req, getPool(), viewer)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
     if (!mayReply) return res.status(403).json({ error: "not_a_holder", message: "The first reply is for the role that welcomes people." });
     if (await isApplicant(work, ref, userId)) return res.status(403).json({ error: "own", message: REVIEW_WORDS.own });
     const stamped = await stampFirstReply(work, ref, userId);
@@ -279,7 +396,9 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   });
 
   // ── Shortlist, references, follow-ups and the final call (server/routes/applicantOnboarding.ts) ──
-  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp });
+  // The conversations' files (0444) sit beside the proposals' private files, outside the public uploads volume.
+  const noteFilesDir = deps.proposalFileDir ? path.join(path.dirname(deps.proposalFileDir), "private-conversation-notes") : undefined;
+  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir });
 
   // ── The clock: reminders only ─────────────────────────────────────────────
   registerJob(REVIEW_CLOCK_JOB, CLOCK_EVERY_MS, async () => {

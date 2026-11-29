@@ -28,13 +28,16 @@ import ModuleArt from "@/components/modules/ModuleArt";
 import ModuleHistoryStrip from "@/components/modules/ModuleHistoryStrip";
 import SuggestDial from "@/components/modules/SuggestDial";
 import TurnOnAction from "@/components/modules/TurnOnAction";
-import ModuleStewardPanel from "@/components/admin/ModuleStewardPanel";
+import { lazy, Suspense } from "react";
+import { BreathingLoader } from "@/components/natural";
 import { useAdminModules, useCatalog, useModuleHistory, viewerOf } from "@/components/modules/catalog";
 import { runningLine, switchDoor } from "@/components/modules/switchDoor";
 import { proposalHref } from "@/components/modules/switchModules";
 import { toggleInBasket, useBasket } from "@/components/modules/planBasket";
 import { useCatalyst } from "@/lib/gameApi";
 import { POOL_REASON_COPY } from "@shared/moduleCatalog";
+import { moduleNameInMenu } from "@shared/moduleMenu";
+import { useVillageMenu } from "@/hooks/useVillageMenu";
 import type { ModuleDataClass } from "@shared/modules";
 import { ArrowLeft} from "lucide-react";
 import { CouncilCircle } from "@/components/sacred/living";
@@ -52,6 +55,14 @@ const DATA_CLASS_PLAIN: Record<ModuleDataClass, string> = {
 
 const CARD = "mt-8 rounded-xl border border-teal-deep/30 bg-teal-deep/5 p-4 sm:p-5";
 
+/*
+ * The steward's panel, and every module's settings form inside it, loads only
+ * for a steward (size pass, 28 Nov 2026). Imported statically it was about 85
+ * KB on the first view of this page and of every page grouped with it, for
+ * every member and visitor, who never see it.
+ */
+const ModuleStewardPanel = lazy(() => import("@/components/admin/ModuleStewardPanel"));
+
 export default function ModuleDetail() {
   const [, params] = useRoute("/modules/:id");
   const id = params?.id ?? "";
@@ -62,7 +73,9 @@ export default function ModuleDetail() {
   const { all: adminRows, extra, reload: reloadAdmin } = useAdminModules(!!steward);
   const { history } = useModuleHistory(id, !!viewer && viewer.mode !== "visitor");
   const basket = useBasket();
-  useCrumbLeaf(data?.modules.find((x) => x.id === id)?.name); // the last crumb (components/nav/Breadcrumbs.tsx)
+  // The name the menu shows (a village's rename, live once it saves), else the catalogue's.
+  const menuName = moduleNameInMenu(id, useVillageMenu().labels);
+  useCrumbLeaf(menuName ?? data?.modules.find((x) => x.id === id)?.name); // the last crumb (components/nav/Breadcrumbs.tsx)
 
   if (failed) {
     return (
@@ -117,7 +130,7 @@ export default function ModuleDetail() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-3xl font-bold text-foreground">{m.name}</h1>
+          <h1 className="font-display text-3xl font-bold text-foreground">{menuName ?? m.name}</h1>
           {m.core && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wide">
               <Trans context="ModuleDetail, span">Always on
@@ -269,7 +282,7 @@ export default function ModuleDetail() {
               {runningLine(door.proposal)}
             </h2>
             <Link
-              href={door.proposal.ballotId ? `/decisions/${door.proposal.ballotId}` : proposalHref(door.proposal.id)}
+              href={door.proposal.ballotId ? `/governance/decisions/${door.proposal.ballotId}` : proposalHref(door.proposal.id)}
               className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white"
             >
               {door.proposal.ballotId ? "Go to the vote" : "Go to the proposal"}
@@ -307,7 +320,9 @@ export default function ModuleDetail() {
         {viewer.mode !== "visitor" && !steward && m.on === true && (m.dialKeys ?? []).length > 0 && <SuggestDial dialKeys={m.dialKeys ?? []} />}
 
         {steward && adminRow && (
-          <ModuleStewardPanel m={adminRow} all={adminRows ?? []} extra={extra} viewer={viewer} onChanged={reloadAdmin} />
+          <Suspense fallback={<BreathingLoader />}>
+            <ModuleStewardPanel m={adminRow} all={adminRows ?? []} extra={extra} viewer={viewer} onChanged={reloadAdmin} />
+          </Suspense>
         )}
       </div>
     </Layout>

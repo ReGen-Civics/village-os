@@ -16,7 +16,7 @@
  * things" among them.
  */
 import { useId, useState } from "react";
-import { CcosTerm, LABEL_TAP } from "@/components/playerCard/CcosTerm";
+import { CcosTerm } from "@/components/playerCard/CcosTerm";
 import { useCardHeadings } from "@/components/playerCard/cardHeadings";
 import { roleTerm } from "@shared/playerCardCcos";
 import { roleHandover } from "@shared/playerCardHealth";
@@ -31,6 +31,7 @@ import { EDIT_FIELDS, fieldProblem, NAME_FIELD, stateFrom, shownText, differs, t
 import WrittenDate from "./WrittenDate";
 import { FieldFrame, FOCUS, INPUT, LEDE, PANEL } from "./parts";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import MicInput from "@/components/form/MicInput";
 
 export interface WordsRole {
   /** The role id, or a new role's draft id. */
@@ -139,7 +140,7 @@ function WordInput({
   return (
     <FieldFrame changed={changed} isNew={role.isNew} posted={posted} field={f.field}>
       <div className="text-sm font-semibold text-foreground">
-        <CcosTerm term={f.term ? roleTerm(f.term, frameworkTerms) : null} tap={LABEL_TAP}>
+        <CcosTerm term={f.term ? roleTerm(f.term, frameworkTerms) : null}>
           {f.label}
         </CcosTerm>
       </div>
@@ -160,7 +161,7 @@ function WordInput({
           className={`mt-1 ${INPUT}`}
         />
       ) : (
-        <input
+        <MicInput
           id={id}
           aria-label={f.label}
           aria-describedby={hint ? `${id}-hint` : undefined}
@@ -236,7 +237,7 @@ export default function StepWords({ roles, typed, frameworkTerms, onType, onRevi
               <FieldFrame changed isNew posted={null} field={NAME_FIELD}>
                 <label className="grid gap-1 text-sm font-semibold text-foreground">
                   {RW.roleName}
-                  <input
+                  <MicInput
                     value={shownText(state, NAME_FIELD)}
                     maxLength={120}
                     onChange={(e) => onType(role.id, NAME_FIELD, e.target.value)}

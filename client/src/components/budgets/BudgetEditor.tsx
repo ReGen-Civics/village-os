@@ -24,6 +24,8 @@ import type { BudgetLook } from "./budgetLook";
 import BudgetLineRow from "./BudgetLineRow";
 import { readBudgetSheet, type SheetRow } from "./budgetSheet";
 import { CATEGORY_WORDS } from "./budgetWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface Props {
   call: BudgetCall;
@@ -47,6 +49,10 @@ interface LineForm {
 
 export default function BudgetEditor({ call, read, look, reload }: Props) {
   const { t, i18n } = useLingui();
+  const Heading = look.hTag;
+  // Folded on the sheet: the two ways to add start closed, each behind its own button.
+  const [uploadOpen, setUploadOpen] = useState(!look.fold);
+  const [addOpen, setAddOpen] = useState(!look.fold);
   const village = read.villageCurrency ?? "";
   /** Every refused or held row as "Row 3, planned: <the server's sentence>". Row 0 is the upload's own name or scope. */
   const rowSentences = (a: Partial<ImportAnswer>): string[] =>
@@ -254,11 +260,11 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={look.label}>
         {t({ message: "Label", context: "budget line field" })}
-        <input id={`${idp}-label`} className={look.field} value={f.label} onChange={(e) => set({ ...f, label: e.target.value })} placeholder={t({ message: "Garden crew pay", context: "budget line field example" })} />
+        <MicInput id={`${idp}-label`} className={look.field} value={f.label} onChange={(e) => set({ ...f, label: e.target.value })} placeholder={t({ message: "Garden crew pay", context: "budget line field example" })} />
       </label>
       <label className={look.label}>
         {t({ message: "Period", context: "budget line field" })}
-        <input id={`${idp}-period`} className={look.field} value={f.period} onChange={(e) => set({ ...f, period: e.target.value })} />
+        <MicInput id={`${idp}-period`} className={look.field} value={f.period} onChange={(e) => set({ ...f, period: e.target.value })} />
       </label>
       <label className={look.label}>
         {t({ message: "Category", context: "budget line field" })}
@@ -278,28 +284,48 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
         <>
           <label className={look.label}>
             {t({ message: "Circle (empty for the whole village)", context: "budget line field" })}
-            <input id={`${idp}-circle`} className={look.field} value={f.circle} onChange={(e) => set({ ...f, circle: e.target.value })} />
+            <MicInput id={`${idp}-circle`} className={look.field} value={f.circle} onChange={(e) => set({ ...f, circle: e.target.value })} />
           </label>
           <label className={look.label}>
             {t({ message: "Role (if the line pays one role)", context: "budget line field" })}
-            <input id={`${idp}-role`} className={look.field} value={f.role} onChange={(e) => set({ ...f, role: e.target.value })} />
+            <MicInput id={`${idp}-role`} className={look.field} value={f.role} onChange={(e) => set({ ...f, role: e.target.value })} />
           </label>
         </>
       )}
       <label className={`${look.label} sm:col-span-2`}>
         {t({ message: "Note", context: "budget line field" })}
-        <input id={`${idp}-note`} className={look.field} value={f.note} onChange={(e) => set({ ...f, note: e.target.value })} />
+        <MicInput id={`${idp}-note`} className={look.field} value={f.note} onChange={(e) => set({ ...f, note: e.target.value })} />
       </label>
     </div>
   );
 
   return (
     <>
+      {look.fold ? (
+        <div className="flex flex-wrap gap-3" data-budget-acts>
+          <button type="button" className={look.secondary} aria-expanded={uploadOpen} onClick={() => setUploadOpen((v) => !v)}>
+            {t({ message: "Upload a budget sheet", context: "budget upload" })}
+          </button>
+          <button type="button" className={look.secondary} aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)}>
+            {t({ message: "Add one line by hand", context: "budget add line" })}
+          </button>
+        </div>
+      ) : null}
+
+      {uploadOpen ? (
       <section className={look.panel} aria-labelledby="budget-upload" data-budget-upload>
-        <h2 id="budget-upload" className={`${look.h2} mb-1`}>{t({ message: "Upload a budget sheet", context: "budget upload" })}</h2>
-        <p className={`${look.hint} mb-4`}>
-          {t({ message: "Save the sheet as CSV, or copy its cells and paste them below. The first row names the columns: period, label, category and planned, and if you like circle, role, currency and note. A period is a moon, a month like 2026-11, a season, or two dates. You read what changes before anything is saved.", context: "budget upload" })}
-        </p>
+        <Heading id="budget-upload" className={`${look.h2} mb-1`}>{t({ message: "Upload a budget sheet", context: "budget upload" })}</Heading>
+        {look.fold ? (
+          <ul className={`${look.hint} mb-4 list-disc space-y-1 pl-5`}>
+            <li>{t({ message: "Save the sheet as CSV, or paste its cells below.", context: "budget upload" })}</li>
+            <li>{t({ message: "The first row names the columns: period, label, category and planned, then circle, role, currency and note if you like.", context: "budget upload" })}</li>
+            <li>{t({ message: "A period is a moon, a month like 2026-11, a season, or two dates. You read what changes before anything is saved.", context: "budget upload" })}</li>
+          </ul>
+        ) : (
+          <p className={`${look.hint} mb-4`}>
+            {t({ message: "Save the sheet as CSV, or copy its cells and paste them below. The first row names the columns: period, label, category and planned, and if you like circle, role, currency and note. A period is a moon, a month like 2026-11, a season, or two dates. You read what changes before anything is saved.", context: "budget upload" })}
+          </p>
+        )}
         <div className="flex flex-col gap-3">
           <label className={look.label}>
             {t({ message: "The sheet", context: "budget upload field" })}
@@ -307,11 +333,11 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
           </label>
           <label className={look.label}>
             {t({ message: "Or paste the cells", context: "budget upload field" })}
-            <textarea id="budget-sheet" rows={5} className={`${look.field} font-mono`} value={sheet} onChange={(e) => { setSheet(e.target.value); setPreview(null); }} />
+            <GrowingTextField id="budget-sheet" rows={5} className={`${look.field} font-mono`} value={sheet} onChange={(e) => { setSheet(e.target.value); setPreview(null); }} />
           </label>
           <label className={look.label}>
             {t({ message: "A name for this upload (optional)", context: "budget upload field" })}
-            <input className={look.field} value={sourceLabel} maxLength={120} onChange={(e) => setSourceLabel(e.target.value)} placeholder={t({ message: "November budget sheet", context: "budget upload field example" })} />
+            <MicInput className={look.field} value={sourceLabel} maxLength={120} onChange={(e) => setSourceLabel(e.target.value)} placeholder={t({ message: "November budget sheet", context: "budget upload field example" })} />
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
             <input type="checkbox" className="mt-1 accent-notice" checked={whole} onChange={(e) => { setWhole(e.target.checked); setPreview(null); }} />
@@ -365,9 +391,11 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
         )}
         <OutcomeNote o={uploadOutcome} />
       </section>
+      ) : null}
 
+      {addOpen ? (
       <section className={look.panel} aria-labelledby="budget-add" data-budget-add>
-        <h2 id="budget-add" className={`${look.h2} mb-1`}>{t({ message: "Add one line by hand", context: "budget add line" })}</h2>
+        <Heading id="budget-add" className={`${look.h2} mb-1`}>{t({ message: "Add one line by hand", context: "budget add line" })}</Heading>
         <p className={`${look.hint} mb-4`}>{t({ message: "For a line that is not on a sheet. It counts as soon as it is saved.", context: "budget add line" })}</p>
         {fields(form, setForm, "budget-add", true)}
         <div className="mt-4">
@@ -377,9 +405,10 @@ export default function BudgetEditor({ call, read, look, reload }: Props) {
         </div>
         <OutcomeNote o={addOutcome} />
       </section>
+      ) : null}
 
       <section className={look.panel} aria-labelledby="budget-lines">
-        <h2 id="budget-lines" className={`${look.h2} mb-1`}>{t({ message: "The lines", context: "budget desk" })}</h2>
+        <Heading id="budget-lines" className={`${look.h2} mb-1`}>{t({ message: "The lines", context: "budget desk" })}</Heading>
         <p className={`${look.hint} mb-4`}>{t({ message: "Every line that touches this moon. A withdrawn line stays on the record and can be restored.", context: "budget desk" })}</p>
         {read.lines.length === 0 ? (
           <p className={look.hint}>{t({ message: "No budget line touches this moon yet.", context: "budget desk empty" })}</p>

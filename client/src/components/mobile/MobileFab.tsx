@@ -10,15 +10,21 @@
  * own just above it (#1646). Now the companions ARE the button, standing
  * together with a count of drafts waiting for a yes, and a tap opens:
  *
- *   Your companions   one row each; a row opens the companions panel.
- *   Ask {guide}       the village concierge, who answers how things work here
- *                     and who to ask (/map/circles#ask). A visitor's goes to
- *                     the guide's conversation on Work with us.
- *   Ask {guide} about Admin
- *                     for an admin only, tagged Admin. It goes to
- *                     /admin?helper=open, where the Admin helper opens (agreed
- *                     with the Admin evolution lane); it is never mounted over
- *                     a member page.
+ *   Your companions   one row each; a row opens the companions panel. The
+ *                     personal companion is not one of them: the guide's row
+ *                     stands for it (below).
+ *   {guide}           ONE row for the village guide (the lead, 27 Nov 2026:
+ *                     "Scarlet is Maia and Maia admin all 3 can be scarlet"),
+ *                     wearing the personal companion's face, the village's
+ *                     macaw by default. It opens the guide's panel: the chat,
+ *                     "How things work here" (/map/circles#ask), and for an
+ *                     admin "Admin help" (/admin?helper=open, where the Admin
+ *                     helper opens; it is never mounted over a member page).
+ *                     And "Share feedback" (the fold of /feedback, 26 Nov
+ *                     2026): a bug, an idea or how something felt, with a
+ *                     screenshot drawn on, into the village's own queue. So
+ *                     the row opens the panel for everybody now, a visitor
+ *                     too, whose help door leads to Work with us.
  *   Sign in           for a visitor.
  *
  * A member with no companions yet, and a visitor, see the guide's spiral in the
@@ -59,14 +65,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { LogIn, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess } from "@/lib/adminAccess";
 import { FabTriggerIcon } from "@/config/mobileNav";
 import { haptic } from "@/lib/haptics";
 import { useGuideName } from "@/hooks/useGuideName";
-import { CompanionsDialog, Standing, STANDING, draftsWaiting, useCompanions } from "@/components/profileDash/companionStanding";
-import type { CompanionView } from "@shared/companionItems";
+import { CompanionsDialog, Face, Standing, STANDING, draftsWaiting, useCompanions, type GuideDoor } from "@/components/profileDash/companionStanding";
+import { SCARLET_LOOK, type CompanionLook, type CompanionView } from "@shared/companionItems";
 import { isBareRoute, normalisePath } from "./MobileTabBar";
 import { useLingui } from "@lingui/react/macro";
 import { useEntranceStands } from "@/lib/entranceStatus";
+import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, feedbackHeldFor, holdFeedbackOpen, releaseFeedback, rememberPage } from "@/lib/guideFeedback";
 
 /**
  * The founding team's pages: the steward front door, the roles page that
@@ -101,39 +109,86 @@ export type CornerRow = {
   href?: string;
   /** Opens the companions panel instead of navigating. */
   companion?: CompanionView;
-  admin?: boolean;
+  /** The guide's own row: opens the guide's panel (its chat, its help, Admin's helper for an admin). */
+  guidePanel?: boolean;
+  /** The face the row wears, in a circle: a companion's, or the guide's. */
+  face?: { look: CompanionLook; url: string | null };
 };
 
-/** The corner's rows, for who is asking. Pure, so the order and the gates are tested without a page. */
-export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: (d: { message: string; context?: string }) => string }): CornerRow[] {
+type T = (d: { message: string; context?: string }) => string;
+
+const waitingWords = (n: number, t: T): string | undefined =>
+  n === 0 ? undefined : n === 1 ? t({ message: "One draft waits for your yes", context: "the corner: under a companion's name" }) : t({ message: `${n} drafts wait for your yes`, context: "the corner: under a companion's name" });
+
+/**
+ * The member's personal companion, which the guide's row stands for (the lead, 27 Nov 2026: "Scarlet is Maia and
+ * Maia admin all 3 can be scarlet"): it starts as the village's own macaw and answers through the guide.
+ */
+export function personalCompanion(army: readonly CompanionView[] | null): CompanionView | null {
+  return army?.find((c) => c.scope === "personal") ?? null;
+}
+
+/**
+ * The corner's rows, for who is asking. Pure, so the order and the gates are tested without a page.
+ *
+ * ONE GUIDE ROW (the lead, 27 Nov 2026: "I should only see (4 my companions + scarlet) and members without
+ * Companions would only see Scarlet"). The guide's help, the member's personal companion and Admin's helper used to
+ * be three rows; they are one, named with the village guide's name and wearing the personal companion's face (the
+ * village's macaw until the member picks another). A member's other companions keep a row each. A tap on the guide
+ * opens its panel: the chat, "How things work here", and Admin's helper for an admin. A member with nothing to show
+ * there goes straight to the guide's help, and a visitor to the guide on Work with us.
+ */
+export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T }): CornerRow[] {
   const rows: CornerRow[] = [];
+  const personal = personalCompanion(o.army);
   for (const c of o.army ?? []) {
-    const waiting = draftsWaiting([c]);
-    rows.push({
-      key: `companion-${c.id}`,
-      label: c.name,
-      sub: waiting === 0 ? undefined : waiting === 1 ? o.t({ message: "One draft waits for your yes", context: "the corner: under a companion's name" }) : o.t({ message: `${waiting} drafts wait for your yes`, context: "the corner: under a companion's name" }),
-      companion: c,
-    });
+    if (c === personal) continue;
+    rows.push({ key: `companion-${c.id}`, label: c.name, sub: waitingWords(draftsWaiting([c]), o.t), companion: c, face: { look: c.look, url: c.lookUrl } });
   }
-  const guide = o.guide;
+  // The guide's row opens its panel for everybody since "Share feedback" moved in (the fold of /feedback,
+  // 26 Nov 2026): the guide's help, the feedback door, and Admin's helper for an admin sit there together.
   rows.push({
-    key: "ask-guide",
-    label: o.t({ message: `Ask ${guide}`, context: "the corner: the help row, the village guide's name follows Ask" }),
-    sub: o.t({ message: "How things work here, and who to ask", context: "the corner: under the help row" }),
-    href: o.signedIn ? ASK_GUIDE_HREF : "/work-with-us",
+    key: "guide",
+    label: o.guide,
+    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" }),
+    guidePanel: true,
+    face: guideFace(o.army),
   });
+  if (!o.signedIn) rows.push({ key: "signin", label: o.t({ message: "Sign in", context: "the corner: a visitor's row" }), href: "/login" });
+  return rows;
+}
+
+/** The face the guide wears: the member's personal companion's, or the village's macaw. Pure. */
+export function guideFace(army: readonly CompanionView[] | null): { look: CompanionLook; url: string | null } {
+  const personal = personalCompanion(army);
+  return personal ? { look: personal.look, url: personal.lookUrl } : { look: SCARLET_LOOK, url: null };
+}
+
+/**
+ * The doors the guide's panel opens on, pure: its help (on Work with us for a visitor), "Share
+ * feedback" for everyone (a bug, an idea or how something felt, with a screenshot), and Admin's
+ * helper for an admin.
+ */
+export function guideDoors(o: { admin: boolean; signedIn?: boolean; t: T }): GuideDoor[] {
+  const doors: GuideDoor[] = [
+    { key: "ask", label: o.t({ message: "How things work here", context: "the guide's panel: the door to the guide's help" }), sub: o.t({ message: "Who to ask, and where things are", context: "the guide's panel: under the help door" }), href: o.signedIn === false ? "/work-with-us" : ASK_GUIDE_HREF },
+    {
+      key: "feedback",
+      label: o.t({ message: "Share feedback", context: "the guide's panel: the door to the feedback form" }),
+      sub: o.t({ message: "A bug, an idea or how something felt, with a screenshot", context: "the guide's panel: under the feedback door" }),
+      opens: "feedback",
+    },
+  ];
   if (o.admin) {
-    rows.push({
-      key: "ask-admin",
-      label: o.t({ message: `Ask ${guide} about Admin`, context: "the corner: the Admin helper's row, for an admin" }),
+    doors.push({
+      key: "admin",
+      label: o.t({ message: "Admin help", context: "the guide's panel: the door to Admin's helper, for an admin" }),
       sub: o.t({ message: "Find any setting, or get a change drafted for you to save", context: "the corner: under the Admin helper's row" }),
       href: ADMIN_HELPER_HREF,
       admin: true,
     });
   }
-  if (!o.signedIn) rows.push({ key: "signin", label: o.t({ message: "Sign in", context: "the corner: a visitor's row" }), href: "/login" });
-  return rows;
+  return doors;
 }
 
 export default function MobileFab() {
@@ -141,19 +196,49 @@ export default function MobileFab() {
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
   const { user } = useAuth();
-  // The same rule as AuthContext's useIsAdmin, read off the user the page already has (no second import to mock).
-  const admin = user?.role === "admin" || user?.role === "founder";
+  // The same rule as AuthContext's useIsAdmin, read off the user the page already has (no hook to mock).
+  const admin = hasAdminAccess(user);
   const { name: guideName } = useGuideName();
   const { army, reread } = useCompanions(!!user);
   const entrance = useEntranceStands(location, !!user);
-  const [panel, setPanel] = useState(false);
+  // Which panel is open: the companions', or the guide's (its chat, its help, feedback, Admin's helper for an
+  // admin), or the guide's opened straight on the feedback form.
+  // A corner arriving on a page where the form is open opens on it (lib/guideFeedback.ts: a loading screen's
+  // corner may have heard the request and been unmounted since).
+  const [panel, setPanel] = useState<false | "companions" | "guide" | "feedback">(() =>
+    feedbackHeldFor(window.location.pathname) ? "feedback" : false,
+  );
   const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
   const standing = (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
   useEffect(() => {
-    if (army?.length && window.location.hash === "#companions") setPanel(true);
+    if (army?.length && window.location.hash === "#companions") setPanel("companions");
   }, [army]);
+  // "Share feedback" from anywhere: the footer's button, `#feedback` on an address, and /feedback (lib/guideFeedback.ts).
+  useEffect(() => {
+    rememberPage(location);
+    // A request held for another page lapses when the member moves on.
+    if (!feedbackHeldFor(window.location.pathname)) releaseFeedback();
+    const openFeedback = () => {
+      setOpen(false);
+      setPanel("feedback");
+    };
+    const fromHash = () => {
+      if (window.location.hash !== FEEDBACK_HASH) return;
+      holdFeedbackOpen();
+      openFeedback();
+      // The hash has done its work; a reload or a shared link should not open the form again.
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    };
+    fromHash();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+    window.addEventListener("hashchange", fromHash);
+    return () => {
+      window.removeEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, [location]);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -260,18 +345,40 @@ export default function MobileFab() {
   useEffect(() => setTucked(false), [location]);
   const hidden = tucked && !open;
 
+  const guidePanel = panel ? (
+    <CompanionsDialog
+      onClose={() => {
+        setPanel(false);
+        releaseFeedback();
+        reread(); // a yes in the panel changes what waits; the count follows
+        window.setTimeout(() => triggerRef.current?.focus(), 0);
+      }}
+      {...(panel === "guide" || panel === "feedback"
+        ? {
+            title: guideName,
+            doors: guideDoors({ admin, signedIn: !!user, t }),
+            companions: !!personalCompanion(army),
+            feedback: { guide: guideName, face: guideFace(army) },
+            startOn: panel === "feedback" ? ("feedback" as const) : undefined,
+          }
+        : {})}
+    />
+  ) : null;
+
+  // The portal entrance in front of the page: it is the page then, with its own "I have an account: sign in", and
+  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance). The feedback form
+  // still opens there when the footer asks: its two reads and its one write are open to a visitor (fold QA round 1).
+  if (entrance) return panel === "feedback" ? guidePanel : null;
   // The screens that render no tab bar render no FAB either: the trigger is a
   // 56px circle in the bottom-right, and on /login it sat over the right end
   // of the full-width sign-in button. Same list, same reason (mobileNav.ts).
-  if (isBareRoute(location)) return null;
+  // The pages that draw no corner still open the guide's panel when asked for feedback (the footer's door).
+  if (isBareRoute(location)) return guidePanel;
   // The founding team's pages keep their own quiet register and their one act;
   // the button sat over their hero words on a phone (go-live pass, M4).
-  if (isFoundingRoute(location)) return null;
+  if (isFoundingRoute(location)) return guidePanel;
   // Inside Admin its own Ask button and phone bar hold this corner (the Admin evolution lane).
-  if (isAdminRoute(location)) return null;
-  // The portal entrance in front of the page: it is the page then, with its own "I have an account: sign in", and
-  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance).
-  if (entrance) return null;
+  if (isAdminRoute(location)) return guidePanel;
 
   return (
     <>
@@ -287,7 +394,7 @@ export default function MobileFab() {
       <div
         // Rides up clear of the living map's circle peek while one shows (index.css).
         data-mobile-fab
-        className="fixed right-4 bottom-[var(--fab-bottom)] md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none"
+        className="fixed right-4 bottom-[var(--fab-bottom)] md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none print:hidden"
         // Tab bar is h-16 (4rem) of content plus the safe-area pad. Offsetting
         // by that same pad + 3.5rem leaves the trigger's lower edge exactly
         // 0.5rem over the bar's top edge on EVERY phone: the safe area
@@ -332,19 +439,19 @@ export default function MobileFab() {
             const inner = (
               <>
                 <span className="flex max-w-[16rem] select-none flex-col items-end rounded-xl border border-border bg-card px-3 py-1.5 text-right shadow-lg transition-colors group-hover/row:bg-muted">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
-                    {a.label}
-                    {a.admin ? (
-                      <span className="rounded border border-notice px-1 text-[10px] font-semibold uppercase tracking-wider text-notice">
-                        {t({ message: "Admin", context: "the corner: the tag on the Admin helper's row" })}
-                      </span>
-                    ) : null}
-                  </span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">{a.label}</span>
                   {a.sub ? <span className="text-xs text-muted-foreground">{a.sub}</span> : null}
                 </span>
-                <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
-                  {a.companion ? <Standing c={a.companion} lead={false} small /> : a.key === "signin" ? <LogIn aria-hidden="true" className="size-5" /> : <FabTriggerIcon className="size-5" />}
-                </span>
+                {a.face ? (
+                  // Every animal in the corner is a circle (the lead, 27 Nov 2026), the guide's macaw included.
+                  <span className="flex shrink-0 rounded-full shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
+                    <Face look={a.face.look} url={a.face.url} size="md" />
+                  </span>
+                ) : (
+                  <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
+                    {a.key === "signin" ? <LogIn aria-hidden="true" className="size-5" /> : <FabTriggerIcon className="size-5" />}
+                  </span>
+                )}
               </>
             );
 
@@ -354,7 +461,8 @@ export default function MobileFab() {
               // Focus goes back to the trigger first, the way Escape does: the rows are about to hide.
               if (menuRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
               setOpen(false);
-              if (a.companion) setPanel(true);
+              if (a.companion) setPanel("companions");
+              else if (a.guidePanel) setPanel("guide");
             };
 
             if (a.href) {
@@ -431,15 +539,7 @@ export default function MobileFab() {
           )}
         </button>
       </div>
-      {panel ? (
-        <CompanionsDialog
-          onClose={() => {
-            setPanel(false);
-            reread(); // a yes in the panel changes what waits; the count follows
-            window.setTimeout(() => triggerRef.current?.focus(), 0);
-          }}
-        />
-      ) : null}
+      {guidePanel}
     </>
   );
 }

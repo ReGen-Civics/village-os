@@ -11,17 +11,20 @@
 // that imports it and skips one that only uses `msg`.
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { VOICE_NOTES_MAX, VOICE_TRANSCRIPT_MAX, VOICE_WORDS } from "@shared/voiceNotes";
+import { VOICE_CLIPS_PER_ANSWER, VOICE_NOTE_MAX_SECONDS, VOICE_NOTES_MAX, VOICE_TRANSCRIPT_MAX, VOICE_WORDS } from "@shared/voiceNotes";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
+
+/** One take's minutes (shared/applyLimits.ts TAKE_MAX_SECONDS, 5 since the lead's ruling of 28 Nov 2026), read, never written. */
+const takeMinutes = VOICE_NOTE_MAX_SECONDS / 60;
 
 type StaticKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T];
 
 /** The voice lines an applicant reads, by their key in VOICE_WORDS. */
 export type VoiceKey = Extract<
   StaticKeys<typeof VOICE_WORDS>,
-  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAgain" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing"
+  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing"
 >;
 
 const VOICE: Record<VoiceKey, MessageDescriptor> = {
@@ -39,7 +42,7 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   notKept: msg({ message: "Without the tick, your recordings are not sent. They stay on this page until you close it.", context: "voice invite" }),
   clipRecord: msg({ message: "Record this answer", context: "voice clip beside an answer" }),
   clipStop: msg({ message: "Stop", context: "voice clip beside an answer" }),
-  clipAgain: msg({ message: "Record again", context: "voice clip beside an answer" }),
+  clipAnother: msg({ message: "Record another clip", context: "voice clip beside an answer" }),
   clipRemove: msg({ message: "Remove clip", context: "voice clip beside an answer" }),
   clipLabel: msg({ message: "Your voice for this answer", context: "voice clip beside an answer" }),
   noTranscribe: msg({ message: "This phone can't write down your words while it records. Your recording is fine; use the mic on each answer for the text.", context: "voice invite" }),
@@ -47,7 +50,7 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   noMic: msg({ message: "No microphone was found on this device. Typing works just as well.", context: "voice invite" }),
   nearEnd: msg({ message: "About 30 seconds left in this recording.", context: "voice invite" }),
   noEngine: msg({ message: "This browser doesn't write down your words as you speak. Your recording is kept, and you can type what you said in the box under it.", context: "voice invite" }),
-  reachedLimit: msg({ message: "That's 7 minutes, the most for one recording. Your words are kept. Record again to add more.", context: "voice invite" }),
+  reachedLimit: msg({ message: `That's ${takeMinutes} minutes, the most for one recording. Your words are kept. Record again to add more.`, context: "voice invite" }),
   cutShort: msg({ message: "The recording stopped before you pressed Stop, perhaps because another app needed the microphone. What you said until then is kept below: play it back, and record another if anything is missing.", context: "voice invite" }),
   emptyTake: msg({ message: "No sound reached the recording, so there is nothing to keep. Check that your microphone is on, then record again.", context: "voice invite" }),
   cantPlay: msg({ message: "This browser can't play the recording back here. It is still kept, and it goes with your application when you tick below. You can save a copy to this device.", context: "voice invite" }),
@@ -61,6 +64,12 @@ export const voiceWord = (key: VoiceKey, i18n: I18n = appI18n): string => i18n._
 /** "You've recorded 12 clips, the most one application holds…" (VOICE_WORDS.clipsFull). */
 export const clipsFullWords = (max: number, i18n: I18n = appI18n): string =>
   i18n._(msg({ message: `You've recorded ${max} clips, the most one application holds. Remove one to record another.`, context: "voice clip beside an answer" }));
+
+/** "This answer has 6 clips, the most one answer holds…" (VOICE_WORDS.clipsFullHere, the lead, 28 Nov 2026). */
+export const clipsFullHereWords = (i18n: I18n = appI18n): string => {
+  const max = VOICE_CLIPS_PER_ANSWER;
+  return i18n._(msg({ message: `This answer has ${max} clips, the most one answer holds. Remove one to record another.`, context: "voice clip beside an answer" }));
+};
 
 /**
  * The send failed before any answer came back: no connection, or the connection dropped. The shared
@@ -100,10 +109,11 @@ const PROBLEMS: ReadonlyArray<readonly [string, MessageDescriptor]> = [
   [ABOUT_WORDS.consentChanged, msg({ message: "The words about the background check changed while you read them. Read them again and tick.", context: "founding application refusal" })],
   [VOICE_WORDS.tooMany, msg({ message: `Send up to ${VOICE_NOTES_MAX} recordings.`, context: "founding application refusal" })],
   [VOICE_WORDS.tooBig, msg({ message: "One recording is too large. Record a shorter one.", context: "founding application refusal" })],
-  [VOICE_WORDS.tooLong, msg({ message: "Keep each recording under 7 minutes.", context: "founding application refusal" })],
+  [VOICE_WORDS.tooLong, msg({ message: `Keep each recording under ${takeMinutes} minutes.`, context: "founding application refusal" })],
   [VOICE_WORDS.wrongType, msg({ message: "We couldn't read one of your recordings. Record it again.", context: "founding application refusal" })],
   [VOICE_WORDS.needConsent, msg({ message: "Tick that we may keep your voice note, or remove the recordings.", context: "founding application refusal" })],
   [VOICE_WORDS.transcriptTooLong, msg({ message: `Keep what we heard under ${VOICE_TRANSCRIPT_MAX} characters.`, context: "founding application refusal" })],
+  [VOICE_WORDS.tooManyClipsHere, msg({ message: `Send up to ${VOICE_CLIPS_PER_ANSWER} clips beside one answer.`, context: "founding application refusal" })],
   [VOICE_WORDS.clipWordsTooLong, msg({ message: "Keep the words with each clip under 12000 characters.", context: "founding application refusal" })],
   [VOICE_WORDS.micBlocked, VOICE.micBlocked],
   [VOICE_WORDS.noMic, VOICE.noMic],

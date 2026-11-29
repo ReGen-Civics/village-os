@@ -25,6 +25,7 @@ import { FeedbackList } from "./StepShare";
 import { ConsentSummary } from "./CircleConsent";
 import { INPUT, LEDE, PANEL, PRIMARY, QUIET } from "./parts";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export default function SharedProposal({ token, shared }: { token: string; shared: SharedOut }) {
   const RW = useProposalWords();
@@ -88,7 +89,7 @@ export default function SharedProposal({ token, shared }: { token: string; share
           </h2>
           <label className="grid gap-1 text-sm text-muted-foreground">
             {RW.feedbackHelp}
-            <textarea rows={4} maxLength={COMMENT_MAX} value={text} onChange={(e) => setText(e.target.value)} className={INPUT} aria-label={RW.feedbackLabel} />
+            <GrowingTextField rows={4} maxLength={COMMENT_MAX} value={text} onChange={(e) => setText(e.target.value)} className={INPUT} aria-label={RW.feedbackLabel} />
           </label>
           <div>
             <button type="button" disabled={busy || !text.trim()} onClick={() => void send()} className={PRIMARY}>

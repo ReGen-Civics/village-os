@@ -27,6 +27,7 @@
 import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * The field's state and its request body, so a page that opens ballots on
@@ -83,12 +84,12 @@ export default function PurposeAlignmentField({
         <Trans context="PurposeAlignmentField, span">How does this serve the village's governing purpose? The whole roll reads this
         beside your proposal.
       </Trans></span>
-      <textarea
+      <GrowingTextField
         rows={3}
         maxLength={2000}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="max-w-full rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
+        className="min-h-11 max-w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground"
         placeholder={t({ message: "This raises the quorum on rule changes, which serves the part of the purpose about agreements the members write and can change themselves.", context: "PurposeAlignmentField, placeholder" })}
       />
     </label>

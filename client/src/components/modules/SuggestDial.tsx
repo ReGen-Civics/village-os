@@ -19,7 +19,10 @@ import { SlidersHorizontal } from "lucide-react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 import { proposalHref } from "./switchModules";
+import { changeRequestHref } from "@shared/changeRequestAddress";
 import { addChange, myGathering, type ChangeRequestSummary } from "@/components/governance/changeRequestClient";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface PublicDial {
   key: string;
@@ -122,7 +125,7 @@ function SuggestOne({ d }: { d: PublicDial }) {
       {added ? (
         <p className="mt-1 text-sm" role="status">
           <AddedLine title={added.title} changes={added.changes} />{" "}
-          <Link href={`/changes/${added.id}`} className="text-teal-deep underline">
+          <Link href={changeRequestHref(added.id)} className="text-teal-deep underline">
             <Trans context="open the change request just added to">Open it</Trans>
           </Link>
         </p>
@@ -155,12 +158,12 @@ function SuggestOne({ d }: { d: PublicDial }) {
                 ))}
               </select>
             ) : (
-              <input value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block w-full min-h-[44px] rounded-lg border border-border bg-background px-2 text-base" />
+              <MicInput value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block w-full min-h-[44px] rounded-lg border border-border bg-background px-2 text-base" />
             )}
           </label>
           <label className="block text-sm font-medium text-foreground">
             <Trans context="the reason for a suggestion">Why</Trans>
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={2000} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-base" />
+            <GrowingTextField value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={2000} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-base" />
           </label>
           {gathering.length > 1 && (
             <label className="block text-sm font-medium text-foreground">

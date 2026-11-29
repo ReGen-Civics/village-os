@@ -144,6 +144,7 @@ export default function DecisionOutcome({
   /** What the close actually changed. Empty is normal and says so. */
   applied,
   held,
+  refused = null,
   /** True only in the session that just closed it, so the moment is rare. */
   fresh = false,
   /** The countdown, once the page has read it. Absent renders exactly as before. */
@@ -152,10 +153,13 @@ export default function DecisionOutcome({
   ballot: Ballot;
   applied?: string[];
   held?: string | null;
+  /** A launch vote that carried and was refused at the carry, by design: why the Game did not start. */
+  refused?: string | null;
   fresh?: boolean;
   landing?: Landing | null;
 }) {
-  const o = outcomeFor(ballot.status, landing);
+  const refusedHere = ballot.status === "passed" && !!refused;
+  const o = refusedHere ? { ...outcomeFor(ballot.status, landing), word: "Carried, and the Game has not started", law: false } : outcomeFor(ballot.status, landing);
   const counting = ballot.status === "passed" && landing?.landingStatus === "pending" && !!landing.landsAt && !o.law;
   const Icon = o.icon;
   const closedOn = ballot.closedAt
@@ -187,6 +191,10 @@ export default function DecisionOutcome({
           <p className="mt-3 text-sm font-semibold text-foreground">{landing.notYetInEffect}</p>
         )}
 
+        {refusedHere ? (
+          <p className="mt-3 text-sm font-semibold text-foreground" data-testid="decision-launch-held">{refused}</p>
+        ) : null}
+
         {/* The human sentence, at the size the sentence deserves. */}
         {ballot.outcomeNote ? (
           <p className="mt-3 font-display text-xl font-bold leading-snug text-foreground sm:text-2xl">
@@ -199,7 +207,7 @@ export default function DecisionOutcome({
         {/* 0334: the two ballots of a quorum re-run point at each other. */}
         {ballot.status === "no_quorum_rerun" && ballot.rerunId && (
           <p className="mt-3 text-sm font-semibold text-foreground">
-            <Link href={`/decisions/${ballot.rerunId}`} className="text-notice hover:underline">
+            <Link href={`/governance/decisions/${ballot.rerunId}`} className="text-notice hover:underline">
               <Trans>Vote on it again here</Trans>
             </Link>
           </p>
@@ -208,7 +216,7 @@ export default function DecisionOutcome({
           <p className="mt-3 text-sm text-muted-foreground">
             <Trans>
               This asks again after{" "}
-              <Link href={`/decisions/${ballot.rerunOf}`} className="text-notice hover:underline">
+              <Link href={`/governance/decisions/${ballot.rerunOf}`} className="text-notice hover:underline">
                 a vote too few of us answered
               </Link>
               .

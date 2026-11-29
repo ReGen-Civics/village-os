@@ -14,6 +14,8 @@ import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY } from "@/components/journal/ui";
 import { gameFetch } from "@/lib/gameApi";
 import { GROW_LIMITS, IDEA_LIMITS, ROUND_STAGES, type RoundStage } from "@shared/fundingRounds";
 import { FIELD, LABEL, amount, minorDigits, readJson, sentenceOf, toMinor, useStageText, type Detail, type Idea, type Pot, type Round } from "./common";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export function StageRail({ stage }: { stage: RoundStage }) {
   const { t } = useLingui();
@@ -107,15 +109,15 @@ export function IdeaForm({ round, pot, onShared }: { round: Round; pot: Pot; onS
       </p>
       <label className={`${LABEL} mt-4`}>
         <Trans context="funding rounds">A short name</Trans>
-        <input className={FIELD} value={title} maxLength={IDEA_LIMITS.title} onChange={(e) => setTitle(e.target.value)} required />
+        <MicInput className={FIELD} value={title} maxLength={IDEA_LIMITS.title} onChange={(e) => setTitle(e.target.value)} required />
       </label>
       <label className={`${LABEL} mt-3`}>
         <Trans>What would you do?</Trans>
-        <textarea className={FIELD} rows={4} value={what} maxLength={IDEA_LIMITS.what} onChange={(e) => setWhat(e.target.value)} required />
+        <GrowingTextField className={FIELD} rows={4} value={what} maxLength={IDEA_LIMITS.what} onChange={(e) => setWhat(e.target.value)} required />
       </label>
       <label className={`${LABEL} mt-3`}>
         <Trans context="funding rounds">Who would it help?</Trans>
-        <textarea className={FIELD} rows={2} value={whoHelps} maxLength={IDEA_LIMITS.whoHelps} onChange={(e) => setWhoHelps(e.target.value)} />
+        <GrowingTextField className={FIELD} rows={2} value={whoHelps} maxLength={IDEA_LIMITS.whoHelps} onChange={(e) => setWhoHelps(e.target.value)} />
       </label>
       <label className={`${LABEL} mt-3`}>
         <Trans>Roughly what would it cost, in {unit}?</Trans>
@@ -123,7 +125,7 @@ export function IdeaForm({ round, pot, onShared }: { round: Round; pot: Pot; onS
       </label>
       <label className={`${LABEL} mt-3`}>
         <Trans context="funding rounds">Who might do it?</Trans>
-        <input className={FIELD} value={whoMight} maxLength={IDEA_LIMITS.whoMight} onChange={(e) => setWhoMight(e.target.value)} />
+        <MicInput className={FIELD} value={whoMight} maxLength={IDEA_LIMITS.whoMight} onChange={(e) => setWhoMight(e.target.value)} />
       </label>
       {round.anonymousOffered && (
         <div className="mt-4 rounded-xl bg-muted/60 p-3">
@@ -195,7 +197,7 @@ function GrowForm({ idea, pot, onChanged }: { idea: Idea; pot: Pot; onChanged: (
       </p>
       <label className={LABEL}>
         <Trans>What will be done when it is finished?</Trans>
-        <textarea className={FIELD} rows={3} value={deliverable} maxLength={GROW_LIMITS.deliverable} onChange={(e) => setDeliverable(e.target.value)} />
+        <GrowingTextField className={FIELD} rows={3} value={deliverable} maxLength={GROW_LIMITS.deliverable} onChange={(e) => setDeliverable(e.target.value)} />
       </label>
       <label className={LABEL}>
         <Trans>What does it ask from the pot, in {unit}?</Trans>
@@ -426,7 +428,7 @@ function DivergenceLine({ vote }: { vote: Detail["divergenceVote"] | null }) {
           <Trans>These quests are held until the village decides. The pot keeps their money for them until then.</Trans>
         )}{" "}
         {vote.ballotId && (
-          <Link href={`/decisions/${vote.ballotId}`} className="font-semibold underline">
+          <Link href={`/governance/decisions/${vote.ballotId}`} className="font-semibold underline">
             <Trans context="funding rounds">Vote on it</Trans>
           </Link>
         )}

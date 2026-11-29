@@ -21,7 +21,11 @@ import { pickBrowserVoice } from "@/lib/voice/pickBrowserVoice";
  */
 export const SPEAK_LINE = msg({ message: "Speaking aloud may use your browser's online voice (Google or Microsoft), which sends the words I say to that service. Quiet keeps them on your screen only.", context: "companion welcome, the spoken voice" });
 
-export const MIC_LINE = msg({ message: "The mic uses your browser's speech service (Google, Apple or Microsoft) to turn speech into text. Typing always works.", context: "companion welcome, the mic" });
+/**
+ * The mic's line names no company (the text-box standard, 28 Nov 2026): the code cannot tell which speech service a
+ * browser uses, so it says what is true of all of them, in the same words as MicButton's first-use line.
+ */
+export const MIC_LINE = msg({ message: "The mic uses your browser's speech service to turn speech into text, and it may send the sound to the company that runs it. Typing always works.", context: "companion welcome, the mic" });
 
 /** The egg's colour and the hatched pet's body follow the character (the Hatchery mockup). */
 export const TINT_OF: Record<Character, PetTint> = { sidekick: "gold", elder: "lilac", plain: "leaf", poet: "lilac", coach: "leaf", trickster: "rose" };
@@ -233,7 +237,7 @@ export function Pet({ kind, tint, size, motion }: { kind: PetKind; tint: PetTint
 export const CHIP_BASE = `min-h-10 rounded-full border px-3 py-2 text-[13px] ${FOCUS}`;
 export const chip = (on: boolean) => `${CHIP_BASE} ${on ? "border-dash-gold bg-dash-gold font-semibold text-dash-gold-ink" : "border-dash-edge bg-card text-foreground"}`;
 export const INPUT = "min-h-11 w-full min-w-0 rounded-[14px] border border-dash-edge bg-background px-3 text-[15px] text-foreground";
-export const MIC_CLASS = "!size-11 !rounded-full border border-dash-edge !bg-card !text-dash-voice";
+export const MIC_CLASS = "!size-11 !rounded-full border !border-dash-edge !bg-card !text-dash-voice";
 
 export function confetti(n: number) {
   if (prefersReducedMotion()) return;

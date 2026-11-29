@@ -1,5 +1,6 @@
 /**
- * Which door, if any, the reader has to edit roles: "power", "admin" or none.
+ * Which door, if any, the reader has to edit roles: "power", "admin", "card" (the welcoming role: a card's own
+ * content, never a new role or a move) or none.
  * One read for every card on the page, kept for the page's life and forgotten
  * when the token changes. A signed-out reader asks nothing.
  */
@@ -7,7 +8,7 @@ import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { readAccess } from "./roleEditApi";
 
-type Door = "power" | "admin" | null;
+type Door = "power" | "admin" | "card" | null;
 let cached: { token: string; ask: Promise<Door> } | null = null;
 
 function ask(token: string): Promise<Door> {

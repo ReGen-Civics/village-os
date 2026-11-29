@@ -46,6 +46,7 @@ import {
 } from "@shared/commitment";
 import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
+import MicInput from "@/components/form/MicInput";
 
 export interface CommitmentSeat {
   id: string;
@@ -55,9 +56,14 @@ export interface CommitmentSeat {
 
 const SUMMARY = "flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold text-notice [&::-webkit-details-marker]:hidden";
 
-export default function RolesCommitment({ seats }: { seats: readonly CommitmentSeat[] }) {
+/**
+ * `mine` is the page's own read of the member's word, when the page already holds one (the profile's My
+ * roles draws each role's part from it), so a save here moves those lines too and nothing reads it twice.
+ */
+export default function RolesCommitment({ seats, mine: given }: { seats: readonly CommitmentSeat[]; mine?: ReturnType<typeof useMyCommitment> }) {
   const { t, i18n } = useLingui();
-  const mine = useMyCommitment(true);
+  const own = useMyCommitment(!given);
+  const mine = given ?? own;
   const [pct, setPct] = useState<number | null>(null);
   const [period, setPeriod] = useState<CommitmentPeriod | null>(null);
   const [note, setNote] = useState("");
@@ -216,7 +222,7 @@ export default function RolesCommitment({ seats }: { seats: readonly CommitmentS
         </summary>
         <label className="block">
           <span className={LABEL}>{t({ message: "A note for yourself (optional)", context: "commitment field" })}</span>
-          <input className={`${FIELD} mt-1 min-h-11`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />
+          <MicInput className={`${FIELD} mt-1 min-h-11`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} />
         </label>
         {earlier.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm text-muted-foreground">

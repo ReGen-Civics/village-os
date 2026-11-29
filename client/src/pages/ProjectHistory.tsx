@@ -1,4 +1,6 @@
+import { gardenGate } from "@/lib/gardenGate";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasAdminAccess } from "@/lib/adminAccess";
 import { useVillageName } from "@/hooks/useVillageName";
 import { authToken, useCatalyst } from "@/lib/gameApi";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
@@ -19,7 +21,7 @@ import {
   type DeliveryStatus,
   type PlanTask,
 } from "@shared/commandCentrePlan";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, FormEvent, type ComponentType, type ReactNode, type TextareaHTMLAttributes } from "react";
 import Layout from "@/components/Layout";
 import { Link } from "wouter";
 // The economics view lives with the Journey components now, because this page
@@ -46,6 +48,8 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { Pines } from "@/components/sacred/living";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 // ─── External Resource Links ─────────────────────────────────────────────────
 
@@ -120,12 +124,12 @@ const buildQuickLinks = (villageName: string, commitmentName: string): { emoji: 
   { emoji: "🏠", title: "Home", url: "/" },
   { emoji: "💌", title: commitmentName.charAt(0).toUpperCase() + commitmentName.slice(1), url: "/love-letter" },
   { emoji: "📖", title: `${villageName} Game Guide`, url: "/co-creators-guide" },
-  { emoji: "🤝", title: "Good Neighbor", url: "/good-neighbor" },
+  { emoji: "🤝", title: "Good Neighbor", url: "/rights#good-neighbor" },
   { emoji: "💰", title: "Investor Journey", url: "/investor" },
   { emoji: "🌿", title: "Village Steward", url: "/steward" },
-  { emoji: "⚖️", title: "Steward Rights & Responsibilities", url: "/steward-rights" },
+  { emoji: "⚖️", title: "Steward Rights & Responsibilities", url: "/rights#steward-rights" },
   { emoji: "🏡", title: "Resident Journey", url: "/resident" },
-  { emoji: "🛡️", title: "Resident Rights & Responsibilities", url: "/resident-rights" },
+  { emoji: "🛡️", title: "Resident Rights & Responsibilities", url: "/rights#resident-rights" },
   { emoji: "⚙️", title: "How We Create", url: "/how-we-create" },
   { emoji: "⚔️", title: "Community Quests", url: "/quests" },
   { emoji: "🎉", title: "Seasonal Festivals", url: "/seasonal-festivals" },
@@ -265,7 +269,7 @@ interface DiscussionTopic {
  */
 function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
   const { user, loading } = useAuth();
-  const isAdmin = !!user && (user.role === "admin" || user.role === "founder");
+  const isAdmin = hasAdminAccess(user);
 
   useEffect(() => {
     if (isAdmin) {
@@ -311,7 +315,65 @@ function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function ProjectHistory() {
+function ProjectHistory() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [journeyPassword, setJourneyPassword] = useState<string>("");
+  if (!authenticated) {
+    return <PasswordGate onUnlock={(pw) => { setJourneyPassword(pw); setAuthenticated(true); }} />;
+  }
+  return (
+    <Layout>
+      <VillageBoardBody token={journeyPassword} />
+    </Layout>
+  );
+}
+
+/** The board's views, by the name its rail gives each. */
+export type BoardViewId = ViewId;
+
+/**
+ * WHAT THE BOARD HOLDS, for a frame of its own: the same state, the same writes and the same views this page draws,
+ * read from the same `GET /api/journey/state`. The Stage (components/admin/stage) arranges these inside the garden;
+ * this page never imports the Stage. Nothing here decides who may read the board: every read and write asks the
+ * server's own gate, as it always has.
+ */
+export interface VillageBoard {
+  villageName: string;
+  fill: (text: string) => string;
+  /** The name an admin is signed in as, for the working documents' note. */
+  signedInAs: string;
+  loading: boolean;
+  /** True once the server has answered with a plan. */
+  planLoaded: boolean;
+  plan: CommandCentrePlan;
+  planDraft: CommandCentrePlan | null;
+  setPlanDraft: (plan: CommandCentrePlan | null) => void;
+  startEditingPlan: () => void;
+  activeView: ViewId;
+  setActiveView: (view: ViewId) => void;
+  /** The open view, its plan editor and the line about the last write: what the page draws in its main column. */
+  mainContent: ReactNode;
+  counts: { tasks: number; confirmed: number; delivered: number; openDecisions: number; decisions: number; openTopics: number };
+  resources: ResourceLink[];
+  editingResources: boolean;
+  setEditingResources: (on: boolean) => void;
+  resourceDraft: ResourceLink[];
+  setResourceDraft: (rows: ResourceLink[]) => void;
+  saveResources: () => void;
+  quickLinks: { emoji: string; title: string; url: string }[];
+}
+
+export interface VillageBoardBodyProps {
+  /** The admin's session token: the board's reads and writes carry it, as the page's always have. */
+  token: string;
+  /** The free-text box the views draw. The page draws a plain one; the Stage hands in the shared kit's. */
+  TextArea?: ComponentType<TextareaHTMLAttributes<HTMLTextAreaElement>> | "textarea";
+  /** A frame of the caller's own. Left out, the board is drawn exactly as this page draws it. */
+  arrange?: (board: VillageBoard) => ReactNode;
+}
+
+/** The board itself: its state, its writes and its views. The page above is this, inside the site's shell. */
+export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTextField, arrange }: VillageBoardBodyProps) {
   const catalyst = useCatalyst();
   const villageName = useVillageName();
   const pageVars = usePageVars();
@@ -319,8 +381,6 @@ export default function ProjectHistory() {
   const fill = (text: string) => fillVars(text, pageVars ?? { village: villageName });
   const buckets = buildBuckets(villageName);
   const pageOff = useStoryPageOffAlone(); /* a story page switched off on its own leaves the quick links */ const QUICK_LINKS = buildQuickLinks(villageName, pageVars?.commitment ?? "membership agreement").filter((l) => !pageOff(l.url));
-  const [authenticated, setAuthenticated] = useState(false);
-  const [journeyPassword, setJourneyPassword] = useState<string>("");
   const journeyHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${journeyPassword}`,
@@ -390,7 +450,6 @@ export default function ProjectHistory() {
   // Load server state once the gate opens (S2: reads are auth-gated now too —
   // the tracker was publicly readable while only writes checked auth).
   useEffect(() => {
-    if (!authenticated) return;
     fetch(`${API_BASE}/api/journey/state`, { headers: journeyHeaders() })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data: Partial<JourneyState>) => {
@@ -414,9 +473,9 @@ export default function ProjectHistory() {
         setWriteNote("The tracker could not load from the server. Reload the page to try again.");
         setLoadingState(false);
       });
-    // journeyPassword is set together with `authenticated`, so this re-fires
-    // exactly once, when the gate opens.
-  }, [authenticated]);
+    // The body is drawn once the gate opens, with the token it opened with, so
+    // this fires exactly once, when the gate opens.
+  }, [journeyPassword]);
 
   /**
    * THE ONE-TIME MOVE OF THIS BROWSER'S OWNER CHOICES TO THE SERVER.
@@ -744,12 +803,770 @@ export default function ProjectHistory() {
     (d) => getEffectiveState(d.id, d, serverState.checkboxes) === 1
   ).length;
 
-  if (!authenticated) {
-    return <PasswordGate onUnlock={(pw) => { setJourneyPassword(pw); setAuthenticated(true); }} />;
+  // ── The main column: the line about the last write, the plan's edit bar, and the open view.
+  const mainContent = (
+    <>
+          {/* Sits above every view, because a write can be started from any of
+              them and the sentence has to survive a view switch. */}
+          {writeNote && (
+            <div
+              role="alert"
+              className="max-w-4xl mx-auto mb-4 flex items-start gap-3 rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-sm text-foreground"
+            >
+              <span className="flex-1">{writeNote}</span>
+              <button
+                onClick={() => setWriteNote("")}
+                className="shrink-0 text-destructive hover:text-destructive"
+                aria-label="Dismiss this message"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {!loadingState && planLoaded && (planDraft || activeView === "timeline" || activeView === "decisions") && (
+            <PlanEditBar editing={!!planDraft} saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} />
+          )}
+          {loadingState ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="text-muted-foreground text-sm">Loading...</div>
+            </div>
+          ) : (
+            <>
+              {/* ── THE PLAN, EDITED IN PLACE ────────────────────────────── */}
+              {planDraft && activeView === "timeline" && (
+                <div className="max-w-4xl mx-auto">
+                  <PlanWeeksEditor plan={planDraft} onChange={setPlanDraft} stateKeys={stateKeys()} fill={fill} villageName={villageName} />
+                  <PlanEditBar editing saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} bottom />
+                </div>
+              )}
+              {planDraft && activeView === "decisions" && (
+                <div className="max-w-3xl mx-auto">
+                  <DecisionsEditor plan={planDraft} onChange={setPlanDraft} stateKeys={stateKeys()} fill={fill} />
+                  <PlanEditBar editing saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} bottom />
+                </div>
+              )}
+
+              {/* ── TIMELINE VIEW ───────────────────────────────────────── */}
+              {activeView === "timeline" && !planDraft && (
+                <div className="max-w-4xl mx-auto">
+                  {/* Legend — two things to read on every row: who owns it, and what stage it's at */}
+                  <div className="bg-card rounded-xl border border-border shadow-sm p-4 mb-6 text-xs text-muted-foreground">
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                      <div className="flex-1">
+                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">Who owns it</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal-deep/10 text-teal-deep border-teal-deep/20 break-all">{serverState.plan.partnerName}</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-amber/20 text-amber-ink border-amber/40">{villageName}</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-notice/10 text-notice border-notice/40">Both</span>
+                          <span className="text-muted-foreground">(set with the dropdown on each row)</span>
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">What stage</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-muted text-muted-foreground border-border">To do</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal/10 text-notice border-teal/20">In progress</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-open/10 text-open border-open/40">Confirmed</span>
+                          <span className="text-muted-foreground">(advance with the checkbox)</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const allItems = TASKS;
+                    return buckets.map((bucket) => {
+                      const bucketItems = allItems.filter((d) => {
+                        const st = getEffectiveState(d.id, d, serverState.checkboxes);
+                        return getBucket(d, st, serverState.owners) === bucket.id;
+                      });
+                      return (
+                      <div key={bucket.id} className="mb-8 bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+                        {/* Bucket header */}
+                        <div className={`border-b border-border px-5 py-4 ${bucket.tone}`}>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                              <span className="text-2xl leading-none">{bucket.emoji}</span>
+                              <div>
+                                <h2 className="font-display font-bold text-lg">{bucket.label}</h2>
+                                <p className="text-muted-foreground text-sm mt-0.5">{bucket.goal}</p>
+                              </div>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <span className="text-foreground font-bold text-sm">{bucketItems.length}</span>
+                              <p className="text-muted-foreground text-xs">items</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Deliverables */}
+                        <div className="divide-y divide-border">
+                          {bucketItems.length === 0 && (
+                            <p className="text-center text-xs text-muted-foreground py-6 italic">Nothing here right now.</p>
+                          )}
+                          {bucketItems.map((d) => {
+                            const effStatus = getEffectiveStatus(d, serverState.owners);
+                            const isVillageOwned = effStatus === "amora";
+                            const isCollab = effStatus === "collab";
+                            const state = getEffectiveState(d.id, d, serverState.checkboxes);
+                            const isExpanded = expandedItems.has(d.id);
+                            const isEditingThisNote = editingNote === d.id;
+                            const noteContent = serverState.copy[`note-${d.id}`];
+                            const assigneeName = serverState.kanban[d.id]?.assignee;
+                            return (
+                              <div key={d.id}>
+                                {/* Main row */}
+                                <div
+                                  className={`flex items-start gap-3 px-5 py-3 transition-colors ${
+                                    isVillageOwned
+                                      ? "bg-amber/5"
+                                      : isCollab
+                                      ? "bg-notice/5"
+                                      : state === 2
+                                      ? "bg-open/10"
+                                      : state === 1
+                                      ? "bg-teal-deep/5"
+                                      : "hover:bg-muted"
+                                  }`}
+                                >
+                                  {/* 3-state checkbox */}
+                                  <button
+                                    onClick={() => cycleCheckbox(d)}
+                                    className="mt-0.5 shrink-0"
+                                    title={
+                                      state === 0
+                                        ? "Click to advance to In progress"
+                                        : state === 1
+                                        ? "Click to mark Confirmed"
+                                        : "Click to reset to To do"
+                                    }
+                                  >
+                                    {state === 2 ? (
+                                      <XSquare className="w-5 h-5 text-open" />
+                                    ) : state === 1 ? (
+                                      <CheckSquare className="w-5 h-5 text-teal" />
+                                    ) : (
+                                      <Square className="w-5 h-5 text-muted-foreground hover:text-teal transition-colors" />
+                                    )}
+                                  </button>
+
+                                  {/* The text and its controls share one line only where both
+                                      fit (lg and up), and the controls wrap within half the row.
+                                      Side by side at every width, the dropdown sized itself to its
+                                      widest option, squeezed a task to one word per line at 390px
+                                      and pushed the expand toggle past the card's edge; a build
+                                      partner's name is now as long as an admin types it. */}
+                                  <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start gap-2">
+                                  <span
+                                    className={`flex-1 min-w-0 break-words text-sm leading-relaxed ${
+                                      isVillageOwned
+                                        ? "text-amber-ink font-medium"
+                                        : isCollab
+                                        ? "text-notice font-medium"
+                                        : state === 2
+                                        ? "text-muted-foreground line-through"
+                                        : state === 1
+                                        ? "text-muted-foreground"
+                                        : "text-foreground"
+                                    }`}
+                                  >
+                                    {fill(d.text)}
+                                  </span>
+
+                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 lg:justify-end lg:max-w-[50%]">
+                                  {/* At-a-glance: who owns it + what stage it's at */}
+                                  {(() => {
+                                    const owner = ownerMeta(effStatus, villageName, serverState.plan.partnerName);
+                                    const stage = stageMeta(state, effStatus);
+                                    return (
+                                      <>
+                                        <span className={`hidden sm:inline-block max-w-full break-words text-xs font-semibold px-2 py-0.5 rounded-full border ${owner.cls}`} title="Who owns this item">
+                                          {owner.label}
+                                        </span>
+                                        <span className={`hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${stage.cls}`} title="What stage this item is at">
+                                          {stage.label}
+                                        </span>
+                                      </>
+                                    );
+                                  })()}
+
+                                  {/* Inline status dropdown: sets the owner and the bucket, saved to the server */}
+                                  <select
+                                    value={effStatus}
+                                    onChange={(e) => setItemStatus(d.id, e.target.value as DeliveryStatus)}
+                                    title="Set who owns this item"
+                                    aria-label="Who owns this item"
+                                    className={`max-w-full min-w-0 text-xs font-semibold px-2 py-0.5 rounded border outline-none cursor-pointer ${
+                                      isVillageOwned
+                                        ? "bg-amber text-foreground border-amber"
+                                        : isCollab
+                                        ? "bg-notice/10 text-notice border-notice/40"
+                                        : effStatus === "done"
+                                        ? "bg-teal-deep/10 text-teal-deep border-teal-deep/20"
+                                        : "bg-muted text-muted-foreground border-border"
+                                    }`}
+                                  >
+                                    <option value="pending">{serverState.plan.partnerName} · to do</option>
+                                    <option value="done">{serverState.plan.partnerName} · in motion</option>
+                                    <option value={VILLAGE_OWNED}>{villageName}'s call</option>
+                                    <option value="collab">Collab (both)</option>
+                                  </select>
+                                  {assigneeName && (
+                                    <span className="max-w-full truncate text-xs bg-muted text-muted-foreground font-medium px-2 py-0.5 rounded-full border border-border">
+                                      {assigneeName}
+                                    </span>
+                                  )}
+                                  </div>
+                                  </div>
+
+                                  {/* Expand toggle */}
+                                  <button
+                                    onClick={() => toggleExpanded(d.id)}
+                                    className="shrink-0 text-muted-foreground hover:text-foreground transition-colors ml-1"
+                                    title={isExpanded ? "Collapse" : "Expand notes"}
+                                  >
+                                    <ChevronDown className={`w-4 h-4 transition-transform duration-150 ${isExpanded ? "rotate-180" : ""}`} />
+                                  </button>
+                                </div>
+
+                                {/* Expandable notes panel */}
+                                {isExpanded && (
+                                  <div className="px-5 py-3 bg-muted border-t border-border">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <StickyNote className="w-3.5 h-3.5 text-muted-foreground" />
+                                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Notes</span>
+                                    </div>
+
+                                    {isEditingThisNote ? (
+                                      <div className="space-y-2">
+                                        <TextArea
+                                          value={noteDraft}
+                                          onChange={(e) => setNoteDraft(e.target.value)}
+                                          autoFocus
+                                          placeholder="Add notes, decisions, or context here..."
+                                          className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
+                                        />
+                                        <div className="flex gap-2">
+                                          <button
+                                            onClick={() => saveNote(d.id)}
+                                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
+                                          >
+                                            <Save className="w-3 h-3" />
+                                            Save
+                                          </button>
+                                          <button
+                                            onClick={() => setEditingNote(null)}
+                                            className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                                          >
+                                            Cancel
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div>
+                                        <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed min-h-8">
+                                          {noteContent || <span className="italic text-muted-foreground">No notes yet.</span>}
+                                        </p>
+                                        <button
+                                          onClick={() => startEditNote(d.id)}
+                                          className="flex items-center gap-1.5 text-xs mt-2 px-2.5 py-1 rounded-md border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                                        >
+                                          <Edit2 className="w-3 h-3" />
+                                          {noteContent ? "Edit notes" : "Add notes"}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      );
+                    });
+                  })()}
+
+                  <p className="text-muted-foreground text-xs text-center mt-4">
+                    The <strong>checkbox</strong> advances the stage: To do → In progress → Confirmed → back to To do. The <strong>dropdown</strong> sets who owns it (the build side, {villageName}, or both), which sorts it into the buckets above. Both are saved to the server and shared with everyone who opens this page.
+                  </p>
+                </div>
+              )}
+
+              {/* ── KANBAN VIEW ─────────────────────────────────────────── */}
+              {activeView === "kanban" && (() => {
+                const kanbanCols: { id: KanbanColumn; label: string; color: string; headerColor: string }[] = [
+                  { id: "assigned", label: "Assigned", color: "bg-muted", headerColor: "bg-muted text-foreground" },
+                  { id: "actioning", label: "Actioning", color: "bg-muted", headerColor: "bg-muted text-foreground" },
+                  { id: "needs-support", label: "Needs Support", color: "bg-destructive/10", headerColor: "bg-destructive/20 text-foreground" },
+                  { id: "completed", label: "Completed", color: "bg-open/10", headerColor: "bg-open/10 text-open" },
+                ];
+                return (
+                  <div className="max-w-full">
+                    <div className="mb-6">
+                      <h2 className="font-display text-2xl font-bold text-teal-deep">Kanban Board</h2>
+                      <p className="text-muted-foreground text-sm mt-1">
+                        Assign tasks to team members and track progress. Moving a card to Completed auto-marks the timeline item as confirmed.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                      {kanbanCols.map((col) => {
+                        const colCards = TASKS.filter((d) => {
+                          const entry = serverState.kanban[d.id];
+                          return entry ? entry.column === col.id : col.id === "assigned";
+                        });
+                        return (
+                          <div key={col.id} className={`rounded-xl border border-border ${col.color} flex flex-col`}>
+                            <div className={`flex items-center justify-between px-4 py-2.5 rounded-t-xl ${col.headerColor}`}>
+                              <span className="font-semibold text-sm">{col.label}</span>
+                              <span className="text-xs font-normal opacity-70">{colCards.length}</span>
+                            </div>
+                            <div className="p-3 space-y-2 flex-1 overflow-y-auto max-h-screen">
+                              {colCards.length === 0 && (
+                                <p className="text-center text-xs text-muted-foreground py-4 italic">No tasks here</p>
+                              )}
+                              {colCards.map((d) => {
+                                const entry = serverState.kanban[d.id];
+                                // The row's owner as the timeline shows it,
+                                // dropdown choice included. Reading the plan's
+                                // own default here is how Kanban used to
+                                // disagree with the timeline about who owns a card.
+                                const owner = getEffectiveStatus(d, serverState.owners);
+                                const isVillageOwned = owner === VILLAGE_OWNED;
+                                const isCollab = owner === "collab";
+                                return (
+                                  <div
+                                    key={d.id}
+                                    className={`bg-card rounded-lg border shadow-sm p-3 ${
+                                      isVillageOwned
+                                        ? "border-l-4 border-l-amber border-r border-t border-b border-border"
+                                        : isCollab
+                                        ? "border-l-4 border-l-notice border-r border-t border-b border-border"
+                                        : "border-border"
+                                    }`}
+                                  >
+                                    <p className="text-xs text-foreground leading-relaxed mb-2 break-words">{fill(d.text)}</p>
+                                    <div className="text-xs text-muted-foreground mb-2 break-words" title={fill(d.weekGoal)}>{fill(d.weekLabel)}</div>
+                                    {isVillageOwned && (
+                                      <span className="inline-block text-xs bg-amber text-foreground font-semibold px-1.5 py-0.5 rounded mb-2">
+                                        {villageName}
+                                      </span>
+                                    )}
+                                    {isCollab && (
+                                      <span className="inline-block text-xs bg-notice/10 text-notice font-semibold px-1.5 py-0.5 rounded mb-2">
+                                        Collab
+                                      </span>
+                                    )}
+                                    <div className="flex flex-col gap-1.5 mt-1">
+                                      <MicInput
+                                        type="text"
+                                        list="assignee-suggestions"
+                                        placeholder="Assignee name"
+                                        value={entry?.assignee ?? ""}
+                                        onChange={(e) =>
+                                          updateKanban(d.id, entry?.column ?? "assigned", e.target.value)
+                                        }
+                                        className="text-xs px-2 py-1 border border-border rounded-md w-full outline-none focus:border-teal-deep"
+                                      />
+                                      <select
+                                        value={entry?.column ?? "assigned"}
+                                        onChange={(e) =>
+                                          updateKanban(d.id, e.target.value as KanbanColumn, entry?.assignee ?? "")
+                                        }
+                                        className="text-xs px-2 py-1 border border-border rounded-md w-full outline-none focus:border-teal-deep bg-card"
+                                      >
+                                        <option value="assigned">Assigned</option>
+                                        <option value="actioning">Actioning</option>
+                                        <option value="needs-support">Needs Support</option>
+                                        <option value="completed">Completed</option>
+                                      </select>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {/* Datalist for assignee auto-suggest */}
+                    <datalist id="assignee-suggestions">
+                      {knownAssignees.map((name) => (
+                        <option key={name} value={name} />
+                      ))}
+                    </datalist>
+                  </div>
+                );
+              })()}
+
+              {/* ── DECISIONS VIEW ──────────────────────────────────────── */}
+              {activeView === "decisions" && !planDraft && (
+                <div className="max-w-3xl mx-auto">
+                  <div className="mb-6">
+                    <h2 className="font-display text-2xl font-bold text-teal-deep">Decision Log</h2>
+                    <p className="text-muted-foreground text-sm mt-1">
+                      Track key decisions for the {villageName} launch. Marking a decision as decided will reflect on the timeline.
+                    </p>
+                  </div>
+
+                  {/* Summary stats */}
+                  <div className="flex gap-2 sm:gap-4 mb-6">
+                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
+                      <p className="text-2xl font-bold text-teal-deep">
+                        {DECISIONS.filter((dec) => serverState.decisions[dec.id]?.status === "decided").length}
+                      </p>
+                      <p className="text-muted-foreground text-xs mt-0.5">Decided</p>
+                    </div>
+                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
+                      <p className="text-2xl font-bold text-amber-ink">
+                        {DECISIONS.filter((dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open").length}
+                      </p>
+                      <p className="text-muted-foreground text-xs mt-0.5">Open</p>
+                    </div>
+                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
+                      <p className="text-2xl font-bold text-muted-foreground">{DECISIONS.length}</p>
+                      <p className="text-muted-foreground text-xs mt-0.5">Total</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {DECISIONS.map((dec) => {
+                      const entry = serverState.decisions[dec.id];
+                      const isDecided = entry?.status === "decided";
+                      const isEditing = editingDecision === dec.id;
+                      const linkedDeliverable = dec.linkedItem
+                        ? TASKS.find((x) => x.id === dec.linkedItem)
+                        : null;
+                      const linkedState = linkedDeliverable
+                        ? getEffectiveState(linkedDeliverable.id, linkedDeliverable, serverState.checkboxes)
+                        : null;
+
+                      return (
+                        <div
+                          key={dec.id}
+                          className={`bg-card border rounded-xl overflow-hidden shadow-sm ${
+                            isDecided ? "border-open/40" : "border-border"
+                          }`}
+                        >
+                          <div className={`px-5 py-4 border-b ${isDecided ? "border-open/40 bg-open/10" : "border-border bg-muted"}`}>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                                    isDecided
+                                      ? "bg-open/10 text-open"
+                                      : "bg-amber/15 text-amber-ink"
+                                  }`}>
+                                    {isDecided ? "Decided" : "Open"}
+                                  </span>
+                                  {linkedDeliverable && (
+                                    <span className={`text-xs px-2 py-0.5 rounded ${
+                                      linkedState === 2
+                                        ? "bg-open/10 text-open"
+                                        : linkedState === 1
+                                        ? "bg-teal-deep/10 text-teal-deep"
+                                        : "bg-muted text-muted-foreground"
+                                    }`}>
+                                      Timeline: {fill(linkedDeliverable.text).slice(0, 40)}{fill(linkedDeliverable.text).length > 40 ? "..." : ""}
+                                    </span>
+                                  )}
+                                </div>
+                                <h3 className="font-semibold text-foreground text-sm break-words">{fill(dec.title)}</h3>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  if (isEditing) {
+                                    setEditingDecision(null);
+                                  } else {
+                                    setEditingDecision(dec.id);
+                                    setDecisionDraft({
+                                      chosen: entry?.chosen ?? "",
+                                      notes: entry?.notes ?? "",
+                                    });
+                                  }
+                                }}
+                                className={`shrink-0 text-xs px-3 py-1.5 rounded-lg transition-colors ${
+                                  isEditing
+                                    ? "border border-border bg-card text-foreground hover:bg-muted"
+                                    : "bg-teal-deep text-white hover:bg-teal-deep-dark"
+                                }`}
+                              >
+                                {isEditing ? "Cancel" : isDecided ? "Edit" : "Resolve"}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="px-5 py-4">
+                            <p className="text-muted-foreground text-sm mb-3 break-words">{fill(dec.description)}</p>
+
+                            {dec.options.length > 0 && (
+                              <div className="mb-3">
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Suggested options</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {dec.options.map((opt) => (
+                                    <button
+                                      key={opt}
+                                      onClick={() => {
+                                        if (!isEditing) {
+                                          setEditingDecision(dec.id);
+                                          setDecisionDraft({
+                                            chosen: opt,
+                                            notes: entry?.notes ?? "",
+                                          });
+                                        } else {
+                                          setDecisionDraft((prev) => ({ ...prev, chosen: opt }));
+                                        }
+                                      }}
+                                      className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                                        (isEditing ? decisionDraft.chosen : entry?.chosen) === opt
+                                          ? "bg-teal-deep text-white border-teal-deep"
+                                          : "border-border text-muted-foreground hover:border-teal hover:text-teal"
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {isEditing ? (
+                              <div className="space-y-3">
+                                <div>
+                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Decision chosen</label>
+                                  <MicInput
+                                    type="text"
+                                    value={decisionDraft.chosen}
+                                    onChange={(e) => setDecisionDraft((prev) => ({ ...prev, chosen: e.target.value }))}
+                                    placeholder="What was decided?"
+                                    autoFocus
+                                    className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Notes / rationale</label>
+                                  <TextArea
+                                    value={decisionDraft.notes}
+                                    onChange={(e) => setDecisionDraft((prev) => ({ ...prev, notes: e.target.value }))}
+                                    placeholder="Context, rationale, or next steps..."
+                                    className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
+                                  />
+                                </div>
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => updateDecision(dec.id, "decided", decisionDraft.chosen, decisionDraft.notes)}
+                                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    Mark as Decided
+                                  </button>
+                                  <button
+                                    onClick={() => updateDecision(dec.id, "open", decisionDraft.chosen, decisionDraft.notes)}
+                                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
+                                  >
+                                    Save as Open
+                                  </button>
+                                </div>
+                              </div>
+                            ) : isDecided ? (
+                              <div className="bg-open/10 border border-open/40 rounded-lg p-3">
+                                <p className="text-xs font-semibold text-open mb-0.5">Decision</p>
+                                <p className="text-sm text-open font-medium">{entry.chosen || "No decision text recorded"}</p>
+                                {entry.notes && (
+                                  <p className="text-xs text-open mt-1.5 whitespace-pre-wrap">{entry.notes}</p>
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Anything recorded against a decision this page no longer
+                      ships. One id changed when a counterparty's name came out
+                      of the code, and a founder's written decision must not
+                      disappear because a key was renamed underneath it. */}
+                  {(() => {
+                    // Hidden decisions are known: removing one hides it, and
+                    // its answer comes back with it rather than moving here.
+                    const known = new Set(serverState.plan.decisions.map((dec) => dec.id));
+                    const carried = Object.entries(serverState.decisions).filter(
+                      ([id, entry]) => !known.has(id) && (entry?.chosen || entry?.notes),
+                    );
+                    if (carried.length === 0) return null;
+                    return (
+                      <div className="mt-6 bg-card border border-border rounded-xl p-5">
+                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-1">
+                          Carried over
+                        </h3>
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Written against a decision that has since been renamed. Kept here so
+                          nothing anyone recorded is lost.
+                        </p>
+                        <div className="space-y-3">
+                          {carried.map(([id, entry]) => (
+                            <div key={`carried-${id}`} className="border-t border-border pt-3 first:border-0 first:pt-0">
+                              <p className="text-sm text-foreground font-medium">
+                                {entry.chosen || "No decision text recorded"}
+                              </p>
+                              {entry.notes && (
+                                <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{entry.notes}</p>
+                              )}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Recorded as {entry.status === "decided" ? "decided" : "open"}
+                                {" · "}
+                                {/* The stored key, which is data rather than
+                                    code: it reaches this screen through the
+                                    admin gate and never through the bundle. */}
+                                <span className="font-mono">{id}</span>
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* ── DISCUSSION VIEW ─────────────────────────────────────── */}
+              {activeView === "discussion" && (
+                <div className="max-w-3xl mx-auto">
+                  <div className="mb-6">
+                    <h2 className="font-display text-2xl font-bold text-teal-deep">Your Discussion Topics</h2>
+                    <p className="text-muted-foreground text-sm mt-1">
+                      Topics you add here stay in this browser only: nobody else on the team sees them, and another device starts without them. Put anything the team needs to see in the Decision Log, which is saved on the server for every admin.
+                    </p>
+                  </div>
+
+                  <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block">Add a topic</label>
+                    <TextArea
+                      value={newTopic}
+                      onChange={(e) => setNewTopic(e.target.value)}
+                      placeholder="What needs to be discussed?"
+                      rows={3}
+                      className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none focus:border-teal-deep resize-y"
+                    />
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        onClick={addTopic}
+                        disabled={!newTopic.trim()}
+                        className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
+                      >
+                        Add Topic
+                      </button>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const open = discussions.filter((t) => !t.resolved);
+                    const resolved = discussions.filter((t) => t.resolved);
+                    return (
+                      <>
+                        <div className="space-y-2 mb-6">
+                          {open.length === 0 && (
+                            <p className="text-center text-sm text-muted-foreground italic py-6">No open topics. Add one above.</p>
+                          )}
+                          {open.map((t) => (
+                            <div key={t.id} className="bg-card rounded-xl border border-border shadow-sm px-5 py-3 flex items-start gap-3">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
+                                <p className="text-xs text-muted-foreground mt-1">{new Date(t.createdAt).toLocaleString()}</p>
+                              </div>
+                              <button
+                                onClick={() => toggleTopicResolved(t.id)}
+                                className="shrink-0 px-3 py-1.5 text-xs rounded-lg bg-teal-deep/10 text-teal-deep hover:bg-teal-deep hover:text-white transition-colors font-medium"
+                              >
+                                Resolve
+                              </button>
+                              <button
+                                onClick={() => deleteTopic(t.id)}
+                                className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
+                                title="Delete"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        {resolved.length > 0 && (
+                          <details className="bg-muted rounded-xl border border-border px-5 py-3">
+                            <summary className="cursor-pointer text-sm font-semibold text-muted-foreground select-none">
+                              Resolved ({resolved.length})
+                            </summary>
+                            <div className="space-y-2 mt-3">
+                              {resolved.map((t) => (
+                                <div key={t.id} className="flex items-start gap-3 py-1">
+                                  <CheckCircle2 className="w-4 h-4 text-open shrink-0 mt-0.5" />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm text-muted-foreground line-through whitespace-pre-wrap">{t.text}</p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">{new Date(t.createdAt).toLocaleString()}</p>
+                                  </div>
+                                  <button
+                                    onClick={() => toggleTopicResolved(t.id)}
+                                    className="shrink-0 text-xs text-muted-foreground hover:text-teal-deep"
+                                  >
+                                    Reopen
+                                  </button>
+                                  <button
+                                    onClick={() => deleteTopic(t.id)}
+                                    className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* ── ECONOMICS VIEW (S48): founder economics, read-and-steer ── */}
+              {activeView === "economics" && <EconomicsView headers={journeyHeaders} />}
+            </>
+          )}
+    </>
+  );
+
+  if (arrange) {
+    const openDecisions = DECISIONS.filter((dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open").length;
+    return (
+      <>
+        {arrange({
+          villageName,
+          fill,
+          signedInAs: catalyst.aName,
+          loading: loadingState,
+          planLoaded,
+          plan: serverState.plan,
+          planDraft,
+          setPlanDraft,
+          startEditingPlan,
+          activeView,
+          setActiveView,
+          mainContent,
+          counts: { tasks: allDeliverables.length, confirmed: confirmedCount, delivered: deliveredCount, openDecisions, decisions: DECISIONS.length, openTopics: discussions.filter((t) => !t.resolved).length },
+          resources: serverState.resources,
+          editingResources,
+          setEditingResources,
+          resourceDraft,
+          setResourceDraft,
+          saveResources: () => void saveResources(),
+          quickLinks: QUICK_LINKS,
+        })}
+      </>
+    );
   }
 
   return (
-    <Layout>
+    <>
       {/* ── Page Header ─────────────────────────────────────────────────── */}
       <div className="bg-teal-band text-white py-8">
         <div className="container">
@@ -768,7 +1585,7 @@ export default function ProjectHistory() {
               <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
                 Intro line
               </label>
-              <textarea
+              <GrowingTextField
                 id="plan-intro"
                 value={planDraft.intro}
                 maxLength={PLAN_LIMITS.intro}
@@ -802,7 +1619,7 @@ export default function ProjectHistory() {
                 <div className="space-y-2">
                   {resourceDraft.map((r, i) => (
                     <div key={`resource-row-${i}`} className="flex flex-col sm:flex-row gap-2">
-                      <input
+                      <MicInput
                         type="text"
                         value={r.label}
                         placeholder="What it is"
@@ -1038,734 +1855,13 @@ export default function ProjectHistory() {
 
         {/* ── Main Content ──────────────────────────────────────────────── */}
         <main className="flex-1 overflow-auto p-6 md:p-8">
-          {/* Sits above every view, because a write can be started from any of
-              them and the sentence has to survive a view switch. */}
-          {writeNote && (
-            <div
-              role="alert"
-              className="max-w-4xl mx-auto mb-4 flex items-start gap-3 rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-sm text-foreground"
-            >
-              <span className="flex-1">{writeNote}</span>
-              <button
-                onClick={() => setWriteNote("")}
-                className="shrink-0 text-destructive hover:text-destructive"
-                aria-label="Dismiss this message"
-              >
-                ×
-              </button>
-            </div>
-          )}
-          {!loadingState && planLoaded && (planDraft || activeView === "timeline" || activeView === "decisions") && (
-            <PlanEditBar editing={!!planDraft} saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} />
-          )}
-          {loadingState ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="text-muted-foreground text-sm">Loading...</div>
-            </div>
-          ) : (
-            <>
-              {/* ── THE PLAN, EDITED IN PLACE ────────────────────────────── */}
-              {planDraft && activeView === "timeline" && (
-                <div className="max-w-4xl mx-auto">
-                  <PlanWeeksEditor plan={planDraft} onChange={setPlanDraft} stateKeys={stateKeys()} fill={fill} villageName={villageName} />
-                  <PlanEditBar editing saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} bottom />
-                </div>
-              )}
-              {planDraft && activeView === "decisions" && (
-                <div className="max-w-3xl mx-auto">
-                  <DecisionsEditor plan={planDraft} onChange={setPlanDraft} stateKeys={stateKeys()} fill={fill} />
-                  <PlanEditBar editing saving={savingPlan} onEdit={startEditingPlan} onSave={savePlan} onCancel={() => { setPlanDraft(null); setWriteNote(""); }} bottom />
-                </div>
-              )}
-
-              {/* ── TIMELINE VIEW ───────────────────────────────────────── */}
-              {activeView === "timeline" && !planDraft && (
-                <div className="max-w-4xl mx-auto">
-                  {/* Legend — two things to read on every row: who owns it, and what stage it's at */}
-                  <div className="bg-card rounded-xl border border-border shadow-sm p-4 mb-6 text-xs text-muted-foreground">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-                      <div className="flex-1">
-                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">Who owns it</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal-deep/10 text-teal-deep border-teal-deep/20 break-all">{serverState.plan.partnerName}</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-amber/20 text-amber-ink border-amber/40">{villageName}</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-notice/10 text-notice border-notice/40">Both</span>
-                          <span className="text-muted-foreground">(set with the dropdown on each row)</span>
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">What stage</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-muted text-muted-foreground border-border">To do</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal/10 text-notice border-teal/20">In progress</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-open/10 text-open border-open/40">Confirmed</span>
-                          <span className="text-muted-foreground">(advance with the checkbox)</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const allItems = TASKS;
-                    return buckets.map((bucket) => {
-                      const bucketItems = allItems.filter((d) => {
-                        const st = getEffectiveState(d.id, d, serverState.checkboxes);
-                        return getBucket(d, st, serverState.owners) === bucket.id;
-                      });
-                      return (
-                      <div key={bucket.id} className="mb-8 bg-card rounded-xl border border-border overflow-hidden shadow-sm">
-                        {/* Bucket header */}
-                        <div className={`border-b border-border px-5 py-4 ${bucket.tone}`}>
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                              <span className="text-2xl leading-none">{bucket.emoji}</span>
-                              <div>
-                                <h2 className="font-display font-bold text-lg">{bucket.label}</h2>
-                                <p className="text-muted-foreground text-sm mt-0.5">{bucket.goal}</p>
-                              </div>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <span className="text-foreground font-bold text-sm">{bucketItems.length}</span>
-                              <p className="text-muted-foreground text-xs">items</p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Deliverables */}
-                        <div className="divide-y divide-border">
-                          {bucketItems.length === 0 && (
-                            <p className="text-center text-xs text-muted-foreground py-6 italic">Nothing here right now.</p>
-                          )}
-                          {bucketItems.map((d) => {
-                            const effStatus = getEffectiveStatus(d, serverState.owners);
-                            const isVillageOwned = effStatus === "amora";
-                            const isCollab = effStatus === "collab";
-                            const state = getEffectiveState(d.id, d, serverState.checkboxes);
-                            const isExpanded = expandedItems.has(d.id);
-                            const isEditingThisNote = editingNote === d.id;
-                            const noteContent = serverState.copy[`note-${d.id}`];
-                            const assigneeName = serverState.kanban[d.id]?.assignee;
-                            return (
-                              <div key={d.id}>
-                                {/* Main row */}
-                                <div
-                                  className={`flex items-start gap-3 px-5 py-3 transition-colors ${
-                                    isVillageOwned
-                                      ? "bg-amber/5"
-                                      : isCollab
-                                      ? "bg-notice/5"
-                                      : state === 2
-                                      ? "bg-open/10"
-                                      : state === 1
-                                      ? "bg-teal-deep/5"
-                                      : "hover:bg-muted"
-                                  }`}
-                                >
-                                  {/* 3-state checkbox */}
-                                  <button
-                                    onClick={() => cycleCheckbox(d)}
-                                    className="mt-0.5 shrink-0"
-                                    title={
-                                      state === 0
-                                        ? "Click to advance to In progress"
-                                        : state === 1
-                                        ? "Click to mark Confirmed"
-                                        : "Click to reset to To do"
-                                    }
-                                  >
-                                    {state === 2 ? (
-                                      <XSquare className="w-5 h-5 text-open" />
-                                    ) : state === 1 ? (
-                                      <CheckSquare className="w-5 h-5 text-teal" />
-                                    ) : (
-                                      <Square className="w-5 h-5 text-muted-foreground hover:text-teal transition-colors" />
-                                    )}
-                                  </button>
-
-                                  {/* The text and its controls share one line only where both
-                                      fit (lg and up), and the controls wrap within half the row.
-                                      Side by side at every width, the dropdown sized itself to its
-                                      widest option, squeezed a task to one word per line at 390px
-                                      and pushed the expand toggle past the card's edge; a build
-                                      partner's name is now as long as an admin types it. */}
-                                  <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start gap-2">
-                                  <span
-                                    className={`flex-1 min-w-0 break-words text-sm leading-relaxed ${
-                                      isVillageOwned
-                                        ? "text-amber-ink font-medium"
-                                        : isCollab
-                                        ? "text-notice font-medium"
-                                        : state === 2
-                                        ? "text-muted-foreground line-through"
-                                        : state === 1
-                                        ? "text-muted-foreground"
-                                        : "text-foreground"
-                                    }`}
-                                  >
-                                    {fill(d.text)}
-                                  </span>
-
-                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 lg:justify-end lg:max-w-[50%]">
-                                  {/* At-a-glance: who owns it + what stage it's at */}
-                                  {(() => {
-                                    const owner = ownerMeta(effStatus, villageName, serverState.plan.partnerName);
-                                    const stage = stageMeta(state, effStatus);
-                                    return (
-                                      <>
-                                        <span className={`hidden sm:inline-block max-w-full break-words text-xs font-semibold px-2 py-0.5 rounded-full border ${owner.cls}`} title="Who owns this item">
-                                          {owner.label}
-                                        </span>
-                                        <span className={`hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${stage.cls}`} title="What stage this item is at">
-                                          {stage.label}
-                                        </span>
-                                      </>
-                                    );
-                                  })()}
-
-                                  {/* Inline status dropdown: sets the owner and the bucket, saved to the server */}
-                                  <select
-                                    value={effStatus}
-                                    onChange={(e) => setItemStatus(d.id, e.target.value as DeliveryStatus)}
-                                    title="Set who owns this item"
-                                    aria-label="Who owns this item"
-                                    className={`max-w-full min-w-0 text-xs font-semibold px-2 py-0.5 rounded border outline-none cursor-pointer ${
-                                      isVillageOwned
-                                        ? "bg-amber text-foreground border-amber"
-                                        : isCollab
-                                        ? "bg-notice/10 text-notice border-notice/40"
-                                        : effStatus === "done"
-                                        ? "bg-teal-deep/10 text-teal-deep border-teal-deep/20"
-                                        : "bg-muted text-muted-foreground border-border"
-                                    }`}
-                                  >
-                                    <option value="pending">{serverState.plan.partnerName} · to do</option>
-                                    <option value="done">{serverState.plan.partnerName} · in motion</option>
-                                    <option value={VILLAGE_OWNED}>{villageName}'s call</option>
-                                    <option value="collab">Collab (both)</option>
-                                  </select>
-                                  {assigneeName && (
-                                    <span className="max-w-full truncate text-xs bg-muted text-muted-foreground font-medium px-2 py-0.5 rounded-full border border-border">
-                                      {assigneeName}
-                                    </span>
-                                  )}
-                                  </div>
-                                  </div>
-
-                                  {/* Expand toggle */}
-                                  <button
-                                    onClick={() => toggleExpanded(d.id)}
-                                    className="shrink-0 text-muted-foreground hover:text-foreground transition-colors ml-1"
-                                    title={isExpanded ? "Collapse" : "Expand notes"}
-                                  >
-                                    <ChevronDown className={`w-4 h-4 transition-transform duration-150 ${isExpanded ? "rotate-180" : ""}`} />
-                                  </button>
-                                </div>
-
-                                {/* Expandable notes panel */}
-                                {isExpanded && (
-                                  <div className="px-5 py-3 bg-muted border-t border-border">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <StickyNote className="w-3.5 h-3.5 text-muted-foreground" />
-                                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Notes</span>
-                                    </div>
-
-                                    {isEditingThisNote ? (
-                                      <div className="space-y-2">
-                                        <textarea
-                                          value={noteDraft}
-                                          onChange={(e) => setNoteDraft(e.target.value)}
-                                          autoFocus
-                                          placeholder="Add notes, decisions, or context here..."
-                                          className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
-                                        />
-                                        <div className="flex gap-2">
-                                          <button
-                                            onClick={() => saveNote(d.id)}
-                                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
-                                          >
-                                            <Save className="w-3 h-3" />
-                                            Save
-                                          </button>
-                                          <button
-                                            onClick={() => setEditingNote(null)}
-                                            className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                                          >
-                                            Cancel
-                                          </button>
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <div>
-                                        <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed min-h-8">
-                                          {noteContent || <span className="italic text-muted-foreground">No notes yet.</span>}
-                                        </p>
-                                        <button
-                                          onClick={() => startEditNote(d.id)}
-                                          className="flex items-center gap-1.5 text-xs mt-2 px-2.5 py-1 rounded-md border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                                        >
-                                          <Edit2 className="w-3 h-3" />
-                                          {noteContent ? "Edit notes" : "Add notes"}
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                      );
-                    });
-                  })()}
-
-                  <p className="text-muted-foreground text-xs text-center mt-4">
-                    The <strong>checkbox</strong> advances the stage: To do → In progress → Confirmed → back to To do. The <strong>dropdown</strong> sets who owns it (the build side, {villageName}, or both), which sorts it into the buckets above. Both are saved to the server and shared with everyone who opens this page.
-                  </p>
-                </div>
-              )}
-
-              {/* ── KANBAN VIEW ─────────────────────────────────────────── */}
-              {activeView === "kanban" && (() => {
-                const kanbanCols: { id: KanbanColumn; label: string; color: string; headerColor: string }[] = [
-                  { id: "assigned", label: "Assigned", color: "bg-muted", headerColor: "bg-muted text-foreground" },
-                  { id: "actioning", label: "Actioning", color: "bg-muted", headerColor: "bg-muted text-foreground" },
-                  { id: "needs-support", label: "Needs Support", color: "bg-destructive/10", headerColor: "bg-destructive/20 text-foreground" },
-                  { id: "completed", label: "Completed", color: "bg-open/10", headerColor: "bg-open/10 text-open" },
-                ];
-                return (
-                  <div className="max-w-full">
-                    <div className="mb-6">
-                      <h2 className="font-display text-2xl font-bold text-teal-deep">Kanban Board</h2>
-                      <p className="text-muted-foreground text-sm mt-1">
-                        Assign tasks to team members and track progress. Moving a card to Completed auto-marks the timeline item as confirmed.
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-                      {kanbanCols.map((col) => {
-                        const colCards = TASKS.filter((d) => {
-                          const entry = serverState.kanban[d.id];
-                          return entry ? entry.column === col.id : col.id === "assigned";
-                        });
-                        return (
-                          <div key={col.id} className={`rounded-xl border border-border ${col.color} flex flex-col`}>
-                            <div className={`flex items-center justify-between px-4 py-2.5 rounded-t-xl ${col.headerColor}`}>
-                              <span className="font-semibold text-sm">{col.label}</span>
-                              <span className="text-xs font-normal opacity-70">{colCards.length}</span>
-                            </div>
-                            <div className="p-3 space-y-2 flex-1 overflow-y-auto max-h-screen">
-                              {colCards.length === 0 && (
-                                <p className="text-center text-xs text-muted-foreground py-4 italic">No tasks here</p>
-                              )}
-                              {colCards.map((d) => {
-                                const entry = serverState.kanban[d.id];
-                                // The row's owner as the timeline shows it,
-                                // dropdown choice included. Reading the plan's
-                                // own default here is how Kanban used to
-                                // disagree with the timeline about who owns a card.
-                                const owner = getEffectiveStatus(d, serverState.owners);
-                                const isVillageOwned = owner === VILLAGE_OWNED;
-                                const isCollab = owner === "collab";
-                                return (
-                                  <div
-                                    key={d.id}
-                                    className={`bg-card rounded-lg border shadow-sm p-3 ${
-                                      isVillageOwned
-                                        ? "border-l-4 border-l-amber border-r border-t border-b border-border"
-                                        : isCollab
-                                        ? "border-l-4 border-l-notice border-r border-t border-b border-border"
-                                        : "border-border"
-                                    }`}
-                                  >
-                                    <p className="text-xs text-foreground leading-relaxed mb-2 break-words">{fill(d.text)}</p>
-                                    <div className="text-xs text-muted-foreground mb-2 break-words" title={fill(d.weekGoal)}>{fill(d.weekLabel)}</div>
-                                    {isVillageOwned && (
-                                      <span className="inline-block text-xs bg-amber text-foreground font-semibold px-1.5 py-0.5 rounded mb-2">
-                                        {villageName}
-                                      </span>
-                                    )}
-                                    {isCollab && (
-                                      <span className="inline-block text-xs bg-notice/10 text-notice font-semibold px-1.5 py-0.5 rounded mb-2">
-                                        Collab
-                                      </span>
-                                    )}
-                                    <div className="flex flex-col gap-1.5 mt-1">
-                                      <input
-                                        type="text"
-                                        list="assignee-suggestions"
-                                        placeholder="Assignee name"
-                                        value={entry?.assignee ?? ""}
-                                        onChange={(e) =>
-                                          updateKanban(d.id, entry?.column ?? "assigned", e.target.value)
-                                        }
-                                        className="text-xs px-2 py-1 border border-border rounded-md w-full outline-none focus:border-teal-deep"
-                                      />
-                                      <select
-                                        value={entry?.column ?? "assigned"}
-                                        onChange={(e) =>
-                                          updateKanban(d.id, e.target.value as KanbanColumn, entry?.assignee ?? "")
-                                        }
-                                        className="text-xs px-2 py-1 border border-border rounded-md w-full outline-none focus:border-teal-deep bg-card"
-                                      >
-                                        <option value="assigned">Assigned</option>
-                                        <option value="actioning">Actioning</option>
-                                        <option value="needs-support">Needs Support</option>
-                                        <option value="completed">Completed</option>
-                                      </select>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {/* Datalist for assignee auto-suggest */}
-                    <datalist id="assignee-suggestions">
-                      {knownAssignees.map((name) => (
-                        <option key={name} value={name} />
-                      ))}
-                    </datalist>
-                  </div>
-                );
-              })()}
-
-              {/* ── DECISIONS VIEW ──────────────────────────────────────── */}
-              {activeView === "decisions" && !planDraft && (
-                <div className="max-w-3xl mx-auto">
-                  <div className="mb-6">
-                    <h2 className="font-display text-2xl font-bold text-teal-deep">Decision Log</h2>
-                    <p className="text-muted-foreground text-sm mt-1">
-                      Track key decisions for the {villageName} launch. Marking a decision as decided will reflect on the timeline.
-                    </p>
-                  </div>
-
-                  {/* Summary stats */}
-                  <div className="flex gap-2 sm:gap-4 mb-6">
-                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
-                      <p className="text-2xl font-bold text-teal-deep">
-                        {DECISIONS.filter((dec) => serverState.decisions[dec.id]?.status === "decided").length}
-                      </p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Decided</p>
-                    </div>
-                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
-                      <p className="text-2xl font-bold text-amber-ink">
-                        {DECISIONS.filter((dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open").length}
-                      </p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Open</p>
-                    </div>
-                    <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
-                      <p className="text-2xl font-bold text-muted-foreground">{DECISIONS.length}</p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Total</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    {DECISIONS.map((dec) => {
-                      const entry = serverState.decisions[dec.id];
-                      const isDecided = entry?.status === "decided";
-                      const isEditing = editingDecision === dec.id;
-                      const linkedDeliverable = dec.linkedItem
-                        ? TASKS.find((x) => x.id === dec.linkedItem)
-                        : null;
-                      const linkedState = linkedDeliverable
-                        ? getEffectiveState(linkedDeliverable.id, linkedDeliverable, serverState.checkboxes)
-                        : null;
-
-                      return (
-                        <div
-                          key={dec.id}
-                          className={`bg-card border rounded-xl overflow-hidden shadow-sm ${
-                            isDecided ? "border-open/40" : "border-border"
-                          }`}
-                        >
-                          <div className={`px-5 py-4 border-b ${isDecided ? "border-open/40 bg-open/10" : "border-border bg-muted"}`}>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap mb-1">
-                                  <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                                    isDecided
-                                      ? "bg-open/10 text-open"
-                                      : "bg-amber/15 text-amber-ink"
-                                  }`}>
-                                    {isDecided ? "Decided" : "Open"}
-                                  </span>
-                                  {linkedDeliverable && (
-                                    <span className={`text-xs px-2 py-0.5 rounded ${
-                                      linkedState === 2
-                                        ? "bg-open/10 text-open"
-                                        : linkedState === 1
-                                        ? "bg-teal-deep/10 text-teal-deep"
-                                        : "bg-muted text-muted-foreground"
-                                    }`}>
-                                      Timeline: {fill(linkedDeliverable.text).slice(0, 40)}{fill(linkedDeliverable.text).length > 40 ? "..." : ""}
-                                    </span>
-                                  )}
-                                </div>
-                                <h3 className="font-semibold text-foreground text-sm break-words">{fill(dec.title)}</h3>
-                              </div>
-                              <button
-                                onClick={() => {
-                                  if (isEditing) {
-                                    setEditingDecision(null);
-                                  } else {
-                                    setEditingDecision(dec.id);
-                                    setDecisionDraft({
-                                      chosen: entry?.chosen ?? "",
-                                      notes: entry?.notes ?? "",
-                                    });
-                                  }
-                                }}
-                                className={`shrink-0 text-xs px-3 py-1.5 rounded-lg transition-colors ${
-                                  isEditing
-                                    ? "border border-border bg-card text-foreground hover:bg-muted"
-                                    : "bg-teal-deep text-white hover:bg-teal-deep-dark"
-                                }`}
-                              >
-                                {isEditing ? "Cancel" : isDecided ? "Edit" : "Resolve"}
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="px-5 py-4">
-                            <p className="text-muted-foreground text-sm mb-3 break-words">{fill(dec.description)}</p>
-
-                            {dec.options.length > 0 && (
-                              <div className="mb-3">
-                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Suggested options</p>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {dec.options.map((opt) => (
-                                    <button
-                                      key={opt}
-                                      onClick={() => {
-                                        if (!isEditing) {
-                                          setEditingDecision(dec.id);
-                                          setDecisionDraft({
-                                            chosen: opt,
-                                            notes: entry?.notes ?? "",
-                                          });
-                                        } else {
-                                          setDecisionDraft((prev) => ({ ...prev, chosen: opt }));
-                                        }
-                                      }}
-                                      className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                                        (isEditing ? decisionDraft.chosen : entry?.chosen) === opt
-                                          ? "bg-teal-deep text-white border-teal-deep"
-                                          : "border-border text-muted-foreground hover:border-teal hover:text-teal"
-                                      }`}
-                                    >
-                                      {opt}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-
-                            {isEditing ? (
-                              <div className="space-y-3">
-                                <div>
-                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Decision chosen</label>
-                                  <input
-                                    type="text"
-                                    value={decisionDraft.chosen}
-                                    onChange={(e) => setDecisionDraft((prev) => ({ ...prev, chosen: e.target.value }))}
-                                    placeholder="What was decided?"
-                                    autoFocus
-                                    className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Notes / rationale</label>
-                                  <textarea
-                                    value={decisionDraft.notes}
-                                    onChange={(e) => setDecisionDraft((prev) => ({ ...prev, notes: e.target.value }))}
-                                    placeholder="Context, rationale, or next steps..."
-                                    className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
-                                  />
-                                </div>
-                                <div className="flex gap-2">
-                                  <button
-                                    onClick={() => updateDecision(dec.id, "decided", decisionDraft.chosen, decisionDraft.notes)}
-                                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
-                                  >
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    Mark as Decided
-                                  </button>
-                                  <button
-                                    onClick={() => updateDecision(dec.id, "open", decisionDraft.chosen, decisionDraft.notes)}
-                                    className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
-                                  >
-                                    Save as Open
-                                  </button>
-                                </div>
-                              </div>
-                            ) : isDecided ? (
-                              <div className="bg-open/10 border border-open/40 rounded-lg p-3">
-                                <p className="text-xs font-semibold text-open mb-0.5">Decision</p>
-                                <p className="text-sm text-open font-medium">{entry.chosen || "No decision text recorded"}</p>
-                                {entry.notes && (
-                                  <p className="text-xs text-open mt-1.5 whitespace-pre-wrap">{entry.notes}</p>
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Anything recorded against a decision this page no longer
-                      ships. One id changed when a counterparty's name came out
-                      of the code, and a founder's written decision must not
-                      disappear because a key was renamed underneath it. */}
-                  {(() => {
-                    // Hidden decisions are known: removing one hides it, and
-                    // its answer comes back with it rather than moving here.
-                    const known = new Set(serverState.plan.decisions.map((dec) => dec.id));
-                    const carried = Object.entries(serverState.decisions).filter(
-                      ([id, entry]) => !known.has(id) && (entry?.chosen || entry?.notes),
-                    );
-                    if (carried.length === 0) return null;
-                    return (
-                      <div className="mt-6 bg-card border border-border rounded-xl p-5">
-                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-1">
-                          Carried over
-                        </h3>
-                        <p className="text-xs text-muted-foreground mb-3">
-                          Written against a decision that has since been renamed. Kept here so
-                          nothing anyone recorded is lost.
-                        </p>
-                        <div className="space-y-3">
-                          {carried.map(([id, entry]) => (
-                            <div key={`carried-${id}`} className="border-t border-border pt-3 first:border-0 first:pt-0">
-                              <p className="text-sm text-foreground font-medium">
-                                {entry.chosen || "No decision text recorded"}
-                              </p>
-                              {entry.notes && (
-                                <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{entry.notes}</p>
-                              )}
-                              <p className="text-xs text-muted-foreground mt-1">
-                                Recorded as {entry.status === "decided" ? "decided" : "open"}
-                                {" · "}
-                                {/* The stored key, which is data rather than
-                                    code: it reaches this screen through the
-                                    admin gate and never through the bundle. */}
-                                <span className="font-mono">{id}</span>
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
-
-              {/* ── DISCUSSION VIEW ─────────────────────────────────────── */}
-              {activeView === "discussion" && (
-                <div className="max-w-3xl mx-auto">
-                  <div className="mb-6">
-                    <h2 className="font-display text-2xl font-bold text-teal-deep">Your Discussion Topics</h2>
-                    <p className="text-muted-foreground text-sm mt-1">
-                      Topics you add here stay in this browser only: nobody else on the team sees them, and another device starts without them. Put anything the team needs to see in the Decision Log, which is saved on the server for every admin.
-                    </p>
-                  </div>
-
-                  <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block">Add a topic</label>
-                    <textarea
-                      value={newTopic}
-                      onChange={(e) => setNewTopic(e.target.value)}
-                      placeholder="What needs to be discussed?"
-                      rows={3}
-                      className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none focus:border-teal-deep resize-y"
-                    />
-                    <div className="mt-3 flex justify-end">
-                      <button
-                        onClick={addTopic}
-                        disabled={!newTopic.trim()}
-                        className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
-                      >
-                        Add Topic
-                      </button>
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const open = discussions.filter((t) => !t.resolved);
-                    const resolved = discussions.filter((t) => t.resolved);
-                    return (
-                      <>
-                        <div className="space-y-2 mb-6">
-                          {open.length === 0 && (
-                            <p className="text-center text-sm text-muted-foreground italic py-6">No open topics. Add one above.</p>
-                          )}
-                          {open.map((t) => (
-                            <div key={t.id} className="bg-card rounded-xl border border-border shadow-sm px-5 py-3 flex items-start gap-3">
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
-                                <p className="text-xs text-muted-foreground mt-1">{new Date(t.createdAt).toLocaleString()}</p>
-                              </div>
-                              <button
-                                onClick={() => toggleTopicResolved(t.id)}
-                                className="shrink-0 px-3 py-1.5 text-xs rounded-lg bg-teal-deep/10 text-teal-deep hover:bg-teal-deep hover:text-white transition-colors font-medium"
-                              >
-                                Resolve
-                              </button>
-                              <button
-                                onClick={() => deleteTopic(t.id)}
-                                className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
-                                title="Delete"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        {resolved.length > 0 && (
-                          <details className="bg-muted rounded-xl border border-border px-5 py-3">
-                            <summary className="cursor-pointer text-sm font-semibold text-muted-foreground select-none">
-                              Resolved ({resolved.length})
-                            </summary>
-                            <div className="space-y-2 mt-3">
-                              {resolved.map((t) => (
-                                <div key={t.id} className="flex items-start gap-3 py-1">
-                                  <CheckCircle2 className="w-4 h-4 text-open shrink-0 mt-0.5" />
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm text-muted-foreground line-through whitespace-pre-wrap">{t.text}</p>
-                                    <p className="text-xs text-muted-foreground mt-0.5">{new Date(t.createdAt).toLocaleString()}</p>
-                                  </div>
-                                  <button
-                                    onClick={() => toggleTopicResolved(t.id)}
-                                    className="shrink-0 text-xs text-muted-foreground hover:text-teal-deep"
-                                  >
-                                    Reopen
-                                  </button>
-                                  <button
-                                    onClick={() => deleteTopic(t.id)}
-                                    className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
-                                  >
-                                    ×
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          </details>
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
-
-              {/* ── ECONOMICS VIEW (S48): founder economics, read-and-steer ── */}
-              {activeView === "economics" && <EconomicsView headers={journeyHeaders} />}
-            </>
-          )}
+          {mainContent}
         </main>
       </div>
-    </Layout>
+    </>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ProjectHistory);

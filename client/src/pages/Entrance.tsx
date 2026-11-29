@@ -38,6 +38,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H1, HINT, LA
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { suggestEmail } from "@shared/emailCheck";
 import { INTERESTS, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
+import MicInput from "@/components/form/MicInput";
 
 declare global {
   interface Window {
@@ -231,7 +232,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const signIn = `/login?next=${encodeURIComponent(next)}`;
 
   return (
-    <Layout>
+    <Layout headerScrollsOnPhone>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         {backdrop && (
@@ -262,7 +263,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
               <label htmlFor={fieldId("name")} className={LABEL}>
                 {t({ message: "Name or Nickname", context: "portal entrance: name field" })}
               </label>
-              <input id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11`} {...invalid("name")} />
+              <MicInput id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11`} {...invalid("name")} />
             </div>
 
             <div className="flex flex-col gap-2">

@@ -58,7 +58,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Every address the desktop bar offers, every dropdown opened in turn. */
+/** Every address the desktop bar offers, every dropdown opened in turn, and every folder in it (config/navNest.ts). */
 async function menuHrefs(): Promise<string[]> {
   render(
     <Router>
@@ -76,12 +76,17 @@ async function menuHrefs(): Promise<string[]> {
   for (const b of within(nav).queryAllByRole("button")) {
     fireEvent.click(b);
     document.querySelectorAll("header a[href]").forEach((a) => hrefs.add(a.getAttribute("href") ?? ""));
+    // One folder is open at a time: open each in turn and read its links.
+    for (const f of Array.from(document.querySelectorAll<HTMLElement>("[data-nav-dropdown] [data-nav-folder] > button"))) {
+      if (f.getAttribute("aria-expanded") === "false") fireEvent.click(f);
+      document.querySelectorAll("header a[href]").forEach((a) => hrefs.add(a.getAttribute("href") ?? ""));
+    }
   }
   document.querySelectorAll("header a[href]").forEach((a) => hrefs.add(a.getAttribute("href") ?? ""));
   return Array.from(hrefs);
 }
 
-const UNFINISHED = ["/feed", "/forum", "/messages", "/introductions", "/events", "/sessions", "/places", "/photographs", "/tools", "/decisions", "/propose", "/campaigns", "/network"];
+const UNFINISHED = ["/feed", "/forum", "/messages", "/introductions", "/events", "/sessions", "/places", "/tools", "/governance/decisions", "/propose", "/campaigns", "/network"];
 
 describe("a visitor's menu", () => {
   it("offers none of the unfinished areas, and keeps the ways in, the map and the quests", async () => {
@@ -96,9 +101,9 @@ describe("a visitor's menu", () => {
     places = [{ id: "p1" }];
     events = [{ id: "e1", kind: "gathering", isExample: false, startsAt: "2999-01-01T10:00:00Z", endsAt: "2999-01-01T12:00:00Z" }];
     const hrefs = await menuHrefs();
-    for (const h of ["/feed", "/places", "/photographs", "/events"]) expect(hrefs, h).toContain(h);
+    for (const h of ["/feed", "/places", "/events"]) expect(hrefs, h).toContain(h);
     // Still examples, still a member's own surface: still out.
-    for (const h of ["/forum", "/tools", "/messages", "/decisions"]) expect(hrefs, h).not.toContain(h);
+    for (const h of ["/forum", "/tools", "/messages", "/governance/decisions"]) expect(hrefs, h).not.toContain(h);
   });
 });
 
@@ -106,7 +111,7 @@ describe("a signed-in account the village has not admitted", () => {
   it("sees the same front door as a visitor, and none of the members' working pages", async () => {
     user = { id: "u2", name: "Ana Applicant", role: "member", stageGranted: "guest" };
     const hrefs = await menuHrefs();
-    for (const h of [...UNFINISHED, "/season-plans", "/aligned", "/changes", "/review", "/journey-to-launch"]) expect(hrefs, h).not.toContain(h);
+    for (const h of [...UNFINISHED, "/season", "/season-plans", "/aligned", "/changes", "/governance/work", "/journey-to-launch"]) expect(hrefs, h).not.toContain(h);
     expect(hrefs).toContain("/quests");
   });
 });
@@ -121,7 +126,36 @@ describe("a member's menu", () => {
   it("counts a stage granted at the admission rung as a member, the way the server does", async () => {
     user = { id: "u3", name: "Ida Fern", role: "member", stageGranted: "steward" };
     const hrefs = await menuHrefs();
-    for (const h of ["/forum", "/gratitude", "/decisions"]) expect(hrefs, h).toContain(h);
+    for (const h of ["/forum", "/gratitude", "/governance/decisions"]) expect(hrefs, h).toContain(h);
+  });
+});
+
+describe("the menu's groups, the phone's More sheet's tabs among them", () => {
+  /**
+   * The groups in order. Layout hands the More sheet the same list its desktop bar draws (`entries={navEntries}`),
+   * so the bar's group buttons are the sheet's tabs, in the sheet's order.
+   */
+  const groups = async () => {
+    render(
+      <Router>
+        <Layout>
+          <p>page</p>
+        </Layout>
+      </Router>,
+    );
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+    return within(screen.getAllByRole("navigation")[0])
+      .queryAllByRole("button")
+      .map((b) => b.textContent?.trim());
+  };
+
+  it("puts Join first for a visitor, and for someone signed in, as today", async () => {
+    expect((await groups())[0]).toBe("Join");
+    cleanup();
+    user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
+    expect((await groups())[0]).toBe("Join");
   });
 });
 
@@ -144,17 +178,30 @@ describe("the footer", () => {
 
   it("leaves out the unfinished areas for a visitor", async () => {
     const hrefs = await footerShows();
-    for (const h of ["/network", "/campaigns", "/tools", "/places", "/review"]) expect(hrefs, h).not.toContain(h);
+    for (const h of ["/network", "/campaigns", "/tools", "/places", "/governance/work"]) expect(hrefs, h).not.toContain(h);
     // The gratitude wall is public since #1528 (first names only), so the footer offers it to a visitor;
     // the engine room's rules are for members.
     expect(hrefs).toContain("/gratitude");
-    expect(hrefs).not.toContain("/game-mechanics");
+    expect(hrefs).not.toContain("/governance/how#game-mechanics");
     expect(hrefs).toContain("/quests");
+  });
+
+  /** The footer's column headings, in the order the page draws them (and a screen reader and the tab key meet them). */
+  const columns = () => Array.from(document.querySelectorAll("footer h2")).map((h) => h.textContent);
+
+  it("draws Join first for a visitor, and keeps today's order for someone signed in", async () => {
+    await footerShows();
+    expect(columns()).toEqual(["Join", "Village", "Community", "Govern", "Connect"]);
+    cleanup();
+    user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
+    await footerShows();
+    expect(columns()).toEqual(["Village", "Community", "Join", "Govern", "Connect"]);
   });
 
   it("CONTROL: keeps them for a member", async () => {
     user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
     const hrefs = await footerShows();
-    for (const h of ["/gratitude", "/network", "/campaigns", "/tools", "/places", "/review", "/game-mechanics"]) expect(hrefs, h).toContain(h);
+    // Waiting on you left the footer for the account menu (the menu's QA, round 3), so it is not here for anyone.
+    for (const h of ["/gratitude", "/network", "/campaigns", "/tools", "/places", "/governance/how#game-mechanics"]) expect(hrefs, h).toContain(h);
   });
 });

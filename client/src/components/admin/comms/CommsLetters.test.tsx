@@ -54,7 +54,7 @@ const PREVIEW = {
   expiresAt: Date.now() + 900_000,
 };
 
-function stub(calls: Call[], opts: { sendError?: string } = {}) {
+function stub(calls: Call[], opts: { sendError?: string; preview?: typeof PREVIEW } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: any, init?: any) => {
@@ -65,7 +65,7 @@ function stub(calls: Call[], opts: { sendError?: string } = {}) {
       if (u.endsWith("/admin/comms/letters") && method === "GET") return ok(LIST);
       if (u.endsWith("/admin/comms/letters") && method === "POST") return ok({ letter: { id: "ltr_000000000000000000000003", state: "draft" } });
       if (u.endsWith("/ltr_000000000000000000000003") && method === "PUT") return ok({ letter: { id: "ltr_000000000000000000000003", state: "draft" } });
-      if (u.endsWith("/preview")) return ok(PREVIEW);
+      if (u.endsWith("/preview")) return ok(opts.preview ?? PREVIEW);
       if (u.endsWith("/send")) {
         if (opts.sendError) return { ok: false, status: 409, json: async () => ({ error: opts.sendError }) };
         return ok({ state: "sent", duplicate: false, counts: { posted: 7, skipped: 0, pending: 0 }, scheduledFor: null });
@@ -113,6 +113,19 @@ describe("the Letters screen", () => {
     expect(sent.textContent).toContain("Skipped1");
   });
 
+  it("while mail is not set up, says so and gives the door to set it up, never a dead end", async () => {
+    stub([]);
+    const ready = LIST.ready;
+    (LIST as { ready: boolean }).ready = false;
+    try {
+      render(<CommsLetters password="pw" />);
+      expect(await screen.findByText(/This village cannot send email yet/)).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Open Comms Settings" }).getAttribute("href")).toBe("/admin?tab=comms-settings");
+    } finally {
+      (LIST as { ready: boolean }).ready = ready;
+    }
+  });
+
   it("saves, previews with the count and the first names, and sends with one key however often it is pressed", async () => {
     const calls: Call[] = [];
     stub(calls);
@@ -145,14 +158,49 @@ describe("the Letters screen", () => {
     expect(a.body.idempotencyKey).toBe(b.body.idempotencyKey);
   });
 
-  it("cancels a scheduled letter", async () => {
+  it("says how people say yes when nobody in the audience has, with a link to the setting members use", async () => {
+    // The Tower design's D1 (28 Nov 2026): on a new village nobody has said yes, the preview carries no
+    // confirmation, no Send or Schedule is drawn, and the page used to stop at "nobody".
+    stub([], { preview: { ...PREVIEW, count: 0, names: [], inGroup: 0, leftOut: 0, sampleFor: "you", confirmToken: null as unknown as string, expiresAt: null as unknown as number } });
+    render(<CommsLetters password="pw" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Write a letter" }));
+    fireEvent.change(screen.getByLabelText(/Subject/), { target: { value: "Bring a cup" } });
+    fireEvent.change(screen.getByLabelText(/The letter/), { target: { value: "Saturday at the well." } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview and choose when" }));
+    expect(await screen.findByText("Nobody in this audience has said yes to letters yet.")).toBeTruthy();
+    expect(screen.getByText(/Members say yes in their own settings, under Email from the village\./)).toBeTruthy();
+    expect(screen.getByText(/People without an account say yes from the email choices link/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See where members say yes" }).getAttribute("href")).toBe("/profile/settings#notifications");
+    // Nothing can be sent to nobody: the send controls stay away.
+    expect(screen.queryByRole("button", { name: /^Send it now to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Schedule it" })).toBeNull();
+  });
+
+  it("cancels a scheduled letter after asking in the page, never through the browser's own dialog", async () => {
     const calls: Call[] = [];
     stub(calls);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const browserAsk = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<CommsLetters password="pw" />);
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    // The question says what goes and opens on the answer that keeps the letter; nothing is cancelled yet.
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask.textContent).toContain("It will not go out, and you can change it and send it later.");
+    expect(document.activeElement?.textContent).toBe("Keep it scheduled");
+    expect(calls.some((c) => c.url.endsWith("/cancel"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel the letter" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/ltr_000000000000000000000002/cancel"))).toBe(true));
     expect(await screen.findByText(/Cancelled. Open it to change it/)).toBeTruthy();
+    expect(browserAsk).not.toHaveBeenCalled();
+  });
+
+  it("keeps the letter when the question is answered Keep it scheduled", async () => {
+    const calls: Call[] = [];
+    stub(calls);
+    render(<CommsLetters password="pw" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep it scheduled" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls.some((c) => c.url.endsWith("/cancel"))).toBe(false);
   });
 });
 

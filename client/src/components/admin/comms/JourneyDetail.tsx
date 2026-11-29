@@ -7,6 +7,7 @@
  * Light-only, like every admin surface: fixed grays on fixed white.
  */
 import { useCallback, useEffect, useState } from "react";
+import AskFirst from "@/components/admin/AskFirst";
 import JourneyOutcomes from "./JourneyOutcomes";
 import JourneyWalk from "./JourneyWalk";
 import PathJourneyOptions from "./PathJourneyOptions";
@@ -214,12 +215,14 @@ export default function JourneyDetail({ password, journeyKey, onChanged }: { pas
     setTests((t) => ({ ...t, [step]: line }));
   };
 
-  const stop = async (id: string) => {
-    if (!window.confirm("Stop this journey for this person? Nothing more from it reaches them.")) return;
+  /** Stop one person's journey, asked first in the page (AskFirst). A refusal stays in the question. */
+  const stop = async (id: string): Promise<string | null> => {
     const answer = await stopEnrollment(password, id);
-    setNote(answer.ok ? "Stopped." : answer.error);
+    if (!answer.ok) return answer.error;
+    setNote("Stopped.");
     await load();
     onChanged();
+    return null;
   };
 
   return (
@@ -331,9 +334,15 @@ export default function JourneyDetail({ password, journeyKey, onChanged }: { pas
                   <button type="button" onClick={() => setWalkFor(e.id)} className="text-gray-900 underline">
                     <Trans context="JourneyDetail, button">Walk through
                   </Trans></button>
-                  <button type="button" onClick={() => stop(e.id)} className="text-red-700 underline">
-                    <Trans context="JourneyDetail, button">Stop
-                  </Trans></button>
+                  <AskFirst
+                    controlClass="text-red-700 underline"
+                    control={<Trans context="JourneyDetail, button">Stop</Trans>}
+                    title={<Trans context="JourneyDetail: ask before stopping one person's journey">Stop this journey for this person?</Trans>}
+                    body={<Trans context="JourneyDetail: what stopping one person's journey does">Nothing more from it reaches them.</Trans>}
+                    keep={<Trans context="JourneyDetail: keep the person on the journey">Keep them on it</Trans>}
+                    yes={<Trans context="JourneyDetail: stop the journey for this person">Stop it for them</Trans>}
+                    onYes={() => stop(e.id)}
+                  />
                 </div>
               </li>
             ))}

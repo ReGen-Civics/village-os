@@ -139,7 +139,8 @@ strings in `client/src/components/journey/look.ts`. The rule, with "use X, not Y
 **Main owns `docs/GOVERNANCE.md`, `docs/knowledge/governance-lineage.md`, `docs/TOKENS.md`,
 `docs/VARIABLES.md`, `docs/MODULES.md`, `docs/CAPABILITIES.md`, the `generated:` regions of
 `docs/ECONOMICS.md`, and `client/src/locales/en.po`** (Rye, 2026-11-09), **and `client/src/locales/es.po`**
-(the lead, 2026-11-24: a pull request adds its Spanish as `client/src/locales/es.d/<name>.po`, which main folds in). A pull request does not
+(the lead, 2026-11-24: a pull request adds its Spanish as `client/src/locales/es.d/<name>.po`, which main folds in), **and the
+system registry's folder, docs/registry/** (the coordinator, 2026-11-28; see "Register what you add" below). A pull request does not
 run their generators and does not commit them; `.github/workflows/generated-docs.yml` regenerates
 them after every merge as one bot commit. Committing them is what made every landing conflict every
 open pull request. **The bot's commit gets no ci run** (the lead, 2026-11-26): the bot runs the strict
@@ -421,6 +422,22 @@ constant comes back.
    last4, admin-typed value beats the env var. Sealed at rest (AES-256-GCM under
    `VILLAGE_SECRETS_KEY`, via `server/lib/sealedBox.ts`) since 2026-08-30; with no key a
    write refuses rather than storing plaintext.
+
+## Register what you add: the system registry
+
+**Every new function, module, route, setting, power, page or admin act is registered in the same change** (the
+lead, 2026-11-28). The guide, Sera and connector agents learn the whole system from one generated registry
+(design: docs/SYSTEM_REGISTRY.md), and CI holds it. Most of it is read from the code, so a new admin act, dial,
+module, power, notice or connector tool is registered by its own catalog. What no catalog says (what a route, page,
+job, vote subject or `app_config` document is for) is one line in `scripts/registry/words/<kind>.json`, and the check
+names exactly what is missing:
+
+```
+npx tsx scripts/registry/build.ts --check
+```
+
+Never commit docs/registry/: main writes it. `scripts/registry/debt.json` only shrinks; when a name on it gets words,
+run the same command with `--prune`.
 
 ## The spines
 

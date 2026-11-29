@@ -17,10 +17,13 @@
  */
 import { useEffect, useId, useRef } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { whoSetsPayWords, type Door } from "@shared/seraDecides";
+import type { Door } from "@shared/seraDecides";
+import SeraPayRow from "@/components/review/SeraPayRow";
 import { comparable, possessive, type ListedDifference } from "@/lib/seraReview";
 import { editable, type SeraActs } from "@/components/review/useSeraActs";
 import { card, inlineLink, primary, secondary } from "@/components/review/seraStyles";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const isRest = (d: ListedDifference) => d.kind === "roleRest" || d.kind === "circleRest";
 
@@ -95,7 +98,10 @@ interface ActionsProps {
 /** The buttons a row offers, by what it is and where it is drawn. */
 export function RowActions({ d, acts, agent, pay, layout, onCompare }: ActionsProps) {
   const { t } = useLingui();
-  if (d.kind === "pay") return pay ? <p className="text-[13px] text-muted-foreground">{whoSetsPayWords(pay)}</p> : null;
+  // Pay is never taken from this list: who sets it, and for a reader the pay route lets through, the role's own pay setter.
+  // Keyed by the row: a pane that draws one row at a time (compare, and the phone's pane) must never hand the setter
+  // open for one role, with what was typed and answered there, to the next role it draws.
+  if (d.kind === "pay") return <SeraPayRow key={d.key} d={d} pay={pay} agent={agent} onSet={acts.reload ? () => void acts.reload() : undefined} />;
   const owner = possessive(agent);
   const busy = acts.busy;
   const block = layout === "compare";
@@ -203,9 +209,9 @@ export function EditPanel({ d, acts, agent }: { d: ListedDifference; acts: SeraA
         {label}
       </label>
       {d.kind === "rename" ? (
-        <input id={`${id}-v`} ref={field} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
+        <MicInput id={`${id}-v`} ref={field} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
       ) : (
-        <textarea id={`${id}-v`} ref={field} rows={5} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
+        <GrowingTextField id={`${id}-v`} ref={field} rows={5} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
       )}
       <div className="flex gap-2">
         <button type="button" data-act="edit-save" aria-disabled={acts.busy || undefined} onClick={() => !acts.busy && void acts.edit(d, e.value)} className={`${primary} flex-1`}>

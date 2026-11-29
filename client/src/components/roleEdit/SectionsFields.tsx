@@ -18,12 +18,15 @@ import { FOCUS_TOKEN } from "@shared/focusLine";
 import { CEILING_PERIODS, EMPTY_SECTIONS, PAY_VISIBILITIES, PAY_WORDINGS, SECTION_LIMITS, SECTION_WORDS, type PayVisibility, type PayWording, type RoleCardSections } from "@shared/roleCardSections";
 import { INPUT, LEDE, PANEL, SECONDARY } from "@/components/roleProposal/parts";
 import { deliverableLine, deliverablesFromText } from "@shared/roleDeliverablesText";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export interface SectionsForm {
   idealBackground: string;
   qualities: string;
   aiSupport: string;
   aiCompanion: string;
+  companionUrl: string;
   paid: boolean;
   payShape: Array<{ label: string; pct: string }>;
   payNote: string;
@@ -54,6 +57,7 @@ export function sectionsFormOf(s: RoleCardSections | undefined | null): Sections
     qualities: v.qualities.join("\n"),
     aiSupport: v.aiSupport,
     aiCompanion: v.aiCompanion,
+    companionUrl: v.companionUrl ?? "",
     paid: v.paid,
     payShape: v.payShape.map((x) => ({ label: x.label, pct: String(x.pct) })),
     payNote: v.payNote,
@@ -80,6 +84,7 @@ export function sectionsOf(f: SectionsForm): Record<string, unknown> {
     qualities: lines(f.qualities),
     aiSupport: f.aiSupport.trim(),
     aiCompanion: f.aiCompanion.trim(),
+    companionUrl: f.companionUrl.trim(),
     paid: f.paid,
     payShape: f.payShape.filter((x) => x.label.trim() || x.pct.trim()).map((x) => ({ label: x.label.trim(), pct: x.pct.trim() })),
     payNote: f.payNote.trim(),
@@ -205,32 +210,32 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
 
       <Field label={t({ message: "Deliverables", context: "role editor: the dated outcomes" })} changed={!same("deliverables")}>
         <p className={LEDE}>{t({ message: "One per line: start | end | title | workstream | what it feeds, with dates as year-month-day. A milestone has one date, or the same date twice; one that several roles share is drawn as a gate on the team's timeline. What it feeds, up to 80 characters, shows when someone taps the bar.", context: "role editor: how to write the deliverables" })}</p>
-        <textarea className={AREA} value={value.deliverables} onChange={(e) => set("deliverables", e.target.value)} aria-label={t({ message: "Deliverables", context: "role editor: the dated outcomes" })} placeholder="2027-01-15 | 2027-03-01 | ... | ..." data-editor-deliverables="" />
+        <GrowingTextField className={AREA} value={value.deliverables} onChange={(e) => set("deliverables", e.target.value)} aria-label={t({ message: "Deliverables", context: "role editor: the dated outcomes" })} placeholder="2027-01-15 | 2027-03-01 | ... | ..." data-editor-deliverables="" />
         {((r) => (r.ok ? null : <p className="mt-1 text-sm text-destructive">{t({ message: `Line ${r.line}: ${r.problem}`, context: "role editor: a deliverable line that does not read" })}</p>))(deliverablesFromText(value.deliverables))}
       </Field>
       <Field label={SECTION_WORDS.where} changed={!same("where")}>
-        <input className={INPUT} value={value.where} maxLength={SECTION_LIMITS.whereChars} onChange={(e) => set("where", e.target.value)} aria-label={SECTION_WORDS.where} data-editor-where="" />
+        <MicInput className={INPUT} value={value.where} maxLength={SECTION_LIMITS.whereChars} onChange={(e) => set("where", e.target.value)} aria-label={SECTION_WORDS.where} data-editor-where="" />
       </Field>
       <Field label={SECTION_WORDS.applyBy} changed={!same("applyBy")}>
         <input type="date" className={INPUT} value={value.applyBy} onChange={(e) => set("applyBy", e.target.value)} aria-label={SECTION_WORDS.applyBy} data-editor-apply-by="" />
       </Field>
       <Field label={SECTION_WORDS.onboarding} changed={!same("onboarding")}>
         <p className={LEDE}>{t({ message: "The first steps once someone is chosen, one per line. Empty: the village's own steps show.", context: "role editor: how to write the onboarding steps" })}</p>
-        <textarea className={AREA} value={value.onboarding} onChange={(e) => set("onboarding", e.target.value)} aria-label={SECTION_WORDS.onboarding} data-editor-onboarding="" />
+        <GrowingTextField className={AREA} value={value.onboarding} onChange={(e) => set("onboarding", e.target.value)} aria-label={SECTION_WORDS.onboarding} data-editor-onboarding="" />
       </Field>
       <Field label={t({ message: "Related roles this role will onboard", context: "role editor: the related roles a lead role names" })} changed={!same("relatedRoles")}>
         <p className={LEDE}>{t({ message: `The roles this role brings in, in the order the card shows them, up to ${relatedMost}. Open, upcoming and held roles from any circle can be named. Empty: the card shows the upcoming roles of the circles this role leads.`, context: "role editor: how the related roles work" })}</p>
         <RelatedRolesField value={value.relatedRoles} roles={roles} onChange={(v) => set("relatedRoles", v)} />
       </Field>
       <Field label={SECTION_WORDS.idealBackground} changed={!same("idealBackground")}>
-        <textarea className={AREA} value={value.idealBackground} onChange={(e) => set("idealBackground", e.target.value)} aria-label={SECTION_WORDS.idealBackground} />
+        <GrowingTextField className={AREA} value={value.idealBackground} onChange={(e) => set("idealBackground", e.target.value)} aria-label={SECTION_WORDS.idealBackground} />
         <p className="mt-1 text-xs text-muted-foreground">
           <Trans context="role editor, ideal background hint">One line each, written openly: ideally, or experience we'd love to see. Up to {SECTION_LIMITS.lines} lines.</Trans>
         </p>
       </Field>
 
       <Field label={SECTION_WORDS.qualities} changed={!same("qualities")}>
-        <textarea className={AREA} value={value.qualities} onChange={(e) => set("qualities", e.target.value)} aria-label={SECTION_WORDS.qualities} />
+        <GrowingTextField className={AREA} value={value.qualities} onChange={(e) => set("qualities", e.target.value)} aria-label={SECTION_WORDS.qualities} />
         <p className="mt-1 text-xs text-muted-foreground">
           <Trans context="role editor, qualities hint">One quality per line. Up to {SECTION_LIMITS.lines} lines.</Trans>
           {" "}
@@ -238,8 +243,8 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
         </p>
       </Field>
 
-      <Field label={SECTION_WORDS.aiSupport} changed={!same("aiSupport") || !same("aiCompanion")}>
-        <input
+      <Field label={SECTION_WORDS.aiSupport} changed={!same("aiSupport") || !same("aiCompanion") || !same("companionUrl")}>
+        <MicInput
           className={INPUT}
           value={value.aiCompanion}
           maxLength={SECTION_LIMITS.companionChars}
@@ -247,13 +252,24 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
           aria-label={t({ message: "The companion's animal", context: "role editor" })}
           placeholder={t({ message: "The companion's animal", context: "role editor" })}
         />
-        <textarea
+        <GrowingTextField
           className={`${AREA} mt-2`}
           value={value.aiSupport}
           maxLength={SECTION_LIMITS.aiSupportChars}
           onChange={(e) => set("aiSupport", e.target.value)}
           aria-label={t({ message: "What the Digital Companion does for this role", context: "role editor" })}
         />
+        <input
+          className={`${INPUT} mt-2`}
+          type="url"
+          inputMode="url"
+          value={value.companionUrl}
+          maxLength={SECTION_LIMITS.companionUrlChars}
+          onChange={(e) => set("companionUrl", e.target.value)}
+          aria-label={SECTION_WORDS.companionUrlLabel}
+          placeholder={t({ message: "https://...", context: "role editor" })}
+        />
+        <p className="mt-1 text-xs text-muted-foreground">{SECTION_WORDS.companionUrlHint}</p>
       </Field>
 
       <Field label={SECTION_WORDS.ceilingLabel} changed={!same("ceilingAmount") || !same("ceilingCurrency") || !same("ceilingPer")}>
@@ -301,7 +317,7 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
         <ol className="space-y-2">
           {value.payShape.map((x, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
-              <input
+              <MicInput
                 className={`${INPUT} flex-1`}
                 value={x.label}
                 aria-label={SECTION_WORDS.shareLabel}
@@ -334,11 +350,11 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
         </p>
         <label className="mt-3 block text-sm font-semibold text-foreground">
           {SECTION_WORDS.splitNoteLabel}
-          <input className={`${INPUT} mt-1 font-normal`} value={value.paySplitNote} maxLength={SECTION_LIMITS.payNoteChars} onChange={(e) => set("paySplitNote", e.target.value)} />
+          <MicInput className={`${INPUT} mt-1 font-normal`} value={value.paySplitNote} maxLength={SECTION_LIMITS.payNoteChars} onChange={(e) => set("paySplitNote", e.target.value)} />
         </label>
         <label className="mt-3 block text-sm font-semibold text-foreground">
           {SECTION_WORDS.payNoteLabel}
-          <textarea className={`${AREA} mt-1 font-normal`} value={value.payNote} maxLength={SECTION_LIMITS.payNoteChars} onChange={(e) => set("payNote", e.target.value)} />
+          <GrowingTextField className={`${AREA} mt-1 font-normal`} value={value.payNote} maxLength={SECTION_LIMITS.payNoteChars} onChange={(e) => set("payNote", e.target.value)} />
         </label>
       </Field>
     </section>

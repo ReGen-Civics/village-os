@@ -1,7 +1,8 @@
 /**
  * THE DECIDERS' READ (docs/REVIEW_INBOX_PLAN.md, lane 3): one list of everything waiting on the person asking.
  *
- *   GET /api/admin/review/inbox            every queue, as one list, with each queue's state
+ *   GET /api/admin/review/inbox            every queue's state and number, and the first page of each queue's rows
+ *   GET /api/admin/review/inbox?rows=structure:20   the same, with more rows of the queues named
  *   GET /api/admin/review/find?q=B-71      the items a code or id names, among what this person may see
  *
  * VISIBILITY IS DELEGATED, NEVER RE-DECIDED. Each section is the answer of that queue's OWN read route, called over
@@ -10,6 +11,15 @@
  * capability gate, every admin shortcut, every module switch and every limit answer here as they answer there, and
  * nothing in this file can widen them. The pure half (shared/reviewInbox.ts) keeps only what a list needs, which is
  * less than any of those reads carries.
+ *
+ * PAGED HERE, PER QUEUE (the hall relief, 27 Nov 2026: the live list drew 185 rows with no paging). A page is
+ * `INBOX_PAGE` rows of one queue, in the list's one order (shared/reviewInbox.ts, `orderInbox`: what lapses first, then
+ * oldest, then what carries no date). A queue that did not load answers `count: null`: its number is unknown, and no
+ * page may draw it as zero.
+ *
+ * BLOCKED is the one fact added to a row: an org chart draft that cannot publish as the village stands, with its
+ * first reason. It is worked out only for drafts the person's own reads already listed, and it is what the draft's
+ * own decide read (`GET /api/org/drafts/:id/decide`) tells any signed-in person.
  *
  * READ-ONLY. Nothing here writes, decides or moves anything. The `/admin/` prefix names the page, not a gate: a steward
  * who is not an admin reads this, and is refused only by the queues they cannot open.
@@ -21,26 +31,53 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import {
   findInInbox,
+  INBOX_PAGE,
   INBOX_READS,
   INBOX_SOURCES,
   mergeSections,
+  pageInbox,
+  rowsAsked,
   searchedCode,
   stateOfStatus,
+  type InboxBlocked,
   type InboxItem,
   type InboxSection,
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
+import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace, listedSources } from "../../shared/gardenInboxPlaces";
+import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
+import { getPool } from "../db/pool";
+import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
 
-type Deps = Pick<AppDeps, "authedUser" | "overLimit"> & {
+type Deps = Pick<AppDeps, "authedUser" | "overLimit" | "isAdmin"> & {
   port: () => number;
   clientIp: (req: express.Request) => string | null;
   /** A member at the member stage or past it who has not left: the community face's gate (the lead, 25 Nov 2026). */
   isMember: (user: any) => Promise<boolean>;
+  /** The Blocked check for listed drafts. Left out everywhere but a test: the chart's own read (`blockedDraftsNow`). */
+  blockedDrafts?: InboxFacts["blockedDrafts"];
 };
 
 type Read = (path: string) => Promise<{ status: number; body: unknown }>;
+
+/** The answer of a queue whose door is a tab of Admin, for a person who cannot open Admin: refused, with nothing read. */
+const NO_ADMIN_DOOR = { status: 403, body: null } as const;
+
+/**
+ * Whether the person asking can open Admin, by the server's own admin gate. Without that gate to ask (a test that
+ * registers this route with no `isAdmin`), the answer is no: an `adminDoor` queue is then shown to nobody, never to
+ * everybody.
+ */
+async function opensAdminNow(req: express.Request, deps: Deps): Promise<boolean> {
+  if (typeof deps.isAdmin !== "function") return false;
+  try {
+    return (await deps.isAdmin(req)) === true;
+  } catch {
+    return false;
+  }
+}
 
 /** Each queue's own read, as the person in this request. Timed out or unreadable is a failed section, never empty. */
 function readAs(req: express.Request, deps: Deps): Read {
@@ -71,6 +108,62 @@ function readAs(req: express.Request, deps: Deps): Read {
 }
 
 /**
+ * WHAT WAITS ON THIS PERSON IN THE TOWER, beside the decisions (shared/towerNeeds.ts, the one function the Tower's own
+ * "Needs you" calls on the same two reads): its rows, counted. Read as the person, so somebody who may not look at the
+ * village's mail is told nothing. Null when it cannot be said: the Mail settings read was refused or failed, or the
+ * Overview failed for any reason but comms being off (404). A null (refused) leaves the Tower's lantern as the decisions
+ * say; "failed" (the read was theirs and did not load) makes it unknown unless something it can see already waits.
+ */
+export async function towerWaitsOf(read: Read, nowS: number): Promise<number | null | "failed"> {
+  const [settings, overview] = await Promise.all([read("/api/admin/comms/settings"), read("/api/admin/comms/overview")]);
+  const refused = (status: number) => status === 401 || status === 403;
+  // Not this person's to look at: nothing is said, and the Tower is as its decisions say.
+  if (refused(settings.status)) return null;
+  // Theirs to look at, and it could not be read: "failed", so the Tower is unknown, never quiet.
+  if (settings.status !== 200 || !settings.body || typeof settings.body !== "object") return "failed";
+  if (overview.status !== 200 && overview.status !== 404) return refused(overview.status) ? null : "failed";
+  const facts = overview.status === 200 && overview.body && typeof overview.body === "object" ? (overview.body as TowerNeedsOverview) : null;
+  try {
+    return towerNeeds(settings.body as TowerNeedsSettings, facts, nowS).length;
+  } catch {
+    return "failed";
+  }
+}
+
+/** What the list adds to a row beyond its queue's own read. Injected, so the visibility test runs without it. */
+export interface InboxFacts {
+  /** Of these org chart drafts, the ones that cannot publish as the village stands, each with its first reason. */
+  blockedDrafts: (draftIds: readonly string[]) => Promise<Map<string, InboxBlocked>>;
+}
+
+const DRAFT_KEY = "structure:";
+
+/**
+ * The open drafts among `draftIds` that cannot publish now. One read of the open drafts and one of the chart, then
+ * each draft previewed in memory by the rule its own decide read uses (`draftReadiness`). A draft that cannot be
+ * previewed at all is blocked too, and says so.
+ */
+export async function blockedDraftsNow(draftIds: readonly string[]): Promise<Map<string, InboxBlocked>> {
+  const out = new Map<string, InboxBlocked>();
+  if (!draftIds.length) return out;
+  const want = new Set(draftIds);
+  const pool = getPool();
+  const [drafts, context] = await Promise.all([listDrafts(pool, { status: "open" }), loadPreviewContext(pool)]);
+  for (const d of drafts) {
+    if (!want.has(d.id)) continue;
+    try {
+      const preview = previewLoadedDraft(d, context, draftChangeCap());
+      if (preview.blocked <= 0) continue;
+      const first = blockedLinesOf(preview.lines)[0];
+      out.set(d.id, { count: preview.blocked, reads: first?.reads || null, why: first?.blocked ?? "Something in it cannot be applied" });
+    } catch {
+      out.set(d.id, { count: 1, reads: null, why: "This draft could not be previewed, so it cannot be published" });
+    }
+  }
+  return out;
+}
+
+/**
  * Every queue, read as the person, in one shape. Exported for the test that holds the visibility rule.
  *
  * A source fed by more than one read (the agent's items are on the approvals read and the agent read; open proposals
@@ -78,20 +171,30 @@ function readAs(req: express.Request, deps: Deps): Read {
  * failed (and still lists what the others gave), `refused` when none would let this person in, and `off` when its
  * module is off.
  */
-export async function readInbox(read: Read): Promise<InboxSection[]> {
-  const answers = await Promise.all(INBOX_READS.map(async (r) => ({ r, a: await read(r.path) })));
+export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = false): Promise<InboxSection[]> {
+  // A queue whose rows are decided on a tab of Admin is not read for a person who cannot open Admin (`adminDoor`,
+  // shared/reviewInbox.ts). It answers as a queue that refused them, so it lists nothing and counts nothing.
+  const answers = await Promise.all(INBOX_READS.map(async (r) => ({ r, a: r.adminDoor && !opensAdmin ? NO_ADMIN_DOOR : await read(r.path) })));
   const states = new Map<InboxSource, SectionState[]>();
   const items = new Map<InboxSource, Map<string, InboxItem>>();
+  // Rows a queue's own route holds beyond the ones it sent (it stops at a read limit), by source.
+  const beyond = new Map<InboxSource, number>();
   for (const { r, a } of answers) {
-    const state = stateOfStatus(a.status);
+    let state = stateOfStatus(a.status);
     let got: InboxItem[] = [];
+    let more: Partial<Record<InboxSource, number>> = {};
     if (state === "ok") {
       try {
         got = r.read(a.body);
+        more = r.unlisted?.(a.body) ?? {};
       } catch {
+        // An answer its reader cannot read is a queue that did not load: failed, never an empty queue that says "ok".
         got = [];
+        more = {};
+        state = "failed";
       }
     }
+    for (const [source, n] of Object.entries(more) as [InboxSource, number][]) if (n > 0) beyond.set(source, (beyond.get(source) ?? 0) + n);
     for (const source of r.sources) {
       states.set(source, [...(states.get(source) ?? []), state]);
       const bucket = items.get(source) ?? new Map<string, InboxItem>();
@@ -104,9 +207,27 @@ export async function readInbox(read: Read): Promise<InboxSection[]> {
     const s = states.get(source);
     if (!s) continue;
     const state: SectionState = s.includes("failed") ? "failed" : s.includes("ok") ? "ok" : s.includes("refused") ? "refused" : "off";
-    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []) });
+    const unlisted = beyond.get(source);
+    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []), ...(unlisted ? { unlisted } : {}) });
   }
+  if (facts) await markBlocked(sections, facts);
   return sections;
+}
+
+/** Marks the listed drafts that cannot publish. A check that fails marks nothing: unknown is never said as blocked. */
+async function markBlocked(sections: InboxSection[], facts: InboxFacts): Promise<void> {
+  const drafts = sections.flatMap((s) => s.items).filter((i) => i.key.startsWith(DRAFT_KEY));
+  if (!drafts.length) return;
+  let blocked: Map<string, InboxBlocked>;
+  try {
+    blocked = await facts.blockedDrafts(Array.from(new Set(drafts.map((i) => i.key.slice(DRAFT_KEY.length)))));
+  } catch {
+    return;
+  }
+  for (const item of drafts) {
+    const b = blocked.get(item.key.slice(DRAFT_KEY.length));
+    if (b) item.blocked = b;
+  }
 }
 
 /**
@@ -148,18 +269,43 @@ export async function readCommunity(read: Read, me: string): Promise<CommunityAn
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, overLimit } = deps;
+  const facts: InboxFacts = { blockedDrafts: deps.blockedDrafts ?? blockedDraftsNow };
 
   app.get("/api/admin/review/inbox", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first." });
     if (await overLimit(`review-inbox:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
-    const sections = await readInbox(readAs(req, deps));
-    const items = mergeSections(sections);
+    // `?rows=structure:20`: more of a queue a person opened past its first page. Every queue is read again each time,
+    // because one item is listed once ACROSS queues and only the whole read knows which queue it sits in.
+    const as = readAs(req, deps);
+    const [read, towerWaits] = await Promise.all([readInbox(as, facts, await opensAdminNow(req, deps)), towerWaitsOf(as, Math.floor(Date.now() / 1000))]);
+    const paged = pageInbox(read, rowsAsked(req.query.rows));
     res.set("Cache-Control", "no-store");
     res.json({
-      sections: sections.map((s) => ({ source: s.source, state: s.state, count: s.items.length })),
-      items,
-      counts: { waiting: items.length },
+      sections: paged.sections,
+      items: paged.items,
+      // THE ONE COUNT (shared/reviewInbox.ts, `decisionCounts`): worked out for this person on this read, from their
+      // own queues, and kept nowhere. `waiting` is every row listed, for a page that needs to know the list is empty.
+      counts: { ...paged.counts, waiting: paged.waiting },
+      // The same decisions by the page each is decided on, for a number drawn on one door (`decisionsByDoor`).
+      byDoor: paged.byDoor,
+      // The same decisions by the garden's place each belongs to (shared/gardenInboxPlaces.ts): the lanterns on the grounds.
+      byPlace: decisionsByPlace(mergeSections(read)),
+      // And where each place's first waiting decision is made: a lit place's door opens there.
+      firstAt: firstAtByPlace(mergeSections(read)),
+      // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
+      bySource: decisionsBySource(mergeSections(read)),
+      // And what waits on this person in the Tower that is not a decision (a broken connection, failed letters): a
+      // number; null when the person may not look at the village's mail; "failed" when they may and it did not load.
+      // Never part of `counts.decisions`.
+      towerWaits,
+      // What else a lantern needs, by kind: rows that wait and cannot apply yet, and the queues that did not load.
+      blockedBySource: blockedBySource(mergeSections(read)),
+      failedSources: failedSources(read),
+      // And the kinds listed and never counted (applications, proposals from outside) that have a row waiting on this
+      // person, by name only: they light their place, and no count of applicants travels.
+      listedSources: listedSources(mergeSections(read)),
+      pageSize: INBOX_PAGE,
     });
   });
 
@@ -195,7 +341,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first." });
     if (await overLimit(`review-inbox:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
     const q = String(req.query.q ?? "").slice(0, 80);
-    const found = findInInbox(mergeSections(await readInbox(readAs(req, deps))), q);
+    const found = findInInbox(mergeSections(await readInbox(readAs(req, deps), facts, await opensAdminNow(req, deps))), q);
     res.set("Cache-Control", "no-store");
     // A code that does not exist and a code this person may not see answer the same, so codes cannot be probed.
     if (!found.length) return res.status(404).json({ error: "not_found", code: searchedCode(q) });

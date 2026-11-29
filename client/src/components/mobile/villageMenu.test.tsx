@@ -42,7 +42,7 @@ describe("the menu document", () => {
       groups: { Community: "Aboard" },
       tabs: ["/", "/quests", "/forum", "/map", "/extra"],
     });
-    expect(d).toEqual({ labels: { "/forum": "Crew Talk" }, hidden: ["/feed"], groups: { Community: "Aboard" }, tabs: ["/", "/quests", "/forum", "/map"] });
+    expect(d).toEqual({ labels: { "/forum": "Crew Talk" }, hidden: ["/feed"], groups: { Community: "Aboard" }, folders: {}, tabs: ["/", "/quests", "/forum", "/map"] });
     expect(menuDocIsEmpty(menuDocOf(null))).toBe(true);
     expect(menuDocProblem({ tabs: ["/", "/a", "/b", "/c", "/d"] })).toMatch(/up to 4/);
     expect(menuDocProblem({ labels: { "/forum": "x".repeat(40) } })).toMatch(/32 characters/);
@@ -107,6 +107,10 @@ describe("the menu", () => {
     // Open the renamed group: the village's word is there, the hidden entry is not,
     // and an entry whose module is off stays out whatever the document says.
     fireEvent.click(within(nav).getByRole("button", { name: /Aboard/ }));
+    // The forum sits in Community's Conversations folder since round 2 (27 Nov 2026); a folder left with one entry
+    // draws as that entry, so open it only where it is a folder.
+    const folder = within(document.body).queryAllByRole("button", { name: /Conversations/ });
+    if (folder[0]) fireEvent.click(folder[0]);
     const body = document.body.textContent ?? "";
     expect(body).toContain("Crew Talk");
     expect(body).not.toContain("Seasonal Festivals");

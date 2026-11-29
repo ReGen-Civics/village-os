@@ -45,7 +45,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadVariables } from "../lib/variables";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { consentClosesAt, CONSENT_WORDS } from "../../shared/roleProposalConsent";
-import { DECIDE_WORDS, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
+import { DECIDE_WORDS, fullProposalLinkPath, openInviteId, roleStartsOn } from "../../shared/openProposalDecide";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { userParty } from "../../shared/alignments";
@@ -401,8 +401,40 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await call("POST", url, { answer: "object", reason: "Changed my mind." }, ANA.id)).status).toBe(409);
       const objected = await call("POST", url, { answer: "object", reason: "We have a gate keeper already." }, BEN.id);
       expect(objected.status).toBe(200);
-      const read = (await page(id, MO.id)).body.proposal.consent;
-      expect(read).toMatchObject({ state: "objected", consented: 1, objected: 1, objections: ["We have a gate keeper already."] });
+      // THE REASONS, FOR THE CIRCLE AND THE APPLICANT ONLY (the lead, 27 Nov 2026: "no the anchor circle members and
+      // the applicant can see this but not anyone else"). A member of the circle asked reads them.
+      expect((await page(id, ANA.id)).body.proposal.consent).toMatchObject({ state: "objected", objected: 1, objections: ["We have a gate keeper already."] });
+      // A plain member reads the proposal and the count, never the reason.
+      const plain = await page(id, MO.id);
+      expect(plain.status).toBe(200);
+      expect(plain.body.proposal.consent).toMatchObject({ state: "objected", consented: 1, objected: 1, objections: [] });
+      expect(JSON.stringify(plain.body)).not.toContain("gate keeper already");
+      // A visitor reads nothing.
+      const visitor = await page(id, null);
+      expect(visitor.status).not.toBe(200);
+      expect(JSON.stringify(visitor.body ?? null)).not.toContain("gate keeper already");
+    });
+
+    it("the applicant reads the circle's reasons, by their status link and by their own account; nobody is named", async () => {
+      const REASON = "Two gate keepers is one too many.";
+      // By the status link: somebody with no account here.
+      const p = await send("objections-link@example.test", [gate]);
+      const ok = await call("POST", "/api/open-proposals/confirm", { token: p.token }, null);
+      expect(ok.status).toBe(200);
+      expect((await call("POST", `/api/governance/open-proposals/${p.id}/consent`, { answer: "object", reason: REASON }, BEN.id)).status).toBe(200);
+      const u = new URL(String(ok.body.statusPath), ORIGIN);
+      const mine = await call("GET", `/api/application-status/${p.id}?token=${u.searchParams.get("token")}`, undefined, null);
+      expect(mine.status).toBe(200);
+      expect(mine.body.status.objections).toEqual([REASON]);
+      // Who objected is never said.
+      for (const who of [BEN.name, BEN.id, BEN.email]) expect(JSON.stringify(mine.body)).not.toContain(who);
+      await q("UPDATE open_role_proposals SET status = 'withdrawn', decided_at = NOW(3) WHERE id = ?", [p.id]);
+
+      // By their own account: Mo applies from the address of Mo's account, and reads them on the proposal's page.
+      const own = await confirmed(MO.email, [gate]);
+      expect((await call("POST", `/api/governance/open-proposals/${own.id}/consent`, { answer: "object", reason: REASON }, BEN.id)).status).toBe(200);
+      expect((await page(own.id, MO.id)).body.proposal.consent.objections).toEqual([REASON]);
+      await q("UPDATE open_role_proposals SET status = 'withdrawn', decided_at = NOW(3) WHERE id = ?", [own.id]);
     });
   });
 
@@ -711,11 +743,16 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(JSON.stringify(shown)).not.toContain("six years");
       expect(JSON.stringify(shown)).not.toContain("Ring the bell");
       expect((await viaConnector(href)).status).toBe(404);
-      // An account marked as an agent's is refused the same way, without the header.
+      // An account marked as an agent's is refused at the door, without the header (Rye: "Actually 2 is no").
       await q("UPDATE users SET is_agent = 1 WHERE id = ?", [ANA.id]);
       try {
-        expect((await page(id, ANA.id)).body.proposal.voice).toBeNull();
-        expect((await listen(href, ANA.id)).status).toBe(404);
+        const agentPage = await page(id, ANA.id);
+        expect(agentPage.status).toBe(403);
+        expect(agentPage.body).toMatchObject({ error: "agent_account" });
+        expect(JSON.stringify(agentPage.body)).not.toContain("six years");
+        const agentListen = await listen(href, ANA.id);
+        expect(agentListen.status).toBe(403);
+        expect(await agentListen.json()).toMatchObject({ error: "agent_account" });
       } finally {
         await q("UPDATE users SET is_agent = NULL WHERE id = ?", [ANA.id]);
       }
@@ -806,7 +843,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       };
       expect((await post(MO.id)).status).toBe(404);
       expect((await post(null)).status).toBe(401);
-      expect((await post(FOUNDER.id, { "x-village-connector": "1" })).status).toBe(404);
+      // Her own agent, through the connector, writes nothing about an applicant: refused at the door.
+      const viaConnector = await post(FOUNDER.id, { "x-village-connector": "1" });
+      expect(viaConnector.status).toBe(403);
+      expect(await viaConnector.json()).toMatchObject({ error: "person_only" });
       expect(state.writtenLog).toEqual([]);
       const ok = await post(FOUNDER.id);
       expect(ok.status).toBe(200);
@@ -904,8 +944,9 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(tried.body.error).toBe("conversation_first");
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // A member who does not decide makes no link.
-      expect((await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, ANA.id)).status).toBe(403);
-      const made = await call("POST", `/api/governance/open-proposals/${id}/full-proposal-link`, {}, FOUNDER.id);
+      // D3: the path the page posts to (WayInNote.tsx), so a page naming a door nothing serves fails here.
+      expect((await call("POST", fullProposalLinkPath(id), {}, ANA.id)).status).toBe(403);
+      const made = await call("POST", fullProposalLinkPath(id), {}, FOUNDER.id);
       expect(made.status, JSON.stringify(made.body)).toBe(200);
       const url = new URL(made.body.url);
       expect(url.origin).toBe(new URL(ORIGIN).origin);
@@ -917,7 +958,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(form.body.open).toBe(true);
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
-      expect((await call("POST", `/api/governance/open-proposals/${full.id}/full-proposal-link`, {}, FOUNDER.id)).status).toBe(409);
+      expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
       expect((await page(full.id, FOUNDER.id)).body.proposal.kind).toBeNull();
     });
   });
@@ -1238,9 +1279,11 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const shown = await page(id, FOUNDER.id);
       expect(shown.body.proposal.addressUnconfirmed).toEqual({ words: OPEN_WORDS.addressUnconfirmed, account: OPEN_WORDS.addressUnconfirmedAccount });
       expect(shown.body.proposal.you.mayAdopt).toBe(false);
-      const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+      // With a buddy picked (QA pass 2): a refused adoption saves nothing, the buddy included.
+      const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { buddyUserId: ANA.id }, FOUNDER.id);
       expect(adopt.status).toBe(409);
       expect(adopt.body).toEqual({ error: "address_unconfirmed", message: OPEN_WORDS.addressUnconfirmedAccount });
+      expect(await (await import("../repos/openProposals")).buddyOf(pool, id)).toBeNull();
       expect(await q("SELECT id FROM seat_applications WHERE candidate_user_id = ?", [KEPT.id])).toEqual([]);
       expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // Nor is the account made the review's applicant, or told in its bell (security sweep, 14 Nov 2026):
@@ -1696,6 +1739,111 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       await confirmIt(p.token);
       await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note: "x".repeat(5000) }, FOUNDER.id);
       expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(600);
+    });
+  });
+
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE (Rye, 29 Nov 2026: "this role would need to be able to see these applicants ...
+   * full ability to ... accept or deny applicants"). Three people: a person holding the onboarding role (passes), a
+   * member without it (refused), and an agent account seated in the role (refused). Kept last in the file: the
+   * seated agent and the named role stay out of every test above.
+   */
+  describe("the role that welcomes people reads, accepts and declines (Rye, 29 Nov 2026)", () => {
+    const WELCOMER = { id: "u-opd-welcomer", name: "Dee Gatewell", email: "dee-welcomer@example.test" };
+    const AGENT = { id: "u-opd-welcome-agent", name: "Oro Connector", email: "oro-welcome-agent@example.test" };
+    const OUT = MO;
+    let welcome = "";
+    const variable = async (value: string) => {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+      await loadVariables(pool);
+    };
+
+    beforeAll(async () => {
+      for (const p of [WELCOMER, AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      // A circle of its own, so its holders are never the ones asked to consent: what they read, they read as the role.
+      await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-welcome', 'Welcome Circle', '[]', 0)");
+      welcome = await createOrgRole(pool, { id: "opd-role-welcome", name: "Welcome Keeper", seats: 4, circleId: "c-welcome", aim: "Welcome the people who apply." });
+      const until = new Date("2036-12-01T00:00:00Z");
+      expect(await seatHolder(pool, welcome, { userId: WELCOMER.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, welcome, { userId: AGENT.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
+      await variable(welcome);
+    });
+
+    afterAll(async () => {
+      await variable("");
+    });
+
+    it("reads every application's substance: the holder of the role yes, a member without it no, an agent seated in it no", async () => {
+      const { id } = await confirmed("welcome-read@example.test");
+      const mine = (await page(id, WELCOMER.id)).body.proposal;
+      // The deciders' parts: the links and files, about you, and who decides.
+      expect(mine.attached).not.toBeNull();
+      expect(mine.aboutYou).not.toBeNull();
+      expect(mine.you).toMatchObject({ holdsThePower: true, mayAdopt: true, mayDecline: true });
+      const other = (await page(id, OUT.id)).body.proposal;
+      expect(other.attached).toBeNull();
+      expect(other.aboutYou).toBeNull();
+      expect(other.you).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
+      // An agent account seated in the role reads nothing of it: refused at the door (Rye: "Actually 2 is no").
+      const agent = await page(id, AGENT.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body).toMatchObject({ error: "agent_account" });
+      expect(agent.body.proposal).toBeUndefined();
+    });
+
+    it("accepts and declines: refused for a member without the role and for an agent seated in it; the adoption names the role", async () => {
+      const no = await confirmed("welcome-no@example.test");
+      for (const who of [OUT.id, AGENT.id]) {
+        expect((await call("POST", `/api/governance/open-proposals/${no.id}/decline`, {}, who)).status, who).toBe(403);
+        expect((await call("POST", `/api/governance/open-proposals/${no.id}/adopt`, {}, who)).status, who).toBe(403);
+      }
+      // The agent's refusal is the door's, before any role is asked.
+      expect((await call("POST", `/api/governance/open-proposals/${no.id}/adopt`, {}, AGENT.id)).body).toMatchObject({ error: "agent_account" });
+      expect((await readOpenProposal(pool, no.id))?.status).toBe("confirmed");
+      const declined = await call("POST", `/api/governance/open-proposals/${no.id}/decline`, {}, WELCOMER.id);
+      expect(declined.status, JSON.stringify(declined.body)).toBe(200);
+      expect((await readOpenProposal(pool, no.id))?.status).toBe("declined");
+
+      const yes = await confirmed("welcome-yes@example.test");
+      const adopted = await call("POST", `/api/governance/open-proposals/${yes.id}/adopt`, {}, WELCOMER.id);
+      expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
+      const stored = await readOpenProposal(pool, yes.id);
+      expect(stored?.status).toBe("adopted");
+      // The record names the role she decided through, never `org.seat@badge`.
+      expect(stored?.decision.authority).toBe(`org.onboarding_role@${welcome}`);
+    });
+
+    it("leaves a ballot to the village once it holds the power to place people; before any hand-off, with nobody holding it, she decides", async () => {
+      const { id } = await confirmed("welcome-village@example.test");
+      await q("INSERT INTO capability_holding (capability, holder_role_id) VALUES ('org.seat', 'village')");
+      try {
+        const refused = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, WELCOMER.id);
+        expect(refused.status).toBe(403);
+        expect(refused.body.error).toBe("not_at_the_door");
+        expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, WELCOMER.id)).status).toBe(403);
+        const p = (await page(id, WELCOMER.id)).body.proposal;
+        expect(p.door.because).toBe("village-holds-it");
+        expect(p.you).toMatchObject({ mayAdopt: false, mayDecline: false });
+        // Reading is not deciding: the substance is still hers to read.
+        expect(p.attached).not.toBeNull();
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        // When nobody holds the power live and the village has not been handed it, the welcoming role decides (Rye,
+        // 29 Nov 2026: "Yes! Absolutely my operations role ... get to"): the door is hers, and her decline lands.
+        await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
+        state.powerHolders = [];
+        const now = (await page(id, WELCOMER.id)).body.proposal;
+        expect(now.door.because).toBe("a-role-holds-it");
+        expect(now.you).toMatchObject({ mayDecline: true });
+        // The agent account seated in the same role is still refused at that door.
+        expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, AGENT.id)).status).toBe(403);
+        const declined = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, WELCOMER.id);
+        expect(declined.status, JSON.stringify(declined.body)).toBe(200);
+      } finally {
+        await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
+      }
+      expect((await readOpenProposal(pool, id))?.status).toBe("declined");
     });
   });
 });

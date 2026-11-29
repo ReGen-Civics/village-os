@@ -44,37 +44,20 @@ import { forgetExamplesCache, RETIRES_WITH } from "@/components/ExamplesBanner";
 import { GoLiveCard } from "@/components/modules/GoLiveCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import ConsentCard from "@/components/modules/ConsentCard";
-import { switchInOrder } from "@/components/modules/switchModules";
+// The switch itself (its moves, the menu step, the consent turn): one hook, shared with the Greenhouse leaf.
+import { LIFECYCLE_HINT, LIFECYCLE_LABEL, asLifecycle, rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
+// "In the menu as" and "Where" while a module is turned on (the lead, 27 Nov 2026), with the menu's rules, in its own chunk.
+const MenuPlaceStep = lazy(() => import("@/components/admin/MenuPlaceStep"));
 import { POOL_REASON_COPY, TIER_PILL } from "@shared/moduleCatalog";
 import { healthLine } from "@shared/moduleHealthLine";
 import {
   LIFECYCLE_ORDER,
   alsoNeedsLine,
   turnOnPlan,
-  widens,
   type LibraryViewer,
-  type PlanModule,
 } from "@shared/moduleSwitch";
-import type { ModuleLifecycle, ModuleTier } from "@shared/modules";
+import type { ModuleTier } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
-
-// Keyed by the union: the compiler owns the promise that every lifecycle has a
-// sentence, so a fifth one is a build error, not a blank paragraph.
-const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
-  off: "Nobody sees it. Its pages and menu items are gone.",
-  preview: "Only the people who run this village see it.",
-  members: "Signed-in members see it.",
-  public: "Everyone sees it, visitors too.",
-};
-const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
-  off: "Off",
-  preview: "Preview",
-  members: "Members",
-  public: "Everyone",
-};
-
-const asLifecycle = (v: unknown): ModuleLifecycle =>
-  v === "preview" || v === "members" || v === "public" ? v : "off";
 
 export default function ModuleStewardPanel({
   m,
@@ -93,39 +76,14 @@ export default function ModuleStewardPanel({
 }) {
   const { t } = useLingui();
   const token = authToken() ?? "";
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<ModuleLifecycle | null>(null);
+  const { lifecycle, planRows, busy, setBusy, pending, setPending, placing, setPlacing, menuAllowed, onMenuChoices, move, arriving, consentOr, press } = useModuleSwitch(m, all, onChanged);
   const [detailOpen, setDetailOpen] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
   const { settingsOpen, setSettingsOpen, focusKey, setFocusKey, clearFocusKey } = useModuleDeepLink(true);
 
-  const lifecycle = asLifecycle(m.lifecycle);
   const served = asLifecycle(m.served ?? m.lifecycle);
   const names: Record<string, string> = Object.fromEntries(all.map((x: any) => [x.id, x.name]));
-  const planRows: PlanModule[] = all.map((x: any) => ({ ...x, lifecycle: x.lifecycle }));
   const lookup = Object.fromEntries(all.map((x: any) => [x.id, { name: x.name, lifecycle: x.lifecycle }]));
-
-  /* One move on the switch. Widening takes whatever the module needs with it,
-     dependencies first; a module that touches money asks for the card. */
-  const move = async (to: ModuleLifecycle) => {
-    setPending(null);
-    const plan = widens(lifecycle, to) ? turnOnPlan([m.id], to, planRows) : [{ ...m, lifecycle } as PlanModule];
-    setBusy(true);
-    const out = await switchInOrder(plan, to);
-    setBusy(false);
-    if (out.refused) {
-      toast.error(out.refused.id === m.id ? out.refused.message : `${out.refused.name}: ${out.refused.message}`);
-    } else {
-      toast.success(`${m.name} is now ${LIFECYCLE_LABEL[to].toLowerCase()}`);
-    }
-    onChanged();
-  };
-
-  const press = (to: ModuleLifecycle) => {
-    if (to === lifecycle) return;
-    if (m.legalReview && lifecycle === "off" && to !== "off") setPending(to);
-    else void move(to);
-  };
 
   const clearExamples = async () => {
     setClearAsk(false);
@@ -246,11 +204,7 @@ export default function ModuleStewardPanel({
         <p className="text-sm font-medium mb-1.5"><Trans context="ModuleStewardPanel, p">Who can see it</Trans></p>
         <div role="group" aria-label={t({ message: "Who can see it", context: "ModuleStewardPanel, aria-label" })} className="grid grid-cols-2 gap-px rounded-lg border border-gray-200 bg-gray-200 overflow-hidden sm:flex sm:w-fit">
           {LIFECYCLE_ORDER.map((lc) => {
-            const wider = widens(lifecycle, lc);
-            const barred =
-              (!!m.withdrawn && lifecycle === "off" && lc !== "off") ||
-              (wider && !viewer.canSwitch) ||
-              (!wider && lc !== lifecycle && !viewer.canPause);
+            const barred = rungBarred(m, lifecycle, lc, viewer);
             return (
               <button
                 key={lc}
@@ -278,9 +232,25 @@ export default function ModuleStewardPanel({
         {lifecycle === "off" && viewer.canSwitch && <p className="mt-1 text-sm text-gray-600"><Trans context="ModuleStewardPanel, p">Turn it on in preview to look before anyone else does. You go live from here when it is ready.</Trans></p>}
       </div>
 
+      {placing && (
+        <div className="mt-3 space-y-3" data-testid="turn-on-menu-step">
+          <Suspense fallback={null}>
+            <MenuPlaceStep ids={arriving(placing)} onChoices={onMenuChoices} />
+          </Suspense>
+          {!pending && <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !menuAllowed} onClick={() => consentOr(placing)} className="min-h-[44px] rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white disabled:opacity-40">
+              <Trans context="ModuleStewardPanel, button: confirm turning a module on with its menu name and place">Turn on</Trans>
+            </button>
+            <button type="button" onClick={() => setPlacing(null)} className="min-h-[44px] rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground">
+              <Trans context="ModuleStewardPanel, button">Not now</Trans>
+            </button>
+          </div>}
+        </div>
+      )}
+
       {pending && (
         <div className="mt-3">
-          <ConsentCard names={[m.name]} action="Turn on" busy={busy} onConfirm={() => move(pending)} onCancel={() => setPending(null)} />
+          <ConsentCard names={[m.name]} action="Turn on" busy={busy || !menuAllowed} onConfirm={() => (menuAllowed ? move(pending) : undefined)} onCancel={() => { setPending(null); setPlacing(null); }} />
         </div>
       )}
 

@@ -89,7 +89,7 @@ import { linkableMember, memberLinks, memberName, unlinkMember } from "../repos/
 import { LINK_WORDS, seraOwnerIdProblem } from "@shared/seraPersonLinks";
 import { backfill, linksWithReviews } from "../lib/seraPersonMatch";
 import { clearReview } from "../repos/seraLinkReviews";
-import { changedHereAt, countAnswer, forgetCachedDifferences, listAnswer, readDifferences, wordsOf } from "../lib/seraDifferencesRead";
+import { changedHereAt, countAnswer, forgetCachedDifferences, listAnswer, payRowsOnly, readDifferences, wordsOf } from "../lib/seraDifferencesRead";
 import { answerDifferences, readAnswerBody, readUndoBody, undoAnswers } from "../lib/seraAnswer";
 import { doorHolders } from "../lib/seraDoors";
 import { publishDoorFor } from "../lib/orgDraftDecide";
@@ -98,11 +98,13 @@ import { rosterRows } from "../repos/peopleRoster";
 import type { AnswerDoor } from "@shared/seraSettle";
 import { pruneByAge, SNAPSHOT_MAX_AGE_DAYS } from "../lib/saberraSnapshot";
 import { doorsNow, type Deciders } from "../lib/seraDoors";
+import { holderStanding } from "../lib/holderDoor";
 import { waitingChartProposals } from "../repos/seraDifferences";
 import { saberraAgentName } from "../lib/saberraGuide";
 import { recentSnapshots } from "../repos/saberraSnapshots";
 import { latestRolePay } from "../lib/saberraRolePay";
 import { villageTimezone } from "../lib/villageReaders";
+import { isAgentAccount } from "../repos/agentAccounts";
 
 /**
  * `mayStillSee` and `overLimit` are taken when the caller hands them in. The
@@ -113,7 +115,7 @@ import { villageTimezone } from "../lib/villageReaders";
  * way every other route here does.
  */
 type Deps = Pick<AppDeps, "guardCapability" | "getPool" | "authedUser"> &
-  Partial<Pick<AppDeps, "mayStillSee" | "overLimit" | "members" | "lapseContext" | "isAdmin">> & {
+  Partial<Pick<AppDeps, "mayStillSee" | "overLimit" | "members" | "lapseContext" | "isAdmin" | "capabilityCtx">> & {
     /** The holder reads the count's "who decides" needs (review S2). Without them the count says nothing about it. */
     deciders?: Deciders;
     /**
@@ -159,7 +161,32 @@ function addressSet(): boolean {
 }
 
 export function register(app: Express, deps: Deps): void {
-  const { guardCapability, getPool, authedUser, mayStillSee, overLimit, members, deciders, lapseContext, isAdmin, liveHoldersOf } = deps;
+  const { guardCapability, getPool, authedUser, mayStillSee, overLimit, members, deciders, lapseContext, isAdmin, liveHoldersOf, capabilityCtx } = deps;
+  /**
+   * WHETHER THE PAY ROUTE WOULD LET THIS READER SET PAY: the holder door's own standing for `role.pay`
+   * (server/lib/holderDoor.ts), the same answer the pay setter reads from GET /api/valuation/model. A live holder of
+   * the power, or an admin while the admin door stands (before launch, or after it with nobody in the steward's seat).
+   * Never on a key the village holds unless they hold it, and never by the break-glass.
+   *
+   * Rye, 28 Nov 2026: "It doesn't take over this path until the treasurer hands over this power. Immediately the
+   * treasurer has the power to set role pay (or any founders)." Such a reader is shown Sera's pay rows, and only them,
+   * on the list below. Without the reads it needs, the answer is no.
+   *
+   * NEVER AN AGENT (the connector rule: an agent never sees an amount or a pay route). The holder test counts whoever
+   * a role or badge row names, and only the gate strips an agent account's powers (`capabilityCtx` in server/index.ts
+   * holds role.pay as the village's for it). This read never asks the gate, so it refuses an agent account, and any
+   * request the connector makes, before it counts anybody.
+   */
+  const maySetPay = async (user: { id: unknown }, req: { get?: (h: string) => string | undefined }): Promise<boolean> => {
+    if (!capabilityCtx || !liveHoldersOf) return false;
+    try {
+      if (req.get?.("x-village-connector") || (await isAgentAccount(getPool(), String(user.id)))) return false;
+      const ctx = await capabilityCtx(user as never);
+      return (await holderStanding({ getPool, liveHoldersOf, capabilityCtx }, { id: user.id, isAdmin: !!ctx?.isAdmin }, "role.pay")) !== null;
+    } catch {
+      return false;
+    }
+  };
   // The lapse context, so a lapsed holder is never named in a sentence (review N5).
   const read = () => readDifferences(getPool(), Date.now(), lapseContext?.());
   const listOpts = () => {
@@ -416,6 +443,8 @@ export function register(app: Express, deps: Deps): void {
       const reader = {
         mayRead: mayStillSee ? await mayStillSee(req, "intake.moderate") : null,
         decides: !!doors && doors.deciderIds.includes(String(user.id)),
+        // A reader the pay route lets through, who reads Sera's pay rows even where the list's own key is not theirs.
+        maySetPay: await maySetPay(user, req),
       };
       res.json({ ...count, decides: doors?.decides ?? null, paySetBy: doors?.paySetBy ?? null, reader });
     } catch {
@@ -431,8 +460,15 @@ export function register(app: Express, deps: Deps): void {
    * keeping a difference is the next slice's, through the publish door.
    */
   app.get("/api/saberra/differences", async (req, res) => {
+    // Refused the list's own key, a reader the pay route lets through still reads Sera's pay rows, and only those
+    // (`maySetPay` above): her pay suggestions wait on the person who sets pay. Every other row stays the key's.
+    let payOnly = false;
     if (mayStillSee) {
-      if (!(await mayStillSee(req, "intake.moderate"))) return res.status(401).json({ error: "auth_required" });
+      if (!(await mayStillSee(req, "intake.moderate"))) {
+        const asker = await authedUser(req);
+        if (!asker || !(await maySetPay(asker, req))) return res.status(401).json({ error: "auth_required" });
+        payOnly = true;
+      }
     } else if (!(await guardCapability(req, res, "intake.moderate"))) {
       return;
     }
@@ -448,7 +484,8 @@ export function register(app: Express, deps: Deps): void {
       const swap = nameCheckFor(await rosterRows(getPool())).swap;
       const changedHere = await changedHereAt(getPool(), listed.list, swap).catch(() => ({}));
       const viewer = await authedUser(req);
-      res.json(listAnswer(listed, { ...listOpts(), waiting, changedHere, viewerId: viewer ? String(viewer.id) : null, roleName }));
+      const answer = listAnswer(listed, { ...listOpts(), waiting, changedHere, viewerId: viewer ? String(viewer.id) : null, roleName });
+      res.json(payOnly ? payRowsOnly(answer) : answer);
     } catch {
       res.status(500).json({ error: "Could not read the differences." });
     }

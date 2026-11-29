@@ -22,27 +22,27 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 296 open and 78 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 307 open and 81 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 347 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 361 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-374 dials in 41 categories. 186 carry a minimum and a maximum. By type: 147 integer, 21 decimal, 19 percentage, 55 boolean, 39 choice, 80 text, 13 longtext.
+388 dials in 41 categories. 190 carry a minimum and a maximum. By type: 151 integer, 21 decimal, 19 percentage, 57 boolean, 41 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
 | Membership | 3 | 3 | 0 |
 | Season places | 5 | 5 | 0 |
-| Governance | 56 | 46 | 10 |
+| Governance | 57 | 47 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
 | Ledger | 25 | 13 | 12 |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 347 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 35 | 24 | 11 |
+| The village's people | 46 | 34 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 347 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 9 | 1 | 8 |
+| Platform | 11 | 1 | 10 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -147,7 +147,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Constitutional changes: quorum floor | `governance.tier_constitutional_quorum_pct` | Governance | percentage | `97` | the whole village |
 | Constitutional changes: unity floor | `governance.tier_constitutional_unity_pct` | Governance | percentage | `97` | the whole village |
 | The tier a veto override is passed at | `governance.highest_tier` | Governance | choice | `constitutional` | the whole village |
-| Members it takes to launch | `governance.launch_min_electorate` | Governance | integer | `3` | the whole village |
+| Yeses it takes to launch | `governance.launch_min_electorate` | Governance | integer | `3` | the whole village |
+| Who the launch vote asks | `governance.launch_roll` | Governance | choice | `founders` | the whole village |
 | Minting rule changes: quorum floor | `governance.subject_mint_rule_quorum_pct` | Governance | percentage | `50` | the whole village |
 | Minting rule changes: unity floor | `governance.subject_mint_rule_unity_pct` | Governance | percentage | `0` | the whole village |
 | Roles speaking for other beings count toward quorum | `governance.nonhuman_in_quorum` | Governance | boolean | `false` | the whole village |
@@ -307,6 +308,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Keep the record of a removed photograph for | `map.photo_tombstone_days` | Village map | integer | `180` | the founder or an admin |
 | Show who holds each role to visitors | `org.public_people` | The village's people | boolean | `true` | the founder or an admin |
 | Ask visitors for their name and email before the portal | `entrance.required` | The village's people | boolean | `false` | the founder or an admin |
+| Keep the investor page for the investors you accept | `investors.gate` | The village's people | boolean | `false` | the founder or an admin |
 | Portal entrance: Turnstile site key | `entrance.turnstile_site_key` | The village's people | text | blank | the founder or an admin |
 | Portal entrance: Brevo list | `entrance.brevo_list_id` | The village's people | integer | `0` | the founder or an admin |
 | Portal entrance: who to write to about what is kept | `entrance.privacy_contact` | The village's people | text | blank | the founder or an admin |
@@ -320,11 +322,21 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The role that sends first replies to applicants | `org.onboarding_role` | The village's people | text | blank | the whole village |
 | The role that follows up with an applicant's references | `org.reference_followup_role` | The village's people | text | blank | the whole village |
 | The role that makes the final call on an applicant | `org.final_call_role` | The village's people | text | blank | the whole village |
+| Short role names on an applicant's booking buttons | `org.role_short_labels` | The village's people | text | blank | the whole village |
+| The standard questions for a reference's follow-up | `org.reference_questions` | The village's people | text | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` | the whole village |
+| Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `5` | the whole village |
+| Days before the team is reminded of a step that waits | `org.nudge_step_days` | The village's people | integer | `3` | the whole village |
+| Days after arrival when the team is warned an application will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
+| The all-hands meeting's day | `org.all_hands_day` | The village's people | text | `Monday` | the whole village |
+| The all-hands meeting's time | `org.all_hands_time` | The village's people | text | `12:00` | the whole village |
+| The all-hands meeting's time zone | `org.all_hands_timezone` | The village's people | text | `America/Costa_Rica` | the whole village |
+| The all-hands meeting's video link | `org.all_hands_link` | The village's people | text | blank | the whole village |
+| Days before an undecided application closes | `org.application_close_days` | The village's people | integer | `90` | the whole village |
 | Longest reply in days a proposer was ever promised (a floor for the moon cycles) | `org.applicant_reply_days` | The village's people | integer | `7` | the whole village |
 | Moon cycles we tell a proposer they will hear back within | `org.reply_window_moons` | The village's people | integer | `1` | the whole village |
 | The role that answers partner proposals | `org.partnerships_role` | The village's people | text | blank | the whole village |
 | Voice clips an applicant may record beside their answers | `org.voice_clips_max` | The village's people | integer | `24` | the whole village |
-| Longest voice clip beside an answer | `org.voice_clip_seconds` | The village's people | integer | `60` | the whole village |
+| Longest voice clip outside the role application | `org.voice_clip_seconds` | The village's people | integer | `180` | the whole village |
 | Review each application before the conversations | `org.review_before_conversations` | The village's people | boolean | `false` | the whole village |
 | The team that signs letters to applicants | `org.letter_team` | The village's people | text | blank | the whole village |
 | The way to stay close, named in the not-invited letter | `org.stay_close_name` | The village's people | text | blank | the whole village |
@@ -416,6 +428,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Cooling-off before a key lands with nobody to co-sign | `platform.cosign_cooling_hours` | Platform | integer | `48` | the founder or an admin |
 | How long a key waits for its co-sign | `platform.cosign_expiry_hours` | Platform | integer | `72` | the founder or an admin |
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
+| The guide's dock in Admin | `platform.admin_guide_dock` | Platform | choice | `auto` | the founder or an admin |
+| The garden in Admin | `platform.admin_garden` | Platform | boolean | `true` | the founder or an admin |
 | Addresses that hear about crashes | `ops.crash_alert_recipients` | Platform | text | blank | the whole village |
 | Visitors who must hit a crash before it emails | `ops.crash_spread_visitors` | Platform | integer | `3` | the founder or an admin |
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
@@ -595,7 +609,7 @@ When on, a circle picks a team for a season only while it holds a place in that 
 
 ## Governance
 
-56 dials. 46 for the whole village, 10 for the founder or an admin.
+57 dials. 47 for the whole village, 10 for the founder or an admin.
 
 ### What a role asks for before anyone applies
 
@@ -1370,20 +1384,39 @@ What it may be set to:
 - `structural` Structural. An override asks the structural bar: how the village decides.
 - `constitutional` Constitutional. An override asks the highest bar this platform ships.
 
-### Members it takes to launch
+### Yeses it takes to launch
 
-How many members must hold a voice before the village can vote to start its Game. Every one of them has to say yes. The default is three: a founder and two more. Moving it costs the highest tier your village works at.
+How many of the people the launch asks must say yes for the village to start its Game. The vote cannot open with fewer than this many on its roll, and it carries the moment this many have said yes, unless somebody on the roll has said no. The default is three, and it is never fewer. A founder sets it before the Game starts. After that it moves only by a vote at the highest tier your village works at.
 
 | Fact | Value |
 | --- | --- |
 | Key | `governance.launch_min_electorate` |
 | Type | integer, a whole number |
 | Default | `3` |
-| Range | 1 to 50 |
+| Range | 3 to 50 |
 | Counted in | members |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a constitutional vote, at the highest bar the village has set |
+
+### Who the launch vote asks
+
+Who is on the roll when the village votes to start its Game. Each person on it counts once, and a no from any one of them holds the vote until they change their answer. A founder sets this before the Game starts. After that it moves only by a vote at the highest tier your village works at, which every member answers.
+
+| Fact | Value |
+| --- | --- |
+| Key | `governance.launch_roll` |
+| Type | choice, one of a fixed list |
+| Default | `founders` |
+| Range | one of the choices below |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a constitutional vote, at the highest bar the village has set |
+
+What it may be set to:
+
+- `founders` Founding members. Only members who hold the founder role answer the launch vote.
+- `members` Every member. Every member who holds a voice answers the launch vote.
 
 ### Minting rule changes: quorum floor
 
@@ -1464,7 +1497,7 @@ Every cash budget line belongs to a circle. A line for the whole village, like a
 
 ### Light mode's paper
 
-How light mode draws the member pages. Plain is the clean Golden Hour page. Sea chart turns it into an old sea chart: aged, crumpled paper with a burnt edge, role cards on torn and scorched sheets, and Garamond headings. Dark mode and Admin stay as they are.
+How light mode draws the member pages. Plain is the clean Golden Hour page. Weathered map turns it into an old map: aged, crumpled and foxed paper with a burnt edge, cards on weathered pages each torn its own way, and Garamond headings. Dark mode and Admin stay as they are.
 
 | Fact | Value |
 | --- | --- |
@@ -1479,11 +1512,11 @@ How light mode draws the member pages. Plain is the clean Golden Hour page. Sea 
 What it may be set to:
 
 - `plain` Plain. The clean Golden Hour page.
-- `sea-chart` Sea chart. Aged paper, torn cards and Garamond headings.
+- `sea-chart` Weathered map. Weathered paper, pages torn each their own way, and Garamond headings.
 
 ### Light or dark on a first visit
 
-Which mode a person sees the first time they arrive, before they have chosen one. Anyone can switch in the header, and their own choice is kept from then on. Sea chart shows only in light mode.
+Which mode a person sees the first time they arrive, before they have chosen one. Anyone can switch in the header, and their own choice is kept from then on. Weathered map shows only in light mode.
 
 | Fact | Value |
 | --- | --- |
@@ -1497,7 +1530,7 @@ Which mode a person sees the first time they arrive, before they have chosen one
 
 What it may be set to:
 
-- `light` Light. The day page, and Sea chart where the village chose it.
+- `light` Light. The day page, and Weathered map where the village chose it.
 - `dark` Dark. The night page.
 
 ### Fill the phone's bottom bar from where members go
@@ -4031,7 +4064,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-35 dials. 24 for the whole village, 11 for the founder or an admin.
+46 dials. 34 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4054,6 +4087,20 @@ On, a visitor who is not signed in meets one calm screen before the roles, the g
 | Fact | Value |
 | --- | --- |
 | Key | `entrance.required` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Keep the investor page for the investors you accept
+
+On, the investor page shows a reader only a short welcome and an interest form: a name and an email, and optional questions about how they invest. Its summary, terms, questions and packet stay hidden, and the server refuses them too. Each form arrives in Admin, Form Submissions, as Investor Interest. Accepting one opens the whole page for that person, by their account or by the address they confirmed at the entrance. Declining keeps it closed. Off, the investor page is open to everyone.
+
+| Fact | Value |
+| --- | --- |
+| Key | `investors.gate` |
 | Type | boolean, on or off |
 | Default | `false` |
 | Range | on or off |
@@ -4243,6 +4290,150 @@ The role whose holders read everything gathered for an applicant (the reference 
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### Short role names on an applicant's booking buttons
+
+What an applicant's booking button calls each role, one role per line as role-id = Label (for example ops-role = Ops). The button then reads Book with Ops, and never names a person. A role with no line here reads its full name. Paste each role id from the org chart.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.role_short_labels` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The standard questions for a reference's follow-up
+
+The questions that open in the notes box of whoever follows a reference up, the same for everyone, one per line. The notes stay with the team; the applicant only ever sees whether each reference was reached.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.reference_questions` |
+| Type | text, free text, one line |
+| Default | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days before an applicant is reminded to book a conversation
+
+A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.nudge_book_days` |
+| Type | integer, a whole number |
+| Default | `5` |
+| Range | 1 to 60 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days before the team is reminded of a step that waits
+
+A conversation not yet written up, or a reference not yet followed up, this many days on gives the role up next one heads-up on the bell. Once per step. It never moves the application.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.nudge_step_days` |
+| Type | integer, a whole number |
+| Default | `3` |
+| Range | 1 to 60 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days after arrival when the team is warned an application will close
+
+An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.close_warning_days` |
+| Type | integer, a whole number |
+| Default | `75` |
+| Range | 1 to 365 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The all-hands meeting's day
+
+The weekday of the village's all-hands meeting, in English (Monday, Tuesday and so on). A newly accepted applicant starts on this day: the first one after their proposal is accepted that falls on or after the next season begins, unless Ops directed a start now. The start letter invites them to the meeting that day.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.all_hands_day` |
+| Type | text, free text, one line |
+| Default | `Monday` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The all-hands meeting's time
+
+The meeting's start time, as 24-hour clock time in the zone below (for example 12:00). The start letter says it with the zone.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.all_hands_time` |
+| Type | text, free text, one line |
+| Default | `12:00` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The all-hands meeting's time zone
+
+The time zone the meeting's time is in, as its standard name (for example America/Costa_Rica). The letter says it as Costa Rica time.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.all_hands_timezone` |
+| Type | text, free text, one line |
+| Default | `America/Costa_Rica` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The all-hands meeting's video link
+
+The video call a new member joins for the all-hands. Leave it empty and the start letter names the meeting without a link.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.all_hands_link` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days before an undecided application closes
+
+An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.application_close_days` |
+| Type | integer, a whole number |
+| Default | `90` |
+| Range | 30 to 365 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
 ### Longest reply in days a proposer was ever promised (a floor for the moon cycles)
 
 Nobody is told a number of days any more (the lead, 24 Nov 2026): every proposer, an applicant included, is told they will hear back within the moon cycles set below. This number is kept so a village that once promised a long wait is never made to promise a shorter one: the moon cycles said are never fewer than these days, rounded up to whole cycles (45 days reads as two). The default 7 sits inside one cycle and changes nothing. The reminder to the role that sends first replies runs on its own clock (3 business days) and is not changed by this.
@@ -4289,7 +4480,7 @@ The role whose holders receive each proposal sent through Become a partner, by e
 
 ### Voice clips an applicant may record beside their answers
 
-On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.
+On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.
 
 | Fact | Value |
 | --- | --- |
@@ -4302,15 +4493,15 @@ On the public role application, each written answer has a small record button so
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Longest voice clip beside an answer
+### Longest voice clip outside the role application
 
-How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.
+How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.
 
 | Fact | Value |
 | --- | --- |
 | Key | `org.voice_clip_seconds` |
 | Type | integer, a whole number |
-| Default | `60` |
+| Default | `180` |
 | Range | 10 to 180 |
 | Counted in | seconds |
 | Who may change it | the whole village |
@@ -5619,7 +5810,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-9 dials. 1 for the whole village, 8 for the founder or an admin.
+11 dials. 1 for the whole village, 10 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -5672,6 +5863,40 @@ Lets admins ask the village guide for help inside Admin: finding a page or setti
 | Fact | Value |
 | --- | --- |
 | Key | `platform.admin_helper` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The guide's dock in Admin
+
+Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. Left on automatic, it is on once the village has added its own AI key and off until then: add the key under Integrations (in The Spring) and she appears. Choose On or Off to decide it yourself. While it is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_guide_dock` |
+| Type | choice, one of a fixed list |
+| Default | `auto` |
+| Range | one of the choices below |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+What it may be set to:
+
+- `auto` Automatic: on once the village has its own AI key.
+- `true` On.
+- `false` Off.
+
+### The garden in Admin
+
+Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_garden` |
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |
@@ -6457,6 +6682,7 @@ The generator reads these and fails loudly if any of them moves:
 - `shared/capabilities.ts`
 - `shared/changeRequestLimits.ts`
 - `shared/changeSetCap.ts`
+- `shared/choiceValue.ts`
 - `shared/closingPolicies.ts`
 - `shared/conflictAgreement.ts`
 - `shared/conflictIntro.ts`

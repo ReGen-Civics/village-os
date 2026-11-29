@@ -175,12 +175,12 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     many: "{n} applications have not moved for ten days.",
   },
   application_references_in: {
-    blurb: "An applicant sent their references. Pick who follows up with each one.",
-    many: "{n} applications have references waiting for follow-up owners.",
+    blurb: "An applicant sent their references. Claim the ones you will follow up.",
+    many: "{n} applications have references waiting to be claimed.",
   },
-  application_reference_owner: {
-    blurb: "You follow up with a reference for an applicant. Read how to reach them on the application, then write your notes.",
-    many: "{n} references wait for your follow-up.",
+  application_conversation_notes: {
+    blurb: "An interviewer added notes to a conversation with an applicant. Read them on the application. The applicant never sees them.",
+    many: "{n} conversations have new notes.",
   },
   application_references_asked: {
     blurb: "Your application is for your first long-term role, so references are asked. Add them on your application's page.",
@@ -289,6 +289,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
   quest_submitted: {
     blurb: "Somebody finished work and it is waiting to be read. Value moves when a steward says so.",
     many: "{n} pieces of finished work are waiting to be read.",
+  },
+  quest_pulled_back: {
+    blurb: "Somebody took back work they had turned in. It left the review queue until they turn it in again.",
+    many: "{n} pieces of work were taken back.",
   },
   quest_consented: {
     blurb: "A steward read your work and released what it was worth.",

@@ -52,6 +52,7 @@
  * which a proposal naming a person can be redacted before it lands. The
  * textarea is the point of the screen.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue";
 import OwedPostings from "@/components/review/OwedPostings";
@@ -66,7 +67,8 @@ import { toast } from "sonner";
 import { Inbox } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "wouter";
-import AgentProposalsCard from "@/components/review/AgentProposalsCard";
+import ApprovalsSection, { useApprovalsKey } from "@/components/governance/work/ApprovalsSection";
+import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
 import QuestProposalCard, { type QuestCard, type QuestTyped } from "@/components/review/QuestProposalCard";
 import type { Batch, ProposalCard, Queue, StuckDraft } from "@/components/review/queueTypes";
 import { draftToBody, loadPayOptions } from "@/components/WorkValueEditor";
@@ -77,6 +79,7 @@ import { SeraFold, SeraMemberPage, SeraTop, useSeraOnReview } from "@/components
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, TILE, WORLD } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { mayAsk } from "@/lib/myCapabilities";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** The kinds that change the chart, as the structure review reads them. */
 const CHART_KINDS: readonly string[] = STRUCTURE_KINDS;
@@ -152,7 +155,7 @@ function agedFor(oldestSince: string | null): string {
   return days === 1 ? ", asked one day ago" : `, the oldest ${days} days ago`;
 }
 
-export default function Review() {
+function Review() {
   const { t } = useLingui();
   const { user } = useAuth();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -208,6 +211,8 @@ export default function Review() {
   const consent = useConsentClaims(headers);
   // The outside service's differences, one list (components/review/SeraDifferences.tsx).
   const sera = useSeraOnReview();
+  // The Approvals section, once /approvals (the lead, 27 Nov 2026): whether this person holds a key that opens it.
+  const approvals = useApprovalsKey(user?.id);
 
   /**
    * Ask every unconfirmed store again. This is the only thing that can finish
@@ -306,6 +311,14 @@ export default function Review() {
   useEffect(() => {
     void load();
   }, [load, user?.id]);
+
+  // A link to a section (#approvals from /approvals, #witness from a bell) lands on it once the page has drawn it.
+  const drawn = !loading && approvals.open !== null;
+  useEffect(() => {
+    if (!drawn) return;
+    const id = window.location.hash.replace(/^#/, "");
+    if (id) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
+  }, [drawn]);
 
   /**
    * The edited payload for one card, or a sentence saying why it cannot be
@@ -562,20 +575,35 @@ export default function Review() {
     );
   }
 
-  // The whole page refuses only when both reads did. Somebody refused one key
-  // and given the other is shown the section they hold. A member still sees
-  // how many of the service's changes wait and who decides them (spec R38).
-  if (forbidden && consent.refused) {
+  // The whole page refuses only when every read did: the queue, the claims and
+  // the approvals. Somebody refused one key and given another is shown the
+  // section they hold. A member still sees how many of the service's changes
+  // wait and who decides them (spec R38). While the approvals key is still
+  // being asked, the page waits rather than refuse a person who holds it.
+  if (forbidden && consent.refused && approvals.open === null) {
+    return (
+      <Layout>
+        <div className={WORLD}>
+        <div className="max-w-4xl mx-auto px-4 py-10">
+          <p className="text-sm text-muted-foreground"><Trans context="Review, p">Reading what is waiting.</Trans></p>
+        </div>
+        </div>
+      </Layout>
+    );
+  }
+  // A reader Sera's list answered is never refused the page: the person who sets pay reads her pay rows here, the
+  // queue's key or not (Rye, 28 Nov 2026: "Immediately the treasurer has the power to set role pay (or any founders)").
+  if (forbidden && consent.refused && approvals.shut && sera.read.phase !== "listed") {
     return (
       <Layout>
         <div className={WORLD}>
         <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
           {sera.read.phase === "member" ? <SeraMemberPage sera={sera} /> : <div className={card}>
             <h1 className="font-display text-2xl text-foreground"><Trans context="Review, h1">This queue is not open to you yet</Trans></h1>
-            <p className="text-sm text-muted-foreground mt-2">
-              <Trans context="Review, p">Reviewing what an outside service proposes, and witnessing finished quests, are jobs this
-              village hands to somebody. Ask whoever looks after the village queues, and they can pass one on.
-            </Trans></p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              <li><Trans context="Review, a step">Reading what an outside service proposes, and witnessing finished quests, are jobs the village hands to somebody.</Trans></li>
+              <li><Trans context="Review, a step">Ask whoever looks after the village queues to pass one on to you.</Trans></li>
+            </ul>
           </div>}
         </div>
         </div>
@@ -587,7 +615,7 @@ export default function Review() {
   const totalDropped = drops.reduce((n, d) => n + d.dropped, 0);
   const readsProposals = queue?.scope?.proposals ?? true;
   const nothingWaiting =
-    queue !== null && (queue.counts?.proposals ?? 0) === 0 && (queue.counts?.quests ?? 0) === 0 && sera.waits === 0;
+    queue !== null && (queue.counts?.proposals ?? 0) === 0 && (queue.counts?.quests ?? 0) === 0 && sera.waits === 0 && approvals.waiting === 0;
 
   return (
     <Layout>
@@ -596,27 +624,32 @@ export default function Review() {
         <div>
           <p className={`${EYEBROW} flex items-center gap-2`}>
             <Inbox className="size-4" aria-hidden="true" />
-            <Trans context="review: eyebrow">Waiting on the village</Trans>
+            <Trans context="governance now: eyebrow, the hub's name">Governance</Trans>
           </p>
-          <h1 className={`${H1} mt-1`}><Trans context="Review, h1">Review</Trans></h1>
+          <h1 className={`${H1} mt-1`}><Trans context="Review, h1">Waiting on you</Trans></h1>
           {!forbidden && (
-            <p className={`${LEDE} mt-2`}>
-              <Trans context="Review, p">What an outside service has proposed about this village. Nothing here is true yet. Read it,
-              change anything you want, and accept what the village agrees with. What you accept goes into
-              a draft you preview before it goes live.
-            </Trans></p>
+            <div className={`${LEDE} mt-2 space-y-1`}>
+              <p><Trans context="Review, p">What an outside service proposes about this village. Nothing here is true yet.</Trans></p>
+              <ol className="list-decimal space-y-1 pl-5">
+                <li><Trans context="Review, a step">Read it.</Trans></li>
+                <li><Trans context="Review, a step">Change anything you want.</Trans></li>
+                <li><Trans context="Review, a step">Accept what the village agrees with.</Trans></li>
+                <li><Trans context="Review, a step">Preview the draft it goes into, then publish it.</Trans></li>
+              </ol>
+            </div>
           )}
           <p className={`${HINT} mt-2`}>
             <Trans context="Review, a door to the one list">Looking for a code such as B-71, or for everything waiting in one list?</Trans>{" "}
             <Link href="/admin/review" className={LINK}><Trans context="Review, a door to the one list">Find it here</Trans></Link>
           </p>
         </div>
+        <GovernanceTabs signedIn={!!authToken()} />
 
-        <SeraTop sera={sera} queue={queue} witness={(consent.claims ?? []).filter((c) => c.status === "submitted").length} onReload={load} />
+        <SeraTop sera={sera} queue={queue} witness={(consent.claims ?? []).filter((c) => c.status === "submitted").length} approvals={approvals.waiting} onReload={load} />
         {/* Everything below keeps the page's own measure; only the Sera list widens at 1280. */}
         <div className="max-w-4xl space-y-6">
-        <AgentProposalsCard headers={headers} />
-        <Link href="/approvals" className={`${LINK} inline-flex min-h-11 items-center text-sm`}><Trans>Open the approval inbox</Trans></Link>
+        {/* Approvals, once /approvals (the lead, 27 Nov 2026); the connector's role changes and seatings are listed here, once. */}
+        <ApprovalsSection approvals={approvals} headers={headers} />
 
         {/* Finished work, the summary line's other jump. Consent is the one step that
             releases value, and a claim sitting here is somebody's work going unpaid. */}
@@ -887,7 +920,7 @@ export default function Review() {
                   <label className={`${LABEL} mt-3 block`} htmlFor={`edit-${item.id}`}>
                     <Trans context="Review, label">What it proposes. Change anything before you accept it.
                   </Trans></label>
-                  <textarea
+                  <GrowingTextField
                     id={`edit-${item.id}`}
                     value={edits[item.id] ?? JSON.stringify(item.payload, null, 2)}
                     onChange={(e) => setEdits((s) => ({ ...s, [item.id]: e.target.value }))}
@@ -942,3 +975,7 @@ export default function Review() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Review);

@@ -172,12 +172,12 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     many: msg({ message: "{n} applications have not moved for ten days.", context: "the bell: several notices of one kind batched into a line, kind application_stale" }),
   },
   "application_references_in": {
-    blurb: msg({ message: "An applicant sent their references. Pick who follows up with each one.", context: "the bell: why a notice of this kind matters, kind application_references_in" }),
-    many: msg({ message: "{n} applications have references waiting for follow-up owners.", context: "the bell: several notices of one kind batched into a line, kind application_references_in" }),
+    blurb: msg({ message: "An applicant sent their references. Claim the ones you will follow up.", context: "the bell: why a notice of this kind matters, kind application_references_in" }),
+    many: msg({ message: "{n} applications have references waiting to be claimed.", context: "the bell: several notices of one kind batched into a line, kind application_references_in" }),
   },
-  "application_reference_owner": {
-    blurb: msg({ message: "You follow up with a reference for an applicant. Read how to reach them on the application, then write your notes.", context: "the bell: why a notice of this kind matters, kind application_reference_owner" }),
-    many: msg({ message: "{n} references wait for your follow-up.", context: "the bell: several notices of one kind batched into a line, kind application_reference_owner" }),
+  "application_conversation_notes": {
+    blurb: msg({ message: "An interviewer added notes to a conversation with an applicant. Read them on the application. The applicant never sees them.", context: "the bell: why a notice of this kind matters, kind application_conversation_notes" }),
+    many: msg({ message: "{n} conversations have new notes.", context: "the bell: several notices of one kind batched into a line, kind application_conversation_notes" }),
   },
   "application_references_asked": {
     blurb: msg({ message: "Your application is for your first long-term role, so references are asked. Add them on your application's page.", context: "the bell: why a notice of this kind matters, kind application_references_asked" }),
@@ -286,6 +286,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
   "quest_submitted": {
     blurb: msg({ message: "Somebody finished work and it is waiting to be read. Value moves when a steward says so.", context: "the bell: why a notice of this kind matters, kind quest_submitted" }),
     many: msg({ message: "{n} pieces of finished work are waiting to be read.", context: "the bell: several notices of one kind batched into a line, kind quest_submitted" }),
+  },
+  "quest_pulled_back": {
+    blurb: msg({ message: "Somebody took back work they had turned in. It left the review queue until they turn it in again.", context: "the bell: why a notice of this kind matters, kind quest_pulled_back" }),
+    many: msg({ message: "{n} pieces of work were taken back.", context: "the bell: several notices of one kind batched into a line, kind quest_pulled_back" }),
   },
   "quest_consented": {
     blurb: msg({ message: "A steward read your work and released what it was worth.", context: "the bell: why a notice of this kind matters, kind quest_consented" }),

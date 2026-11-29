@@ -24,7 +24,8 @@ describe("a sentence field grows", () => {
     render(<GrowingField aria-label="While" value={LONG} onChange={() => {}} />);
     const box = screen.getByLabelText("While");
     expect(box.tagName).toBe("TEXTAREA");
-    expect(box.className).toContain("min-h-[44px]");
+    // The frame around the box wears its look and its height; the box inside wraps (docs/TEXT_BOXES.md).
+    expect(box.closest("[data-text-frame]")?.className).toContain("min-h-[44px]");
     expect(box.className).toContain("whitespace-pre-wrap");
     expect(box.className).toContain("break-words");
     expect(box.className).toContain("max-w-full");

@@ -211,8 +211,9 @@ Dispatch it from `main`. Before it writes anything,
 fails: the version is a plain X.Y.Z, the commit is on main, `package.json`,
 `PLATFORM_VERSION`, a `## X.Y.Z` section in `CHANGELOG.md` and the default
 image in `docker-compose.yml` all say that version at that commit, the tag
-does not exist yet, and ci concluded success on a push run at exactly that
-commit. `server/tagRelease.test.ts` holds each guard.
+does not exist yet, and ci passed on the commit's tree: either a green push
+run at exactly that commit, or the train's own run (below).
+`server/tagRelease.test.ts` holds each guard.
 
 With no `sha`, the commit is main's newest commit that is NOT the docs bot's
 (`Regenerate the generated docs and catalogs`). That commit gets no ci run
@@ -225,10 +226,60 @@ accept a second way through: a merge commit whose tree equalled its second
 parent's, when that parent (an integration branch) had a whole green push run.
 It existed for 712becf (1.3.66), whose own run the docs bot's commit
 cancelled. Neither half holds any more: a push run on main is never cancelled
-(25 Nov), and integration branches get no push run (26 Nov, `ci.yml`). So the
-merge commit's own run is the only one that tags, here and in `release.yml`'s
-"Require a green ci run" step. If that run is red or still running, wait for
-it, or fix and land again. Never tag around it.
+(25 Nov), and integration branches get no push run (26 Nov, `ci.yml`).
+
+**The train's own run** (the lead, 28 Nov 2026): skip the second full ci wait
+on main "IF we look back at the last few rounds of this and it had found
+nothing (proving it's safe to skip)". Measured that day: since 24 Nov every
+push run on main for a `Merge pull request` commit had concluded success, 33
+of 33, none red (10 more were cancelled under the old cancel rule). That wait
+was 40 to 120 minutes on a tree the train's pull_request run had already
+tested. So a merge commit M whose push run has not finished can be tagged on
+its pull request's own run, when all of this holds:
+
+- M has exactly two parents, P1 (main before the merge) and P2, and it is the
+  merge commit of a pull request merged into main whose head is P2;
+- that pull request's latest ci pull_request run at P2 is finished and green,
+  with all nine jobs present and green (`verify`, `test (1/6)` to
+  `test (6/6)`, `tests-ran-once`, `browser-smoke`) and no other job anything
+  else. A draft's run creates the jobs and skips them all, so the job list is
+  read, never the run's conclusion alone;
+- every one of the nine jobs' logs shows `actions/checkout` fetching one
+  commit X as `refs/remotes/pull/N/merge`, N being that pull request;
+- X, GitHub's test merge, has parents exactly P1 and P2, and the same tree as M.
+
+Why that is enough: a pull_request run tests the test merge X, never the branch
+alone. X merged the same two commits M merges, and its tree is M's tree,
+compared directly. A tree id is a hash of every file in it, so every file the
+nine jobs read, `ci.yml` included, is the file M carries. M's own push run
+would test the same tree again.
+
+Why the base is read from X and its logs: the API does not keep it anywhere
+structured. On 5b9e670c (#1918, run 46170902557) the run's `pull_requests` was
+`[]` once the pull request had merged, as were its check suite's and check
+runs'; `head_sha` is P2; `refs/pull/1918/merge` was gone (404). The job logs
+still named X (399fca02), and `GET git/commits/<X>` still served its parents
+(291a08e0, 7728eebf, exactly 5b9e670c's) and its tree (9acef688, exactly
+5b9e670c's). A log that cannot be read, names no checkout, or names two, is a
+refusal, and so is anything else short of the list above. Measured over the
+19 merges into main from 5b9e670c back to dba8dacd (#1671), read-only: 18
+passed, and #1869 was refused, rightly. Its run had merged onto c1e780b3, and
+main had moved 97 files on, to c8b35b6d, by the time it merged.
+
+A push run that finished without success (red, cancelled, timed out) refuses
+the tag whatever the pull request's run says. The push run still runs exactly
+as before, and main-red.yml and `:edge` still follow it; it only stops gating
+the tag. The tag's message and the run's summary say which proof passed.
+`release.yml`'s "Require a green ci run" step, finding no green run on the
+tagged commit, asks the same question through the same function
+(`scripts/tag-release-check.mjs --ci-proof-only`), so a tag made on the
+train's run publishes without waiting, and the two checks cannot drift.
+`release-train-land.yml`
+still tags only after ci passes on main; dispatching `tag-release.yml` is the
+way to tag sooner. The reasoning in full is in the header of
+`scripts/tag-release-check.mjs`. Otherwise, if the push run is red or still
+running and the train's run does not prove the tree, wait for it, or fix and
+land again. Never tag around it.
 
 Then it pushes the annotated tag and makes `release.yml` run. With the secret
 `RELEASE_BOT_TOKEN` set, the tag is pushed with it and `release.yml` starts on
@@ -245,8 +296,9 @@ A prerelease is still tagged by hand, step 5 below.
 ## The procedure
 
 1. **Get the commit green.** CI has to have passed on the exact commit you are
-   about to tag. The workflow asks GitHub whether it did and refuses to publish
-   if it did not.
+   about to tag, or, for a merge commit, on its pull request's own run of
+   exactly the same tree (the train's own run, above). The workflow asks
+   GitHub whether it did and refuses to publish if it did not.
 2. **Run the rollback check by hand** against the previous release tag, as
    above. Doing it here rather than discovering it in the workflow saves a
    round trip.

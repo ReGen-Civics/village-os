@@ -36,8 +36,11 @@ export interface CountAnswer extends DifferenceCount {
   decides: Door | null;
   /** Who sets pay, the same way. */
   paySetBy: Door | null;
-  /** About this reader: may they read the list (null when the server could not say), and do they decide. */
-  reader?: { mayRead: boolean | null; decides: boolean };
+  /**
+   * About this reader: may they read the list (null when the server could not say), do they decide, and may they set
+   * pay, the pay route's own answer. A reader who may set pay reads Sera's pay rows even where the list is not theirs.
+   */
+  reader?: { mayRead: boolean | null; decides: boolean; maySetPay: boolean };
   /** The drafts the list's answers opened, by id and size only (R38's door to a vote). */
   drafts?: CountDraft[];
 }
@@ -131,7 +134,7 @@ export function readCount(v: unknown): CountAnswer | null {
     decides: readDoor(v.decides),
     paySetBy: readDoor(v.paySetBy),
     reader: isObj(v.reader)
-      ? { mayRead: typeof v.reader.mayRead === "boolean" ? v.reader.mayRead : null, decides: v.reader.decides === true }
+      ? { mayRead: typeof v.reader.mayRead === "boolean" ? v.reader.mayRead : null, decides: v.reader.decides === true, maySetPay: v.reader.maySetPay === true }
       : undefined,
     drafts: Array.isArray(v.drafts)
       ? v.drafts

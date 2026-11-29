@@ -48,6 +48,7 @@
  * It asks its own door every few seconds while the tab is visible, apart from
  * the room's poll, and draws nothing for a session opened without a template.
  */
+import InfoTip from "@/components/InfoTip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Feather } from "lucide-react";
@@ -79,6 +80,7 @@ import { ServesChip, ServesPicker } from "./ServesPicker";
 import { BTN_FORWARD, BTN_QUIET, BTN_SECONDARY, CHIP, EYEBROW, HINT, INPUT, LABEL_CAPS, PANEL, SOFT } from "./roomUi";
 import { BoardVoteSection, TopsReviewSection, TopsSection } from "@/components/priorities/RoomPriorities";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const day = (iso: string) => {
   const d = new Date(iso);
@@ -283,9 +285,11 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
         </h2>
         <ol className="mt-3 flex flex-wrap gap-1.5" aria-label={TEMPLATE_COPY.flowHeading}>
           {flow.map((s, i) => (
-            <li key={s.key} className={CHIP} title={s.prompt || SECTION_KIND_DEFS[s.kind].hint}>
-              <Trans context="TemplatePanel, li">{i + 1}. {s.title} · {sectionMinutesFor(s, view.here.length)} min
-            </Trans></li>
+            <li key={s.key} className={CHIP}>
+              {/* The step's prompt on the step's own words, where a phone can open it (a title reached only a mouse). */}
+              <InfoTip tip={s.prompt || SECTION_KIND_DEFS[s.kind].hint}>
+                <Trans context="TemplatePanel, li">{i + 1}. {s.title} · {sectionMinutesFor(s, view.here.length)} min
+              </Trans></InfoTip></li>
           ))}
         </ol>
       </div>
@@ -351,7 +355,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                 }
               }}
             >
-              <input
+              <MicInput
                 className={`${INPUT} min-w-0 flex-1`}
                 aria-label={TEMPLATE_COPY.winsLabel}
                 placeholder={TEMPLATE_COPY.winPlaceholder}
@@ -418,7 +422,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                     </option>
                   ))}
                 </select>
-                <input
+                <MicInput
                   className={`${INPUT} min-w-0 flex-1`}
                   placeholder={TEMPLATE_COPY.capturePlaceholder}
                   value={shareText}
@@ -585,7 +589,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                 }
               }}
             >
-              <input
+              <MicInput
                 className={`${INPUT} min-w-0 flex-1`}
                 placeholder={TEMPLATE_COPY.priorityPlaceholder}
                 value={priorityText}

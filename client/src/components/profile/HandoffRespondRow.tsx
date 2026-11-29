@@ -18,6 +18,8 @@ import { HANDOFF_LIMITS, type WaitingHandoff } from "@shared/roleTaskHandoff";
 import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT, LABEL } from "@/components/sessions/roomUi";
 import { respondHandoff } from "@/components/yourList/handoffApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 type Mode = null | "suggest" | "decline";
 
@@ -93,11 +95,11 @@ export default function HandoffRespondRow({ h, onAnswered }: { h: WaitingHandoff
         <div className="mt-3 space-y-3">
           <div>
             <label htmlFor={`${ids}-title`} className={LABEL}>{t({ message: `Task`, context: "task handed to a role" })}</label>
-            <input id={`${ids}-title`} className={`${INPUT} mt-1`} value={title} maxLength={HANDOFF_LIMITS.title} onChange={(e) => setTitle(e.target.value)} />
+            <MicInput id={`${ids}-title`} className={`${INPUT} mt-1`} value={title} maxLength={HANDOFF_LIMITS.title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div>
             <label htmlFor={`${ids}-note`} className={LABEL}>{t({ message: `Note`, context: "task handed to a role" })}</label>
-            <textarea id={`${ids}-note`} className={`${INPUT} mt-1 min-h-20 py-2`} value={note} maxLength={HANDOFF_LIMITS.note} onChange={(e) => setNote(e.target.value)} />
+            <GrowingTextField id={`${ids}-note`} className={`${INPUT} mt-1 min-h-20 py-2`} value={note} maxLength={HANDOFF_LIMITS.note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <div>
             <label htmlFor={`${ids}-due`} className={LABEL}>{t({ message: `By when`, context: "task handed to a role" })}</label>
@@ -117,7 +119,7 @@ export default function HandoffRespondRow({ h, onAnswered }: { h: WaitingHandoff
         <div className="mt-3 space-y-3">
           <div>
             <label htmlFor={`${ids}-why`} className={LABEL}>{t({ message: `Why? They'll read this.`, context: "task handed to a role" })}</label>
-            <input id={`${ids}-why`} className={`${INPUT} mt-1`} value={reason} maxLength={HANDOFF_LIMITS.reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+            <MicInput id={`${ids}-why`} className={`${INPUT} mt-1`} value={reason} maxLength={HANDOFF_LIMITS.reason} onChange={(e) => setReason(e.target.value)} autoFocus />
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={busy || !reason.trim()} onClick={() => void answer("decline")}>

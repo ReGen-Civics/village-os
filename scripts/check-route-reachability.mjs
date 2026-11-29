@@ -73,6 +73,22 @@ const ALLOWLIST = {
   // purpose. Excluded from the route list by the deriver too; belt and braces.
   "/404": "the not-found page, reached by failing to reach something else",
 
+  // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
+  // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
+  // game send an admin here (shared/roadDoors.ts), every stone links the next, and the road lists all fourteen.
+  "/admin/road": "reached through the old launch page and setup game, whose redirects build it from ROAD_PATH",
+  "/admin/road/:stone": "each stone's page, linked from the road and from its neighbours by roadStonePath(id)",
+  // One application's references page for the team (the lead, 27 Nov 2026: "a link for the reference page ... to be
+  // able to share with the team"). Its door is the walkthrough's own link on that application's page, built from the
+  // application's id; the link is then shared among the team by hand. Never linked from an applicant's page or email.
+  "/open-proposals/:id/references": "the team's references page for one application, reached from its walkthrough and shared by hand",
+
+  // One org chart draft's page (the lead, 26 Nov 2026). Every door to it is built by `draftPageHref(id)` in
+  // shared/orgDraftView.ts, because the address carries the draft's id: the review row's "Read the draft", every
+  // org draft in Your work and the Find box (shared/reviewInbox.ts), and another open draft on the same role. A
+  // literal-string scan cannot see a built address, so it counts none of them.
+  "/governance/decisions/drafts/:draftId": "one draft's page, linked by draftPageHref from the review row, Your work, Find and other drafts",
+
   // The rites module's joining doors (module `rites`, off by default). Each is reached from outside the app on purpose.
   "/door/:code": "what a member's printed code opens; its doors are paper QR codes",
   "/aboard/welcome": "where joining lands, once; reached from the joining form and the Google return",
@@ -82,8 +98,8 @@ const ALLOWLIST = {
   // Copy link on the role card's footer and on a directory row, and the link people share outside the app.
   "/roles/:slug": "a role's own page; its links are built from each role and shared outside the app",
 
-  // A members-only report of the role journey (counts and medians, no names). Its one door is the signed-in link on /roles; a second link would only add a header entry nobody needs.
-  "/role-measures": "a members-only report reached from the roles page",
+  // How roles are going has its own page (27 Nov 2026). The old address redirects there; old bookmarks and links already sent are its doors.
+  "/role-measures": "a redirect to /admin/role-progress, kept for old links",
 
   // The old address of the role selection board. It redirects to /roles/select and nothing links to it on purpose; old bookmarks and shared links are its doors.
   "/roles/draft": "a redirect to /roles/select kept for old links",
@@ -91,6 +107,49 @@ const ALLOWLIST = {
   "/apply": "a redirect to /roles for the address people guess at; nothing links to it on purpose",
   // The Exchange's old address (the lead, 25 Nov 2026: one page called Wallet). It redirects to /wallet with its query and hash; old bookmarks and links already sent are its doors.
   "/tokens": "a redirect to /wallet, the Exchange's old address, kept for old links",
+  "/feedback": "a redirect to the page the member came from with the guide's panel open on Share feedback (lib/guideFeedback.ts); the footer and the corner open the panel in place",
+  // The old all-photos page (the places fold, 26 Nov 2026). It redirects to /places#photos; old bookmarks and links already sent are its doors.
+  "/photographs": "a redirect to /places#photos, the all-photos page's old address, kept for old links",
+  // Rights and agreements (the rights fold, 27 Nov 2026): four pages became /rights, one chapter each. Each old
+  // address redirects to its chapter's anchor with its query; old links, notifications and saved page buttons are its doors.
+  "/exit-policy": "a redirect to /rights#leaving-well with its query, kept for links and notifications already sent",
+  "/good-neighbor": "a redirect to /rights#good-neighbor, kept for links already sent and the buttons villages saved",
+  "/resident-rights": "a redirect to /rights#resident-rights, kept for links already sent and the buttons villages saved",
+  "/steward-rights": "a redirect to /rights#steward-rights, kept for links already sent and the buttons villages saved",
+  // Your First Walk was removed (the lead, 27 Nov 2026: "Let's get rid of this"); its address redirects home, for links already sent.
+  "/first-walk": "a redirect to the home page, the removed first walk's old address, kept for old links",
+  "/review": "a redirect to /governance/work (the lead, 26 Nov 2026: call it governance), kept for links already sent",
+  "/decisions": "a redirect to /governance/decisions, kept for links already sent",
+  // Game Mechanics folded into How we work together (26 Nov 2026). Notifications, emails and the canvas still link here.
+  "/game-mechanics": "a redirect to /governance/how#game-mechanics keeping ?dial= and ?focus=, kept for links already sent",
+  // The cash budget's old page (the lead, 27 Nov 2026: build it into Governance's treasury). It redirects to
+  // /governance/treasury#cash-budget; links and notices already sent are its doors once the menu drops it.
+  "/budget": "a redirect to /governance/treasury#cash-budget, the cash budget's old address, kept for links already sent",
+  // The treasury's three old pages (the lead, 27 Nov 2026: one Treasury under Govern). Each redirects to its section
+  // of /governance/treasury; Admin, the profile's cash card and the review queue link the new address.
+  "/pricing": "a redirect to /governance/treasury#prices, the pricing desk's old address, kept for links already sent",
+  "/decisions/:id": "a redirect to /governance/decisions/:id, kept for links in notifications and emails already sent",
+  // The folds into Governance (the lead, 27 Nov 2026): the approval inbox is a section of Your work, and change
+  // requests are a kind of decision under Decisions. Each old address redirects to its new place with an anchor, for
+  // notices and links already sent; nothing in the app links to them any more, on purpose.
+  "/approvals": "a redirect to /governance/work#approvals, the approval inbox's old address, kept for notices already sent",
+  // The proposed changes page was folded into the review list (the accepted cut C8, 27 Nov 2026). Its address redirects to
+  // that list's Batches view with its search; links already sent, and the address the server hands agents, are its doors.
+  "/admin/proposals": "a redirect to /admin/review?view=batches keeping ?find=, the proposed changes page's old address, kept for links already sent and the agent tool's reviewAt",
+  "/changes": "a redirect to /governance/decisions#changes, the change requests list's old address, kept for links already sent",
+  "/changes/:id": "a redirect to one change request under Decisions, kept for notices already sent",
+  "/governance/decisions/changes": "a redirect to /governance/decisions#changes, for the address people guess at",
+  // One change request's page. Every door to it is built by `changeRequestHref(id)` in shared/changeRequestAddress.ts,
+  // because the address carries the id: each row of the Change requests section of Decisions, the Now view's and Your
+  // work's change request rows, the Suggest control's "added to" link, and the review notices. A literal-string scan
+  // cannot see a built address, so it counts none of them.
+  "/governance/decisions/changes/:id": "one change request's page, linked by changeRequestHref from Decisions, Now, Your work, Suggest and its notices",
+  // The season fold (27 Nov 2026): three pages became /season. Each old address redirects to its tab, keeping the query; notifications already sent, old bookmarks and the term warning's ?renew= link are its doors.
+  "/season-plans/mine": "a redirect to /season#plan, kept for notifications and term warnings already sent",
+  "/season-plan": "a redirect to /season#plan, kept for the renewal and role-access notices already sent to this address",
+  "/season-plans": "a redirect to /season#everyone, kept for links already sent",
+  "/season-places": "a redirect to /season#join, kept for crew notices already sent (?season= is kept)",
+  "/aligned": "a redirect to /season#aligned, kept for alignment links already sent",
 
   // One funding round (0338). Its doors are the round cards on /funding-rounds and
   // the link every idea's forum thread carries, which the server writes into the
@@ -117,16 +176,11 @@ const ALLOWLIST = {
   // client and could only show an error.
   "/oauth/authorize": "a connector's sign-in page, reached only from the connector that sends the member there",
 
-  // The treasurer's payout list outside /admin (Rye, 2026-10-30), for a finance
-  // role holding cash.pay without being an admin. Its one door is the books half
-  // of the profile cash card, which renders only for a key holder; a nav entry
-  // would show every member a page that refuses them. Admins keep their own tab.
-  "/cash-payouts": "entered from the profile cash card, shown only to a holder of cash.pay",
-  // The Treasury (Rye, 2026-11-15): the hand mint and the pay queues for a
-  // holder who is not an admin. Its door is the account menu entry, which the
-  // shell shows only when GET /api/treasury/doors opens one of its powers; a
-  // second door anywhere public would show every member a page that refuses them.
-  "/treasury": "the account menu entry, shown only to a holder of token.mint, cash.pay or moon.approve_alone",
+  // The treasurer's payout list and the old Treasury page, both sections of /governance/treasury since 27 Nov 2026.
+  // The redirects keep the notices already sent (`/cash-payouts#pay-board`) and the account menu entry working until
+  // the menu lane points it at the new address.
+  "/cash-payouts": "a redirect to /governance/treasury#cash (or the hash it carried), kept for notices already sent",
+  "/treasury": "a redirect to /governance/treasury#desks, kept for links already sent (the menu links the new address)",
 
   // Password flows arrive from an EMAIL, not from the site. The set-password
   // link carries a one-time token and is useless without it, so a nav entry

@@ -41,6 +41,7 @@ import { BTN_GOLD, BTN_LINK, BTN_PLAIN, EYEBROW, HINT, INPUT } from "@/component
 import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 type Step = "form" | "choose" | "result" | "share" | "done";
 
@@ -280,7 +281,7 @@ export default function GeneKeysPage() {
                 <label htmlFor="gk-town" className="text-sm font-medium">
                   <Trans context="GeneKeys, label">Birth town or city
                 </Trans></label>
-                <input
+                <MicInput
                   id="gk-town"
                   className={INPUT}
                   type="text"
@@ -450,6 +451,10 @@ export default function GeneKeysPage() {
                 <Link href="/profile#gene-keys" className={next ? BTN_PLAIN : BTN_GOLD}>
                   <Trans context="GeneKeys, Link">See them on your profile
                 </Trans></Link>
+                {/* Your lines are now a deck: the first card waits (shared/myCard.ts). */}
+                <Link href="/profile/today-card" className={BTN_PLAIN}>
+                  <Trans context="GeneKeys, Link: today's card, drawn from the lines just found">Pull today's card</Trans>
+                </Link>
               </div>
               <a className={BTN_LINK} href={GENE_KEYS_SITE} target="_blank" rel="noopener noreferrer">
                 <Trans context="GeneKeys, a">Explore more in depth on genekeys.com

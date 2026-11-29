@@ -40,9 +40,11 @@ import { SeraMember } from "@/components/review/SeraMember";
 import { CompactRow, Pane, RowCard, Source, Chips, type Ctx } from "@/components/review/SeraRows";
 import { ConflictSubtitle, EditPanel, LiveRegion, RowActions, StatusStrip } from "@/components/review/SeraActs";
 import { BulkBar, BulkSheet } from "@/components/review/SeraBulk";
+import SeraPayWalk from "@/components/review/SeraPayWalk";
+import { useMaySetPay } from "@/components/review/SeraPayRow";
 import { InDraftCard } from "@/components/review/SeraInDraft";
 import { handleListKey, KeysLegend, KeysToggle, useKeysToggle } from "@/components/review/SeraKeys";
-import { useSeraActs } from "@/components/review/useSeraActs";
+import { handOnly, useSeraActs } from "@/components/review/useSeraActs";
 import { card, inlineLink, primary, ring, secondary } from "@/components/review/seraStyles";
 import {
   aheadWords,
@@ -106,9 +108,10 @@ export function useSeraDifferences() {
       if (!c.ok) return setRead({ phase: "failed", error: errorOf(c.body) ?? "Could not read the differences" });
       const count = readCount(c.body);
       if (!count) return setRead({ phase: "off" });
-      // A reader the list would refuse is never sent to it (QA Q5): no 401 on every member's page.
+      // A reader the list would refuse is never sent to it (QA Q5): no 401 on every member's page. A reader who may set
+      // pay is: the list answers them Sera's pay rows only (Rye, 28 Nov 2026).
       const l =
-        count.reader?.mayRead === false
+        count.reader?.mayRead === false && !count.reader.maySetPay
           ? { status: 401, ok: false, body: null }
           : await answer(await fetch("/api/saberra/differences", { headers: { Authorization: `Bearer ${token}` } }));
       if (l.status === 401 || l.status === 403) {
@@ -141,12 +144,19 @@ function seraHeadCount(read: SeraRead): number {
 }
 
 /** R37: the summary line at the top of /review, with a jump link to each section that waits. */
-export function SeraSummaryLine({ read, witness }: { read: SeraRead; witness: number }) {
+export function SeraSummaryLine({ read, witness, approvals = 0 }: { read: SeraRead; witness: number; approvals?: number }) {
   const sera = seraHeadCount(read);
-  if (sera === 0 && witness === 0) return null;
+  if (sera === 0 && witness === 0 && approvals === 0) return null;
   const agent = read.phase === "listed" ? read.list.agent : "";
   const parts: ReactNode[] = [];
   const link = "text-notice underline hover:text-foreground";
+  // The one-tap approvals lead: each lapses seven days after it was filed (Your work's Approvals section).
+  if (approvals > 0)
+    parts.push(
+      <a key="approvals" href="#approvals" className={link}>
+        {approvals === 1 ? <Trans context="your work: summary line">{approvals} approval</Trans> : <Trans context="your work: summary line">{approvals} approvals</Trans>}
+      </a>,
+    );
   if (sera > 0)
     parts.push(
       <a key="sera" href="#sera-changes" className={link}>
@@ -236,6 +246,8 @@ function SeraList({
   const reload = onReload ?? onRetry;
   const acts = useSeraActs(list.differences, reload);
   const [keysOn, setKeysOn] = useKeysToggle();
+  // A reader who may set pay can tick pay rows by hand (Rye, 28 Nov 2026: "Can manually select multiple").
+  const maySetPay = useMaySetPay();
   const drafts = list.inDraft ?? [];
 
   const order = useMemo(() => list.circleOrder ?? [], [list]);
@@ -251,6 +263,7 @@ function SeraList({
     agent,
     pay,
     acts,
+    maySetPay,
     onCompare: (d) => {
       backTo.current = d.key;
       setComparing(d.key);
@@ -282,7 +295,9 @@ function SeraList({
     handleListKey(e, keysOn, e.currentTarget, (k) => wide && setSelected(k));
   };
   // What "Tick all shown" ticks: every row shown that has its own tick (a new circle's roles go with it).
-  const tickable = shownList.filter((d) => d.kind !== "pay" && !(d.kind === "roleAdd" && d.subject.ourId === null && (d.subject.circleId ?? "").startsWith("sera:")));
+  // NEVER A PAY ROW: pay is ticked by hand, one row at a time, by a person who may set it.
+  // NOR A NEW ROLE MARKED CHECK FIRST: ticked by hand, it is taken with the others (useSeraActs `handOnly`).
+  const tickable = shownList.filter((d) => !handOnly(d) && !(d.kind === "roleAdd" && d.subject.ourId === null && (d.subject.circleId ?? "").startsWith("sera:")));
 
   // Back from a comparison, focus returns to the button that opened it, in a layout effect so it is
   // settled before the click that caused it returns (the test raced a passive effect under load).
@@ -397,6 +412,7 @@ function SeraList({
     <>
       <BulkBar acts={acts} agent={agent} />
       <BulkSheet acts={acts} agent={agent} />
+      <SeraPayWalk acts={acts} agent={agent} />
     </>
   );
 

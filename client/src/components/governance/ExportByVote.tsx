@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const BASE = "/api/governance/village-export";
 
@@ -55,7 +56,7 @@ export function AskForExport() {
     return (
       <p className="text-sm text-muted-foreground">
         <Trans>
-          The vote is open. <Link href={`/decisions/${opened}`} className="underline">Read it and vote</Link>.
+          The vote is open. <Link href={`/governance/decisions/${opened}`} className="underline">Read it and vote</Link>.
         </Trans>
       </p>
     );
@@ -87,7 +88,7 @@ export function AskForExport() {
       {stewards && stewards.length === 0 && <p className="text-xs text-notice"><Trans>No steward is sitting now, so there is nobody to name.</Trans></p>}
       <label className="block text-sm text-muted-foreground">
         <Trans>Why the village needs it</Trans>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className="mt-1 block w-full rounded-lg border border-border px-3 py-1.5 text-sm" />
+        <GrowingTextField value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className="mt-1 block w-full rounded-lg border border-border px-3 py-1.5 text-sm" />
       </label>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex gap-2">

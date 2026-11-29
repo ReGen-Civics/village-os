@@ -17,7 +17,8 @@
  * The heading and the sentence under it are the village's own words (Admin,
  * Pages, How We Govern); every figure is the village's own.
  */
-import GlossaryTip from "@/components/GlossaryTip";
+import GlossaryTip, { GlossaryText } from "@/components/GlossaryTip";
+import type { GlossarySlot } from "@shared/glossary";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useModule } from "@/modules/ModuleProvider";
@@ -31,10 +32,13 @@ const EVENNESS_WORDS: Record<Evenness, string> = {
   concentrated: "Most of the Voice sits with a few: the top groups have far more say than their size.",
 };
 
-function Tile({ label, value, tip }: { label: string; value: string; tip?: React.ReactNode }) {
+/** The word for Voice in the village's heading, English or Spanish, its first whole-word use. */
+const VOICE_WORD = /\b(?:voice|voz)\b/i;
+
+function Tile({ label, value, slot }: { label: string; value: string; slot?: GlossarySlot }) {
   return (
-    <div data-spread-tile className="rounded-xl border border-border bg-card px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}{tip}</div>
+    <div data-spread-tile className="rounded-xl border border-border bg-muted px-4 py-3">
+      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{slot ? <GlossaryTip slot={slot}>{label}</GlossaryTip> : label}</div>
       <div className="mt-1 font-display text-2xl font-bold text-card-foreground">{value}</div>
     </div>
   );
@@ -60,11 +64,11 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
   const { spread, ballots } = view;
 
   return (
-    <section className="border-b border-border bg-muted py-12" aria-labelledby="voice-spread-heading">
-      <div className="container mx-auto max-w-5xl px-4">
-        <h2 id="voice-spread-heading" className="font-display text-2xl md:text-3xl font-bold text-foreground break-words">
-          {heading}
-          <GlossaryTip slot="voice" word={t({ message: "Voice", context: "glossary: the word a tip explains" })} />
+    <section id="voice" className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8" aria-labelledby="voice-spread-heading">
+      <div className="min-w-0">
+        <h2 id="voice-spread-heading" className="font-display text-2xl text-card-foreground break-words">
+          {/* The village's own heading: its word for Voice wears the tip, or the whole heading when it has none. */}
+          <GlossaryText slot="voice" text={heading} match={VOICE_WORD} whole />
         </h2>
         {intro.trim() !== "" && <p className="mt-2 max-w-3xl text-muted-foreground leading-relaxed break-words">{intro}</p>}
         <p className="mt-3 text-sm font-medium text-foreground">
@@ -91,9 +95,9 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
                           <Trans context="VoiceSpreadBand, span">The top <strong>{b.topPct}%</strong> of voters hold <strong>{b.sharePct}%</strong> of the Voice
                         </Trans></span>
                       </div>
-                      <div className="relative mt-2.5 mb-1 h-4 rounded-full bg-card" aria-hidden="true">
+                      <div className="relative mt-2.5 mb-1 h-4 rounded-full bg-muted" aria-hidden="true">
                         <div data-spread-fill className="h-full rounded-full bg-notice" style={{ width: `${b.sharePct}%` }} />
-                        <div data-spread-even className="absolute -top-1.5 h-7 w-1 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-muted" style={{ left: `${b.topPct}%` }} />
+                        <div data-spread-even className="absolute -top-1.5 h-7 w-1 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card" style={{ left: `${b.topPct}%` }} />
                       </div>
                     </li>
                   ))}
@@ -111,7 +115,7 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
             <Tile label={ballots.since ? t({ message: "Votes this season", context: "VoiceSpreadBand, label" }) : t({ message: "Votes so far", context: "VoiceSpreadBand, label" })} value={String(ballots.run)} />
             <Tile label={t({ message: "Carried", context: "VoiceSpreadBand, label" })} value={ballots.closed ? `${ballots.passed} of ${ballots.closed}` : "None yet"} />
             <Tile label={t({ message: "Average turnout", context: "VoiceSpreadBand, label" })} value={ballots.turnoutPct === null ? "None closed yet" : `${ballots.turnoutPct}%`} />
-            <Tile label={t({ message: "Quorum", context: "VoiceSpreadBand, label" })} value={`${view.quorumPct}%`} tip={<GlossaryTip slot="quorum" word={t({ message: "quorum", context: "glossary: the word a tip explains" })} />} />
+            <Tile label={t({ message: "Quorum", context: "VoiceSpreadBand, label" })} value={`${view.quorumPct}%`} slot="quorum" />
           </div>
         </div>
       </div>

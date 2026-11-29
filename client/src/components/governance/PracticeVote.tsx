@@ -52,6 +52,8 @@ import type { WizardType } from "./wizardConfig";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The methods a practice vote may run, in the order a member meets them.
@@ -144,11 +146,9 @@ export default function PracticeVote({
           than one of them skipping one. */}
       <Heading className="flex items-center gap-2 text-lg font-bold text-stone-900">
         <MessageCircleQuestion className="w-5 h-5 text-teal-deep" aria-hidden="true" />
-        {asking ? asking.heading : "Ask the village about this"}
-        <InfoTip
-          tip="A practice vote runs on the same engine a binding one does: the same roll, the same weights, the same turnout to reach. Closing it records the answer and changes nothing on its own."
-          label={t({ message: "What a practice vote is", context: "PracticeVote, label" })}
-        />
+        <InfoTip tip="A practice vote runs on the same engine a binding one does: the same roll, the same weights, the same turnout to reach. Closing it records the answer and changes nothing on its own.">
+          {asking ? asking.heading : "Ask the village about this"}
+        </InfoTip>
       </Heading>
       {/* The type is named as a CHIP and never inside a sentence. The wizard
           cards are verb phrases ("Write an agreement"), so folding one into
@@ -182,7 +182,7 @@ export default function PracticeVote({
             {asking.question}
           </p>
         ) : (
-          <input
+          <MicInput
             id="practice-question"
             type="text"
             value={question}
@@ -203,7 +203,7 @@ export default function PracticeVote({
             ? asking.detailHelp
             : "Optional. It is frozen into the document when the vote opens, so it cannot change while people are voting."}
         </p>
-        <textarea
+        <GrowingTextField
           id="practice-detail"
           rows={4}
           value={detail}

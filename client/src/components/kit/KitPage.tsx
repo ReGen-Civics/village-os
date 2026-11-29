@@ -1,0 +1,285 @@
+/**
+ * THE PAGE SKELETON, the same in every place (PASS-2, 28 Nov 2026: "extend the grounds to be 2/3 the screen and have
+ * the Scarlet/agent and explore box be the other 1/3").
+ *
+ * - 1280 and wider: the work takes two thirds (a narrow rail on its left where the place has one, then the reading
+ *   column) and the side panel the other third, the same width in the same spot everywhere. One press folds the panel
+ *   to a thin strip; the caller remembers that per person (`folded`, `onFoldChange`).
+ * - Narrower: one column. The side panel becomes a sheet rising from a bar at the foot ("Ask Scarlet or find anything"),
+ *   and the place's main act sits in a thumb dock above the bar. A slip's press can sit there too (useKitDock).
+ *
+ * The side panel is a SLOT: the shell fills it (Find anything above Scarlet). It is drawn once, so its conversation
+ * and draft are one, whether it stands beside the work or rises as a sheet. Nothing is fetched here.
+ *
+ * A KitPage inside a KitPage is a pass-through (a place's frame.tsx keeps its own KitPage, and the shell mounts the
+ * outer one): it draws only its children, hands its `saveBar`, `dock` and (when the outer has no rail of its own) `rail`
+ * up to the outer to draw in its slots, takes them back on unmount, and ignores its `panel`, `panelName`, `barLabel`,
+ * `folded` and `onFoldChange`.
+ *
+ * The look is kit.css (kit-* classes), which ships only with a page that uses the kit.
+ */
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useLingui } from "@lingui/react/macro";
+import "./kit.css";
+
+export interface KitPageProps {
+  /** The work: the place's own page. */
+  children: ReactNode;
+  /** A narrow rail on the work's left (Find within the place, ways in, filters), where the place has one. */
+  rail?: ReactNode;
+  /** The side panel's contents (the shell's: Find anything, then Scarlet). Null draws no panel and no bar: the work takes the whole width. */
+  panel: ReactNode;
+  /** The side panel's name, read aloud and on its fold control ("Scarlet and Find anything"). */
+  panelName: string;
+  /** The words on the bar at a phone's foot ("Ask Scarlet or find anything"). */
+  barLabel: string;
+  /** The place's main act, in the thumb dock above the bar on a phone. */
+  dock?: ReactNode;
+  /**
+   * The place's save or decide bar. On a phone it sits on top of the stack, bottom to top: the bar that raises the
+   * panel, the thumb dock, then this. From 1280 it keeps to the foot of the work. A place that draws its own pinned bar
+   * instead sets its `bottom` to `calc(var(--tabbar-h, 0px) + var(--kit-foot-h))`, which KitPage measures.
+   */
+  saveBar?: ReactNode;
+  /** The panel folded to a thin strip (1280 and wider). */
+  folded?: boolean;
+  /** Called when a person folds or opens the panel; the caller keeps it per person. Left out, the panel cannot fold. */
+  onFoldChange?: (folded: boolean) => void;
+  className?: string;
+}
+
+/** A slot an inner KitPage may fill in the outer one. */
+export type KitSlot = "rail" | "save" | "dock";
+
+/**
+ * What an outer KitPage gives a KitPage nested inside it: a way to claim a slot, and the slot's element once drawn. The
+ * inner page draws its rail, save bar and dock INTO those elements through a portal, so they stay inside the inner
+ * page's own React tree and keep every context a place provides around its frame. Null outside a KitPage.
+ *
+ * THE PLACE'S OWN SLOT WINS (the Ceiba's lost trail, 29 Nov 2026). The shell loads a place's exported Rail lazily and,
+ * where the place exports none, as a part that draws nothing, so "the shell passed a rail" cannot tell whether a rail
+ * will show. A rail the place's own frame draws is always real, so it is drawn and the shell's is set aside.
+ */
+export interface KitPageContextValue {
+  claim: (slot: KitSlot, on: boolean) => void;
+  slots: Readonly<Record<KitSlot, HTMLElement | null>>;
+}
+export const KitPageContext = createContext<KitPageContextValue | null>(null);
+
+/** The thumb dock's element on a phone, for a press that belongs there (the slip's). Null outside a KitPage. */
+const DockContext = createContext<HTMLElement | null>(null);
+export const useKitDock = (): HTMLElement | null => useContext(DockContext);
+
+/** Whether the page is wide enough for the panel to stand beside the work (1280). */
+export const WIDE_QUERY = "(min-width: 80rem)";
+export function useWide(): boolean {
+  const read = () => {
+    try {
+      return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches;
+    } catch {
+      return false;
+    }
+  };
+  const [wide, setWide] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(WIDE_QUERY);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return wide;
+}
+
+/** A chevron, drawn inline. `dir` is where it points. */
+function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
+  const d = dir === "left" ? "m15 18-6-6 6-6" : dir === "right" ? "m9 18 6-6-6-6" : "m6 9 6 6 6-6";
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** The height of an element as drawn, for the stack's offsets. */
+function useHeight(el: HTMLElement | null): number {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = () => setH(el.offsetHeight || 0);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+  return h;
+}
+
+export function KitPage(props: KitPageProps) {
+  const outer = useContext(KitPageContext);
+  return outer ? <NestedKitPage outer={outer} rail={props.rail} dock={props.dock} saveBar={props.saveBar}>{props.children}</NestedKitPage> : <OuterKitPage {...props} />;
+}
+
+const present = (node: ReactNode): boolean => node !== null && node !== undefined && node !== false;
+
+/** Claim one of the outer page's slots while this inner page has something for it. */
+function useClaim(claim: KitPageContextValue["claim"], slot: KitSlot, on: boolean) {
+  useLayoutEffect(() => {
+    if (!on) return;
+    claim(slot, true);
+    return () => claim(slot, false);
+  }, [claim, slot, on]);
+}
+
+/** A KitPage inside a KitPage: its children, and its rail, save bar and dock drawn into the outer's slots. */
+function NestedKitPage({ outer, children, rail, dock, saveBar }: { outer: KitPageContextValue; children: ReactNode; rail?: ReactNode; dock?: ReactNode; saveBar?: ReactNode }) {
+  const has = { rail: present(rail), save: present(saveBar), dock: present(dock) };
+  useClaim(outer.claim, "rail", has.rail);
+  useClaim(outer.claim, "save", has.save);
+  useClaim(outer.claim, "dock", has.dock);
+  const into = (on: boolean, node: ReactNode, el: HTMLElement | null) => (on && el ? createPortal(node, el) : null);
+  return (
+    <>
+      {children}
+      {into(has.rail, rail, outer.slots.rail)}
+      {into(has.save, saveBar, outer.slots.save)}
+      {into(has.dock, dock, outer.slots.dock)}
+    </>
+  );
+}
+
+function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
+  const { t } = useLingui();
+  // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
+  const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
+  const claim = useCallback((slot: KitSlot, on: boolean) => setHeld((h) => ({ ...h, [slot]: Math.max(0, h[slot] + (on ? 1 : -1)) })), []);
+  const innerRail = held.rail > 0;
+  const innerSave = held.save > 0;
+  const innerDock = held.dock > 0;
+  const hasRail = innerRail || present(ownRail);
+  const hasSave = innerSave || present(ownSaveBar);
+  const [railEl, setRailEl] = useState<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
+  const sheetId = useId();
+  const bar = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const hasPanel = panel !== null && panel !== undefined && panel !== false;
+  const canFold = Boolean(onFoldChange) && hasPanel;
+  const isFolded = canFold && folded;
+  const [footEl, setFootEl] = useState<HTMLElement | null>(null);
+  const [saveEl, setSaveEl] = useState<HTMLElement | null>(null);
+  const footH = useHeight(footEl);
+  const saveH = useHeight(saveEl);
+  const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px` } as CSSProperties;
+  const nested = useMemo<KitPageContextValue>(() => ({ claim, slots: { rail: railEl, save: saveEl, dock: dockEl } }), [claim, railEl, saveEl, dockEl]);
+
+  // The sheet open: Escape closes it and the bar takes focus back.
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        bar.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    // A press inside the sheet that moves the page (Find's result, a door) lowers it, so the page it opened is seen
+    // (live pass 3, 29 Nov 2026). The router's history events: wouter's pushState and replaceState, and Back.
+    const onMove = () => setOpen(false);
+    const moves = ["popstate", "pushState", "replaceState"] as const;
+    for (const m of moves) window.addEventListener(m, onMove);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      for (const m of moves) window.removeEventListener(m, onMove);
+    };
+  }, [open]);
+
+  const foldLabel = t({ message: `Fold ${panelName} away`, context: "shared kit, the side panel's fold control" });
+  const unfoldLabel = t({ message: `Open ${panelName}`, context: "shared kit, the side panel's fold control" });
+  const closeLabel = t({ message: `Close ${panelName}`, context: "shared kit, the side panel's sheet on a phone" });
+
+  return (
+    <KitPageContext.Provider value={nested}>
+    <DockContext.Provider value={dockEl}>
+      <div data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} className={`kit-page ${className}`} style={stack}>
+        <div data-kit-work="" data-rail={hasRail ? "" : undefined} className="kit-work">
+          {hasRail ? (
+            <aside ref={setRailEl} data-kit-rail="" className="kit-rail">
+              {innerRail ? null : ownRail}
+            </aside>
+          ) : null}
+          <div data-kit-reading="" className="kit-reading">
+            {children}
+            {hasSave ? (
+              <div ref={setSaveEl} data-kit-save="" className="kit-save">
+                {innerSave ? null : ownSaveBar}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* The side panel: beside the work from 1280, a sheet from the foot below that. Drawn once, and only when filled. */}
+        {hasPanel ? (
+        <aside
+          id={sheetId}
+          aria-label={panelName}
+          data-kit-panel=""
+          data-open={open ? "" : undefined}
+          role={open ? "dialog" : undefined}
+          aria-modal={open ? true : undefined}
+          className="kit-panel"
+        >
+          <div className="kit-panel-head">
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                bar.current?.focus();
+              }}
+              className="kit-control kit-close"
+            >
+              <Chevron dir="down" />
+              {closeLabel}
+            </button>
+            {canFold ? (
+              <button
+                type="button"
+                onClick={() => onFoldChange?.(!isFolded)}
+                aria-expanded={!isFolded}
+                aria-label={isFolded ? unfoldLabel : foldLabel}
+                title={isFolded ? unfoldLabel : foldLabel}
+                data-kit-fold=""
+                className="kit-control kit-fold"
+              >
+                <Chevron dir={isFolded ? "left" : "right"} />
+              </button>
+            ) : null}
+          </div>
+          <div data-kit-panel-body="" data-text-panel="" className="kit-panel-body">
+            {panel}
+          </div>
+        </aside>
+        ) : null}
+
+        {/* A phone's foot: the place's main act in the thumb dock, then the bar that raises the panel. */}
+        <div ref={setFootEl} data-kit-foot="" className="kit-foot">
+          <div ref={setDockEl} data-kit-dock="" className="kit-dock">
+            {innerDock ? null : ownDock}
+          </div>
+          {hasPanel ? (
+            <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
+              <span aria-hidden="true" className="kit-bar-dot" />
+              {barLabel}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </DockContext.Provider>
+    </KitPageContext.Provider>
+  );
+}

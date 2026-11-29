@@ -60,7 +60,8 @@ vi.mock("@/components/Layout", () => ({
 }));
 vi.mock("@/components/FaqSection", () => ({ default: () => null }));
 vi.mock("@/components/ExamplesBanner", () => ({ ExamplesBanner: () => null }));
-vi.mock("@/components/InfoTip", () => ({ default: () => null }));
+// The word a tip explains is the tip's children (InfoTip.tsx), so the stand-in keeps the word and drops the tip.
+vi.mock("@/components/InfoTip", () => ({ default: ({ children }: { children?: import("react").ReactNode }) => children ?? null }));
 vi.mock("@/lib/gameApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/gameApi")>()),
   useBrandImages: () => ({}),
@@ -108,7 +109,7 @@ import Quests from "./Quests";
 import ProsperityJourney from "./ProsperityJourney";
 import CoCreatorsGuide from "./CoCreatorsGuide";
 import HowWeCreate from "./HowWeCreate";
-import StewardRights from "./StewardRights";
+import StewardRights from "@/components/rights/StewardRightsChapter";
 import { PROSPERITY_JOURNEY } from "@shared/pageContent/journeys";
 import { CO_CREATORS_GUIDE_PAGE } from "@shared/pageContent/coCreatorsGuide";
 import type { PageSpec } from "@shared/pageContent/types";

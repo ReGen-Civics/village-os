@@ -93,6 +93,7 @@ export function SeraTop({
   sera,
   queue,
   witness,
+  approvals = 0,
   onReload,
 }: {
   sera: SeraOnReview;
@@ -100,10 +101,12 @@ export function SeraTop({
   onReload?: () => Promise<void>;
   queue: { batches?: QueueBatch[]; openDrafts?: unknown[] } | null;
   witness: number;
+  /** The one-tap approvals waiting on this person (Your work's Approvals section). */
+  approvals?: number;
 }) {
   return (
     <>
-      <SeraSummaryLine read={sera.read} witness={witness} />
+      <SeraSummaryLine read={sera.read} witness={witness} approvals={approvals} />
       <SeraDifferences read={sera.read} draftOpen={(queue?.openDrafts ?? []).length > 0} onRetry={sera.load} onReload={onReload} />
     </>
   );
@@ -113,7 +116,7 @@ export function SeraTop({
 export function SeraMemberPage({ sera }: { sera: SeraOnReview }) {
   return (
     <>
-      <h1 className="text-2xl font-bold text-foreground"><Trans context="review page">Review</Trans></h1>
+      <h1 className="text-2xl font-bold text-foreground"><Trans context="review page">Waiting on you</Trans></h1>
       <SeraDifferences read={sera.read} draftOpen={false} onRetry={sera.load} />
     </>
   );

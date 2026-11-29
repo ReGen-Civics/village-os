@@ -29,6 +29,7 @@ import QuestEnginePrice, { type EngineUse } from "@/components/valuation/QuestEn
 import { usePrefill } from "@/lib/profilePrefill";
 import { linesToList, listToLines } from "@/lib/questBoard";
 import QuestRootsEditor from "./QuestRootsEditor";
+import QuestStepNeedsEditor from "./QuestStepNeedsEditor";
 import QuestSafetyEditor from "@/components/admin/QuestSafetyEditor";
 
 export default function QuestsTab({ password }: { password: string }) {
@@ -106,7 +107,7 @@ export default function QuestsTab({ password }: { password: string }) {
           flight cannot be deleted until those claims are consented or declined.
         </Trans></p>
         {/* The Treasurer prices quests beside the engine (quest re-price Q3). */}
-        <a href="/pricing" className="inline-block mt-2 text-sm font-semibold text-emerald-800 underline"><Trans context="admin quests">Price the quests on the pricing desk</Trans></a>
+        <a href="/governance/treasury#prices" className="inline-block mt-2 text-sm font-semibold text-emerald-800 underline"><Trans context="admin quests">Price the quests on the pricing desk</Trans></a>
       </div>
 
       <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
@@ -391,6 +392,24 @@ export default function QuestsTab({ password }: { password: string }) {
                         questId={q.id}
                         roots={Array.isArray(q.archetypes) ? q.archetypes : []}
                         suggested={q.archetypesSuggested === true}
+                        password={password}
+                      />
+                    </div>
+                  </details>
+                )}
+                {/* Which steps need their own submission (0439): its own Save, like the roots. */}
+                {!q.isExample && (
+                  <details className="mt-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <summary className="text-xs font-semibold text-muted-foreground cursor-pointer select-none min-h-11 flex items-center">
+                      <Trans context="admin quest step needs">Steps that need a photo, document or words</Trans>
+                      {Array.isArray(q.stepNeeds) && q.stepNeeds.some(Boolean) ? ` (${q.stepNeeds.filter(Boolean).length})` : ""}
+                    </summary>
+                    <div className="mt-3">
+                      <QuestStepNeedsEditor
+                        key={JSON.stringify([q.id, q.steps ?? [], q.stepNeeds ?? []])}
+                        questId={q.id}
+                        steps={Array.isArray(q.steps) ? q.steps : []}
+                        stepNeeds={Array.isArray(q.stepNeeds) ? q.stepNeeds : []}
                         password={password}
                       />
                     </div>

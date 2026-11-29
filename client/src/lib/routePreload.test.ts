@@ -62,8 +62,23 @@ describe("lazyRoutesFromApp, against the real App.tsx", () => {
     // Everything except the eager three (/, /login, /404), the /seat-applications/:id redirect
     // to /role-applications/:id (members say role, 2026-10-21) and the /roles/draft redirect
     // to /roles/select (the board is "select" now, 2026-11-10), the /join and /apply redirects to /roles
-    // and the /tokens redirect to /wallet (one page called Wallet, 2026-11-25) is lazy today.
-    expect(routes.length).toBeGreaterThanOrEqual(declared - 8);
+    // and the /tokens redirect to /wallet (one page called Wallet, 2026-11-25), and the /review, /decisions and
+    // /decisions/:id redirects into /governance (the lead, 26 Nov 2026: call it governance), the /budget redirect
+    // to /governance/treasury#cash-budget (the cash budget folded into Governance, the lead, 27 Nov 2026), the
+    // /role-measures redirect to /admin/role-progress#role-measures (its own page, 27 Nov 2026), the
+    // /treasury, /cash-payouts and /pricing redirects to their sections of the one Treasury (27 Nov 2026), and the
+    // /game-mechanics redirect to /governance/how#game-mechanics (Game Mechanics folded into How we work together,
+    // 26 Nov 2026), and the /approvals, /changes, /changes/:id and /governance/decisions/changes redirects into Your
+    // work and Decisions (the lead, 27 Nov 2026: the folds), and the /feedback redirect into the guide's panel (the
+    // feedback fold, 27 Nov 2026), and the
+    // /photographs redirect to /places#photos (the places fold, 26 Nov 2026), and the four old
+    // addresses of Rights and agreements (/exit-policy, /good-neighbor, /resident-rights, /steward-rights, redirects
+    // to /rights since the rights fold, 27 Nov 2026), and the four old season addresses (/season-plans,
+    // /season-plans/mine, /season-places, /aligned, redirects to /season tabs since the season fold, 27 Nov 2026), and the /first-walk redirect home (the page was
+    // removed on 27 Nov 2026) is lazy today.
+    // The treasury's three (/treasury, /cash-payouts, /pricing) are counted above, beside /budget.
+    // /season-plan redirects to /season#plan (28 Nov 2026: two notices linked to an address with no page).
+    expect(routes.length).toBeGreaterThanOrEqual(declared - 33);
     expect(routes.length).toBeGreaterThan(60);
   });
 
@@ -76,7 +91,7 @@ describe("lazyRoutesFromApp, against the real App.tsx", () => {
   it("keeps App.tsx's order, because wouter's Switch takes the first match", () => {
     const i = (p: string) => routes.findIndex((r) => r.path === p);
     expect(i("/profile/characters")).toBeLessThan(i("/profile/:handle"));
-    expect(i("/decisions")).toBeLessThan(i("/decisions/:id"));
+    expect(i("/governance/decisions")).toBeLessThan(i("/governance/decisions/:id"));
   });
 
   it("reads a route that renders a lazy page with props, and leaves a redirect out", () => {

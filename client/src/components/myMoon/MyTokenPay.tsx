@@ -18,6 +18,7 @@ import * as api from "./moonApi";
 import { ERROR, INPUT, LABEL, MUTED, SMALL_BTN } from "./moonUi";
 import { CONTRIBUTION_TOKEN_SLUG, CREDITS_TOKEN_SLUG } from "@shared/contributionToken";
 import { TokenText, useShareNames } from "@/components/ContributionWord";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const count = (n: number) => n.toLocaleString();
 
@@ -52,7 +53,7 @@ function Reply({ line, onDone }: { line: PayBoardTokenLine; onDone: () => Promis
     <div className="flex flex-col gap-2">
       <label className={LABEL}>
         <Trans context="my token pay">Your answer</Trans>
-        <textarea value={text} rows={2} maxLength={1000} onChange={(e) => setText(e.target.value)} className={INPUT} />
+        <GrowingTextField value={text} rows={2} maxLength={1000} onChange={(e) => setText(e.target.value)} className={INPUT} />
       </label>
       {error ? <p role="alert" className={ERROR}>{error}</p> : null}
       <button type="button" className={`${SMALL_BTN} self-start`} disabled={!text.trim()} onClick={send}><Trans context="my token pay">Send your answer</Trans></button>

@@ -74,15 +74,15 @@ describe("categories come from the data's own grouping", () => {
     expect(questCategory(null)).toBe(NO_CIRCLE);
   });
 
-  it("filters to one category in the list's own order, and lists categories with their counts", () => {
+  it("filters to one category in the list's own order, and lists categories with no count of who applies (R78, P3-6)", () => {
     const quest = item("q", questCategory("Garden"), { kind: "quest", way: "quest" });
     const list = [garden[0], kitchen, quest, garden[1]];
     expect(inCategory(list, roleCategory("c-garden")).map((i) => i.key)).toEqual(["a", "b"]);
     expect(inCategory(list, null).map((i) => i.key)).toEqual(["a", "k", "q", "b"]);
     expect(categoriesOf(list, (k) => k.toUpperCase())).toEqual([
-      { key: "circle:c-garden", label: "CIRCLE:C-GARDEN", count: 2 },
-      { key: "circle:c-kitchen", label: "CIRCLE:C-KITCHEN", count: 1 },
-      { key: "quest:garden", label: "QUEST:GARDEN", count: 1 },
+      { key: "circle:c-garden", label: "CIRCLE:C-GARDEN" },
+      { key: "circle:c-kitchen", label: "CIRCLE:C-KITCHEN" },
+      { key: "quest:garden", label: "QUEST:GARDEN" },
     ]);
   });
 });

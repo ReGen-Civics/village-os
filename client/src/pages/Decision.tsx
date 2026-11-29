@@ -24,6 +24,7 @@
  * engine's to compute, and a page that guessed at them would eventually show a
  * member a number the close route did not agree with.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
@@ -77,6 +78,7 @@ import {
 } from "@/components/governance/governanceApi";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * WHAT EACH METHOD MEANS, and its authority is `BALLOT_METHODS` in
@@ -141,7 +143,7 @@ export function appliedToShow(
 export const DECISION_METHOD_TIPS = METHOD_TIP;
 export const DECISION_WEIGHT_TIPS = WEIGHT_MODE_TIP;
 
-export default function Decision() {
+function Decision() {
   const noun = useDecisionNoun();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -319,7 +321,7 @@ export default function Decision() {
           <h1 className={H2}><Trans context="Decision, h1">No such decision</Trans></h1>
           <p className="mt-2 text-muted-foreground"><Trans context="Decision, p">It may have been withdrawn, or the link may be wrong.</Trans></p>
           <Link
-            href="/decisions"
+            href="/governance/decisions"
             className={`${BTN_NOTICE} mt-6`}
           >
             <Trans context="Decision, Link">Everything the village is deciding
@@ -368,7 +370,7 @@ export default function Decision() {
       {/* A phone keeps room at the bottom for the bar under the thumb when it is the reader's turn. */}
       <div className={`container max-w-6xl px-4 py-8${myTurn ? " pb-32 lg:pb-8" : ""}`}>
         <Link
-          href="/decisions"
+          href="/governance/decisions"
           className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Trans context="Decision, Link"><ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -380,12 +382,10 @@ export default function Decision() {
             {noun(ballot.subjectType)}
           </span>
           <span className="text-xs text-muted-foreground">
-            <Trans context="Decision, span">Decided by {ballot.method}
-            <InfoTip tip={METHOD_TIP[ballot.method] ?? UNKNOWN_METHOD_TIP} label="What this method means" /></Trans>
+            <Trans context="Decision, span">Decided by <InfoTip tip={METHOD_TIP[ballot.method] ?? UNKNOWN_METHOD_TIP}>{ballot.method}</InfoTip></Trans>
           </span>
           <span className="text-xs text-muted-foreground">
-            <Trans context="Decision, span">{ballot.electorateCount} on the roll, {weightText(ballot.totalWeight)} weight between them
-            <InfoTip tip={WEIGHT_MODE_TIP[ballot.weightMode] ?? UNKNOWN_WEIGHT_TIP} label="How weight was decided" /></Trans>
+            <Trans context="Decision, span">{ballot.electorateCount} on the roll, {weightText(ballot.totalWeight)} <InfoTip tip={WEIGHT_MODE_TIP[ballot.weightMode] ?? UNKNOWN_WEIGHT_TIP}>weight</InfoTip> between them</Trans>
           </span>
         </div>
 
@@ -459,6 +459,7 @@ export default function Decision() {
               <DecisionOutcome
                 ballot={ballot}
                 landing={landing}
+                refused={ballot.launchHeld ?? null}
                 /* "WHAT CHANGED" IS WRITTEN IN DIALS, AND A POWER IS NOT ONE.
                    This card renders each applied key as "<key> now holds the
                    value the village voted for", which is exactly right for a
@@ -530,7 +531,7 @@ export default function Decision() {
                 nominee has to have met the decline before they meet the
                 acceptance checkbox. It renders on a CLOSED launch vote too,
                 where it is the record of who was asked and what they said. */}
-            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} />}
+            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} refused={!!ballot?.launchHeld} />}
 
             {open && user && (
               <div id="your-answer" className="scroll-mt-24 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -641,7 +642,7 @@ export default function Decision() {
                     <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                       <Trans context="Decision, p">The roll was told this vote was open and will be told it is not. This sentence is what they read.
                     </Trans></p>
-                    <textarea
+                    <GrowingTextField
                       id="withdraw-reason"
                       rows={3}
                       value={withdrawReason}
@@ -700,11 +701,7 @@ export default function Decision() {
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                   <Trans context="Decision, h2"><Compass className="w-4 h-4 text-notice" aria-hidden="true" />
-                  How this serves the village's purpose
-                  <InfoTip
-                    tip="The person who opened this vote wrote one line on how it serves the governing purpose statement. It was written before the vote opened and stays on the record afterwards."
-                    label="Why this is here"
-                  /></Trans>
+                  <InfoTip tip="The person who opened this vote wrote one line on how it serves the governing purpose statement. It was written before the vote opened and stays on the record afterwards.">How this serves the village's purpose</InfoTip></Trans>
                 </h2>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
                   {ballot.purposeAlignment}
@@ -716,11 +713,7 @@ export default function Decision() {
             <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <Trans context="Decision, h2"><FileText className="w-4 h-4 text-notice" aria-hidden="true" />
-                What is being voted on
-                <InfoTip
-                  tip="This document was snapshotted when the ballot opened and cannot change while it runs. What is voted on is what was checked."
-                  label="Why the document is frozen"
-                /></Trans>
+                <InfoTip tip="This document was snapshotted when the ballot opened and cannot change while it runs. What is voted on is what was checked.">What is being voted on</InfoTip></Trans>
               </h2>
               {stranger ? (
                 <p className="mt-2 text-sm text-muted-foreground"><Trans context="Decision, p">Members read the document once they sign in.</Trans></p>
@@ -845,7 +838,7 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
           return (
             <li key={p.id} className="border-l-2 border-border pl-3">
               <Link
-                href={`/decisions/${p.id}`}
+                href={`/governance/decisions/${p.id}`}
                 className="text-sm font-semibold text-notice hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {word ? `${word}, ` : ""}
@@ -859,3 +852,7 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
     </section>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decision);

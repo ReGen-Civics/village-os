@@ -24,7 +24,6 @@ import { authToken } from "@/lib/gameApi";
 import { rememberMapAvailable } from "@/lib/landing";
 import { Download, Link2, List, Map as MapIcon, X } from "lucide-react";
 import { ExamplesBanner, useExampleModules } from "@/components/ExamplesBanner";
-import { FirstWalkInvite } from "@/pages/FirstWalk";
 import PowerMap from "@/components/power/PowerMap";
 import Breadcrumb from "@/components/power/Breadcrumb";
 import Legend from "@/components/power/Legend";
@@ -390,7 +389,7 @@ export default function VillageMap() {
           the title down, so the hearths are not met after a light band. */}
       <section className="circle-lens py-6 sm:py-10 bg-background text-foreground">
         <div className="container text-center">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-2 sm:mb-3"><Trans context="VillageMap, h1">How Power Is Held</Trans></h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-2 sm:mb-3"><Trans context="VillageMap, h1">Circles</Trans></h1>
           <p className="hidden sm:block text-muted-foreground max-w-xl mx-auto">
             <Trans context="VillageMap, p">The village's shape, how each circle decides, who holds each role, and the roles waiting
             for someone like you.
@@ -524,9 +523,6 @@ export default function VillageMap() {
               {EXAMPLE_SETS.filter((s) => exampleModules.includes(s.id)).map((s) => (
                 <ExamplesBanner key={s.id} moduleId={s.id} noun={s.noun} />
               ))}
-              <div className="max-w-2xl mx-auto text-left mt-4 mb-2">
-                <FirstWalkInvite />
-              </div>
 
               <SearchBar data={data} onPick={pickFromSearch} />
 
