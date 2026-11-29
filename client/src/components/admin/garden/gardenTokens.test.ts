@@ -476,13 +476,6 @@ describe("what the garden's stylesheet promises a host page", () => {
       expect(flat).toContain("calc(var(--gd-w) * 1cqw)");
     });
 
-    it("draws the view switch only where the frame has two columns: nothing to switch where she is first and the places follow", () => {
-      // Hidden by its own rule, and drawn inside the frame's two-column container rule, never by the window's width.
-      expect(flat).toMatch(/\n\.gd-view \{\s*display: none;\s*\}/);
-      expect(wide).toMatch(/\.gd-view \{\s*display: flex;\s*\}/);
-      expect(flat.slice(0, flat.indexOf("@container (min-width: 64rem)"))).not.toMatch(/\.gd-view \{\s*display: flex;/);
-    });
-
     it("does all of it with the window's own units and container rules: still one @media, the reduced-motion guard", () => {
       expect(gardenCss.match(/@media/g)).toHaveLength(1);
     });

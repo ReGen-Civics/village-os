@@ -187,7 +187,7 @@ export default function AdminHelperHost({
   const seated = garden && dockOn;
   const seatNow = useRef({ seated, seat });
   seatNow.current = { seated, seat };
-  // The frame and the band read this: with the dock off her slot stays shut and no view switch is drawn.
+  // The frame reads this: with the dock off her slot stays shut.
   useEffect(() => {
     if (!garden) return;
     setGuidePresent(dockOn);
