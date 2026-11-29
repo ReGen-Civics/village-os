@@ -12,6 +12,7 @@ import { KitYourMove } from "@/components/kit/KitPieces";
 import { hallGroupOf } from "./hallGroups";
 import HallRecapCard from "./HallRecapCard";
 import HallReportCard from "./HallReportCard";
+import HallFormCard from "./HallFormCard";
 
 export function useHallArrangement(): ReviewArrangement {
   const { t, i18n } = useLingui();
@@ -31,10 +32,11 @@ export function useHallArrangement(): ReviewArrangement {
       </div>
     );
   };
-  /** Decided in place: a moon recap's work (its row keeps its door, its work row opens under it) and a report's close. */
+  /** Decided in place: a moon recap's work (its row keeps its door, its work row opens under it), a report's close, a form's answer. */
   const card = (item: InboxItem, onDone: () => void) =>
     item.source === "recap" ? <HallRecapCard key={item.key} item={item} onDone={onDone} />
       : item.source === "report" ? <HallReportCard key={item.key} item={item} onDone={onDone} />
+      : item.source === "form" ? <HallFormCard key={item.key} item={item} onDone={onDone} />
         : null;
   return {
     groupOf: hallGroupOf,
