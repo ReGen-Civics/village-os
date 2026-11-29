@@ -20,6 +20,7 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { addSuppression } from "../lib/comms/suppressions";
 import { addProposal, proposalById } from "../repos/agentProposals";
 import { insertOpenProposal } from "../repos/openProposals";
+import { insertApplication } from "../repos/seatApplications";
 import { usersRepo } from "../repos/users";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { loadVariables } from "../lib/variables";
@@ -231,6 +232,27 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
       expect(state.sent.map((m) => m.subject)).toEqual(["Welcome, Pat"]);
       expect((await proposalById(pool, id))?.status).toBe("sent");
       expect((await call("POST", `/api/admin/letter-drafts/${other}/discard`, undefined, WELCOMER.id)).status).toBe(200);
+    });
+
+    it("never a letter about her own application (review of train 154): it is not listed and reads as missing", async () => {
+      // Her own member application, for a role she applies to while she holds the welcoming role.
+      const own = "sa-ld-own-application";
+      await insertApplication(pool, {
+        id: own, candidateUserId: WELCOMER.id, proposedBy: WELCOMER.id, seatIds: [], note: null, deliverables: null,
+        settings: { v: 1 } as any, settingsHash: "h", termEndsAt: new Date("2027-01-01T00:00:00Z"), termSeasonId: null,
+        termFollowsSeason: false, startsAt: null, status: "awaiting-holder",
+      } as any);
+      const mine = await draft(own);
+      const theirs = await draft(REF);
+      const list = await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id);
+      expect(list.body.letters.map((l: any) => l.id)).toContain(theirs);
+      expect(list.body.letters.map((l: any) => l.id)).not.toContain(mine);
+      expect((await call("PUT", `/api/admin/letter-drafts/${mine}`, { subject: "Me", body: BODY }, WELCOMER.id)).status).toBe(404);
+      expect((await call("POST", `/api/admin/letter-drafts/${mine}/send`, undefined, WELCOMER.id)).status).toBe(404);
+      expect((await call("POST", `/api/admin/letter-drafts/${mine}/discard`, undefined, WELCOMER.id)).status).toBe(404);
+      expect((await proposalById(pool, mine))?.status).toBe("waiting");
+      // CONTROL: the admin sees it.
+      expect((await call("GET", "/api/admin/letter-drafts", undefined, ADMIN.id)).body.letters.map((l: any) => l.id)).toContain(mine);
     });
 
     it("a letter naming no application stays an admin's: she does not see it, and it reads as missing", async () => {

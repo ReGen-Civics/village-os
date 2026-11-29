@@ -16,8 +16,13 @@
  *                                   token (`cameThroughAnAgent`), the way
  *                                   `voiceViewerOf` refuses one.
  *
- * Agents never: an agent account seated in the role gets none of this through
- * the role, and neither does the holder's own account through the connector.
+ * Agents never DECIDE or ACT: an agent account seated in the role gets none of
+ * this through the role, and every write stays a person's (ALWAYS_A_PERSON).
+ * A holder's own agent may READ what the holder may read when the holder asks
+ * it (Rye, 29 Nov 2026: "Agents can read applications if their role tells them
+ * to and has the power (for example me asking my agents to)"), so the deciders'
+ * rule and the reads count the holder through the connector; `welcomesPeople`
+ * still refuses a connector call on the doors it guards.
  *
  * THE ROLE THAT DECIDES BESIDE IT (Rye, 29 Nov 2026: "Community building
  * steward", asked who the community lead role is among the people who decide

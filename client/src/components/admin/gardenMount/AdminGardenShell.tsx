@@ -168,6 +168,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const lanterns = useLanterns(ground === null);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
+  // Since when a row waits, in words ("Since 2 Nov"), never the stored time stamp: the strip shows it on hover and says it
+  // to a screen reader (the live village showed "2026-11-02T20:33:35.000Z" there, 29 Nov 2026).
+  const sinceWords = (at: string | null | undefined): string | null => {
+    const when = at ? new Date(at) : null;
+    if (!when || Number.isNaN(when.getTime())) return null;
+    const day = new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(when);
+    return t({ message: `Since ${day}`, context: "garden needs strip, since when a card has waited (a short date)" });
+  };
   // The "Needs you" strip: the list's own first rows, each a door to where it is decided, from the same read as the lanterns.
   const needsItems: NeedsItem[] = lanterns.phase === "ready"
     ? (lanterns.items ?? []).map((row) => {
@@ -177,7 +185,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           key: row.key,
           place,
           what: row.summary,
-          ...(row.filedAt ? { since: row.filedAt } : {}),
+          ...(sinceWords(row.filedAt) ? { since: sinceWords(row.filedAt)! } : {}),
           door: tabThere ? { onOpen: () => onOpenTab(tabThere) } : { href: row.decideAt },
         };
       })

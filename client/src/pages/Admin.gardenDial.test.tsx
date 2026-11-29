@@ -209,22 +209,44 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     resetUnsavedForTests();
   });
 
+  it("with unsaved edits open, a link to a place's VIEW asks first too, and staying keeps the panel (review of train 154)", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { setUnsaved, unsavedCount, resetUnsavedForTests } = await import("@/lib/unsavedChanges");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
+    setUnsaved("faq-draft", 2);
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    window.confirm = ask;
+    navigate("/admin?place=store&view=now");
+    await waitFor(() => expect(here()).toBe("/admin?tab=faqs"));
+    // Give the router's own effect its turn: it must not draw the view over the kept panel.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(ask).toHaveBeenCalled();
+    expect(document.querySelector('[data-place-page="store:now"]')).toBeNull();
+    expect(tabDrawn("faqs")).toBe(true);
+    expect(unsavedCount()).toBe(2);
+    resetUnsavedForTests();
+  });
+
   it("a tab opened from a place's view leaves no place or view in the address, and stays drawn", async () => {
     // A view's door to an old room calls the same setActiveTab a door on the grounds does (the Spring's "Open What is
     // failing"). The view's whole address goes, its own parameters too, or the follower would draw the view again.
     serve("on");
-    // The address names a place and a view with a parameter. The Hall draws no views of its own on this tree, so the
-    // grounds draw, and its door calls setActiveTab with place, view and id still in the address.
-    window.history.replaceState({}, "", "/admin?place=hall&view=waiting&id=7");
+    // The address names a place's view with a parameter (every place draws views on this tree): the Fire's Today. One
+    // of the place's old rooms, pressed in its row while the view is open, calls the shell's own setActiveTab.
+    window.history.replaceState({}, "", "/admin?place=fire&view=today&id=7");
     render(<Admin />);
-    const door = await waitFor(() => {
-      const d = document.querySelector<HTMLElement>('[data-garden-home] [data-place="hall"]');
-      expect(d).toBeTruthy();
-      return d!;
+    const room = await waitFor(() => {
+      const r = document.querySelector<HTMLElement>('[data-garden-place="fire"] [data-admin-tab]');
+      expect(r).toBeTruthy();
+      return r!;
     });
-    fireEvent.click(door);
-    await waitFor(() => expect(document.querySelector('[data-garden-place="hall"]')).toBeTruthy());
-    expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/);
+    const key = room.getAttribute("data-admin-tab")!;
+    fireEvent.click(room);
+    await waitFor(() => expect(here()).toBe(`/admin?tab=${key}`));
     // And it stays: the follower finds no view in the address to put back.
     await new Promise((r) => setTimeout(r, 50));
     expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/);
