@@ -19,6 +19,7 @@
  * paths — budget math, cycle close, consent caps — and they change through
  * exactly one admin endpoint, which is where the single async write lives.
  */
+import { legacyChoice } from "../../shared/choiceValue";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import {
   VARIABLES,
@@ -188,7 +189,8 @@ export function allVariables(): Array<
     const shown = def.movedToSecret ? undefined : raw;
     return {
       ...def,
-      value: shown ?? def.default,
+      // A saved "1" or "0" on a dial that became a choice reads as the choice it names, so the form shows On or Off.
+      value: def.type === "choice" ? legacyChoice(def.choices, shown ?? def.default) : (shown ?? def.default),
       parsed: parseVariable(def, shown),
       isDefault: raw === undefined || raw === def.default,
       // A SECOND FACT, and not the negation of the first. `isDefault` asks
