@@ -5,11 +5,11 @@
  * nothing: its look is kit.css, imported by the kit's own files, and no kit file carries a Tailwind utility.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { useState } from "react";
+import { Suspense, createContext, lazy, useContext, useState, type ReactNode } from "react";
 import { KitPage } from "./KitPage";
 
 afterEach(cleanup);
@@ -180,17 +180,55 @@ describe("a KitPage inside a KitPage", () => {
     expect(container.querySelector("[data-kit-save]")!.textContent).toBe("Save the price");
   });
 
-  it("hands its rail up when the outer has none, and drops it when the outer has one", () => {
+  it("draws its rail in the outer's rail column, and the place's own rail wins over the shell's", () => {
     const first = render(outer(inner({ rail: <nav>Inner rail</nav> })));
     expect(first.container.querySelectorAll("[data-kit-rail]")).toHaveLength(1);
     expect(first.container.querySelector("[data-kit-rail]")!.textContent).toBe("Inner rail");
     expect(first.container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
     first.unmount();
 
-    const second = render(outer(inner({ rail: <nav>Inner rail</nav> }), { rail: <nav>The place's rail</nav> }));
+    const second = render(outer(inner({ rail: <nav>Inner rail</nav> }), { rail: <nav>The shell's rail</nav> }));
     expect(second.container.querySelectorAll("[data-kit-rail]")).toHaveLength(1);
-    expect(second.container.querySelector("[data-kit-rail]")!.textContent).toBe("The place's rail");
-    expect(screen.queryByText("Inner rail")).toBeNull();
+    expect(second.container.querySelector("[data-kit-rail]")!.textContent).toBe("Inner rail");
+    expect(screen.queryByText("The shell's rail")).toBeNull();
+    second.unmount();
+
+    // With no inner rail, the shell's rail is drawn as before.
+    const third = render(outer(inner(), { rail: <nav>The shell's rail</nav> }));
+    expect(third.container.querySelector("[data-kit-rail]")!.textContent).toBe("The shell's rail");
+  });
+
+  it("THE CEIBA: a place that exports no Rail still shows its frame's trail, though the shell passed a rail that draws nothing", async () => {
+    // The shell's loader: a place that leaves out `Rail` gets a lazy part that draws nothing, and it is still a rail prop.
+    const NoRail = lazy(async () => ({ default: (): ReactNode => null }));
+    const shellRail = (
+      <Suspense fallback={null}>
+        <NoRail />
+      </Suspense>
+    );
+    // The road's frame (client/src/components/road/frame.tsx): its trail on the rail, its act in the dock.
+    const roadFrame = inner({ rail: <nav aria-label="The road to launch">Fourteen stones</nav>, dock: <button type="button">Host the first night</button> });
+    const { container } = render(outer(roadFrame, { rail: shellRail }));
+    await act(async () => {});
+    expect(screen.getByRole("navigation", { name: "The road to launch" }).textContent).toBe("Fourteen stones");
+    expect(container.querySelector("[data-kit-rail]")!.textContent).toBe("Fourteen stones");
+    expect(container.querySelector("[data-kit-dock]")!.textContent).toBe("Host the first night");
+  });
+
+  it("keeps the contexts a place provides around its frame: the rail and dock are portals inside the place's own tree", () => {
+    const Road = createContext("no road");
+    const Trail = () => <nav>{useContext(Road)}</nav>;
+    const Act = () => <button type="button">{useContext(Road)} act</button>;
+    const { container } = render(
+      outer(
+        <Road.Provider value="fourteen stones">
+          {inner({ rail: <Trail />, dock: <Act />, saveBar: <p>{"saved"}</p> })}
+        </Road.Provider>,
+      ),
+    );
+    expect(container.querySelector("[data-kit-rail]")!.textContent).toBe("fourteen stones");
+    expect(container.querySelector("[data-kit-dock]")!.textContent).toBe("fourteen stones act");
+    expect(container.querySelectorAll("[data-kit-rail]")).toHaveLength(1);
   });
 
   it("hands its dock up to the outer's thumb dock", () => {
