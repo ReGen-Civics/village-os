@@ -16,7 +16,7 @@ const pageText = (file: string) => readFileSync(resolve(PAGES, file + ".tsx"), "
 /** The router's lazy pages: component name to page file (client/src/pages/<file>.tsx). */
 const lazyPages = new Map([...app.matchAll(/^const (\w+) = (?:lazyPage|brochurePage)\(\(\) => import\("\.\/pages\/(\w+)"\)\);/gm)].map((m) => [m[1], m[2]] as const));
 /** The page files that carry the garden's gate. */
-const gatedFiles = readdirSync(PAGES).filter((f) => f.endsWith(".tsx") && pageText(f.replace(/\.tsx$/, "")).includes("\nfunction gardenKept(")).map((f) => f.replace(/\.tsx$/, ""));
+const gatedFiles = readdirSync(PAGES).filter((f) => f.endsWith(".tsx") && pageText(f.replace(/\.tsx$/, "")).includes("\nexport default gardenGate(")).map((f) => f.replace(/\.tsx$/, ""));
 /** The router's components whose page carries the gate. */
 const wrapped = [...lazyPages].filter(([, file]) => gatedFiles.includes(file)).map(([c]) => c);
 /** Every route that draws a component: [path, component]. */
@@ -58,7 +58,7 @@ describe("the outside pages", () => {
       const text = pageText(file);
       expect(text.includes(`${GARDEN_GATE_IMPORTS}\n`), `${file} lacks the gate's imports`).toBe(true);
       // The page's own function, by its own name (ChangeRequest.tsx names it ChangeRequestPage).
-      const fn = text.match(/\nexport default function (\w+)InGarden\(\) \{/)?.[1] ?? "";
+      const fn = text.match(/\nexport default gardenGate\((\w+)\);/)?.[1] ?? "";
       expect(fn, `${file} has no gated default export`).not.toBe("");
       expect(text.endsWith(gardenGate(fn)), `${file} has drifted from shared/gardenOutsideGate.ts`).toBe(true);
       expect(text).toContain(`\nfunction ${fn}() {`);

@@ -52,9 +52,7 @@
  * which a proposal naming a person can be redacted before it lands. The
  * textarea is the point of the screen.
  */
-import { Redirect as GardenRedirect } from "wouter";
-import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
-import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue";
 import OwedPostings from "@/components/review/OwedPostings";
@@ -977,23 +975,6 @@ function Review() {
   );
 }
 
-/*
- * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
- * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
- * shared/gardenOutsideGate.ts says why they are here and what they read.
- */
-function gardenKept(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export default function ReviewInGarden() {
-  const user = useGardenAuth().user;
-  const here = window.location.pathname + window.location.search;
-  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1";
-  if (inGarden) return <GardenRedirect to={`/admin?tab=outside&page=${encodeURIComponent(here)}${window.location.hash}`} replace />;
-  return <Review />;
-}
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.tsx; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Review);

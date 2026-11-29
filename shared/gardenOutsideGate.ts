@@ -14,11 +14,10 @@
  *   this person has not chosen the old admin       localStorage `admin.gardenOldAdmin:<id>` is not "1"
  * On /admin itself the gate never sends anywhere: that is where Admin draws the page.
  *
- * WHY THESE LINES, AND NOTHING FROM THE ADMIN FOLDER. Each of these pages is a route a member can open, so by the size
- * pass's rule (guard-admin-chunks, scripts/admin-on-member.json) everything it reaches, lazily or not, is member code,
- * and the members' side may not grow for the garden. The gate uses only names every page already has (wouter's
- * Redirect, `useAuth`, `hasAdminAccess`) and the browser's own storage, so a member's files are what they were. The
- * garden reaches the page from the admin side instead, which costs members nothing.
+ * WHY ONE LINE, AND NOTHING FROM THE ADMIN FOLDER. Each of these pages is a route a member can open, so by the size
+ * pass's rule (guard-admin-chunks, scripts/admin-on-member.json) everything it reaches is member code, and the members'
+ * side may not grow for the garden. The gate itself lives once in client/src/lib/gardenGate.tsx and uses only names
+ * every page already has; sixteen copies of it in the pages cost the members' side a block (measured 28 Nov).
  *
  * gardenOutsidePages.test.ts holds every gardened page to this text, so the copies cannot drift.
  *
@@ -28,35 +27,14 @@
 /** The address prefix of an outside page inside the garden. */
 export const GARDEN_OUTSIDE_ADDRESS = "/admin?tab=outside&page=";
 
-/** The import lines a gardened page adds, aliased so they never meet the page's own names. */
-export const GARDEN_GATE_IMPORTS = [
-  `import { Redirect as GardenRedirect } from "wouter";`,
-  `import { useAuth as useGardenAuth } from "@/contexts/AuthContext";`,
-  `import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";`,
-].join("\n");
+/** The import line a gardened page adds (client/src/lib/gardenGate.tsx: outside the admin folder, one copy). */
+export const GARDEN_GATE_IMPORTS = `import { gardenGate } from "@/lib/gardenGate";`;
 
 /** The lines a gardened page ends with: `page` is the name of its own (no longer default-exported) function. */
 export function gardenGate(page: string): string {
   return `
-/*
- * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
- * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
- * shared/gardenOutsideGate.ts says why they are here and what they read.
- */
-function gardenKept(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export default function ${page}InGarden() {
-  const user = useGardenAuth().user;
-  const here = window.location.pathname + window.location.search;
-  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(\`admin.gardenOldAdmin:\${user?.id ?? ""}\`) !== "1";
-  if (inGarden) return <GardenRedirect to={\`/admin?tab=outside&page=\${encodeURIComponent(here)}\${window.location.hash}\`} replace />;
-  return <${page} />;
-}
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.tsx; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(${page});
 `;
 }

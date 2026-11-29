@@ -33,9 +33,7 @@
  * nothing until a person accepts it. A change accepted before that release, or one of a kind that is never put back,
  * says why in one plain line (shared/proposalPutBack.ts).
  */
-import { Redirect as GardenRedirect } from "wouter";
-import { useAuth as useGardenAuth } from "@/contexts/AuthContext";
-import { hasAdminAccess as gardenAdminAccess } from "@/lib/adminAccess";
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { Link, useLocation } from "wouter";
@@ -595,23 +593,6 @@ function ProposedChanges() {
   return null;
 }
 
-/*
- * THE ADMIN GARDEN: a person in the garden is sent to this page's address inside it, where Admin draws it in its place;
- * everybody else gets the page itself, with nothing more fetched. The same lines end every gardened page:
- * shared/gardenOutsideGate.ts says why they are here and what they read.
- */
-function gardenKept(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-export default function ProposedChangesInGarden() {
-  const user = useGardenAuth().user;
-  const here = window.location.pathname + window.location.search;
-  const inGarden = window.location.pathname !== "/admin" && gardenAdminAccess(user) && gardenKept("admin.gardenDial") === "1" && gardenKept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1";
-  if (inGarden) return <GardenRedirect to={`/admin?tab=outside&page=${encodeURIComponent(here)}${window.location.hash}`} replace />;
-  return <ProposedChanges />;
-}
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.tsx; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ProposedChanges);
