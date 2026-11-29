@@ -46,23 +46,44 @@ describe("a dial's entry in Find anything", () => {
 });
 
 describe("a dial's entry in Admin search", () => {
-  it("lands on the module's card for a module's dial, the same address Find anything gives", async () => {
+  async function indexFor(dials: Array<{ key: string; label: string; category?: string }>): Promise<AdminSearchEntry[]> {
     let body: { entries: AdminSearchEntry[] } | undefined;
     const handlers = new Map<string, (req: unknown, res: unknown) => unknown>();
     register({ get: (p: string, h: any) => handlers.set(p, h) } as any, {
       isAdmin: async () => true,
       mayStillSee: async () => true,
-      dials: () => [
-        { key: "comms.retention_months", label: "Keep sent mail", category: "Email and reminders" },
-        { key: "ledger.admin_mint_cycle_cap", label: "Issuance cap", category: "Ledger" },
-      ],
+      dials: () => dials,
       lifecycle: () => "members",
       storyServed: () => false,
     });
     const res: any = { status: () => res, set: () => res, json: (b: any) => { body = b; return res; } };
     await handlers.get("/api/admin/search-index")!({}, res);
-    const href = (id: string) => adminSearchHref(body!.entries.find((e) => e.id === id)!);
-    expect(href("dial.comms.retention_months")).toBe("/modules/comms#setting-comms.retention_months");
+    return body!.entries;
+  }
+  const garden = (key: string) => `/admin?place=greenhouse&view=dials&variable=${encodeURIComponent(key)}`;
+
+  it("lands a module's dial in the Greenhouse's Dials, open at that dial (QA pass 8, P8-5), never on the member's module page", async () => {
+    const entries = await indexFor([
+      { key: "comms.retention_months", label: "Keep sent mail", category: "Email and reminders" },
+      { key: "ledger.admin_mint_cycle_cap", label: "Issuance cap", category: "Ledger" },
+    ]);
+    const href = (id: string) => adminSearchHref(entries.find((e) => e.id === id)!);
+    expect(href("dial.comms.retention_months")).toBe(garden("comms.retention_months"));
     expect(href("dial.ledger.admin_mint_cycle_cap")).toBe(gameMechanics("ledger.admin_mint_cycle_cap"));
+  });
+
+  it("lands a dial only core modules own in the Dials too, never on /governance/how", async () => {
+    const entries = await indexFor([
+      { key: "gratitude.pool_per_cycle", label: "Gratitude pool" },
+      { key: "cycle.mode", label: "Cycle mode" },
+    ]);
+    expect(entries.filter((e) => e.kind === "dial").map(adminSearchHref)).toEqual([garden("gratitude.pool_per_cycle"), garden("cycle.mode")]);
+  });
+
+  it("sends none of the registry's dials to a member page", async () => {
+    const entries = (await indexFor(VARIABLES.map((v) => ({ key: v.key, label: v.label })))).filter((e) => e.kind === "dial");
+    const away = entries.filter((e) => /^\/(modules|governance)/.test(adminSearchHref(e))).map((e) => `${e.id}: ${adminSearchHref(e)}`);
+    expect(away).toEqual([]);
+    expect(entries.length).toBe(VARIABLES.length);
   });
 });
