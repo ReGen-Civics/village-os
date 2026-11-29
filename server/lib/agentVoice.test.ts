@@ -12,6 +12,7 @@ import mysql from "mysql2/promise";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import { castVote, openBallot, talliesFor, voteOf, type OpenBallotInput } from "./ballots";
 import { AGENT_DELEGATION, applyDelegatedVotes, setDelegation } from "./delegation";
+import { closeAndOpenQuorumRerun } from "../repos/ballotReruns";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[agentVoice] TEST_DATABASE_URL not set - DB-backed tests SKIPPED.");
@@ -138,6 +139,21 @@ describe.skipIf(!configured)("an agent account has no voice (MySQL)", () => {
     await applyDelegatedVotes(pool, ballot.id);
     expect(await voteOf(pool, ballot.id, RUTH)).toBeNull();
     expect((await talliesFor(pool, ballot.id)).yesW).toBe(1);
+  });
+
+  it("A RERUN OF A BALLOT FROZEN WITH AN AGENT ON ITS ROLL LEAVES IT OFF, and counts its own totals from the roll it carried", async () => {
+    const first = await open([MARA, RUTH]);
+    await pool.query("INSERT INTO ballot_electorate (ballot_id, user_id, weight) VALUES (?, ?, 1)", [first.id, ELI]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await pool.query("UPDATE ballots SET total_weight = 3, electorate_count = 3 WHERE id = ?", [first.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const rerunId = `bal-rerun-${++n}`;
+    const done = await closeAndOpenQuorumRerun(pool, {
+      firstId: first.id, rerunId, openKey: `mechanics:agent-voice-rerun-${n}`, outcomeNote: "asked again", closedBy: MARA,
+      rerunQuorumPct: 10, opensAt: new Date(), closesAt: new Date(Date.now() + 7 * 86_400_000),
+    });
+    expect(done).toBe(true);
+    expect(await rollOf(rerunId)).toEqual([MARA, RUTH].sort());
+    const [rows] = await pool.query<any[]>("SELECT electorate_count, total_weight FROM ballots WHERE id = ?", [rerunId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect({ count: Number(rows[0].electorate_count), weight: Number(rows[0].total_weight) }).toEqual({ count: 2, weight: 2 });
   });
 
   it("a control: the same chain between people carries, so the cases above fail for the agent and nothing else", async () => {
