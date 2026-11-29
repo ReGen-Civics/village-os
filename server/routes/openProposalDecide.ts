@@ -61,7 +61,7 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
-import { isOnboardingPerson, welcomingAuthority } from "../lib/onboardingRole";
+import { deciderAuthority, isOnboardingPerson } from "../lib/onboardingRole";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
 import { identityKey, OPEN_NAME_MAX, OPEN_WORDS } from "../../shared/openProposals";
@@ -932,8 +932,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const carrying = deps.rolesCarrying(ADOPTING_POWER);
     const seatedIn = deps.loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
-    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
-    const welcoming = await welcomingAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
+    // Decided through the welcoming role or the community role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await deciderAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     // The record names a role, never a person: "after the circle consented", or "by the founder's power".
     const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));

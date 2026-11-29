@@ -19,6 +19,20 @@
  * Agents never: an agent account seated in the role gets none of this through
  * the role, and neither does the holder's own account through the connector.
  *
+ * THE ROLE THAT DECIDES BESIDE IT (Rye, 29 Nov 2026: "Community building
+ * steward", asked who the community lead role is among the people who decide
+ * applicants before the village is handed the placing power). The village
+ * names it in `org.community_role`; the platform names no village's chart, so
+ * it is empty by default. Its live holders who are PEOPLE (the same filter)
+ * join the welcoming role's people where an application is DECIDED, and only
+ * there: `applicantDeciderPeople` is the union, and the decide rules
+ * (`withOnboardingPeople` over it), the stage moves (`applicationDeciders`) and
+ * the substance a decider reads (which follows the decide rule) all read it.
+ * The welcoming role's other doors (the desk's settings and links, letter
+ * drafts, role cards, the first reply, start-now, and reading every
+ * application even where a ballot decides it) stay with `org.onboarding_role`
+ * alone, through `onboardingPeople` and `welcomesPeople`.
+ *
  * WHAT IT IS NOT. It grants no capability and is not `org.seat`. That power also
  * seats anyone in any role with no application, ends seatings and decides seat
  * claims and renewals, none of which the ruling reaches; so the people here are
@@ -46,12 +60,38 @@ export function onboardingRoleId(): string {
 
 /** The people holding the onboarding role now: never an example, a documented holder, or an agent's account. */
 export async function onboardingPeople(db: Db): Promise<string[]> {
-  const roleId = onboardingRoleId();
+  return peopleHolding(db, onboardingRoleId());
+}
+
+/** The variable naming the role that decides applicants beside the welcoming role (Rye, 29 Nov 2026). */
+export const COMMUNITY_ROLE_VARIABLE = "org.community_role";
+
+/** The role the village names to decide applicants beside the welcoming role, or "" when it names none. */
+export function communityRoleId(): string {
+  return stringVar(COMMUNITY_ROLE_VARIABLE).trim();
+}
+
+/** The live holders of one role who are PEOPLE: never an example, a documented holder, or an agent's account. */
+async function peopleHolding(db: Db, roleId: string): Promise<string[]> {
   if (!roleId) return [];
   const holders = await liveHoldersOfRole(db, roleId);
   if (holders.length === 0) return [];
   const agents = await agentIdsAmong(db, holders);
   return holders.filter((id) => !agents.has(id));
+}
+
+/** The people holding the community role now, by the same people-only filter as the welcoming role. */
+export async function communityPeople(db: Db): Promise<string[]> {
+  return peopleHolding(db, communityRoleId());
+}
+
+/**
+ * THE PEOPLE WHO DECIDE AN APPLICATION BESIDE THE PLACING POWER: the welcoming role's people and the community role's,
+ * once each. The one union every decide rule and stage move reads; never the welcoming role's other doors.
+ */
+export async function applicantDeciderPeople(db: Db): Promise<string[]> {
+  const [welcome, community] = await Promise.all([onboardingPeople(db), communityPeople(db)]);
+  return Array.from(new Set([...welcome, ...community]));
 }
 
 /** Whether this account is one of the people holding the onboarding role now. */
@@ -76,12 +116,13 @@ const SEAT_POWER = "org.seat";
 
 /**
  * WHO TAKES AN APPLICATION THROUGH ITS STEPS: the live holders of `org.seat`
- * and the people holding the onboarding role. For an application's own acts
+ * and the people who decide beside them (`applicantDeciderPeople`: the
+ * welcoming role and the community role). For an application's own acts
  * only (shortlist, references, the final conversation, the scorecards, the
  * conversations' notes); never `liveHoldersOf("org.seat")` itself.
  */
 export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]> }): Promise<string[]> {
-  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), onboardingPeople(deps.getPool())]);
+  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), applicantDeciderPeople(deps.getPool())]);
   return Array.from(new Set([...seat, ...people]));
 }
 
@@ -104,11 +145,17 @@ export function withOnboardingPeople(rule: HandOpenerRule, people: readonly stri
 
 /**
  * The authority an adoption records when the adopter decided through the
- * welcoming role and holds no `org.seat`: the role, never the person, as
- * `org.seat@<role>` does for a holder of the power. Null when they hold the power.
+ * welcoming role or the community role and holds no `org.seat`: the role, never
+ * the person, as `org.seat@<role>` does for a holder of the power. The welcoming
+ * role is named first when somebody holds both. Null when they hold the power.
  */
-export async function welcomingAuthority(db: Db, actorId: string, seatHolders: readonly string[]): Promise<{ authority: string; roleName: string | null } | null> {
-  if (seatHolders.includes(actorId) || !(await isOnboardingPerson(db, actorId))) return null;
-  const roleId = onboardingRoleId();
-  return { authority: `${ONBOARDING_ROLE_VARIABLE}@${roleId}`.slice(0, 64), roleName: (await roleNamesById(db, [roleId])).get(roleId) ?? null };
+export async function deciderAuthority(db: Db, actorId: string, seatHolders: readonly string[]): Promise<{ authority: string; roleName: string | null } | null> {
+  if (seatHolders.includes(actorId)) return null;
+  const through = (await isOnboardingPerson(db, actorId))
+    ? { variable: ONBOARDING_ROLE_VARIABLE, roleId: onboardingRoleId() }
+    : (await communityPeople(db)).includes(actorId)
+      ? { variable: COMMUNITY_ROLE_VARIABLE, roleId: communityRoleId() }
+      : null;
+  if (!through) return null;
+  return { authority: `${through.variable}@${through.roleId}`.slice(0, 64), roleName: (await roleNamesById(db, [through.roleId])).get(through.roleId) ?? null };
 }

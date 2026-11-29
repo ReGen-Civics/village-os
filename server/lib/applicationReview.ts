@@ -521,7 +521,7 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const heldRoles = new Set(await repo.rolesHeldBy(pool, viewerId));
   const recused = (await repo.recusedUsers(pool, ref)).includes(viewerId);
   const submitted = scores.some((s) => s.scorerUserId === viewerId);
-  // The placers, the welcoming role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
+  // The placers, the welcoming role and the community role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
   const seatHolders = await applicationDeciders(deps);
   const mayRead = mayReadScorecards({
     isApplicant: false,

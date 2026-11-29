@@ -3045,6 +3045,15 @@ export const VARIABLES: VariableDef[] = [
     default: "",
   },
   {
+    key: "org.community_role",
+    category: "The village's people",
+    label: "The role that decides applicants beside the welcoming role",
+    description:
+      "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.",
+    type: "text",
+    default: "",
+  },
+  {
     key: "org.reference_followup_role",
     category: "The village's people",
     label: "The role that follows up with an applicant's references",
