@@ -236,6 +236,15 @@ const overlaps = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >
 const inside = (a, b) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5;
 /** Today's map width at a window (garden.css before this layout, the shell's 19rem above it and the picker's line). */
 const todayWidth = (vp) => Math.max(608, ((vp.height - 304 - 28) * 10) / 9);
+/**
+ * TODAY'S PAINTINGS, MEASURED: each sprite's box width on D (wt/garden-mount at 36939d67, PR #1954), on a real server
+ * by the garden lane (28 Nov 2026). The Macaw Nest is new and has no figure there; it is held to the Hall's, the
+ * painting of its own width. Check 7: no painting here is narrower than its figure.
+ */
+const TODAY_PX = {
+  1280: { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109 },
+  1440: { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114 },
+};
 
 /** Runs in the page: where every place's door, painting, plaque and row stand right now (viewport coordinates). */
 function measure() {
@@ -342,6 +351,22 @@ async function checkWidth(browser, base, viewport, results, scales) {
   const kToday = tw / 100;
   const short = rest.units && kNow ? Math.max(0, rest.units * (kToday - kNow)) : 0;
   scales.push({ width: viewport.width, land: rest.land, scale, short, kNow, kToday, units: rest.units });
+  // 7. no painting narrower than today's on D.
+  const today = TODAY_PX[viewport.width] ?? {};
+  const table = [];
+  for (const p of rest.places) {
+    if (!p.sprite || !(p.key in today)) continue;
+    table.push(`${p.key} ${p.sprite.w.toFixed(1)}/${today[p.key]} (${(p.sprite.w / today[p.key]).toFixed(2)})`);
+    if (p.sprite.w < today[p.key] - 0.5) mapFails.push(`${p.key}'s painting is ${p.sprite.w.toFixed(1)}px wide, under today's ${today[p.key]}px on D`);
+  }
+  const stripBox = await page.evaluate(() => {
+    const el = document.querySelector(".gd-needs");
+    return el ? { top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom } : null;
+  });
+  const strip = stripBox?.bottom ?? null;
+  // 8. the land never stands over the strip: the strip moves down below the land, and below the fold if it must.
+  if (stripBox && rest.land && stripBox.top < rest.land.y + rest.land.h - 0.5) mapFails.push(`the land (to ${(rest.land.y + rest.land.h).toFixed(0)}) stands over the strip (from ${stripBox.top.toFixed(0)})`);
+  results.push({ width: viewport.width, key: "(today)", opened: true, fails: [], note: [`against D: ${table.join(", ")}; strip ends at ${strip == null ? "none" : strip.toFixed(0)} of ${viewport.height}`] });
   results.push({ width: viewport.width, key: "(map)", opened: true, fails: mapFails, note: [`${rest.places.length} places, land ${rest.land ? `${rest.land.w.toFixed(1)}x${rest.land.h.toFixed(1)}` : "none"}${foldBand ? ", band folded" : ""}`] });
 
   for (const href of rest.places.map((p) => p.href)) {
