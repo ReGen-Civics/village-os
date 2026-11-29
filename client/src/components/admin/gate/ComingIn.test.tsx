@@ -15,9 +15,9 @@ const DESK = {
 const WAITING = { openProposals: [{ id: "p2" }], applications: [] as Array<{ id: string }> };
 const MEMBERS = {
   applications: [
-    { id: "m1", status: "awaiting-holder", statusWords: "Waiting for a role holder", candidate: { id: "u1", name: "Cal Admin" }, seats: [{ id: "r-com", name: "Community Steward" }], createdAt: "2026-11-23T12:00:00Z" },
-    { id: "m2", status: "adopted", statusWords: "Adopted", candidate: { id: "u2", name: "Dot Done" }, seats: [{ id: "r-com", name: "Community Steward" }], createdAt: "2026-11-10T12:00:00Z" },
-    { id: "m3", status: "voting", statusWords: "The village is voting", candidate: { id: "u3", name: "Eve Vote" }, seats: [], createdAt: "2026-11-24T12:00:00Z" },
+    { id: "sa-m1", status: "awaiting-holder", statusWords: "Waiting for a role holder", candidate: { id: "u1", name: "Cal Admin" }, seats: [{ id: "r-com", name: "Community Steward" }], createdAt: "2026-11-23T12:00:00Z" },
+    { id: "sa-m2", status: "adopted", statusWords: "Adopted", candidate: { id: "u2", name: "Dot Done" }, seats: [{ id: "r-com", name: "Community Steward" }], createdAt: "2026-11-10T12:00:00Z" },
+    { id: "sa-m3", status: "voting", statusWords: "The village is voting", candidate: { id: "u3", name: "Eve Vote" }, seats: [], createdAt: "2026-11-24T12:00:00Z" },
   ],
 };
 
@@ -47,7 +47,7 @@ describe("Coming in, with members' applications", () => {
   });
 
   it("marks a member's application as the reader's move when waiting-on-me says so, and puts it on the card when it is the oldest of theirs", async () => {
-    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [{ id: "m1" }] });
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [{ id: "sa-m1" }] });
     const { container } = render(<ComingIn token="t" />);
     await screen.findByText("Operations Steward");
     const card = container.querySelector("[data-kit-your-move]") as HTMLElement;

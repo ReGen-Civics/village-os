@@ -34,9 +34,9 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
   const id = opIdOf(appRef);
   // After every press the page below reloads itself and says so here, and the panel above reads again.
   const [version, setVersion] = useState(0);
-  // A member's application (`sa-<id>`): its own page, drawn inside the Gate by the shell's view of a page beside Admin.
+  // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, drawn inside the Gate by the shell's view of a page beside Admin.
   // Its path (the call cards, the member's four stones) is the later half of step 5.
-  const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
+  const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
   return (
     <section className="gate-path" data-gate-view="application">
       {id ? (
