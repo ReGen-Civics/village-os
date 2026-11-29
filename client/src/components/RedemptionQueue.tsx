@@ -26,6 +26,7 @@ import LongText from "@/components/LongText";
 import { formatHumanAmount } from "@/lib/tokenAmount";
 import { ClipboardCheck } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -200,7 +201,7 @@ export default function RedemptionQueue() {
               {w.message}
             </p>
           ))}
-          <input
+          <MicInput
             type="text"
             maxLength={500}
             value={notes[r.id] ?? ""}

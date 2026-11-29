@@ -10,6 +10,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_SECONDARY, EYEBROW, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import { GUIDE_LIMITS, type GuideItem, type GuideView } from "@shared/conversationGuide";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** A guide line said as a question, in the reader's language. Shared with each conversation's notes (QA round 1). */
 export function useGuideQuestion(): (i: GuideItem) => string {
@@ -69,7 +70,7 @@ export function GuideLine({ item, q, base, notes, onSaved, quiet = false }: { it
       <label htmlFor={id} className={LABEL}>
         {q}
       </label>
-      <textarea id={id} className={`${FIELD} mt-2 min-h-20`} value={text} maxLength={GUIDE_LIMITS.note} onChange={(e) => { setText(e.target.value); setState("idle"); }} />
+      <GrowingTextField id={id} className={`${FIELD} mt-2 min-h-20`} value={text} maxLength={GUIDE_LIMITS.note} onChange={(e) => { setText(e.target.value); setState("idle"); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className={BTN_SECONDARY} disabled={state === "saving"} onClick={() => void save()}>
           {t({ message: "Save my note", context: "conversation guide: save" })}

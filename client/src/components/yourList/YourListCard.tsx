@@ -30,6 +30,7 @@ import {
   type ListPayload, type ListTask, type RankedTask,
 } from "./yourListApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 export const HORIZON_WORDS: Record<Horizon, string> = { today: "Today", week: "This week", later: "Later" };
 export const TIER_WORDS: Record<Tier, string> = { high: "High", priority: "Priority", not_yet: "Not yet" };
@@ -218,7 +219,7 @@ export default function YourListCard() {
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={add}>
         <label className="min-w-0 flex-1">
           <span className={LABEL_CAPS}><Trans context="YourListCard, span">Add a task</Trans></span>
-          <input
+          <MicInput
             className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-foreground"
             value={title}
             maxLength={200}

@@ -39,10 +39,10 @@ Measured on `b2b14cf0` (1.4.9 with its regenerated docs), merged into this branc
 
 | | Formula | Set |
 |---|---|---|
-| `MAX_MEMBER_DIST_KB` | 7,064 + 12 | 7,076 |
+| `MAX_MEMBER_DIST_KB` | 7,064 + 12, then the lead's 7,777 (28 Nov) | 7,777 |
 | `MAX_ADMIN_DIST_KB` | 832 + 60 + 140 | 1,032 |
-| `MAX_TOTAL_DIST_KB` | 7,076 + 1,032 | 8,108 |
+| `MAX_TOTAL_DIST_KB` | 7,777 + 1,032 | 8,809 |
 
-The members' side has only the 12 KB margin, so a change that adds bytes to a member's page needs room made first.
+On 28 Nov 2026 the lead raised the members' ceiling: "Also we can raise our limits to 7777 so we can fit in all the new beauty we're making." The admin allowance still moves only by a stack's measured admin-only cost, in its own commit, and the total stays the two added together. The first-view guards are unchanged by that sentence.
 The admin allowance steps down by the old shell's measured weight when the old admin is retired (review set for
 12 Dec 2026; `scripts/admin-shell-step-down.json`).

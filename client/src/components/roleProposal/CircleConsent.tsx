@@ -32,6 +32,7 @@ import { OBJECTION_MAX, type ConsentAnswer } from "@shared/roleProposalConsent";
 import { answerConsent, type ConsentAnswerOut, type ConsentOut } from "./proposalApi";
 import { stateLine, tallyLine, useConsentHeadings, useConsentWords } from "./consentWords";
 import { H2, INPUT, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** What a screen reader hears for the two circles meeting, in English (the drawn label is `useConsentWords().seal`). */
 export const CONSENT_SEAL = "The circle consented";
@@ -221,7 +222,7 @@ export default function CircleConsent({ applicationId, consent: given, decided, 
           <p id={goesId} className="text-foreground">
             {CW.objectionGoes}
           </p>
-          <textarea
+          <GrowingTextField
             id={reasonId}
             rows={4}
             maxLength={OBJECTION_MAX}

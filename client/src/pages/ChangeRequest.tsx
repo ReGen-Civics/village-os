@@ -34,6 +34,7 @@ import { authToken } from "@/lib/gameApi";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, FIELD, HINT, LABEL, TILE, WORLD } from "@/components/journey/look";
 import { CHANGE_REQUESTS_HREF } from "@shared/changeRequestAddress";
+import MicInput from "@/components/form/MicInput";
 
 type State = "gathering" | "in_review" | "voting" | "closed";
 
@@ -271,7 +272,7 @@ function ChangeRow({ c, cr, act }: { c: Change; cr: ChangeRequest; act: Act }) {
         >
           <label className={`${LABEL} block grow`}>
             <Trans context="the new value of a setting">New value</Trans>
-            <input value={to} onChange={(e) => setTo(e.target.value)} className={field} />
+            <MicInput value={to} onChange={(e) => setTo(e.target.value)} className={field} />
           </label>
           <button type="submit" className={primary}>
             <Trans context="save a change">Save</Trans>
@@ -358,7 +359,7 @@ function NoteItem({ n, cr, notes, act }: { n: Note; cr: ChangeRequest; notes: No
           <label className={`${LABEL} block`}>
             {n.kind === "edit" ? t`Why not, in one line` : t({ message: "Your answer", context: "label of an answer box" })}
             {n.kind === "edit" ? (
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={280} className={field} />
+              <MicInput value={text} onChange={(e) => setText(e.target.value)} maxLength={280} className={field} />
             ) : (
               <VoiceArea value={text} onValue={setText}>
                 <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3} className={`${field} py-2`} />
@@ -458,7 +459,7 @@ function ReviewForm({ cr, act }: { cr: ChangeRequest; act: Act }) {
           {kind === "edit" && (
             <label className={`${LABEL} block`}>
               <Trans context="the value a member suggests">Your value</Trans>
-              <input value={to} onChange={(e) => setTo(e.target.value)} className={field} />
+              <MicInput value={to} onChange={(e) => setTo(e.target.value)} className={field} />
             </label>
           )}
           <label className={`${LABEL} block`}>
@@ -636,7 +637,7 @@ function DetailPage({ id }: { id: string }) {
           >
             <label className={`${LABEL} block`}>
               <Trans context="the name of a change request">Name</Trans>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={field} />
+              <MicInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={field} />
             </label>
             <label className={`${LABEL} block`}>
               <Trans context="the reason for a change request">Why</Trans>

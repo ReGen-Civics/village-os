@@ -19,6 +19,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchSignInMethods } from "@/components/auth/signInMethods";
 import { Avatar, Chip, RitesWorld, TopBar } from "@/components/rites/parts";
 import { ritesGet, ritesSend, type PublicView } from "@/components/rites/ritesApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export const ABOARD_KEPT = "rites.aboard";
 
@@ -159,7 +161,7 @@ export default function ComeAboard() {
               <label className="f" htmlFor="aboard-name">
                 <Trans context="rites">The name you go by</Trans>
               </label>
-              <input id="aboard-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+              <MicInput id="aboard-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
               <label className="f" htmlFor="aboard-email">
                 <Trans context="rites">Email</Trans>
               </label>
@@ -172,7 +174,7 @@ export default function ComeAboard() {
           ) : null}
 
           <label className="f" htmlFor="aboard-why">{w.aboardWhy}</label>
-          <textarea id="aboard-why" className="in" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={400} />
+          <GrowingTextField id="aboard-why" className="in" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={400} />
           {w.aboardWhyHelp ? <p className="tiny muted" style={{ marginTop: 6 }}>{w.aboardWhyHelp}</p> : null}
 
           {data.welcome.doors.length ? (

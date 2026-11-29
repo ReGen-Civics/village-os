@@ -32,6 +32,7 @@ import { readingDate } from "@/lib/canvasCopy";
 import { readFailure, refusalText, type MatrixRowView, type MatrixRowsPayload } from "@/lib/canvasFramesCopy";
 import { parseMatrixRow } from "@shared/canvasFrames";
 import BreathingLoader from "@/components/natural/BreathingLoader";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -319,7 +320,7 @@ function RowForm({
       {COLUMNS.map(([key, label]) => (
         <label key={key} className="block text-sm">
           <span className="font-medium text-stone-900">{i18n._(label)}</span>
-          <input type="text" value={d[key]} onChange={(e) => setD({ ...d, [key]: e.target.value })} className={field} />
+          <MicInput type="text" value={d[key]} onChange={(e) => setD({ ...d, [key]: e.target.value })} className={field} />
         </label>
       ))}
       {error && (

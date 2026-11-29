@@ -30,6 +30,7 @@ import multer from "multer";
 import type { AppDeps } from "../lib/appDeps";
 import { boolVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
+import { feedbackTotals } from "../repos/feedbackTotals";
 import {
   FEEDBACK_SHOT_PREFIX,
   feedbackHubName,
@@ -176,6 +177,9 @@ export function register(app: Express, deps: Deps): void {
      */
     res.json({
       items: rows,
+      // How many items the queue holds and how many nobody has read, whatever the 300 above left out (the Review Hall
+      // and the Feedback tab say how many are beyond the rows sent). Read-only, behind the same admin check.
+      totals: await feedbackTotals(getPool()),
       relayOn: feedbackIsShared(),
       relayDialOn: boolVar("platform.feedback_relay"),
       hubConfigured: feedbackHubUrl().length > 0,

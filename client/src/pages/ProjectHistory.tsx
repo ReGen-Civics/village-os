@@ -48,6 +48,8 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { Pines } from "@/components/sacred/living";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 // ─── External Resource Links ─────────────────────────────────────────────────
 
@@ -770,7 +772,7 @@ function ProjectHistory() {
               <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
                 Intro line
               </label>
-              <textarea
+              <GrowingTextField
                 id="plan-intro"
                 value={planDraft.intro}
                 maxLength={PLAN_LIMITS.intro}
@@ -804,7 +806,7 @@ function ProjectHistory() {
                 <div className="space-y-2">
                   {resourceDraft.map((r, i) => (
                     <div key={`resource-row-${i}`} className="flex flex-col sm:flex-row gap-2">
-                      <input
+                      <MicInput
                         type="text"
                         value={r.label}
                         placeholder="What it is"
@@ -1273,7 +1275,7 @@ function ProjectHistory() {
 
                                     {isEditingThisNote ? (
                                       <div className="space-y-2">
-                                        <textarea
+                                        <GrowingTextField
                                           value={noteDraft}
                                           onChange={(e) => setNoteDraft(e.target.value)}
                                           autoFocus
@@ -1392,7 +1394,7 @@ function ProjectHistory() {
                                       </span>
                                     )}
                                     <div className="flex flex-col gap-1.5 mt-1">
-                                      <input
+                                      <MicInput
                                         type="text"
                                         list="assignee-suggestions"
                                         placeholder="Assignee name"
@@ -1568,7 +1570,7 @@ function ProjectHistory() {
                               <div className="space-y-3">
                                 <div>
                                   <label className="text-xs font-semibold text-muted-foreground block mb-1">Decision chosen</label>
-                                  <input
+                                  <MicInput
                                     type="text"
                                     value={decisionDraft.chosen}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, chosen: e.target.value }))}
@@ -1579,7 +1581,7 @@ function ProjectHistory() {
                                 </div>
                                 <div>
                                   <label className="text-xs font-semibold text-muted-foreground block mb-1">Notes / rationale</label>
-                                  <textarea
+                                  <GrowingTextField
                                     value={decisionDraft.notes}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, notes: e.target.value }))}
                                     placeholder="Context, rationale, or next steps..."
@@ -1676,7 +1678,7 @@ function ProjectHistory() {
 
                   <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block">Add a topic</label>
-                    <textarea
+                    <GrowingTextField
                       value={newTopic}
                       onChange={(e) => setNewTopic(e.target.value)}
                       placeholder="What needs to be discussed?"

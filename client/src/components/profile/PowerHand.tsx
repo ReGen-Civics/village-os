@@ -43,6 +43,7 @@ import { Hand } from "lucide-react";
 import { authToken, type ProgressionCapability } from "@/lib/gameApi";
 import { NOTE_IS_PUBLIC } from "@shared/powerHands";
 import { Trans } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export type RowHand = NonNullable<ProgressionCapability["hand"]>;
 
@@ -138,7 +139,7 @@ export default function PowerHand({ row }: { row: ProgressionCapability }) {
             that they knew before they wrote.
           */}
           <p className="text-xs text-muted-foreground">{NOTE_IS_PUBLIC}</p>
-          <textarea
+          <GrowingTextField
             id={noteId}
             autoFocus
             value={note}

@@ -199,6 +199,7 @@
     "POST /api/admin/health/regen/:id/retract": [401, 401, 400, 400, 400, 400],
     "GET /api/admin/helper": [401, 401, 401, 200, 200, 200],
     "POST /api/admin/helper/ask": [401, 401, 401, 503, 503, 503],
+    "POST /api/admin/helper/file": [401, 401, 401, 404, 404, 404],
     "POST /api/admin/hypha/bind": [401, 401, 400, 400, 400, 400],
     "DELETE /api/admin/hypha/bindings/:slug": [401, 401, 404, 404, 404, 404],
     "POST /api/admin/hypha/candidates": [401, 401, 409, 409, 409, 409],

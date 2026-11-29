@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `1b6890095d1565b9`, which regenerating reproduces.
+It describes the sources at fingerprint `ed99c348fbd4f908`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -44,20 +44,22 @@ The long tables come after this. These are the rules that do not move, kept shor
 The freeze is the one to read twice. Method, dials, electorate and weights are written into the ballot's own row inside the transaction that opens it, and every later evaluation reads that row. Changing a village setting can never rewrite a vote that is already running, and it can never rewrite one that has closed.
 
 <!-- written by a person: birthingRule -->
-**The Birthing.** A village's first vote is the one that starts its Game, and it asks for everybody. Token issuance is refused until it carries, so nothing a member holds exists before it. The floors below are code and not settings, and a village cannot lower them.
+**The Birthing.** A village's first vote is the one that starts its Game, and only its catalysts vote on it. It carries the moment three catalysts have said yes, unless one of them has said no, and a no holds it until that catalyst changes their answer. Token issuance is refused until it carries, so nothing a member holds exists before it. The numbers below are code and not settings, and a village cannot lower them.
 
 | The Birthing asks | Number | Where it lives |
 | --- | --- | --- |
-| Unity, the share of the weight that took a side and agreed | 100% | code, `shared/ballotSubjects.ts` |
-| Quorum, the share of the frozen weight that answered | 100% | code, `shared/ballotSubjects.ts` |
-| People on the roll before it may be asked | 3 | code, `shared/ballotSubjects.ts` |
-| Every seat carrying weight above zero | required | code, `shared/ballotSubjects.ts` |
+| Who is on the roll | the catalysts present when it opens, each counted once | code, `server/lib/launchRoll.ts` |
+| Who is on the roll, if the village changes it | every member who holds a voice | setting, `governance.launch_roll` |
+| How many must say yes, and be on the roll before it may be asked | 3, never fewer | setting, `governance.launch_min_electorate` |
+| Unity, the share of the catalysts who took a side and agreed | 100% | code, `shared/ballotSubjects.ts` |
+| Quorum from the village's own dial | never applied | code, `shared/ballotSubjects.ts` |
+| Carries the moment the rule is met | yes | code, `server/lib/launchCarry.ts` |
 | Method | `custom` | code, `shared/ballotSubjects.ts` |
 
-With every seat above zero, 100% of the weight is reached only when every seat has answered, so the weight rule proves the people rule. A Birthing carries when all of the people on the frozen roll have voted and all of the weight that took a side agrees.
+Every catalyst counts once, so 100% unity means none of them has said no. A Birthing carries the moment 3 catalysts on the frozen roll have said yes with no catalyst's no standing, without waiting for its window to end. A no holds it until the catalyst who said it changes their answer.
 
 <!-- written by a person: criticality -->
-**Criticality, and the ceiling of 97.** Nothing is un-votable. The more critical a change is, the more of the village has to show up and agree before it lands, and the recommended ceiling is 97 percent of quorum and 97 percent of unity. Above that a village is warned in words: as the bar approaches 100, one player dying or drifting away can freeze a Game a large majority wants to continue. The Birthing stays at 100 and 100 because it is the one vote where everyone is present by definition.
+**Criticality, and the ceiling of 97.** Nothing is un-votable. The more critical a change is, the more of the village has to show up and agree before it lands, and the recommended ceiling is 97 percent of quorum and 97 percent of unity. Above that a village is warned in words: as the bar approaches 100, one player dying or drifting away can freeze a Game a large majority wants to continue. The Birthing sits outside the tiers: it is counted in catalysts, three saying yes and none saying no, so one catalyst's no holding it is the rule and never a stalemate.
 
 <!-- written by a person: criticalityToday -->
 Criticality tiers are built. Every setting carries a tier, the tier sets the quorum and the unity a change to it needs, and the tiers and the subject floors are themselves settings a village may raise and may never lower. What is still staged is the rule that a threshold changes at its own current bar.
@@ -112,7 +114,7 @@ passed = quorum >= quorumFrozen && unity >= unityFrozen
 ```
 
 <!-- written by a person: abstainRule -->
-An abstention counts toward quorum and takes no side on unity. It is the instrument for helping a decision reach the room while holding no position in it. One subject overrides that, and the subject table below says which: on the Birthing an abstention answers nothing at all, so it counts toward neither the quorum nor the unity and the vote closes for want of quorum, which can be asked again.
+An abstention counts toward quorum and takes no side on unity. It is the instrument for helping a decision reach the room while holding no position in it. One subject overrides that, and the subject table below says which: on the Birthing an abstention is neither a yes nor a no, so it does not count toward the three yeses it asks of its catalysts and it does not hold the vote. A window that ends short of three yeses closes for want of quorum, which can be asked again.
 
 A vote is one of `yes`, `no`, `abstain`. An outcome is one of `passed`, `failed`, `no_quorum`.
 
@@ -189,7 +191,8 @@ The dials a village holds, with the ring that says who may move each one and the
 | `governance.tier_constitutional_quorum_pct` | Constitutional changes: quorum floor | `open` | `97` | 97 to 100 % | when it is written |
 | `governance.tier_constitutional_unity_pct` | Constitutional changes: unity floor | `open` | `97` | 97 to 100 % | when it is written |
 | `governance.highest_tier` | The tier a veto override is passed at | `open` | `constitutional` | `routine`, `structural`, `constitutional` | when it is written |
-| `governance.launch_min_electorate` | Members it takes to launch | `open` | `3` | 1 to 50 members | when it is written |
+| `governance.launch_min_electorate` | Yeses it takes to launch | `open` | `3` | 3 to 50 members | when it is written |
+| `governance.launch_roll` | Who the launch vote asks | `open` | `founders` | `founders`, `members` | when it is written |
 | `governance.subject_mint_rule_quorum_pct` | Minting rule changes: quorum floor | `open` | `50` | 50 to 100 % | when it is written |
 | `governance.subject_mint_rule_unity_pct` | Minting rule changes: unity floor | `open` | `0` | 0 to 100 % | when it is written |
 | `governance.nonhuman_in_quorum` | Roles speaking for other beings count toward quorum | `open` | `false` | boolean | when it is written |
@@ -198,7 +201,7 @@ The dials a village holds, with the ring that says who may move each one and the
 <!-- written by a person: dialsStorage -->
 Only CHANGED values are stored. An absent row means the platform default in the table above, so a fresh village starts with every one of these and no rows at all.
 
-12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 53 settings above is one of them, so every governance dial takes effect the moment it is written.
+12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 54 settings above is one of them, so every governance dial takes effect the moment it is written.
 
 ## What each kind of decision asks
 
@@ -207,7 +210,7 @@ What each kind of decision asks. A subject declares MINIMUMS and the village's o
 
 | Subject type | Least unity | Least quorum | People on the roll | Every seat weighs | Method | Executes at close |
 | --- | --- | --- | --- | --- | --- | --- |
-| `village_launch` | 100% | 100% | 3 | yes | `custom` | yes |
+| `village_launch` | 100% | 0% | 3 | yes | `custom` | yes |
 | `mint_rule` | 0% | 50% | 0 | no | the village's own | yes |
 | `governance_mode` | 97% | 97% | 0 | no | `custom` | yes |
 | `cycle_settlement` | 0% | 0% | 0 | no | the village's own | yes |
@@ -221,7 +224,7 @@ What each kind of decision asks. A subject declares MINIMUMS and the village's o
 | `mint_request` | 80% | 50% | 0 | no | `custom` | no, it conducts a decision and executes nothing |
 | `database_export` | 97% | 97% | 0 | no | `custom` | no, it conducts a decision and executes nothing |
 
-- `village_launch`: Starting the Game asks every member on the roll to vote yes. An abstention is not a yes, and a vote nobody cast is not a yes either.
+- `village_launch`: Only founding members vote on starting the Game. It carries the moment three of them have said yes, unless one of them has said no. A no holds it until that founding member changes their answer.
 - `mint_rule`: This one changes what the village mints, so it asks for more than half the village's voting weight to take part. How much of that has to agree is the village's own setting.
 - `governance_mode`: This one changes how every vote in the village is counted, so it asks the constitutional bar: almost everybody present, and almost everybody in favour.
 - `cycle_settlement`: Settling a moon asks whatever this village asks of any decision. It happens every moon, so it is not priced above the village's own bar.
@@ -782,7 +785,7 @@ Nothing is issuable before the Birthing, Voice included: every faucet posting is
 
 ### 11. The Birthing: at least three parties, 100 percent quorum, 100 percent unity, and the proposal reveals the Game
 
-**Half built.** Status stated by a person; the code cannot answer this one. Said 2026-09-02.
+**Withdrawn in part.** The count was replaced on 2026-11-27. Status stated by a person; the code cannot answer this one. Said 2026-09-02.
 
 <!-- the founder's own words -->
 > then at some point when the game is mature enough and the founders deem it ready that they're ready to start the game then it starts with an initial proposal that needs a minimum of three votes three different parties voting and it has to get 100% quorum and 100% unity so every player of the game needs to show up to the start the game proposal. This proposal will also show the current distribution of Voice as that's the only token that had been issued at that time and give a brief overview of how the game is structured and the conditions that the game is at.
@@ -791,7 +794,7 @@ Nothing is issuable before the Birthing, Voice included: every faucet posting is
 > No we need 100% saying yes as a collective 'Birthing' moment where you reveal the game, it's at LEAST 3 but could be many more people who then activate a new game before they all switch to being 'players' instead of just the catalysts (we say Catalyst instead of founder for those who play the game this way.
 
 <!-- written by a person: ruling-11 -->
-Built: the floors are code at 100 unity, 100 quorum and 3 on the roll, with every seat required to carry weight above zero, which is what makes 100 percent of weight also mean 100 percent of people. Built since 2026-09-02: an abstention on the Birthing answers nothing, counting toward neither the quorum nor the unity, and the subject asks for a yes from every seat on the roll by head as well as by weight. One yes and two abstentions now closes for want of quorum, which can be asked again the same hour on a fresh roll. Staged: the proposal shows the head count, the dials and an abstention sentence, and carries no Voice distribution, no overview of the structure and no statement of the conditions.
+The count this ruling asked for, a yes from every member on the roll at 100 percent quorum and 100 percent unity, was replaced on 2026-11-27 by ruling 34. What stands from it: at least 3 on the roll, an abstention that is not a yes, and a vote that can be asked again the same hour on a fresh roll. Staged: the proposal carries no Voice distribution, no overview of the structure and no statement of the conditions.
 
 ### 12. The Game Mechanics section is public, always, and after the Birthing every control becomes a proposal
 
@@ -903,7 +906,7 @@ The case this answered: a proposal passes on the 20th of the moon, the steward i
 > Everything can be! But the more critical it is, the higher percentage of quorum you need (hard to get quorum) such that changing the most critical things would require a max high of 97% quorum where only 3% of the whole network would be able to not be informed and have 97% approval (max heights - we don't recommend more than those though they can exceed them (if they do we warn them) because the closer you get to 100% the chances of you getting a stalemate increase where the Game breaks even though a massive majority want to continue they can't because someone died suddenly or stopped playing the Game, etc.
 
 <!-- written by a person: ruling-21 -->
-Every setting carries a criticality tier now, defaulting to routine, and the tier sets both the quorum and the unity a change to it needs: routine asks nothing beyond the village's own dials, structural asks 80 unity and 50 quorum, and constitutional asks 97 and 97, which is the founder's own number. The tiers are themselves eight settings, and the 13 subject floors that used to live only in code are settings too. All ten are raise-only: the shipped number is a floor and a village may go above it and never below, because a village that can lower the bar for changing the bar has no bar. Any dial typed above 97 shows the stalemate warning in words while it is being typed, and the Birthing is the one subject exempt from it because it stays at 100 and 100 by rule. Still open: the founder's 2026-09-02 ruling that a threshold changes at its own current bar, which is a later lane.
+Every setting carries a criticality tier now, defaulting to routine, and the tier sets both the quorum and the unity a change to it needs: routine asks nothing beyond the village's own dials, structural asks 80 unity and 50 quorum, and constitutional asks 97 and 97, which is the founder's own number. The tiers are themselves eight settings, and the 13 subject floors that used to live only in code are settings too. All ten are raise-only: the shipped number is a floor and a village may go above it and never below, because a village that can lower the bar for changing the bar has no bar. Any dial typed above 97 shows the stalemate warning in words while it is being typed, and the Birthing is the one subject exempt from it because its rule is counted in catalysts. Still open: the founder's 2026-09-02 ruling that a threshold changes at its own current bar, which is a later lane.
 
 ### 22. Who voted is visible, how they voted is hidden, and names appear after half
 
@@ -1070,11 +1073,49 @@ This deliberately relaxes a guard the platform shipped: a token money can buy wa
 <!-- written by a person: ruling-33 -->
 A ballot may be re-run with a fresh roll only when a frozen seat has provably left the village, recorded in the ledger and never self-declared, and only while the ballot is still open and can no longer reach its quorum. A closed ballot is never re-run, so nobody who dislikes an outcome gets a second vote out of this. The re-run links to the ballot it replaces so the record says why. The same door opens for a bloc of weight that cannot vote, which is arithmetic telling the truth and not the tier fallback that was withdrawn. The second quote is the framing the first governance quests carry.
 
+### 34. The launch carries on three catalysts saying yes, and it does not wait for its window
+
+**Built.** Status computed from the code. Said 2026-11-27.
+
+<!-- the founder's own words -->
+> Not everyone, but at least 3 members holding the founder role
+
+<!-- the founder's own words -->
+> doesn't need to wait 7 days
+
+<!-- written by a person: ruling-34 -->
+The details he accepted the same day: only catalysts vote on the launch; it carries the moment a third one says yes, unless one has said no; a no holds it until the catalyst who said it withdraws it. In code: the roll is the catalysts present when the vote opens, each counted once whatever the village's weight mode is, and the vote cannot open with fewer than 3 of them, in which case the refusal names who is on the roll and which of their accounts are not. It carries on 3 yes heads at 100 unity, which on that roll means no catalyst has said no, and the village's own quorum dial never reaches it. A catalyst may change their answer until it carries, and a vote cast for somebody by the person they follow never counts. Nobody may close it early by hand. When the window ends short of three yeses it closes for want of quorum, and with a no still standing it closes as failed; nothing changes either way and it can be asked again. This replaces the count in ruling 11. Both halves are the village's own settings, because on 2026-11-06 he ruled that everything changes by the highest village vote and that no action is left without a vote path: `governance.launch_min_electorate` is how many must say yes, never below three, and `governance.launch_roll` is who is asked, the catalysts as shipped or every member who holds a voice. A catalyst sets them before the Game starts. Once a village is issuing they close to the panel and move only by a vote at its highest tier, which is the path for a village with fewer than three catalysts. A ballot freezes both when it opens.
+
+### 35. A village already issuing holds its Start the Game vote once, and it does not restart issuance
+
+**Built.** Status stated by a person; the code cannot answer this one. Said 2026-11-27 and 2026-11-28.
+
+<!-- the founder's own words -->
+> one ratifying launch vote that does not restart issuance
+
+<!-- the founder's own words -->
+> Let's stay with start the game and have it as the 'birthday of the game' going forward
+
+<!-- written by a person: ruling-35 -->
+Some villages were issuing before the launch vote existed, and a migration recorded their Game as started with no ballot behind it. Such a village was refused the launch vote, because the route that must never start a Game twice read that record alone. It may now hold the vote once. The vote keeps its name, Start the Game, and its document says what was already running: issuance does not restart. When it carries, the launch is recorded with the ballot that did it and the record of when issuance began is not written at all, so that day does not move. The day it carries is the Game's birthday, and Moon 1 is the moon it falls in. Everything else a launch does happens the same way: the seating, the powers that cross, the doors that close. A village that started by its own vote, or that has already held this one, is refused a second.
+
+### 36. A catalyst may be named until the launch vote has carried
+
+**Built.** Status stated by a person; the code cannot answer this one. Said 2026-11-28.
+
+<!-- the founder's own words -->
+> Go with suggestions with these changes
+
+<!-- written by a person: ruling-36 -->
+The role closed the moment a village began issuing. The launch counts catalysts, so a village that was already issuing and short of three had no way to name a third. The suggestion he took: a catalyst may give the role to another account until the village's launch vote has carried, and only a catalyst may give it. After the vote carries nobody new is named, as before. While the vote is still ahead the last catalyst cannot be stood down, because opening the vote is a catalyst's act and a village with none could never hold it. Nothing else that ends when issuance begins was moved: an administrator still sets member and administrator access from that day, and the voting rules still close to the panel.
+
 ## What was withdrawn
 
 <!-- written by a person: withdrawnIntro -->
 What this document used to say, and no longer does. Each line was true of an earlier ruling and was withdrawn by a later one, with the date. It is kept because a reader who learned the old rule needs to see it struck, and because a fork reading an older copy of this file should be able to tell which sentences went.
 
+- ~~A Birthing carries when all of the people on the frozen roll have voted and all of the weight that took a side agrees.~~
+  Withdrawn 2026-11-27 by ruling 34. Only catalysts vote on the Birthing. It carries the moment three of them have said yes, unless one of them has said no, and it does not wait for its window to end.
 - ~~A steward approves a passed proposal before it takes effect.~~
   Withdrawn 2026-09-03 by 19C. The steward holds a window and never a gate. A carried decision lands on its own, and the seat's one power is to stop it before it does.
 - ~~A passed proposal QUEUES while the steward seat is empty, and executes when a steward is next voted in.~~
@@ -1131,7 +1172,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "1b6890095d1565b9",
+  "commit": "ed99c348fbd4f908",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -1199,15 +1240,18 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "subjectType": "village_launch",
       "minUnityPct": 100,
-      "minQuorumPct": 100,
+      "minQuorumPct": 0,
       "minElectorate": 3,
       "everySeatWeighs": true,
       "method": "custom",
       "criticality": null,
       "abstainPolicy": "no_answer",
-      "minYesHeads": "all",
+      "minYesHeads": 3,
+      "fixedDials": true,
+      "carriesAtOnce": true,
+      "roll": "founders",
       "executesAtClose": true,
-      "why": "Starting the Game asks every member on the roll to vote yes. An abstention is not a yes, and a vote nobody cast is not a yes either."
+      "why": "Only founding members vote on starting the Game. It carries the moment three of them have said yes, unless one of them has said no. A no holds it until that founding member changes their answer."
     },
     {
       "subjectType": "mint_rule",
@@ -1219,6 +1263,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": null,
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one changes what the village mints, so it asks for more than half the village's voting weight to take part. How much of that has to agree is the village's own setting."
     },
@@ -1232,6 +1279,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "constitutional",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one changes how every vote in the village is counted, so it asks the constitutional bar: almost everybody present, and almost everybody in favour."
     },
@@ -1245,6 +1295,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "routine",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "Settling a moon asks whatever this village asks of any decision. It happens every moon, so it is not priced above the village's own bar."
     },
@@ -1258,6 +1311,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": null,
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one changes the statement every later change is judged against, so it asks for more than half the village's voting weight to take part. How much of that has to agree is the village's own setting."
     },
@@ -1271,6 +1327,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "routine",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": false,
       "why": "A change to the village's circles and roles asks whatever this village asks of any decision. A holder of the power could publish it without a vote, so the vote is not priced above the village's own bar."
     },
@@ -1284,6 +1343,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "structural",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one changes how the village holds conflict and what a consequence can be, so it is decided at the structural tier: the village's own setting for changes to how it is organised."
     },
@@ -1297,6 +1359,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "structural",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "An agreement binds the whole village exactly as written until its review date, so it is decided at the structural tier: the village's own setting for changes to how it is organised."
     },
@@ -1310,6 +1375,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "structural",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one changes what every member is promised if the village closes, so it is decided at the structural tier: the village's own setting for changes to how it is organised."
     },
@@ -1323,6 +1391,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "routine",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": false,
       "why": "A suggested change to one admin control asks whatever this village asks of any decision. A holder of the power could make it without a vote, so the vote is not priced above the village's own bar."
     },
@@ -1336,6 +1407,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "routine",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": true,
       "why": "This one decides which of a funding round's two counts funds the quests they disagree on, within money the pot already offered, so it asks whatever this village asks of any decision."
     },
@@ -1349,6 +1423,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "structural",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": false,
       "why": "This one mints new tokens into one member's hands, and tokens once issued cannot be taken back, so it asks the structural bar."
     },
@@ -1362,6 +1439,9 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "criticality": "constitutional",
       "abstainPolicy": null,
       "minYesHeads": null,
+      "fixedDials": false,
+      "carriesAtOnce": false,
+      "roll": null,
       "executesAtClose": false,
       "why": "This one hands one steward a copy of every member's data, which cannot be called back once it leaves, so it asks the highest bar the village sets."
     }
@@ -1936,13 +2016,27 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     },
     {
       "key": "governance.launch_min_electorate",
-      "label": "Members it takes to launch",
+      "label": "Yeses it takes to launch",
       "ring": "open",
       "type": "integer",
       "default": "3",
-      "min": 1,
+      "min": 3,
       "max": 50,
       "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "governance.launch_roll",
+      "label": "Who the launch vote asks",
+      "ring": "open",
+      "type": "choice",
+      "default": "founders",
+      "min": null,
+      "max": null,
+      "choices": [
+        "founders",
+        "members"
+      ],
       "applyTiming": "instant"
     },
     {
@@ -3045,6 +3139,12 @@ The same facts, for anything that would sooner parse than read. Regenerated with
   ],
   "withdrawn": [
     {
+      "what": "A Birthing carries when all of the people on the frozen roll have voted and all of the weight that took a side agrees.",
+      "withdrawnOn": "2026-11-27",
+      "withdrawnBy": "ruling 34",
+      "now": "Only catalysts vote on the Birthing. It carries the moment three of them have said yes, unless one of them has said no, and it does not wait for its window to end."
+    },
+    {
       "what": "A steward approves a passed proposal before it takes effect.",
       "withdrawnOn": "2026-09-03",
       "withdrawnBy": "19C",
@@ -3232,7 +3332,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "dates": [
         "2026-09-02"
       ],
-      "status": "Half built.",
+      "status": "Withdrawn in part. The count was replaced on 2026-11-27.",
       "statusBasis": "stated"
     },
     {
@@ -3432,6 +3532,34 @@ The same facts, for anything that would sooner parse than read. Regenerated with
         "2026-09-02"
       ],
       "status": "Staged. Not built.",
+      "statusBasis": "stated"
+    },
+    {
+      "id": 34,
+      "title": "The launch carries on three catalysts saying yes, and it does not wait for its window",
+      "dates": [
+        "2026-11-27"
+      ],
+      "status": "Built.",
+      "statusBasis": "computed"
+    },
+    {
+      "id": 35,
+      "title": "A village already issuing holds its Start the Game vote once, and it does not restart issuance",
+      "dates": [
+        "2026-11-27",
+        "2026-11-28"
+      ],
+      "status": "Built.",
+      "statusBasis": "stated"
+    },
+    {
+      "id": 36,
+      "title": "A catalyst may be named until the launch vote has carried",
+      "dates": [
+        "2026-11-28"
+      ],
+      "status": "Built.",
       "statusBasis": "stated"
     }
   ]
