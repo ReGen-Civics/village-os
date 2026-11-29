@@ -132,7 +132,7 @@ export default function RecordPage({ password, words, params, onOpenView }: Reco
         </div>
         <div className="grid gap-1 sm:col-span-2">
           <label htmlFor="tower-record-q" className={LABEL}>{words.recordSearch}</label>
-          <input id="tower-record-q" type="search" value={draft.q ?? ""} onChange={(e) => field("q", e.target.value)} className={FIELD} />
+          <input id="tower-record-q" type="search" inputMode="email" value={draft.q ?? ""} onChange={(e) => field("q", e.target.value)} className={FIELD} />
         </div>
         <div>
           <button type="submit" className={BTN_SECONDARY}>{words.recordApply}</button>
