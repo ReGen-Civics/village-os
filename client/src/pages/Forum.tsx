@@ -21,6 +21,7 @@ import { REPORT_FAILED, reportFeedback } from "@/lib/reportFeedback";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { failureWords } from "@/lib/failureWords";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -150,7 +151,7 @@ function ThreadList() {
                   <option value="announcement">Announcement</option>
                 </select>
               </div>
-              <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+              <MicInput value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                 placeholder={t({ message: "Title", context: "Forum, placeholder" })} className="w-full text-sm border border-border rounded-lg px-3 py-2" />
               <VoiceArea value={draft.body} onValue={(v) => setDraft((d) => ({ ...d, body: v }))}
                 talk={{

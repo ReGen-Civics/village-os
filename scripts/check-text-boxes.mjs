@@ -22,8 +22,10 @@
  * and every non-text type (checkbox, radio, file, range, color, hidden, the
  * buttons); an input whose `inputMode` is numeric, decimal, tel, email, url or
  * none; an `autoComplete` that names a credential, an address, a code or a number
- * (EXEMPT_AUTOCOMPLETE); a `readOnly` field; and a show-or-hide password field
- * (`type={shown ? "text" : "password"}`).
+ * (EXEMPT_AUTOCOMPLETE); a `readOnly` field; a show-or-hide password field
+ * (`type={shown ? "text" : "password"}`); and a honeypot (`tabIndex={-1}` with
+ * `autoComplete="off"`, the hidden field only a bot fills); and a field of four
+ * characters or fewer (`maxLength={3}`: a currency, a type, initials).
  *
  * THE WAIVER. A box that genuinely needs no voice (a hex colour, a slug, a code
  * typed as text) takes `textbox-ok: <reason>` on its opening tag's lines or on
@@ -64,6 +66,8 @@ const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
 /** The files that ARE the standard: their own `<textarea>` and `<input>` are the point. */
 export const STANDARD_HOMES = [
   "client/src/components/form/GrowingTextField.tsx",
+  // The full-screen view's own box, which writes through to the page's GrowingTextField.
+  "client/src/components/form/FullScreenWriter.tsx",
   "client/src/components/form/GrowingField.tsx",
   "client/src/components/form/MicInput.tsx",
   "client/src/components/chat/ChatComposer.tsx",
@@ -206,6 +210,14 @@ const PANEL_TAG = /(?:Dialog|Sheet|Drawer|Modal|Popover|Panel)(?:Content)?$|^dia
 export function inputKind(attributes) {
   const type = attr(attributes, "type");
   const readOnly = attr(attributes, "readOnly");
+  // A honeypot: kept off the keyboard path, never autofilled, so no person types in it and only a bot fills it.
+  const tab = attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === "tabIndex");
+  const auto0 = attr(attributes, "autoComplete");
+  if (tab?.initializer && /^\{\s*-1\s*\}$/.test(tab.initializer.getText()) && auto0.values[0] === "off") return "trap";
+  // Four characters or fewer is a code (a currency, a type, initials), never a sentence.
+  const max = attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === "maxLength");
+  const maxN = max?.initializer ? Number(max.initializer.getText().replace(/^\{\s*|\s*\}$/g, "")) : NaN;
+  if (Number.isFinite(maxN) && maxN > 0 && maxN <= 4) return "code";
   if (readOnly.kind === "bare" || (readOnly.kind === "literal" && readOnly.values[0] === "true")) return "read-only";
   let types;
   if (type.kind === "absent") types = hasSpread(attributes) ? null : ["text"];
@@ -237,10 +249,16 @@ export function scanSource(source, file) {
   const ownGrow = /\.style\.height\s*=|scrollHeight/.test(source);
   const boxes = [];
   const standard = {};
+  const uses = [];
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText();
-      if (STANDARD_COMPONENTS.includes(tag)) standard[tag] = (standard[tag] ?? 0) + 1;
+      if (STANDARD_COMPONENTS.includes(tag)) {
+        standard[tag] = (standard[tag] ?? 0) + 1;
+        const at = ancestorTags(ts.isJsxOpeningElement(node) ? node.parent : node);
+        const micOff = node.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText() === "mic" && a.initializer?.getText() === "{false}");
+        uses.push({ line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, tag, mic: !micOff || at.some((a) => STANDARD_WRAPPERS.includes(a)), panel: at.some((a) => PANEL_TAG.test(a)) || /(?:Dialog|Sheet|Modal|Drawer|Panel)\.tsx$/.test(file) });
+      }
       if (tag === "textarea" || tag === "input") {
         const start = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
         const end = sf.getLineAndCharacterOfPosition(node.getEnd()).line;
@@ -273,7 +291,7 @@ export function scanSource(source, file) {
     ts.forEachChild(node, visit);
   };
   visit(sf);
-  return { boxes, standard };
+  return { boxes, standard, uses };
 }
 
 /** Every file's boxes under client/src. */

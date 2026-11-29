@@ -5,7 +5,7 @@
  * and grows to the text: up to two thirds of the visible screen, or half its dialog, then it scrolls inside itself
  * (GrowingTextField, the standard: docs/TEXT_BOXES.md). Spoken words go in at the caret.
  */
-import { useRef, type TextareaHTMLAttributes } from "react";
+import { useRef, type Ref, type TextareaHTMLAttributes } from "react";
 import { spokenInto } from "@/components/form/spoken";
 import { ClipBar } from "@/components/voice/VoiceClips";
 import { useFieldName } from "@/components/form/fieldName";
@@ -44,9 +44,17 @@ export default function GrowingField({
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const fieldName = useFieldName(ref);
+  // A ref from the page (VoiceArea hands one down) reaches the box, and this field keeps its own.
+  const theirs = (rest as { ref?: Ref<HTMLTextAreaElement> }).ref;
+  delete (rest as { ref?: unknown }).ref;
+  const joined = (node: HTMLTextAreaElement | null) => {
+    ref.current = node;
+    if (typeof theirs === "function") theirs(node);
+    else if (theirs && typeof theirs === "object") (theirs as { current: HTMLTextAreaElement | null }).current = node;
+  };
   const box = (
     <GrowingTextField
-      ref={ref}
+      ref={joined}
       rows={minRows}
       value={value}
       onChange={(e) => onChange(e.target.value)}

@@ -28,6 +28,7 @@ import {
   type ProposalFileKind,
   type ProposalLink,
 } from "@shared/proposalAttachments";
+import MicInput from "@/components/form/MicInput";
 
 const FIELD = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const SMALL_BUTTON =
@@ -84,7 +85,7 @@ export function AttachmentFields({
           const bad = r.url.trim() !== "" && !safeHttpsUrl(r.url.trim());
           return (
             <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]" data-link-row={i}>
-              <input
+              <MicInput
                 aria-label={t({ message: `Link ${i + 1}: what it is`, context: "open proposal attachments" })}
                 placeholder={t({ message: "What it is", context: "open proposal link label placeholder" })}
                 value={r.label}

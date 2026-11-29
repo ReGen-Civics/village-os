@@ -25,6 +25,7 @@ import { plural } from "@lingui/core/macro";
 import { failureWords } from "@/lib/failureWords";
 import { BTN_NOTICE, BTN_PRIMARY, CARD, FIELD } from "@/components/journey/look";
 import { ChapterHead } from "./chapterParts";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export const LEAVING_CHAPTER = "leaving-well";
 
@@ -278,7 +279,7 @@ export default function LeavingWellChapter() {
                     emailed.
                   </Trans>
                 </p>
-                <textarea value={intake} onChange={(e) => setIntake(e.target.value)} rows={3}
+                <GrowingTextField value={intake} onChange={(e) => setIntake(e.target.value)} rows={3}
                   placeholder={t`What happened, in your own words…`}
                   className={`${FIELD} w-full px-3 py-2 text-base print:hidden`} />
                 <button onClick={sendIntake} disabled={!intake.trim()}
@@ -313,7 +314,7 @@ export default function LeavingWellChapter() {
                   password={password} onPassword={setPassword}
                   placeholder={t`Confirm with your password`}
                   inputClassName={`${FIELD} w-full px-3 py-2 text-base`} />
-                <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2}
+                <GrowingTextField value={note} onChange={(e) => setNote(e.target.value)} rows={2}
                   placeholder={t`Anything you want the stewards to know (optional)`}
                   className={`${FIELD} w-full px-3 py-2 text-base`} />
                 <button onClick={requestExit} disabled={!identityReady(identity, password)}

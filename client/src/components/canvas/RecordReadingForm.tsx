@@ -30,6 +30,7 @@ import {
   type CanvasReadingInput,
 } from "@shared/governanceCanvas";
 import { CANVAS_SCALE_TEXT } from "@shared/governanceCanvasText";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export function RecordReadingForm({
   block,
@@ -100,7 +101,7 @@ export function RecordReadingForm({
         <span className="font-medium text-stone-900">
           <Trans>Why, in one sentence</Trans>
         </span>
-        <textarea
+        <GrowingTextField
           value={sentence}
           onChange={(e) => setSentence(e.target.value)}
           maxLength={CANVAS_SENTENCE_MAX}

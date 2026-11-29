@@ -61,6 +61,7 @@ import Fireflies from "@/components/journey/nature/Fireflies";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H1, HINT, LEDE, WORLD } from "@/components/journey/look";
 import type { WallEntry } from "@shared/gratitudeVoices";
 import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
+import MicInput from "@/components/form/MicInput";
 
 interface SentEntry {
   toId?: string | null;
@@ -522,7 +523,7 @@ export default function GratitudeWall() {
                         <SuggestionChips selected={form.to} onPick={(to) => setForm({ ...form, to })} refreshKey={sentCount} />
 
                         <div className="mb-3 grid gap-3 sm:grid-cols-[1fr_110px]">
-                          <input
+                          <MicInput
                             // type="text", and that IS the fix: `type="email"`
                             // made the browser refuse a handle.
                             type="text"
