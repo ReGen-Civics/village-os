@@ -5,6 +5,7 @@
  *
  * The facts a line names (a name, a count, a date) are handed in; nothing here reads anything.
  */
+import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useGuideSpeaking } from "@/components/admin/garden";
 import type { RecordKind } from "./record";
@@ -145,7 +146,7 @@ export function useAgentWords() {
       message: "Not shown to an admin today: no admin read lists an agent account's keys or when each was last used.",
       context: "Agents section, keys of an agent account",
     }),
-    keysSeen: (n: number) => t({ message: `The record shows it acting with ${n} key${n === 1 ? "" : "s"}.`, context: "Agents section, keys seen in the record" }),
+    keysSeen: (n: number) => t({ message: plural(n, { one: "The record shows it acting with # key.", other: "The record shows it acting with # keys." }), context: "Agents section, keys seen in the record" }),
     lastAct: (on: string) => t({ message: `Its last recorded act was ${on}.`, context: "Agents section, an agent's last act" }),
     noAct: t({ message: "No admin or Sera act of its own is recorded.", context: "Agents section, an agent with no acts" }),
     allItDid: t({ message: "All it did", context: "Agents section, a button: the record filtered to this agent" }),
@@ -165,7 +166,7 @@ export function useAgentWords() {
     stopYes: t({ message: "Yes, stop it", context: "Agents section, a button: confirm the stop" }),
     notYet: t({ message: "Not yet", context: "Agents section, a button: cancel" }),
     stopped: (name: string, n: number) =>
-      t({ message: `${name} is stopped. ${n} agent key${n === 1 ? "" : "s"} ended. It can make a new key again at once.`, context: "Agents section, after Stop it" }),
+      t({ message: `${name} is stopped. ${plural(n, { one: "# agent key ended.", other: "# agent keys ended." })} It can make a new key again at once.`, context: "Agents section, after Stop it" }),
     stopFailed: (said: string) =>
       t({ message: `The stop did not go through. ${said || "Reload to try again."}`, context: "Agents section, Stop it failed" }),
     fullTitle: t({ message: "Full access", context: "Agents section, the full-access card's heading" }),
@@ -225,7 +226,7 @@ export function useAgentWords() {
     fullReaches: t({ message: "The full-access role's agent reaches", context: "Agents section, a list of routes" }),
     todayListed: (state: string) => t({ message: `Listed agent: ${state}`, context: "Agents section, a route's state today for an agent on the list" }),
     todayFull: (state: string) => t({ message: `Full-access agent: ${state}`, context: "Agents section, a route's state today for the full-access agent" }),
-    foldCount: (area: string, n: number) => t({ message: `${area}, ${n} route${n === 1 ? "" : "s"}`, context: "Agents section, a folded group of routes" }),
+    foldCount: (area: string, n: number) => t({ message: `${area}, ${plural(n, { one: "# route", other: "# routes" })}`, context: "Agents section, a folded group of routes" }),
     openToday: t({ message: "open today", context: "Agents section, a route's state" }),
     refusedToday: t({ message: "refused today", context: "Agents section, a route's state" }),
     adminRequestOnly: t({
