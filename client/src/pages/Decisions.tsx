@@ -32,6 +32,7 @@
  * which holds those same rows, and the headings were four words apart. The
  * trail is one list now and it marks the reader's rows; see `WeightRecord`.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { Link } from "wouter";
@@ -70,7 +71,7 @@ import { authToken } from "@/lib/gameApi";
  */
 const RECORD_PAGE = 100;
 
-export default function Decisions() {
+function Decisions() {
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -459,3 +460,7 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
     </div>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decisions);

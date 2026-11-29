@@ -13,7 +13,12 @@ export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
   return <GreenhousePlace view={view} token={token} onOpenTab={onOpenTab} onOpenView={onOpenView} />;
 }
 
-export function Rail({ onOpenView }: { tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+/**
+ * The shelf's Find a dial. The Dials view draws its own, at the full width of its column, so its rail draws nothing
+ * (the shell's wrapper stays empty and greenhouse.css folds the empty rail column away): one Find on that view, never two.
+ */
+export function Rail({ view, onOpenView }: { tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const words = useGreenhouseWords();
+  if (view === "dials") return null;
   return <FindADial words={words} onOpenView={onOpenView} />;
 }

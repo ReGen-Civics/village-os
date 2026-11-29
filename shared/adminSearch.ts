@@ -277,11 +277,11 @@ export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
   { id: "page.budget", kind: "outside", path: "/governance/treasury#cash-budget", title: "Cash budget", help: "The cash the village plans to pay this moon.", synonyms: ["budget"] },
   { id: "page.powers", kind: "outside", path: "/powers", title: "Powers", help: "Every power, and who holds it.", synonyms: ["powers", "capabilities", "who can"] },
   { id: "page.role-measures", kind: "outside", path: "/admin/role-progress", title: "How roles are going", help: "Every circle's applications, stages and roles kept, tracked live.", synonyms: ["measures", "role measures", "how roles are going"] },
-  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"] },
-  { id: "page.changes", kind: "outside", path: "/governance/decisions#changes", title: "Change requests", help: "Requests to change how the village works, in Decisions.", synonyms: ["change request"] },
+  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"], module: "governance" },
+  { id: "page.changes", kind: "outside", path: "/governance/decisions#changes", title: "Change requests", help: "Requests to change how the village works, in Decisions.", synonyms: ["change request"], module: "governance" },
   { id: "page.launch", kind: "outside", path: "/journey-to-launch", title: "Launch plan", help: "Everything still to do before the village launches.", synonyms: ["launch", "go live", "checklist", "journey to launch"] },
   { id: "page.setup-game", kind: "outside", path: "/setup-game", title: "Setup game", help: "The same setup, as a garden to plant.", synonyms: ["setup game", "garden"] },
-  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"] },
+  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"], module: "network" },
 ];
 
 // ── Addresses ──────────────────────────────────────────────────────────────

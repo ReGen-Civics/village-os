@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { useGameConfig, useConfigFailed } from "@/lib/gameApi";
-import { servedPages, storyFrom } from "./storyState";
+import { servedPages, shownOnTheirOwn, storyFrom } from "./storyState";
 import type { StageWords } from "./stageWords";
 
 export interface StoryLineProps {
@@ -17,7 +17,9 @@ export default function StoryLine({ words, action }: StoryLineProps) {
   const config = useGameConfig();
   const failed = useConfigFailed();
   const state = storyFrom(config);
-  const line = state ? (state.enabled ? words.story.on(servedPages(state).length) : words.story.off) : failed ? words.story.failed : words.story.reading;
+  const own = state && !state.enabled ? shownOnTheirOwn(state) : [];
+  const off = own.length > 0 ? words.story.offOwn(own.map((p) => words.pageName(p)).join(", ")) : words.story.off;
+  const line = state ? (state.enabled ? words.story.on(servedPages(state).length) : off) : failed ? words.story.failed : words.story.reading;
   return (
     <section
       aria-live="polite"

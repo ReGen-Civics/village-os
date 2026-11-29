@@ -17,6 +17,7 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { KitList, KitRow, KitYourMove } from "@/components/kit/KitPieces";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
+import { useOnboardingRoleName } from "./useOnboardingRoleName";
 import { arrivedOn, comingInOf, memberYoursOf, yoursOf, type AnyChip, type ComingIn as Model, type DeskApplication, type DeskMember } from "./comingInModel";
 
 /** `refused`: the desk answered this reader 401 or 403, which is "not yours to read", and never "did not load". */
@@ -114,11 +115,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
         </div>
       ) : (
         <>
-          {read.refused ? (
-            <p className="gate-note" data-gate-desk-refused="">
-              <Trans context="admin gate, the desk is not this reader's to read">The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications.</Trans>
-            </p>
-          ) : null}
+          {read.refused ? <RefusedNote /> : null}
           {!read.membersOk ? (
             <div className="gate-note" role="alert" data-gate-members-failed="">
               <p><Trans context="admin gate, the members' applications did not load">Applications from members did not load.</Trans></p>
@@ -129,6 +126,24 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * What a reader reads when the desk refuses them, saying plainly who may read the whole list: admins, the people who hold
+ * the power to work the village's queues, and the people who hold the role that welcomes newcomers, by that role's own name
+ * when the page can read it. It asks for the role's name only here, so no other reader's page makes the two reads.
+ */
+function RefusedNote() {
+  const role = useOnboardingRoleName();
+  return (
+    <p className="gate-note" data-gate-desk-refused="">
+      {role ? (
+        <Trans context="admin gate, the desk is not this reader's to read, with the welcoming role named">The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' applications.</Trans>
+      ) : (
+        <Trans context="admin gate, the desk is not this reader's to read">The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' applications.</Trans>
+      )}
+    </p>
   );
 }
 

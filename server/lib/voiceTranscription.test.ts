@@ -13,6 +13,8 @@
  * External services are stand-ins throughout; no key is real.
  */
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const keys = new Map<string, string>();
@@ -32,7 +34,7 @@ import {
   type ReadyProvider,
   type TranscribeResult,
 } from "./voiceTranscription";
-import { resetFfmpegCheck } from "./voicePlayback";
+import { ffmpegAvailable, resetFfmpegCheck } from "./voicePlayback";
 import { TINY_WEBM_OPUS } from "./voiceRecordingFixtures";
 
 const LOCAL = { bin: "/nowhere/whisper-cli", model: "/nowhere/model.bin", threads: 1 };
@@ -73,6 +75,35 @@ describe("which provider a choice asks", () => {
     resetLocalWhisperCheck();
     expect(localWhisperOf({} as NodeJS.ProcessEnv)).toMatchObject({ bin: "/usr/local/bin/whisper-cli", model: "/opt/whisper/ggml-base-q5_1.bin" });
     expect(localWhisperOf({ WHISPER_THREADS: "4" } as NodeJS.ProcessEnv).threads).toBe(4);
+  });
+
+  // The live village, 17 to 29 Nov 2026: the image shipped the model as root's alone (mode 600), the server runs as
+  // `node`, and a stat() called it ready while whisper.cpp exited 3 on every recording. A file mode cannot refuse a
+  // read on Windows or to root, so there it says nothing and skips.
+  const MODES_BITE = process.platform !== "win32" && process.getuid?.() !== 0;
+  it.skipIf(!MODES_BITE)("the server's own Whisper is not ready where this process cannot read the model", async (ctx) => {
+    resetFfmpegCheck();
+    if (!(await ffmpegAvailable())) return ctx.skip();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-ready-"));
+    try {
+      const bin = path.join(dir, "whisper-cli");
+      const model = path.join(dir, "model.bin");
+      fs.writeFileSync(bin, "#!/bin/sh\n");
+      fs.chmodSync(bin, 0o755);
+      fs.writeFileSync(model, Buffer.alloc(2 * 1024 * 1024));
+      const env = { WHISPER_CPP_PATH: bin, WHISPER_MODEL_PATH: model } as NodeJS.ProcessEnv;
+      // CONTROL: the same files, readable, are ready, so the refusal below is the mode's and nothing else's.
+      fs.chmodSync(model, 0o644);
+      resetLocalWhisperCheck();
+      expect(await localWhisperReady(env)).toBe(true);
+      fs.chmodSync(model, 0o000);
+      resetLocalWhisperCheck();
+      expect(await localWhisperReady(env)).toBe(false);
+    } finally {
+      fs.chmodSync(path.join(dir, "model.bin"), 0o644);
+      fs.rmSync(dir, { recursive: true, force: true });
+      resetLocalWhisperCheck();
+    }
   });
 });
 

@@ -13,7 +13,7 @@ import { KitAct } from "@/components/kit/KitAct";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import ShowAsk from "./ShowAsk";
 import StoryLine from "./StoryLine";
-import { servedPages } from "./storyState";
+import { servedPages, shownOnTheirOwn } from "./storyState";
 import type { StorySwitches } from "./useStorySwitches";
 import { whatWouldShow } from "./whatWouldShow";
 import type { StageWords } from "./stageWords";
@@ -41,8 +41,9 @@ export default function StorySwitch({ words, switches, gate }: StorySwitchProps)
       {w.show}
     </button>
   ) : null;
+  const own = state && on ? shownOnTheirOwn(state).map((p) => words.pageName(p)).join(", ") : "";
   const hide = state && on ? (
-    <KitAct kind="everyday" does={w.hideLine} told={[w.hideTold]} line={w.hideOneLine}>
+    <KitAct kind="everyday" does={own ? w.hideLineOwn(own) : w.hideLine} told={[w.hideTold]} line={own ? w.hideOneLineOwn(own) : w.hideOneLine}>
       <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void send("all", { enabled: false })} data-stage-switch="hide">
         {w.hide}
       </button>
