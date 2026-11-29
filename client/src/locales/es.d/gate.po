@@ -111,18 +111,6 @@ msgctxt "admin gate, a list's name"
 msgid "Applications that name no role"
 msgstr "Postulaciones sin rol indicado"
 
-# needs-native-review: the Gate's first page, 28 Nov 2026
-#: client/src/components/admin/gate/frame.tsx
-msgctxt "admin gate, the side panel's name"
-msgid "Scarlet and Find anything"
-msgstr "Scarlet y Buscar cualquier cosa"
-
-# needs-native-review: the Gate's first page, 28 Nov 2026
-#: client/src/components/admin/gate/frame.tsx
-msgctxt "admin gate, the phone's bar"
-msgid "Ask Scarlet or find anything"
-msgstr "Pregunte a Scarlet o busque cualquier cosa"
-
 # needs-native-review: one application's path in the Gate, 28 Nov 2026
 #: client/src/components/admin/gate/place.ts
 msgctxt "admin gate, one application's path"
