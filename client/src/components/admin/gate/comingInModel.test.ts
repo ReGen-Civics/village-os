@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
-import { arrivedOn, comingInOf, yoursOf, type DeskApplication } from "./comingInModel";
+import { PLACING_POWER_WORDS } from "@shared/applicantOnboarding";
+import { arrivedOn, comingInOf, shortWho, yoursOf, type DeskApplication } from "./comingInModel";
 
 const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({
@@ -42,7 +43,7 @@ describe("Coming in, laid out from the desk", () => {
 
   it("reads each chip's words from the walkthrough, never typing them again", () => {
     const a = result.bands[0].byStage.review[0];
-    expect(a).toMatchObject({ ref: "op-a", firstName: "Ana", who: "Community", next: "Read it.", yours: false });
+    expect(a).toMatchObject({ ref: "a", firstName: "Ana", who: "Community", whoShort: "Community", next: "Read it.", yours: false });
   });
 
   it("orders by the day of arrival only: an application with no day goes last, and ties never move between reads", () => {
@@ -68,6 +69,25 @@ describe("Coming in, laid out from the desk", () => {
     expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
     expect(Object.keys(result).sort()).toEqual(["bands", "oldest", "withoutRole", "yourTurn"]);
     expect(Object.keys(result.bands[0]).sort()).toEqual(["byStage", "role", "roleId"]);
+  });
+});
+
+describe("whose move, in few words", () => {
+  it("shortens the placing power's phrase and a decided application's, and leaves a role's own name alone", () => {
+    expect(shortWho(PLACING_POWER_WORDS)).toBe("the placing power's holders");
+    expect(shortWho("Nobody. The decision is made.")).toBe("nobody");
+    expect(shortWho("Ops Steward")).toBe("Ops Steward");
+    expect(shortWho("the applicant")).toBe("the applicant");
+    expect(shortWho("")).toBe("");
+    const long = shortWho("A circle with a very long name that would wrap to three lines on a phone");
+    expect(long).toMatch(/…$/);
+    expect(long.length).toBeLessThanOrEqual(31);
+  });
+
+  it("keeps the walkthrough's whole phrase on the chip for the path to say", () => {
+    const [chip] = comingInOf([app("op-x", "Xan", "2026-11-20", [["r", "R"]], stage("review", PLACING_POWER_WORDS))]).bands[0].byStage.review;
+    expect(chip.who).toBe(PLACING_POWER_WORDS);
+    expect(chip.whoShort).toBe("the placing power's holders");
   });
 });
 

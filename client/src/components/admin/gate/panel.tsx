@@ -20,7 +20,7 @@ export function View({ view, token, params, onOpenView }: PlaceViewProps) {
   if (view === "application") {
     return (
       <GateFrame>
-        <ApplicationPath appRef={params.id} onBack={() => onOpenView("coming-in")} />
+        <ApplicationPath appRef={params.id} />
       </GateFrame>
     );
   }
