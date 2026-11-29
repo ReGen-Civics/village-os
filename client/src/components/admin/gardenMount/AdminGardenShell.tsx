@@ -225,7 +225,6 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const views = ground && onOpenView ? viewsOf(ground) : [];
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
-  // A place's own Rail and Dock (its panel.tsx), handed to the kit page while that place is open.
   // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
   const parts = usePlaceParts(ground);
   const Rail = parts?.Rail ?? null;
