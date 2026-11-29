@@ -13,7 +13,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import ConsentCard from "@/components/modules/ConsentCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import TurnOnAction from "@/components/modules/TurnOnAction";
-import ModuleHistoryStrip, { historySentence } from "@/components/modules/ModuleHistoryStrip";
+import ModuleHistory, { historySentence } from "./moduleHistory";
 import { useHistoryRead } from "./moduleReads";
 import type { CatalogModule } from "@/components/modules/ModuleCard";
 import { authToken } from "@/lib/gameApi";
@@ -22,7 +22,7 @@ import type { TabTable } from "@/components/admin/gardenMount/groundTabs";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H2, HINT, LINK } from "@/components/journey/look";
 import { LIFECYCLE_ORDER, type LibraryViewer } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
-import { rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
+import { rungBarred, useModuleSwitch } from "./leafSwitch";
 import { MODULE_PAGE, MODULE_PLACE, roomsOf, rowsOnPlace, STORE_VALUE_TOOLS } from "./leafDoors";
 import type { GreenhouseWords } from "./greenhouseWords";
 
@@ -196,7 +196,7 @@ export default function ModuleLeaf(props: ModuleLeafProps) {
 
       <section aria-labelledby={`gh-history-${c.id}`} className="flex flex-col gap-2">
         {history && history.length > 0 ? (
-          <ModuleHistoryStrip events={history} />
+          <ModuleHistory events={history} id={c.id} />
         ) : (
           <>
             <h3 id={`gh-history-${c.id}`} className={EYEBROW}>{w.historyHeading}</h3>

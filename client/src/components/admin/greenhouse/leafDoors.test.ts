@@ -10,7 +10,7 @@ import { MODULES_BY_ID } from "@shared/modules";
 import { MODULE_PAGE, MODULE_PLACE, roomsOf, rowsOnPlace, STORE_VALUE_TOOLS } from "./leafDoors";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { rowsOnGround } from "@/components/admin/gardenMount/groundTabs";
-import { rungBarred } from "@/components/modules/useModuleSwitch";
+import { rungBarred } from "./leafSwitch";
 
 describe("a leaf's doors", () => {
   it("opens every tab that follows a module from that module's leaf, once", () => {

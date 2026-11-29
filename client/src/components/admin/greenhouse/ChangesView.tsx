@@ -13,7 +13,7 @@ import { useLingui } from "@lingui/react/macro";
 import { authHeaders } from "@/components/admin/adminApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { BTN_SECONDARY, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
-import { historySentence } from "@/components/modules/ModuleHistoryStrip";
+import { historySentence } from "./moduleHistory";
 import { useCatalogRead } from "./moduleReads";
 import { moduleInLanguage } from "./moduleNames";
 import { goView } from "./greenhouseNav";
