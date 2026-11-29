@@ -7,13 +7,13 @@ msgstr ""
 
 # needs-native-review: the line on AI in admin work, 28 Nov 2026
 msgctxt "application: AI in admin work, people choose"
-msgid "{n, plural, one {Our team uses AI to help with admin work. Choosing who joins stays between people: one conversation with the village, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.} other {Our team uses AI to help with admin work. Choosing who joins stays between people: # conversations with the village, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.}}"
-msgstr "{n, plural, one {Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas: una conversación con la aldea, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de 5 minutos.} other {Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas: # conversaciones con la aldea, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de 5 minutos.}}"
+msgid "{n, plural, one {Our team uses AI to help with admin work. Choosing who joins stays between people: one conversation with the village, and a person from our team listens to every voice note you send. Keep voice notes under {minutes} minutes.} other {Our team uses AI to help with admin work. Choosing who joins stays between people: # conversations with the village, and a person from our team listens to every voice note you send. Keep voice notes under {minutes} minutes.}}"
+msgstr "{n, plural, one {Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas: una conversación con la aldea, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de {minutes} minutos.} other {Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas: # conversaciones con la aldea, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de {minutes} minutos.}}"
 
 # needs-native-review: the line on AI in admin work, 28 Nov 2026
 msgctxt "application: AI in admin work, people choose"
-msgid "Our team uses AI to help with admin work. Choosing who joins stays between people, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes."
-msgstr "Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de 5 minutos."
+msgid "Our team uses AI to help with admin work. Choosing who joins stays between people, and a person from our team listens to every voice note you send. Keep voice notes under {minutes} minutes."
+msgstr "Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de {minutes} minutos."
 
 # needs-native-review: the adopter's start day for an invitee, 28 Nov 2026
 msgctxt "open proposal decide: inviteStartsOn"

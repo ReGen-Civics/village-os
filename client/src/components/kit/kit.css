@@ -26,7 +26,11 @@
 }
 
 /* ---------- The page skeleton ---------- */
-.kit-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; padding-bottom: 9rem; }
+.kit-page {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; width: 100%; min-width: 0;
+  /* Room under the work for the phone's stack: the foot (bar and dock) and the save bar, as KitPage measures them. */
+  padding-bottom: calc(var(--kit-foot-h, 7rem) + var(--kit-save-h, 0px) + 1rem);
+}
 .kit-work { min-width: 0; }
 .kit-work[data-rail] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .kit-reading, .kit-rail { min-width: 0; }
@@ -48,6 +52,14 @@
 .kit-panel-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .kit-panel-head .kit-fold { display: none; }
 
+/* A place's save or decide bar (KitPage's `saveBar`). The phone's stack, bottom to top: the bar that raises the panel,
+   the thumb dock, then the save bar, which sits on top of the foot KitPage measures (--kit-foot-h). */
+.kit-save {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h, 0px) + var(--kit-foot-h, 0px)); z-index: 41;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.75rem; padding: 0.5rem 1rem;
+  background-color: var(--kit-surface); border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
+}
+
 /* A phone's foot: the thumb dock above the bar that raises the panel. */
 .kit-foot {
   position: fixed; left: 0; right: 0; bottom: var(--tabbar-h, 0px); z-index: 40;
@@ -58,6 +70,8 @@
 }
 .kit-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
 .kit-dock:empty { display: none; }
+/* No panel and nothing in the dock: no strip at the foot at all. */
+.kit-foot:not(:has(.kit-bar)):has(> .kit-dock:empty) { display: none; }
 .kit-bar {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 1rem;
   border-radius: 0.75rem; border: 1px solid var(--kit-line); background-color: var(--kit-ground);
@@ -68,10 +82,16 @@
 @media (min-width: 80rem) {
   .kit-page { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-bottom: 0; }
   .kit-page[data-folded] { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .kit-page[data-no-panel] { grid-template-columns: minmax(0, 1fr); }
+  /* From 1280 the save bar keeps to the foot of the work as the page scrolls. */
+  .kit-save { position: sticky; bottom: 0; left: auto; right: auto; z-index: 1; margin-top: 1rem; border-radius: 0.75rem; border: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent); }
   .kit-panel {
-    /* --kit-panel-top: where the panel starts on first view (the shell's header above it), so its foot, and Scarlet's
-       composer, are on screen without a scroll. It sticks 1rem from the top once the page scrolls. */
-    position: sticky; top: 1rem; left: auto; right: auto; bottom: auto; height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
+      /* --kit-panel-top: where the panel starts on first view (the shell's header above it), so its foot, and Scarlet's
+       composer, are on screen without a scroll. */
+    /* --kit-sticky-top: the shell's header and band, so the panel sticks UNDER them at every scroll position, and its
+       z-index stays below theirs. */
+    position: sticky; top: var(--kit-sticky-top, 1rem); z-index: 1; left: auto; right: auto; bottom: auto;
+    height: calc(100dvh - max(var(--kit-panel-top, 1rem), var(--kit-sticky-top, 1rem)) - 1rem);
     border-radius: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
     transform: none; visibility: visible; transition: none;
   }
@@ -173,6 +193,10 @@
   content: ""; position: absolute; left: 50%; top: 46%; width: 0.3125rem; height: 0.5625rem;
   border: solid var(--garden-stone-walked, var(--kit-gold)); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg);
 }
+/* Waits on someone else (a co-sign, a founder who has not signed in, an open vote): a dotted gold ring. */
+.kit-stone-row[data-state="waiting"] { color: var(--kit-ink); }
+[data-state="waiting"] > .kit-stone { border-style: dotted; border-color: var(--kit-gold); }
+.kit-stone-waits { display: block; font-size: 0.75rem; color: var(--kit-gold); }
 [data-state="current"] > .kit-stone {
   border-style: solid; border-color: var(--garden-stone-current, var(--kit-gold-lit)); background-color: var(--garden-stone-current, var(--kit-gold-lit));
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--garden-stone-current, var(--kit-gold-lit)) 16%, transparent);

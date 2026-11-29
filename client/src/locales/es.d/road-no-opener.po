@@ -14,20 +14,14 @@ msgstr "Nadie puede abrir esta votación hasta que {who} inicie sesión. Abrirla
 # needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
 #: client/src/components/launch/StartTheGame.tsx
 msgctxt "StartTheGame, nobody can open the vote: no founder, the village is issuing"
-msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Since the village started issuing, nobody new can be made a founder, and changing who the launch asks does not change who may open it."
-msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación. Desde que la aldea empezó a emitir, nadie nuevo puede recibir ese rol, y cambiar a quién pregunta el lanzamiento no cambia quién puede abrirla."
+msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it."
+msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación. Solo una persona fundadora puede dar ese rol, así que ahora nadie puede recibirlo, y cambiar a quién pregunta el lanzamiento no cambia quién puede abrirla."
 
 # needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
 #: client/src/components/launch/StartTheGame.tsx
 msgctxt "StartTheGame, nobody can open the vote: no founder"
 msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role."
 msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación."
-
-# needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
-#: client/src/components/launch/StartTheGame.tsx
-msgctxt "StartTheGame, nobody can open the vote: no founder, an admin can give the role"
-msgid "Nobody can open this vote until somebody holds the founder role. Opening it is a founder's act, and nobody in this village holds that role now. An administrator can give it on a person's card in Admin, People, until the launch vote carries."
-msgstr "Nadie puede abrir esta votación hasta que alguien tenga el rol de fundación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene ese rol ahora. Una persona administradora puede darlo en la ficha de alguien en Administración, Personas, hasta que la votación del lanzamiento se apruebe."
 
 # needs-native-review: the Start the Game card of a village nobody can open the vote for, 28 Nov 2026
 #. placeholder {tokens}: what the village calls its tokens together

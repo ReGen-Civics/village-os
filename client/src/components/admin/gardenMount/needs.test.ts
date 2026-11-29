@@ -11,7 +11,7 @@ import type { Lanterns } from "./useLanterns";
 
 const ready = (bySource: Record<string, number>, extra: Partial<Extract<Lanterns, { phase: "ready" }>> = {}): Lanterns => {
   const decisions = Object.values(bySource).reduce((a, b) => a + b, 0);
-  return { phase: "ready", decisions, byPlace: {}, firstAt: {}, bySource, split: true, ...extra };
+  return { phase: "ready", decisions, byPlace: {}, firstAt: {}, bySource, items: [], split: true, ...extra };
 };
 
 describe("what needs this person, place by place", () => {
@@ -38,8 +38,8 @@ describe("what needs this person, place by place", () => {
   });
 
   it("an older server: no split puts the count at the Hall; a split by place alone lights by that split", () => {
-    expect(gardenNeeds({ phase: "ready", decisions: 4, byPlace: {}, firstAt: {}, bySource: {}, split: false }).lantern.hall).toBe("lit");
-    const byPlace = gardenNeeds({ phase: "ready", decisions: 3, byPlace: { gate: 3 }, firstAt: {}, bySource: {}, split: true });
+    expect(gardenNeeds({ phase: "ready", decisions: 4, byPlace: {}, firstAt: {}, bySource: {}, items: [], split: false }).lantern.hall).toBe("lit");
+    const byPlace = gardenNeeds({ phase: "ready", decisions: 3, byPlace: { gate: 3 }, firstAt: {}, bySource: {}, items: [], split: true });
     expect(byPlace.lantern.gate).toBe("lit");
     expect(byPlace.lantern.hall).toBe("dark");
   });

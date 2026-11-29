@@ -138,7 +138,11 @@ describe("said once", () => {
     const talks = [{ role: "Ops", minutes: 30 }, { role: "Community", minutes: 30 }, { role: "Visionary", minutes: 30, finalApproval: true }];
     await open({ ...FORM, roles: [{ ...FORM.roles[0], conversations: talks }, FORM.roles[1]] });
     const line = "Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.";
-    expect(document.querySelector("[data-voice-invite] [data-voice-ai-admin]")?.textContent).toBe(line);
+    // Beside the recorder, one sentence says the 5-minute cap and the person who listens (the lead, 28 Nov 2026), and
+    // the AI line beside it says the AI and the people, so nothing on the card is said twice.
+    expect(document.querySelector("[data-voice-invite] [data-voice-limit-line]")?.textContent).toBe("You can record up to 5 minutes each time, and a person from our team listens to every one.");
+    expect(document.querySelector("[data-voice-invite] [data-voice-ai-admin]")?.textContent).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village.");
+    // Review & submit says the line whole, once.
     const review = document.querySelector('[data-stone="review"] [data-review-promises]') as HTMLElement;
     expect(review.querySelector("[data-ai-admin]")?.textContent).toBe(line);
     // Once on the form before Send, beside the four short lines, which stay four.

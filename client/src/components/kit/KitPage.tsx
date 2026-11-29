@@ -13,7 +13,7 @@
  *
  * The look is kit.css (kit-* classes), which ships only with a page that uses the kit.
  */
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import "./kit.css";
 
@@ -22,7 +22,7 @@ export interface KitPageProps {
   children: ReactNode;
   /** A narrow rail on the work's left (Find within the place, ways in, filters), where the place has one. */
   rail?: ReactNode;
-  /** The side panel's contents (the shell's: Find anything, then Scarlet). */
+  /** The side panel's contents (the shell's: Find anything, then Scarlet). Null draws no panel and no bar: the work takes the whole width. */
   panel: ReactNode;
   /** The side panel's name, read aloud and on its fold control ("Scarlet and Find anything"). */
   panelName: string;
@@ -30,6 +30,12 @@ export interface KitPageProps {
   barLabel: string;
   /** The place's main act, in the thumb dock above the bar on a phone. */
   dock?: ReactNode;
+  /**
+   * The place's save or decide bar. On a phone it sits on top of the stack, bottom to top: the bar that raises the
+   * panel, the thumb dock, then this. From 1280 it keeps to the foot of the work. A place that draws its own pinned bar
+   * instead sets its `bottom` to `calc(var(--tabbar-h, 0px) + var(--kit-foot-h))`, which KitPage measures.
+   */
+  saveBar?: ReactNode;
   /** The panel folded to a thin strip (1280 and wider). */
   folded?: boolean;
   /** Called when a person folds or opens the panel; the caller keeps it per person. Left out, the panel cannot fold. */
@@ -72,15 +78,36 @@ function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
   );
 }
 
-export function KitPage({ children, rail, panel, panelName, barLabel, dock, folded = false, onFoldChange, className = "" }: KitPageProps) {
+/** The height of an element as drawn, for the stack's offsets. */
+function useHeight(el: HTMLElement | null): number {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = () => setH(el.offsetHeight || 0);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+  return h;
+}
+
+export function KitPage({ children, rail, panel, panelName, barLabel, dock, saveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
   const sheetId = useId();
   const bar = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const canFold = Boolean(onFoldChange);
+  const hasPanel = panel !== null && panel !== undefined && panel !== false;
+  const canFold = Boolean(onFoldChange) && hasPanel;
   const isFolded = canFold && folded;
+  const [footEl, setFootEl] = useState<HTMLElement | null>(null);
+  const [saveEl, setSaveEl] = useState<HTMLElement | null>(null);
+  const footH = useHeight(footEl);
+  const saveH = useHeight(saveEl);
+  const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px` } as CSSProperties;
 
   // The sheet open: Escape closes it and the bar takes focus back.
   useEffect(() => {
@@ -102,7 +129,7 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, fold
 
   return (
     <DockContext.Provider value={dockEl}>
-      <div data-kit-page="" data-folded={isFolded ? "" : undefined} className={`kit-page ${className}`}>
+      <div data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} className={`kit-page ${className}`} style={stack}>
         <div data-kit-work="" data-rail={rail ? "" : undefined} className="kit-work">
           {rail ? (
             <aside data-kit-rail="" className="kit-rail">
@@ -111,10 +138,16 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, fold
           ) : null}
           <div data-kit-reading="" className="kit-reading">
             {children}
+            {saveBar ? (
+              <div ref={setSaveEl} data-kit-save="" className="kit-save">
+                {saveBar}
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {/* The side panel: beside the work from 1280, a sheet from the foot below that. Drawn once. */}
+        {/* The side panel: beside the work from 1280, a sheet from the foot below that. Drawn once, and only when filled. */}
+        {hasPanel ? (
         <aside
           id={sheetId}
           aria-label={panelName}
@@ -155,16 +188,19 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, fold
             {panel}
           </div>
         </aside>
+        ) : null}
 
         {/* A phone's foot: the place's main act in the thumb dock, then the bar that raises the panel. */}
-        <div data-kit-foot="" className="kit-foot">
+        <div ref={setFootEl} data-kit-foot="" className="kit-foot">
           <div ref={setDockEl} data-kit-dock="" className="kit-dock">
             {dock}
           </div>
-          <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
-            <span aria-hidden="true" className="kit-bar-dot" />
-            {barLabel}
-          </button>
+          {hasPanel ? (
+            <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
+              <span aria-hidden="true" className="kit-bar-dot" />
+              {barLabel}
+            </button>
+          ) : null}
         </div>
       </div>
     </DockContext.Provider>

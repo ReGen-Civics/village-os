@@ -3,8 +3,10 @@
  * the public application (client/src/pages/ProposeARole.tsx mounts it).
  *
  * An encouraged path, never a required one. The applicant may record up to
- * three short takes about who they are, why this role and what they would
- * bring; the browser's speech engine writes down what it hears, and they can
+ * VOICE_NOTES_MAX takes about who they are, why this role and what they would
+ * bring, each stopping by itself at VOICE_NOTE_MAX_SECONDS (5 minutes, the lead,
+ * 28 Nov 2026: a person from the team listens to every one, and the card says
+ * so before recording); the browser's speech engine writes down what it hears, and they can
  * correct it. "Skip, I'll type" is always there and the form needs none of it.
  *
  * THE TICK DECIDES WHAT THE VILLAGE GETS. Unticked, the recordings and the

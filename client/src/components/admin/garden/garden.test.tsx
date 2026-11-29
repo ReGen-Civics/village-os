@@ -377,7 +377,7 @@ describe("Grounds", () => {
     show(<Grounds places={ALL} />);
     const map = screen.getByRole("navigation", { name: "The grounds" });
     const items = within(map).getAllByRole("listitem");
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const li of items) {
       const place = li.querySelector(".gd-place")?.getAttribute("data-place") as keyof typeof GARDEN_PLACES;
       expect(li.style.getPropertyValue("--gd-x")).toBe(String(GARDEN_PLACES[place].x));
@@ -417,7 +417,7 @@ describe("Grounds", () => {
     const { container } = show(<Grounds places={ALL} />);
     const paths = container.querySelector(".gd-paths")!;
     expect(paths.getAttribute("aria-hidden")).toBe("true");
-    expect(paths.querySelectorAll("path")).toHaveLength(9);
+    expect(paths.querySelectorAll("path")).toHaveLength(GARDEN_PLACE_KEYS.length - 1);
     expect(groundsPaths(["hall", "gate"])).toEqual([]);
     for (const d of groundsPaths([...GARDEN_PLACE_KEYS])) {
       for (const n of d.match(/-?\d+(?:\.\d+)?/g) ?? []) {
@@ -440,7 +440,7 @@ describe("Grounds", () => {
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(map.getAttribute("data-compact")).toBe("true");
     const items = within(map).getAllByRole("listitem");
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const li of items) {
       const place = li.querySelector(".gd-place")?.getAttribute("data-place") as keyof typeof GARDEN_PLACES;
       expect(li.style.getPropertyValue("--gd-x")).toBe(String(GARDEN_PLACES[place].x));
@@ -475,7 +475,7 @@ describe("Desk", () => {
     show(<Desk places={ALL} current="hall" />);
     const desk = screen.getByRole("navigation", { name: "Places" });
     const rows = within(desk).getAllByRole("link");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(GARDEN_PLACE_KEYS.length);
     expect(rows.every((a) => a.getAttribute("data-lens") === "desk")).toBe(true);
     expect(rows.map((a) => a.getAttribute("data-place"))).toEqual([...GARDEN_PLACE_KEYS]);
     expect(within(desk).getByRole("link", { name: "The Hall, needs you" }).getAttribute("aria-current")).toBe("page");
@@ -1335,8 +1335,8 @@ describe("the land: the village's own art, then the person's pick, and only one 
     expect(theLand().getAttribute("data-ground")).toBe("beach");
     expect(theLand().style.getPropertyValue("--gd-land-image")).toBe('url("/images/garden/ground-beach.webp")');
     expect(groundChoice("beach").getAttribute("aria-pressed")).toBe("true");
-    // All ten places are still there, each a link, after the ground changes.
-    expect(within(map).getAllByRole("link")).toHaveLength(10);
+    // All the places are still there, each a link, after the ground changes.
+    expect(within(map).getAllByRole("link")).toHaveLength(GARDEN_PLACE_KEYS.length);
   });
 
   it("names ONLY the picked ground in the whole document: the other three are never asked for", () => {
@@ -1405,7 +1405,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(document.querySelectorAll("img")).toHaveLength(0);
 
-    // All ten places, each still a link with its name in sight on its plaque and its lantern beside it.
+    // All the places, each still a link with its name in sight on its plaque and its lantern beside it.
     const places = within(map).getAllByRole("link");
     expect(places.map((p) => p.getAttribute("data-place"))).toEqual([...GARDEN_PLACE_KEYS]);
     for (const place of places) {
@@ -1445,10 +1445,10 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     return land;
   }
 
-  it("with every image failing, all ten places still show their names and their lanterns, and the land still has its painted colours", () => {
+  it("with every image failing, all the places still show their names and their lanterns, and the land still has its painted colours", () => {
     show(<Grounds places={BUILT} />);
     const images = Array.from(document.querySelectorAll("img"));
-    expect(images).toHaveLength(10);
+    expect(images).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const img of images) fireEvent.error(img);
     const land = expectTheLandStands();
     // The ground is still named, so it is drawn the moment it can be: nothing was given up.
@@ -1476,7 +1476,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     show(<Desk places={BUILT} />);
     for (const img of Array.from(document.querySelectorAll("img"))) fireEvent.error(img);
     const rows = within(screen.getByRole("navigation", { name: "Places" })).getAllByRole("link");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const row of rows) {
       expect(row.querySelector(".gd-place-name")?.textContent).toBeTruthy();
       expect(row.querySelectorAll(".gd-lantern")).toHaveLength(1);
@@ -1494,7 +1494,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
     show(<Grounds places={BUILT} />);
     const land = theLand();
     const lanterns = Array.from(land.querySelectorAll(".gd-lantern"));
-    expect(lanterns).toHaveLength(10);
+    expect(lanterns).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const lantern of lanterns) {
       const plaque = lantern.closest(".gd-plaque");
       expect(plaque).toBeTruthy();
@@ -1507,7 +1507,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
     expect(land.querySelectorAll(".gd-lantern")).toHaveLength(land.querySelectorAll(".gd-plaque .gd-lantern").length);
     for (const el of [land, ...Array.from(land.querySelectorAll(".gd-paths, .gd-sprite, .gd-places, li"))]) expect(el.classList.contains("gd-lantern")).toBe(false);
     // And the picker above the land names grounds; it lights nothing.
-    expect(document.querySelectorAll(".gd-lantern")).toHaveLength(10);
+    expect(document.querySelectorAll(".gd-lantern")).toHaveLength(GARDEN_PLACE_KEYS.length);
   });
 
   it("stands on its plaque's own wood, which no ground shows through", () => {
