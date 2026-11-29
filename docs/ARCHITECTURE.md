@@ -2044,6 +2044,22 @@ Test step, which moves by minutes between identical runners, still decides
 the run. What that buys: seven fewer builds a run and one bundle under every
 job.
 
+**A push that only moves the version passes at once** (the lead, 28 Nov
+2026: such a commit "should pass straight away"). The build job's first step,
+`scripts/version-only-fast-path.mjs`, compares a pull_request push with the
+PR's previous head. It takes the fast path only when every difference is in a
+version-bump file and of the permitted kind (`package.json`'s version line,
+`PLATFORM_VERSION` in `server/lib/identity.ts`, the image tag line in
+`docker-compose.yml`, version numbers in `START_HERE.md`, additions to
+`CHANGELOG.md`), and ci's run on the previous head completed green on all
+nine jobs, testing it merged with the same base. Each run uploads a small
+`tested-tree` receipt so the next push can prove that last part. On the fast
+path, verify, the six shards, `tests-ran-once` and `browser-smoke` each run
+one step that prints the proof and pass under their own names, so the three
+required checks (`verify`, `tests-ran-once`, `browser-smoke`) are met. Main's
+push runs, an opened or reopened pull request, and any doubt run in full. The
+proof, or the reason for a full run, is in the build job's summary.
+
 Pushing `main` deploys production, so the gate is the release process:
 nothing merges red, and nothing green is assumed to work until the loop has
 closed against the artefact that ships.
