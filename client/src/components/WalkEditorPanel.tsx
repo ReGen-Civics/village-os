@@ -15,6 +15,8 @@ import {
   type WalkWelcome,
 } from "@shared/mapAddress";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The village's own welcome, and the Welcome Walk a newcomer can take.
@@ -231,7 +233,7 @@ export default function WalkEditorPanel({ focus = false }: {
 
       <div className="mb-5">
         <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="walk-welcome"><Trans context="WalkEditorPanel, label">Welcome</Trans></label>
-        <textarea id="walk-welcome" rows={3} maxLength={WALK_WELCOME_MAX} value={welcome[lang] ?? ""}
+        <GrowingTextField id="walk-welcome" rows={3} maxLength={WALK_WELCOME_MAX} value={welcome[lang] ?? ""}
           className={input} placeholder={t({ message: "What the guide says when someone opens the map", context: "WalkEditorPanel, placeholder" })}
           onChange={(e) => setWelcome({ ...welcome, [lang]: e.target.value })} />
         <p className="text-xs text-muted-foreground mt-1">
@@ -275,7 +277,7 @@ export default function WalkEditorPanel({ focus = false }: {
             <div className="grid md:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1" htmlFor={`w-title-${i}`}><Trans context="WalkEditorPanel, label">Title</Trans></label>
-                <input id={`w-title-${i}`} value={s.title} className={input}
+                <MicInput id={`w-title-${i}`} value={s.title} className={input}
                   onChange={(e) => patch(i, { title: e.target.value })} />
               </div>
               <div>
@@ -283,12 +285,12 @@ export default function WalkEditorPanel({ focus = false }: {
                 {/* A list plus a free-text fallback: the list comes from
                     structures the village has actually addressed, and a walk
                     written before the addressing is done still needs a home. */}
-                <input id={`w-struct-${i}`} list="walk-structures" value={s.structure_key} className={input}
+                <MicInput id={`w-struct-${i}`} list="walk-structures" value={s.structure_key} className={input}
                   placeholder="greenhouse" /* i18n-ok: an example structure key, typed as written */ onChange={(e) => patch(i, { structure_key: e.target.value })} />
               </div>
               <div className="md:col-span-2">
                 <label className="block text-xs font-medium text-gray-500 mb-1" htmlFor={`w-body-${i}`}><Trans context="WalkEditorPanel, label">What it says</Trans></label>
-                <textarea id={`w-body-${i}`} rows={2} value={s.body} className={input}
+                <GrowingTextField id={`w-body-${i}`} rows={2} value={s.body} className={input}
                   onChange={(e) => patch(i, { body: e.target.value })} />
               </div>
               <div>
@@ -300,7 +302,7 @@ export default function WalkEditorPanel({ focus = false }: {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1" htmlFor={`w-hint-${i}`}><Trans context="WalkEditorPanel, label">Nudge, if they pause</Trans></label>
-                <input id={`w-hint-${i}`} value={s.gate_hint ?? ""} className={input}
+                <MicInput id={`w-hint-${i}`} value={s.gate_hint ?? ""} className={input}
                   placeholder={t({ message: "drag the land to look around", context: "WalkEditorPanel, placeholder" })}
                   onChange={(e) => patch(i, { gate_hint: e.target.value })} />
               </div>

@@ -16,6 +16,7 @@ import {
 import { call } from "@/lib/notebookCopy";
 import { Trans, useLingui } from "@lingui/react/macro";
 import VoiceArea from "@/components/voice/VoiceArea";
+import MicInput from "@/components/form/MicInput";
 
 const button =
   "text-sm font-medium rounded-lg px-3 py-1.5 text-white bg-teal-deep hover:bg-teal-deep-dark disabled:opacity-40";
@@ -78,7 +79,7 @@ export function NotebookAdd({ onAdded }: { onAdded: () => void | Promise<void> }
       </fieldset>
       <label className="block text-sm font-medium text-stone-900">
         <Trans context="document title field">Title</Trans>{mode === "file" ? t` (leave it empty to use the file's name)` : ""}
-        <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+        <MicInput className={input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
       </label>
       {mode === "paste" ? (
         <label className="block text-sm font-medium text-stone-900">

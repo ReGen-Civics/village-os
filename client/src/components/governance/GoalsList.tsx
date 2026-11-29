@@ -20,6 +20,7 @@ import { BLANK_GOAL, GOAL_LIMITS, goalDateWindow, goalsNudge, type ProposalGoal 
 import { DraftMark } from "@/components/proposalDrafts/AskSera";
 import { MoonText } from "@/components/MoonWord";
 import type { DraftableGoal } from "@shared/seraDrafts";
+import MicInput from "@/components/form/MicInput";
 
 const FIELD = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ICON_BTN =
@@ -153,7 +154,7 @@ export default function GoalsList({
               {g.seraDraft === true && <DraftMark onKeep={() => keep(i)} />}
               <label className="grid gap-1 text-sm font-medium text-foreground" htmlFor={fid(key, "title")}>
                 {t({ message: "The goal", context: "proposal goals list" })}
-                <input
+                <MicInput
                   id={fid(key, "title")}
                   className={FIELD}
                   maxLength={GOAL_LIMITS.title}
@@ -164,7 +165,7 @@ export default function GoalsList({
               </label>
               <label className="grid gap-1 text-sm font-medium text-foreground" htmlFor={fid(key, "done")}>
                 {t({ message: "Done when", context: "proposal goals list" })}
-                <input
+                <MicInput
                   id={fid(key, "done")}
                   className={FIELD}
                   maxLength={GOAL_LIMITS.doneWhen}

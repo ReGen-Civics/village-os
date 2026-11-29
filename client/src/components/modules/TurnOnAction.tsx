@@ -35,6 +35,7 @@ import type { ModuleLifecycle } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MenuChoice } from "@shared/moduleMenu";
 import { saveMenuChoices } from "@/lib/moduleMenuApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 // The name and place each new menu entry takes (the lead, 27 Nov 2026), in its own chunk with the menu's rules.
 const MenuPlaceStep = lazy(() => import("@/components/admin/MenuPlaceStep"));
 
@@ -227,7 +228,7 @@ export default function TurnOnAction({
           </fieldset>
           <label className="block text-sm font-medium text-foreground">
             Why the village should turn {names.length > 1 ? "these" : "it"} on
-            <textarea
+            <GrowingTextField
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}

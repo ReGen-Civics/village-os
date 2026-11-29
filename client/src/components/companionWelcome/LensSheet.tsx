@@ -10,6 +10,7 @@ import MicButton from "@/components/form/LazyMic";
 import { BTN_GOLD, BTN_LINE } from "@/components/profileDash/dashUi";
 import { BIG_FIVE, ENNEAGRAM, LENS_PRIVACY, NAKSHATRA, RASHI, lensNote, type LensId, type LensView, type WelcomePayload } from "@shared/companionPersona";
 import { INPUT, MIC_CLASS, MIC_LINE, send } from "./welcomeKit";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 // ── the lens sheet ──────────────────────────────────────────────────────────
 
@@ -244,7 +245,8 @@ export function LensSheet({
         <label className={field}>
           <Trans context="companion welcome">How do you like to be helped?</Trans>
           <span className="flex items-start gap-2">
-            <textarea className={`${INPUT} min-h-20 py-2`} maxLength={400} value={own} placeholder={t({ message: `Night owl. Short messages. Love metaphors.`, context: "companion welcome" })} onChange={(e) => setOwn(e.target.value)} />
+            {/* The welcome's own mic sits beside it in the welcome's look, so the box draws none of its own. */}
+            <GrowingTextField mic={false} className={`${INPUT} min-h-20 py-2`} maxLength={400} value={own} placeholder={t({ message: `Night owl. Short messages. Love metaphors.`, context: "companion welcome" })} onChange={(e) => setOwn(e.target.value)} />
             <MicButton onText={(chunk) => setOwn((v) => `${v}${v && !v.endsWith(" ") ? " " : ""}${chunk}`.slice(0, 400))} className={MIC_CLASS} />
           </span>
           <span className="text-xs">{t(MIC_LINE)}</span>

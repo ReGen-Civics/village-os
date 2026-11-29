@@ -46,6 +46,7 @@ import {
   type SectionState,
 } from "../../shared/reviewInbox";
 import { decisionsByPlace, decisionsBySource, firstAtByPlace } from "../../shared/gardenInboxPlaces";
+import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -104,6 +105,24 @@ function readAs(req: express.Request, deps: Deps): Read {
       return { status: 504, body: null };
     }
   };
+}
+
+/**
+ * WHAT WAITS ON THIS PERSON IN THE TOWER, beside the decisions (shared/towerNeeds.ts, the one function the Tower's own
+ * "Needs you" calls on the same two reads): its rows, counted. Read as the person, so somebody who may not look at the
+ * village's mail is told nothing. Null when it cannot be said: the Mail settings read was refused or failed, or the
+ * Overview failed for any reason but comms being off (404). A null leaves the Tower's lantern as the decisions say.
+ */
+export async function towerWaitsOf(read: Read, nowS: number): Promise<number | null> {
+  const [settings, overview] = await Promise.all([read("/api/admin/comms/settings"), read("/api/admin/comms/overview")]);
+  if (settings.status !== 200 || !settings.body || typeof settings.body !== "object") return null;
+  if (overview.status !== 200 && overview.status !== 404) return null;
+  const facts = overview.status === 200 && overview.body && typeof overview.body === "object" ? (overview.body as TowerNeedsOverview) : null;
+  try {
+    return towerNeeds(settings.body as TowerNeedsSettings, facts, nowS).length;
+  } catch {
+    return null;
+  }
 }
 
 /** What the list adds to a row beyond its queue's own read. Injected, so the visibility test runs without it. */
@@ -251,7 +270,8 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`review-inbox:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
     // `?rows=structure:20`: more of a queue a person opened past its first page. Every queue is read again each time,
     // because one item is listed once ACROSS queues and only the whole read knows which queue it sits in.
-    const read = await readInbox(readAs(req, deps), facts, await opensAdminNow(req, deps));
+    const as = readAs(req, deps);
+    const [read, towerWaits] = await Promise.all([readInbox(as, facts, await opensAdminNow(req, deps)), towerWaitsOf(as, Math.floor(Date.now() / 1000))]);
     const paged = pageInbox(read, rowsAsked(req.query.rows));
     res.set("Cache-Control", "no-store");
     res.json({
@@ -268,6 +288,9 @@ export function register(app: Express, deps: Deps): void {
       firstAt: firstAtByPlace(mergeSections(read)),
       // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
       bySource: decisionsBySource(mergeSections(read)),
+      // And what waits on this person in the Tower that is not a decision (a broken connection, failed letters): a
+      // number, or null when it cannot be said. Never part of `counts.decisions`.
+      towerWaits,
       pageSize: INBOX_PAGE,
     });
   });

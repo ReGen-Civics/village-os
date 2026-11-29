@@ -30,6 +30,7 @@ import { Hand } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
 import { asOffer } from "@shared/powerHands";
 import { Trans } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface HandRow {
   id: string;
@@ -144,7 +145,7 @@ export default function HandsForPower({
                 )}
                 <label className="text-xs text-muted-foreground">
                   Why this person for this role. The whole village reads it before voting.
-                  <textarea
+                  <GrowingTextField
                     value={why}
                     onChange={(e) => setWhy(e.target.value)}
                     rows={3}

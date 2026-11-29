@@ -36,6 +36,7 @@ import { useRoleSheetWords } from "@/components/power/roleSheetMirror";
 import { openProposalHref } from "@shared/openProposals";
 import SeatTermField, { MAP_TERM_LOOK, type SeatTermLook } from "./SeatTermField";
 import { useSeatCardSlot } from "./seatCardSlot";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export const NIGHT_TERM_LOOK: SeatTermLook = {
   ...MAP_TERM_LOOK,
@@ -239,7 +240,7 @@ export default function SeatAction({
       <div>
         {raising ? (
           <div className="space-y-2">
-            <textarea
+            <GrowingTextField
               ref={noteRef}
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -287,7 +288,7 @@ export default function SeatAction({
     <div>
       {composing ? (
         <div className="space-y-2">
-          <textarea
+          <GrowingTextField
             ref={messageRef}
             value={message}
             onChange={(e) => setMessage(e.target.value)}

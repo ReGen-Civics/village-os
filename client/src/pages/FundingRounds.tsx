@@ -29,6 +29,8 @@ import { useModules } from "@/modules/ModuleProvider";
 import { gameFetch } from "@/lib/gameApi";
 import { FIELD, LABEL, readJson, sentenceOf, useStageText, type Detail, type Pot, type Round } from "@/components/fundingRounds/common";
 import { Ballot, IdeaCard, IdeaForm, Results, StageRail, VoiceLine } from "@/components/fundingRounds/RoundParts";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 function RoundPage({ id }: { id: string }) {
   const { t } = useLingui();
@@ -164,7 +166,7 @@ function StewardPanel({ pots, onChanged }: { pots: Pot[]; onChanged: () => void 
         </h3>
         <label className={LABEL}>
           <Trans context="funding rounds">Name</Trans>
-          <input className={FIELD} value={potName} onChange={(e) => setPotName(e.target.value)} required />
+          <MicInput className={FIELD} value={potName} onChange={(e) => setPotName(e.target.value)} required />
         </label>
         <label className={LABEL}>
           <Trans>Currency code, such as CRC</Trans>
@@ -172,7 +174,7 @@ function StewardPanel({ pots, onChanged }: { pots: Pot[]; onChanged: () => void 
         </label>
         <label className={LABEL}>
           <Trans context="funding rounds">What it is for</Trans>
-          <textarea className={FIELD} rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+          <GrowingTextField className={FIELD} rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
         </label>
         <button type="submit" className={BTN_SECONDARY} disabled={busy}>
           <Trans context="funding rounds">Open the pot</Trans>
@@ -206,7 +208,7 @@ function StewardPanel({ pots, onChanged }: { pots: Pot[]; onChanged: () => void 
           </label>
           <label className={LABEL}>
             <Trans>Round name, such as the season it funds</Trans>
-            <input className={FIELD} value={roundTitle} onChange={(e) => setRoundTitle(e.target.value)} required />
+            <MicInput className={FIELD} value={roundTitle} onChange={(e) => setRoundTitle(e.target.value)} required />
           </label>
           <label className={LABEL}>
             <Trans>When shaping starts (leave empty to keep the round in Seed)</Trans>

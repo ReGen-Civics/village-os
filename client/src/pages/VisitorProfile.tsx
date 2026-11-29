@@ -16,6 +16,8 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, WORLD } from "@/components/journey/look";
 import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const when = (iso: string | null): string => {
   if (!iso) return "";
@@ -200,7 +202,7 @@ export default function VisitorProfile() {
                   {t({ message: "A few words for us", context: "visitor profile: the invitation note" })}{" "}
                   <span className="font-normal text-muted-foreground">{t({ message: "(optional)", context: "portal entrance: marks a field as optional" })}</span>
                 </label>
-                <textarea id={`${ids}-note`} rows={3} maxLength={INVITE_NOTE_MAX} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} className={`${FIELD} min-h-24`} />
+                <GrowingTextField id={`${ids}-note`} rows={3} maxLength={INVITE_NOTE_MAX} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} className={`${FIELD} min-h-24`} />
                 <button type="submit" className={`${BTN_PRIMARY} self-start text-base`} disabled={busy} data-visitor-request-invite="">
                   {t({ message: "Request an invitation", context: "visitor profile: the invitation button" })}
                 </button>
@@ -257,7 +259,7 @@ export default function VisitorProfile() {
             >
               <div className="flex flex-col gap-2">
                 <label htmlFor={`${ids}-name`} className={LABEL}>{t({ message: "Name or Nickname", context: "portal entrance: name field" })}</label>
-                <input id={`${ids}-name`} value={details.name} maxLength={120} onChange={(e) => setDetails({ ...details, name: e.target.value })} className={`${FIELD} min-h-11`} />
+                <MicInput id={`${ids}-name`} value={details.name} maxLength={120} onChange={(e) => setDetails({ ...details, name: e.target.value })} className={`${FIELD} min-h-11`} />
               </div>
               <p className={HINT}>
                 {t({ message: `Your email: ${p.email}. Verified ${when(p.verifiedAt)}.`, context: "visitor profile: the verified email, not editable" })}
@@ -269,7 +271,7 @@ export default function VisitorProfile() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-2">
                   <label htmlFor={`${ids}-link`} className={LABEL}>{t({ message: "Website or social link", context: "portal entrance: optional link field" })}</label>
-                  <input id={`${ids}-link`} value={details.link} maxLength={500} onChange={(e) => setDetails({ ...details, link: e.target.value })} className={`${FIELD} min-h-11`} />
+                  <MicInput id={`${ids}-link`} value={details.link} maxLength={500} onChange={(e) => setDetails({ ...details, link: e.target.value })} className={`${FIELD} min-h-11`} />
                 </div>
               </div>
               <div className="flex flex-col gap-2">
@@ -356,6 +358,7 @@ export default function VisitorProfile() {
                   context: "visitor profile: what delete does",
                 })}
               </p>
+              {/* textbox-ok: the one word that confirms a deletion is typed, never spoken */}
               <input aria-label={t({ message: `Type ${DELETE_WORD} to confirm`, context: "visitor profile: delete confirmation field" })} value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} className={`${FIELD} min-h-11 max-w-xs`} />
               <button type="submit" className={`${BTN_SECONDARY} self-start`} disabled={busy || confirmDelete.trim() !== DELETE_WORD} data-visitor-delete="">
                 <Trash2 className="size-4" aria-hidden="true" />

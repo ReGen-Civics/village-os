@@ -29,6 +29,7 @@ import { formatHumanAmount } from "@/lib/tokenAmount";
 import { formatMoney } from "@shared/money";
 import { OfferingHands } from "@/components/sacred/living";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -441,7 +442,7 @@ export default function RedemptionPanel() {
             <span className="block text-xs text-muted-foreground mb-1">
               <Trans context="RedemptionPanel, span">What you would like these turned into
             </Trans></span>
-            <input
+            <MicInput
               type="text"
               maxLength={500}
               value={askedFor}

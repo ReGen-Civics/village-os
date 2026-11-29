@@ -36,7 +36,7 @@
  * Pure: no pool, no clock. The words are in plain English and take the
  * agent's name from config (R34).
  */
-import type { Difference } from "./seraDifferences";
+import type { Difference, FlagKey } from "./seraDifferences";
 import { pageKey } from "./seraWaiting";
 import { circleCreate, circleIdFor, circleRest, seatCreate, seatField, seatIdFor, seatRest, type DecidedChange } from "./structurePlan";
 
@@ -328,6 +328,13 @@ export interface BulkPlan<D> {
 }
 
 /**
+ * The Check-first marks a person may take a new role past by ticking it themselves: the two every new role carries
+ * (Rye, 28 Nov 2026), that nothing here held it before and that the service has not shown it before. Any other mark
+ * is a reason to look at that one row.
+ */
+export const BY_HAND_FLAGS: ReadonlySet<FlagKey> = new Set<FlagKey>(["baseUnknown", "firstSight"]);
+
+/**
  * Why a row is not taken in bulk, in the order the reasons are checked; null when it may be.
  *
  * `byHand`: the person ticked THIS row themselves (Rye, 28 Nov 2026, on Sera's pay and new-role suggestions:
@@ -336,11 +343,15 @@ export interface BulkPlan<D> {
  * opens nothing else: pay is never taken from the list, words on an unknown base stay Check first, and a row
  * that may not be taken at all still may not. "Tick all shown" never ticks such a row, so a tick on one is a
  * person's own.
+ *
+ * And only the marks every new role carries open (`BY_HAND_FLAGS`): a new role Check first for any other reason (a
+ * name like a live role's, a page id matched twice, a role that was ours, a circle not here, a member named in it)
+ * stays Check first however it was ticked. The server reads `byHand` from the request, so this is the whole rule.
  */
-export function bulkLeftOut(d: Pick<Difference, "kind" | "state" | "bulkEligible" | "takeable">, byHand = false): Exclude<LeftOutWhy, "withCircle"> | null {
+export function bulkLeftOut(d: Pick<Difference, "kind" | "state" | "bulkEligible" | "takeable" | "flags">, byHand = false): Exclude<LeftOutWhy, "withCircle"> | null {
   if (d.kind === "pay") return "pay";
   if (d.state === "oursAhead") return "oursAhead";
-  if (!d.bulkEligible && !(byHand && d.kind === "roleAdd")) return "checkFirst";
+  if (!d.bulkEligible && !(byHand && d.kind === "roleAdd" && d.flags.every((f) => BY_HAND_FLAGS.has(f.key)))) return "checkFirst";
   if (!d.takeable) return "notTakeable";
   return null;
 }

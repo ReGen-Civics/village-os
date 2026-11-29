@@ -8,8 +8,8 @@
  * kinds of decision its own place.ts names (`lights`), or else by the kinds the platform's table puts there
  * (shared/gardenLanternOf.ts). A read that failed leaves every place unknown, never quiet.
  *
- * A place whose reason is not a review-list kind (the Tower: a broken connection, failed letters) adds a server count
- * beside these, the same way, the day it has one.
+ * A place whose reason is not a review-list kind adds a server count beside these: the Tower's `towerWaits` (a broken
+ * connection, a failed test, failed letters, a spam report, delivery reports off).
  */
 import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
@@ -18,11 +18,32 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { PLACE_META } from "./placeKit";
 import type { Lanterns } from "./useLanterns";
 
+/** One thing that lights a place: a kind of decision on the review list, or one type of form (`form:<type>`). */
+export type PlaceLight = InboxSource | `form:${string}`;
+
 /** The kinds of decision that light a place: its own place.ts `lights`, or the platform's table. */
-export function lightsOf(place: GardenPlaceKey): readonly InboxSource[] {
+export function lightsOf(place: GardenPlaceKey): readonly PlaceLight[] {
   const own = PLACE_META[place]?.lights;
   if (own) return own;
   return (Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === place);
+}
+
+/**
+ * The whole review-list kinds that light a place, for a reader keyed by `InboxSource` (the Hall's own count): a
+ * `form:<type>` a place names is left out, since its forms are counted inside "form" already.
+ */
+export function wholeLightsOf(place: GardenPlaceKey): readonly InboxSource[] {
+  return lightsOf(place).filter((s): s is InboxSource => !s.startsWith("form:"));
+}
+
+/** The form types (`form:<type>`) that places other than this one light for themselves. */
+function claimedFormTypes(place: GardenPlaceKey): string[] {
+  const out: string[] = [];
+  for (const other of GARDEN_PLACE_KEYS) {
+    if (other === place) continue;
+    for (const s of PLACE_META[other]?.lights ?? []) if (s.startsWith("form:")) out.push(s);
+  }
+  return out;
 }
 
 /** Each place's waits, from one read: one entry per decision waiting, by its kind. */
@@ -42,8 +63,19 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
       continue;
     }
     const waiting: string[] = [];
-    for (const source of lightsOf(place)) for (let i = 0; i < (read.bySource[source] ?? 0); i++) waiting.push(source);
+    for (const source of lightsOf(place)) {
+      // Every form, less the types another place lights for itself, so no form is counted at two places.
+      const claimed = source === "form" ? claimedFormTypes(place).reduce((n, t) => n + (read.bySource[t] ?? 0), 0) : 0;
+      const n = Math.max(0, (read.bySource[source] ?? 0) - claimed);
+      for (let i = 0; i < n; i++) waiting.push(source);
+    }
     out[place] = { known: true, waiting };
+  }
+  // The Tower's own rows beside its decisions (the server's `towerWaits`, shared/towerNeeds.ts). Not sent, or not
+  // sayable, leaves the Tower as its decisions say.
+  if (read.phase === "ready" && typeof read.towerWaits === "number" && read.towerWaits > 0) {
+    const tower = out.tower;
+    if (tower.known) out.tower = { known: true, waiting: [...tower.waiting, ...Array.from({ length: read.towerWaits }, () => "tower")] };
   }
   return out;
 }

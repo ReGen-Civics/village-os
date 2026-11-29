@@ -23,7 +23,7 @@ import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
-import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
+import { changedKeys, confirmLeave, installLeaveGuard } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
@@ -37,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
@@ -52,6 +52,7 @@ import AdminSearch from "@/components/admin/search/AdminSearch"; import { Season
 import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
+import ReadFailed from "@/components/admin/ReadFailed";
 import { isSnoozed } from "@/components/admin/adminSnooze";
 import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
 import { TourCard } from "@/components/admin/AdminFeel";
@@ -82,6 +83,7 @@ import LookPanel from "@/components/LookPanel";
 import IdentityPackPanel from "@/components/IdentityPackPanel";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import FeedbackShot from "@/components/admin/FeedbackShot";
+import FeedbackCut from "@/components/admin/FeedbackCut";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
@@ -411,10 +413,6 @@ export function ReportsTab({ password, forum = true, messages = true }: { passwo
         )}
       </div>
 
-      {/* The category list, which the forum has validated on every write and
-          read on every request since it shipped, with no editor anywhere. */}
-      {forum && <ForumCategoriesEditor password={password} />}
-
       <div className="flex flex-wrap gap-2">
         {(["open", "resolved", "dismissed"] as const).map((s) => (
           <button
@@ -444,6 +442,11 @@ export function ReportsTab({ password, forum = true, messages = true }: { passwo
           ? <ForumReportCard key={`forum:${q.r.id}`} r={q.r} open={status === "open"} busy={busy === `forum:${q.r.id}`} act={act} />
           : <MessageReportCard key={`message:${q.r.id}`} r={q.r} busy={busy === `message:${q.r.id}`} act={act} />))}
       </div>
+
+      {/* The category list, which the forum has validated on every write and read on every request since it shipped, with
+          no editor anywhere. It sits BELOW the queue: the reports are what a moderator came to read, and the editor was
+          the first thing on the page (polish after train 148, P7). */}
+      {forum && <ForumCategoriesEditor password={password} />}
     </div>
   );
 }
@@ -7511,16 +7514,18 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
  * controls whether the platform team ALSO sees a copy (content, never
  * names). Status is a five-state pipeline, same vocabulary as submissions.
  */
-function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function FeedbackAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false); // a read that failed is said, never drawn as an empty list (C4)
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/admin/feedback`, { headers: authHeaders(password) });
-      setData(await res.json());
-    } catch { setData(null); }
+      const body = res.ok ? await res.json() : null;
+      setData(body); setFailed(!Array.isArray(body?.items));
+    } catch { setData(null); setFailed(true); }
     setLoading(false);
   }, [password]);
   useEffect(() => { load(); }, [load]);
@@ -7563,10 +7568,13 @@ function FeedbackAdminTab({ password }: { password: string }) { const { t } = us
       </div>
       {loading && !data ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading…</Trans></div>
+      ) : failed ? (
+        <ReadFailed onRetry={load}><Trans context="Admin, feedback read failed">The feedback list didn't load. Try again.</Trans></ReadFailed>
       ) : (data?.items ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground py-8"><Trans context="Admin, p">Nothing yet. Members send it from the guide's panel in the corner (Share feedback), or from the footer's Report a Bug link.</Trans></p>
       ) : (
         <div className="space-y-3 max-w-3xl">
+          <FeedbackCut shown={(data?.items ?? []).length} total={data?.totals?.all} />
           {(data?.items ?? []).map((f: any) => (
             <div key={f.id} className="bg-white border border-gray-100 rounded-xl p-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -7695,6 +7703,37 @@ export default function Admin() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // WHAT IS DRAWN FOLLOWS THE ADDRESS, however it changed under /admin: a row's link to an old tab pressed inside a
+  // place's view (the Hall's "Read the report", "Open the form"), a redirect, Back, a typed address. The router's search
+  // redraws Admin on every change; `place` and `view` when present, otherwise the tab, settled to where it lives now.
+  // A change Admin made itself already matches, so this sets nothing then.
+  // UNSAVED EDITS ASK FIRST, exactly as a tab switch does (lib/unsavedChanges.ts, the same words), before anything is
+  // drawn: a link press is asked by the leave guard's click listener (installed here too, so a surface that only counts
+  // its changes is covered); a change made any other way is asked here. Staying puts the address back where it was.
+  useEffect(() => { installLeaveGuard(); }, []);
+  const drawnKey = (tab: string, named: boolean, view: unknown) => JSON.stringify([tab, named, view]);
+  const drawn = useRef(drawnKey(activeTab, tabNamed, viewNamed));
+  const drawnHref = useRef(window.location.href);
+  useEffect(() => { drawn.current = drawnKey(activeTab, tabNamed, viewNamed); drawnHref.current = window.location.href; }, [activeTab, tabNamed, viewNamed]);
+  const addressSearch = useSearch();
+  useEffect(() => {
+    // Only Admin's own address: a redirect away (the Module Library's old tab to /modules) is not followed here.
+    if (window.location.pathname.replace(/\/+$/, "") !== "/admin") return;
+    const search = settleTabAddress();
+    const nextView = viewFromSearch(search);
+    const named = !!new URLSearchParams(search).get("tab");
+    const nextTab = tabFromSearch(search);
+    if (drawnKey(nextTab, named, nextView) !== drawn.current && !confirmLeave()) {
+      window.history.replaceState(window.history.state, "", drawnHref.current);
+      return;
+    }
+    drawnHref.current = window.location.href;
+    const moved = nextTab !== tabNow.current;
+    setActiveTabState(nextTab);
+    setTabNamed(named);
+    setViewNamed((was) => (JSON.stringify(was) === JSON.stringify(nextView) ? was : nextView));
+    if (moved) window.scrollTo({ top: 0 });
+  }, [addressSearch]);
   // Drives where the setup panel sits in the nav and what it's called: a front
   // door while you're still setting up, ordinary settings once you're done.
   const [setupComplete, setSetupComplete] = useState(false);
@@ -7756,7 +7795,7 @@ export default function Admin() {
   useEffect(() => {
     if (!password || !viewNamed || garden || !gardenNow.known) return;
     // A place that names its own page for this (the Ceiba's road) sends the person there.
-    const away = viewWhenOff(viewNamed.place, viewNamed.view);
+    const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
     if (away) { window.location.replace(away); return; }
     const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
     if (!first) return;
@@ -7795,9 +7834,10 @@ export default function Admin() {
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
-  const adminSearch = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />;
-  const headerFor = (title: { name: string; help: string } | null = null) => (
+  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />;
+  const headerFor = (title: { name: string; help: string } | null = null, inline?: ReactNode) => (
     <AdminHeader
+      inline={inline}
       villageName={villageName}
       siteUrl={siteUrl}
       tab={activeTab}
@@ -7813,7 +7853,7 @@ export default function Admin() {
       defaultLocale={cfg?.defaultLocale ?? null}
       onHelper={() => setHelperOpen(true)}
       // In the garden Find anything sits at the top of the side panel, so the header carries none of its own.
-      search={garden ? undefined : adminSearch}
+      search={garden ? undefined : adminFind}
     />
   );
   const helper = (
@@ -7931,10 +7971,10 @@ export default function Admin() {
           onOpenTab={setActiveTab}
           onHome={goGrounds}
           onSeeOldAdmin={gardenNow.seeOldAdmin}
-          find={adminSearch}
+          find={adminFind}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
-          header={(title) => <>{headerFor(title)}{helper}<UndoBar /></>}
+          header={(title, inline) => <>{headerFor(title, inline)}{helper}<UndoBar /></>}
         >
           {pages}
         </AdminGardenShell>

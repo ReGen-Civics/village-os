@@ -35,6 +35,7 @@ import {
 } from "./adminActs";
 import { CONTROL_ACTS, DIAL_ACTS, DIAL_ROUTE, OUTSIDE_ACTS, SECRET_ROUTE, SEED_ACTS, TAB_ACTS, dialAct } from "./adminActs/derived";
 import { FROZEN_ACT_IDS } from "./adminActs/frozenIds";
+import { RULED_PERSON_ONLY } from "./adminActs/ruled";
 import { mayPropose } from "./adminHelper";
 import { CONTROL_ENTRIES, OUTSIDE_ENTRIES, adminSearchHref, rankAdminSearch } from "./adminSearch";
 import { TAB_MODULE } from "./adminTabModules";
@@ -46,6 +47,11 @@ import { VARIABLES, VARIABLES_BY_KEY } from "./gameVariables";
 import { SEEDS_BY_ID } from "./guilds";
 import { neverProposed } from "./proposedChanges";
 import { ROUTE_POWERS } from "../server/lib/operatorRoutes";
+
+/** Acts whose place changed after their id shipped: the id keeps the place it was born in. */
+const MOVED_AFTER_SHIPPING: Readonly<Record<string, string>> = Object.fromEntries(
+  ["guide.dock.ask", "guide.guide.launch", "guide.guide.organize", "guide.brain.save", "guide.brain.confirm", "guide.name.set", "guide.memory.link", "guide.setup.banner"].map((id) => [id, "guide"]),
+);
 
 // ── The server's routes, read from its sources ─────────────────────────────
 
@@ -276,8 +282,34 @@ describe("addresses are stable", () => {
   it("a written act says its place first, then the thing, then the verb", () => {
     for (const a of WRITTEN_ACTS) {
       expect(a.id, a.id).toMatch(/^[a-z]+(\.[a-z0-9-]+){2}$/);
-      expect(a.id.split(".")[0], a.id).toBe(a.place);
+      // The guide's acts moved to the Macaw Nest after their ids shipped, and an id never changes (./adminActs/frozenIds.ts).
+      expect(a.id.split(".")[0], a.id).toBe(MOVED_AFTER_SHIPPING[a.id] ?? a.place);
     }
+  });
+
+  it("the guide's acts stand in the Macaw Nest, each with the class and the reason it had in the guide's place", () => {
+    // Read on the tree before the move (28 Nov 2026), so the move is held to change the place and nothing else.
+    const before: Record<string, { cls: string; href: string }> = {
+      "guide.dock.ask": { cls: "prepare", href: "/admin?tab=home" },
+      "guide.guide.launch": { cls: "prepare", href: "/journey-to-launch" },
+      "guide.guide.organize": { cls: "prepare", href: "/journey-to-launch" },
+      "guide.brain.save": { cls: "prepare", href: "/admin?tab=brain" },
+      "guide.brain.confirm": { cls: "prepare", href: "/admin?tab=brain" },
+      "guide.name.set": { cls: "prepare", href: "/admin?tab=work-with-us" },
+      "guide.memory.link": { cls: "read", href: "/admin?tab=modules" },
+      "guide.setup.banner": { cls: "read", href: "/admin?tab=home" },
+    };
+    expect(Object.keys(before).sort()).toEqual(Object.keys(MOVED_AFTER_SHIPPING).sort());
+    for (const [id, was] of Object.entries(before)) {
+      const a = adminAct(id)!;
+      expect(a.place, id).toBe("nest");
+      expect(actClass(a), id).toBe(was.cls);
+      expect(actReason(a), id).toBeNull();
+      expect(actHref(a), id).toBe(was.href);
+    }
+    // The Village brain tab is the one thing of hers that went to the Library, and its address did not move.
+    expect(adminAct("tab.brain")!.place).toBe("library");
+    expect(actHref(adminAct("tab.brain")!)).toBe("/admin?tab=brain");
   });
 
   it("every old address still lands where it did", () => {
@@ -411,6 +443,19 @@ describe("the class is computed from the lists", () => {
     const refusing: PersonOnlyLists = { ...empty, proposalRefusal: (def) => (def?.key === ordinary.key ? "Not this one." : null) };
     expect(actReason(dial(ordinary.key), refusing)).toEqual({ list: "helper_money", key: HELPER_RULE_KEY, words: "Not this one." });
     expect(actClass(adminAct("tab.ledger")!, refusing)).toBe("read");
+  });
+
+  it("the second signature on a production key is a person's alone, by Rye's ruling of 28 Nov (question 44)", () => {
+    const cosign = adminAct("hall.keys.cosign")!;
+    expect(cosign.route).toMatchObject({ method: "POST", path: "/api/admin/planting-requests/:id/cosign" });
+    expect(actClass(cosign)).toBe("person-only");
+    expect(actReason(cosign)).toMatchObject({ list: "registry_ruling", key: "never_prepares_a_signature" });
+    expect(actReason(cosign)?.words).toContain("second signature on a production key");
+    expect(actCard(cosign).actClass).toBe("person-only");
+    // The ruling is read from the list it lives in: a list that rules nothing leaves the act to prepare.
+    expect(actClass(cosign, { ...PERSON_ONLY_LISTS, ruled: () => null })).toBe("prepare");
+    // The list only ever moves an act to the person's side: every act it names is a written one.
+    for (const id of Object.keys(RULED_PERSON_ONLY)) expect(actClass(adminAct(id)!), id).toBe("person-only");
   });
 
   it("the card carries the class, the reason and every connector rule, all computed", () => {
