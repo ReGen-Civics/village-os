@@ -142,6 +142,10 @@ export interface GardenWords {
   askToHold: string;
   /** What a place's quick row is, for a screen reader: the list of its rooms. */
   rooms: (place: string) => string;
+  /** The last link on a quick row whose rooms do not all fit: it opens the place, where every room is. */
+  more: string;
+  /** The same link, read aloud with its place. */
+  moreRooms: (place: string) => string;
 }
 
 /**
@@ -234,6 +238,8 @@ export function useGardenWords(opts: { personKey?: string; now?: Date } = {}): G
     closed: say(t({ message: "Closed to you", context: "garden place closed to this person" }), t({ message: "Closed", context: "garden place closed to this person, brief" })),
     holders,
     rooms: (place) => say(t({ message: `Rooms in ${place}`, context: "garden place, the list of its rooms" }), t({ message: "Rooms", context: "garden place, the list of its rooms, brief" })),
+    more: t({ message: "More", context: "garden place, the quick row's last link, which opens the place" }),
+    moreRooms: (place) => t({ message: `More rooms in ${place}`, context: "garden place, the quick row's last link, read aloud" }),
     askToHold: say(t({ message: "Ask to hold this", context: "garden place closed to this person, the button that asks for it" }), t({ message: "Ask to hold", context: "garden place closed to this person, the button that asks for it, brief" })),
     legend: say(
       t({ message: "A lit lantern marks a place that needs you.", context: "garden map legend" }),
