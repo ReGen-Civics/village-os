@@ -281,6 +281,25 @@ describe("the deciders' read shows each person exactly what their own queues sho
     expect(Object.values(moderator.byPlace as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);
   });
 
+  it("THE LANTERNS' TWO FACTS (the Fire's 5b and 5c): blocked rows and failed queues, by kind, and a reader learns nothing new from them", async () => {
+    const teller = (await get("/api/admin/review/inbox", "teller")).body;
+    // Its one blocked draft, by kind, and its one queue that failed.
+    expect(Object.values(teller.blockedBySource as Record<string, number>)).toEqual([1]);
+    expect(teller.failedSources).toEqual(["sera"]);
+    for (const who of ["steward", "teller", "moderator", "greeter", "member"]) {
+      const b = (await get("/api/admin/review/inbox", who)).body;
+      const sections = b.sections as { source: string; state: string }[];
+      const stateOf = new Map(sections.map((x) => [x.source, x.state]));
+      // A queue refused to them, or switched off, is never named in either field.
+      for (const src of b.failedSources as string[]) expect(stateOf.get(src), `${who}: ${src}`).toBe("failed");
+      expect((b.failedSources as string[]).slice().sort(), who).toEqual(sections.filter((x) => x.state === "failed").map((x) => x.source).sort());
+      for (const src of Object.keys(b.blockedBySource)) expect(["ok", "failed"], `${who}: ${src}`).toContain(stateOf.get(src));
+      // And the blocked rows are exactly the ones the same answer already counts as blocked: no number it did not carry.
+      expect(Object.values(b.blockedBySource as Record<string, number>).reduce((a, n) => a + n, 0), who).toBe(b.counts.blocked ?? 0);
+      expect(b, who).toHaveProperty("towerWaits");
+    }
+  });
+
   it("THE COUNT IS NEVER CARRIED ACROSS PEOPLE: each answer is this person's, worked out on this read, and may not be stored", async () => {
     // Asked one after another, and again in the other order: nobody is ever answered with somebody else's number.
     const order = ["greeter", "member", "moderator", "greeter", "teller", "member"];

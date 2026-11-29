@@ -81,6 +81,8 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
   }
   // The Tower's own rows beside its decisions (the server's `towerWaits`, shared/towerNeeds.ts). Not sent, or not
   // sayable, leaves the Tower as its decisions say.
+  // The Tower's own read was theirs to make and did not load: unknown, unless something it can see already waits.
+  if (read.phase === "ready" && read.towerFailed && out.tower.known && out.tower.waiting.length === 0) out.tower = { known: false };
   if (read.phase === "ready" && typeof read.towerWaits === "number" && read.towerWaits > 0) {
     // Something it can see waits there, so it lights, even when one of its queues did not load.
     const tower = out.tower;

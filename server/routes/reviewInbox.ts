@@ -111,17 +111,22 @@ function readAs(req: express.Request, deps: Deps): Read {
  * WHAT WAITS ON THIS PERSON IN THE TOWER, beside the decisions (shared/towerNeeds.ts, the one function the Tower's own
  * "Needs you" calls on the same two reads): its rows, counted. Read as the person, so somebody who may not look at the
  * village's mail is told nothing. Null when it cannot be said: the Mail settings read was refused or failed, or the
- * Overview failed for any reason but comms being off (404). A null leaves the Tower's lantern as the decisions say.
+ * Overview failed for any reason but comms being off (404). A null (refused) leaves the Tower's lantern as the decisions
+ * say; "failed" (the read was theirs and did not load) makes it unknown unless something it can see already waits.
  */
-export async function towerWaitsOf(read: Read, nowS: number): Promise<number | null> {
+export async function towerWaitsOf(read: Read, nowS: number): Promise<number | null | "failed"> {
   const [settings, overview] = await Promise.all([read("/api/admin/comms/settings"), read("/api/admin/comms/overview")]);
-  if (settings.status !== 200 || !settings.body || typeof settings.body !== "object") return null;
-  if (overview.status !== 200 && overview.status !== 404) return null;
+  const refused = (status: number) => status === 401 || status === 403;
+  // Not this person's to look at: nothing is said, and the Tower is as its decisions say.
+  if (refused(settings.status)) return null;
+  // Theirs to look at, and it could not be read: "failed", so the Tower is unknown, never quiet.
+  if (settings.status !== 200 || !settings.body || typeof settings.body !== "object") return "failed";
+  if (overview.status !== 200 && overview.status !== 404) return refused(overview.status) ? null : "failed";
   const facts = overview.status === 200 && overview.body && typeof overview.body === "object" ? (overview.body as TowerNeedsOverview) : null;
   try {
     return towerNeeds(settings.body as TowerNeedsSettings, facts, nowS).length;
   } catch {
-    return null;
+    return "failed";
   }
 }
 
@@ -175,7 +180,7 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
   // Rows a queue's own route holds beyond the ones it sent (it stops at a read limit), by source.
   const beyond = new Map<InboxSource, number>();
   for (const { r, a } of answers) {
-    const state = stateOfStatus(a.status);
+    let state = stateOfStatus(a.status);
     let got: InboxItem[] = [];
     let more: Partial<Record<InboxSource, number>> = {};
     if (state === "ok") {
@@ -183,8 +188,10 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
         got = r.read(a.body);
         more = r.unlisted?.(a.body) ?? {};
       } catch {
+        // An answer its reader cannot read is a queue that did not load: failed, never an empty queue that says "ok".
         got = [];
         more = {};
+        state = "failed";
       }
     }
     for (const [source, n] of Object.entries(more) as [InboxSource, number][]) if (n > 0) beyond.set(source, (beyond.get(source) ?? 0) + n);
@@ -289,7 +296,8 @@ export function register(app: Express, deps: Deps): void {
       // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
       bySource: decisionsBySource(mergeSections(read)),
       // And what waits on this person in the Tower that is not a decision (a broken connection, failed letters): a
-      // number, or null when it cannot be said. Never part of `counts.decisions`.
+      // number; null when the person may not look at the village's mail; "failed" when they may and it did not load.
+      // Never part of `counts.decisions`.
       towerWaits,
       // What else a lantern needs, by kind: rows that wait and cannot apply yet, and the queues that did not load.
       blockedBySource: blockedBySource(mergeSections(read)),

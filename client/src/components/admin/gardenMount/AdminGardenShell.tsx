@@ -238,9 +238,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     if (ownFirst && onOpenView) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
     if (first) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...line, ...waiting, ...lit, href: lead };
-    // Nothing behind this door is open to this person: it is drawn, and it is not a door. Its lantern still says what
-    // waits there (5d): lit or unknown, never dark while something waits.
-    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }), ...lit, ...(count > 0 ? { waiting: count } : {}) };
+    // Nothing behind this door is open to this person: it is drawn, and it is not a door. While something waits there it
+    // is drawn CLOSED (5d: never dark while rows wait), and a closed place shows no lantern and leaks no count (Rye, 28
+    // Nov: "the gate light won't be on and they won't be able to click on it").
+    if (count > 0) return { place, closed: true };
+    return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
 
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860

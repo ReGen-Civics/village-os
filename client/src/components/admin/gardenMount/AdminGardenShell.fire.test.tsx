@@ -43,11 +43,18 @@ afterEach(() => {
 const plaqueLit = (place: string) => document.querySelector(`.gd-grounds [data-place="${place}"] .gd-lantern`)?.getAttribute("data-lit");
 
 describe("5d: waiting rows with no page open to the person", () => {
-  it("the place is drawn lit, with its words, never dark", () => {
+  it("the place is drawn closed, never dark, and a closed place shows no lantern and leaks no count (Rye, 28 Nov)", () => {
     answer = { towerWaits: 1 };
     show([]);
+    const tower = document.querySelector<HTMLElement>('.gd-grounds [data-place="tower"]')!;
+    expect(tower.textContent).toMatch(/Closed to you/);
+    expect(plaqueLit("tower")).not.toBe("true");
+    expect(tower.textContent).not.toMatch(/Needs you|1/);
+  });
+
+  it("with nothing waiting there, it says nothing here is open to them", () => {
+    show([]);
     expect(document.querySelector('.gd-grounds [data-place="tower"]')?.textContent).toMatch(/Nothing here is open to you/);
-    expect(plaqueLit("tower")).toBe("true");
   });
 });
 

@@ -54,6 +54,23 @@ describe("5c: a queue that did not load", () => {
     expect(n.lantern.hall).toBe("lit");
   });
 
+  it("the Tower's own read failing (not refused) leaves it unknown, never dark (the second reader's blocker 2)", () => {
+    const n = gardenNeeds(read({ towerFailed: true }));
+    expect(n.lantern.tower).toBe("unknown");
+    expect(n.lantern.fire).toBe("unknown");
+    // A letter waiting still lights it.
+    expect(gardenNeeds(read({ towerFailed: true, decisions: 1, bySource: { letter: 1 }, byPlace: { tower: 1 } })).lantern.tower).toBe("lit");
+  });
+
+  it("reads \"failed\" from the answer apart from a refusal (null)", () => {
+    const body = (towerWaits: unknown) => ({ sections: [], items: [], counts: { decisions: 0, waiting: 0 }, byPlace: {}, firstAt: {}, bySource: {}, towerWaits });
+    const failed = lanternsFrom(body("failed"));
+    expect(failed.phase === "ready" && failed.towerFailed).toBe(true);
+    const refused = lanternsFrom(body(null));
+    expect(refused.phase === "ready" && refused.towerFailed).toBeFalsy();
+    expect(gardenNeeds(refused).lantern.tower).toBe("dark");
+  });
+
   it("the Tower's own rows light it though one of its queues failed", () => {
     const n = gardenNeeds(read({ failedSources: ["letter"], towerWaits: 1 }));
     expect(n.lantern.tower).toBe("lit");
