@@ -9,8 +9,7 @@
  *   the seat      where the garden says she stands, and the way to move her. Offered by the garden's side
  *                 (./GardenGuide.tsx, `useGuideInGarden`), which is mounted for as long as the garden is.
  *   the slot      the element the frame gives her, while it is drawn (`GuideSlot`). The host draws her into it.
- *   present       whether the village's dock is on, as the host last heard it. Off, the frame keeps her slot shut and
- *                 the band draws no view switch.
+ *   present       whether the village's dock is on, as the host last heard it. Off, the frame keeps her slot shut.
  *
  * One page, one garden, one host: these are single values, never lists. Nothing here is kept between visits.
  */
