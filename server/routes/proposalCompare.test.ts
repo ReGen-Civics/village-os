@@ -2,6 +2,7 @@
  * The Compare door (the lead, 20 Nov 2026): who may read it, what it lists, and what it leaves out. No database: the
  * reads are handed in, so every case is about the door and the listing, and a gate that says no reads nothing.
  */
+import { insertApplication } from "../repos/seatApplications";
 import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -319,7 +320,7 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
   let pool: mysql.Pool;
   let server: http.Server | null = null;
   let base = "";
-  const state = { viewer: null as string | null };
+  const state = { viewer: null as string | null, approvesQuests: false };
   const stamped: string[] = [];
   const WELCOMER = "u-pc-welcomer";
   const AGENT = "u-pc-agent";
@@ -351,7 +352,7 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
         res.status(401).json({ error: "auth_required" });
         return false;
       },
-      mayStillSee: async () => false,
+      mayStillSee: async (_req: any, cap: string) => state.approvesQuests && cap === "quest.approve",
       authedUser: async () => (state.viewer ? { id: state.viewer, email: `${state.viewer}@example.test` } : null),
       getPool: () => pool,
       members: {} as any,
@@ -396,6 +397,41 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     expect(stamped).toEqual(["op-a", "op-c"]);
     expect((await call("/held/op-0123456789abcdef0123")).status).toBe(200);
+  });
+
+  it("a welcomer who also approves quests keeps both parts (review of train 154, item 4)", async () => {
+    state.viewer = WELCOMER;
+    state.approvesQuests = true;
+    try {
+      const r = await call();
+      expect(r.status).toBe(200);
+      expect(r.body.items.some((i) => i.kind === "quest")).toBe(true);
+      expect(r.body.items.some((i) => i.kind === "role")).toBe(true);
+    } finally {
+      state.approvesQuests = false;
+    }
+  });
+
+  it("never shows her the rivals for a role she is applying for (review of train 154)", async () => {
+    state.viewer = WELCOMER;
+    const before = await call();
+    expect(before.body.items.some((i) => i.roleId === "r-cook")).toBe(true);
+    // Her own application for the Cook's role: sa-1, read from the database as every other step reads it.
+    await insertApplication(pool, {
+      id: "sa-1", candidateUserId: WELCOMER, proposedBy: WELCOMER, seatIds: ["r-cook"], note: null, deliverables: null,
+      settings: { v: 1 } as any, settingsHash: "h", termEndsAt: new Date("2027-01-01T00:00:00Z"), termSeasonId: null,
+      termFollowsSeason: false, startsAt: null, status: "awaiting-holder",
+    } as any);
+    try {
+      const after = await call();
+      expect(after.status).toBe(200);
+      expect(after.body.items.some((i) => i.roleId === "r-cook")).toBe(false);
+      expect(after.body.roles.some((r: any) => r.id === "r-cook")).toBe(false);
+      // The other roles still read.
+      expect(after.body.items.some((i) => i.roleId === "r-garden")).toBe(true);
+    } finally {
+      await pool.query("DELETE FROM seat_applications WHERE id = 'sa-1'"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    }
   });
 
   it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
