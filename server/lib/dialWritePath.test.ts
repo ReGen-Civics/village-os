@@ -19,7 +19,7 @@ vi.mock("./variables", () => ({
 }));
 
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
-import { dialWritePath, pathNeedsStart, writeDial, type DialWriteDeps } from "./dialWrite";
+import { asRead, dialWritePath, pathNeedsStart, readDialPaths, writeDial, type DialWriteDeps } from "./dialWrite";
 import type { CapabilityVerdict } from "./appDeps";
 
 type Reader = { name: string; verdict: CapabilityVerdict };
@@ -81,5 +81,46 @@ describe("the path the list shows is what the write does", () => {
     const closing = keys.filter((k) => dialWritePath({ verdict: READERS[0].verdict, floorRefusal: null, started: false }, k).path === "yours-until-launch");
     expect(closing.length).toBeGreaterThan(0);
     for (const k of closing) expect(dialWritePath({ verdict: READERS[0].verdict, floorRefusal: null, started: true }, k).path, k).toBe("village");
+  });
+});
+
+describe("a read never asks for the override (second reader on #1958)", () => {
+  it("the variables list asks the gate with no override, whatever the GET carried", async () => {
+    const seen: Array<{ header: unknown; bodyOverride: unknown; auth: unknown }> = [];
+    const mayAct = vi.fn(async (r: { headers: Record<string, unknown>; body?: Record<string, unknown> }) => {
+      seen.push({ header: r.headers["x-capability-override"], bodyOverride: r.body?.override, auth: r.headers.authorization });
+      return READERS[0].verdict;
+    });
+    const req = { headers: { "x-capability-override": "true", authorization: "Bearer t" }, body: { override: true } };
+    await readDialPaths({ mayAct: mayAct as never, getPool: () => ({}) as never }, req as never, keys.slice(0, 3));
+    expect(mayAct).toHaveBeenCalledTimes(1);
+    expect(seen[0]).toEqual({ header: undefined, bodyOverride: undefined, auth: "Bearer t" });
+    // The request itself is left as it came.
+    expect(req.headers["x-capability-override"]).toBe("true");
+    expect(req.body.override).toBe(true);
+  });
+
+  it("asRead keeps the person: every other header, and what the request inherits", () => {
+    const base = { headers: { cookie: "s=1", "x-capability-override": "true" }, body: undefined, ip: "127.0.0.1" };
+    const r = asRead(base as never) as unknown as typeof base;
+    expect(r.headers).toEqual({ cookie: "s=1" });
+    expect(r.ip).toBe("127.0.0.1");
+  });
+});
+
+describe("the order of refusals: the value before the launch lock", () => {
+  it("no value on a dial the launch locks, after the start, answers 400 and not 409", async () => {
+    state.started = true;
+    const locked = keys.filter((k) => dialWritePath({ verdict: READERS[0].verdict, floorRefusal: null, started: false }, k).path === "yours-until-launch");
+    expect(locked.length).toBeGreaterThan(0);
+    for (const key of locked) {
+      for (const raw of [undefined, null]) {
+        const answer = await writeDial(deps(READERS[0].verdict), {} as never, key, raw);
+        expect(answer.status, `${key} with ${String(raw)}`).toBe(400);
+      }
+      // With a value the same dial is the village's after the start.
+      const withValue = await writeDial(deps(READERS[0].verdict), {} as never, key, VARIABLES_BY_KEY[key].default);
+      expect(withValue.status, key).toBe(409);
+    }
   });
 });
