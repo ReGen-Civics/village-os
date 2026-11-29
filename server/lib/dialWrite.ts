@@ -143,11 +143,26 @@ export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
 }
 
 /**
+ * The request as a read asks the gate: the same person, with no override asked by the `x-capability-override` header or
+ * by `override` in the body. The gate reads both (`wantsOverride` in server/index.ts) and, when either is set, records the
+ * break-glass as used; a read must never do that. The original request is untouched.
+ */
+export function asRead(req: express.Request): express.Request {
+  const headers = { ...req.headers };
+  delete headers["x-capability-override"];
+  const body = req.body && typeof req.body === "object" ? { ...(req.body as Record<string, unknown>) } : req.body;
+  if (body && typeof body === "object") delete (body as Record<string, unknown>).override;
+  return Object.create(req, { headers: { value: headers, enumerable: true, writable: true }, body: { value: body, enumerable: true, writable: true } }) as express.Request;
+}
+
+/**
  * Every dial's path for the person reading the list (`GET /api/admin/variables`): the same facts `writeDial` gathers,
  * asked once for the reader, then `dialWritePath` per dial. A read only: it writes nothing and refuses nothing.
  */
 export async function readDialPaths(deps: Pick<DialWriteDeps, "mayAct" | "getPool">, req: express.Request, keys: readonly string[]): Promise<Record<string, DialPath>> {
-  const verdict = await deps.mayAct(req, "dial.set");
+  // Asked as a read: an override sent with the GET (header or body) is never passed on, so the gate cannot write the
+  // break-glass trail and its public event for a mere read (second reader on #1958).
+  const verdict = await deps.mayAct(asRead(req), "dial.set");
   const started = verdict.ok && keys.some(pathNeedsStart) ? (await readGameStart(deps.getPool())).started : false;
   const out: Record<string, DialPath> = {};
   for (const key of keys) {
