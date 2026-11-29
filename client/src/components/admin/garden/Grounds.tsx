@@ -170,6 +170,13 @@ export function wideRows(keys: readonly GardenPlaceKey[]): { units: number; at: 
   return { units: Number(tallest.reduce((a, b) => a + b, 0).toFixed(3)), at };
 }
 
+/**
+ * Where a place's quick row stands under it on the wide map, as a percent of the place's width: from its left edge in
+ * the left quarter, from its right edge in the right quarter, centred between. So a row wider than its place never
+ * leaves the land. The row's line under the plaques is reserved across the whole row of places, so it is empty ground.
+ */
+export const rowAt = (x: number): number => (x < 25 ? 0 : x > 75 ? 100 : 50);
+
 /** The wide map's paths: from the fire to every other place, foot to foot, in percent (a row taken as a third of the land). */
 export function widePaths(places: readonly GardenPlaceKey[]): string[] {
   if (!places.includes("fire")) return [];
@@ -218,7 +225,7 @@ export function Grounds({ places, landImageUrl, heading, label, compact = false,
         <ul className="gd-places">
           {shown.map((p) => {
             const spot = GARDEN_PLACES[p.place];
-            const wide: Record<string, number> = rows ? { "--gd-wx": spot.wide.x, "--gd-ww": wideW(p.place), "--gd-wh": Number(wideUnits(p.place).toFixed(3)), "--gd-above": rows.at[p.place].above, "--gd-rows": rows.at[p.place].rows } : {};
+            const wide: Record<string, number> = rows ? { "--gd-row-at": rowAt(spot.wide.x), "--gd-wx": spot.wide.x, "--gd-ww": wideW(p.place), "--gd-wh": Number(wideUnits(p.place).toFixed(3)), "--gd-above": rows.at[p.place].above, "--gd-rows": rows.at[p.place].rows } : {};
             return (
               <li key={p.place} data-row={rows ? spot.wide.row : undefined} style={{ "--gd-x": spot.x, "--gd-y": spot.y, "--gd-w": spot.w, ...wide } as CSSProperties}>
                 <Place lens="grounds" {...p} />

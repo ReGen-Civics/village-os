@@ -19,7 +19,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { i18n } from "@lingui/core";
 import { GARDEN_PLACE_KEYS, GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, type GardenPlaceKey } from "@shared/gardenArt";
-import { wideRows, wideUnits, wideW } from "./Grounds";
+import { rowAt, wideRows, wideUnits, wideW } from "./Grounds";
 import { GARDEN_PLACES } from "./places";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -65,7 +65,10 @@ function lay(W: number, H: number) {
       const sprite: Box = { x: cx - sw / 2, y: top, w: sw, h: sh, who: `${place}'s painting` };
       const plaque: Box = { x: cx - pw / 2, y: top + sh - (PLAQUE_H - PLAQUE_SHOWS), w: pw, h: PLAQUE_H, who: `${place}'s plaque` };
       const box: Box = { x: cx - width / 2, y: top, w: width, h: sh + PLAQUE_SHOWS, who: `${place}'s box` };
-      const row: Box = { x: cx - width / 2, y: top + sh + PLAQUE_SHOWS, w: width, h: QUICK, who: `${place}'s quick row` };
+      // The row at its widest (14rem), standing from the edge garden.css stands it from.
+      const rw = Math.max(width, 14 * REM);
+      const from = rowAt(GARDEN_PLACES[place].wide.x) / 100;
+      const row: Box = { x: cx - width / 2 + width * from - rw * from, y: top + sh + PLAQUE_SHOWS, w: rw, h: QUICK, who: `${place}'s quick row` };
       return { place, sprite, plaque, box, row };
     }),
   };

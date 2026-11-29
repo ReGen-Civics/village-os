@@ -52,7 +52,7 @@ export const GARDEN_PLACES: Record<GardenPlaceKey, GardenPlace> = {
   store: { name: msg({ message: "The Store", context: "garden place" }), holds: msg({ message: "Money", context: "garden place, what it holds" }), x: 86, y: 39, w: 16, wide: { x: 87.5, row: 0 } },
   tower: { name: msg({ message: "The Tower", context: "garden place" }), holds: msg({ message: "Messages", context: "garden place, what it holds" }), x: 70, y: 22, w: 7, wide: { x: 31, row: 1 } },
   spring: { name: msg({ message: "The Spring", context: "garden place" }), holds: msg({ message: "Health", context: "garden place, what it holds" }), x: 16, y: 66, w: 18, wide: { x: 12.5, row: 2 } },
-  stage: { name: msg({ message: "The Stage", context: "garden place" }), holds: msg({ message: "The Village board", context: "garden place, what it holds" }), x: 84, y: 68, w: 18, wide: { x: 66, row: 2 } },
+  stage: { name: msg({ message: "The Stage", context: "garden place" }), holds: msg({ message: "The Village board", context: "garden place, what it holds" }), x: 84, y: 68, w: 18, wide: { x: 60, row: 2 } },
   ceiba: { name: msg({ message: "The Ceiba", context: "garden place" }), holds: msg({ message: "The road to launch", context: "garden place, what it holds" }), x: 50, y: 63, w: 20, wide: { x: 40, row: 2 } },
   // The Macaw Nest: Scarlet's tree, a little apart from the buildings, at the edge beside the side panel.
   nest: { name: msg({ message: "The Macaw Nest", context: "garden place" }), holds: msg({ message: "Agents: what they did, and who directed them", context: "garden place, what it holds" }), x: 70, y: 47, w: 11, wide: { x: 87.5, row: 1, w: 18 } },

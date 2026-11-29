@@ -659,7 +659,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The row may be wider than its place, up to 14rem, standing from the place's edge nearer the land's edge. */
   .gd-grounds[data-fill="true"] .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
+    left: calc(var(--gd-row-at, 50) * 1%);
+    right: auto;
+    width: max-content;
+    min-width: 100%;
+    max-width: 14rem;
+    transform: translateX(calc(var(--gd-row-at, 50) * -1%));
     height: var(--gd-quick);
     padding: 0.1875rem;
     align-items: center;
@@ -772,7 +779,7 @@
 }
 .gd-need {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-columns: 2rem minmax(3.75rem, 1fr) minmax(0, auto);
   grid-template-areas: "art what what" "art who door";
   align-items: center;
   column-gap: 0.5rem;
@@ -831,6 +838,9 @@
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 @container (min-width: 40rem) {
   .gd-needs {
