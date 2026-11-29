@@ -50,6 +50,45 @@ export function splitLayout(className = ""): { outer: string; inner: string; siz
   return { outer: outer.join(" "), inner: inner.join(" "), sized };
 }
 
+/** Classes whose variant reaches the field itself (its placeholder, its disabled state), and its own text handling. */
+const FIELD_ONLY = /^(?:[a-z0-9-]+:)*(?:placeholder|file|selection|disabled|enabled|aria-invalid|invalid|read-only|autofill):|^(?:[a-z0-9-]+:)*(?:text-(?:left|center|right|start|end|justify)|whitespace-\S+|break-\S+|caret-\S+|uppercase|lowercase|capitalize|normal-case|tabular-nums|font-mono|tracking-\S+)$/;
+/** A focus style on the field: the frame draws focus instead (FOCUS_RING), so a ring is never drawn inside the frame. */
+const FIELD_FOCUS = /^(?:[a-z0-9-]+:)*(?:focus|focus-visible):/;
+
+/** What the frame draws while the field inside it has focus: the ring the field itself used to draw. */
+export const FOCUS_RING = "focus-within:ring-2 focus-within:ring-ring focus-within:outline-none";
+
+/**
+ * Split a field's classes three ways (the browser-smoke finding on train 151, 28 Nov 2026: the voice button lay over the
+ * field's own box). The FRAME takes the field's place in the page and its whole look (border, corners, fill, padding,
+ * height, text size), so it draws as the one field the page asked for; the FIELD inside it is bare, carrying only what
+ * reaches the field itself (placeholder and disabled styles, its own text handling); and the buttons sit BESIDE the
+ * field in the frame's padding, so no part of a button lies over the field. Focus styles are dropped: the frame draws
+ * FOCUS_RING while the field has focus. The page's text styles reach the field because form fields inherit their font
+ * and colour (the base stylesheet).
+ */
+export function splitField(className = ""): { outer: string; look: string; field: string; sized: boolean } {
+  const { outer, inner, sized } = splitLayout(className);
+  const look: string[] = [];
+  const field: string[] = [];
+  for (const c of inner.split(/\s+/).filter(Boolean)) {
+    if (FIELD_FOCUS.test(c)) continue;
+    (FIELD_ONLY.test(c) ? field : look).push(c);
+  }
+  return { outer, look: look.join(" "), field: field.join(" "), sized };
+}
+
+/**
+ * The display of a frame that lays its field and buttons in a row: the page's own `hidden` when it gave one, a flex
+ * row where the field has a width, and otherwise an inline flex row that shrinks to the field. A plain display class on
+ * the field (`block`, `inline-block`) is taken off, because the frame is a row.
+ */
+export function frameRow(outer: string, sized: boolean, align = "align-top"): { display: string; outer: string } {
+  const rest = outer.replace(/(?:^|\s)(?:block|inline|inline-block)(?=\s|$)/g, " ").trim();
+  if (/(?:^|\s)hidden(?=\s|$)/.test(rest)) return { display: "", outer: rest };
+  return { display: sized ? "flex" : `inline-flex max-w-full ${align}`, outer: rest };
+}
+
 /**
  * The frame's display: the page's own when it gave one (`hidden sm:block`), a block where the box has a width, and
  * otherwise an inline block that shrinks to the box, as the bare box sat before.
