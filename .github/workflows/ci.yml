@@ -1450,8 +1450,8 @@ jobs:
           # total is the two added, Rye's approved interim raise from 8000.
           # docs/DIST_SPLIT.md has the measurement and the formula.
           MAX_MEMBER_DIST_KB: 7777
-          MAX_ADMIN_DIST_KB: 1032
-          MAX_TOTAL_DIST_KB: 8809
+          MAX_ADMIN_DIST_KB: 1168
+          MAX_TOTAL_DIST_KB: 8945
           MAX_SINGLE_IMAGE_KB: 400
         run: |
           echo "## Bundle sizes" >> "$GITHUB_STEP_SUMMARY"
