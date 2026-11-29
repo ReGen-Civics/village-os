@@ -221,7 +221,7 @@ export function memberYoursOf(body: unknown): Set<string> {
 const MEMBER_WHO: Record<string, string> = { "awaiting-holder": "a role holder", voting: "the village's vote" };
 
 /** Oldest first; an application with no arrival day goes last; ties break on the id so the order never changes between reads. */
-const byArrival = (a: AnyChip, b: AnyChip): number => {
+export const byArrival = (a: AnyChip, b: AnyChip): number => {
   if (a.arrived && b.arrived && a.arrived !== b.arrived) return a.arrived < b.arrived ? -1 : 1;
   if (!!a.arrived !== !!b.arrived) return a.arrived ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

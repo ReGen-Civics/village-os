@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { firstView, hasView, viewForTab, viewsOf } from "@/components/admin/gardenMount/placeKit";
 
 describe("the Gate declares itself from its own folder", () => {
-  it("is a place with Coming in as its first and only page, and none of the old rail's keys", () => {
-    expect(viewsOf("gate").map((v) => v.key)).toEqual(["coming-in"]);
-    expect(firstView("gate")).toBe("coming-in");
+  it("is a place with the board as its first page (Rye, 29 Nov 2026) and Coming in beside it, and none of the old rail's keys", () => {
+    expect(viewsOf("gate").map((v) => v.key)).toEqual(["board", "coming-in"]);
+    expect(firstView("gate")).toBe("board");
     expect(hasView("gate", "coming-in")).toBe(true);
     expect(hasView("gate", "players")).toBe(false);
   });
@@ -13,7 +13,7 @@ describe("the Gate declares itself from its own folder", () => {
     expect(viewsOf("gate").some((v) => v.key === "application")).toBe(false);
     expect(viewsOf("gate", true).find((v) => v.key === "application")?.hidden).toBe(true);
     expect(hasView("gate", "application")).toBe(true);
-    expect(firstView("gate")).toBe("coming-in");
+    expect(firstView("gate")).toBe("board");
   });
 
   it("takes no old tab over yet: every old Gate tab still opens as it did", () => {

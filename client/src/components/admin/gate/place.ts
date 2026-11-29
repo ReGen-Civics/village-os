@@ -18,9 +18,12 @@ import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
   views: [
+    // The board (Rye, 29 Nov 2026: "a kanban board for all the applicants"): every applicant in the column of their
+    // step, with the total and each column's number. The one view that may count applicants (gate/boardModel.ts).
+    { key: "board", label: msg({ message: "The board", context: "admin gate, the board of everyone applying" }) },
     { key: "coming-in", label: msg({ message: "Coming in", context: "admin gate, the first page" }) },
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
   ],
-  first: "coming-in",
+  first: "board",
   subtitle: msg({ message: "People applying for a role, and who holds what", context: "admin gate, the plaque's line" }),
 };
