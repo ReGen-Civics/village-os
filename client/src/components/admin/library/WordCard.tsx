@@ -39,6 +39,11 @@ export interface WordCardProps {
   onReload: () => void;
 }
 
+/** A page's `**double stars**` drawn as the bold words they become on the page. */
+export function Marked({ text }: { text: string }) {
+  return <>{text.split("**").map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</>;
+}
+
 /** The draft the kit's box kept for this piece of words, read once when the card opens. */
 function useKeptDraft(draftKey: string): string | null {
   const userId = useOptionalAuth()?.user?.id;
@@ -150,7 +155,7 @@ export default function WordCard({ entry, spec, stored, vars, token, words, onSa
 
       <div className="library-platform">
         <p className={LABEL}>{w.platform}</p>
-        <p className="library-quote">{entry.platform ? fillVars(entry.platform, vars) : w.noPlatform}</p>
+        <p className="library-quote">{entry.platform ? <Marked text={fillVars(entry.platform, vars)} /> : w.noPlatform}</p>
       </div>
 
       <div className="library-box">

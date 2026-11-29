@@ -9,7 +9,7 @@
  * The Rail and the View are parts of this one module, so the line typed in the rail reaches the page through one
  * shared store (findStore.ts) with no context across the shell. No `Dock`: the Library's acts sit on each card.
  */
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { FIELD, HINT, LABEL, LINK } from "@/components/journey/look";
 import LibraryPlace, { SHELVES, shelfAnchor } from "./LibraryPlace";
@@ -30,27 +30,15 @@ export interface RailProps {
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
 }
 
-/** Is the key press inside something a person types in? Then "/" is theirs. */
-const typingIn = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName));
-
-/** The Library's rail: Find words, the shelves as jump links, and one sentence on what a save does. */
+/**
+ * The Library's rail: Find words, the shelves as jump links, and one sentence on what a save does. The design's "/" key
+ * (2.13) is not taken: Admin's Find anything already answers "/" on every page, and one key opens one thing.
+ */
 export function Rail({ view, onOpenView }: RailProps) {
   const words = useLibraryWords();
   const typed = useFindLine();
   const id = useId();
-  const field = useRef<HTMLInputElement>(null);
   const onWords = view === "words";
-
-  // "/" puts the cursor in Find words (design 2.13), unless the person is already typing somewhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
-      e.preventDefault();
-      field.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const type = (next: string) => {
     setFindLine(next);
@@ -69,7 +57,6 @@ export function Rail({ view, onOpenView }: RailProps) {
           {words.find.label}
         </label>
         <input
-          ref={field}
           id={id}
           type="search"
           enterKeyHint="search"
