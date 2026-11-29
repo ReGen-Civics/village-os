@@ -43,12 +43,20 @@ export function firstAtByPlace(all: readonly InboxItem[]): Partial<Record<Garden
 
 export { LANTERN_OF };
 
-/** The decisions waiting, by kind: the one count's own rule (not listed-only, not blocked), each source once. */
-export function decisionsBySource(all: readonly Pick<InboxItem, "source" | "blocked">[]): Partial<Record<InboxSource, number>> {
-  const out: Partial<Record<InboxSource, number>> = {};
+/**
+ * The decisions waiting, by kind: the one count's own rule (not listed-only, not blocked), each source once. A form is
+ * counted twice over: under "form" (every form, as every reader of the total had it) and under "form:<its type>", so a
+ * place can light for one type of form alone (the Stage for an investor interest form). Who may read it is unchanged.
+ */
+export function decisionsBySource(all: readonly Pick<InboxItem, "source" | "blocked" | "kind">[]): Record<string, number> {
+  const out: Record<string, number> = {};
   for (const i of all) {
     if (LISTED_NOT_COUNTED.includes(i.source) || i.blocked) continue;
     out[i.source] = (out[i.source] ?? 0) + 1;
+    if (i.source === "form" && typeof i.kind === "string" && i.kind.startsWith("form_")) {
+      const type = `form:${i.kind.slice("form_".length)}`;
+      out[type] = (out[type] ?? 0) + 1;
+    }
   }
   return out;
 }

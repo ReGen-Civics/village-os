@@ -33,13 +33,14 @@ describe("every admin tab has a door on the grounds", () => {
     expect(new Set(behind).size).toBe(behind.length);
   });
 
-  it("a place in the table that is not ground is listed at the Fire until the guide's dock holds it", () => {
+  it("the guide's acts are listed at the Macaw Nest, where Scarlet lives, and the Village brain at the Library", () => {
     for (const place of ADMIN_PLACES) expect(GROUNDS, place).toContain(groundOf(place));
-    expect(groundOf("guide")).toBe("fire");
+    // "guide" is no longer a place in the table: its acts are the Macaw Nest's own.
+    expect((ADMIN_PLACES as readonly string[]).includes("guide")).toBe(false);
     expect(groundOf("frame")).toBe("fire");
     expect(groundOf("store")).toBe("store");
-    // The guide's one tab today, and Home, are both behind the Fire's door.
-    expect(tabsOnGround(ADMIN_TABS, "fire").map((t) => t.key)).toEqual(expect.arrayContaining(["home", "brain"]));
+    // Rye, 28 Nov 2026: the brain's one home is the Library; the Nest shows a door to it.
+    expect(groundOfTab(ADMIN_TABS, "brain")).toBe("library");
   });
 
   it("imports the tab table's types only, so the garden's chunk adds no importer to it", () => {
@@ -61,7 +62,8 @@ describe("every admin tab has a door on the grounds", () => {
   it("no place is a dead end: it holds a tab, or it says where it leads", () => {
     for (const ground of GARDEN_PLACE_KEYS) {
       const leads = GROUND_LEADS[ground];
-      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string", ground).toBe(true);
+      // The Macaw Nest holds only views of its own (nest/place.ts, the Agents builder's), never an old tab.
+      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string" || ground === "nest", ground).toBe(true);
     }
     // The Ceiba is the road to launch, on its own page until the road is mounted.
     expect(tabsOnGround(ADMIN_TABS, "ceiba")).toEqual([]);
@@ -159,7 +161,7 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
   });
 
   it("every place names a page of its own for its door", () => {
-    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba") expect(GROUND_FIRST[ground], ground).toBeTruthy();
+    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba" && ground !== "nest") expect(GROUND_FIRST[ground], ground).toBeTruthy();
   });
 
   it("a waiting decision's page opens when it is a tab of the place the person may open, old keys settled", () => {

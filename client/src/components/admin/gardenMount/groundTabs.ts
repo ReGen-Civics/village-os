@@ -30,7 +30,8 @@ import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 import type { NavGroup, NavItem } from "@/components/admin/adminNavGroups";
 
 /** The places in the tab table that are not ground, and the ground their tabs are listed at for now. */
-const LISTED_AT: Record<Exclude<AdminPlace, GardenPlaceKey>, GardenPlaceKey> = { guide: "fire", frame: "fire" };
+// The guide's acts are the Macaw Nest's own now (Rye, 28 Nov 2026: "guide" left the table's places). The frame holds no tab.
+const LISTED_AT: Record<Exclude<AdminPlace, GardenPlaceKey>, GardenPlaceKey> = { frame: "fire" };
 
 const isGround = (place: AdminPlace): place is GardenPlaceKey => (GARDEN_PLACE_KEYS as readonly string[]).includes(place);
 

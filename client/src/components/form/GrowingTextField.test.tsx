@@ -6,7 +6,7 @@
  * half inside a dialog, then scrolls inside itself; voice lands at the caret and never sends.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 
 let lastEngine: { onresult?: (e: unknown) => void } | null = null;
@@ -144,13 +144,21 @@ describe("the standard long box", () => {
     expect(frame().dataset.prepared).toBe("edited");
   });
 
-  it("offers full screen on a phone once the box is long, and Done comes back", () => {
+  it("offers full screen on a phone once the box is long, writes through to the page's box, and Done comes back", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
-    render(<GrowingTextField aria-label="Story" rows={4} value="" onChange={() => {}} />);
+    function Story() {
+      const [v, setV] = useState("Once");
+      return <GrowingTextField aria-label="Story" rows={4} value={v} onChange={(e) => setV(e.target.value)} />;
+    }
+    render(<Story />);
     fireEvent.click(screen.getByRole("button", { name: /Write full screen/ }));
-    expect(screen.getByRole("dialog").contains(screen.getByRole("textbox", { name: "Story" }))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    const dialog = await screen.findByRole("dialog");
+    const big = within(dialog).getByRole("textbox", { name: "Story" }) as HTMLTextAreaElement;
+    expect(big.value).toBe("Once");
+    fireEvent.input(big, { target: { value: "Once upon a time" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Done writing full screen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect((screen.getByRole("textbox", { name: "Story" }) as HTMLTextAreaElement).value).toBe("Once upon a time");
   });
 });
 
@@ -165,6 +173,29 @@ describe("the parts", () => {
   it("moves a box's place in the page to its frame and drops the resize handle", () => {
     expect(splitLayout("w-full mt-2 rounded border resize-y sm:col-span-2")).toEqual({ outer: "w-full mt-2 sm:col-span-2", inner: "rounded border", sized: true });
     expect(splitLayout("rounded border").sized).toBe(false);
+  });
+
+  it("puts the recording dot below the mic when the room above is off-screen or under a pinned header", async () => {
+    const { noRoomAbove } = await import("@/components/MicButton");
+    const at = (top: number) => {
+      const el = document.createElement("span");
+      el.getBoundingClientRect = () => ({ top, left: 10, width: 44, height: 44, bottom: top + 44, right: 54, x: 10, y: top, toJSON: () => ({}) }) as DOMRect;
+      document.body.appendChild(el);
+      return el;
+    };
+    expect(noRoomAbove(at(20), 40)).toBe(true);
+    expect(noRoomAbove(at(500), 40)).toBe(false);
+    // A pinned header over the spot above the mic.
+    const header = document.createElement("header");
+    header.style.position = "fixed";
+    document.body.appendChild(header);
+    const was = document.elementFromPoint;
+    document.elementFromPoint = () => header;
+    try {
+      expect(noRoomAbove(at(120), 40)).toBe(true);
+    } finally {
+      document.elementFromPoint = was;
+    }
   });
 
   it("keeps voice off passwords, codes, keys, cards, bank numbers and numbers", () => {

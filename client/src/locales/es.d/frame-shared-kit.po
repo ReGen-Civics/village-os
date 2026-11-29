@@ -184,3 +184,27 @@ msgstr "Espera a {who}"
 msgctxt "shared kit, a stone on the trail that waits, when the caller named nobody"
 msgid "Waits on someone else"
 msgstr "Espera a otra persona"
+
+# needs-native-review: the side panel's foot when the village has the guide off, 28 Nov 2026
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the village has the guide off"
+msgid "The guide is off for this village."
+msgstr "La guía está desactivada en esta aldea."
+
+# needs-native-review: the side panel's foot when the village has the guide off, 28 Nov 2026
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the link that turns the guide on"
+msgid "Turn her on"
+msgstr "Activarla"
+
+# needs-native-review: the side panel's foot when the village has the guide off, 28 Nov 2026
+#: client/src/components/kit/SidePanel.tsx
+msgctxt "shared kit, the side panel's foot: the village has the guide off and this person cannot turn her on"
+msgid "The guide is off for this village. A founder can turn her on in Settings."
+msgstr "La guía está desactivada en esta aldea. Una persona fundadora puede activarla en Ajustes."
+
+# needs-native-review: the slip's Close button, 28 Nov 2026
+#: client/src/components/kit/KitSlip.tsx
+msgctxt "shared kit, the slip: closes the slip"
+msgid "Close"
+msgstr "Cerrar"

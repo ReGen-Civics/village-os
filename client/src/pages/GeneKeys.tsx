@@ -41,6 +41,7 @@ import { BTN_GOLD, BTN_LINK, BTN_PLAIN, EYEBROW, HINT, INPUT } from "@/component
 import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 type Step = "form" | "choose" | "result" | "share" | "done";
 
@@ -280,7 +281,7 @@ export default function GeneKeysPage() {
                 <label htmlFor="gk-town" className="text-sm font-medium">
                   <Trans context="GeneKeys, label">Birth town or city
                 </Trans></label>
-                <input
+                <MicInput
                   id="gk-town"
                   className={INPUT}
                   type="text"

@@ -21,8 +21,13 @@
 
 export type AreaId = "today" | "inbox" | "people" | "village" | "events" | "connections";
 
-/** The twelve places of the garden. The first ten are grounds a person walks to; the guide and the frame hold the rest. */
-export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "guide", "frame"] as const;
+/**
+ * The places of the garden: the grounds a person walks to (shared/gardenArt.ts GARDEN_PLACE_KEYS, in its order), then
+ * the frame, which holds the rest. The guide's own place went when her acts moved to the Macaw Nest (the overseer,
+ * 28 Nov 2026). Written out, never imported: this file rides a chunk every member
+ * downloads, and the garden's art table must not. shared/adminTabs.test.ts holds the two lists equal.
+ */
+export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "frame"] as const;
 export type AdminPlace = (typeof ADMIN_PLACES)[number];
 
 export interface AdminTabEntry {
@@ -45,7 +50,7 @@ export const ADMIN_TABS: AdminTabEntry[] = [
   entry("feedback", "inbox", "hall", "Feedback", "Notes people sent about the village."),
   entry("reports", "inbox", "hall", "Reports", "Forum posts and messages a member asked you to look at."),
   entry("drafts", "inbox", "hall", "Her drafts", "Drafts waiting for a person to send or drop."),
-  entry("brain", "inbox", "guide", "Village brain", "What the assistant has learned for this village."),
+  entry("brain", "inbox", "library", "Village brain", "What the assistant has learned for this village."),
   entry("failures", "inbox", "spring", "What is failing", "Work that did not go through, and what to do next."),
   entry("players", "people", "gate", "Players", "Everyone in the village game, and how far they have come."),
   entry("game-roles", "people", "gate", "Power groups", "Groups of permissions you can hand to people."),

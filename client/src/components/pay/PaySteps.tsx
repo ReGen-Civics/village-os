@@ -12,6 +12,7 @@ import { ArrowLeft } from "lucide-react";
 import { PAY_NOTE_MAX, PAYEE_KINDS, type Payee, type PayeeKind } from "@shared/payLink";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, FIELD, HINT, LABEL, QUIET, RING, STATEMENT, TILE } from "@/components/journey/look";
 import { amountProblem, creditsWords, initialsOf, moneyBeside, type PayToken } from "./payMoney";
+import MicInput from "@/components/form/MicInput";
 
 /*
  * TWO GLYPHS DRAWN HERE, not imported from lucide-react. Every lucide icon is
@@ -138,7 +139,7 @@ export function WhoStep({
       )}
       <label className="block space-y-1">
         <span className={LABEL}>{t({ context: "pay page", message: "Who are you paying?" })}</span>
-        <input
+        <MicInput
           className={`${FIELD} min-h-12 text-base`}
           type="search"
           value={query}
@@ -276,7 +277,7 @@ export function AmountStep({
       </div>
       <label className="block space-y-1">
         <span className={LABEL}>{t({ context: "pay page", message: "What it is for (optional)" })}</span>
-        <input
+        <MicInput
           className={FIELD}
           value={note}
           maxLength={PAY_NOTE_MAX}

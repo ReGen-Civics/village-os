@@ -44,6 +44,7 @@ import { hamletNumbers, homeChoices, preselectedHome, type PublicHome } from "@/
 import { useStoryPageShown } from "@/lib/brochure";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 /*
  * THE FOUR HOME TYPES THAT USED TO LIVE HERE ARE GONE (0131).
@@ -373,7 +374,7 @@ export default function ReserveHome() {
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block">
                 <span className="block text-sm font-medium text-foreground mb-1"><Trans context="ReserveHome, span">Your name</Trans></span>
-                <input
+                <MicInput
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -396,7 +397,7 @@ export default function ReserveHome() {
               <span className="block text-sm font-medium text-foreground mb-1">
                 <Trans context="ReserveHome, span">Phone <span className="text-muted-foreground font-normal">(optional)</span></Trans>
               </span>
-              <input
+              <MicInput
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-border bg-card"

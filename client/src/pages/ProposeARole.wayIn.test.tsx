@@ -126,8 +126,8 @@ describe("start a conversation (idea 14)", () => {
     const name = screen.getByLabelText("Your name");
     const line = document.querySelector('[data-talk-problem="name"]') as HTMLElement;
     expect(document.activeElement).toBe(name);
-    // Beside the box, under its label: the box's own parent holds the line.
-    expect(name.parentElement!.contains(line)).toBe(true);
+    // Beside the box, under its label: the parent of the box's frame (the box and its voice button) holds the line.
+    expect(name.closest("[data-text-frame]")!.parentElement!.contains(line)).toBe(true);
     expect(name.getAttribute("aria-describedby")).toBe(line.id);
     // The coming-soon role is offered, and said to be not open yet; an open one is not marked (control).
     expect(document.querySelector('[data-talk-role-soon="r-gate"]')?.textContent).toBe("Not open yet. Choosing it makes this an early application.");

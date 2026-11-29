@@ -16,6 +16,7 @@ import ReviewStep from "./ReviewStep";
 import type { Sitting, Step } from "./sitting";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT } from "./ui";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 function DebriefMeta({ sitting, onChange }: { sitting: Sitting; onChange: (s: Sitting) => void }) {
   return (
@@ -24,7 +25,7 @@ function DebriefMeta({ sitting, onChange }: { sitting: Sitting; onChange: (s: Si
         <label htmlFor="debrief-call" className="block text-xs font-semibold text-muted-foreground">
           <Trans context="SittingFlow, label">Which call? (optional)
         </Trans></label>
-        <input
+        <MicInput
           id="debrief-call"
           type="text"
           value={sitting.call}

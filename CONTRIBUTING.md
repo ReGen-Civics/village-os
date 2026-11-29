@@ -67,6 +67,26 @@ The shape of it: a typecheck (`pnpm check`), a typecheck of the test files, the 
 about a dozen small guard scripts, a build, the test suite, and the bundle budgets. Run them cold.
 `CLAUDE.md` explains what each guard is protecting.
 
+### Before you push a train or a PR, run `pnpm verify:local`
+
+It runs every step of CI's `verify` job on your machine, in CI's order, and keeps going after a
+failure, so one run shows every red guard and not only the first. The step list is read from
+`.github/workflows/ci.yml` each time it runs, so a step added there is picked up with no edit. It
+prints one line per step (PASS, FAIL or SKIPPED), why each skipped step was skipped, and the last
+lines of each failure.
+
+```
+pnpm verify:local                 # every step; the build and the self-tests take minutes
+pnpm verify:local --fast          # the static guards only
+pnpm verify:local --only palette  # the steps whose name or command matches
+pnpm verify:local --base <ref>    # what the diff guards compare with (default origin/main)
+```
+
+It tests your commits as they stand, on your Node. The pull request run tests them merged with main,
+on Node 22, and it is still the gate: a green here is the floor. On Windows, a failure whose output
+looks Windows-only (CRLF line endings, a spawn without a shell, a kill signal) is marked
+`FAIL (Windows only?)` with the reason, and it still counts as a failure.
+
 Three notes that catch people:
 
 - **Read the exit code, never the last line.** `scripts/check-brand-refs.mjs` prints a blank last
