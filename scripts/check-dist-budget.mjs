@@ -101,7 +101,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BLOCK, GARDEN_DIR, charged, classifyDist, memberChunksHolding, preloadFilesForMembers, readRoutePreloadTable, routesFromApp, splitTotals, textNames, unreadRoutes } from "./lib/distSplit.mjs";
+import { BLOCK, GARDEN_DIR, charged, classifyDist, gardenOnDialOffLoad, memberChunksHolding, preloadFilesForMembers, readRoutePreloadTable, routesFromApp, splitTotals, textNames, unreadRoutes } from "./lib/distSplit.mjs";
 import { budgetInWorkflow, stepDownVerdict } from "./lib/adminShellStepDown.mjs";
 import { candidateDelta, checkFirstViewsAgainstGuard, checkGraphAgainstFiles, checkPreloadAgainstWalk, leaksOf, splitReportMarkdown } from "./lib/distSplitReport.mjs";
 import { execFileSync } from "node:child_process";
@@ -320,6 +320,8 @@ function measureSplit() {
     split,
     totals: splitTotals(split, scan.dirBytes),
     garden: memberChunksHolding(graph, split, (id) => id.startsWith(GARDEN_DIR)),
+    // What /admin fetches with the garden's dial off (Admin and its home page, statically): no garden module at all.
+    dialOff: gardenOnDialOffLoad(graph),
     oldShell: oldShellIn(graph),
     // What the split was worked out from, for the written tables (--split-md).
     inputs: { graph, routes, files, indexRefs, textRefs },
@@ -459,6 +461,12 @@ if (!sm.measured) {
   } else {
     say(`Garden code in member chunks: YES, ${sm.garden.length} chunk(s) a member's page can load hold modules from ${GARDEN_DIR}`);
     for (const g of sm.garden) say(`    ${g.chunk}: ${g.modules.map((m) => m.id).join(" ")}`);
+  }
+  if (sm.dialOff.length === 0) {
+    say("Garden code on /admin with the dial off: none. Admin's and its home page's static load hold no garden module");
+  } else {
+    say(`Garden code on /admin with the dial off: YES, ${sm.dialOff.length} chunk(s) every viewer of /admin fetches hold garden modules`);
+    for (const g of sm.dialOff) say(`    ${g.chunk} (from ${g.page}): ${g.modules.join(" ")}`);
   }
   const shell = sm.oldShell;
   if (shell?.unreadable) say(`Old admin shell: ${shell.unreadable}`);
@@ -602,6 +610,15 @@ if (splitGated && sm.measured) {
  * the shell still ships, keeping the record in step with ci.yml is the
  * self-test's to hold (scripts/admin-shell-step-down.test.mjs), never this gate's.
  */
+/*
+ * THE DIAL OFF (the founder: "the garden's code is never fetched while the dial is off"). Admin and the home page it
+ * opens on load no garden module statically, so a village with the garden off, and every member who opens /admin,
+ * fetches none of it.
+ */
+if (sm.measured && sm.dialOff.length > 0) {
+  console.error(`::error::/admin fetches garden code with the dial off: ${sm.dialOff.map((g) => `${g.chunk} (${g.modules.join(", ")}) from ${g.page}`).join("; ")}. Import it lazily behind the dial, or keep a value import of the garden out of Admin's static graph.`);
+  fail = 1;
+}
 if (sm.measured && sm.oldShell?.record && !sm.oldShell.chunk && !sm.oldShell.verdict.ok) {
   console.error(`::error::${sm.oldShell.verdict.message}`);
   fail = 1;
