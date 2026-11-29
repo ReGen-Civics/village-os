@@ -336,6 +336,8 @@ async function decided(db: Db, ref: string): Promise<boolean> {
  * asked whether interviewer-badge holders also write their interview notes and scores: "Yes"). It counts them an
  * interviewer of the conversation that is open, so they write their OWN scorecard there, by the same rules as anybody:
  * never on their own application, never once they stepped out, once per conversation.
+ * A card accepted only for the badge (the scorer does not hold the conversation's own role) RECORDS ONLY: it closes,
+ * opens, stamps and sends nothing, and never takes the conversation from its role holder.
  */
 export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewId: number; scorerId: string; body: unknown; interviewer?: boolean }): Promise<ScoreOutcome> {
   const pool = deps.getPool();
@@ -352,6 +354,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
 
   let opened: { position: number; roleId: string; minutes: number } | null = null;
   let scoresIn = false;
+  let recordedOnly = false;
   const out = await inTransaction(pool, async (conn): Promise<ScoreOutcome | null> => {
     const list = await repo.interviewsOf(conn, p.ref, true);
     const iv = list.find((i) => i.id === p.interviewId);
@@ -360,7 +363,18 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
     if (iv.state === "skipped") return { ok: false, status: 409, error: REVIEW_WORDS.gone };
     const open = currentInterview(list);
     if (iv.state !== "open" || !open || open.id !== iv.id) return { ok: false, status: 409, error: REVIEW_WORDS.notYourTurn };
-    if (!p.interviewer && !(await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    const holdsRole = (await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId);
+    if (!holdsRole && !p.interviewer) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    if (!holdsRole) {
+      // THE BADGE RECORDS ONLY: Rye granted the badge its holder's own notes and scores, not stage moves or letters
+      // (whether a badge score should move the application on is still being asked). Stored as this person's card,
+      // it closes nothing, opens nothing, stamps nothing and tells nobody; the role holder's own card still moves it.
+      if (await repo.hasScoredInterview(conn, iv.id, p.scorerId)) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
+      await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
+      await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
+      recordedOnly = true;
+      return null;
+    }
     if (!(await repo.closeInterviewScored(conn, iv.id, p.scorerId, at))) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
     await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
     await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
@@ -380,6 +394,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
     return null;
   });
   if (out) return out;
+  if (recordedOnly) return { ok: true, scoresIn: false };
   await afterMove(deps, p.ref, opened, scoresIn, d.holdConsent);
   return { ok: true, scoresIn };
 }

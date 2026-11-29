@@ -70,6 +70,8 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
     answer: { status: "sent", messageId: "m-1" } as PostResult,
     notices: [] as Array<{ userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }>,
     adminNotices: [] as Array<{ type: string; title: string; key: string }>,
+    /** People holding the "Welcome guide / interviewer" badge (`applicants.read`) and no interviewing role. */
+    badged: [] as string[],
   };
 
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -158,6 +160,10 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       stageOf: async (u: any) => (u.stageGranted ? String(u.stageGranted) : "guest"),
       recordStageEvent: async () => {},
       sessionsOn: () => false,
+      mayAct: async (_req: any, cap: string) => {
+        const ok = cap === "applicants.read" && !!state.viewer && state.badged.includes(state.viewer);
+        return { ok, reachedPast: false, villageHolds: false, source: ok ? "badge" : "none" };
+      },
     } as any);
     // The member's own booking link lives on the profile doors.
     registerProfile(app, {
@@ -185,6 +191,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
     state.sent.length = 0;
     state.notices.length = 0;
     state.adminNotices.length = 0;
+    state.badged = [];
     await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
     await q("DELETE FROM seat_applications");
     await setting(false);
@@ -322,6 +329,30 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       expect((await score(id, Number(ivs[0].id), OUTSIDER.id)).status).toBe(403);
       expect((await score(id, Number(ivs[0].id), IA.id)).status).toBe(200);
       expect((await score(id, Number(ivs[0].id), IA.id)).status).toBe(409);
+    });
+
+    it("a badge holder's card records only: it closes, opens, stamps and sends nothing, and the role holder still scores", async () => {
+      const { id } = await confirmed("badge@example.test");
+      const ivs = await interviews(id);
+      state.badged = [OUTSIDER.id];
+      const steps = await stepKinds(id);
+      const sent = state.sent.length;
+      const notices = state.notices.length;
+      const badge = await score(id, Number(ivs[0].id), OUTSIDER.id);
+      expect(badge.status, JSON.stringify(badge.body)).toBe(200);
+      expect(badge.body.scoresIn).toBe(false);
+      expect((await q("SELECT COUNT(*) AS n FROM application_scores WHERE interview_id = ? AND scorer_user_id = ?", [ivs[0].id, OUTSIDER.id]))[0].n).toBeGreaterThan(0);
+      expect((await interviews(id)).map((i: any) => i.state)).toEqual(["open", "waiting", "waiting", "waiting"]);
+      expect(await stepKinds(id)).toEqual(steps);
+      expect(state.sent.length).toBe(sent);
+      expect(state.notices.length).toBe(notices);
+      // Once per conversation for the badge too.
+      expect((await score(id, Number(ivs[0].id), OUTSIDER.id)).status).toBe(409);
+      // The role holder's own card is never refused for the badge's, and moves the application as it always did.
+      const own = await score(id, Number(ivs[0].id), IA.id);
+      expect(own.status, JSON.stringify(own.body)).toBe(200);
+      expect((await interviews(id)).map((i: any) => i.state)).toEqual(["scored", "open", "waiting", "waiting"]);
+      expect(state.notices.filter((n) => n.type === "application_interview_turn" && n.userId === IB.id)).toHaveLength(1);
     });
 
     it("refuses a card that skips a criterion or uses a fifth level", async () => {
