@@ -125,11 +125,12 @@ export { ownAccountOf } from "./applicantAccount";
  * live: nobody, at the door (`adoptRefusal`), and the welcoming role does not
  * take that ballot from the village.
  */
-export async function decideRule(deps: Pick<DecideDeps, "getPool" | "liveHoldersOf">): Promise<HandOpenerRule> {
+export async function decideRule(deps: Pick<DecideDeps, "getPool" | "liveHoldersOf">, opts: { welcomers?: boolean } = {}): Promise<HandOpenerRule> {
   const pool = deps.getPool();
   const held = await villageHeldCapabilities(pool);
   const rule = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, held), await deps.liveHoldersOf(ADOPTING_POWER));
-  return withOnboardingPeople(rule, await onboardingPeople(pool));
+  // `welcomers: false` for a request through the connector: the welcoming role is a person's, never their token's.
+  return opts.welcomers === false ? rule : withOnboardingPeople(rule, await onboardingPeople(pool));
 }
 
 /** The proposal's roles by id, with their names and circles, as they read now. */

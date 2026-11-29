@@ -80,8 +80,9 @@ const SEAT_POWER = "org.seat";
  * only (shortlist, references, the final conversation, the scorecards, the
  * conversations' notes); never `liveHoldersOf("org.seat")` itself.
  */
-export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]> }): Promise<string[]> {
-  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), onboardingPeople(deps.getPool())]);
+export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]>; viaAgent?: boolean }): Promise<string[]> {
+  // A read through the connector (`viaAgent`): the welcoming role is a person's, never their token's.
+  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), deps.viaAgent ? Promise.resolve([] as string[]) : onboardingPeople(deps.getPool())]);
   return Array.from(new Set([...seat, ...people]));
 }
 
