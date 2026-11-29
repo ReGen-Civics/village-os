@@ -54,7 +54,14 @@ export default function SeasonView({ token, onOpenTab }: { token: string; onOpen
         <p className={LEDE}>{t({ message: "The season that is running, the next one, and the rhythm they keep.", context: "greenhouse season lede" })}</p>
       </header>
       {failed ? (
-        <p role="alert" className={HINT}>{t({ message: "The seasons didn't load. Reload to try again.", context: "greenhouse season failed" })}</p>
+        <>
+          <p role="alert" className={HINT}>{t({ message: "The seasons didn't load. Reload to try again.", context: "greenhouse season failed" })}</p>
+          {/* The old Season page is this view's only door to the controls (the row drops its same-named room), so it
+              stays one press away when this read fails: that page reads for itself. */}
+          <button type="button" onClick={() => onOpenTab("season")} className={BTN_PRIMARY} data-greenhouse-season-door="">
+            {t({ message: "Change the seasons", context: "greenhouse season, the door to the season controls" })}
+          </button>
+        </>
       ) : !data ? (
         <BreathingLoader label={t({ message: "Reading the seasons.", context: "greenhouse season loading" })} />
       ) : (
