@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.15 (2026-11-29)
+
+### What changed for your village
+
+- **The grounds never say "Nothing needs you" when they could not look.** With the Admin Garden on, the strip under the grounds says it could not read what waits, and to reload, when that read fails, and says it is reading while the read is on its way. Only an answered read with nothing waiting says nothing needs you.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.14 is safe.
+
+---
+
 ## 1.4.14 (2026-11-29)
 
 ### What changed for your village
