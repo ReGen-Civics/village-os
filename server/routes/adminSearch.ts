@@ -24,15 +24,19 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import type { Capability } from "../../shared/capabilities";
-import { dialEntry, type AdminSearchEntry } from "../../shared/adminSearch";
+import { dialEntry, dialGardenHref, type AdminSearchEntry } from "../../shared/adminSearch";
 import { ADMIN_ACT_ENTRIES } from "../../shared/adminActs";
 import { dialHome } from "../../shared/adminActs/derived";
 import { storyServed } from "../lib/brochurePages";
 
-/** A live dial as an entry, landing where the dial is drawn (`dialHome`), the same address its act names. */
+/**
+ * A live dial as an entry. An admin searching for a dial wants to set it, so a dial a module owns lands in the
+ * Greenhouse's Dials with that dial open (QA pass 8, P8-5), never on the member page of its module or on How we work
+ * together. A dial no module owns keeps the Game Mechanics address, which the garden opens as the same Dials view.
+ * Find anything, for members, keeps `dialHome`.
+ */
 export function dialSearchEntry(d: { key: string; label: string; description?: string; category?: string }): AdminSearchEntry {
-  const home = dialHome(d.key);
-  return { ...dialEntry(d), ...(home ? { path: home } : {}) };
+  return { ...dialEntry(d), ...(dialHome(d.key) ? { path: dialGardenHref(d.key) } : {}) };
 }
 
 /** The registry's entries this route serves: everything but the tabs (the menu's) and the dials (read live below). */

@@ -48,7 +48,7 @@ export function pageEntries(groups: readonly NavGroup[]): AdminSearchEntry[] {
 }
 
 /** Everything search can find, with every control on a page this person can open. */
-export function searchEntries(groups: readonly NavGroup[], served: readonly AdminSearchEntry[]): AdminSearchEntry[] {
+export function searchEntries(groups: readonly NavGroup[], served: readonly AdminSearchEntry[], places: readonly AdminSearchEntry[] = []): AdminSearchEntry[] {
   const pages = pageEntries(groups);
   const tabs = new Set(pages.map((p) => p.tab));
   const rest = served.filter((e) => {
@@ -58,7 +58,8 @@ export function searchEntries(groups: readonly NavGroup[], served: readonly Admi
     // A dial lands on Game mechanics, a control or an act on its own page: all only when that page is in the menu.
     return tabs.has(e.tab ?? "");
   });
-  return [...pages, ...rest];
+  // The garden's places come after the pages, so a page and a place of one name tie to the page.
+  return [...pages, ...places, ...rest];
 }
 
 // ── Recent places: this device only ────────────────────────────────────────

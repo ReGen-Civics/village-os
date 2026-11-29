@@ -48,7 +48,8 @@ import { gardenNeeds } from "./needs";
 import { publishNeedsBrief, type NeedsBrief } from "./needsBrief";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import type { InboxSource } from "@shared/reviewInboxSources";
-import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
+import { placeEntries, setPlaceEntries, type PlaceFind } from "@/components/admin/search/placeIndex";
+import { firstView, hasView, lazyPart, PLACE_META, usePlaceParts, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 import { GardenSwitches, GuideSlot, useGuideInGarden } from "@/components/admin/dock/GardenGuide";
 import { useGuidePresent } from "@/components/admin/dock/guideSeat";
 import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
@@ -242,6 +243,8 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     return w.known ? w.waiting.length : 0;
   };
 
+  // What Admin search may find: each place that is a door for this person, and each page of it (search/placeIndex.ts).
+  const found: PlaceFind[] = [];
   const places: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) => {
     // A lit place opens where its first waiting decision is made, when that is one of its own pages; else its named page.
     const waitingAtPage = lanterns.phase === "ready" && waitingAt(place) > 0 && lanterns.firstAt[place] ? tabOfDoor(lanterns.firstAt[place]!, place, tabs, groups, settle) : null;
@@ -269,7 +272,23 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         .filter((r) => !DOOR_NEVER_OPENS.has(r.key))
         .map((r) => ({ key: r.key, label: r.label, onOpen: () => onOpenTab(r.key) })),
     ];
-    if (ownFirst && onOpenView) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
+    const offer = (door: string) =>
+      found.push({
+        key: place,
+        name: names.nameOf(place),
+        platformName: i18n._(GARDEN_PLACES[place].name),
+        holds: subtitle ? words(subtitle) : i18n._(GARDEN_PLACES[place].holds),
+        door,
+        views: onOpenView ? viewsOf(place).map((v) => ({ key: v.key, label: words(v.label), href: viewAddress(place, v.key) })) : [],
+      });
+    if (ownFirst && onOpenView) {
+      offer(viewAddress(place, ownFirst));
+      return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenView(place, ownFirst) };
+    }
+    const settled = firstOnGround(tabs, place, groups);
+    if (settled) offer(`/admin?tab=${encodeURIComponent(settled)}`);
+    else if (first) offer(`/admin?tab=${encodeURIComponent(first)}`);
+    else if (lead) offer(lead);
     if (first) return { place, ...line, ...waiting, ...lit, rooms, onOpen: () => onOpenTab(first) };
     if (lead) return { place, ...line, ...waiting, ...lit, href: lead };
     // Nothing behind this door is open to this person: it is drawn, and it is not a door. While something waits there it
@@ -278,6 +297,13 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     if (count > 0) return { place, closed: true };
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
+
+  // Handed to search when what is found changes, and taken back when the garden is no longer drawn.
+  const foundKey = JSON.stringify(found);
+  useEffect(() => {
+    setPlaceEntries(placeEntries(JSON.parse(foundKey)));
+    return () => setPlaceEntries([]);
+  }, [foundKey]);
 
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
   // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.

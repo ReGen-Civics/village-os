@@ -27,6 +27,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { adminSearchHref, controlsOn, rankAdminSearch, type AdminSearchEntry } from "@shared/adminSearch";
 import { API_BASE, authHeaders } from "../adminApi";
 import type { NavGroup } from "../adminNavGroups";
+import { usePlaceEntries } from "./placeIndex";
 import { goTo, isSearchShortcut, readRecent, rememberPlace, searchEntries, type RecentPlace } from "./adminSearchModel";
 
 type Row =
@@ -53,7 +54,10 @@ export default function AdminSearch({
     outside: t({ message: "Page", context: "admin search, kind of result" }),
     // An act lands on the page that holds its control (shared/adminActs.ts): the same words as a control.
     act: t({ message: "Button or field", context: "admin search, kind of result" }),
+    // A place of the garden, or one of its pages.
+    place: t({ message: "Page", context: "admin search, kind of result" }),
   };
+  const places = usePlaceEntries();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [served, setServed] = useState<AdminSearchEntry[] | null>(null);
@@ -91,7 +95,7 @@ export default function AdminSearch({
     if (open) setRecent(readRecent());
   }, [open]);
 
-  const all = useMemo(() => searchEntries(groups, served ?? []), [groups, served]);
+  const all = useMemo(() => searchEntries(groups, served ?? [], places), [groups, served, places]);
   const ranked = useMemo(() => (query.trim() ? rankAdminSearch(query, all, 12) : []), [query, all]);
   const best = ranked[0]?.kind === "page" ? ranked[0] : null;
   const jumps = useMemo(() => (best?.tab ? controlsOn(best.tab, all) : []), [best, all]);

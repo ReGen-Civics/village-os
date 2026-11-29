@@ -46,7 +46,7 @@
  */
 import type { Capability } from "./capabilities";
 
-export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act";
+export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act" | "place";
 
 export interface AdminSearchEntry {
   /** Stable, and part of the address. Never renamed: a rename breaks every link to it. */
@@ -288,7 +288,8 @@ export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
 
 /** The one address an entry lands on. */
 export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path">): string {
-  if (e.kind === "outside") return e.path ?? "/admin";
+  // A place of the garden, or one of its views, lands on its own address (`/admin?place=<place>&view=<view>`).
+  if (e.kind === "outside" || e.kind === "place") return e.path ?? "/admin";
   // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
   if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";
@@ -299,6 +300,15 @@ export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" 
   const first = TAB_FIRST_CONTROL[tab];
   if (first) return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(first)}`;
   return `/admin?tab=${encodeURIComponent(tab)}`;
+}
+
+/**
+ * Where a dial is set, inside the garden: the Greenhouse's Dials, open at that dial. The same address Admin already
+ * reads for an old Game Mechanics link (`place=greenhouse&view=dials&variable=<key>`, the Greenhouse's `serves`),
+ * held equal to placeKit's `viewAddress` by adminSearch.places.test.ts.
+ */
+export function dialGardenHref(key: string): string {
+  return `/admin?place=greenhouse&view=dials&variable=${encodeURIComponent(key)}`;
 }
 
 /** A dial as an entry. Labels and descriptions only, never a value: a value can carry a key. */
@@ -319,6 +329,11 @@ const STOP = new Set(["the", "a", "an", "to", "of", "my", "me", "i", "how", "do"
 
 function norm(s: string): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** A name without its leading "the": the garden's places are named "The Gate" and looked for as "gate". */
+function bare(s: string): string {
+  return s.replace(/^the /, "");
 }
 
 function words(s: string): string[] {
@@ -357,13 +372,15 @@ export function scoreEntry(query: string, e: AdminSearchEntry): number {
     if (inTitle || inSyn || inHelp) hit++;
   }
   if (ws.length > 1 && hit === ws.length) n += 10;
-  if (n > 0 && e.kind === "page") n += 2;
+  if (n > 0 && (e.kind === "page" || e.kind === "place")) n += 2;
   // A page's own name, typed whole, is that page: no control or dial can
   // outrank it however many of its synonyms also match. "Introductions" once
   // opened the dial "Introductions one person receives per day" (100 for the
   // page against about 119 for the dial: title prefix, an equal synonym and
   // the word bonuses), so Enter on a tab's own name missed the tab.
   if (e.kind === "page" && title === q) n += EXACT_PAGE;
+  // The same for a place of the garden: "The Gate" and "Gate" are the Gate, never the dial "Admin sign-in gate".
+  if (e.kind === "place" && (title === q || bare(title) === bare(q))) n += EXACT_PAGE;
   return n;
 }
 
