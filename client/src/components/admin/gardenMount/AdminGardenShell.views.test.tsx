@@ -14,7 +14,7 @@ vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decision
 const storeRail = vi.hoisted(() => ({ on: false }));
 vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
-  const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
+  const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" }, greenhouse: { views: [{ key: "shelf", label: "Shelf" }, { key: "seasons", label: "Season" }], first: "shelf", subtitle: "What the village runs" } } as const;
   const all = (p: string) => (meta as Record<string, { views: readonly { key: string; label: string; hidden?: boolean }[] }>)[p]?.views ?? [];
   const views = (p: string, withHidden = false) => all(p).filter((v) => withHidden || !v.hidden);
   const StoreView = ({ view, token, params }: { view: string; token: string; params: Record<string, string> }) => <section data-testid="store-view">{`${view} for ${token}${params.id ? ` #${params.id}` : ""}`}</section>;
@@ -111,6 +111,24 @@ describe("a place's own views", () => {
     expect(more.textContent).toContain("More rooms");
     fireEvent.click(more.querySelector('[data-admin-tab="ledger"]')!);
     expect(onOpenTab).toHaveBeenCalledWith("ledger");
+  });
+
+  it("the Greenhouse names Season once: the view stays, the old Season tab is not a second button (train 155, item 3)", () => {
+    const { onOpenView } = show({ view: { place: "greenhouse", view: "seasons", params: {} } });
+    const row = document.querySelector("[data-place-views]")!;
+    const named = Array.from(row.querySelectorAll("button")).filter((b) => b.textContent === "Season");
+    expect(named).toHaveLength(1);
+    expect(named[0].getAttribute("data-place-view")).toBe("seasons");
+    expect(row.querySelector('[data-admin-tab="season"]')).toBeNull();
+    fireEvent.click(named[0]);
+    expect(onOpenView).toHaveBeenCalledWith("greenhouse", "seasons");
+  });
+
+  it("with the old Season page open, the row still names Season once, and the view is the one marked current", () => {
+    show({ tab: "season" });
+    const row = document.querySelector("[data-place-views]")!;
+    expect(Array.from(row.querySelectorAll("button")).filter((b) => b.textContent === "Season")).toHaveLength(1);
+    expect(row.querySelector('[data-place-view="seasons"]')?.getAttribute("aria-current")).toBe("page");
   });
 
   it("an old tab of that place still opens its old page, with the views beside it", () => {
