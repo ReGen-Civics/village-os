@@ -11,8 +11,8 @@ import { ADMIN_TABS } from "@shared/adminTabs";
 import { OUTSIDE_TAB, gardenAddressOf, outsideOf, withOutsideTab } from "./outsideAddress";
 import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
 
-/** The one gate every gardened page names (client/src/lib/gardenGate.tsx). */
-const GATE = readFileSync(resolve(__dirname, "../../../lib/gardenGate.tsx"), "utf8");
+/** The one gate every gardened page names (client/src/lib/gardenGate.ts). */
+const GATE = readFileSync(resolve(__dirname, "../../../lib/gardenGate.ts"), "utf8");
 
 describe("an outside page inside the garden", () => {
   it("has one loader per mounted page, and none for a door", () => {

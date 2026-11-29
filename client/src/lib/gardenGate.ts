@@ -13,9 +13,11 @@
  *
  * NOTHING FROM THE ADMIN FOLDER. Member routes import this file, so by the size pass's rule it is member code: it uses
  * only names every page already has (wouter's Redirect, useAuth, hasAdminAccess) and the browser's own storage. One
- * copy here, where sixteen copies in the pages cost the members' side a block.
+ * copy here, where sixteen copies in the pages cost the members' side a block. A .ts file (createElement, no JSX), so
+ * the build's small-module group takes it into a file members already load instead of a file of its own (vite.config.ts
+ * PLAIN_HOME), which would cost another block.
  */
-import type { ComponentType } from "react";
+import { createElement, type ComponentProps, type ComponentType } from "react";
 import { Redirect } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
@@ -34,8 +36,8 @@ export function gardenGate(Page: ComponentType): ComponentType {
     const user = useAuth().user;
     const where = window.location;
     if (where.pathname !== "/admin" && hasAdminAccess(user) && kept("admin.gardenDial") === "1" && kept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1") {
-      return <Redirect to={`/admin?tab=outside&page=${encodeURIComponent(where.pathname + where.search)}${where.hash}`} replace />;
+      return createElement(Redirect, { to: `/admin?tab=outside&page=${encodeURIComponent(where.pathname + where.search)}${where.hash}`, replace: true } as ComponentProps<typeof Redirect>);
     }
-    return <Page />;
+    return createElement(Page);
   };
 }

@@ -34,5 +34,5 @@ function ApplicationReferences() {
 }
 
 // THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
-// (client/src/lib/gardenGate.tsx; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
 export default gardenGate(ApplicationReferences);
