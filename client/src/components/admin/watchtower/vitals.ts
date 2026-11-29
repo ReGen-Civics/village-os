@@ -6,7 +6,9 @@
  * number its building's page would not:
  *
  *   needs         the Fire's read (`GET /api/admin/review/inbox`), counted by `readAnswer`, said by the Fire's own line
- *   applications  what waits on this person (`GET /api/governance/waiting-on-me`, the Gate's "Your move"), never a count
+ *   applications  what waits on this person (`GET /api/governance/waiting-on-me`, the Gate's "Your move"), and how many
+ *                 (the lead, 29 Nov 2026: "The Suntower has all the counts and is the second place that all totals and
+ *                 information like that is found. Give a number." The Gate's board is the first.)
  *   money         the Store's moon purse (`GET /api/budgets`, the first row of the Store's Now)
  *   season        the Greenhouse's season (`GET /api/admin/seasons`)
  *   road          the Ceiba's road (`GET /api/admin/road`): stones walked of the total
@@ -69,14 +71,16 @@ export function needsVital(read: VitalRead): Vital<{ counts: InboxCounts }> {
   });
 }
 
-/** Applications: whether anything waits on this person, and the day the oldest arrived. Never how many (R78). */
-export type ApplicationsFact = { waits: false } | { waits: true; oldestOn: string };
+/** Applications: how many wait on this person, and the day the oldest arrived. */
+export type ApplicationsFact = { waits: false } | { waits: true; count: number; oldestOn: string };
 export function applicationsVital(read: VitalRead): Vital<ApplicationsFact> {
   return gate(read, (body) => {
     const w = readWaiting(body);
     if (!w) return null;
     const days = [...w.applications.map((a) => a.appliedOn), ...(w.openProposals ?? []).map((o) => o.confirmedOn)].filter((d) => typeof d === "string" && d.length > 0).sort();
-    return days.length === 0 ? { waits: false } : { waits: true, oldestOn: days[0] };
+    // Each waiting application once, by its id: one that waits on this person for two roles is one application.
+    const count = new Set([...w.applications.map((a) => a.id), ...(w.openProposals ?? []).map((o) => o.id)]).size;
+    return days.length === 0 || count === 0 ? { waits: false } : { waits: true, count, oldestOn: days[0] };
   });
 }
 

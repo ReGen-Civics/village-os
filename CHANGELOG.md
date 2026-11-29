@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.21 (2026-11-29)
+
+### What changed for your village
+
+- **The Sun Watchtower gives numbers.** Applications says how many wait on you, and What needs you counts applications too.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.20 is safe.
+
+---
+
 ## 1.4.20 (2026-11-29)
 
 ### What changed for your village
