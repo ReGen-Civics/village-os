@@ -1,0 +1,90 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the dial that draws Admin as the garden, 28 Nov 2026
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_garden, label"
+msgid "The garden in Admin"
+msgstr "El jardín en Admin"
+
+# needs-native-review: the dial that draws Admin as the garden, 28 Nov 2026
+#: client/src/pages/gameMechanicsDialWords3.ts
+msgctxt "game variable platform.admin_garden, description"
+msgid "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what."
+msgstr "Dibuja Admin como el jardín: los terrenos son el inicio, y cada página de admin se abre dentro de su lugar. Apagado, Admin se ve y funciona exactamente como hoy. Cambia cómo se dibuja Admin para quienes administran y nada sobre quién puede hacer qué."
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place with no page for this person"
+msgid "Nothing here is open to you."
+msgstr "Aquí no hay nada abierto para usted."
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band when the village has no name"
+msgid "Admin"
+msgstr "Admin"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the band's door"
+msgid "See the road to launch"
+msgstr "Ver el camino al lanzamiento"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, home"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, back to home"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's pages"
+msgid "Pages in {placeName}"
+msgstr "Páginas en {placeName}"
+
+# needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, the garden has no light look yet"
+msgid "The garden is night only for now. For the light look, see the old admin dashboard."
+msgstr "Por ahora el jardín es solo de noche. Para el aspecto claro, vea el panel de admin anterior."
+
+# needs-native-review: the Hall on the grounds when its count did not load, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, the Hall when its count did not load"
+msgid "What waits here is not known right now."
+msgstr "Ahora mismo no se sabe qué espera aquí."
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "The grounds"
+msgstr "Los terrenos"
+
+# needs-native-review: the header on the garden's grounds, 28 Nov 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, on the garden's grounds"
+msgid "Every admin page lives in a place here. Open one to work there."
+msgstr "Cada página de admin vive en un lugar de aquí. Abra uno para trabajar allí."
+
+# needs-native-review: the Letters page's door to the mail setup, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
+msgid "Open Comms Settings"
+msgstr "Abrir la configuración de comunicaciones"
+
+# needs-native-review: a place's old pages behind its own views, 28 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, a place's old pages behind its own views"
+msgid "More rooms"
+msgstr "Más salas"
