@@ -362,6 +362,8 @@ export async function changedHereAt(pool: Pool, list: readonly Difference[], swa
 }
 
 export interface ListedDifference extends Difference {
+  /** The arrival that holds it, for the structure review link; moderator data, dropped from the pay-only list. */
+  batchId?: string | null;
   setAside?: true;
   changedHereAt?: string;
   words: { sentence: string; flags: string[]; source: string; open: string | null; openWords: string };
@@ -470,7 +472,11 @@ export function wordsOf(d: Difference, read: Pick<DifferencesRead, "holders">, o
  * through who is refused the list's own key. No other row, no draft, no held batch, and a count of the pay rows alone,
  * so the page says no more than the rows it shows.
  */
-export function payRowsOnly(answer: ReturnType<typeof listAnswer>): ReturnType<typeof listAnswer> & { payOnly: true } {
-  const differences = answer.differences.filter((d) => d.kind === "pay");
+type WholeList = ReturnType<typeof listAnswer>;
+/** The pay-only list: the whole list's shape, its rows without the arrival that holds them. */
+export type PayRowsOnly = Omit<WholeList, "differences"> & { differences: Omit<WholeList["differences"][number], "batchId">[]; payOnly: true };
+export function payRowsOnly(answer: WholeList): PayRowsOnly {
+  // Without the arrival that holds each row: that link opens the structure review, which is moderator data.
+  const differences = answer.differences.filter((d) => d.kind === "pay").map(({ batchId: _batch, ...d }) => d);
   return { ...answer, differences, inDraft: [], heldBatches: [], count: countDifferences(differences), payOnly: true };
 }

@@ -22,6 +22,7 @@ import { RoleSuggestions } from "./RoleSuggestions";
 
 import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET } from "./parts";
 import { proposalWords, useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import MicInput from "@/components/form/MicInput";
 
 export interface OrgView {
   roles: OrgRoleIn[];
@@ -236,7 +237,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             </label>
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RW.newRoleName}
-              <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
+              <MicInput value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
             </label>
             <div>
               <button type="button" onClick={() => void add()} disabled={atMost || adding || !circleId || !name.trim()} className={PRIMARY}>

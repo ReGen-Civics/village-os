@@ -38,6 +38,11 @@ export interface InboxItem {
   batch: { key: string; code: string | null; title: string | null } | null;
   /** The page where it is decided today. */
   decideAt: string;
+  /**
+   * NO PAGE DECIDES THIS ROW YET: the routes that accept or decline it exist and no page calls them (a suggested edit).
+   * The row says so plainly and offers no door, never one that leads nowhere; `decideAt` is then the list it is on.
+   */
+  noDoor?: true;
   /** A seating, or anything tied to an application: shown in arrival order, never grouped or judged. */
   touchesPerson: boolean;
   /**
@@ -390,7 +395,7 @@ export function fromSuggestions(body: unknown): InboxItem[] {
   return list(obj(body)?.suggestions).flatMap((x) => {
     const g = obj(x);
     if (!g || !str(g.id) || (g.status && g.status !== "open" && g.status !== "waiting" && g.status !== "proposed")) return [];
-    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin/review", noDoor: true, touchesPerson: false }];
   });
 }
 
@@ -469,7 +474,7 @@ export function fromLetters(body: unknown): InboxItem[] {
   return list(obj(body)?.letters).flatMap((x) => {
     const l = obj(x);
     if (!l || !str(l.id)) return [];
-    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin", touchesPerson: !!l.applicationRef }];
+    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin?tab=players", touchesPerson: !!l.applicationRef }];
   });
 }
 
@@ -478,7 +483,7 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
   return list(obj(body)?.drafts).flatMap((x) => {
     const d = obj(x);
     if (!d || !str(d.id)) return [];
-    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin?tab=drafts", touchesPerson: false }];
   });
 }
 
@@ -487,7 +492,7 @@ export function fromFeedback(body: unknown): InboxItem[] {
   return list(obj(body)?.items).flatMap((x) => {
     const f = obj(x);
     if (!f || f.id === undefined || f.id === null || (f.status && f.status !== "new")) return [];
-    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin?tab=feedback", touchesPerson: false }];
   });
 }
 
@@ -623,6 +628,17 @@ export function fromInviteRequests(body: unknown): InboxItem[] {
   });
 }
 
+/**
+ * The feedback nobody has read beyond the items the route sent. `GET /api/admin/feedback` sends the newest 300 of every
+ * status, so unread items behind 300 newer ones were never counted; the route now says how many wait in `totals.waiting`.
+ * A body with no `totals` (an older server) says nothing is left out.
+ */
+export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource, number>> {
+  const waiting = Number(obj(obj(body)?.totals)?.waiting);
+  const sent = fromFeedback(body).length;
+  return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
+}
+
 export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/proposals", sources: ["connector"], read: fromConnector },
   { path: "/api/review/queue", sources: ["intake", "quest"], read: (b) => { const r = fromReviewQueue(b); return [...r.intake, ...r.quest]; }, unlisted: unlistedFromReviewQueue },
@@ -645,7 +661,7 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/planting-requests", sources: ["cosign"], read: fromPlanting },
   { path: "/api/admin/letter-drafts", sources: ["letter"], read: fromLetters },
   { path: "/api/admin/drafts", sources: ["assistant"], read: fromAssistantDrafts },
-  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback },
+  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback, unlisted: unlistedFromFeedback },
   { path: "/api/hidden-map/vouch-queue", sources: ["vouch"], read: fromVouches },
   { path: "/api/review/erasure", sources: ["erasure"], read: fromErasure },
   { path: "/api/admin/open-proposals", sources: ["open"], read: fromOpenProposalDesk },

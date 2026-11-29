@@ -30,6 +30,8 @@ import { formatMoney } from "@shared/money";
 import type { OrgAccountEntry, OrgAccountView } from "@shared/orgAccounts";
 import type { OrgRedemptionTerms, OrgRedemptionView } from "@shared/orgRedemptions";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, QUIET, TILE } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface Mine {
   account: OrgAccountView;
@@ -241,13 +243,13 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
           {terms.canSealDetails ? (
             <label className="flex flex-col gap-1">
               <span className={LABEL}>{t({ message: "Where the money should go", context: "venture redemption" })}</span>
-              <textarea className={FIELD} rows={2} maxLength={300} value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder={t({ message: "The account, and the name on it", context: "venture redemption" })} required />
+              <GrowingTextField className={FIELD} rows={2} maxLength={300} value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder={t({ message: "The account, and the name on it", context: "venture redemption" })} required />
               <span className={HINT}>{t({ message: "Kept sealed. Only the people who run this venture and the Treasury see it in full.", context: "venture redemption" })}</span>
             </label>
           ) : (
             <label className="flex flex-col gap-1">
               <span className={LABEL}>{t({ message: "Payment reference", context: "venture redemption" })}</span>
-              <input className={FIELD} maxLength={200} value={payTo} onChange={(e) => setPayTo(e.target.value)} required />
+              <MicInput className={FIELD} maxLength={200} value={payTo} onChange={(e) => setPayTo(e.target.value)} required />
               <span className={HINT}>{t({ message: "This village cannot keep account details safely yet. Give a reference the Treasury can look up, such as an invoice number.", context: "venture redemption" })}</span>
             </label>
           )}
@@ -354,7 +356,7 @@ function TreasuryQueue({ queue, onDone }: { queue: Queue; onDone: () => void }) 
               <>
                 <label className="mt-3 flex flex-col gap-1">
                   <span className={LABEL}>{t({ message: "Payment reference, or why not", context: "treasury queue" })}</span>
-                  <input className={FIELD} value={refs[w.id] ?? ""} maxLength={200} onChange={(e) => setRefs((r) => ({ ...r, [w.id]: e.target.value }))} />
+                  <MicInput className={FIELD} value={refs[w.id] ?? ""} maxLength={200} onChange={(e) => setRefs((r) => ({ ...r, [w.id]: e.target.value }))} />
                 </label>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1">

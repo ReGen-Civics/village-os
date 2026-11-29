@@ -143,6 +143,20 @@ describe("the Reports queue", () => {
     ]);
   });
 
+  it("draws the queue FIRST and the forum's category editor after it (polish after train 148, P7)", async () => {
+    stub();
+    render(<ReportsTab password="pw" />);
+    await screen.findByText("Compost rota");
+    const editor = await screen.findByText("Forum categories");
+    const first = cards()[0]!;
+    const status = screen.getByRole("button", { name: "open" });
+    const before = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // The status choice and every report come before the editor in the page, in reading order.
+    expect(before(status, editor)).toBe(true);
+    expect(before(first, editor)).toBe(true);
+    for (const card of cards()) expect(before(card, editor), card.dataset.report ?? "").toBe(true);
+  });
+
   it("still offers the forum's category editor", async () => {
     stub();
     render(<ReportsTab password="pw" />);

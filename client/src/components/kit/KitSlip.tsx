@@ -114,6 +114,8 @@ export interface KitSlipProps {
   readBack: () => Promise<SlipRecord>;
   /** Who asked for it, when the server's answer already carries it before the press. */
   askedFor?: { source: ReactNode; date: ReactNode };
+  /** Given, the slip draws a Close button in its head, and Escape at the ready stage calls it. */
+  onClose?: () => void;
   className?: string;
 }
 
@@ -156,7 +158,7 @@ function Holder({ holder }: { holder: SlipHolder }) {
 
 type Stage = { at: "ready" } | { at: "confirming" } | { at: "sending" } | { at: "refused"; said: string } | { at: "reading" } | { at: "unread" } | { at: "written"; record: SlipRecord };
 
-export function KitSlip({ title, moves, told, undo, power, fields = [], actLabel, onAct, readBack, askedFor, className = "" }: KitSlipProps) {
+export function KitSlip({ title, moves, told, undo, power, fields = [], actLabel, onAct, readBack, askedFor, onClose, className = "" }: KitSlipProps) {
   const { t } = useLingui();
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, ""])));
   const [stage, setStage] = useState<Stage>({ at: "ready" });
@@ -198,15 +200,18 @@ export function KitSlip({ title, moves, told, undo, power, fields = [], actLabel
     else void act();
   };
 
-  // The second confirmation: Escape cancels it.
+  // Escape: it cancels the second confirmation first, and only the next Escape (at the ready stage) closes the slip.
   useEffect(() => {
-    if (stage.at !== "confirming") return;
+    const confirming = stage.at === "confirming";
+    if (!confirming && !(stage.at === "ready" && onClose)) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setStage({ at: "ready" });
+      if (e.key !== "Escape") return;
+      if (confirming) setStage({ at: "ready" });
+      else onClose?.();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [stage.at]);
+  }, [stage.at, onClose]);
 
   const shownAskedFor = stage.at === "written" ? (stage.record.askedFor ?? askedFor) : askedFor;
   const asker = shownAskedFor?.source;
@@ -241,7 +246,16 @@ export function KitSlip({ title, moves, told, undo, power, fields = [], actLabel
 
   return (
     <section data-kit-slip="" aria-label={typeof title === "string" ? title : undefined} className={`kit-slip ${className}`}>
-      <p className="kit-slip-head">{title}</p>
+      {onClose ? (
+        <div className="kit-slip-top">
+          <p className="kit-slip-head">{title}</p>
+          <button type="button" className="kit-control" onClick={onClose} data-kit-slip-close="">
+            {t({ message: "Close", context: "shared kit, the slip: closes the slip" })}
+          </button>
+        </div>
+      ) : (
+        <p className="kit-slip-head">{title}</p>
+      )}
 
       <div className="kit-slip-part" data-kit-slip-part="moves">
         <span className="kit-slip-label">{t({ message: "What moves", context: "shared kit, the slip" })}</span>

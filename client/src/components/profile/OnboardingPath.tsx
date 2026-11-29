@@ -28,6 +28,7 @@ import { readLink, type CheckinAnswers, type PathItemState } from "@shared/onboa
 import FirstFourteenDays, { StepLink } from "@/components/today/FirstFourteenDays";
 import { showsStrip, splitSteps } from "@/components/today/fourteenDays";
 import { useOnboardingPathWords } from "@/components/profile/onboardingPathWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** "2026-11-24" as "24 November". A date that does not read as one comes back as it was. */
 export function humanDate(iso: string): string {
@@ -158,7 +159,7 @@ function CheckinForm({
         k => (
           <label key={k} className={`block ${LABEL}`}>
             {PW[k]}
-            <textarea name={k} rows={2} maxLength={1000} className={FIELD} />
+            <GrowingTextField name={k} rows={2} maxLength={1000} className={FIELD} />
           </label>
         )
       )}

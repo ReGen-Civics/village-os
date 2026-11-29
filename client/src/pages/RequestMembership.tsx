@@ -42,6 +42,7 @@ import { useLingui, Trans } from "@lingui/react/macro";
 import VoiceArea from "@/components/voice/VoiceArea";
 import Sprout from "@/components/motion/Sprout";
 import { useModuleOn } from "@/modules/ModuleProvider";
+import MicInput from "@/components/form/MicInput";
 
 const FIELD =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -155,7 +156,7 @@ export default function RequestMembership() {
                   <label htmlFor="request-name" className="mb-2 block text-sm font-semibold text-card-foreground">
                     <Trans context="RequestMembership, label">Name
                   </Trans></label>
-                  <input
+                  <MicInput
                     id="request-name"
                     name="name"
                     autoComplete="name"
@@ -207,7 +208,7 @@ export default function RequestMembership() {
                   <label htmlFor="request-heard" className="mb-2 block text-sm font-semibold text-card-foreground">
                     <Trans context="RequestMembership, label">How did you hear about us? <span className="font-normal text-muted-foreground">(optional)</span></Trans>
                   </label>
-                  <input
+                  <MicInput
                     id="request-heard"
                     name="heard-from"
                     value={heardFrom}
