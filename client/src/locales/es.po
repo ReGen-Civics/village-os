@@ -24728,6 +24728,12 @@ msgctxt "start a conversation: the link placeholder"
 msgid "https://"
 msgstr "https://"
 
+# needs-native-review: the garden's needs strip while its read is on its way, 29 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "garden needs strip, the read of what waits is on its way"
+msgid "Reading what waits on you…"
+msgstr "Leyendo lo que le espera…"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
@@ -76131,6 +76137,12 @@ msgstr "¿Quitar a {memberName} de {groupName}?"
 msgctxt "bottom tab bar"
 msgid "Circles"
 msgstr "Círculos"
+
+# needs-native-review: the garden's needs strip when its read failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "garden needs strip, the read of what waits failed"
+msgid "We couldn't read what waits on you. Reload to try again."
+msgstr "No pudimos leer lo que le espera. Vuelva a cargar para intentarlo de nuevo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/SetupGame.tsx

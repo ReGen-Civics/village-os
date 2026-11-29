@@ -21009,6 +21009,11 @@ msgctxt "start a conversation: the link placeholder"
 msgid "https://"
 msgstr "https://"
 
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "garden needs strip, the read of what waits is on its way"
+msgid "Reading what waits on you…"
+msgstr "Reading what waits on you…"
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Taken again. The draft holds what it says now."
@@ -64621,6 +64626,11 @@ msgstr "Remove {memberName} from {groupName}?"
 msgctxt "bottom tab bar"
 msgid "Circles"
 msgstr "Circles"
+
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "garden needs strip, the read of what waits failed"
+msgid "We couldn't read what waits on you. Reload to try again."
+msgstr "We couldn't read what waits on you. Reload to try again."
 
 #: client/src/pages/SetupGame.tsx
 msgctxt "SetupGame, span"
