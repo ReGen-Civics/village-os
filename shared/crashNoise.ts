@@ -67,8 +67,27 @@ export function framesAreOurs(frames: string | readonly string[]): boolean {
   return OUR_BUNDLE.test(joined(frames));
 }
 
+/** Any frame from an extension's own files (the page's coarse form of EXTENSION_FRAME above). */
+const ANY_EXTENSION_FRAME = /(?:chrome|moz|safari(?:-web)?)-extension:\/\//;
+
 /**
- * True for a report nobody can act on: dropped by the page and, for older pages, by the server.
+ * THE PAGE'S OWN FILTER, as small as it was before the finer rule below: client/src/lib/crashReport.ts loads it on
+ * every visitor's first view, which has a fixed budget (scripts/route-first-view.json; train 155's CI found the finer
+ * rule 41 bytes gzipped over it). It drops the same noise, with one coarser edge: any extension frame drops the report.
+ * The server reads every report it is sent with `isCrashNoise`, the finer rule, and the crash list with
+ * `isRecordedNoise` and `isCrashLineNoise`.
+ */
+export function isPageNoise(message: string, frames: string | readonly string[]): boolean {
+  const msg = (message ?? "").trim();
+  if (!msg || OPAQUE.test(msg) || RESIZE_LOOP.test(msg) || NETWORK_DROP.test(msg)) return true;
+  const stack = joined(frames);
+  if (ANY_EXTENSION_FRAME.test(stack)) return true;
+  if (INJECTED_GLOBAL.test(msg) && !OUR_BUNDLE.test(stack)) return true;
+  return false;
+}
+
+/**
+ * True for a report nobody can act on: dropped by the server (the page uses `isPageNoise`, above).
  *
  * `ours` is whether any frame ran in our bundle, when the caller already knows it (a stored signature keeps only its top
  * frame and this flag); left out, it is read from the frames.
