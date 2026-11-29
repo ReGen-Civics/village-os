@@ -1,6 +1,6 @@
 # Next session, cloud: start here (the Admin Garden of Village OS)
 
-**Snapshot:** 29 Nov 2026, with `main` at `444b6173` (release 1.4.18, after release train 159). Written by the previous overseer session for a session that starts with NO memory of this work, NO access to the founder's computer and NO way to message the other sessions. Everything you need is in this file or in the repository. Where this file and the repository disagree, the repository is newer: say so and follow the repository.
+**Snapshot:** 29 Nov 2026, with `main` at `4e915826` (release 1.4.19, after release train 160). Written by the previous overseer session for a session that starts with NO memory of this work, NO access to the founder's computer and NO way to message the other sessions. Everything you need is in this file or in the repository. Where this file and the repository disagree, the repository is newer: say so and follow the repository.
 
 Words in "quotes" attributed to Rye are his exact words. Anything called a proposal or a reading is the previous overseer's and may be improved, but never against his words.
 
@@ -75,7 +75,7 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 
 - **No new lucide icon and no new Tailwind class in admin code.** Each costs every member's first page view. Draw marks in CSS or inline SVG, style in the place's own `.css`.
 - **Nothing under `client/src/components/admin/` may be imported by a page a non-admin can open.**
-- **The size gates are FULL at this snapshot:** the admin allowance is 1628 of 1628 KB and the first view of "/ (story pages off)" is about 226 of 226. Keep new garden code lazy. If a piece needs more, state the measured cost from `node scripts/check-dist-budget.mjs` in the pull request; the coordinator raises a gate by the measured cost in its own commit. Never edit `ci.yml` yourself.
+- **The size gates have no spare room.** On 29 Nov the admin allowance stood at 1628 of 1628 KB and the first view of "/ (story pages off)" at about 226 of 226; train 160 then raised the admin allowance by a measured 12 KB for what it carried. Read today's figures from `.github/workflows/ci.yml` and assume nothing is free. Keep new garden code lazy. If a piece needs more, state the measured cost from `node scripts/check-dist-budget.mjs` in the pull request; the coordinator raises a gate by the measured cost in its own commit. Never edit `ci.yml` yourself.
 - **Words.** A file that uses `msg` from `@lingui/core/macro` must also import `@lingui/core` as a value, or the build fails ("English message(s) reached the bundle uncompiled"). Spanish lives in fragments under `client/src/locales/es.d/`; Spanish written by a session is marked for review, never called reviewed. Shipped copy passes `node scripts/check-voice.mjs`: no em-dashes or en-dashes, no "rather than" or "not X but Y", no filler.
 - **Generated docs and catalogs are committed by a bot on main.** Do not commit regenerated docs in your branch.
 - **Migrations:** expand, never contract (see `CLAUDE.md`). Name a new one `9999_<name>.sql` in your branch and say so in the pull request; the integrator gives it its real number.
@@ -86,17 +86,31 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 
 ## 6. The main work: Rye's three reworks of 29 Nov 2026
 
-**First, see what already exists.** A session on the founder's computer ("Admin Garden reworks") was building A, B and C as draft pull requests when this snapshot was taken, and was told to stop at 98% of the weekly budget. Run `gh pr list --repo ReGen-Civics/village-os --state open` and `git ls-remote --heads origin 'wt/*'`, and read the newest garden pull requests' bodies before you build anything here. Known at the snapshot: **#1998** (`wt/scarlet-panel-size`, head `d6dea2af`) for part A. Continue its branches; do not start a second copy of a piece.
+**First, see what already exists.** A session on the founder's computer built the first pieces of A, B and C on 29 Nov and stopped there. Run `gh pr list --repo ReGen-Civics/village-os --state open` and read these pull requests' bodies before you build anything here; continue their branches, and do not start a second copy of a piece:
+
+| Piece | Pull request | Branch and head | State at the snapshot |
+|---|---|---|---|
+| A, Scarlet's panel | #1998 | `wt/scarlet-panel-size` `d6dea2af` | MERGED, live in 1.4.19 |
+| C, the Gate's board | #2000 | `wt/gate-board` `f59e3f6f` | Draft. Built; over the admin size allowance; not walked on a running server |
+| B steps 2 and 3, the Hall takes the organisation | #2002 | `wt/regroup-hall` `e17a491c` | Draft. Built (the mechanical part); the inventory is in its body |
+| These documents | #2001 | `wt/garden-design-docs` | Draft |
+
+The three code pull requests share no file and each is cut from main, so they can land in any order.
+
+**Learned while building them:**
+- `scripts/check-garden-doors.mjs` needs Playwright; point it at an installed copy with the `PLAYWRIGHT_MODULE` environment variable. Its first run in a fresh checkout can die with "reading 'useState'" while vite re-optimises: run it again. On main it already fails four lines at the standard panel width, all about the Sun Watchtower's stand-in quick row; that is not yours. Its `--panel-width <px>` option proves the doors at a dragged width.
+- In a Playwright drag onto a tall board column, drop on the column's HEADER. Dropping on the column's centre scrolls the page mid-press, and Chromium then starts the drag from whatever card is under the pointer.
+- The lanterns table in `shared/gardenLanternOf.ts` is already the one table of kinds to places, keyed by the source union. 6B's step 1 is therefore mostly the old addresses.
 
 ### 6A. Scarlet's panel: drag to size, and arrows that work
 
 His words: "I should be able to size my agent bar over here by dragging the side AND the (expand/contract arrows on the top right don't do anything right now except add a new question, should make it full size and contract)"
 
-- **State:** BUILT as draft #1998. The live panel is the shared kit's side panel (`client/src/components/kit/KitPage.tsx` and the kit's stylesheet), because `AdminGardenShell` mounts Find and Scarlet as `KitPage`'s `panel`; the fix is there, not in the dock's slot.
+- **State:** MERGED as #1998 in train 160, live in 1.4.19. The live panel is the shared kit's side panel (`client/src/components/kit/KitPage.tsx` and the kit's stylesheet), because `AdminGardenShell` mounts Find and Scarlet as `KitPage`'s `panel`; the fix is there, not in the dock's slot.
 - **One change from the proposal:** the widest she goes is the smaller of 60% of the window and whatever leaves the grounds 880 px. At a plain 60% the doors check shrank every painting to 56 px and pushed three places below a 1280 by 800 window. At 1280 that leaves the drag only 320 to 344 px.
 - **Not checked:** her real arrows on a running server (that session had no village with an AI key).
 - **Open with Rye:** may the paintings shrink below today's size when he widens her? Until he answers, keep the 880 px floor.
-- **Left to do:** read CI on #1998; if green and unchanged, it waits for the coordinator. If you can run a server, confirm in a browser at 1440, 1280 and 390 that the arrows change her measured width both ways, a drag survives a reload, and every painting is still pressable at both limits.
+- **Left to do:** nothing to build. If you can run a server with a village that has an AI key, confirm in a browser at 1440, 1280 and 390 that the arrows change her measured width both ways, a drag survives a reload, and every painting is still pressable at both limits.
 
 ### 6B. Three places regrouped
 
@@ -140,6 +154,19 @@ His words: "The Fire and the Hall should be 1 thing (where the Fire weaves in ev
 
 **A branch that must wait for step 1:** `wt/frame-route-homes` (section 7.4) gives 240 acts a home and would bake in the old homes.
 
+**Where 6B stands (29 Nov 2026):**
+- **Step 0, done.** The inventory is `REGROUP-INVENTORY.md` beside this file and in #2002's body: 97 rows read from the code. What it found:
+  - Most of the new Hall's content sits in TODAY'S GATE as old tabs: Players, Power groups, Org chart, Role discovery, Art library, The handover, Voting weights.
+  - Today's Hall holds only review work, forms, feedback, reports and the guide's drafts.
+  - There is NO Accounts tab: the organisation's accounts are a panel inside the Store's Tokens tab.
+  - Investors are a view of the Stage. Residents and join requests are form types in the Hall's "All forms" tab.
+  - Its section 2 holds **13 questions for Rye** (which form types are "asking to join"; what "intake forms" means; where Compare, role progress and renewals, the vouch kind, door requests and agent requests go; whether Voting weights, Badges and Power affinity are the Hall's Powers; whether holders of the placing and people powers also see the Fire; whether Home's switches, tour and start page stay a room in the Fire; and more). Its section 4 lists every address the steps must keep resolving.
+- **Steps 2 and 3, built in draft #2002** (the mechanical part). The seven old tabs change place from the Gate to the Hall in `shared/adminTabs.ts`; tab keys, and so every `/admin?tab=` link, are unchanged. Their 33 acts move from the Gate's act file to the Hall's with ids unchanged (`REGROUPED_TO_HALL` in the acts test). `placesFor` therefore opens the Hall for holders of `org.seat`. The `hand` and `erasure` lanterns light the Hall. The Gate keeps Portal visitors, invitations and vouching, and its door page is Portal visitors for now. Power affinity stays put until Rye answers.
+- **Not done in #2002:** the plaque lines (the Hall's "People, roles and powers" is only true after step 4, and the Gate's line sits beside one #2000 changes); and whether a FOUNDER who is not an admin passes the moved acts (his answer 4) was not checked.
+- **Step 4, not started. It is the heavy one.** The Fire's `panel.tsx` must draw the review body that is the Hall's chunk today, so bytes move between chunks: build and measure. The Hall's review acts would move to the Fire, which changes who sees the Fire (one of the 13 questions). Every `/admin?place=hall&view=waiting|held|decided|batches|approvals|decisions` address and the Hall's outside pages must alias to the Fire.
+- **Step 5, pictures made, not shown to Rye, not built.** A mock of the Fire's one list exists at 1440, 1280 and 390 on the founder's computer. 6D may change the Fire's first screen, so redraw it as a command centre before showing him.
+- **Steps 6 and 7, not started.**
+
 ### 6C. The Gate: a board of every applicant, with the total
 
 His words: "Also show a total number of applicants and their progress (where' they're at in the process) and an easy way to move applicants (a kanban board for all the applicants) into the gate."
@@ -158,6 +185,15 @@ The proposal (pictures to Rye before building):
 - **Done means:** a presses table (moving one applicant one step, today against the board); a test that a column's order is arrival order; a test that an agent account gets neither cards nor totals; a control that a drop on a step that sends a letter sends nothing until the confirm; a browser walk at 1440, 1280 and 390, or a plain statement that none was possible.
 
 **Open with Rye:** is the total shown only inside the Gate, or also on the Gate's plaque on the map and on the Fire's pointer row? Build Gate-only until he answers.
+
+**Where 6C stands (29 Nov 2026): built in draft #2000.**
+- "The board" is the Gate's new first view (`/admin?place=gate&view=board`); Coming in stays beside it.
+- One column for each step of the track, one card for each application in arrival order, members' open applications in a row of their own, a role filter, "N in all" and each column's number.
+- The count lives in ONE file, the Gate's board model on that branch (`APPLICANT_COUNT_HOME`), and a test holds that no other client file makes an applicant total.
+- A move (drag to the next column, or the card's "Move to" menu) reads that application's walkthrough and runs the path's own act route after ONE confirm. Every movable act sends a letter, so every move asks. Adopt, decline and not-invited are never moves, and Start is not a drag. A reader the desk refuses (an agent) gets no card and no total.
+- **It measured 16 KB over the admin size allowance** (1644 of 1628 KB at the time). Train 160 has since raised that allowance by 12 KB for other work, so merge main, build, and measure again; the pull request needs the allowance raised by its own measured cost before it can land.
+- **Proof so far:** a Chromium walk at 1440, 1280 and 390 against a fixture, 21 of 21; a control (a drop that posts at once) fails the no-send test. It has its Spanish fragment, marked for review.
+- **Not done:** no walk on a running server as the onboarding role. No vitals above the board, no switch between inbound routes, no notes or votes on a card: those are 6D, and votes wait on Rye.
 
 ### 6D. Every building opens on a command centre; one building at a time is made coherent
 
@@ -241,8 +277,7 @@ Then, from the table: **the journey** (the rooms in the order a person works, fi
 Re-walk each before building; a later train may have cured it.
 - **P9-4:** with the garden's dial off, `/admin?place=nest&view=did` still downloads 8 garden files before drawing the old Home, and a device whose last answer was "on" draws the garden for about 250 ms after the dial is turned off.
 - **P4-3:** with no mail connected, the panel says "Done. Maya has been told by email"; 0 emails went and the server logged "did not go by email: skipped". A consequence line must say what will really happen.
-- **P4-4:** Shortlist is said to start "References and proposal" and to send a letter; the stage stays at "Our review" and 0 emails go, because review is not a letter stage.
-- **P4-11:** a founder who is not on an application's team is told "What comes next did not load"; the server's real answer was 404, "not here for you". Say the true reason.
+- **P4-4 and P4-11** (the shortlist promising a letter it does not send; a founder told "What comes next did not load" when the true answer was "not here for you"): train 160's commits say both are cured in 1.4.19. Not re-walked.
 - **P2-1** (a welcomer who is not an admin presses Open at the Gate and nothing happens) was fixed in train 157; it has not been re-walked.
 
 ### 7.2 Pull request #1989: the community role and the "welcome guide / interviewer" badge
@@ -296,7 +331,7 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 2. May the paintings shrink below today's size when he widens Scarlet's panel?
 3. The fields of the recorded instruction (7.4).
 4. May holders of the onboarding role read the list of people applying from outside (today it asks `intake.moderate`)?
-5. Any item the 6B inventory finds with no clear home.
+5. The 13 questions in section 2 of `REGROUP-INVENTORY.md` (items of the Fire, the Hall and the Gate with no clear home). Step 4 of 6B cannot be finished without them.
 6. Votes on an applicant's card: who may vote (everyone who can open the applicant process, or a wider group)?
 7. Does a vote decide anything, or only inform the person or ballot that decides? And does it replace the interviewer's score that exists today, or sit beside it?
 8. May a column be sorted by votes, or does arrival order always hold?
