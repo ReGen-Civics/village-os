@@ -19,7 +19,10 @@ export default function PersonView({ token, params }: { token: string; params: R
   const redemptions = useStoreRead<RedemptionsRead>("/admin/redemptions", token);
   const exits = useStoreRead<ExitsRead>("/admin/exits", token);
   const powers = useVillagePowers(token);
-  const name = names.get(id) ?? null;
+  // The roster asks for token.mint; a reader without it still has the name on the cash owed rows and the pay board.
+  const fromCash = cash.phase === "ready" ? [...(cash.body.unpaid ?? []), ...(cash.body.paid ?? [])].find((r) => r.userId === id)?.memberName : undefined;
+  const fromBoard = board.phase === "ready" ? (board.body.members ?? []).find((m) => m.userId === id)?.name : undefined;
+  const name = names.get(id) ?? fromCash ?? fromBoard ?? null;
 
   if (cash.phase === "loading") return <p className={HINT} role="status">{words.loading}</p>;
   if (cash.phase === "failed") {
@@ -34,7 +37,7 @@ export default function PersonView({ token, params }: { token: string; params: R
       </div>
     );
   }
-  if (roster.phase === "ready" && !name) return <p className={HINT} data-store-person="unknown">{words.personUnknown}</p>;
+  if (roster.phase === "ready" && names.size > 0 && !name) return <p className={HINT} data-store-person="unknown">{words.personUnknown}</p>;
 
   const mine = (cash.body.unpaid ?? []).filter((r) => r.userId === id);
   const paid = (cash.body.paid ?? []).filter((r) => r.userId === id);

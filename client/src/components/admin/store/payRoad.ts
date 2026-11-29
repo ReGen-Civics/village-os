@@ -85,7 +85,9 @@ export function payRoad(i: RoadInputs): RoadStep[] {
 
   const steps: Array<Omit<RoadStep, "state" | "mine"> & { done: boolean; open: boolean; mayMine: boolean }> = [
     { key: "work", movers: i.row.workApprovers ?? [], done: workDone, open: !workDone, mayMine: me(i.row.workApprovers ?? []) },
-    { key: "invoice", movers: i.row.invoiceApprovers ?? [], done: invoiceDone, open: workDone && !invoiceDone, mayMine: me(i.row.invoiceApprovers ?? []) },
+    // The queue hands the invoice (its id and hash) only to a holder of the invoice key; an approver by another key
+    // (moon.approve_alone) is on the server's list and still cannot see what to approve, so it is not their move here.
+    { key: "invoice", movers: i.row.invoiceApprovers ?? [], done: invoiceDone, open: workDone && !invoiceDone, mayMine: me(i.row.invoiceApprovers ?? []) && !!i.row.invoice },
     // Token lines exist once the invoice is approved; the board's own answer says whether this reader may approve.
     { key: "tokens", movers: i.mayReviewLines && i.reader ? [i.reader] : i.cashHolders, done: linesDone, open: invoiceDone && openLines.length > 0, mayMine: i.mayReviewLines },
     { key: "cash", movers: i.mayPayCash && i.reader ? [i.reader] : i.cashHolders, done: cashDone, open: invoiceDone && !cashDone, mayMine: i.mayPayCash && cashRows.some((c) => c.state !== "paid") },

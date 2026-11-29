@@ -29,6 +29,10 @@ describe("the pay road, as two people's moves", () => {
     expect(at(payRoad(inputs({ reader: "Fay Treasurer", row: afterWork })), "invoice")).toMatchObject({ state: "current", mine: true });
   });
 
+  it("an approver the queue does not hand the invoice to (no invoice key) waits too", () => {
+    expect(at(payRoad(inputs({ reader: "Dee Steward", row: { ...afterWork, invoice: null } })), "invoice")).toMatchObject({ state: "waiting", mine: false });
+  });
+
   it("after the invoice, the token lines and the cash are both open, in either order; paid comes last", () => {
     const s = payRoad(inputs({ reader: "Fay Treasurer", row: afterInvoice, lines: [{ key: "k", title: "t", token: "credits", units: 238, status: "waiting" }], cash: [{ id: "cash-eli", userId: "u-eli", amountMinor: 214533, currency: "USD", state: "claimed" }] }));
     expect(at(s, "tokens")).toMatchObject({ state: "current", mine: true });
