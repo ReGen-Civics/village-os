@@ -429,22 +429,47 @@ export const GARDEN_ART_MODULE = "shared/gardenArt.ts";
 /** What /admin loads before any garden choice: Admin itself, and the home page it opens on with the dial off. */
 export const ADMIN_DIAL_OFF_PAGES = ["client/src/pages/Admin.tsx", "client/src/components/admin/HomeBase.tsx"];
 
+/** The places' own folders: each one's code is the garden's, loaded when its place is drawn. */
+const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\//;
+/** What Admin itself needs from gardenMount with the dial off: the view addresses, the tab table, the dial, the brief. */
+const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial)\.ts$/;
+/** A place's declarations (its views and first page, its door): read eagerly by placeKit, for the addresses Admin keeps. */
+const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
+/** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
+export const isGardenModule = (id) =>
+  id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR) || (PLACE_DIRS.test(id) && !PLACE_DECLARATION.test(id)) || (id.startsWith("client/src/components/admin/gardenMount/") && !MOUNT_ADDRESS.test(id));
 /**
- * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module (the art table, or anything in GARDEN_DIR) that the
- * static load of `pages` reaches, by chunk. Static imports only: the garden's own shell is a lazy import Admin makes
- * once the dial is on, and that is the one way in. Empty is the rule. A page the graph does not hold is skipped.
+ * The garden's doors: a chunk entered only when the garden is drawn. The garden's shell (Admin imports it lazily once the
+ * dial is on), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
+ * of its own, the dock's reach ruled apart). A chunk is a door by its entry module, so a shared group that merely
+ * holds a place's piece beside pieces every viewer opens is no door.
+ */
+const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
+
+/**
+ * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module that /admin can fetch while the garden is not
+ * drawn, by chunk. From the static load of `pages` (Admin and the home page it opens on), and from every lazy import
+ * they reach (a tab's page, the helper panel), statically and lazily, stopping only at the garden's own doors. Empty is
+ * the rule. A page the graph does not hold is skipped.
  */
 export function gardenOnDialOffLoad(graph, pages = ADMIN_DIAL_OFF_PAGES) {
   const chunks = new Map(graph.chunks.map((c) => [c.file, c]));
+  const isDoor = (file) => GARDEN_DOOR.test(chunks.get(file)?.facade ?? "");
   const out = [];
+  const seen = new Set();
   for (const page of pages) {
     const holder = graph.chunks.find((c) => Object.keys(c.modules ?? {}).includes(page));
     if (!holder) continue;
-    for (const file of closure([holder.file], (f) => chunks.get(f)?.imports ?? [])) {
+    const reach = closure([holder.file], (f) => [...(chunks.get(f)?.imports ?? []), ...(chunks.get(f)?.dynamicImports ?? []).filter((d) => !isDoor(d))]);
+    for (const file of reach) {
+      if (seen.has(file)) continue;
       const modules = Object.entries(chunks.get(file)?.modules ?? {})
-        .filter(([id, rendered]) => rendered > 0 && (id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR)))
+        .filter(([id, rendered]) => rendered > 0 && isGardenModule(id))
         .map(([id]) => id);
-      if (modules.length) out.push({ page, chunk: file, modules });
+      if (modules.length) {
+        seen.add(file);
+        out.push({ page, chunk: file, modules });
+      }
     }
   }
   return out;
