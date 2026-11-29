@@ -33,7 +33,7 @@ function shell(view: string) {
   const out = render(
     <div>
       <aside data-kit-rail="">
-        <div data-garden-rail=""><Rail tab={null} view={view} params={{}} onOpenTab={vi.fn()} onOpenView={open} /></div>
+        <div data-garden-rail=""><Rail tab={null} view={view} onOpenTab={vi.fn()} onOpenView={open} /></div>
       </aside>
       <main><View view={view} params={{}} token="tok" onOpenTab={vi.fn()} onOpenView={open} /></main>
     </div>,
