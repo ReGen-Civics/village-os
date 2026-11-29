@@ -15,7 +15,7 @@ import { nextThing, springFacts, verdictOf, type Fact, type Fix, type NowReads }
 import { useSpringWords, type SpringWords } from "./springWords";
 
 const shapeOf = (f: Fact): string =>
-  f.standing === "well" ? "spring-shape-well" : f.standing === "unknown" ? "spring-shape-unknown" : f.standing === "notWell" && f.detail?.kind === "dbDown" ? "spring-shape-broken" : "spring-shape-needs";
+  f.standing === "quiet" ? "spring-shape-none" : f.standing === "well" ? "spring-shape-well" : f.standing === "unknown" ? "spring-shape-unknown" : f.standing === "notWell" && f.detail?.kind === "dbDown" ? "spring-shape-broken" : "spring-shape-needs";
 
 function lineWords(f: Fact, w: SpringWords): string[] {
   if (f.standing === "loading") return [w.loadingLine];
@@ -28,7 +28,10 @@ function lineWords(f: Fact, w: SpringWords): string[] {
 
 function Line({ fact, w, open, quiet = false }: { fact: Fact; w: SpringWords; open: (fix: Fix) => void; quiet?: boolean }) {
   const words = lineWords(fact, w);
-  const door = fact.fix && fact.standing !== "well" && fact.standing !== "loading" ? fact.fix : null;
+  // A line that is well keeps its room's door where it has one (What is failing, Integrations): one press from Now.
+  const roomDoor = fact.standing === "well" && fact.fix ? w.roomLabel[fact.key] : undefined;
+  const door = fact.fix && fact.standing !== "loading" && (fact.standing !== "well" || roomDoor) ? fact.fix : null;
+  const label = roomDoor ?? w.fixLabel[fact.key];
   return (
     <li className={`spring-line ${quiet ? "spring-quiet" : ""}`} data-spring-fact={fact.key} data-standing={fact.standing}>
       <span aria-hidden="true" className={`spring-shape ${shapeOf(fact)} ${fact.standing === "notWell" || fact.standing === "unknown" ? "text-notice" : "text-muted-foreground"}`} />
@@ -41,10 +44,10 @@ function Line({ fact, w, open, quiet = false }: { fact: Fact; w: SpringWords; op
         ))}
         {fact.read !== "none" && fact.standing !== "loading" ? <p className="text-xs text-muted-foreground">{w.readFrom(fact.read)}</p> : null}
       </div>
-      {door && w.fixLabel[fact.key] ? (
+      {door && label ? (
         <div className="spring-line-door">
           <button type="button" className={BTN_SECONDARY} onClick={() => open(door)} data-spring-door={fact.key}>
-            {w.fixLabel[fact.key]}
+            {label}
           </button>
         </div>
       ) : null}
@@ -74,7 +77,9 @@ export default function NowView({ reads, open, onReadAgain }: { reads: NowReads;
   const needing = facts.filter((f) => f !== next && f.counts && (f.standing === "notWell" || f.standing === "unknown"));
   const refused = facts.filter((f) => f.standing === "refused");
   const loading = facts.filter((f) => f.standing === "loading");
-  const quiet = facts.filter((f) => f.standing === "well" || f.standing === "quiet");
+  const wellLines = facts.filter((f) => f.standing === "well");
+  // Doors and facts that are always true (the Macaw Nest, the release): never "well", never a fault.
+  const always = facts.filter((f) => f.standing === "quiet");
   const times = facts.map((f) => f.at).filter((x): x is number => typeof x === "number");
   const readAt = times.length ? Math.max(...times) : null;
 
@@ -121,15 +126,23 @@ export default function NowView({ reads, open, onReadAgain }: { reads: NowReads;
           </ul>
         ) : null}
 
-        {quiet.length > 0 ? (
+        {wellLines.length > 0 ? (
           <details open={wide || undefined} data-spring-quiet="">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">{w.wellHeading}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">{w.wellHeading(wellLines.length)}</summary>
             <ul className="list-none">
-              {quiet.map((f) => (
+              {wellLines.map((f) => (
                 <Line key={f.key} fact={f} w={w} open={open} quiet />
               ))}
             </ul>
           </details>
+        ) : null}
+
+        {always.length > 0 ? (
+          <ul className="list-none" data-spring-always="">
+            {always.map((f) => (
+              <Line key={f.key} fact={f} w={w} open={open} quiet />
+            ))}
+          </ul>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-3">

@@ -196,7 +196,10 @@ export function useSpringWords() {
     verdictNeeds: t({ message: "The worst comes first.", context: "the Spring, Now: under the verdict" }),
     verdictPartial: t({ message: "Some reads are not open to you, so whether all is well is not known.", context: "the Spring, Now: under the verdict when a read was refused" }),
     nextHeading: t({ message: "The one thing to do next", context: "the Spring, Now: the worst line's heading" }),
-    wellHeading: t({ message: "What is well", context: "the Spring, Now: the quiet lines' heading" }),
+    wellHeading: (n: number) =>
+      n === 1 ? t({ message: "1 thing is well", context: "the Spring, Now: the quiet lines' fold" }) : t({ message: `${n} things are well`, context: "the Spring, Now: the quiet lines' fold" }),
+    // A room's door on a line that is well, so the room stays one press from Now (today's pages reach it in one).
+    roomLabel: { failures: t({ message: "Open What is failing", context: "the Spring, Now: a room's door" }), connections: t({ message: "Open Integrations", context: "the Spring, Now: a room's door" }) } as Partial<Record<Fact["key"], string>>,
     readAt: (at: number) => t({ message: `Read at ${timeOf(at, locale)}.`, context: "the Spring, Now: when the page was read" }),
     readAgain: t({ message: "Read again", context: "the Spring, Now: a button that reads every fact again" }),
     unknown: (read: ReadName, status: number) =>
