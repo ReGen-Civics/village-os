@@ -277,12 +277,19 @@ COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg
 # met "We couldn't write this recording down" (the log line read
 # `tried=local:whisper:exit-3`). Nothing caught it: the readiness check only
 # stat()ed the file, and the test that runs Whisper for real runs as the
-# file's owner. Now the copy sets the mode, the check below fails the build
+# file's owner. Now chmod sets the modes, the check below fails the build
 # if `node` cannot read the model or run the program, and the server's own
 # readiness check asks for read access (localWhisperReady).
+#
+# The modes are set by chmod, never by COPY --chmod: that flag also gives the
+# folder COPY creates (/opt/whisper) the file's 0644, and a folder without x
+# cannot be entered by `node` (the selfhost smoke caught it on train 154).
 COPY --from=whisper /opt/whisper/whisper-cli /usr/local/bin/whisper-cli
-COPY --from=whisper --chmod=0644 /opt/whisper/ggml-base-q5_1.bin /opt/whisper/ggml-base-q5_1.bin
-RUN setpriv --reuid=node --regid=node --init-groups -- sh -c 'test -r /opt/whisper/ggml-base-q5_1.bin && test -x /usr/local/bin/whisper-cli'
+COPY --from=whisper /opt/whisper/ggml-base-q5_1.bin /opt/whisper/ggml-base-q5_1.bin
+RUN chmod 0755 /opt/whisper /usr/local/bin/whisper-cli \
+ && chmod 0644 /opt/whisper/ggml-base-q5_1.bin \
+ && { setpriv --reuid=node --regid=node --init-groups -- sh -c 'test -r /opt/whisper/ggml-base-q5_1.bin && test -x /usr/local/bin/whisper-cli' \
+      || { ls -ld /opt/whisper /opt/whisper/ggml-base-q5_1.bin /usr/local/bin/whisper-cli; echo "node cannot read the whisper model or run whisper-cli" >&2; exit 1; }; }
 
 ENV NODE_ENV=production
 ENV PORT=3000

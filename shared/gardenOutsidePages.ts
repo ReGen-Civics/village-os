@@ -144,6 +144,14 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     place: "spring",
     pages: [{ path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" }],
   },
+  {
+    // The road to launch's own pages (train 152): the Ceiba IS the road, so they stay themselves and its row lists a door.
+    place: "ceiba",
+    pages: [
+      { path: "/admin/road", label: "The road to launch", href: "/admin/road", door: true },
+      { path: "/admin/road/:stone", label: "A stone on the road", door: true },
+    ],
+  },
 ];
 
 /** Whether a route path (with `:name` parts) matches an address's path. */

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { resetOnboardingRoleRead } from "@/components/governance/useOpsPartner";
 import ComingIn from "./ComingIn";
+import { TOKEN_KEY } from "@/lib/gameApi";
 
 const DESK = {
   proposals: [
@@ -63,7 +64,7 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
       cleanup();
       resetOnboardingRoleRead();
       // The org chart is read once a minute per sign-in (pickSources.loadOrg): a new sign-in makes it read again.
-      localStorage.setItem("village-auth-token", `case-${i}`);
+      localStorage.setItem(TOKEN_KEY, `case-${i}`);
       answers["/api/game/mechanics"] = () => json({ variables: [{ key: "org.onboarding_role", value: "ops-steward" }] });
       answers["/api/org"] = () => json({ roles });
       const { container } = render(<ComingIn token="t" />);
