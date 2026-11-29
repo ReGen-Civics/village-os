@@ -40,6 +40,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.10 (2026-11-28)
+
+### What changed for your village
+
+- **The road to launch.** The launch vote carries on three founding members' yes, and the rule is the village's to change. A village that already issues holds one ratifying vote and does not restart issuance. The launch turns the season the vote's document named, or refuses and says why, so a refused launch never reads as carried. A page shows what changes when the vote carries, and a rehearsal script walks it.
+- **Founders.** Any founder may give the founder role until the launch vote carries, and the last founder cannot be stood down in that window. A founder stood down before the vote carries loses their yes. The launch number is never below three.
+- **Agents.** An agent account never changes a role, holds the founder role, sits on a launch roll or votes. The rules that keep agents off the six value routes, the erasure route and the ballot vote now match a path whatever its letter case, and every route that can reach the ledger is on one list a test keeps complete.
+- **Sera's pay.** Opening a role's pay from Sera's list takes the person to it, with her figure filled in and labelled, and fireflies around the figure and the button. Nothing saves without the press. Whoever holds the power to set role pay sees Sera's pay rows, and only those. Several new roles can be taken at once, never ticked for the person.
+- **Applying.** A line on the voice card and before sending says the team uses AI to help with admin work while choosing who joins stays between people. Voice notes are capped at 5 minutes. The first reply has its button, so an application can pass Received, and the link to the full proposal works.
+- **Admin pages.** Letters say how people opt in when nobody has. Game Mechanics finds every dial. Ctrl K opens a module's dial where it lives. A refused save offers a proposal. Seasons ask before removing and name the terms a save would end. The Review Hall counts its true numbers.
+- **Smaller.** Admin code no longer rides members' pages, and the size gate now measures the members' side and the admin side apart.
+
+### What you must do
+
+Nothing. The launch rules are village variables with defaults.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.9 is safe.
+
+---
+
 ## 1.4.9 (2026-11-28)
 
 ### What changed for your village
