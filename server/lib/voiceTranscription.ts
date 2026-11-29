@@ -320,7 +320,9 @@ const cancelled = (signal?: AbortSignal) => !!signal?.aborted;
 export function cleanWords(text: string): string {
   return text
     .replace(/\[[A-Z _]{3,40}\]/g, " ")
-    .replace(/^\s*[([](?:music|silence|applause|blank_audio|música|silencio)[)\]]\s*$/gim, " ")
+    // A whole line that is only a sound label in brackets or parentheses, as Whisper writes them ("(crickets chirping)",
+    // "[Music]", "(upbeat music)"): never the applicant's words (live pass 2, 29 Nov 2026). Words inside a sentence stay.
+    .replace(/^\s*[([][\p{L}][\p{L} '-]{0,58}[)\]]\s*$/gimu, " ")
     .replace(/[ \t]+/g, " ")
     .replace(/\s*\n\s*/g, "\n")
     .trim()

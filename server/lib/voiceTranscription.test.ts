@@ -193,6 +193,10 @@ describe("the form each provider reads", () => {
     expect(cleanWords("[BLANK_AUDIO]")).toBe("");
     expect(cleanWords(" [MUSIC]  Hola.\n\n(música)\n Adiós. ")).toBe("Hola.\nAdiós.");
     expect(cleanWords("I said [this] myself.")).toBe("I said [this] myself.");
+    // Whisper's sound labels on a line of their own are never the applicant's words (live pass 2, 29 Nov 2026).
+    expect(cleanWords("(crickets chirping)")).toBe("");
+    expect(cleanWords("(upbeat music)\nI keep gates.\n[Music]")).toBe("I keep gates.");
+    expect(cleanWords("I keep gates (mostly) at dawn.")).toBe("I keep gates (mostly) at dawn.");
   });
 });
 
