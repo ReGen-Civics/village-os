@@ -149,7 +149,8 @@ export function runSteps(steps, run) {
 
 function realRun(name, cmd, args, env) {
   console.log(`::group::post-fold: ${name}`);
-  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env } });
+  // On Windows pnpm is pnpm.cmd, which Node spawns only through a shell (the args are fixed literals).
+  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env }, shell: process.platform === "win32" && cmd === "pnpm" });
   console.log("::endgroup::");
   const ok = r.status === 0;
   console.log(`${ok ? "ok" : "FAILED"}: ${name}`);
