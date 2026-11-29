@@ -576,7 +576,7 @@ import {
 } from "../shared/ballotSubjects";
 import { timingOf } from "../shared/governanceKinds";
 import { CURRENCY_DECIMALS, WHOLE_UNITS } from "../shared/tokenScale";
-import { writeDial, type DialWriteDeps } from "./lib/dialWrite";
+import { readDialPaths, writeDial, type DialWriteDeps } from "./lib/dialWrite";
 import { openMechanicsProposal, type MechanicsProposeDeps } from "./lib/mechanicsPropose";
 import { isMintRuleKey, parseMintRuleKey } from "../shared/mintRuleKeys";
 import {
@@ -19857,10 +19857,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
      * game should read) with a different answer, and it stays keyed on the
      * listed `variableKeys` rather than on ownership.
      */
+    // Who may change each dial, for this reader: the function the write itself calls (server/lib/dialWrite.ts), so the
+    // list and the save never disagree. Read only: no gate added, no answer changed (design GREENHOUSE.md, Q2).
+    const paths = await readDialPaths({ mayAct, getPool }, req, allVariables().map((v) => v.key));
     const all = allVariables()
       .map(decorateChoices)
       .map((v) => ({
         ...v,
+        path: paths[v.key],
         // The ring and the timing travel with the dial so an editor can show
         // who may turn it and when a change lands without importing the
         // registry into the client bundle.
