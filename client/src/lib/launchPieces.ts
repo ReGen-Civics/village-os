@@ -8,6 +8,11 @@
  * for the same bytes. vite.config.ts sends the five to one named chunk, "launch-pieces", which costs the blocks of
  * its bytes once. No page's first view loads it: every importer reaches it through `lazy()`.
  *
+ * THE TRADE, measured 29 Nov 2026 (the frame lane's yes): the members' side is 12 KB smaller, and the setup game now
+ * fetches about 25 KB more real bytes when it opens (the whole group, where it used to carry WaitingKeys, about 3 KB,
+ * in its own file). That holds because the setup game is a founder's page opened a few times. If a busy member page
+ * ever comes to draw only one of the five, measure the trade again before keeping the group.
+ *
  * Read by vite.config.ts (`baseChunkOf`) and by ./launchPieces.test.ts.
  */
 export const LAUNCH_PIECES_CHUNK = "launch-pieces";
