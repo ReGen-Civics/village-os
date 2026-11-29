@@ -18,7 +18,8 @@
  *
  * The look is kit.css (kit-* classes), which ships only with a page that uses the kit.
  */
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 import "./kit.css";
 
@@ -48,15 +49,21 @@ export interface KitPageProps {
   className?: string;
 }
 
+/** A slot an inner KitPage may fill in the outer one. */
+export type KitSlot = "rail" | "save" | "dock";
+
 /**
- * What an outer KitPage gives a KitPage nested inside it: whether it already has a rail, and setters for the slots the
- * inner one hands up. Null outside a KitPage.
+ * What an outer KitPage gives a KitPage nested inside it: a way to claim a slot, and the slot's element once drawn. The
+ * inner page draws its rail, save bar and dock INTO those elements through a portal, so they stay inside the inner
+ * page's own React tree and keep every context a place provides around its frame. Null outside a KitPage.
+ *
+ * THE PLACE'S OWN SLOT WINS (the Ceiba's lost trail, 29 Nov 2026). The shell loads a place's exported Rail lazily and,
+ * where the place exports none, as a part that draws nothing, so "the shell passed a rail" cannot tell whether a rail
+ * will show. A rail the place's own frame draws is always real, so it is drawn and the shell's is set aside.
  */
 export interface KitPageContextValue {
-  outerHasRail: boolean;
-  handRail: (node: ReactNode) => void;
-  handSaveBar: (node: ReactNode) => void;
-  handDock: (node: ReactNode) => void;
+  claim: (slot: KitSlot, on: boolean) => void;
+  slots: Readonly<Record<KitSlot, HTMLElement | null>>;
 }
 export const KitPageContext = createContext<KitPageContextValue | null>(null);
 
@@ -115,34 +122,45 @@ export function KitPage(props: KitPageProps) {
   return outer ? <NestedKitPage outer={outer} rail={props.rail} dock={props.dock} saveBar={props.saveBar}>{props.children}</NestedKitPage> : <OuterKitPage {...props} />;
 }
 
-/** A KitPage inside a KitPage: its children, and its slots handed up to the outer's. */
+const present = (node: ReactNode): boolean => node !== null && node !== undefined && node !== false;
+
+/** Claim one of the outer page's slots while this inner page has something for it. */
+function useClaim(claim: KitPageContextValue["claim"], slot: KitSlot, on: boolean) {
+  useLayoutEffect(() => {
+    if (!on) return;
+    claim(slot, true);
+    return () => claim(slot, false);
+  }, [claim, slot, on]);
+}
+
+/** A KitPage inside a KitPage: its children, and its rail, save bar and dock drawn into the outer's slots. */
 function NestedKitPage({ outer, children, rail, dock, saveBar }: { outer: KitPageContextValue; children: ReactNode; rail?: ReactNode; dock?: ReactNode; saveBar?: ReactNode }) {
-  const handedRail = outer.outerHasRail ? null : (rail ?? null);
-  useLayoutEffect(() => outer.handRail(handedRail));
-  useLayoutEffect(() => outer.handSaveBar(saveBar ?? null));
-  useLayoutEffect(() => outer.handDock(dock ?? null));
-  useLayoutEffect(
-    () => () => {
-      outer.handRail(null);
-      outer.handSaveBar(null);
-      outer.handDock(null);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const has = { rail: present(rail), save: present(saveBar), dock: present(dock) };
+  useClaim(outer.claim, "rail", has.rail);
+  useClaim(outer.claim, "save", has.save);
+  useClaim(outer.claim, "dock", has.dock);
+  const into = (on: boolean, node: ReactNode, el: HTMLElement | null) => (on && el ? createPortal(node, el) : null);
+  return (
+    <>
+      {children}
+      {into(has.rail, rail, outer.slots.rail)}
+      {into(has.save, saveBar, outer.slots.save)}
+      {into(has.dock, dock, outer.slots.dock)}
+    </>
   );
-  return <>{children}</>;
 }
 
 function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
   const { t } = useLingui();
-  const [handedRail, setHandedRail] = useState<ReactNode>(null);
-  const [handedSave, setHandedSave] = useState<ReactNode>(null);
-  const [handedDock, setHandedDock] = useState<ReactNode>(null);
-  const rail = ownRail || handedRail;
-  const saveBar = ownSaveBar || handedSave;
-  const dock = ownDock || handedDock;
-  const outerHasRail = Boolean(ownRail);
-  const nested = useMemo<KitPageContextValue>(() => ({ outerHasRail, handRail: setHandedRail, handSaveBar: setHandedSave, handDock: setHandedDock }), [outerHasRail]);
+  // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
+  const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
+  const claim = useCallback((slot: KitSlot, on: boolean) => setHeld((h) => ({ ...h, [slot]: Math.max(0, h[slot] + (on ? 1 : -1)) })), []);
+  const innerRail = held.rail > 0;
+  const innerSave = held.save > 0;
+  const innerDock = held.dock > 0;
+  const hasRail = innerRail || present(ownRail);
+  const hasSave = innerSave || present(ownSaveBar);
+  const [railEl, setRailEl] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
   const sheetId = useId();
@@ -156,6 +174,7 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
   const footH = useHeight(footEl);
   const saveH = useHeight(saveEl);
   const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px` } as CSSProperties;
+  const nested = useMemo<KitPageContextValue>(() => ({ claim, slots: { rail: railEl, save: saveEl, dock: dockEl } }), [claim, railEl, saveEl, dockEl]);
 
   // The sheet open: Escape closes it and the bar takes focus back.
   useEffect(() => {
@@ -179,17 +198,17 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
     <KitPageContext.Provider value={nested}>
     <DockContext.Provider value={dockEl}>
       <div data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} className={`kit-page ${className}`} style={stack}>
-        <div data-kit-work="" data-rail={rail ? "" : undefined} className="kit-work">
-          {rail ? (
-            <aside data-kit-rail="" className="kit-rail">
-              {rail}
+        <div data-kit-work="" data-rail={hasRail ? "" : undefined} className="kit-work">
+          {hasRail ? (
+            <aside ref={setRailEl} data-kit-rail="" className="kit-rail">
+              {innerRail ? null : ownRail}
             </aside>
           ) : null}
           <div data-kit-reading="" className="kit-reading">
             {children}
-            {saveBar ? (
+            {hasSave ? (
               <div ref={setSaveEl} data-kit-save="" className="kit-save">
-                {saveBar}
+                {innerSave ? null : ownSaveBar}
               </div>
             ) : null}
           </div>
@@ -242,7 +261,7 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
         {/* A phone's foot: the place's main act in the thumb dock, then the bar that raises the panel. */}
         <div ref={setFootEl} data-kit-foot="" className="kit-foot">
           <div ref={setDockEl} data-kit-dock="" className="kit-dock">
-            {dock}
+            {innerDock ? null : ownDock}
           </div>
           {hasPanel ? (
             <button ref={bar} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls={sheetId} data-kit-bar="" className="kit-bar">
