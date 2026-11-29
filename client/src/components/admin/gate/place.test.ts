@@ -16,6 +16,12 @@ describe("the Gate declares itself from its own folder", () => {
     expect(firstView("gate")).toBe("coming-in");
   });
 
+  it("takes the pages beside Admin as a hidden view the shell draws", () => {
+    expect(viewsOf("gate").some((v) => v.key === "page")).toBe(false);
+    expect(viewsOf("gate", true).find((v) => v.key === "page")?.hidden).toBe(true);
+    expect(hasView("gate", "page")).toBe(true);
+  });
+
   it("takes no old tab over yet: every old Gate tab still opens as it did", () => {
     for (const tab of ["players", "game-roles", "handover", "org-chart", "portal-visitors", "governance-weights"]) expect(viewForTab(tab, "")).toBeNull();
   });

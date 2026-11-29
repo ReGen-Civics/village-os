@@ -8,7 +8,9 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  * rows of the old rail and never keys in shared/adminTabs.ts. "Coming in" is its first page (design/GATE.md 5.3, step 1):
  * every application by role and by stage, in the order they arrived, with no count of applicants anywhere. "One
  * application" is the path a person walks one application along (step 2); it is HIDDEN: it has no button in the row and
- * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`.
+ * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`. "A page" is hidden too:
+ * the pages beside Admin that belong to the Gate (gardenOutside/OutsidePageView.tsx); the one for an application
+ * (/open-proposals/:id) lands on the path above instead (panel.tsx).
  *
  * The lantern is the shell's: the kinds that light it come from shared/gardenInboxPlaces.ts (intake, application,
  * invite, hand and erasure waiting on a person), so this file declares none of its own (`lights` is left out).
@@ -20,6 +22,7 @@ export const PLACE: PlaceMeta = {
   views: [
     { key: "coming-in", label: msg({ message: "Coming in", context: "admin gate, the first page" }) },
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
+    { key: "page", label: msg({ message: "A page", context: "admin gate, a page beside Admin" }), hidden: true },
   ],
   first: "coming-in",
   subtitle: msg({ message: "People applying for a role, and who holds what", context: "admin gate, the plaque's line" }),

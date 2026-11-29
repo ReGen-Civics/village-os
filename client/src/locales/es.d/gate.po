@@ -290,3 +290,9 @@ msgstr "Quienes tienen el rol de la primera conversación: les toca a ellos"
 msgctxt "admin gate, what shortlisting does"
 msgid "Starts References and proposal, and opens the next conversation to book."
 msgstr "Inicia Referencias y propuesta, y abre la siguiente conversación para que la agende."
+
+# needs-native-review: a page beside Admin that belongs to the Gate, 29 Nov 2026
+#: client/src/components/admin/gate/place.ts
+msgctxt "admin gate, a page beside Admin"
+msgid "A page"
+msgstr "Una página"
