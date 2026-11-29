@@ -28,7 +28,7 @@ describe("a milestone's status in the Stage", () => {
     );
     render(<MilestoneStatus token="tok" words={words} />);
     const select = (await screen.findByLabelText("Water system")) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual([...MILESTONE_STATUSES]);
+    expect(Array.from(select.options).map((o) => o.value)).toEqual([...MILESTONE_STATUSES]);
     fireEvent.change(select, { target: { value: "complete" } });
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].url).toMatch(/\/api\/admin\/milestones\/m1$/);
