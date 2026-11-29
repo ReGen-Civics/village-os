@@ -91,6 +91,7 @@ export default function VitalsView({ facts, again }: { facts: VitalsFacts; again
 
   // The facts a line names, as plain names, so each sentence's placeholders read as words to a translator.
   const oldest = facts.applications.state === "known" && facts.applications.fact.waits ? dayText(facts.applications.fact.oldestOn, locale) : "";
+  const waiting = facts.applications.state === "known" && facts.applications.fact.waits ? facts.applications.fact.count : 0;
   const left = facts.money.state === "known" && facts.money.fact.moon ? amountText({ kind: "money", minor: facts.money.fact.leftMinor, currency: facts.money.fact.currency }, locale) : "";
   const planned = facts.money.state === "known" && facts.money.fact.moon ? amountText({ kind: "money", minor: facts.money.fact.plannedMinor, currency: facts.money.fact.currency }, locale) : "";
   const lastDay = facts.season.state === "known" && facts.season.fact.running ? (facts.season.fact.endsOn ?? "") : "";
@@ -104,7 +105,7 @@ export default function VitalsView({ facts, again }: { facts: VitalsFacts; again
   const told: Record<VitalKey, { name: string; value: ReactNode; line?: ReactNode }> = {
     needs: {
       name: t({ message: "What needs you", context: "the Sun Watchtower, a vital: decisions waiting on you" }),
-      ...(plain(facts.needs) ?? (facts.needs.state === "known" ? { value: <DecisionsLine counts={facts.needs.fact.counts} listsApplications={false} /> } : { value: null })),
+      ...(plain(facts.needs) ?? (facts.needs.state === "known" ? { value: <DecisionsLine counts={facts.needs.fact.counts} /> } : { value: null })),
     },
     applications: {
       name: t({ message: "Applications", context: "the Sun Watchtower, a vital: applications waiting on you" }),
@@ -112,7 +113,7 @@ export default function VitalsView({ facts, again }: { facts: VitalsFacts; again
         (facts.applications.state === "known"
           ? facts.applications.fact.waits
             ? {
-                value: <Trans context="the Sun Watchtower, applications: something waits on this person (never a count)">Your move</Trans>,
+                value: <Plural value={waiting} one="# waits on you" other="# wait on you" context="the Sun Watchtower, applications: how many wait on this person" />,
                 line: <Trans context="the Sun Watchtower, applications: the day the oldest one arrived">The oldest waiting arrived {oldest}.</Trans>,
               }
             : { value: <Trans context="the Sun Watchtower, applications: nothing waits on this person">Nothing waits on you</Trans> }

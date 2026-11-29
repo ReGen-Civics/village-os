@@ -4,7 +4,7 @@
  *   - a read that failed says "Not known" with a way to try again, never zero, "quiet" or "nothing";
  *   - a read refused to this person says "Closed to you";
  *   - every tile is a door to its building's own view, and reads the route that building reads;
- *   - Applications says whether anything waits on you, never how many (R78).
+ *   - Applications says how many wait on you (the lead, 29 Nov 2026: the Watchtower "has all the counts").
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -120,17 +120,15 @@ describe("the Sun Watchtower's page", () => {
     expect(tile("agents").textContent).toContain("1 refused.");
   });
 
-  it("says whether an application waits on you and when the oldest arrived, never how many", async () => {
+  it("says how many applications wait on you and when the oldest arrived, and What needs you counts applications (the lead: \"Give a number.\")", async () => {
     server(happy());
     show();
     await drawn();
     const text = tile("applications").textContent ?? "";
-    expect(text).toContain("Your move");
+    expect(text).toContain("3 wait on you");
     expect(text).toContain("The oldest waiting arrived Nov 20, 2026.");
-    // Three wait on this person; the tile names no number of them, and neither the Fire's applications count (4).
-    expect(text).not.toMatch(/\b3\b/);
-    expect(text).not.toMatch(/\b4\b/);
-    expect(tile("needs").textContent).not.toContain("4");
+    // The Fire's own count of applications (4) now stands in What needs you too: the Watchtower holds all the counts.
+    expect(tile("needs").textContent).toMatch(/\b4\b/);
   });
 
   it("says Not known, with Try again, for every read that failed, and never zero, quiet or nothing", async () => {
