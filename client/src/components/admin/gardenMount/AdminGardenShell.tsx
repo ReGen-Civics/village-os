@@ -23,10 +23,10 @@
  *     (groundTabs.ts). Every page keeps its own route and its own gate.
  *   - It counts nothing itself. The Hall's lantern is the review list's own
  *     one count, and no other place is given a number yet.
- *   - It draws no dock and no view switch of its own. The guide's dock and the
- *     band's two switches are the frame lane's; `dock` and `switches` are the
- *     slots they go in. Until the dock is mounted the band carries the lens
- *     toggle alone, on the grounds, where it changes what is drawn.
+ *   - It draws no dock and no switch of its own. The guide's dock and the
+ *     band's lens toggle are the frame lane's; `dock` and `switches` are the
+ *     slots they go in. The band carries the lens toggle on the grounds,
+ *     where it changes what is drawn.
  *
  * THE WAY OUT AND BACK (the founder, 28 Nov 2026: "yes new one live with the
  * old as a 'return to old' button for now", and "Okay a 'see the old admin
@@ -289,7 +289,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
       short={folded && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
-      // The band's switches: "Guide first" or "Dashboard" (only while the dock is on), then the Grounds or the Desk.
+      // The band's switch: the Grounds or the Desk. Where the guide stands is moved from her own dock.
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
       switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}

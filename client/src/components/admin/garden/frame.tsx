@@ -17,9 +17,10 @@
  *              Grounds there draws its compact map (garden.css), so on a
  *              laptop the land is still land, in two fifths of the width.
  *
- * The band carries the switch between the last two ("Guide first" and
- * "Dashboard", ./view.tsx), and the dock's own corner arrows are a second way:
- * both set the one `useGardenDock` value.
+ * The dock's own corner arrows move her between the last two, and its close
+ * button shuts her: they set the one `useGardenDock` value. (The band once
+ * carried a "Guide first" / "Dashboard" switch for the same move; the founder,
+ * 29 Nov 2026: "currently seems like nothing much and we should get rid of it".)
  *
  * On a narrow screen the dock is a block of its own ABOVE what you see, in
  * both open states: she comes first, and nothing scrolls sideways.

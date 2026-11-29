@@ -44,16 +44,16 @@ export interface StatusBandProps {
   /** A drawing of the moon, from the glyphs that already ship. Decoration beside the words. */
   moonGlyph?: ReactNode;
   /**
-   * The page's switches, side by side: the view switch (the guide first, or the dashboard) and the lens toggle (the
-   * Grounds, the Desk). Drawn in the band on every garden screen and in every dock state, so a person always sees
-   * where they are and where else they can go; they wrap to a row of their own when the band is narrow. Left out,
-   * the band draws none and a caller places its lens toggle where it always did.
+   * The page's switches, side by side: the lens toggle (the Grounds, the Desk) and whatever the page adds after it.
+   * Drawn in the band on every garden screen and in every dock state, so a person always sees where they are and
+   * where else they can go; they wrap to a row of their own when the band is narrow. Left out, the band draws none and
+   * a caller places its lens toggle where it always did.
    */
   switches?: ReactNode;
   /**
    * The way out, for now: the door to the old admin dashboard (SeeOldAdmin, ./oldAdmin.tsx). Drawn at the far end of
-   * the band, after the switches and the band's own door, and under them when the band is narrow. Unlike the view
-   * switch it is drawn at every width: a person on a phone must be able to reach the old admin too.
+   * the band, after the switches and the band's own door, and under them when the band is narrow. Unlike the lens
+   * toggle it is drawn at every width: a person on a phone must be able to reach the old admin too.
    */
   exit?: ReactNode;
   className?: string;

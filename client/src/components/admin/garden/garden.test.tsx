@@ -42,7 +42,6 @@ import {
   useGardenDock,
   useGardenGround,
   useGardenLens,
-  ViewSwitch,
   type GardenDockState,
   type GardenPlaceState,
   type Stone,
@@ -889,110 +888,41 @@ describe("a place always says what it holds", () => {
 });
 
 /**
- * THE BAND'S TWO SWITCHES (the founder, on the first photographs: "I don't see the toggle to switch from AI first to
- * the other dashboard"). One labelled, two-sided control for which leads the page, beside the lens toggle, in the
- * band in every dock state.
+ * THE BAND'S SWITCH: the lens alone. The band once carried a "Guide first" / "Dashboard" switch beside it; the founder,
+ * 29 Nov 2026: "currently seems like nothing much and we should get rid of it". Where the guide stands is moved from
+ * her own dock (its corner arrows set the same `useGardenDock` value), so nothing the switch reached is lost.
  */
-describe("the band's two switches: what leads the page, and the lens", () => {
+describe("the band's switch: the lens, and nothing that moves the guide", () => {
   function Page({ firstEvening = false, bare = false }: { firstEvening?: boolean; bare?: boolean }) {
     const dock = useGardenDock({ firstEvening });
     const lens = useGardenLens();
-    const switches = (
-      <>
-        <ViewSwitch dock={dock} />
-        <LensToggle lens={lens.lens} onChange={lens.setLens} />
-      </>
-    );
+    const switches = <LensToggle lens={lens.lens} onChange={lens.setLens} />;
     return (
       <GardenFrame band={<StatusBand label="The Game is running" switches={bare ? undefined : switches} />} dock={<p>the conversation</p>} dockState={dock.state}>
-        <button type="button" onClick={() => dock.setState("closed")}>
-          close her
-        </button>
         {bare ? <LensToggle lens={lens.lens} onChange={lens.setLens} /> : null}
       </GardenFrame>
     );
   }
   const band = () => screen.getByRole("region", { name: "Where the village stands" });
-  const view = () => screen.getByRole("group", { name: "What leads this page" });
-  const side = (name: string) => within(view()).getByRole("button", { name });
-  const pressed = () => ({ guide: side("Guide first").getAttribute("aria-pressed"), dashboard: side("Dashboard").getAttribute("aria-pressed") });
   const frameState = () => document.querySelector(".gd-frame")?.getAttribute("data-dock");
 
-  it("is one named group of two real buttons, each a finger tall, with the side you are on marked", () => {
-    show(<Page />);
-    expect(within(view()).getAllByRole("button").map((b) => b.textContent)).toEqual(["Guide first", "Dashboard"]);
-    for (const b of within(view()).getAllByRole("button")) {
-      expect(b.className.split(/\s+/)).toContain("min-h-11");
-      expect(b.hasAttribute("aria-pressed")).toBe(true);
-    }
-    // The lens toggle's own look, so the two read as a pair.
-    expect(view().className.split(/\s+/)).toEqual(expect.arrayContaining(["gd-lens", "gd-view"]));
-  });
-
-  it("marks the current side in each of the three dock states: docked, expanded and closed", () => {
-    const docked = show(<Page />);
-    expect(frameState()).toBe("docked");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-    docked.unmount();
-    localStorage.clear();
-    forgetPageCopy();
-
-    show(<Page firstEvening />);
-    expect(frameState()).toBe("expanded");
-    expect(pressed()).toEqual({ guide: "true", dashboard: "false" });
-
-    // Closed: the dashboard has the whole page, so Dashboard is the marked side.
-    fireEvent.click(screen.getByRole("button", { name: "close her" }));
-    expect(frameState()).toBe("closed");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-  });
-
-  it("moves the dock's state and the frame with it when a side is pressed, and the side you are on changes nothing", () => {
-    show(<Page />);
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-    expect(pressed()).toEqual({ guide: "true", dashboard: "false" });
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("docked");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("docked");
-
-    // With her closed, Dashboard is where you already are: it does not open her again. Guide first does.
-    fireEvent.click(screen.getByRole("button", { name: "close her" }));
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("closed");
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-  });
-
-  it("sets the one value the dock's own buttons set, so the two never disagree", () => {
+  it("draws the lens toggle in the band, and no \"Guide first\" or \"Dashboard\", in the docked and in the expanded state", () => {
     show(
       <>
         <Page />
         <DockProbe />
       </>,
     );
-    fireEvent.click(side("Guide first"));
-    expect(screen.getByTestId("dock-state").textContent).toBe("expanded");
-    // And the other way: the dock's own contract button moves the switch.
-    fireEvent.click(screen.getByRole("button", { name: "close" }));
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-  });
-
-  it("draws both switches in the band, side by side, in the docked and in the expanded state", () => {
-    show(<Page />);
     for (const state of ["docked", "expanded"]) {
-      if (state === "expanded") fireEvent.click(side("Guide first"));
+      if (state === "expanded") fireEvent.click(screen.getByRole("button", { name: "expand" }));
       expect(frameState()).toBe(state);
-      expect(within(band()).getByRole("group", { name: "What leads this page" })).toBeTruthy();
       expect(within(band()).getByRole("group", { name: "How you see the garden" })).toBeTruthy();
+      expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Guide first" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Dashboard" })).toBeNull();
       // Each is the band's own item: one that steps back on a narrow screen leaves no gap behind it.
       expect(screen.getByTestId("garden-band-switches").className).toBe("contents");
-      expect(Array.from(screen.getByTestId("garden-band-switches").children).map((c) => c.getAttribute("aria-label"))).toEqual(["What leads this page", "How you see the garden"]);
+      expect(Array.from(screen.getByTestId("garden-band-switches").children).map((c) => c.getAttribute("aria-label"))).toEqual(["How you see the garden"]);
     }
     // The lens toggle is drawn once, in the band and nowhere else.
     expect(screen.getAllByRole("group", { name: "How you see the garden" })).toHaveLength(1);
@@ -1002,7 +932,6 @@ describe("the band's two switches: what leads the page, and the lens", () => {
     show(<Page bare />);
     expect(screen.queryByTestId("garden-band-switches")).toBeNull();
     expect(within(band()).queryByRole("group")).toBeNull();
-    expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
     const lens = screen.getByRole("group", { name: "How you see the garden" });
     expect(lens.closest(".gd-frame-main")).toBeTruthy();
     expect(lens.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "w-fit", "lg:flex"]));
@@ -1680,14 +1609,8 @@ describe("the way to the old admin dashboard, and back", () => {
 
   it("stands in the band's own slot: after the switches and the band's own door, last in the band", () => {
     function Band() {
-      const dock = useGardenDock();
       const lens = useGardenLens();
-      const switches = (
-        <>
-          <ViewSwitch dock={dock} />
-          <LensToggle lens={lens.lens} onChange={lens.setLens} />
-        </>
-      );
+      const switches = <LensToggle lens={lens.lens} onChange={lens.setLens} />;
       return <StatusBand label="The Game is running" switches={switches} action={{ label: "See the road to launch", href: "/admin?tab=launch" }} exit={<SeeOldAdmin onPress={nothing} />} />;
     }
     show(<Band />);
@@ -1696,13 +1619,13 @@ describe("the way to the old admin dashboard, and back", () => {
     const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
     // The far end: the last thing in the band, in the document as on the page.
     expect(band.lastElementChild).toBe(slot);
-    for (const earlier of [screen.getByRole("group", { name: "What leads this page" }), screen.getByRole("group", { name: "How you see the garden" }), within(band).getByRole("link", { name: "See the road to launch" })]) {
+    for (const earlier of [screen.getByRole("group", { name: "How you see the garden" }), within(band).getByRole("link", { name: "See the road to launch" })]) {
       expect(earlier.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    // So Tab meets it after both switches and the band's door.
+    // So Tab meets it after the lens toggle and the band's door.
     const stops = Array.from(band.querySelectorAll("a[href], button")).map((el) => el.textContent);
     expect(stops[stops.length - 1]).toBe("See the old admin dashboard");
-    expect(stops).toEqual(["Guide first", "Dashboard", "The Grounds", "The Desk", "See the road to launch", "See the old admin dashboard"]);
+    expect(stops).toEqual(["The Grounds", "The Desk", "See the road to launch", "See the old admin dashboard"]);
   });
 
   it("is drawn at every width, a phone's too: nothing steps it back, and it wraps under the switches when the band is narrow", () => {
@@ -1712,9 +1635,8 @@ describe("the way to the old admin dashboard, and back", () => {
     const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
     for (const el of [slot, button]) {
       const classes = el.className.split(/\s+/);
-      // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`, the view switch with `gd-view`.
+      // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`.
       expect(classes).not.toContain("hidden");
-      expect(classes).not.toContain("gd-view");
       expect(classes.filter((c) => /^(?:sm|md|lg|xl|2xl|max-[a-z0-9]+):/.test(c))).toEqual([]);
       expect(classes.filter((c) => c.startsWith("gd-"))).toEqual([]);
       expect(el.hasAttribute("hidden")).toBe(false);

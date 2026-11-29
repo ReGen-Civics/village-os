@@ -146,26 +146,36 @@ describe("the dock dial on, in the garden", () => {
     expect(frame().getAttribute("data-dock")).toBe("docked");
   });
 
-  it("the band's switch and her own button move the one seat, and they never disagree", async () => {
+  it("draws no \"Guide first\" or \"Dashboard\" in the band, keeps the Grounds and the Desk, and her own arrows move her between docked and expanded", async () => {
+    // The founder, of the band's view switch: "currently seems like nothing much and we should get rid of it".
     localStorage.setItem("guide-dock:on", "1");
     render(<Page />);
-    await screen.findByTestId("guide-dock");
-    const lead = screen.getByRole("group", { name: "What leads this page" });
-    expect(within(lead).getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(within(lead).getByRole("button", { name: "Guide first" }));
+    const dock = await screen.findByTestId("guide-dock");
+    expect(frame().getAttribute("data-dock")).toBe("docked");
+    expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guide first" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dashboard" })).toBeNull();
+    // The lens toggle stays, and it is the band's only switch.
+    const lens = screen.getByRole("group", { name: "How you see the garden" });
+    expect(within(lens).getAllByRole("button").map((b) => b.textContent)).toEqual(["The Grounds", "The Desk"]);
+    // Her own corner arrows open her wide and bring her back to the side: both open states stay reachable.
+    const arrows = within(dock).getByTestId("guide-dock-shape");
+    expect(arrows.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(arrows);
     await waitFor(() => expect(frame().getAttribute("data-dock")).toBe("expanded"));
     expect(screen.getByTestId("guide-dock").getAttribute("data-shape")).toBe("expanded");
-    expect(within(lead).getByRole("button", { name: "Guide first" }).getAttribute("aria-pressed")).toBe("true");
-    // Her own corner button brings her back to the side, and the band follows.
+    expect(screen.getByTestId("guide-dock-shape").getAttribute("aria-expanded")).toBe("true");
     await userEvent.click(screen.getByTestId("guide-dock-shape"));
     await waitFor(() => expect(frame().getAttribute("data-dock")).toBe("docked"));
-    expect(within(lead).getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
-    // Closed, "Guide first" opens her again.
-    shortcut();
+    expect(screen.getByTestId("guide-dock").getAttribute("data-shape")).toBe("docked");
+    // Closed by her own button, and open again at the side by the shortcut, where the arrows reach expanded once more.
+    await userEvent.click(within(screen.getByTestId("guide-dock")).getByRole("button", { name: "Close the guide" }));
     await waitFor(() => expect(frame().getAttribute("data-dock")).toBe("closed"));
-    await userEvent.click(within(lead).getByRole("button", { name: "Guide first" }));
+    shortcut();
+    await screen.findByTestId("guide-dock");
+    expect(frame().getAttribute("data-dock")).toBe("docked");
+    await userEvent.click(screen.getByTestId("guide-dock-shape"));
     await waitFor(() => expect(frame().getAttribute("data-dock")).toBe("expanded"));
-    expect(await screen.findByTestId("guide-dock")).toBeTruthy();
   });
 
   it("keeps the one save bar from her seat: Review and save waits there, and only a person's Save writes it", async () => {
@@ -193,7 +203,7 @@ describe("the dock dial off, in the garden", () => {
     dockDial = false;
   });
 
-  it("keeps her slot shut and the band without a view switch, and the helper panel opens as it always did", async () => {
+  it("keeps her slot shut, and the helper panel opens as it always did", async () => {
     render(<Page />);
     await waitFor(() => expect(statusReads()).toBe(1));
     expect(frame().getAttribute("data-dock")).toBe("closed");
@@ -223,7 +233,7 @@ describe("outside the garden", () => {
   it("the host without the word draws her as the fixed column, exactly as before, even with a garden frame on the page", async () => {
     localStorage.setItem("guide-dock:on", "1");
     render(<Page garden={false} />);
-    // Nobody said the dock is on, so the frame keeps her slot shut and the band shows no view switch.
+    // Nobody said the dock is on, so the frame keeps her slot shut.
     expect(frame().getAttribute("data-dock")).toBe("closed");
     expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "ask the guide" }));
