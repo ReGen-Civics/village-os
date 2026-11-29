@@ -2,7 +2,10 @@
 /**
  * THE GARDEN'S DOORS, IN A REAL BROWSER, INSIDE THE REAL TWO THIRDS.
  *
- *   node scripts/check-garden-doors.mjs [--rooms 1..4] [--shots <dir>] [--shot-place <key>] [--fold-band]
+ *   node scripts/check-garden-doors.mjs [--rooms 1..4] [--shots <dir>] [--shot-place <key>] [--fold-band] [--panel-width <px>]
+ *
+ * `--panel-width <px>` draws the side panel at a width a person dragged it to (Rye, 29 Nov 2026), held by the kit to its
+ * limits: 1 is the narrowest (320 px) and 99999 the widest (60% of the window), so the doors are proven at both.
  *
  * `--fold-band` draws the band folded into the header's row (the garden lane's fold below about 860 tall), so the
  * map's height with the fold can be measured before the shell has it.
@@ -160,6 +163,7 @@ function Page() {
         panel: h(SidePanel, { findLabel: "Find anything", guideLabel: "Scarlet", find: h(Find), guide: h(Guide) }),
         panelName: "Scarlet and Find anything",
         barLabel: "Ask Scarlet or find anything",
+        ...(__PANEL_WIDTH__ ? { panelWidth: __PANEL_WIDTH__, onPanelWidthChange: () => {} } : {}),
       }, h(GroundsHome, { grounds: { places: ALL }, needs: { items: NEEDS, seeAll: { href: "/admin/fire" } } }))));
 }
 
@@ -177,7 +181,7 @@ function doorsPage() {
   return {
     name: "garden-doors-page",
     resolveId: (id) => (id === ENTRY_ID ? "\0garden-doors-entry.js" : null),
-    load: (id) => (id === "\0garden-doors-entry.js" ? ENTRY.replace("__ROOM_COUNT__", String(roomCount)).replace("__FOLD_BAND__", String(foldBand)) : null),
+    load: (id) => (id === "\0garden-doors-entry.js" ? ENTRY.replace("__ROOM_COUNT__", String(roomCount)).replace("__FOLD_BAND__", String(foldBand)).replaceAll("__PANEL_WIDTH__", String(panelWidth)) : null),
     configureServer(server) {
       // The painted art ships in server/assets/garden and the Express server hands it out at /images/garden.
       server.middlewares.use((req, res, next) => {
@@ -230,6 +234,8 @@ const shotPlace = flag("--shot-place") ?? "hall";
 /** How many of the four stand-in rooms each place carries (`--rooms N`, default 4). */
 const roomCount = Math.min(4, Math.max(1, Number(flag("--rooms") ?? 4) || 4));
 const foldBand = args.includes("--fold-band");
+/** `--panel-width <px>`: the side panel as a person dragged it (KitPage clamps it to 320 px and 60% of the window). 0 is the standard width. */
+const panelWidth = Math.max(0, Number(flag("--panel-width") ?? 0) || 0);
 
 const rectText = (r) => `[x ${r.x.toFixed(1)}..${(r.x + r.w).toFixed(1)}, y ${r.y.toFixed(1)}..${(r.y + r.h).toFixed(1)}]`;
 const overlaps = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >= MIN_OVERLAP_PX && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= MIN_OVERLAP_PX;
@@ -322,7 +328,7 @@ async function checkWidth(browser, base, viewport, results, scales) {
   const { page, problems } = await openPage(browser, base, viewport);
   if (shotsDir) {
     fs.mkdirSync(shotsDir, { recursive: true });
-    await page.screenshot({ path: path.join(shotsDir, `grounds2-real-${viewport.width}${foldBand ? "-folded" : ""}.png`) });
+    await page.screenshot({ path: path.join(shotsDir, `grounds2-real-${viewport.width}${foldBand ? "-folded" : ""}${panelWidth ? `-panel${panelWidth}` : ""}.png`) });
   }
   // 4, 5 and 6: the resting map.
   const rest = await page.evaluate(measure);
