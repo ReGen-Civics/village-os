@@ -46,10 +46,14 @@ to their word.
 
 ## Run it against MariaDB
 
-The nightly run uses MySQL. A local MariaDB needs `SET GLOBAL character_set_server='utf8mb4'` first, and
-it cannot finish the steward's "offer different terms" act: `server/repos/openProposals.ts` and
-`server/repos/seatApplications.ts` write the counter-offer with `CAST(? AS JSON)`, which MariaDB does not have
-(the route answers 500). Run the whole rehearsal on MySQL.
+The nightly run uses MySQL. A local MariaDB needs `SET GLOBAL character_set_server='utf8mb4'` first.
+
+MariaDB has no JSON cast, so server SQL writes a JSON value with `JSON_EXTRACT(?, '$')` and never with
+`CAST(? AS JSON)`. `server/noJsonCastInSql.test.ts` fails on a cast to JSON in any SQL string under `server/` and
+in any `drizzle/*.sql` statement. Until 28 Nov 2026 the two counter-offer writes and the together write used the
+cast, and the steward's "offer different terms" act answered 500 here. Those three routes were walked on MariaDB
+12.3.2 with the fix; the whole rehearsal has not been walked on MariaDB since, so MySQL is still the engine it is
+checked on.
 
 ## Run it locally
 

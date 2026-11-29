@@ -5,18 +5,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: es\n"
 
-# needs-native-review: the dial that draws Admin as the garden, 28 Nov 2026
-#: client/src/pages/gameMechanicsDialWords3.ts
-msgctxt "game variable platform.admin_garden, label"
-msgid "The garden in Admin"
-msgstr "El jardín en Admin"
-
-# needs-native-review: the dial that draws Admin as the garden, 28 Nov 2026
-#: client/src/pages/gameMechanicsDialWords3.ts
-msgctxt "game variable platform.admin_garden, description"
-msgid "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what."
-msgstr "Dibuja Admin como el jardín: los terrenos son el inicio, y cada página de admin se abre dentro de su lugar. Apagado, Admin se ve y funciona exactamente como hoy. Cambia cómo se dibuja Admin para quienes administran y nada sobre quién puede hacer qué."
-
 # needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx
 msgctxt "admin garden, a place with no page for this person"
@@ -76,12 +64,6 @@ msgstr "Los terrenos"
 msgctxt "admin header, on the garden's grounds"
 msgid "Every admin page lives in a place here. Open one to work there."
 msgstr "Cada página de admin vive en un lugar de aquí. Abra uno para trabajar allí."
-
-# needs-native-review: the Letters page's door to the mail setup, 28 Nov 2026
-#: client/src/components/admin/comms/CommsLetters.tsx
-msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
-msgid "Open Comms Settings"
-msgstr "Abrir la configuración de comunicaciones"
 
 # needs-native-review: a place's old pages behind its own views, 28 Nov 2026
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx
