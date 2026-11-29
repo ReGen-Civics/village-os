@@ -35,6 +35,7 @@ import {
   type ProposalAbout,
   type ProposalReference,
 } from "@shared/proposalAbout";
+import MicInput from "@/components/form/MicInput";
 
 export const ABOUT_FIELD =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -173,7 +174,7 @@ export function ReferencesBlock({
       {rows.map((r, i) => (
         <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]" data-reference-row={i}>
           <div className="min-w-0">
-          <input
+          <MicInput
             aria-label={t({ message: `Reference ${i + 1}: name`, context: "about you" })}
             placeholder={t({ message: "Name", context: "about you reference" })}
             autoComplete="off"
@@ -200,6 +201,7 @@ export function ReferencesBlock({
           />
           </div>
           <div className="min-w-0">
+          {/* textbox-ok: an email address or a phone number, which voice writes down badly */}
           <input
             aria-label={t({ message: `Reference ${i + 1}: email or phone`, context: "about you" })}
             placeholder={t({ message: "Email or phone", context: "about you reference" })}

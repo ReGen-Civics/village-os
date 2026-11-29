@@ -73,6 +73,7 @@ import {
 } from "@/components/journey/look";
 import type { SeasonGoalView } from "@shared/seasonGoalsView";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 export const MY_SEASON_WORDS = {
   noSeason: "There is no season to plan yet.",
@@ -822,7 +823,7 @@ export default function YourPlan({
                 <li key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <label className="text-sm text-muted-foreground">
                     {MY_SEASON_WORDS.measure}
-                    <input
+                    <MicInput
                       type="text"
                       maxLength={120}
                       value={m.measure}
@@ -838,7 +839,7 @@ export default function YourPlan({
                   </label>
                   <label className="text-sm text-muted-foreground">
                     {MY_SEASON_WORDS.target}
-                    <input
+                    <MicInput
                       type="text"
                       maxLength={120}
                       value={m.target}

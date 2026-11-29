@@ -19,6 +19,7 @@ import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/E
 import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { failureWords } from "@/lib/failureWords";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -190,7 +191,7 @@ export default function Feed() {
                   {f.label}
                 </button>
               ))}
-              <input
+              <MicInput
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 placeholder="filter by tag"

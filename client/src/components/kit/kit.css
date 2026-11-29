@@ -106,10 +106,24 @@
 /* ---------- The side panel's contents: Find anything above Scarlet, Scarlet filling the rest ---------- */
 .kit-side { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1rem; min-height: 0; }
 .kit-side-find { flex: none; min-width: 0; }
+/* The guide is off: Find takes the whole height, and one quiet line sits at the foot. */
+.kit-side-find.kit-side-find-alone { flex: 1 1 auto; }
+.kit-side > .kit-side-off { flex: none; margin-top: auto; }
 .kit-side-guide {
   display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.75rem; min-height: 0; padding-top: 1rem;
   border-top: 1px solid color-mix(in srgb, var(--kit-gold) 30%, transparent);
 }
+
+/* A field looks like a field at rest. The standard's text box brings no edge of its own, so inside the kit it takes the
+   panel's line (the night edge, 4.75:1 on the ground and 5.38:1 on a panel, held at 3:1 by textBox.test.tsx), and its
+   placeholder stays on one line and is cut where the box ends, with no dots. Padding is set on the block and the left only,
+   so the mic's room on the right stays the standard's. */
+:where(.kit-page, .kit-side, .kit-slip) [data-text-field] {
+  border: 1px solid var(--kit-line); border-radius: 0.75rem; background-color: var(--kit-ground); color: var(--kit-ink);
+  padding-block: 0.625rem; padding-left: 0.75rem; overflow-x: hidden;
+}
+:where(.kit-page, .kit-side, .kit-slip) [data-text-field]::placeholder { color: var(--kit-soft); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+:where(.kit-page, .kit-side, .kit-slip) [data-text-field]:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
 
 /* ---------- Small controls the kit draws itself ---------- */
 .kit-control {
@@ -260,6 +274,8 @@
   border: 1px dashed color-mix(in srgb, var(--kit-gold-deep) 80%, var(--kit-gold));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kit-gold-lit) 25%, transparent);
 }
+.kit-slip-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.kit-slip-top .kit-slip-head { min-width: 0; }
 .kit-slip-head { margin: 0; font-family: var(--font-display); font-size: 1.125rem; color: var(--kit-gold-lit); }
 .kit-slip-part { display: flex; flex-direction: column; gap: 0.25rem; }
 .kit-slip-part + .kit-slip-part { border-top: 1px dashed color-mix(in srgb, var(--kit-gold) 30%, transparent); padding-top: 0.625rem; }
@@ -278,3 +294,12 @@
 .kit-slip-record li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.25rem 0; }
 .kit-slip-record code { font-size: 0.75rem; color: var(--kit-soft); }
 .kit-slip-confirm { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--kit-warn) 60%, transparent); }
+
+/*
+ * BETWEEN 1280 AND 1440 THE PANEL KEEPS TO 21.25rem (340 px), so the work keeps the width the grounds need for every
+ * painting to stay at least as large as on the old map (measured 29 Nov 2026: at 1280 a third is 385 px and leaves the
+ * map 789 px, where 868 are needed). From 1440 the third is back.
+ */
+@media (min-width: 80rem) and (max-width: 89.99rem) {
+  .kit-page:not([data-folded]):not([data-no-panel]) { grid-template-columns: minmax(0, 1fr) 21.25rem; }
+}

@@ -23,6 +23,7 @@ import type { PayCeiling } from "@shared/roleCardSections";
 import { moneyWords } from "@shared/roleRewardWords";
 import { perPeriod } from "@/components/roleCard/rewardWords";
 import { MoonText } from "@/components/MoonWord";
+import GrowingTextField from "@/components/form/GrowingTextField";
 // The dialog loads when the popup opens, so it stays off the first view of /propose-a-role (PriceAskDialog.tsx).
 const PriceAskDialog = lazy(() => import("./PriceAskDialog"));
 
@@ -213,7 +214,7 @@ export default function PriceAsk({
                             : t({ message: `You suggested ${suggestionCount} changes to the role. If they change the work, say how they change the compensation.`, context: "price popup nudge, several" })}
                         </p>
                       )}
-                      <textarea id={`${idPrefix}-price-why`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD} aria-describedby={`${idPrefix}-price-why-count`} aria-invalid={why.trim().length > PRICE_WHY_MAX || undefined} />
+                      <GrowingTextField id={`${idPrefix}-price-why`} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD} aria-describedby={`${idPrefix}-price-why-count`} aria-invalid={why.trim().length > PRICE_WHY_MAX || undefined} />
                       <LimitSigns value={why.trim()} max={PRICE_WHY_MAX} id={`${idPrefix}-price-why-count`} voice={false} />
                     </div>
                   )}

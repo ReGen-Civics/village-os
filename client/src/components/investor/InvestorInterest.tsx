@@ -37,6 +37,8 @@ import {
   type InvestorType,
   type Structure,
 } from "@shared/investorInterest";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 type Choice<T extends string> = { list: readonly T[]; words: Record<T, string> };
 
@@ -226,7 +228,7 @@ export default function InvestorInterest({ state, onSent }: { state: InvestorAcc
 
           <div className="flex flex-col gap-2">
             <label htmlFor={fieldId("name")} className={LABEL}>{t({ message: "Name", context: "investor interest: name" })}</label>
-            <input id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} readOnly={locked} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11 ${locked ? "opacity-80" : ""}`} />
+            <MicInput id={fieldId("name")} name="name" autoComplete="name" required maxLength={120} value={name} readOnly={locked} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-h-11 ${locked ? "opacity-80" : ""}`} />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor={fieldId("email")} className={LABEL}>{t({ message: "Email", context: "investor interest: email" })}</label>
@@ -250,7 +252,7 @@ export default function InvestorInterest({ state, onSent }: { state: InvestorAcc
             {select("investorType", t({ message: "What kind of investor are you?", context: "investor interest: investor type, question" }), investorType)}
             <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor={fieldId("country")} className={LABEL}>{t({ message: "Country where you live", context: "investor interest: country, question" })}{optional}</label>
-              <input id={fieldId("country")} name="country" autoComplete="country-name" maxLength={SHORT_MAX} value={answers.country ?? ""} onChange={(e) => set("country")(e.target.value)} className={`${FIELD} min-h-11`} />
+              <MicInput id={fieldId("country")} name="country" autoComplete="country-name" maxLength={SHORT_MAX} value={answers.country ?? ""} onChange={(e) => set("country")(e.target.value)} className={`${FIELD} min-h-11`} />
             </div>
           </div>
           {select("accreditation", t({ message: "Accreditation status", context: "investor interest: accreditation, question" }), accreditation, t({ message: "An accredited investor meets a legal test of income or net worth where they live. Choose what fits you. This is your own answer, and we check nothing here.", context: "investor interest: accreditation, what it means" }))}
@@ -265,7 +267,7 @@ export default function InvestorInterest({ state, onSent }: { state: InvestorAcc
 
           <div className="flex flex-col gap-2">
             <label htmlFor={fieldId("thesis")} className={LABEL}>{t({ message: "Your investment thesis", context: "investor interest: thesis, question" })}{optional}</label>
-            <textarea id={fieldId("thesis")} name="thesis" rows={4} maxLength={LONG_MAX} value={answers.thesis ?? ""} onChange={(e) => set("thesis")(e.target.value)} className={FIELD} />
+            <GrowingTextField id={fieldId("thesis")} name="thesis" rows={4} maxLength={LONG_MAX} value={answers.thesis ?? ""} onChange={(e) => set("thesis")(e.target.value)} className={FIELD} />
             <p className={HINT}>{t({ message: "What you look for in a project, in your own words.", context: "investor interest: thesis, hint" })}</p>
           </div>
 
@@ -286,11 +288,11 @@ export default function InvestorInterest({ state, onSent }: { state: InvestorAcc
 
           <div className="flex flex-col gap-2">
             <label htmlFor={fieldId("heardFrom")} className={LABEL}>{t({ message: "How did you hear about us?", context: "investor interest: how they heard, question" })}{optional}</label>
-            <input id={fieldId("heardFrom")} name="heardFrom" maxLength={SHORT_MAX} value={answers.heardFrom ?? ""} onChange={(e) => set("heardFrom")(e.target.value)} className={`${FIELD} min-h-11`} />
+            <MicInput id={fieldId("heardFrom")} name="heardFrom" maxLength={SHORT_MAX} value={answers.heardFrom ?? ""} onChange={(e) => set("heardFrom")(e.target.value)} className={`${FIELD} min-h-11`} />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor={fieldId("more")} className={LABEL}>{t({ message: "Anything else we should know?", context: "investor interest: anything else, question" })}{optional}</label>
-            <textarea id={fieldId("more")} name="more" rows={3} maxLength={LONG_MAX} value={answers.more ?? ""} onChange={(e) => set("more")(e.target.value)} className={FIELD} />
+            <GrowingTextField id={fieldId("more")} name="more" rows={3} maxLength={LONG_MAX} value={answers.more ?? ""} onChange={(e) => set("more")(e.target.value)} className={FIELD} />
           </div>
 
           {/* A field no person sees or fills: a bot's tell. */}

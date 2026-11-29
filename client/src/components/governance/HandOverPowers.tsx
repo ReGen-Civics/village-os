@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const PATH = "/api/governance/powers/hand-to-village";
 
@@ -166,7 +167,7 @@ export default function HandOverPowers() {
             <div className="mt-2 space-y-2">
               <label className="block">
                 <span className="block font-semibold"><Trans context="HandOverPowers, span">Why stop it? The village reads this.</Trans></span>
-                <input value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-2 text-sm" />
+                <MicInput value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1 w-full rounded border border-stone-300 px-2 py-2 text-sm" />
               </label>
               <button type="button" disabled={busy || why.trim().length < 3} onClick={() => stop(c.capability)} className="min-h-[44px] rounded-lg border border-stone-300 bg-white px-3 font-semibold disabled:opacity-40">
                 <Trans context="HandOverPowers, button">Stop it crossing

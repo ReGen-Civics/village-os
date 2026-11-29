@@ -26,7 +26,7 @@ import { MessageCircle } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import LazyMic from "@/components/form/LazyMic";
 import { appendSpoken, caretPlaced, speakInto } from "@/components/form/spoken";
-import { useGrowingBox } from "@/components/form/GrowingTextField";
+import { useGrowingBox, useWriteFullScreen } from "@/components/form/GrowingTextField";
 import { useFieldName } from "@/components/form/fieldName";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { LimitSigns } from "@/components/form/LimitSigns";
@@ -75,14 +75,20 @@ export default function VoiceArea({
     },
     [theirRef],
   );
-  useGrowingBox(boxRef, frame, { value });
+  // A raw <textarea> child is grown here; a GrowingField or GrowingTextField child grows itself.
+  const raw = isValidElement(only) && only.type === "textarea";
+  const none = useRef<HTMLTextAreaElement | null>(null);
   const fieldName = useFieldName(boxRef);
+  const childRows = isValidElement(only) ? (only as ReactElement<{ rows?: number }>).props.rows : undefined;
+  // On a phone a long box opens full screen (GrowingTextField's own, for a raw textarea here).
+  const screen = useWriteFullScreen(boxRef, { enabled: raw, rows: childRows, value, fieldName, quiet: disabled });
+  useGrowingBox(raw ? boxRef : none, frame, { value });
   // Room in the corner for the mic, so the last line of text never sits under it; the box sizes itself, so no handle.
   type Child = { className?: string; ref?: Ref<HTMLTextAreaElement>; onFocus?: (e: FocusEvent<HTMLTextAreaElement>) => void };
   const box = isValidElement(only)
     ? cloneElement(only as ReactElement<Child>, {
-        ref: joinRef,
-        className: `${(only as ReactElement<Child>).props.className ?? ""} pr-12 resize-none`,
+        ...(raw ? { ref: joinRef } : {}),
+        className: `${(only as ReactElement<Child>).props.className ?? ""} pr-12 ${raw ? "resize-none" : ""}`,
         onFocus: (e: FocusEvent<HTMLTextAreaElement>) => {
           caretPlaced(e.currentTarget);
           (only as ReactElement<Child>).props.onFocus?.(e);
@@ -90,7 +96,8 @@ export default function VoiceArea({
       })
     : only;
   const heard = (chunk: string) => {
-    if (boxRef.current) speakInto(boxRef.current, chunk);
+    const el = boxRef.current ?? frame.current?.querySelector("textarea") ?? null;
+    if (el) speakInto(el, chunk);
     else set(appendSpoken(value, chunk));
   };
 
@@ -98,9 +105,11 @@ export default function VoiceArea({
     <div className="space-y-2">
       <div ref={frame} className="relative">
         {box}
+        {screen.corner}
         <span className="absolute bottom-2 right-2">
           <LazyMic disabled={disabled} onText={heard} fieldName={fieldName} />
         </span>
+        {screen.overlay}
       </div>
       {limit ? <LimitSigns value={value} max={limit} /> : null}
       {talk && user && !open && (

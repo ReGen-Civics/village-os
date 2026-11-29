@@ -18,6 +18,8 @@ import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, LABEL_CAPS } from "@/components/sessions/roomUi";
 import { readSent, sendHandoff, withdrawHandoff } from "./handoffApi";
 import { readTargets } from "./yourListApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const FIELD = "mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-foreground";
 
@@ -133,11 +135,11 @@ export default function RoleHandoffs({ refresh = 0 }: { refresh?: number }) {
           </label>
           <label className="mt-2 block">
             <span className={LABEL_CAPS}>{t({ message: `Task`, context: "task handed to a role" })}</span>
-            <input className={FIELD} value={title} maxLength={HANDOFF_LIMITS.title} onChange={(e) => setTitle(e.target.value)} required />
+            <MicInput className={FIELD} value={title} maxLength={HANDOFF_LIMITS.title} onChange={(e) => setTitle(e.target.value)} required />
           </label>
           <label className="mt-2 block">
             <span className={LABEL_CAPS}>{t({ message: `A note (optional)`, context: "task handed to a role" })}</span>
-            <textarea className={`${FIELD} min-h-20 py-2`} maxLength={HANDOFF_LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} />
+            <GrowingTextField className={`${FIELD} min-h-20 py-2`} maxLength={HANDOFF_LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <label className="mt-2 block">
             <span className={LABEL_CAPS}>{t({ message: `By when (optional)`, context: "task handed to a role" })}</span>

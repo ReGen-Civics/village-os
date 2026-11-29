@@ -20,6 +20,8 @@ import { useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import { sendProposal } from "@/lib/proposals";
 import { PACKET_LIMITS, PROSPERITY_PACKET_FORM, packetProblems, type PacketProblem, type PacketRequest } from "@shared/prosperityPacket";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The id the page's other packet buttons point at. */
 export const PACKET_ANCHOR = "packet-request";
@@ -108,9 +110,9 @@ export default function PacketRequestForm({ sendLabel }: { sendLabel?: string })
         {opts.optional ? <span className="font-normal text-muted-foreground"> {t({ message: "(optional)", context: "prosperity packet form: an optional field" })}</span> : null}
       </label>
       {opts.area ? (
-        <textarea id={fieldId(id)} rows={4} maxLength={opts.max} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-28 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
+        <GrowingTextField id={fieldId(id)} rows={4} maxLength={opts.max} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-28 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
       ) : (
-        <input id={fieldId(id)} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
+        <MicInput id={fieldId(id)} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id]} onChange={(e) => set(id, e.target.value)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
       )}
       {opts.hint ? <p id={`${fieldId(id)}-hint`} className={HINT}>{opts.hint}</p> : null}
       {wrong(id) ? (
