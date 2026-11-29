@@ -7,7 +7,7 @@
  * "Elsewhere"; they are said apart, so the Hall's own number is the plaque's.
  */
 import type { InboxSource } from "@shared/reviewInboxSources";
-import { gardenNeeds, lightsOf } from "@/components/admin/gardenMount/needs";
+import { gardenNeeds, wholeLightsOf } from "@/components/admin/gardenMount/needs";
 import type { Lanterns } from "@/components/admin/gardenMount/useLanterns";
 
 export interface HallCount {
@@ -25,7 +25,7 @@ export function hallCount(read: Lanterns): HallCount {
   if (read.phase !== "ready") return { known: false, here: 0, elsewhere: 0, kinds: [] };
   const here = gardenNeeds(read).waits.hall;
   const count = here.known ? here.waiting.length : 0;
-  const kinds = lightsOf("hall")
+  const kinds = wholeLightsOf("hall")
     .map((source) => ({ source, count: read.bySource[source] ?? 0 }))
     .filter((k) => k.count > 0);
   return { known: here.known, here: count, elsewhere: Math.max(0, read.decisions - count), kinds };
