@@ -711,7 +711,7 @@ function prettyType(t: string) {
 
 // ── Submissions Tab ───────────────────────────────────────────────────────────
 
-export function SubmissionsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [filter, setFilter] = useSubmissionFilter();
   const [loading, setLoading] = useState(true);
@@ -778,13 +778,13 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                   {expanded === s.id ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                 </div>
               </button>
-              <SubmissionHandling password={password} submission={s} onChanged={load} />
+              <SubmissionHandling password={password} submission={s} onChanged={load} oneSystem={oneSystem} />
 
               {expanded === s.id && (
                 <div className="px-5 py-4 border-t border-gray-100 bg-gray-50">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
-                    <select
+                    {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
                       value={s.status ?? "new"}
                       onChange={(e) => setStatus(s.id, e.target.value, s.type)}
                       className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
@@ -792,7 +792,7 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                       {SUBMISSION_STATUSES.map((st) => (
                         <option key={st} value={st}>{prettyType(st)}</option>
                       ))}
-                    </select>
+                    </select>}
                     {s.userId && (
                       <span className="text-xs text-emerald-600">
                         <Trans context="Admin, span">Signed-in member{s.userName ? ` · ${s.userName}` : ""}{s.rewarded ? " · welcomed into the game ✓" : ""}</Trans>
@@ -7881,7 +7881,7 @@ export default function Admin() {
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
       {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
-      {activeTab === "submissions" && <SubmissionsTab password={password} />}
+      {activeTab === "submissions" && <SubmissionsTab password={password} oneSystem={garden} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
       {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
       {activeTab === "comms-overview" && <CommsOverview password={password} />}
