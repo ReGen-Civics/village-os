@@ -37,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
@@ -7695,6 +7695,24 @@ export default function Admin() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+  // WHAT IS DRAWN FOLLOWS THE ADDRESS, however it changed under /admin: a row's link to an old tab pressed inside a
+  // place's view (the Hall's "Read the report", "Open the form"), a redirect, Back, a typed address. The router's search
+  // redraws Admin on every change; `place` and `view` when present, otherwise the tab, settled to where it lives now.
+  // A change Admin made itself already matches, so this sets nothing then.
+  const addressSearch = useSearch();
+  useEffect(() => {
+    // Only Admin's own address: a redirect away (the Module Library's old tab to /modules) is not followed here.
+    if (window.location.pathname.replace(/\/+$/, "") !== "/admin") return;
+    const search = settleTabAddress();
+    const nextView = viewFromSearch(search);
+    const named = !!new URLSearchParams(search).get("tab");
+    const nextTab = tabFromSearch(search);
+    const moved = nextTab !== tabNow.current;
+    setActiveTabState(nextTab);
+    setTabNamed(named);
+    setViewNamed((was) => (JSON.stringify(was) === JSON.stringify(nextView) ? was : nextView));
+    if (moved) window.scrollTo({ top: 0 });
+  }, [addressSearch]);
   // Drives where the setup panel sits in the nav and what it's called: a front
   // door while you're still setting up, ordinary settings once you're done.
   const [setupComplete, setSetupComplete] = useState(false);
