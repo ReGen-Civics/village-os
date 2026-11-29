@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decisionCounts, decisionsByDoor, doorPath, fromForms, LISTED_NOT_COUNTED } from "./reviewInbox";
-import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus, unlistedFromReviewQueue } from "./reviewInbox";
+import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus, unlistedFromFeedback, unlistedFromReviewQueue } from "./reviewInbox";
 import type { InboxItem } from "./reviewInbox";
 
 const connector = {
@@ -556,5 +556,27 @@ describe("org chart drafts (lane 4c: the lead could not find where to publish)",
       ["structure:d1", "structure", "Add a Seed Keeper role", "/governance/decisions/drafts/d1"],
       ["structure:d2", "structure", "An org chart draft with 2 changes", "/governance/decisions/drafts/d2"],
     ]);
+  });
+});
+
+describe("the feedback queue's rows beyond the 300 its list sends", () => {
+  const item = (id: string, status: string) => ({ id, kind: "bug", title: `Report ${id}`, status, created_at: "2026-11-27T00:00:00.000Z" });
+  const body = (totals: unknown, items = [item("a", "new"), item("b", "seen")]) => ({ items, ...(totals === undefined ? {} : { totals }) });
+
+  it("says how many unread wait beyond the unread rows it sent", () => {
+    // Two sent, one of them unread; the table holds 611 unread, so 610 are not in the list.
+    expect(unlistedFromFeedback(body({ all: 1204, waiting: 611 }))).toEqual({ feedback: 610 });
+    expect(unlistedFromFeedback(body({ all: 2, waiting: 1 }))).toEqual({ feedback: 0 });
+  });
+
+  it("says nothing is left out for a total below what was sent, a missing one and a nonsense one", () => {
+    expect(unlistedFromFeedback(body({ all: 2, waiting: 0 }))).toEqual({ feedback: 0 });
+    for (const bad of [undefined, null, "x", {}, { waiting: "many" }, { waiting: Number.NaN }]) expect(unlistedFromFeedback(body(bad))).toEqual({ feedback: 0 });
+    for (const bad of [null, 5, "x"]) expect(unlistedFromFeedback(bad)).toEqual({ feedback: 0 });
+  });
+
+  it("the feedback read names how to count it", () => {
+    expect(unlistedFromFeedback).toBeTypeOf("function");
+    expect(INBOX_READS.find((r) => r.path === "/api/admin/feedback")?.unlisted).toBe(unlistedFromFeedback);
   });
 });
