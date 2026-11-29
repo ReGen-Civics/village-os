@@ -23,7 +23,7 @@ import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
-import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
+import { changedKeys, confirmLeave, installLeaveGuard } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
@@ -7699,6 +7699,14 @@ export default function Admin() {
   // place's view (the Hall's "Read the report", "Open the form"), a redirect, Back, a typed address. The router's search
   // redraws Admin on every change; `place` and `view` when present, otherwise the tab, settled to where it lives now.
   // A change Admin made itself already matches, so this sets nothing then.
+  // UNSAVED EDITS ASK FIRST, exactly as a tab switch does (lib/unsavedChanges.ts, the same words), before anything is
+  // drawn: a link press is asked by the leave guard's click listener (installed here too, so a surface that only counts
+  // its changes is covered); a change made any other way is asked here. Staying puts the address back where it was.
+  useEffect(() => { installLeaveGuard(); }, []);
+  const drawnKey = (tab: string, named: boolean, view: unknown) => JSON.stringify([tab, named, view]);
+  const drawn = useRef(drawnKey(activeTab, tabNamed, viewNamed));
+  const drawnHref = useRef(window.location.href);
+  useEffect(() => { drawn.current = drawnKey(activeTab, tabNamed, viewNamed); drawnHref.current = window.location.href; }, [activeTab, tabNamed, viewNamed]);
   const addressSearch = useSearch();
   useEffect(() => {
     // Only Admin's own address: a redirect away (the Module Library's old tab to /modules) is not followed here.
@@ -7707,6 +7715,11 @@ export default function Admin() {
     const nextView = viewFromSearch(search);
     const named = !!new URLSearchParams(search).get("tab");
     const nextTab = tabFromSearch(search);
+    if (drawnKey(nextTab, named, nextView) !== drawn.current && !confirmLeave()) {
+      window.history.replaceState(window.history.state, "", drawnHref.current);
+      return;
+    }
+    drawnHref.current = window.location.href;
     const moved = nextTab !== tabNow.current;
     setActiveTabState(nextTab);
     setTabNamed(named);
