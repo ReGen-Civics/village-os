@@ -16,7 +16,6 @@ vi.mock("@/pages/OpenProposal", () => ({
   },
 }));
 const panels: Array<{ appId: string; version: number }> = [];
-vi.mock("@/components/admin/gardenOutside/OutsidePageView", () => ({ OutsidePageView: ({ page }: { page?: string }) => <div data-testid="outside">outside {page}</div> }));
 vi.mock("./NextAct", () => ({
   default: ({ appId, version }: { appId: string; version: number }) => {
     panels.push({ appId, version });
@@ -56,15 +55,15 @@ describe("one application, inside the Gate", () => {
     expect(panels[panels.length - 1].version).toBe(2);
   });
 
-  it("draws a member's application as its own page inside the Gate, and says an address that names none names none", () => {
+  it("opens a member's application on its own page by a link, and says an address that names none names none", () => {
     const { container, unmount } = render(<ApplicationPath appRef="sa-77" />);
     // The application's own id once, and the doubled form still lands on the same page.
     const doubled = render(<ApplicationPath appRef="sa-sa-77" />);
-    expect(doubled.container.querySelector("[data-testid=outside]")?.textContent).toBe("outside /role-applications/sa-77");
+    expect(doubled.container.querySelector("[data-gate-member-application] a")?.getAttribute("href")).toBe("/role-applications/sa-77");
     doubled.unmount();
     expect(seen).toHaveLength(0);
     expect(panels).toHaveLength(0);
-    expect(container.querySelector("[data-gate-member-application] [data-testid=outside]")?.textContent).toBe("outside /role-applications/sa-77");
+    expect(container.querySelector("[data-gate-member-application] a")?.getAttribute("href")).toBe("/role-applications/sa-77");
     unmount();
     render(<ApplicationPath appRef={undefined} />);
     expect(screen.getByRole("alert").textContent).toContain("This address names no application.");

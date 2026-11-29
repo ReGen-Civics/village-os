@@ -13,7 +13,6 @@
 import "./gate.css";
 import { useState, type ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
-import { OutsidePageView } from "@/components/admin/gardenOutside/OutsidePageView";
 import { OpenProposalBody } from "@/pages/OpenProposal";
 import NextAct from "./NextAct";
 
@@ -34,7 +33,7 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
   const id = opIdOf(appRef);
   // After every press the page below reloads itself and says so here, and the panel above reads again.
   const [version, setVersion] = useState(0);
-  // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, drawn inside the Gate by the shell's view of a page beside Admin.
+  // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, opened by a link for now (drawn inside the Gate once the pages beside Admin are on this tree).
   // Its path (the call cards, the member's four stones) is the later half of step 5.
   const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
   return (
@@ -45,9 +44,11 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
           <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
         </>
       ) : memberPage ? (
-        <div data-gate-member-application="">
-          <OutsidePageView page={memberPage} />
-        </div>
+        <p className="gate-note" data-gate-member-application="">
+          <Trans context="admin gate, a member's application not drawn here yet">
+            A member's application opens on its own page for now. <a className="gate-open" href={memberPage}>Open it</a>
+          </Trans>
+        </p>
       ) : (
         <p className="gate-note" role="alert"><Trans context="admin gate, an address that names no application">This address names no application. Go back to Coming in and open one.</Trans></p>
       )}
