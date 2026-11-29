@@ -89,7 +89,6 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
-import { hallFromReview } from "@/components/admin/hall/hallAddress";
 import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
@@ -7738,12 +7737,12 @@ export default function Admin() {
     const seen = viewFromSearch(adminSearch);
     if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
-  // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
-  // has a `page` view on that view (its old address, ?tab=outside, keeps working).
+  // In the garden an outside page lands on its place's own view: a page whose place has a `page` view on that view
+  // (its old address, ?tab=outside, keeps working).
   const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
   useEffect(() => {
     if (!movesTo) return;
-    const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
+    const to = landingOf(movesTo, window.location.hash);
     if (!to) return;
     adminNavigate(to, { replace: true });
     setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));

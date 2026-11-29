@@ -53,7 +53,7 @@ describe("an outside page inside the garden", () => {
     expect(landingOf(board, "", (place, view) => place === "stage" && view === "page")).toBe(`/admin?place=stage&view=page&page=${encodeURIComponent("/project-history")}`);
     expect(landingOf(board, "#plan", (place, view) => place === "stage" && (view === "board" || view === "page"))).toBe("/admin?place=stage&view=board#plan");
     const work = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/work")}`);
-    expect(landingOf(work)).toBe("/admin?place=hall&view=approvals");
+    expect(landingOf(work, "", (place, view) => place === "hall" && view === "page")).toBe(`/admin?place=hall&view=page&page=${encodeURIComponent("/governance/work")}`);
     expect(landingOf(null)).toBeNull();
   });
 

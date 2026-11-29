@@ -71,11 +71,10 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
     place: "hall",
     pages: [
-      // The Hall's own views are the review list (components/admin/hall/place.ts): not listed again here.
-      { path: "/admin/review", label: "Review" },
-      { path: "/admin/proposals", label: "Proposed changes" },
-      { path: "/governance/work", label: "Approvals", href: "/governance/work", view: "approvals" },
-      { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance", view: "decisions" },
+      { path: "/admin/review", label: "Review", href: "/admin/review" },
+      { path: "/admin/proposals", label: "Proposed changes", href: "/admin/proposals" },
+      { path: "/governance/work", label: "Approvals", href: "/governance/work" },
+      { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
       { path: "/review/structure/:batchId", label: "Structure review" },
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
