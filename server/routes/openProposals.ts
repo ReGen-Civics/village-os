@@ -122,6 +122,7 @@ import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetter
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
 import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1026,12 +1027,15 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/admin/open-proposals", async (req, res) => {
     const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
+    // The welcome guide reads the desk too, read only (Rye, 29 Nov 2026; `applicants.read`, server/lib/applicantReaders.ts):
+    // the list and its recordings, never the settings, the links' acts or a transcription.
+    const guide = !welcomer && (await readsApplicants(req, deps));
+    if (!welcomer && !guide && !(await guardCapability(req, res, "intake.moderate"))) return;
     const pool = getPool();
-    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
-    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
+    // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
+    // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
-    const hears = hearer.admin || welcomer;
+    const hears = hearer.admin || welcomer || guide;
     const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1149,8 +1153,10 @@ export function register(app: Express, deps: Deps): void {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
+    const listens = welcomer || (await readsApplicants(req, deps));
+    if (!listens && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!listens && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;

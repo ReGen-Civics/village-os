@@ -5,6 +5,7 @@
  * work is server/lib/applicantOnboarding.ts.
  *
  *   GET  /api/governance/applications/:ref/walkthrough             the stage track, references and scorecards this reader may read
+ *                                                                  (the welcome guide, `applicants.read`, reads all of it, read only)
  *   POST /api/governance/applications/:ref/shortlist               shortlist, or not (one answer)
  *   POST /api/governance/applications/:ref/references/ask          ask the applicant for references (the letter goes once)
  *   POST /api/governance/applications/:ref/references/:id/owner    give a reference to a role or a member
@@ -42,6 +43,7 @@ import { addConversationFile, addConversationText, bookedByTeam, conversationFil
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
+import { readsApplicants, type ApplicantReaderDeps } from "../lib/applicantReaders";
 
 const TOKEN_MAX = 300;
 const MINUTE = 60_000;
@@ -55,6 +57,8 @@ export interface OnboardingRouteDeps {
   clientIp?(req: any): string;
   /** The private folder the conversations' files live in, outside the uploads volume. Absent refuses file uploads. */
   noteFilesDir?: string;
+  /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
+  mayAct?: ApplicantReaderDeps["mayAct"];
 }
 
 export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteDeps): void {
@@ -71,6 +75,9 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     }
     return viewer;
   }
+
+  /** The welcome guide (`applicants.read`): asked by the two reads below, the walkthrough and a note's file, and no act. */
+  const guideOf = (req: any): Promise<boolean> => readsApplicants(req, { getPool: work.getPool, authedUser, mayAct: deps.mayAct });
 
   const refOf = (req: any): string | null => {
     const ref = String(req.params.ref ?? "");
@@ -108,7 +115,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!viewer) return;
     if (await overLimit(`application-walkthrough:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await walkthroughFor(work, ref, String(viewer.id)) : null;
+    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req) }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "private, no-store").json({ walkthrough: view });
@@ -288,7 +295,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const ref = refOf(req);
     const id = idOf(req);
     // Anybody who may not read this conversation gets the same 404 as a stranger, the applicant included.
-    const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id) : null;
+    const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id, { guide: await guideOf(req) }) : null;
     const where = file ? noteFilePath(file.fileName) : null;
     if (!file || !where || !fs.existsSync(where)) return res.status(404).json(NOT_HERE);
     const safeName = path.basename(file.originalName).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";

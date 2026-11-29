@@ -511,7 +511,7 @@ export interface ScorecardView {
  * viewer's own card is always theirs. A card is named by the interviewing
  * ROLE, never the person. The applicant gets `null`: nothing at all.
  */
-export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string): Promise<ScorecardView | null> {
+export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean } = {}): Promise<ScorecardView | null> {
   const pool = deps.getPool();
   const d = await confirmedDetail(pool, ref);
   if (!d) return null;
@@ -523,7 +523,9 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const submitted = scores.some((s) => s.scorerUserId === viewerId);
   // The placers, the welcoming role and the community role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
   const seatHolders = await applicationDeciders(deps);
-  const mayRead = mayReadScorecards({
+  // The welcome guide (`applicants.read`, asked by the read door) reads every scorecard and scores none: `mayScore`
+  // below reads the conversation roles they hold, and `submitScore` asks again.
+  const mayRead = (!!opts.guide && !recused) || mayReadScorecards({
     isApplicant: false,
     isInterviewer: interviews.some((i) => heldRoles.has(i.roleId)),
     hasSubmitted: submitted,

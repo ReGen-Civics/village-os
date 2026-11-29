@@ -80,6 +80,7 @@ import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
 import { isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
+import { readsApplicants } from "../lib/applicantReaders";
 import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
@@ -194,6 +195,8 @@ type Deps = Pick<
   AppDeps,
   "authedUser" | "capabilityCtx" | "guardCapability" | "getPool" | "notify" | "notifyAdmins" | "overLimit" | "members" | "firstName"
 > & {
+  /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
+  mayAct?: AppDeps["mayAct"];
   /** The post office, for the email that goes with a notice. Absent in a deployment with no mail: the bell still rings. */
   postEmail?(email: OutgoingEmail): Promise<PostResult>;
   projectName?(): string;
@@ -452,6 +455,8 @@ export function register(app: Express, deps: Deps): void {
     known?: { ballot: ApplicationBallot | null; seats: SeatForCapacity[]; view: TextView | null; proposal: StoredProposal | null; asks: StoredAsk[]; askRoles: AskRoles },
     /** Who adopts it in this village, in words, while it waits (E8). The one-application read says it; the list does not. */
     whoAdopts: string | null = null,
+    /** The welcome guide's read (`applicants.read`, Rye, 29 Nov 2026): the substance, read only. Never the acts. */
+    readsAll = false,
   ) {
     const pool = getPool();
     const seats = known ? known.seats : await seatsForUpdate(pool, a.seatIds);
@@ -468,7 +473,7 @@ export function register(app: Express, deps: Deps): void {
     const rule = ruleIn && changes ? ruleIn.seatAlone : ruleIn;
     // The reads: the deciders of this one (the community role only where it decides), and the people holding the
     // welcoming role whoever decides it (Rye, 29 Nov 2026).
-    const readsIt = !!viewerId && ((rule?.who === "live-holders" && rule.holders.includes(viewerId)) || !!ruleIn?.welcomers.includes(viewerId));
+    const readsIt = !!viewerId && (readsAll || (rule?.who === "live-holders" && rule.holders.includes(viewerId)) || !!ruleIn?.welcomers.includes(viewerId));
     const asks = proposal ? (known ? known.asks : ((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [])) : [];
     // The roles the asked hold, by title, for the tally (role proposals PR D). The list reads them once for every row.
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
@@ -859,6 +864,8 @@ export function register(app: Express, deps: Deps): void {
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : null;
     const rule = await adoptionRule(viewer);
     const pool = getPool();
+    // The welcome guide reads every application's substance here, read only (server/lib/applicantReaders.ts).
+    const readsAll = await readsApplicants(req, deps);
     const all = candidate ? await applicationsOfCandidates(pool, [candidate]) : await listApplications(pool);
     const isSelf = candidate !== null && candidate === String(viewer.id);
     const held = isSelf ? await pastSeatingsWithoutApplication(pool, [candidate]) : [];
@@ -880,7 +887,7 @@ export function register(app: Express, deps: Deps): void {
           proposal: proposals.get(a.id) ?? null,
           asks: asks.get(proposals.get(a.id)?.id ?? "") ?? [],
           askRoles,
-        }),
+        }, null, readsAll),
       ),
     );
     if (candidate === null) return res.json({ applications });
@@ -1005,7 +1012,8 @@ export function register(app: Express, deps: Deps): void {
       const changes = !!proposal && changesRoles(proposal.body);
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
-    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts);
+    // The welcome guide reads its substance, read only (server/lib/applicantReaders.ts); the acts stay with the rule.
+    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, await readsApplicants(req, deps));
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
