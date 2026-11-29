@@ -27189,6 +27189,12 @@ msgctxt "PowerAffinityPanel, caption"
 msgid "Powers down the side and classes across the top. A tick means the power suits that class."
 msgstr "Poderes en el costado y clases arriba. Una marca significa que el poder le queda a esa clase."
 
+# needs-native-review: the Sun Watchtower, how many applications wait on this person, 2026-11-29
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: how many wait on this person"
+msgid "{waiting, plural, one {# waits on you} other {# wait on you}}"
+msgstr "{waiting, plural, one {# te espera} other {# te esperan}}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
@@ -29215,9 +29221,9 @@ msgstr "Horas estimadas para {0}"
 
 # needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
 #: client/src/components/admin/watchtower/VitalsView.tsx
-msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
-msgid "Your move"
-msgstr "Le toca a usted"
+#~ msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
+#~ msgid "Your move"
+#~ msgstr "Le toca a usted"
 
 #: client/src/components/roots/RootsFilterToggle.tsx
 msgctxt "roots filter, link to the profile's characters page"

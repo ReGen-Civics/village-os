@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=utf-8\n"
-"Language: es\n"
-
-# needs-native-review: the Sun Watchtower, how many applications wait on this person, 2026-11-29
-msgctxt "the Sun Watchtower, applications: how many wait on this person"
-msgid "{waiting, plural, one {# waits on you} other {# wait on you}}"
-msgstr "{waiting, plural, one {# te espera} other {# te esperan}}"

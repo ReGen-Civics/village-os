@@ -23107,6 +23107,11 @@ msgctxt "PowerAffinityPanel, caption"
 msgid "Powers down the side and classes across the top. A tick means the power suits that class."
 msgstr "Powers down the side and classes across the top. A tick means the power suits that class."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: how many wait on this person"
+msgid "{waiting, plural, one {# waits on you} other {# wait on you}}"
+msgstr "{waiting, plural, one {# waits on you} other {# wait on you}}"
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Undone. It waits in the list again."
@@ -24815,9 +24820,9 @@ msgid "Estimated hours for {0}"
 msgstr "Estimated hours for {0}"
 
 #: client/src/components/admin/watchtower/VitalsView.tsx
-msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
-msgid "Your move"
-msgstr "Your move"
+#~ msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
+#~ msgid "Your move"
+#~ msgstr "Your move"
 
 #: client/src/components/roots/RootsFilterToggle.tsx
 msgctxt "roots filter, link to the profile's characters page"
