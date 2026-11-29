@@ -516,7 +516,7 @@ export interface Walkthrough {
  * interviews on it: they get the same 404 as a stranger. The applicant always
  * gets null.
  */
-export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean } = {}): Promise<Walkthrough | null> {
+export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean } = {}): Promise<Walkthrough | null> {
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   // A member's own application walks only its references here, and only when it asks for them: a first long-term
@@ -611,7 +611,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     },
     roles: mayAssign ? await review.activeRoles(pool) : [],
     members: s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
-    scorecards: await scorecardsFor(deps, ref, viewerId, { guide: s.guide }),
+    scorecards: await scorecardsFor(deps, ref, viewerId, { guide: s.guide, interviewer: s.guide && !!opts.interviewer }),
     guide: await guideFor(deps, ref, s, viewerId),
     conversations: await conversationNotesFor(deps, ref, s, viewerId, interviews),
     reflections: await reflectionsFor(deps, ref, s, interviews),
@@ -766,14 +766,23 @@ async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, 
   }));
 }
 
+/**
+ * The interviewer's own notes (Rye, 29 Nov 2026, asked whether interviewer-badge holders also write their interview
+ * notes and scores: "Yes"). `interviewer`: the route asked `writesAsInterviewer` (server/lib/applicantReaders.ts), a
+ * person holding `applicants.read`, never through the connector, never an agent account. It writes the holder's OWN
+ * note on any conversation of an application that is not their own; `standingOf` never sets it.
+ */
+export type InterviewerWrite = { interviewer?: boolean };
+
 /** The conversation a note is added to, when the viewer may write there. */
-async function writableConversation(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number): Promise<{ ok: true; interview: review.StoredInterview } | Refusal> {
+async function writableConversation(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, opts: InterviewerWrite = {}): Promise<{ ok: true; interview: review.StoredInterview } | Refusal> {
   const pool = deps.getPool();
   const interview = await review.interviewById(pool, interviewId);
   if (!interview || interview.ref !== ref) return refuse(404, "not_found", NOTES_WORDS.notFound);
   const s = await standingOf(deps, ref, viewerId);
+  const interviewer = !!opts.interviewer && !s.isApplicant && !s.recused;
   // Anybody who may not read this conversation gets the same 404 as a stranger (QA round 1).
-  if (!readsConversation(s, interview.roleId)) return refuse(404, "not_found", NOTES_WORDS.notFound);
+  if (!readsConversation(s, interview.roleId) && !interviewer) return refuse(404, "not_found", NOTES_WORDS.notFound);
   // A decided application takes no new note or booked date, and a conversation not yet opened has none (QA round 5).
   if ((await review.stepsOf(pool, ref)).some((x) => x.kind === "decided")) return refuse(409, "decided", NOTES_WORDS.decided);
   if (interview.state === "waiting") return refuse(409, "not_open", NOTES_WORDS.notOpen);
@@ -781,8 +790,8 @@ async function writableConversation(deps: ReviewDeps, ref: string, viewerId: str
 }
 
 /** A written note on one conversation. The other readers get a bell notice; the applicant never does. */
-export async function addConversationText(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, raw: unknown): Promise<{ ok: true; id: number } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+export async function addConversationText(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, raw: unknown, opts: InterviewerWrite = {}): Promise<{ ok: true; id: number } | Refusal> {
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   if (!at.ok) return at;
   const read = readNoteBody(raw);
   if (!read.ok) return refuse(400, read.error, read.error === "empty" ? NOTES_WORDS.empty : NOTES_WORDS.tooLong);
@@ -792,8 +801,8 @@ export async function addConversationText(deps: ReviewDeps, ref: string, viewerI
 }
 
 /** Whether the viewer may add a file to one conversation, checked before its bytes are stored. */
-export async function mayAddConversationFile(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number): Promise<{ ok: true } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+export async function mayAddConversationFile(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, opts: InterviewerWrite = {}): Promise<{ ok: true } | Refusal> {
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   return at.ok ? { ok: true } : at;
 }
 
@@ -804,8 +813,9 @@ export async function addConversationFile(
   viewerId: string,
   interviewId: number,
   f: { kind: ConversationNoteKind; fileName: string; originalName: string },
+  opts: InterviewerWrite = {},
 ): Promise<{ ok: true; id: number } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   if (!at.ok) return at;
   if (f.kind === "text" || !CONVERSATION_NOTE_KINDS.includes(f.kind)) return refuse(400, "kind", NOTES_WORDS.wrongType);
   const id = await notesRepo.addConversationNote(deps.getPool(), { ref, interviewId, authorUserId: viewerId, kind: f.kind, body: null, fileName: f.fileName, originalName: f.originalName.slice(0, 255), at: deps.now() });
@@ -814,13 +824,15 @@ export async function addConversationFile(
 }
 
 /** The author takes their note or file off. */
-export async function removeConversationNote(deps: ReviewDeps, ref: string, viewerId: string, id: number): Promise<{ ok: true } | Refusal> {
+export async function removeConversationNote(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: InterviewerWrite = {}): Promise<{ ok: true } | Refusal> {
   const pool = deps.getPool();
   const note = await notesRepo.conversationNoteById(pool, ref, id);
   if (!note) return refuse(404, "not_found", NOTES_WORDS.notFound);
   // A non-reader learns nothing, not even that the note exists; a reader who did not write it is told why.
   const interview = await review.interviewById(pool, note.interviewId);
-  if (!interview || !readsConversation(await standingOf(deps, ref, viewerId), interview.roleId)) return refuse(404, "not_found", NOTES_WORDS.notFound);
+  const s = await standingOf(deps, ref, viewerId);
+  const interviewer = !!opts.interviewer && !s.isApplicant && !s.recused;
+  if (!interview || (!readsConversation(s, interview.roleId) && !interviewer)) return refuse(404, "not_found", NOTES_WORDS.notFound);
   if (!mayRemoveNote(note.authorUserId, viewerId)) return refuse(403, "not_yours", NOTES_WORDS.notYours);
   return (await notesRepo.removeConversationNote(pool, ref, id, viewerId)) ? { ok: true } : refuse(404, "not_found", NOTES_WORDS.notFound);
 }

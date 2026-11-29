@@ -403,7 +403,7 @@ export const POWERS: readonly PowerEntry[] = [
   {
     capability: "applicants.read",
     title: "Welcome guide or interviewer",
-    surface: "Reading the applications desk, each application with its files and voice, the walkthrough, the scorecards and the conversations' notes",
+    surface: "Reading the applications desk, each application with its files and voice, the walkthrough, the scorecards and the conversations' notes, and writing one's own interview notes and scorecard",
     routes: [
       "/api/admin/open-proposals",
       "/api/admin/open-proposals/:id/voice/:noteId",
@@ -411,6 +411,9 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/governance/applications/:ref/walkthrough",
       "/api/governance/applications/:ref/scorecards",
       "/api/governance/applications/:ref/conversation-notes/:id/file",
+      "/api/governance/applications/:ref/interviews/:id/notes",
+      "/api/governance/applications/:ref/conversation-notes/:id",
+      "/api/governance/applications/:ref/interviews/:id/score",
     ],
   },
 ];
@@ -527,8 +530,8 @@ export const WIRED_BUT_HELD_BACK: Readonly<Record<string, string>> = {
     "It is a way of looking, given to a welcome guide or an interviewer by a badge or a role. Every " +
     "door it opens already lets in the people it let in before, administrators among them, so " +
     "nothing in the product turns anybody away on this key alone and there is no door to hand to " +
-    "the village. It reads only: deciding, moving a stage, scoring, notes and replies stay with " +
-    "the doors that had them.",
+    "the village. It reads, and writes only its holder's own interview notes and scorecard: " +
+    "deciding, moving a stage, replies and letters stay with the doors that had them.",
 };
 
 /**

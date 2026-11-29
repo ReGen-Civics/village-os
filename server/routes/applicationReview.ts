@@ -47,7 +47,7 @@ import {
 } from "../lib/applicationReview";
 import { decideRule, placeOnRoles } from "../lib/openProposalDecide";
 import { welcomesPeople } from "../lib/onboardingRole";
-import { readsApplicants } from "../lib/applicantReaders";
+import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
 import { addressAccount } from "../lib/applicantAccount";
 import { askForNewInvitation } from "../lib/applicantFollowups";
 import { registerJob } from "../lib/scheduler";
@@ -310,7 +310,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (await overLimit(`application-scorecards:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
     // The welcome guide reads every scorecard, read only (`applicants.read`, server/lib/applicantReaders.ts).
-    const view = ref ? await scorecardsFor(work, ref, String(viewer.id), { guide: await readsApplicants(req, deps) }) : null;
+    const view = ref ? await scorecardsFor(work, ref, String(viewer.id), { guide: await readsApplicants(req, deps), interviewer: await writesAsInterviewer(req, deps) }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "no-store").json({ scorecards: view, words: view.mayRead ? null : REVIEW_WORDS.mayNotRead });
@@ -323,7 +323,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const ref = refOf(req);
     const interviewId = Number(req.params.id);
     if (!ref || !Number.isInteger(interviewId) || interviewId < 1) return res.status(404).json(NOT_HERE);
-    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body });
+    // The interviewer badge writes its holder's own scorecard (Rye, 29 Nov 2026: "Yes"): a person, never the connector.
+    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body, interviewer: await writesAsInterviewer(req, deps) });
     if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
     res.json({ success: true, scoresIn: out.scoresIn });
   });

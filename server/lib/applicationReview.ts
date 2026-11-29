@@ -330,7 +330,14 @@ async function decided(db: Db, ref: string): Promise<boolean> {
  * evidence. When it was the last, "interviews done" is stamped and, where the
  * village asked for it, the circle's consent round opens.
  */
-export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewId: number; scorerId: string; body: unknown }): Promise<ScoreOutcome> {
+/**
+ * `interviewer`: the route asked `writesAsInterviewer` (server/lib/applicantReaders.ts): a person holding the
+ * "Welcome guide / interviewer" badge's key, never through the connector, never an agent account (Rye, 29 Nov 2026,
+ * asked whether interviewer-badge holders also write their interview notes and scores: "Yes"). It counts them an
+ * interviewer of the conversation that is open, so they write their OWN scorecard there, by the same rules as anybody:
+ * never on their own application, never once they stepped out, once per conversation.
+ */
+export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewId: number; scorerId: string; body: unknown; interviewer?: boolean }): Promise<ScoreOutcome> {
   const pool = deps.getPool();
   const at = deps.now();
   const d = await confirmedDetail(pool, p.ref);
@@ -353,7 +360,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
     if (iv.state === "skipped") return { ok: false, status: 409, error: REVIEW_WORDS.gone };
     const open = currentInterview(list);
     if (iv.state !== "open" || !open || open.id !== iv.id) return { ok: false, status: 409, error: REVIEW_WORDS.notYourTurn };
-    if (!(await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    if (!p.interviewer && !(await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
     if (!(await repo.closeInterviewScored(conn, iv.id, p.scorerId, at))) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
     await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
     await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
@@ -511,7 +518,7 @@ export interface ScorecardView {
  * viewer's own card is always theirs. A card is named by the interviewing
  * ROLE, never the person. The applicant gets `null`: nothing at all.
  */
-export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean } = {}): Promise<ScorecardView | null> {
+export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean } = {}): Promise<ScorecardView | null> {
   const pool = deps.getPool();
   const d = await confirmedDetail(pool, ref);
   if (!d) return null;
@@ -536,7 +543,8 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   });
   const names = await repo.roleNamesById(pool, interviews.map((i) => i.roleId));
   const cur = currentInterview(interviews);
-  const mine = cur && heldRoles.has(cur.roleId) && !recused ? cur : null;
+  // The interviewer badge scores the conversation that is open (Rye, 29 Nov 2026: "Yes"), as `submitScore` lets it.
+  const mine = cur && (heldRoles.has(cur.roleId) || !!opts.interviewer) && !recused ? cur : null;
   return {
     criteria: d.criteria,
     booking: { mode: d.mode, words: bookingWords(interviews.map((i) => names.get(i.roleId) ?? i.roleId)) },

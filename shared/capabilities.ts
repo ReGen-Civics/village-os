@@ -261,13 +261,15 @@ export type Capability =
   // ── The welcome guide's read (Rye, 29 Nov 2026) ─────────────────────────
   //
   // "a badge for "welcome guide / interviewer" that we can give to any member
-  // who would then be able to see everything in the onboarding process". READ
-  // ONLY: the applications desk, every application's page with its substance,
-  // files and voice, the walkthrough, the scorecards and the conversations'
-  // notes. It opens no act: deciding, moving a stage, writing a note or a
-  // score, a reply, a letter, the desk's settings and role cards all stay with
-  // the doors that had them. Role-only (no stage unlocks it) and badge-grantable.
-  | "applicants.read"; // see everything in the onboarding process, read only
+  // who would then be able to see everything in the onboarding process": the
+  // applications desk, every application's page with its substance, files and
+  // voice, the walkthrough, the scorecards and the conversations' notes. And,
+  // asked whether interviewer-badge holders also write their interview notes
+  // and scores, "Yes": the holder's OWN notes and scorecard, as a person. It
+  // opens no decision: adopting, declining, terms, a stage move, a reply, a
+  // letter, the desk's settings and role cards all stay with the doors that had
+  // them. Role-only (no stage unlocks it) and badge-grantable.
+  | "applicants.read"; // see everything in the onboarding process, and write your own interview notes and scores
 
 /**
  * The canonical list, as a VALUE: badge validation and unlock diffs iterate
@@ -417,7 +419,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "operator.secrets": "Write the village's provider keys and email sender",
   "operator.recover": "Run the village's repair tools",
   "qa.live_view": "See the live game read-only, signed in as yourself, through a personal QA token",
-  "applicants.read": "See everything in the onboarding process, read only",
+  "applicants.read": "See everything in the onboarding process, and write your own interview notes and scores",
 };
 
 /**
@@ -1136,8 +1138,8 @@ export const DENIABLE: Record<Capability, boolean> = {
   "operator.recover": true,
   // A job: looking at the live game for QA. Taking it away silences no voice.
   "qa.live_view": true,
-  // A job too: reading the onboarding process as a welcome guide or interviewer. A warning
-  // may pause it; it is nobody's say in a decision.
+  // A job too: reading the onboarding process, and keeping one's own interview notes and
+  // scores, as a welcome guide or interviewer. A warning may pause it; it decides nothing.
   "applicants.read": true,
 };
 
@@ -1307,7 +1309,8 @@ export const BADGE_GRANTABLE: Record<Capability, boolean> = {
   "companion.use": true,
   "module.switch": true,
   // The badge the ruling names (Rye, 29 Nov 2026: "a badge for "welcome guide / interviewer"
-  // that we can give to any member"). Read only, so a badge is the honest way to give it.
+  // that we can give to any member"). It reads, and writes only its holder's own notes and
+  // scores, so a badge is the honest way to give it.
   "applicants.read": true,
 };
 
