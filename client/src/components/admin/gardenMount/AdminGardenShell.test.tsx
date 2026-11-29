@@ -26,7 +26,8 @@ vi.mock("./useLanterns", () => ({
   },
 }));
 
-import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import type { ReactNode } from "react";
+import AdminGardenShell, { SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -37,8 +38,9 @@ const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<t
 
 const MENU = navGroups(true);
 
-function wide(on: boolean) {
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+// `short`: the window is also short (under about 860 tall), so the band folds into the header's row.
+function wide(on: boolean, short = false) {
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q === SHORT_WIDE ? on && short : on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 }
 
@@ -223,6 +225,19 @@ describe("the band", () => {
     expect(screen.getByText("Launch · 2 open")).toBeTruthy();
     expect(screen.getByText("Journey to Launch: 2 blocking items open")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
+  });
+
+  it("on a short wide window, folds into the header's row on one line: the short words show, the sentence is read aloud", () => {
+    wide(true, true);
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    const header = vi.fn((_title: unknown, inline?: ReactNode) => <div data-testid="header">{inline}</div>);
+    show({ header });
+    expect(header.mock.calls.at(-1)?.[1]).toBeTruthy();
+    const band = within(screen.getByTestId("header")).getByRole("region", { name: "Where the village stands" });
+    expect(band.querySelector(".gd-band-short")?.textContent).toContain("Launch · 2 open");
+    expect(band.querySelector(".sr-only")?.textContent).toContain("Journey to Launch: 2 blocking items open");
+    expect(within(band).getByRole("link", { name: "See the road to launch" })).toBeTruthy();
+    expect(document.querySelectorAll(".gd-band")).toHaveLength(1);
   });
 
   it("with nothing to say about launch, names the village and offers no door", () => {

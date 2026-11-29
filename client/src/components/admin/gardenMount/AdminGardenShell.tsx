@@ -203,10 +203,15 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     return { place, note: t({ message: "Nothing here is open to you.", context: "admin garden, a place with no page for this person" }) };
   });
 
+  // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
+  // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
+  const folded = useShortWide();
   const band = (
     <StatusBand
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
+      // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
+      short={folded && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switches: "Guide first" or "Dashboard" (only while the dock is on), then the Grounds or the Desk.
       switches={switches ?? <GardenSwitches />}
@@ -214,9 +219,6 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     />
   );
 
-  // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
-  // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
-  const folded = useShortWide();
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;

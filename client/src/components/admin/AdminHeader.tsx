@@ -80,7 +80,8 @@ export default function AdminHeader({
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
       <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="min-w-0">
+        {/* With the band folded in beside it, the title gives the band the room (the help line is whole on hover). */}
+        <div className={inline ? "min-w-0 lg:max-w-xs" : "min-w-0"}>
           <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {eyebrow}
             {host && (
@@ -92,7 +93,7 @@ export default function AdminHeader({
           </p>
           <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <p className="min-w-0 max-w-full truncate text-muted-foreground">{page.help}</p>
+            <p className="min-w-0 max-w-full truncate text-muted-foreground" title={page.help}>{page.help}</p>
             {!grounds && !title && tabHasFilters(tab) && (
               <a
                 href={`#${ADMIN_FILTERS_ID}`}
