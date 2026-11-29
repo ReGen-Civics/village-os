@@ -468,6 +468,11 @@ msgctxt "the bell: why a notice of this kind matters, kind application_reference
 msgid "Your application is for your first long-term role, so references are asked. Add them on your application's page."
 msgstr "Your application is for your first long-term role, so references are asked. Add them on your application's page."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: this moon's purse"
+msgid "Money"
+msgstr "Money"
+
 #: client/src/components/hiddenMap/PhotoPicker.tsx
 msgid "This photo carries no location. Paste the place or tap the map instead."
 msgstr "This photo carries no location. Paste the place or tap the map instead."
@@ -942,6 +947,11 @@ msgstr "Spent so far: {0}"
 msgctxt "role card rewards explainer: heading"
 msgid "Your agreement"
 msgstr "Your agreement"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: applications waiting on you"
+msgid "Applications"
+msgstr "Applications"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: heading"
@@ -5677,6 +5687,11 @@ msgctxt "photo reports queue"
 msgid "The reported photo"
 msgstr "The reported photo"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: no moon purse is set"
+msgid "No purse set for this moon"
+msgstr "No purse set for this moon"
+
 #: client/src/components/admin/AgentPathTree.tsx
 msgctxt "agent paths, search hint"
 msgid "A word, a path or GET"
@@ -6225,6 +6240,11 @@ msgstr "example"
 msgctxt "place page"
 msgid "Be the first to add one."
 msgstr "Be the first to add one."
+
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, what it holds"
+msgid "The village's vitals"
+msgstr "The village's vitals"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: THANKS_WORDS: heading"
@@ -7969,6 +7989,11 @@ msgstr "The database did not answer the server's own check. Members may be seein
 #: client/src/pages/Governance.tsx
 #~ msgid "Who approves each kind of decision, who is asked first, who is told, and how it is made. These answers come from the rules this village runs on today, so they change when the village changes them."
 #~ msgstr "Who approves each kind of decision, who is asked first, who is told, and how it is made. These answers come from the rules this village runs on today, so they change when the village changes them."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: whether the village's mail is live"
+msgid "Mail"
+msgstr "Mail"
 
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgid "How it is doing"
@@ -12111,6 +12136,11 @@ msgctxt "ProfileImportDoor, p"
 msgid "Opening..."
 msgstr "Opening..."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: the vote carried"
+msgid "The vote carried. The Game has begun."
+msgstr "The vote carried. The Game has begun."
+
 #: client/src/components/Layout.tsx
 msgctxt "site header: the phone's Paths button"
 msgid "Paths"
@@ -12449,6 +12479,11 @@ msgstr "Paste"
 msgctxt "SeatVendorFacts, button"
 msgid "See what {serviceName} holds"
 msgstr "See what {serviceName} holds"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off, its line"
+msgid "The village's messages are switched off."
+msgstr "The village's messages are switched off."
 
 #: client/src/components/calendar/LayerChips.tsx
 msgctxt "LayerChips, aria-label"
@@ -13383,6 +13418,11 @@ msgctxt "applicant onboarding: startNow.ask"
 msgid "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this."
 msgstr "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, read a vital again after its read failed"
+msgid "Try again"
+msgstr "Try again"
+
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, draft not decided"
 msgid "Org chart draft not decided within 2 business days"
@@ -13557,6 +13597,11 @@ msgstr "Budget line"
 msgctxt "game variable governance.default_method, choice consent, hint"
 msgid "Passes when no reasoned objection stands."
 msgstr "Passes when no reasoned objection stands."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Spring's verdict"
+msgid "Health"
+msgstr "Health"
 
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
 #: client/src/components/canvas/DecisionMatrixRows.tsx
@@ -15886,6 +15931,11 @@ msgstr "Every place on the land as a living invitation, from the first idea to a
 #~ msgid "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 #~ msgstr "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off"
+msgid "Off"
+msgstr "Off"
+
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what a stone is for"
 msgid "What members gave before the Game began, recorded so the launch can honour it."
@@ -16618,6 +16668,11 @@ msgstr "Set up your AI guide first"
 msgctxt "role sign sheet, not answered"
 msgid "Not answered within 2 business days"
 msgstr "Not answered within 2 business days"
+
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, the line under its name"
+msgid "The village's vitals, each one a door to its building"
+msgstr "The village's vitals, each one a door to its building"
 
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "delete a change request"
@@ -17887,6 +17942,11 @@ msgctxt "site menu"
 msgid "About"
 msgstr "About"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: days left, then its last day"
+msgid "{daysLeft, plural, one {# day left, to {lastDay}.} other {# days left, to {lastDay}.}}"
+msgstr "{daysLeft, plural, one {# day left, to {lastDay}.} other {# days left, to {lastDay}.}}"
+
 #: client/src/components/journey/EconomicsView.tsx
 msgctxt "copy settlement button"
 msgid "Copy for Hypha"
@@ -18739,6 +18799,11 @@ msgctxt "YourListCard, button"
 msgid "Undo"
 msgstr "Undo"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed"
+msgid "Not known"
+msgstr "Not known"
+
 #: client/src/components/journal/PracticePicker.tsx
 msgctxt "PracticePicker, aria-label"
 msgid "An unfinished page"
@@ -18942,6 +19007,11 @@ msgctxt "today's card: the page's heading"
 msgid "Today's card"
 msgstr "Today's card"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected and sending"
+msgid "Live"
+msgstr "Live"
+
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module moon-review, description"
@@ -19030,6 +19100,11 @@ msgstr "First seen {seen}."
 msgctxt "connector setup panel, title"
 msgid "Add the village connector to your Claude"
 msgstr "Add the village connector to your Claude"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: it has no last day set"
+msgid "It has no last day set."
+msgstr "It has no last day set."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: agendaNone"
@@ -19804,6 +19879,11 @@ msgstr "Gene Keys"
 msgctxt "review inbox: a row, what it is"
 msgid "A suggestion from Sera or an outside service"
 msgstr "A suggestion from Sera or an outside service"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: decisions waiting on you"
+msgid "What needs you"
+msgstr "What needs you"
 
 #: client/src/components/reviewInbox/DecisionsLine.tsx
 msgctxt "review inbox: header"
@@ -24644,6 +24724,11 @@ msgctxt "pricing desk"
 msgid "Estimated hours for {0}"
 msgstr "Estimated hours for {0}"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
+msgid "Your move"
+msgstr "Your move"
+
 #: client/src/components/roots/RootsFilterToggle.tsx
 msgctxt "roots filter, link to the profile's characters page"
 msgid "Change my roots"
@@ -24737,6 +24822,11 @@ msgstr "Join the waitlist"
 msgctxt "PoolPieces, p"
 msgid "More arrived than were wanted. The hub counts a delivery twice when two stewards confirm it at once, and it is fixing that. Nothing here changes what the hub recorded."
 msgstr "More arrived than were wanted. The hub counts a delivery twice when two stewards confirm it at once, and it is fixing that. Nothing here changes what the hub recorded."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the season that covers today"
+msgid "The season"
+msgstr "The season"
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -24940,6 +25030,11 @@ msgstr "Edits here go live once you press Save in the bar at the bottom."
 msgctxt "Review, h2"
 msgid "The queue did not load"
 msgstr "The queue did not load"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts a guard refused"
+msgid "{refused, plural, =0 {None refused.} one {# refused.} other {# refused.}}"
+msgstr "{refused, plural, =0 {None refused.} one {# refused.} other {# refused.}}"
 
 #: client/src/components/profile/PathFacts.tsx
 msgctxt "PathFacts, Empty"
@@ -27902,6 +27997,11 @@ msgstr "including 1 role inside {name}"
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "They aligned with the membership letter when they applied."
 #~ msgstr "They aligned with the membership letter when they applied."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: the day the oldest one arrived"
+msgid "The oldest waiting arrived {oldest}."
+msgstr "The oldest waiting arrived {oldest}."
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a fact's name"
@@ -31573,6 +31673,11 @@ msgctxt "ReserveHome, p"
 msgid "Loading the homes."
 msgstr "Loading the homes."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected, the module not open to members"
+msgid "Connected, not switched on"
+msgstr "Connected, not switched on"
+
 #: client/src/components/reviewInbox/InboxRow.tsx
 msgctxt "review inbox: item"
 msgid "Sent {sent}"
@@ -34634,6 +34739,11 @@ msgctxt "today's card: button"
 msgid "Pull today's card"
 msgstr "Pull today's card"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the stones walked"
+msgid "The road to launch"
+msgstr "The road to launch"
+
 #. placeholder {0}: problems.length
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application check"
@@ -34859,6 +34969,11 @@ msgstr "Roles"
 msgctxt "pay board"
 msgid "Approved by {approvedBy}."
 msgstr "Approved by {approvedBy}."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what is left of this moon's purse"
+msgid "{left} left"
+msgstr "{left} left"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, button"
@@ -35827,6 +35942,11 @@ msgstr "The runbook and how ready the role is to hand over, as they stand on the
 msgctxt "roster card: the roles a person holds"
 msgid "Positions"
 msgstr "Positions"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a tile's door: the building it opens"
+msgid "Open {place}"
+msgstr "Open {place}"
 
 #: client/src/pages/Decision.tsx
 msgctxt "Decision, dt"
@@ -37439,6 +37559,11 @@ msgctxt "companion welcome"
 msgid "End of Moon, how it adds up"
 msgstr "End of Moon, how it adds up"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital being read"
+msgid "Reading…"
+msgstr "Reading…"
+
 #: client/src/components/geneKeys/GeneKeysPrompt.tsx
 msgctxt "GeneKeysPrompt, Link"
 msgid "Get your Gene Keys"
@@ -38490,6 +38615,11 @@ msgstr "Where this village shares its own source code"
 msgctxt "HyphaModulePanel, h4"
 msgid "If this village changes how it decides"
 msgstr "If this village changes how it decides"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: rehearsal's line"
+msgid "Letters go to the rehearsal inbox only."
+msgstr "Letters go to the rehearsal inbox only."
 
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
@@ -39709,6 +39839,11 @@ msgctxt "role progress, the stage chain"
 msgid "From review to agreement"
 msgstr "From review to agreement"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read"
+msgid "Closed to you"
+msgstr "Closed to you"
+
 #: client/src/components/roleEdit/HistoryPanel.tsx
 msgctxt "role editor history"
 msgid "Put this change back"
@@ -40755,6 +40890,11 @@ msgstr "Every mechanic is bounded"
 msgctxt "voice clip beside an answer"
 msgid "Remove clip"
 msgstr "Remove clip"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: stones walked of the total"
+msgid "{walked} of {total} stones walked"
+msgstr "{walked} of {total} stones walked"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind gratitude"
@@ -41914,6 +42054,11 @@ msgstr "Voice:"
 msgctxt "MapVocabularyPanel, p"
 msgid "What this village calls its paths, its water and its areas, and what it calls each build phase. The map applies these the next time it loads. One word per line."
 msgstr "What this village calls its paths, its water and its areas, and what it calls each build phase. The map applies these the next time it loads. One word per line."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed, its line"
+msgid "It could not be read just now."
+msgstr "It could not be read just now."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.founding_updated_note, description"
@@ -45822,6 +45967,11 @@ msgstr "Would you invest personally or through an entity?"
 #~ msgctxt "PhotoReportsPanel, Link"
 #~ msgid "Open this place"
 #~ msgstr "Open this place"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the last test letter failed"
+msgid "The last test failed"
+msgstr "The last test failed"
 
 #: client/src/components/governance/ChangeRequestsSection.tsx
 msgctxt "decisions: the change requests section"
@@ -52642,6 +52792,11 @@ msgctxt "IdentityPackPanel, p"
 msgid "What your village looks and feels like, for the design agency to stay true to. Base art is generated once by the foundation; you regenerate it only with your own image API key."
 msgstr "What your village looks and feels like, for the design agency to stay true to. Base art is generated once by the foundation; you regenerate it only with your own image API key."
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: steps left before it is connected"
+msgid "Not connected yet"
+msgstr "Not connected yet"
+
 #: client/src/components/admin/garden/Grounds.tsx
 msgctxt "garden desk"
 msgid "Places"
@@ -53850,6 +54005,11 @@ msgstr "New amount"
 msgctxt "OrgChartTab, p"
 msgid "Nothing recorded against this role yet. Changes from here on will show up."
 msgstr "Nothing recorded against this role yet. Changes from here on will show up."
+
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, a page: the village's status at a glance"
+msgid "Vitals"
+msgstr "Vitals"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module stays, benefit 1"
@@ -55824,6 +55984,11 @@ msgctxt "hidden map page"
 msgid "Withdraw"
 msgstr "Withdraw"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: what agents did"
+msgid "Agents"
+msgstr "Agents"
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "while you wait"
 #~ msgid "Paths lit while you wait"
@@ -57326,6 +57491,11 @@ msgctxt "moon recap: MY_MOON_WORDS: taxFormSignedOn"
 msgid "Tax form signed on"
 msgstr "Tax form signed on"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: nothing waits on this person"
+msgid "Nothing waits on you"
+msgstr "Nothing waits on you"
+
 #: client/src/components/NextStepBox.tsx
 msgctxt "next step box heading"
 msgid "Your next step"
@@ -57662,6 +57832,11 @@ msgstr "{0} running."
 msgctxt "PulseTab, label"
 msgid "Reading your weeks"
 msgstr "Reading your weeks"
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: letters go to the rehearsal inbox only"
+msgid "Rehearsing"
+msgstr "Rehearsing"
 
 #. placeholder {0}: s.slug
 #: client/src/components/admin/HyphaModulePanel.tsx
@@ -58737,6 +58912,11 @@ msgctxt "guide feedback: the button that brings the panel back after a screensho
 msgid "Back to my feedback"
 msgstr "Back to my feedback"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts in the record"
+msgid "{acts, plural, one {# act in the record} other {# acts in the record}}"
+msgstr "{acts, plural, one {# act in the record} other {# acts in the record}}"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: the pay ask"
 msgid "Negotiate on the first call if chosen"
@@ -59425,6 +59605,11 @@ msgctxt "reviewer's terms panel for a proposal"
 msgid "Agreed"
 msgstr "Agreed"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: none covers today"
+msgid "No season covers today"
+msgstr "No season covers today"
+
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
 msgid "Only the people who decide your proposal see your references. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email."
@@ -59539,6 +59724,11 @@ msgstr "Times are the village's own ({zone})."
 msgctxt "sera pay"
 msgid "{who}: skipped. Nothing was sent."
 msgstr "{who}: skipped. Nothing was sent."
+
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, its plaque word"
+msgid "Vitals"
+msgstr "Vitals"
 
 #. placeholder {0}: where[read]
 #. placeholder {1}: timeOf(at, locale)
@@ -77633,6 +77823,11 @@ msgctxt "moon recap: MY_MOON_WORDS: addNewRole"
 msgid "Add a role that should exist"
 msgstr "Add a role that should exist"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: the record's read holds only the newest acts"
+msgid "Counted from the newest {newest}."
+msgstr "Counted from the newest {newest}."
+
 #: client/src/components/admin/comms/JourneyDetail.tsx
 msgctxt "JourneyDetail, button"
 msgid "Edit this step"
@@ -79139,6 +79334,11 @@ msgstr "Open it"
 #: client/src/pages/StewardJourney.tsx
 msgid "How leaving a role works"
 msgstr "How leaving a role works"
+
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place"
+msgid "The Sun Watchtower"
+msgstr "The Sun Watchtower"
 
 #: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, proposal"
@@ -81550,6 +81750,11 @@ msgctxt "guide dock, a prepared change: takes it back from waiting to be saved, 
 msgid "Remove"
 msgstr "Remove"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what this moon planned"
+msgid "Of {planned} planned this moon."
+msgstr "Of {planned} planned this moon."
+
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
 msgctxt "ModuleStewardPanel: the proposal's summary for a menu name and place"
@@ -81884,6 +82089,11 @@ msgctxt "Admin, p"
 msgid "{0} held / {1} expected {2}"
 msgstr "{0} held / {1} expected {2}"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's heading"
+msgid "The village's vitals"
+msgstr "The village's vitals"
+
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Counts toward opening your map once a member vouches for it."
 msgstr "Counts toward opening your map once a member vouches for it."
@@ -81928,6 +82138,11 @@ msgctxt "game variable org.founding_potluck_link, label"
 msgid "Where to find the next potluck"
 msgstr "Where to find the next potluck"
 
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's lede"
+msgid "Each one is read fresh from its own building. Press one to go there and dig in."
+msgstr "Each one is read fresh from its own building. Press one to go there and dig in."
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week is empty"
 msgid "Nothing is waiting to go this week."
@@ -81958,6 +82173,11 @@ msgstr "{Guide} has rested for today. The search still works on its own."
 msgctxt "prosperity packet form"
 msgid "No account needed. It takes a minute."
 msgstr "No account needed. It takes a minute."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: sending is paused"
+msgid "Paused"
+msgstr "Paused"
 
 #. placeholder {0}: data.roles.length
 #. placeholder {1}: data.roles.reduce((n, r) => n + (r.own?.pct ?? 0), 0)
@@ -88931,6 +89151,11 @@ msgstr "the cash owed"
 msgctxt "the Tower, the desk, a letter taken off the schedule to change"
 msgid "The letter is off the schedule and open on the desk. Check who it reaches and schedule it again when you are done."
 msgstr "The letter is off the schedule and open on the desk. Check who it reaches and schedule it again when you are done."
+
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read, its line"
+msgid "Its building opens it to the people who hold its power."
+msgstr "Its building opens it to the people who hold its power."
 
 #: client/src/components/GuideChat.tsx
 msgctxt "GuideChat, placeholder"

@@ -49,7 +49,7 @@
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 830,
+   "count": 831,
    "withoutWords": 0
   },
   "notice": {

@@ -554,6 +554,12 @@ msgctxt "the bell: why a notice of this kind matters, kind application_reference
 msgid "Your application is for your first long-term role, so references are asked. Add them on your application's page."
 msgstr "Su solicitud es para su primer rol a largo plazo, así que se piden referencias. Agréguelas en la página de su solicitud."
 
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: this moon's purse"
+msgid "Money"
+msgstr "Dinero"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PhotoPicker.tsx
 msgid "This photo carries no location. Paste the place or tap the map instead."
@@ -1117,6 +1123,12 @@ msgstr "Gastado hasta ahora: {0}"
 msgctxt "role card rewards explainer: heading"
 msgid "Your agreement"
 msgstr "Su acuerdo"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: applications waiting on you"
+msgid "Applications"
+msgstr "Solicitudes"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -6690,6 +6702,12 @@ msgctxt "photo reports queue"
 msgid "The reported photo"
 msgstr "La foto reportada"
 
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: no moon purse is set"
+msgid "No purse set for this moon"
+msgstr "No hay fondo fijado para esta luna"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentPathTree.tsx
 msgctxt "agent paths, search hint"
@@ -7336,6 +7354,12 @@ msgstr "ejemplo"
 msgctxt "place page"
 msgid "Be the first to add one."
 msgstr "Sea la primera persona en agregar una."
+
+# needs-native-review: the Sun Watchtower, what it holds, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, what it holds"
+msgid "The village's vitals"
+msgstr "Los signos vitales de la aldea"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -9382,6 +9406,12 @@ msgstr ""
 #: client/src/pages/Governance.tsx
 #~ msgid "Who approves each kind of decision, who is asked first, who is told, and how it is made. These answers come from the rules this village runs on today, so they change when the village changes them."
 #~ msgstr "Quién aprueba cada tipo de decisión, a quién se consulta primero, a quién se le avisa y cómo se toma. Estas respuestas vienen de las reglas con que funciona hoy esta aldea, así que cambian cuando la aldea las cambia."
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: whether the village's mail is live"
+msgid "Mail"
+msgstr "Correo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
@@ -14242,6 +14272,12 @@ msgctxt "ProfileImportDoor, p"
 msgid "Opening..."
 msgstr "Abriendo..."
 
+# needs-native-review: the Sun Watchtower, the road, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: the vote carried"
+msgid "The vote carried. The Game has begun."
+msgstr "La votación salió adelante. El Juego ha comenzado."
+
 # needs-native-review: the phone's top bar, the Paths button, 27 Nov 2026
 #: client/src/components/Layout.tsx
 msgctxt "site header: the phone's Paths button"
@@ -14643,6 +14679,12 @@ msgstr "Pegar"
 msgctxt "SeatVendorFacts, button"
 msgid "See what {serviceName} holds"
 msgstr "Ver lo que tiene {serviceName}"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off, its line"
+msgid "The village's messages are switched off."
+msgstr "Los mensajes de la aldea están apagados."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/calendar/LayerChips.tsx
@@ -15727,6 +15769,12 @@ msgctxt "applicant onboarding: startNow.ask"
 msgid "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this."
 msgstr "¿Empieza el día en que se adopta, y no el primer día de reunión general de la próxima temporada? Esto lo decide Ops."
 
+# needs-native-review: the Sun Watchtower, read again, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, read a vital again after its read failed"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, draft not decided"
@@ -15932,6 +15980,12 @@ msgstr "Partida del presupuesto"
 msgctxt "game variable governance.default_method, choice consent, hint"
 msgid "Passes when no reasoned objection stands."
 msgstr "Se aprueba cuando no queda en pie ninguna objeción razonada."
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Spring's verdict"
+msgid "Health"
+msgstr "Salud"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
@@ -18683,6 +18737,12 @@ msgstr "Cada lugar de la tierra como una invitación viva, desde la primera idea
 #~ msgid "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 #~ msgstr "Las metas de esta temporada, sostenidas por todo el pueblo. Cada círculo es una meta, y el musgo crece en ella cuando la alcanzamos juntos."
 
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the messages module is off"
+msgid "Off"
+msgstr "Apagado"
+
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what a stone is for"
@@ -19547,6 +19607,12 @@ msgstr "Primero configure su guía de IA"
 msgctxt "role sign sheet, not answered"
 msgid "Not answered within 2 business days"
 msgstr "No respondida en 2 días hábiles"
+
+# needs-native-review: the Sun Watchtower, the line under its name, 29 Nov 2026
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, the line under its name"
+msgid "The village's vitals, each one a door to its building"
+msgstr "Los signos vitales de la aldea, cada uno una puerta a su edificio"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
@@ -21054,6 +21120,12 @@ msgctxt "site menu"
 msgid "About"
 msgstr "Acerca de"
 
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: days left, then its last day"
+msgid "{daysLeft, plural, one {# day left, to {lastDay}.} other {# days left, to {lastDay}.}}"
+msgstr "{daysLeft, plural, one {Queda # día, hasta el {lastDay}.} other {Quedan # días, hasta el {lastDay}.}}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journey/EconomicsView.tsx
 msgctxt "copy settlement button"
@@ -22049,6 +22121,12 @@ msgctxt "YourListCard, button"
 msgid "Undo"
 msgstr "Deshacer"
 
+# needs-native-review: the Sun Watchtower, a failed read, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed"
+msgid "Not known"
+msgstr "No se sabe"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/PracticePicker.tsx
 msgctxt "PracticePicker, aria-label"
@@ -22296,6 +22374,12 @@ msgctxt "today's card: the page's heading"
 msgid "Today's card"
 msgstr "La carta de hoy"
 
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected and sending"
+msgid "Live"
+msgstr "En marcha"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -22399,6 +22483,12 @@ msgstr "Visto por primera vez {seen}."
 msgctxt "connector setup panel, title"
 msgid "Add the village connector to your Claude"
 msgstr "Agregue el conector de la aldea a su Claude"
+
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: it has no last day set"
+msgid "It has no last day set."
+msgstr "No tiene un último día fijado."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -23312,6 +23402,12 @@ msgstr "Gene Keys"
 msgctxt "review inbox: a row, what it is"
 msgid "A suggestion from Sera or an outside service"
 msgstr "Una sugerencia de Sera o de un servicio externo"
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: decisions waiting on you"
+msgid "What needs you"
+msgstr "Lo que le necesita"
 
 # needs-native-review: the review list's hall relief, 27 Nov 2026
 #: client/src/components/reviewInbox/DecisionsLine.tsx
@@ -29009,6 +29105,12 @@ msgctxt "pricing desk"
 msgid "Estimated hours for {0}"
 msgstr "Horas estimadas para {0}"
 
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: something waits on this person (never a count)"
+msgid "Your move"
+msgstr "Le toca a usted"
+
 #: client/src/components/roots/RootsFilterToggle.tsx
 msgctxt "roots filter, link to the profile's characters page"
 msgid "Change my roots"
@@ -29119,6 +29221,12 @@ msgstr "Únase a la lista de espera"
 msgctxt "PoolPieces, p"
 msgid "More arrived than were wanted. The hub counts a delivery twice when two stewards confirm it at once, and it is fixing that. Nothing here changes what the hub recorded."
 msgstr "Llegó más de lo que se pidió. El centro cuenta una entrega dos veces cuando dos custodios la confirman al mismo tiempo, y lo está corrigiendo. Nada de esto cambia lo que el centro registró."
+
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the season that covers today"
+msgid "The season"
+msgstr "La temporada"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
@@ -29359,6 +29467,12 @@ msgstr "Los cambios aquí se publican cuando usted presiona Guardar en la barra 
 msgctxt "Review, h2"
 msgid "The queue did not load"
 msgstr "La cola no cargó"
+
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts a guard refused"
+msgid "{refused, plural, =0 {None refused.} one {# refused.} other {# refused.}}"
+msgstr "{refused, plural, =0 {Ninguno rechazado.} one {# rechazado.} other {# rechazados.}}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/PathFacts.tsx
@@ -32836,6 +32950,12 @@ msgstr "incluido 1 rol dentro de {name}"
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "They aligned with the membership letter when they applied."
 #~ msgstr ""
+
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: the day the oldest one arrived"
+msgid "The oldest waiting arrived {oldest}."
+msgstr "La más antigua en espera llegó el {oldest}."
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a fact's name"
@@ -37182,6 +37302,12 @@ msgctxt "ReserveHome, p"
 msgid "Loading the homes."
 msgstr "Cargando los hogares."
 
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: connected, the module not open to members"
+msgid "Connected, not switched on"
+msgstr "Conectado, sin encender"
+
 # needs-native-review: the deciders' one list, /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/InboxRow.tsx
 msgctxt "review inbox: item"
@@ -40778,6 +40904,12 @@ msgctxt "today's card: button"
 msgid "Pull today's card"
 msgstr "Saque la carta de hoy"
 
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the stones walked"
+msgid "The road to launch"
+msgstr "El camino al lanzamiento"
+
 #. placeholder {0}: problems.length
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application check"
@@ -41049,6 +41181,12 @@ msgstr "Roles"
 msgctxt "pay board"
 msgid "Approved by {approvedBy}."
 msgstr "Aprobado por {approvedBy}."
+
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what is left of this moon's purse"
+msgid "{left} left"
+msgstr "Quedan {left}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -42196,6 +42334,12 @@ msgstr "El manual y qué tan listo está el rol para entregarse, tal como están
 msgctxt "roster card: the roles a person holds"
 msgid "Positions"
 msgstr "Puestos"
+
+# needs-native-review: the Sun Watchtower, a tile's door, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a tile's door: the building it opens"
+msgid "Open {place}"
+msgstr "Abrir {place}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Decision.tsx
@@ -44104,6 +44248,12 @@ msgctxt "companion welcome"
 msgid "End of Moon, how it adds up"
 msgstr "Fin de Luna: cómo se suma"
 
+# needs-native-review: the Sun Watchtower, a read on its way, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital being read"
+msgid "Reading…"
+msgstr "Leyendo…"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/geneKeys/GeneKeysPrompt.tsx
 msgctxt "GeneKeysPrompt, Link"
@@ -45335,6 +45485,12 @@ msgstr "Dónde comparte esta aldea su propio código fuente"
 msgctxt "HyphaModulePanel, h4"
 msgid "If this village changes how it decides"
 msgstr "Si esta aldea cambia su forma de decidir"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: rehearsal's line"
+msgid "Letters go to the rehearsal inbox only."
+msgstr "Las cartas van solo a la bandeja de ensayo."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/RoleEditor.tsx
@@ -46763,6 +46919,12 @@ msgctxt "role progress, the stage chain"
 msgid "From review to agreement"
 msgstr "De la revisión al acuerdo"
 
+# needs-native-review: the Sun Watchtower, a refused read, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read"
+msgid "Closed to you"
+msgstr "Cerrado para usted"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/HistoryPanel.tsx
 msgctxt "role editor history"
@@ -47991,6 +48153,12 @@ msgstr "Cada mecánica tiene límites"
 msgctxt "voice clip beside an answer"
 msgid "Remove clip"
 msgstr "Quitar la grabación"
+
+# needs-native-review: the Sun Watchtower, the road, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: stones walked of the total"
+msgid "{walked} of {total} stones walked"
+msgstr "{walked} de {total} piedras recorridas"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -49367,6 +49535,12 @@ msgstr "Voz:"
 msgctxt "MapVocabularyPanel, p"
 msgid "What this village calls its paths, its water and its areas, and what it calls each build phase. The map applies these the next time it loads. One word per line."
 msgstr "Cómo llama esta aldea a sus senderos, sus aguas y sus áreas, y cómo llama a cada fase de construcción. El mapa los aplica la próxima vez que carga. Una palabra por línea."
+
+# needs-native-review: the Sun Watchtower, a failed read's line, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital whose read failed, its line"
+msgid "It could not be read just now."
+msgstr "No se pudo leer en este momento."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -53971,6 +54145,12 @@ msgstr "¿Invertiría a título personal o mediante una entidad?"
 #~ msgctxt "PhotoReportsPanel, Link"
 #~ msgid "Open this place"
 #~ msgstr "Abrir este lugar"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: the last test letter failed"
+msgid "The last test failed"
+msgstr "La última prueba falló"
 
 # needs-native-review: Decisions, the change requests section while it reads, 27 Nov 2026
 #: client/src/components/governance/ChangeRequestsSection.tsx
@@ -61991,6 +62171,12 @@ msgctxt "IdentityPackPanel, p"
 msgid "What your village looks and feels like, for the design agency to stay true to. Base art is generated once by the foundation; you regenerate it only with your own image API key."
 msgstr "Cómo se ve y se siente su aldea, para que la agencia de diseño se mantenga fiel. El arte base lo genera la fundación una sola vez; usted lo vuelve a generar solo con su propia llave de API de imágenes."
 
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: steps left before it is connected"
+msgid "Not connected yet"
+msgstr "Aún sin conectar"
+
 # needs-native-review: the Admin Garden's look, 27 Nov 2026
 #: client/src/components/admin/garden/Grounds.tsx
 msgctxt "garden desk"
@@ -63426,6 +63612,12 @@ msgstr "Nueva cantidad"
 msgctxt "OrgChartTab, p"
 msgid "Nothing recorded against this role yet. Changes from here on will show up."
 msgstr "Todavía no hay nada registrado para este rol. Los cambios de aquí en adelante se mostrarán."
+
+# needs-native-review: the Sun Watchtower, its one page, 29 Nov 2026
+#: client/src/components/admin/watchtower/place.ts
+msgctxt "the Sun Watchtower, a page: the village's status at a glance"
+msgid "Vitals"
+msgstr "Signos vitales"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -65744,6 +65936,12 @@ msgctxt "hidden map page"
 msgid "Withdraw"
 msgstr "Retirar"
 
+# needs-native-review: the Sun Watchtower, a vital's name, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: what agents did"
+msgid "Agents"
+msgstr "Agentes"
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "while you wait"
 #~ msgid "Paths lit while you wait"
@@ -67508,6 +67706,12 @@ msgctxt "moon recap: MY_MOON_WORDS: taxFormSignedOn"
 msgid "Tax form signed on"
 msgstr "Formulario fiscal firmado el"
 
+# needs-native-review: the Sun Watchtower, applications, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, applications: nothing waits on this person"
+msgid "Nothing waits on you"
+msgstr "Nada le espera"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/NextStepBox.tsx
 msgctxt "next step box heading"
@@ -67913,6 +68117,12 @@ msgstr ""
 msgctxt "PulseTab, label"
 msgid "Reading your weeks"
 msgstr "Leyendo sus semanas"
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: letters go to the rehearsal inbox only"
+msgid "Rehearsing"
+msgstr "En ensayo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: s.slug
@@ -69186,6 +69396,12 @@ msgctxt "guide feedback: the button that brings the panel back after a screensho
 msgid "Back to my feedback"
 msgstr "Volver a mis comentarios"
 
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: acts in the record"
+msgid "{acts, plural, one {# act in the record} other {# acts in the record}}"
+msgstr "{acts, plural, one {# acto en el registro} other {# actos en el registro}}"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: the pay ask"
 msgid "Negotiate on the first call if chosen"
@@ -69996,6 +70212,12 @@ msgctxt "reviewer's terms panel for a proposal"
 msgid "Agreed"
 msgstr "Acordado"
 
+# needs-native-review: the Sun Watchtower, the season, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the season: none covers today"
+msgid "No season covers today"
+msgstr "Ninguna temporada cubre hoy"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
@@ -70132,6 +70354,12 @@ msgstr "Las horas son las de la aldea ({zone})."
 msgctxt "sera pay"
 msgid "{who}: skipped. Nothing was sent."
 msgstr "{who}: saltado. No se envió nada."
+
+# needs-native-review: the Sun Watchtower, its plaque word, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, its plaque word"
+msgid "Vitals"
+msgstr "Signos vitales"
 
 #. placeholder {0}: where[read]
 #. placeholder {1}: timeOf(at, locale)
@@ -91476,6 +91704,12 @@ msgctxt "moon recap: MY_MOON_WORDS: addNewRole"
 msgid "Add a role that should exist"
 msgstr "Agregar un rol que debería existir"
 
+# needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, agents: the record's read holds only the newest acts"
+msgid "Counted from the newest {newest}."
+msgstr "Contados entre los {newest} más recientes."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/JourneyDetail.tsx
 msgctxt "JourneyDetail, button"
@@ -93247,6 +93481,12 @@ msgstr "Abrirla"
 #: client/src/pages/StewardJourney.tsx
 msgid "How leaving a role works"
 msgstr "Cómo funciona dejar un rol"
+
+# needs-native-review: the Sun Watchtower, its name on the grounds, 29 Nov 2026
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place"
+msgid "The Sun Watchtower"
+msgstr "La Atalaya del Sol"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/helperPieces.tsx
@@ -96093,6 +96333,12 @@ msgctxt "guide dock, a prepared change: takes it back from waiting to be saved, 
 msgid "Remove"
 msgstr "Quitar"
 
+# needs-native-review: the Sun Watchtower, money, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, money: what this moon planned"
+msgid "Of {planned} planned this moon."
+msgstr "De {planned} previstos para esta luna."
+
 # needs-native-review: module menu names and places, 27 Nov 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
@@ -96485,6 +96731,12 @@ msgctxt "Admin, p"
 msgid "{0} held / {1} expected {2}"
 msgstr "{0} en mano / {1} esperado {2}"
 
+# needs-native-review: the Sun Watchtower, the page's heading, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's heading"
+msgid "The village's vitals"
+msgstr "Los signos vitales de la aldea"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Counts toward opening your map once a member vouches for it."
@@ -96536,6 +96788,12 @@ msgctxt "game variable org.founding_potluck_link, label"
 msgid "Where to find the next potluck"
 msgstr "Dónde encontrar el próximo convivio"
 
+# needs-native-review: the Sun Watchtower, the page's lede, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's lede"
+msgid "Each one is read fresh from its own building. Press one to go there and dig in."
+msgstr "Cada uno se lee al momento en su propio edificio. Pulse uno para ir allí y ver más a fondo."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week is empty"
@@ -96572,6 +96830,12 @@ msgstr "{Guide} ya descansó por hoy. La búsqueda sigue funcionando por sí sol
 msgctxt "prosperity packet form"
 msgid "No account needed. It takes a minute."
 msgstr "No necesita una cuenta. Toma un minuto."
+
+# needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail: sending is paused"
+msgid "Paused"
+msgstr "En pausa"
 
 # needs-native-review: new words, 23 Nov 2026
 #. placeholder {0}: data.roles.length
@@ -104764,6 +105028,12 @@ msgstr ""
 msgctxt "the Tower, the desk, a letter taken off the schedule to change"
 msgid "The letter is off the schedule and open on the desk. Check who it reaches and schedule it again when you are done."
 msgstr "La carta salió de la programación y está abierta en el escritorio. Compruebe a quién llega y prográmela de nuevo cuando termine."
+
+# needs-native-review: the Sun Watchtower, a refused read's line, 29 Nov 2026
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital this person may not read, its line"
+msgid "Its building opens it to the people who hold its power."
+msgstr "Su edificio lo abre a las personas que tienen su poder."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/GuideChat.tsx
