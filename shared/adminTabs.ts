@@ -49,7 +49,7 @@ export const ADMIN_TABS: AdminTabEntry[] = [
   entry("portal-visitors", "inbox", "gate", "Portal visitors", "Everyone who entered the portal, and who asked for updates."),
   entry("feedback", "inbox", "hall", "Feedback", "Notes people sent about the village."),
   entry("reports", "inbox", "hall", "Reports", "Forum posts and messages a member asked you to look at."),
-  entry("drafts", "inbox", "hall", "Her drafts", "Drafts waiting for a person to send or drop."),
+  entry("drafts", "inbox", "hall", "The guide's drafts", "Drafts the guide wrote, waiting for a person to send or drop."),
   entry("brain", "inbox", "library", "Village brain", "What the assistant has learned for this village."),
   entry("failures", "inbox", "spring", "What is failing", "Work that did not go through, and what to do next."),
   entry("players", "people", "gate", "Players", "Everyone in the village game, and how far they have come."),
