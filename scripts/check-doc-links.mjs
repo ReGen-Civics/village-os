@@ -71,6 +71,16 @@ const SKIPPED = [
   // resolve would misreport what those rounds actually ran.
   "docs/prototypes/",
 
+  // Working records of the Admin Garden's first builds, brought in whole on
+  // 2026-11-29 so a session with only this repository can carry the work on.
+  // They name files by the short paths their writers used beside the code
+  // (`hall/place.ts`, `acts/gate.ts`) and working files that were never part
+  // of this tree. Rewriting them to resolve would misreport what was read.
+  // README.md in the same folder is the map, and it IS checked.
+  "docs/admin-garden/BUILDERS-NOTES.md",
+  "docs/admin-garden/QA-NINE-PASSES.md",
+  "docs/admin-garden/REGROUP-INVENTORY.md",
+
   // Build plans, not maps of the tree. Each opens "# Module design:", carries an
   // "Estimated sessions:" line, and writes its Surfaces section in the future
   // tense: badges.md asks a builder to create `BadgeShelf.tsx`, which is
