@@ -8,9 +8,9 @@
  * tools, the fenced reader results) and what the panel is actually handed.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner } from "./adminHelper";
+import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
 import { wireAssistant, ADMIN_HELPER_MODEL, ASSISTANT_MODES } from "../lib/assistant";
-import { GUIDE_FILING_WORDS, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
+import { GUIDE_DRAFT_HEADER, GUIDE_FILING_WORDS, isGuideDraft, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
 import { speakingPromptLines, VOICE_LENGTH, VOICE_RULES } from "../lib/guideSpeaking";
 import { MODULES } from "../../shared/modules";
 import { VARIABLES, type VariableDef } from "../../shared/gameVariables";
@@ -756,5 +756,23 @@ describe("how she speaks: the voice lines and the person's setting", () => {
     wire([text({ reply: "Open Game Mechanics.", open: "variables", propose: null })]);
     const out = await setup({ dock: true }).call("POST", "/api/admin/helper/ask", { ...ask("where are the rules?"), speaking: "quiet" });
     expect(out.body).toEqual({ reply: "Open Game Mechanics.", open: { key: "variables", label: "Game Mechanics" }, proposal: null, refused: null, consulted: [], filing: null });
+  });
+});
+
+describe("who really filed it: the filing's headers to the review queue (train 151 review, item 4)", () => {
+  it("a person's Send to review carries the guide's mark, and no connector mark", () => {
+    const h = queueHeaders({ headers: { authorization: "Bearer person" } } as any, "203.0.113.9");
+    expect(isGuideDraft(h[GUIDE_DRAFT_HEADER])).toBe(true);
+    expect(h["x-village-connector"]).toBeUndefined();
+    expect(h.authorization).toBe("Bearer person");
+    expect(h["x-forwarded-for"]).toBe("203.0.113.9");
+  });
+
+  it("a call that came through the connector carries the connector's mark on, and never the guide's", () => {
+    const h = queueHeaders({ headers: { authorization: "Bearer token", "x-village-connector": "1" } } as any, "");
+    // The queue reads the connector first (proposedChanges.ts), so this filing is recorded as an agent's.
+    expect(h["x-village-connector"]).toBe("1");
+    expect(h[GUIDE_DRAFT_HEADER]).toBeUndefined();
+    expect(h["x-forwarded-for"]).toBeUndefined();
   });
 });
