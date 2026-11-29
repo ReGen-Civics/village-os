@@ -9,6 +9,10 @@ import { hasCapability, type Capability } from "../../shared/capabilities";
 import type { ComparePayload } from "../../shared/proposalCompare";
 import type { CompareSources } from "../lib/proposalCompare";
 import { COMPARE_PATH, registerProposalCompare } from "./proposalCompare";
+import type mysql from "mysql2/promise";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 
 const ROLES = [
   { id: "r-garden", name: "Garden steward", circleId: "c-land", accountabilities: ["Keep the seed bank catalogued", "Run the weekly garden circle"], seats: 1, commitmentTarget: 100 },
@@ -302,5 +306,109 @@ describe("saving a split (the lead, 20 Nov 2026)", () => {
     expect(r.body.saved).toEqual([
       { roleId: "r-garden", roleName: "Garden steward", by: "Ivo Lantern", at: "2026-11-19T10:00:00.000Z", rows: [{ key: "op:op-0123456789abcdef0123:r-garden", who: "Lina Brook", status: "adopted", holds: ["Map every spring"], href: "/open-proposals/op-0123456789abcdef0123" }] },
     ]);
+  });
+});
+
+/*
+ * THE ROLE THAT WELCOMES PEOPLE COMPARES APPLICANTS (Rye, 29 Nov 2026: "this role would need to be able to see these
+ * applicants"). Three people on a scratch schema: a person holding the onboarding role (passes, the role part only),
+ * a member holding nothing (refused), an agent account seated in the role (refused). Nobody here holds a key.
+ */
+describe.skipIf(!testDbConfigured())("the role that welcomes people compares the applicants, never the quests (Rye, 29 Nov 2026)", () => {
+  let db: TestDb;
+  let pool: mysql.Pool;
+  let server: http.Server | null = null;
+  let base = "";
+  const state = { viewer: null as string | null };
+  const stamped: string[] = [];
+  const WELCOMER = "u-pc-welcomer";
+  const AGENT = "u-pc-agent";
+  const MEMBER = "u-pc-member";
+  const variable = async (value: string) => {
+    await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await loadVariables(pool);
+  };
+  const call = async (path = "", method = "GET", body?: unknown, headers: Record<string, string> = {}) => {
+    const res = await fetch(`${base}${COMPARE_PATH}${path}`, { method, headers: { "Content-Type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: this suite's own loopback server, not an outbound call
+    return { status: res.status, body: (await res.json().catch(() => ({}))) as ComparePayload & Record<string, any> };
+  };
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 4 });
+    for (const id of [WELCOMER, AGENT, MEMBER]) await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, id, `${id}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const welcome = await createOrgRole(pool, { id: "pc-role-welcome", name: "Welcome Keeper", seats: 4, aim: "Welcome the people who apply." });
+    expect(await seatHolder(pool, welcome, { userId: WELCOMER, seasonId: "s-now" })).toMatchObject({ ok: true });
+    // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+    expect(await seatHolder(pool, welcome, { userId: AGENT, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await pool.query("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await variable(welcome);
+    const app = express();
+    app.use(express.json());
+    registerProposalCompare(app, {
+      // Nobody here holds intake.moderate or quest.approve.
+      guardCapability: async (_req: any, res: any) => {
+        res.status(401).json({ error: "auth_required" });
+        return false;
+      },
+      mayStillSee: async () => false,
+      authedUser: async () => (state.viewer ? { id: state.viewer, email: `${state.viewer}@example.test` } : null),
+      getPool: () => pool,
+      members: {} as any,
+      mayReadPay: async () => true,
+      compareSources: SOURCES,
+      compareStore: {
+        openProposal: async (id: string) => ((await SOURCES.openProposals()) as any[]).find((p) => p.id === id) ?? null,
+        application: async (id: string) => ((await SOURCES.applications()) as any[]).find((a) => a.id === id) ?? null,
+        stampOpen: async (id: string) => (stamped.push(id), true),
+        stampApplication: async (id: string) => (stamped.push(id), true),
+        audit: async () => {},
+      },
+      now: () => new Date("2026-11-29T12:00:00Z"),
+    } as any);
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("no port");
+    base = `http://127.0.0.1:${addr.port}`;
+  });
+
+  afterAll(async () => {
+    await variable("");
+    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    await pool?.end();
+    await db?.drop();
+  });
+
+  const split = { roleId: "r-garden", rows: [{ key: "op:op-a:r-garden", holds: ["Keep the seed bank catalogued"] }, { key: "op:op-c:r-garden", holds: ["Run the weekly garden circle"] }] };
+
+  it("reads the role part, saves a split and reads one: the holder of the role", async () => {
+    state.viewer = WELCOMER;
+    const r = await call();
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.scope).toBe("roles");
+    expect(r.body.items.some((i) => i.kind === "role")).toBe(true);
+    // Never a quest.
+    expect(r.body.items.some((i) => i.kind === "quest")).toBe(false);
+    expect(JSON.stringify(r.body)).not.toContain("Mulch the beds");
+    expect(r.body.maySave).toBe(true);
+    const saved = await call("/split", "POST", split);
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    expect(stamped).toEqual(["op-a", "op-c"]);
+    expect((await call("/held/op-0123456789abcdef0123")).status).toBe(200);
+  });
+
+  it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
+    stamped.length = 0;
+    for (const who of [MEMBER, AGENT]) {
+      state.viewer = who;
+      expect((await call()).status, who).toBe(401);
+      expect((await call("/split", "POST", split)).status, who).toBe(401);
+      expect((await call("/held/op-0123456789abcdef0123")).status, who).toBe(401);
+    }
+    state.viewer = WELCOMER;
+    expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(401);
+    expect((await call("/split", "POST", split, { "x-village-connector": "1" })).status).toBe(401);
+    expect(stamped).toEqual([]);
   });
 });

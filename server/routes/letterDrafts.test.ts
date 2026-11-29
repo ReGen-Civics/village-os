@@ -21,6 +21,8 @@ import { addSuppression } from "../lib/comms/suppressions";
 import { addProposal, proposalById } from "../repos/agentProposals";
 import { insertOpenProposal } from "../repos/openProposals";
 import { usersRepo } from "../repos/users";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 import { register } from "./letterDrafts";
 
 const configured = testDbConfigured();
@@ -180,5 +182,64 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
   it("refuses to edit to nothing", async () => {
     const id = await draft(REF);
     expect((await call("PUT", `/api/admin/letter-drafts/${id}`, { subject: "", body: "short" })).status).toBe(400);
+  });
+
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE SENDS THE REPLIES (Rye, 29 Nov 2026: "full ability to ... send replies"). Three
+   * people: a person holding the onboarding role (passes), Ana who holds nothing (refused), an agent account seated in
+   * the role (refused). Only the letters that name an application are hers.
+   */
+  describe("the role that welcomes people (Rye, 29 Nov 2026)", () => {
+    const WELCOMER = { id: "u-welcomer", name: "Dee Gatewell", email: "dee-letters@example.test" };
+    const AGENT = { id: "u-welcome-agent", name: "Oro Connector", email: "oro-letters@example.test" };
+    const variable = async (value: string) => {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+      await loadVariables(pool);
+    };
+
+    beforeAll(async () => {
+      for (const p of [WELCOMER, AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", paths: [] } as any);
+      const welcome = await createOrgRole(pool, { id: "ld-role-welcome", name: "Welcome Keeper", seats: 4, aim: "Welcome the people who apply." });
+      expect(await seatHolder(pool, welcome, { userId: WELCOMER.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, welcome, { userId: AGENT.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
+      await variable(welcome);
+    });
+
+    afterAll(async () => {
+      await variable("");
+    });
+
+    it("reads, edits, sends and discards a letter to an applicant; never a member without the role, an agent seated in it, or the connector", async () => {
+      const id = await draft(REF);
+      const other = await draft(REF, "decision");
+      const doors = (letter: string) =>
+        [["GET", "/api/admin/letter-drafts", undefined], ["PUT", `/api/admin/letter-drafts/${letter}`, { subject: "Thank you", body: BODY }], ["POST", `/api/admin/letter-drafts/${letter}/send`, undefined], ["POST", `/api/admin/letter-drafts/${letter}/discard`, undefined]] as const;
+      for (const who of [ANA.id, AGENT.id]) for (const [m, p, b] of doors(id)) expect((await call(m, p, b, who)).status, `${who} ${m} ${p}`).toBe(401);
+      state.viewer = WELCOMER.id;
+      const viaConnector = await fetch(`${base}/api/admin/letter-drafts`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
+      expect(viaConnector.status).toBe(401);
+      expect(state.sent).toEqual([]);
+
+      const list = await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id);
+      expect(list.status).toBe(200);
+      expect(list.body.letters.map((l: any) => l.id).sort()).toEqual([id, other].sort());
+      expect((await call("PUT", `/api/admin/letter-drafts/${id}`, { subject: "Welcome, Pat", body: BODY }, WELCOMER.id)).status).toBe(200);
+      const sent = await call("POST", `/api/admin/letter-drafts/${id}/send`, undefined, WELCOMER.id);
+      expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+      expect(state.sent.map((m) => m.subject)).toEqual(["Welcome, Pat"]);
+      expect((await proposalById(pool, id))?.status).toBe("sent");
+      expect((await call("POST", `/api/admin/letter-drafts/${other}/discard`, undefined, WELCOMER.id)).status).toBe(200);
+    });
+
+    it("a letter naming no application stays an admin's: she does not see it, and it reads as missing", async () => {
+      const loose = await addProposal(pool, { kind: "letter", proposedBy: ANA.id, applicationRef: null, title: letterTitle("first_reply", "Hello"), body: BODY });
+      expect((await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id)).body.letters.map((l: any) => l.id)).not.toContain(loose);
+      expect((await call("PUT", `/api/admin/letter-drafts/${loose}`, { subject: "Hello", body: BODY }, WELCOMER.id)).status).toBe(404);
+      expect((await call("POST", `/api/admin/letter-drafts/${loose}/discard`, undefined, WELCOMER.id)).status).toBe(404);
+      // CONTROL: the admin still sees it.
+      expect((await call("GET", "/api/admin/letter-drafts", undefined, ADMIN.id)).body.letters.map((l: any) => l.id)).toContain(loose);
+    });
   });
 });

@@ -41,7 +41,8 @@ import type { LandingDeps, SubjectCloser } from "../lib/applyDue";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { latestBallotsFor, readApplication, rewriteTermsOffer, seatingsHolding, setTogether } from "../repos/seatApplications";
 import { register, seatFromApplication } from "./seatApplications";
-import { WAITING_COPY } from "../../shared/waitingOnYou";
+import { WAITING_COPY, WAITING_URL } from "../../shared/waitingOnYou";
+import { loadVariables } from "../lib/variables";
 import { GOAL_LIMITS } from "../../shared/proposalGoals";
 
 const LADDER = ["visitor", "guest", "member"];
@@ -153,7 +154,7 @@ function harness() {
       },
       projectName: () => "Test Village",
       overLimit: async () => false,
-      members: { byId: async (id: string) => PEOPLE[id] ?? null } as any,
+      members: { byId: async (id: string) => PEOPLE[id] ?? null, all: async () => Object.values(PEOPLE) } as any,
       firstName: (n: string) => String(n ?? "").split(" ")[0] ?? "",
       liveHoldersOf: async () => [...state.holders],
       rolesCarrying: () => [{ id: "role-stewards", name: "Stewards" }],
@@ -852,5 +853,121 @@ describe.skipIf(!configured)("a role's limit is its commitment, and going above 
     const r = await adopt(weighed);
     expect(r.status).toBe(409);
     expect(r.body.error).toBe("over_limit");
+  });
+});
+
+/*
+ * THE ROLE THAT WELCOMES PEOPLE ACCEPTS A MEMBER'S APPLICATION (Rye, 29 Nov 2026: "full ability to ... accept or deny
+ * applicants"). Three people: u-dee holds the onboarding role (passes), u-ivo holds nothing (refused), u-oro is an
+ * agent account seated in the role (refused). The holder of `org.seat` is u-hal, as in the suite above.
+ */
+describe.skipIf(!configured)("the role that welcomes people, on the member door (Rye, 29 Nov 2026)", () => {
+  const h = harness();
+  let db: TestDb;
+  let pool: mysql.Pool;
+  let welcome = "";
+  let n = 0;
+  const WELCOMER = "u-dee";
+  const AGENT = "u-oro";
+  const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+  const variable = async (value: string) => {
+    await q("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+    await loadVariables(pool);
+  };
+  const as = (id: string) => {
+    h.state.viewer = { id, stage: "member" };
+  };
+  const apply = async (seatName: string) => {
+    n += 1;
+    const s = await createOrgRole(pool, { id: `seat-w${n}`, name: seatName, seats: 1, aim: null });
+    as("u-ana");
+    const a = await h.call("POST", "/api/governance/role-applications", { seatIds: [s], deliverables: DELIVERABLES, fitStatement: NOTE, seatSettings: { v: 1 } });
+    expect(a.status, JSON.stringify(a.body)).toBe(201);
+    return { id: String(a.body.id), status: String(a.body.status), seat: s };
+  };
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 4 });
+    h.state.pool = () => pool;
+    for (const [id, name] of [[WELCOMER, "Dee Gatewell"], [AGENT, "Oro Connector"], ["u-ivo", "Ivo Lantern"], ["u-hal", "Hal Keeper"], ["u-ana", "Ana Quillfeather"]]) {
+      await q("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, name, `${id}@example.test`]);
+    }
+    welcome = await createOrgRole(pool, { id: "seat-welcome", name: "Welcome Keeper", seats: 4, aim: "Welcome the people who apply." });
+    expect(await seatHolder(pool, welcome, { userId: WELCOMER, seasonId: "s-now" })).toMatchObject({ ok: true });
+    // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+    expect(await seatHolder(pool, welcome, { userId: AGENT, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT]);
+    await variable(welcome);
+    await h.start();
+  });
+
+  afterAll(async () => {
+    await variable("");
+    await h.stop();
+    await pool?.end();
+    await db?.drop();
+  });
+
+  beforeEach(() => {
+    h.state.villageHeld = [];
+    h.state.holders = ["u-hal"];
+  });
+
+  it("reads it, is told it waits on her, and adopts it; a member without the role and an agent seated in it are refused", async () => {
+    const a = await apply("Orchard steward");
+    expect(a.status).toBe("awaiting-holder");
+    for (const who of ["u-ivo", AGENT]) {
+      as(who);
+      const page = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
+      expect(page.aboutYou, who).toBeNull();
+      expect(page.you, who).toMatchObject({ mayAdopt: false, holdsThePower: false });
+      expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id), who).not.toContain(a.id);
+      expect((await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`)).status, who).toBe(403);
+      expect((await h.call("POST", `/api/governance/role-applications/${a.id}/terms`, { words: { ending: "One moon." }, expectedRevision: 0 })).status, who).toBe(403);
+    }
+    as(WELCOMER);
+    const page = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
+    expect(page.aboutYou).not.toBeNull();
+    expect(page.you).toMatchObject({ mayAdopt: true, mayEditTerms: true, holdsThePower: true });
+    expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id)).toContain(a.id);
+    const ok = await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.status).toBe("adopted");
+    // The record names the role she decided through, never `org.seat@badge`.
+    expect(await readApplication(pool, a.id)).toMatchObject({ status: "adopted", adoptedVia: "holder", adoptedRef: WELCOMER, authorityRef: `org.onboarding_role@${welcome}` });
+  });
+
+  it("leaves the vote to the village: once the village holds org.seat she adopts nothing at the door, and any member sends it to the vote", async () => {
+    const a = await apply("Well steward");
+    expect(a.status).toBe("awaiting-holder");
+    h.state.villageHeld = ["org.seat"];
+    as(WELCOMER);
+    const refused = await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("not_a_holder");
+    // Reading is not deciding: she still reads it.
+    expect((await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application.aboutYou).not.toBeNull();
+    as("u-ivo");
+    expect((await h.call("POST", `/api/governance/role-applications/${a.id}/put-to-village`)).status).toBe(200);
+    // And an application written while the village holds it goes straight to a ballot, as before.
+    expect((await apply("Gate steward")).status).toBe("voting");
+  });
+
+  it("never adopts an application whose role proposal changes roles: that is the structure's, decided by org.seat alone", async () => {
+    const a = await apply("Compost steward");
+    await q("INSERT INTO role_proposals (id, user_id, status, body_json, application_id, submitted_at) VALUES ('rp-welcome-1', 'u-ana', 'submitted', ?, ?, NOW())", [
+      JSON.stringify({ roles: [{ roleId: a.seat, words: { aim: "Turn the heap every moon." } }], newRoles: [] }),
+      a.id,
+    ]);
+    as(WELCOMER);
+    expect((await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application.you).toMatchObject({ mayAdopt: false, holdsThePower: false });
+    expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id)).not.toContain(a.id);
+    const refused = await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("not_a_holder");
+    // CONTROL: the holder of org.seat still may.
+    as("u-hal");
+    expect((await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application.you).toMatchObject({ mayAdopt: true });
   });
 });
