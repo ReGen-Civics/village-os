@@ -12,6 +12,7 @@
  * its evening and a door to its switch on the Calendar, where it is saved today.
  */
 import { useState } from "react";
+import { ReadLine, type GardenRead } from "@/components/admin/gardenMount/gardenRead";
 import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "@/components/admin/comms/commsSettingsApi";
@@ -150,12 +151,15 @@ function BriefRow({ brief, words, onOpenTab }: { brief: BriefSettings; words: To
 
 export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }: ThisWeekProps) {
   const [overview, reload] = useRead<OverviewPayload>("/admin/comms/overview", password);
-  const [briefRead] = useRead<{ config?: BriefSettings }>("/admin/events/brief", password);
+  const [briefRead, reloadBrief] = useRead<{ config?: BriefSettings }>("/admin/events/brief", password);
   const [line, setLine] = useState("");
   const brief = briefRead.phase === "ready" ? (briefRead.body.config ?? { enabled: true, day: 0, hour: 18 }) : null;
   const commsOff = overview.phase === "failed" && overview.status === 404;
   const refused = refusedRead(overview);
   const rows = weekRows(overview.phase === "ready" ? overview.body : null, brief, Date.now());
+  // "Nothing is waiting to go" is said only when both reads came back: a read that failed is said as failed (QA P4-B2).
+  const bothRead = overview.phase === "ready" && briefRead.phase === "ready";
+  const briefLine: GardenRead<unknown> = briefRead.phase === "failed" ? { phase: refusedRead(briefRead) ? "refused" : "failed" } : { phase: "ready", data: null };
   const done = (said: string) => {
     setLine(said);
     reload();
@@ -174,8 +178,9 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
           {refused && <TowerRefused words={words} onOpenTab={onOpenTab} />}
           {overview.phase === "failed" && !commsOff && !refused && <p role="alert" className="text-sm text-destructive">{words.weekFailed}</p>}
           {commsOff && <p className={HINT}>{words.weekCommsOff}</p>}
+          <ReadLine read={briefLine} thing={words.briefThing} onRetry={reloadBrief} className="space-y-2 text-sm text-destructive" retryClassName={BTN_SECONDARY} />
           {rows.length === 0 ? (
-            <p className={HINT}>{words.weekEmpty}</p>
+            bothRead ? <p className={HINT}>{words.weekEmpty}</p> : null
           ) : (
             <ul className="space-y-3">
               {rows.map((r) =>
@@ -190,7 +195,7 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
             </ul>
           )}
           {/* Only the brief is listed: nothing else is waiting to go. */}
-          {rows.length > 0 && rows.every((r) => r.kind === "brief") && <p className={HINT}>{words.weekEmpty}</p>}
+          {bothRead && rows.length > 0 && rows.every((r) => r.kind === "brief") && <p className={HINT}>{words.weekEmpty}</p>}
         </>
       )}
       <p role="status" aria-live="polite" className="text-sm text-foreground">{line}</p>

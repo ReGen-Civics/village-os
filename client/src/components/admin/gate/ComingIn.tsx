@@ -15,13 +15,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK } from "@shared/applicantOnboarding";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
+import { ReadLine, gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead";
 import { KitList, KitRow, KitYourMove } from "@/components/kit/KitPieces";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { useOnboardingRoleName } from "./useOnboardingRoleName";
 import { arrivedOn, comingInOf, memberYoursOf, yoursOf, type AnyChip, type ComingIn as Model, type DeskApplication, type DeskMember } from "./comingInModel";
 
 /** `refused`: the desk answered this reader 401 or 403, which is "not yours to read", and never "did not load". */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; model: Model; membersOk: boolean; refused: boolean };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; model: Model; membersOk: boolean; mineOk: boolean; refused: boolean };
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
 
@@ -39,30 +40,30 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
 
   const load = useCallback(async () => {
     setRead({ phase: "loading" });
-    try {
-      const res = await fetch(`${API_BASE}/admin/open-proposals`, { headers: authHeaders(token) });
-      // A refused read is not a failed one: the desk is for the people who let others in. Anything else that is not OK failed.
-      const refused = res.status === 401 || res.status === 403;
-      if (!res.ok && !refused) throw new Error(String(res.status));
-      const desk = refused ? { proposals: [] as DeskApplication[] } : ((await res.json()) as { proposals?: DeskApplication[] });
-      // What waits on this reader is a second read: if it fails, nothing is marked "Your move" and the page still draws.
-      const mine = await fetch(`${API_BASE}/governance/waiting-on-me`, { headers: authHeaders(token) })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      // Members' applications are a third read, and a read that fails says so: it never draws as "none".
-      const members = await fetch(`${API_BASE}/governance/role-applications`, { headers: authHeaders(token) })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      const membersOk = !!members && Array.isArray(members.applications);
-      setRead({
-        phase: "ready",
-        membersOk,
-        refused,
-        model: comingInOf(Array.isArray(desk.proposals) ? desk.proposals : [], yoursOf(mine), membersOk ? (members.applications as DeskMember[]) : [], memberYoursOf(mine), mine),
-      });
-    } catch {
-      setRead({ phase: "failed" });
-    }
+    const h = authHeaders(token);
+    const listOf = <K extends string>(key: K) => (b: unknown) => {
+      const v = (b as Record<string, unknown> | null)?.[key];
+      return Array.isArray(v) ? v : null;
+    };
+    // Three reads, each ending loading, ready, refused or failed (gardenRead, with its timeout). A desk refused (401 or
+    // 403) is "not yours to read", and never "did not load"; a desk that failed fails the page.
+    const [desk, mine, members] = await Promise.all([
+      gardenRead(`${API_BASE}/admin/open-proposals`, h, listOf("proposals")),
+      gardenRead(`${API_BASE}/governance/waiting-on-me`, h, (b) => (b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 ? b : null)),
+      gardenRead(`${API_BASE}/governance/role-applications`, h, listOf("applications")),
+    ]);
+    if (desk.phase === "failed") { setRead({ phase: "failed" }); return; }
+    const refused = desk.phase === "refused";
+    // What waits on this reader is a read of its own: when it did not come back ready, the page says so and never "Nothing waits".
+    const mineBody = readyData(mine);
+    const membersOk = members.phase === "ready";
+    setRead({
+      phase: "ready",
+      membersOk,
+      mineOk: mine.phase === "ready",
+      refused,
+      model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), mineBody),
+    });
   }, [token]);
   useEffect(() => { void load(); }, [load]);
 
@@ -122,7 +123,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
               <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
             </div>
           ) : null}
-          <Loaded model={read.model} refused={read.refused} stageLabel={(s) => stageWords[s]} chipRow={chipRow} door={door} />
+          <Loaded model={read.model} refused={read.refused} mineOk={read.mineOk} onRetry={() => void load()} stageLabel={(s) => stageWords[s]} chipRow={chipRow} door={door} />
         </>
       )}
     </section>
@@ -147,7 +148,7 @@ function RefusedNote() {
   );
 }
 
-function Loaded({ model, refused, stageLabel, chipRow, door }: { model: Model; refused: boolean; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: AnyChip) => ReactNode; door: Door }) {
+function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: { model: Model; refused: boolean; mineOk: boolean; onRetry: () => void; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: AnyChip) => ReactNode; door: Door }) {
   const { t } = useLingui();
   const mine = model.yourTurn;
   const oldest = model.oldest;
@@ -159,8 +160,10 @@ function Loaded({ model, refused, stageLabel, chipRow, door }: { model: Model; r
   const when = mine ? arrivedOn(mine.arrived) : "";
 
   // A reader the desk refuses sees only part of the list, so "nobody is applying" and "the oldest is..." would be untrue.
+  // What waits on this reader did not come back: say so, and never "Nothing waits on you" (QA P4-7, P9-7).
+  const mineFailed = <ReadLine read={{ phase: "failed" }} thing={t({ message: "What waits on you", context: "admin gate, the read of what waits on this reader" })} onRetry={onRetry} className="gate-note" retryClassName="gate-retry" />;
   if (!oldest) {
-    return refused ? (
+    return refused && !mineOk ? mineFailed : refused ? (
       <p className="gate-note" data-gate-nothing-yours=""><Trans context="admin gate, nothing waits on a reader who may not see the whole list">Nothing waits on you right now.</Trans></p>
     ) : (
       <p className="gate-note"><Trans context="admin gate, nobody is applying">Nobody is applying right now.</Trans></p>
@@ -182,7 +185,7 @@ function Loaded({ model, refused, stageLabel, chipRow, door }: { model: Model; r
           body={askLine}
           act={<a className="gate-open" {...door(mine)}><Trans context="admin gate, the card's door">Open {first}'s application</Trans></a>}
         />
-      ) : refused ? (
+      ) : !mineOk ? mineFailed : refused ? (
         <p className="gate-note" data-gate-nothing-yours="">
           <Trans context="admin gate, nothing waits on a reader who may not see the whole list">Nothing waits on you right now.</Trans>
         </p>

@@ -1,0 +1,82 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read that failed"
+msgid "{thing} didn't load."
+msgstr "{thing} no se cargó."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, try a failed read again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read refused to this reader"
+msgid "Closed to you."
+msgstr "Cerrado para usted."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the read of what waits on this reader"
+msgid "What waits on you"
+msgstr "Lo que espera de usted"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the weekly brief read, named in a line that says it did not load"
+msgid "The weekly brief"
+msgstr "El resumen semanal"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, the list of votes did not load"
+msgid "The village's decisions didn't load."
+msgstr "Las decisiones de la aldea no se cargaron."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, read the list of votes again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the read of the powers did not load"
+msgid "The powers to hand to the village didn't load."
+msgstr "Los poderes para entregar a la aldea no se cargaron."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, try the read again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the players read failed, so an agent's power is not known"
+msgid "Whether the account is an admin is not known: the list of accounts didn't load."
+msgstr "No se sabe si la cuenta es de administración: la lista de cuentas no se cargó."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the audit read failed, so who marked the account is not known"
+msgid "Who marked it is not known: the admin record didn't load."
+msgstr "No se sabe quién la marcó: el registro de administración no se cargó."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the approved writes read failed"
+msgid "The approved writes didn't load, so who directed each act is not shown here."
+msgstr "Los cambios aprobados no se cargaron, así que aquí no se muestra quién dirigió cada acto."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the agent accounts read failed on the record"
+msgid "The list of agent accounts didn't load, so which acts were an agent's is not shown here."
+msgstr "La lista de cuentas de agentes no se cargó, así que aquí no se muestra cuáles actos fueron de un agente."

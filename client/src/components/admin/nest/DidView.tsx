@@ -81,8 +81,8 @@ function Filters({ w, filter, agents, people, set }: { w: AgentWords; filter: Re
 /** The record as rows, from the five existing reads. The View and the Rail both call it; the reads are shared (agentReads.ts). */
 function useRecord(token: string) {
   const [actions, reloadActions] = useActions(token);
-  const [approvals] = useApprovals(token);
-  const [accounts] = useAgentAccounts(token);
+  const [approvals, reloadApprovals] = useApprovals(token);
+  const [accounts, reloadAccounts] = useAgentAccounts(token);
   const [players] = usePlayers(token);
   const [paths] = useAgentPaths(token);
 
@@ -96,7 +96,11 @@ function useRecord(token: string) {
           paths: paths.phase === "ready" ? paths.body.document?.paths ?? [] : [],
         })
       : null;
-  return { actions, reloadActions, approvals, rows };
+  // A read beside the record that failed is said, so a missing "who directed it" is never silent (QA P9-9).
+  const approvalsFailed = approvals.phase === "failed" ? !isRefused(approvals) : approvals.phase === "ready" && !Array.isArray(approvals.body.writes);
+  const accountsFailed = accounts.phase === "failed" ? !isRefused(accounts) : accounts.phase === "ready" && !Array.isArray(accounts.body.agents);
+  const reloadBeside = () => { if (approvalsFailed) reloadApprovals(); if (accountsFailed) reloadAccounts(); };
+  return { actions, reloadActions, approvals, rows, approvalsFailed, accountsFailed, reloadBeside };
 }
 
 const filterOf = (params: Readonly<Record<string, string>>): RecordFilter => ({ agent: params.agent || undefined, who: params.who || undefined, kind: params.kind || undefined });
@@ -119,7 +123,7 @@ export function DidRail({ token, params, onOpenView }: DidViewProps) {
 
 export default function DidView({ token, params }: DidViewProps) {
   const w = useAgentWords();
-  const { actions, reloadActions, approvals, rows } = useRecord(token);
+  const { actions, reloadActions, approvals, rows, approvalsFailed, accountsFailed, reloadBeside } = useRecord(token);
   const filter = filterOf(params);
   const shown = rows ? filterRecord(rows, filter) : null;
   const filtered = !!(filter.agent || filter.who || filter.kind);
@@ -182,6 +186,13 @@ export default function DidView({ token, params }: DidViewProps) {
           </>
         )}
         {approvals.phase === "failed" && approvals.status === 403 ? <p className="agents-gap" data-agents-gap="approvals">{w.approvalsRefused}</p> : null}
+        {approvalsFailed || accountsFailed ? (
+          <div className="kit-acts" role="alert" data-agents-beside-failed="">
+            {approvalsFailed ? <p className="agents-alert">{w.approvalsFailed}</p> : null}
+            {accountsFailed ? <p className="agents-alert">{w.accountsFailed}</p> : null}
+            <button type="button" className="kit-press" onClick={reloadBeside}>{w.reload}</button>
+          </div>
+        ) : null}
         <p className="agents-gap" data-agents-gap="limit">{w.gapLimit(ACTIONS_READ_LIMIT)}</p>
       </section>
     </NestFrame>

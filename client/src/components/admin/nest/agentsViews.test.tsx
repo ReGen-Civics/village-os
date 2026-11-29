@@ -251,3 +251,28 @@ describe("the Macaw Nest as its own place", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("the Nest, when a read FAILS (QA P9-8, P9-9)", () => {
+  it("P9-8: players and audit answering 500 say each fact is not known, and never 'is not an admin' or 'not among the 200 newest'", async () => {
+    server({ "/api/admin/players": { status: 500, body: { error: "boom" } }, "/api/admin/audit": { status: 500, body: { error: "boom" } } });
+    const { container } = draw("agents");
+    await waitFor(() => expect(container.querySelector('[data-agents-card="ops"]')?.textContent).toContain("Whether the account is an admin is not known"));
+    const card = container.querySelector('[data-agents-card="ops"]') as HTMLElement;
+    expect(card.textContent).toContain("Who marked it is not known: the admin record didn't load.");
+    expect(card.textContent).not.toContain("the account is not an admin");
+    expect(card.textContent).not.toContain("not among the 200 newest");
+  });
+
+  it("P9-9: agent-approvals and agent-accounts failing on What agents did are said, with Read it again; {} on Each agent is a failed read", async () => {
+    server({ "/api/admin/agent-approvals": { status: 500, body: { error: "boom" } }, "/api/admin/agent-accounts": { status: 500, body: { error: "boom" } } });
+    const did = draw("did");
+    const line = await did.findByText("The approved writes didn't load, so who directed each act is not shown here.");
+    expect(line.closest("[role=alert]")?.textContent).toContain("The list of agent accounts didn't load");
+    did.unmount();
+    forgetSharedReads();
+    server({ "/api/admin/agent-accounts": { body: {} } });
+    const each = draw("agents");
+    expect(await each.findByText(/didn't load/)).toBeTruthy();
+    expect(each.container.textContent).not.toContain("No account is marked as an agent's yet");
+  });
+});

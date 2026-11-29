@@ -40,6 +40,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.18 (2026-11-29)
+
+### What changed for your village
+
+- **A page that could not read says so.** In the Gate, the Macaw Nest, the Hall's decisions, the Ceiba's hand over, the Tower's week and the Store, a read that failed now says it did not load, with Try again, and a read that is not yours says so; none of them says "nothing" when it could not look. A read that hangs gives up after fifteen seconds.
+- **The Gate lights only for what waits on you.**
+- **Search finds every building and view, people, roles and circles,** and a setting opens in the Greenhouse's Dials.
+- **The Sun Watchtower has its own painting.**
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.17 is safe.
+
+---
+
 ## 1.4.17 (2026-11-29)
 
 ### What changed for your village

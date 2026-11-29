@@ -38,8 +38,10 @@ function sourceMessages(): string[] {
 /** Every entry in the fragment with a Spanish value, as `context\u0004message`. */
 function spanish(): Set<string> {
   const have = new Set<string>();
-  // The fragment while it exists; once main has folded it into es.po (and deleted it), es.po.
-  for (const block of fs.readFileSync(fs.existsSync(PO) ? PO : CATALOG, "utf8").split(/\r?\n\r?\n/)) {
+  // The catalog with every fragment beside it, as the build reads it: another lane's fragment may hold a Tower line.
+  const dir = path.dirname(PO);
+  const files = [CATALOG, ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".po")).map((f) => path.join(dir, f)) : [])];
+  for (const block of files.map((f) => fs.readFileSync(f, "utf8")).join("\n\n").split(/\r?\n\r?\n/)) {
     const ctx = /^msgctxt (".*")$/m.exec(block)?.[1];
     const id = /^msgid (".*")$/m.exec(block)?.[1];
     const str = /^msgstr (".*")$/m.exec(block)?.[1];

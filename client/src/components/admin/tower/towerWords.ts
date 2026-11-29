@@ -392,6 +392,7 @@ export function useTowerWords() {
       t({ message: "What goes out in the next 7 days, soonest first. Stop or move anything before it goes.", context: "the Tower, this week lede" }),
       t({ message: "Next 7 days.", context: "the Tower, this week lede, brief" }),
     ),
+    briefThing: t({ message: "The weekly brief", context: "the Tower, the weekly brief read, named in a line that says it did not load" }),
     weekEmpty: say(t({ message: "Nothing is waiting to go this week.", context: "the Tower, this week is empty" }), t({ message: "Nothing this week.", context: "the Tower, this week is empty, brief" })),
     weekFailed: say(
       t({ message: "This week didn't load. The rest is here. Try again.", context: "the Tower, this week did not load" }),

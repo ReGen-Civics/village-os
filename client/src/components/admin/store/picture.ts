@@ -60,7 +60,7 @@ export interface MoonInvoice {
 }
 export interface MoonQueueRead {
   moon?: { periodWords?: string };
-  rows?: Array<{ recapId: string; userId: string; name?: string; invoice?: MoonInvoice | null }>;
+  rows?: Array<{ recapId: string; userId: string; name?: string; invoice?: MoonInvoice | null; invoiceApprovers?: string[] }>;
 }
 /** GET /api/moon-review/pay-board (server/routes/moonReview.ts), cash.pay or moon.approve_alone. Whole units. */
 export interface PayBoardRead {
@@ -231,7 +231,10 @@ export function storePicture(reads: StoreReads): Picture {
     .filter((i): i is MoonInvoice => !!i && i.status === "waiting")
     // Never twice: an invoice whose line already names a cash owed row is owed, whatever its status says.
     .filter((i) => !(i.lines ?? []).some((l) => l.cashOwedId && (owedIds.has(l.cashOwedId) || fromInvoices.has(l.cashOwedId))));
-  const amountsHidden = waitingInvoices.some((i) => typeof i.totalMinor !== "number" || !i.currency);
+  // An invoice the server withheld from this reader (invoice: null on a row that names its approvers) is not shown to
+  // them, and is never counted as none (QA P4-B1): the row says who may see it.
+  const invoicesWithheld = (moon?.rows ?? []).some((r) => r.invoice === null && Array.isArray(r.invoiceApprovers) && r.invoiceApprovers.length > 0);
+  const amountsHidden = invoicesWithheld || waitingInvoices.some((i) => typeof i.totalMinor !== "number" || !i.currency);
   const lineTotals = new Map<string, number>();
   for (const m of board?.members ?? []) for (const t of m.tokenTotals ?? []) lineTotals.set(t.token, (lineTotals.get(t.token) ?? 0) + t.waiting + t.approved);
   const promised: Row[] = [
