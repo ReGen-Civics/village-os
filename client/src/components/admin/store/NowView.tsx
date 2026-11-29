@@ -5,7 +5,8 @@
  */
 import { CARD, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
 import { storePicture, type Figure, type Picture, type PowerRowLike, type Row, type Source } from "./picture";
-import { useStoreReads, useVillagePowers } from "./storeReads";
+import { morePicture, type MoreRow } from "./pictureMore";
+import { useMoreReads, useStoreReads, useVillagePowers } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
 
 export default function NowView({ token }: { token: string }) {
@@ -13,6 +14,8 @@ export default function NowView({ token }: { token: string }) {
   const reads = useStoreReads(token);
   const powers = useVillagePowers(token);
   const picture = storePicture(reads);
+  const tokenName = (slug: string) => (reads.tokens.phase === "ready" ? reads.tokens.body.tokens?.find((t) => t.slug === slug)?.name : undefined) ?? slug;
+  const more = morePicture(useMoreReads(token), tokenName);
   const powerRows: PowerRowLike[] = powers.phase === "ready" ? powers.body.powers ?? [] : [];
   return (
     <div className="space-y-6" data-store-view="now">
@@ -22,6 +25,7 @@ export default function NowView({ token }: { token: string }) {
       </header>
       <Panel title={words.holds} note={words.apart} id="holds">
         {picture.holds.map((r) => <RowBlock key={r.key} row={r} words={words} powers={powerRows} />)}
+        {more.holds.map((r) => <MoreBlock key={r.key} row={r} words={words} powers={powerRows} />)}
         <div className="store-figure space-y-1" data-store-row="bank">
           <p className={EYEBROW}>{words.bank}</p>
           <p className="text-sm text-foreground">{words.bankLine}</p>
@@ -30,9 +34,11 @@ export default function NowView({ token }: { token: string }) {
       <div className="store-pair">
         <Panel title={words.owes} id="owes">
           {picture.owes.map((r) => <RowBlock key={r.key} row={r} words={words} powers={powerRows} />)}
+          {more.owes.map((r) => <MoreBlock key={`${r.key}:${r.read}`} row={r} words={words} powers={powerRows} />)}
         </Panel>
         <Panel title={words.promised} id="promised">
           {picture.promised.map((r) => <RowBlock key={r.key} row={r} words={words} powers={powerRows} />)}
+          {more.promised.map((r) => <MoreBlock key={r.key} row={r} words={words} powers={powerRows} />)}
         </Panel>
       </div>
       <Verdict picture={picture} words={words} />
@@ -68,7 +74,7 @@ function label(row: Row, words: StoreWords): string {
 }
 
 /** A row's source line: when it was read, or why it cannot be shown. Never a zero in its place. */
-function SourceLine({ row, words, powers }: { row: Row; words: StoreWords; powers: readonly PowerRowLike[] }) {
+function SourceLine({ row, words, powers }: { row: Pick<Row, "source"> & { read: Row["read"] | MoreRow["read"] }; words: StoreWords; powers: readonly PowerRowLike[] }) {
   const s: Source = row.source;
   if (s.state === "read") return <p className={HINT}>{words.readFrom(row.read, s.at)}</p>;
   if (s.state === "loading") return <p className={HINT} role="status">{words.loading}</p>;
@@ -165,4 +171,61 @@ function Amounts({ figure, words }: { figure: Figure; words: StoreWords }) {
 function Verdict({ picture, words }: { picture: Picture; words: StoreWords }) {
   if (picture.sumsToZero === null) return null;
   return <p className={picture.sumsToZero ? HINT : "text-sm text-destructive"} data-store-verdict={picture.sumsToZero ? "zero" : "problem"}>{picture.sumsToZero ? words.sumsToZero : words.notZero}</p>;
+}
+
+const MORE_TITLE: Record<MoreRow["key"], (w: StoreWords) => string> = {
+  "circle-budgets": (w) => w.circleBudgets,
+  "role-accounts": (w) => w.roleAccounts,
+  "postings-owed": (w) => w.postingsOwed,
+  redemptions: (w) => w.redemptionsWaiting,
+  departures: (w) => w.departing,
+  "next-settlement": (w) => w.nextSettlement,
+  grants: (w) => w.grantsWaiting,
+};
+
+/** One more row of the picture: its figures, each in its own unit, then where and when it was read. */
+function MoreBlock({ row, words, powers }: { row: MoreRow; words: StoreWords; powers: readonly PowerRowLike[] }) {
+  const readable = row.source.state === "read";
+  // The role accounts' redemptions sit under the members' heading, as one row of the design.
+  const title = row.read === "orgRedemptions" ? null : MORE_TITLE[row.key](words);
+  const empty: Record<MoreRow["key"], string> = {
+    "circle-budgets": words.noCircleBudgets,
+    "role-accounts": words.noRoleAccounts,
+    "postings-owed": words.noPostings,
+    redemptions: words.noneWaiting,
+    departures: words.noDepartures,
+    "next-settlement": words.nothingReleased,
+    grants: words.noGrants,
+  };
+  const figs = row.figures.filter((f) => f.amounts.length > 0 || f.label);
+  return (
+    <div className={title ? "store-figure space-y-1" : "space-y-1"} data-store-row={`${row.key}:${row.read}`}>
+      {title ? <p className={EYEBROW}>{title}</p> : null}
+      {readable ? (
+        figs.length === 0 ? (
+          <p className="text-sm text-foreground">{row.read === "orgRedemptions" ? words.accountsNone : empty[row.key]}</p>
+        ) : (
+          <>
+            {figs.map((f) =>
+              f.label ? (
+                <div key={f.key} className="flex flex-wrap items-end gap-2" data-store-figure={f.key}>
+                  <span className="text-sm text-muted-foreground">{row.key === "departures" ? words.departureState(f.label, f.detail ?? "") : f.label}</span>
+                  {f.amounts.length ? <span className="font-semibold text-foreground">{f.amounts.map(words.amount).join(", ")}</span> : row.key === "role-accounts" ? <span className="text-sm text-foreground">{words.empty}</span> : null}
+                  {row.key === "circle-budgets" ? <span className={HINT}>{f.detail === "balance" ? words.budgetBalance : words.budgetCap}</span> : null}
+                </div>
+              ) : (
+                <Amounts key={f.key} figure={f} words={words} />
+              ),
+            )}
+            {row.key === "postings-owed" && figs[0]?.count ? <p className={HINT}>{words.postings(figs[0].count)}</p> : null}
+            {row.key === "redemptions" && row.read === "redemptions" ? <p className={HINT}>{words.members(row.figures[0]?.count ?? 0)}</p> : null}
+            {row.key === "redemptions" && row.read === "orgRedemptions" && row.figures[0]?.count ? <p className={HINT}>{words.accountsWaiting(row.figures[0].count)}</p> : null}
+            {row.key === "grants" && figs[0]?.count ? <p className={HINT}>{words.grants(figs[0].count)}</p> : null}
+          </>
+        )
+      ) : null}
+      {row.key === "departures" && readable && figs.length ? <p className={HINT}>{words.departingBalances}</p> : null}
+      <SourceLine row={row} words={words} powers={powers} />
+    </div>
+  );
 }

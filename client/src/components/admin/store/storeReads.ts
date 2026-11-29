@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import type { EconomyRead, ExitsRead, MintRequestsRead, MoreReads, OrgAccountsRead, OrgRedemptionsRead, OwedRead, RedemptionsRead, ResourcesRead, TreasuriesRead } from "./pictureMore";
 import type { BudgetRead, CashQueueRead, LedgerRead, MoonQueueRead, PayBoardRead, PowerRowLike, Read, StoreReads, TokensRead } from "./picture";
 
 export function useStoreRead<T>(path: string, token: string): Read<T> {
@@ -53,4 +54,31 @@ export function useStoreReads(token: string): StoreReads {
 /** GET /api/village/powers: who holds a power, for a refusal's line (server/lib/villagePowers.ts). */
 export function useVillagePowers(token: string): Read<{ powers?: PowerRowLike[] }> {
   return useStoreRead<{ powers?: PowerRowLike[] }>("/village/powers", token);
+}
+
+/** The rest of the picture's reads (design/STORE.md 2.4), each an existing route. */
+export const MORE_ROUTES = {
+  resources: "/admin/resources",
+  treasuries: "/admin/resources/treasuries",
+  accounts: "/admin/org-accounts",
+  owed: "/admin/quest-claims/owed",
+  redemptions: "/admin/redemptions",
+  orgRedemptions: "/admin/org-redemptions",
+  exits: "/admin/exits",
+  economy: "/admin/economy",
+  grants: "/admin/mint-requests",
+} as const;
+
+export function useMoreReads(token: string): MoreReads {
+  return {
+    resources: useStoreRead<ResourcesRead>(MORE_ROUTES.resources, token),
+    treasuries: useStoreRead<TreasuriesRead>(MORE_ROUTES.treasuries, token),
+    accounts: useStoreRead<OrgAccountsRead>(MORE_ROUTES.accounts, token),
+    owed: useStoreRead<OwedRead>(MORE_ROUTES.owed, token),
+    redemptions: useStoreRead<RedemptionsRead>(MORE_ROUTES.redemptions, token),
+    orgRedemptions: useStoreRead<OrgRedemptionsRead>(MORE_ROUTES.orgRedemptions, token),
+    exits: useStoreRead<ExitsRead>(MORE_ROUTES.exits, token),
+    economy: useStoreRead<EconomyRead>(MORE_ROUTES.economy, token),
+    grants: useStoreRead<MintRequestsRead>(MORE_ROUTES.grants, token),
+  };
 }

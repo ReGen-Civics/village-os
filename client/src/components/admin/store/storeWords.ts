@@ -6,6 +6,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { formatMoney } from "@shared/money";
 import type { Amount, ReadName } from "./picture";
+import type { MoreReadName } from "./pictureMore";
 
 export function amountText(a: Amount, locale = "en"): string {
   if (a.kind === "money") return formatMoney(a.minor, a.currency, undefined, locale);
@@ -23,7 +24,16 @@ export const timeOf = (at: number, locale = "en") => new Date(at).toLocaleTimeSt
 export function useStoreWords() {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
-  const where: Record<ReadName, string> = {
+  const where: Record<ReadName | MoreReadName, string> = {
+    resources: t({ message: "the circle budgets", context: "the Store, where a figure was read" }),
+    treasuries: t({ message: "the circle treasuries", context: "the Store, where a figure was read" }),
+    accounts: t({ message: "the role accounts", context: "the Store, where a figure was read" }),
+    owed: t({ message: "the postings owed", context: "the Store, where a figure was read" }),
+    redemptions: t({ message: "members' redemptions", context: "the Store, where a figure was read" }),
+    orgRedemptions: t({ message: "role accounts' redemptions", context: "the Store, where a figure was read" }),
+    exits: t({ message: "the departures", context: "the Store, where a figure was read" }),
+    economy: t({ message: "the economy's rules", context: "the Store, where a figure was read" }),
+    grants: t({ message: "the mint's grants", context: "the Store, where a figure was read" }),
     ledger: t({ message: "the ledger", context: "the Store, where a figure was read" }),
     tokens: t({ message: "the token list", context: "the Store, where a figure was read" }),
     budget: t({ message: "the cash budget", context: "the Store, where a figure was read" }),
@@ -62,13 +72,13 @@ export function useStoreWords() {
     tokenLines: t({ message: "Token lines not yet issued", context: "the Store, Now: a figure" }),
     noTokenLines: t({ message: "None waiting", context: "the Store, Now: no token lines" }),
     issuesAtLaunch: t({ message: "They issue at launch.", context: "the Store, Now: token lines before the Game starts" }),
-    readFrom: (from: ReadName, at: number) => t({ message: `Read from ${where[from]} at ${timeOf(at, locale)}.`, context: "the Store, Now: where and when a figure was read" }),
+    readFrom: (from: ReadName | MoreReadName, at: number) => t({ message: `Read from ${where[from]} at ${timeOf(at, locale)}.`, context: "the Store, Now: where and when a figure was read" }),
     loading: t({ message: "Reading…", context: "the Store, Now: a read still out" }),
-    unknown: (from: ReadName, why: string | null) =>
+    unknown: (from: ReadName | MoreReadName, why: string | null) =>
       why
         ? t({ message: `Could not be read from ${where[from]}: ${why}`, context: "the Store, Now: a read that failed, with the server's words" })
         : t({ message: `Could not be read from ${where[from]}, so it is not shown.`, context: "the Store, Now: a read that failed" }),
-    refusedAdmin: (from: ReadName) => t({ message: `Only an admin reads ${where[from]}.`, context: "the Store, Now: a read only an admin makes" }),
+    refusedAdmin: (from: ReadName | MoreReadName) => t({ message: `Only an admin reads ${where[from]}.`, context: "the Store, Now: a read only an admin makes" }),
     refusedPower: (title: string, holders: string) =>
       holders
         ? t({ message: `This needs the power "${title}", held by ${holders}.`, context: "the Store, Now: a read refused, the power and its holders" })
@@ -79,6 +89,30 @@ export function useStoreWords() {
     needsYou: t({ message: "Needs you", context: "the Store, the rail: a heading" }),
     needsNone: t({ message: "Nothing in the Store waits on you.", context: "the Store, the rail: nothing waits" }),
     needsUnknown: t({ message: "What waits could not be read.", context: "the Store, the rail: the waiting list failed" }),
+    circleBudgets: t({ message: "Circle budgets", context: "the Store, Now: a heading" }),
+    noCircleBudgets: t({ message: "No circle has a budget yet.", context: "the Store, Now: no circle budgets" }),
+    budgetCap: t({ message: "the most it may issue in a season", context: "the Store, Now: a circle budget that runs as a cap" }),
+    budgetBalance: t({ message: "held in its treasury", context: "the Store, Now: a circle budget that runs as a treasury" }),
+    roleAccounts: t({ message: "Role accounts", context: "the Store, Now: a heading" }),
+    noRoleAccounts: t({ message: "No role account is open.", context: "the Store, Now: no role accounts" }),
+    empty: t({ message: "Nothing held", context: "the Store, Now: an account holding nothing" }),
+    postingsOwed: t({ message: "Postings owed", context: "the Store, Now: a heading" }),
+    postings: (n: number) => (n === 1 ? t({ message: "1 posting that did not go through.", context: "the Store, Now: postings owed" }) : t({ message: `${n} postings that did not go through.`, context: "the Store, Now: postings owed" })),
+    noPostings: t({ message: "None owed", context: "the Store, Now: no postings owed" }),
+    redemptionsWaiting: t({ message: "Redemptions waiting", context: "the Store, Now: a heading" }),
+    members: (n: number) => (n === 1 ? t({ message: "Members': 1 waiting.", context: "the Store, Now: members' redemptions" }) : t({ message: `Members': ${n} waiting.`, context: "the Store, Now: members' redemptions" })),
+    accountsWaiting: (n: number) => (n === 1 ? t({ message: "Role accounts': 1 waiting, paid in money for the credits it holds.", context: "the Store, Now: role accounts' redemptions" }) : t({ message: `Role accounts': ${n} waiting, paid in money for the credits they hold.`, context: "the Store, Now: role accounts' redemptions" })),
+    accountsNone: t({ message: "Role accounts': none waiting.", context: "the Store, Now: no role account redemptions" }),
+    noneWaiting: t({ message: "None waiting", context: "the Store, Now: no redemptions" }),
+    departing: t({ message: "Departing members", context: "the Store, Now: a heading" }),
+    noDepartures: t({ message: "Nothing to settle", context: "the Store, Now: no departures" }),
+    departureState: (name: string, state: string) => t({ message: `${name}: ${state}`, context: "the Store, Now: one departure and its state" }),
+    departingBalances: t({ message: "No read gives their balances here. Each person's balances are on Departures, one person at a time.", context: "the Store, Now: departures, where the balances are" }),
+    nextSettlement: t({ message: "The next settlement would release", context: "the Store, Now: a heading" }),
+    nothingReleased: t({ message: "Nothing, as the rules stand", context: "the Store, Now: the next settlement releases nothing" }),
+    grantsWaiting: t({ message: "Grants waiting for a second signer", context: "the Store, Now: a heading" }),
+    grants: (n: number) => (n === 1 ? t({ message: "1 grant. Nothing moves until a second signer agrees.", context: "the Store, Now: grants waiting" }) : t({ message: `${n} grants. Nothing moves until a second signer agrees.`, context: "the Store, Now: grants waiting" })),
+    noGrants: t({ message: "None waiting", context: "the Store, Now: no grants" }),
     thisMoon: t({ message: "This moon", context: "the Store, the rail: a heading" }),
     moonDays: (from: string, to: string) => t({ message: `${from} to ${to}`, context: "the Store, the rail: the moon's first and last day" }),
   };
