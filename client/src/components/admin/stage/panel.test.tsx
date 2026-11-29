@@ -34,7 +34,7 @@ const JOURNEY = {
     intro: "The first season of building.",
     partnerName: "Builders",
     weeks: [
-      { id: "w1", label: "Week 1", goal: "Water.", tasks: [{ id: "t1", text: "Dig the well", status: "pending" }, { id: "t2", text: "Mark the paths", status: "done" }, { id: "t3", text: "Choose the tank", status: "amora" }] },
+      { id: "w1", label: "Week 1", goal: "Water.", tasks: [{ id: "t1", text: "Dig the well", status: "pending" }, { id: "t2", text: "Mark the paths", status: "done" }, { id: "t3", text: "Choose the tank", status: "unheard-of" }] },
       { id: "w2", label: "Week 2", goal: "Shelter.", tasks: [{ id: "t4", text: "Raise the roof", status: "pending" }, { id: "t5", text: "Order timber", status: "collab" }] },
     ],
     decisions: [
