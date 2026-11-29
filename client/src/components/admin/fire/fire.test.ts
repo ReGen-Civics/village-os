@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
+import { blockedBySource, failedSources, listedSources } from "@shared/gardenInboxPlaces";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import { LISTED_NOT_COUNTED, type InboxItem } from "@shared/reviewInbox";
 import { INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
@@ -25,18 +26,26 @@ const item = (source: InboxSource, n: number, extra: Partial<InboxItem> = {}): I
   ...extra,
 });
 
-/** An answer the way the server sends it: items, sections, counts, and the plaques' split by kind (not listed-only, not blocked). */
+/**
+ * An answer the way the server sends it (server/routes/reviewInbox.ts): items, sections, counts, the plaques' split by
+ * kind (not listed-only, not blocked), and beside it, from the same functions the route calls, the blocked rows by
+ * kind, the listed-only kinds by name and the kinds whose queue failed.
+ */
 function answer(items: InboxItem[], unknown: InboxSource[] = []) {
   const bySource: Record<string, number> = {};
   for (const i of items) if (!LISTED_NOT_COUNTED.includes(i.source) && !i.blocked) bySource[i.source] = (bySource[i.source] ?? 0) + 1;
   const sources = Array.from(new Set([...items.map((i) => i.source), ...unknown]));
+  const sections = sources.map((source) => ({ source, state: unknown.includes(source) ? "failed" : "ok", count: items.filter((i) => i.source === source).length }));
   return {
     items,
-    sections: sources.map((source) => ({ source, state: unknown.includes(source) ? "failed" : "ok", count: items.filter((i) => i.source === source).length })),
+    sections,
     counts: { decisions: Object.values(bySource).reduce((a, b) => a + b, 0), applications: items.filter((i) => LISTED_NOT_COUNTED.includes(i.source)).length, blocked: items.filter((i) => i.blocked).length, unknown, waiting: items.length },
     byPlace: {},
     firstAt: {},
     bySource,
+    blockedBySource: blockedBySource(items),
+    listedSources: listedSources(items),
+    failedSources: failedSources(sections),
   };
 }
 
@@ -74,8 +83,11 @@ describe("the Fire's list against the plaques", () => {
       const listed = LISTED_NOT_COUNTED.includes(s);
       expect(l.needs.length, s).toBe(listed ? 0 : 1);
       expect(l.applications.length, s).toBe(listed ? 1 : 0);
-      // A lit plaque is a place with a row, and a place with a row is a lit plaque.
-      for (const p of GARDEN_PLACE_KEYS) expect(l.needsResult.lantern[p] === "lit", `${s} at ${p}`).toBe(!listed && LANTERN_OF[s] === p);
+      // A lit plaque is a place with a row, and a place with a row is a lit plaque; an application lights its place
+      // by its kind's name alone. Any row at all lights the Fire, whose door opens the whole list (5a, FIRE.md Q1).
+      for (const p of GARDEN_PLACE_KEYS) expect(l.needsResult.lantern[p] === "lit", `${s} at ${p}`).toBe(LANTERN_OF[s] === p || p === "fire");
+      // The sentence counts the places a row stands in: the Fire only for its own kinds.
+      expect(l.lit, s).toEqual([LANTERN_OF[s]]);
     }
     const all = listOf(answer(INBOX_SOURCES.map((s, i) => item(s, i))));
     expect(all.phase === "ready" && all.agrees).toBe(true);
@@ -88,14 +100,23 @@ describe("the Fire's list against the plaques", () => {
     expect(l.phase === "ready" && l.needs.map((r) => r.item.key)).toEqual(["form:3", "cash:1", "feedback:2"]);
   });
 
-  it("a blocked row is listed apart and never said to light a place (the plaques do not count it today)", () => {
+  it("a blocked row is listed apart, still waits on the person, and lights its place and the Fire (5b)", () => {
     const l = listOf(answer([item("structure", 1, { blocked: { count: 1, reads: null, why: "a role that no longer exists" } as InboxItem["blocked"] })]));
     expect(l.phase).toBe("ready");
     if (l.phase !== "ready") return;
     expect(l.blocked.length).toBe(1);
     expect(l.needs.length).toBe(0);
-    expect(l.lit).toEqual([]);
+    expect(l.next).toBeNull();
+    expect(l.lit).toEqual(["hall"]);
+    expect(l.needsResult.lantern.fire).toBe("lit");
     expect(l.agrees).toBe(true);
+  });
+
+  it("disagrees when a plaque is lit with no row under it", () => {
+    const body = answer([item("form", 1)]);
+    // The Store lit by a count the list holds no row for.
+    const l = listOf({ ...body, bySource: { ...body.bySource, cash: 1 } });
+    expect(l.phase === "ready" && l.agrees).toBe(false);
   });
 
   it("a queue that did not answer is unknown by its place, never quiet", () => {

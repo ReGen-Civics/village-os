@@ -12,10 +12,14 @@
  *
  * Three parts, never mixed:
  *   needs         what waits on this person's press and lights a plaque: the Next card is its first row
- *   blocked       what cannot be decided as the village stands and needs a hand first. The plaques do not count a
- *                 blocked row today (shared/gardenInboxPlaces.ts), so the Fire lists it apart and never says it
- *                 lights a place (FIRE.md X3 is the shell's to fix)
- *   applications  listed in the order they arrived, and never counted (shared/reviewInbox.ts LISTED_NOT_COUNTED)
+ *   blocked       what cannot be decided as the village stands and needs a hand first. It still waits on the
+ *                 person, so it lights its place (the Fire's 5b, `blockedBySource`), and the Fire lists it apart
+ *   applications  listed in the order they arrived, and never counted (shared/reviewInbox.ts LISTED_NOT_COUNTED).
+ *                 One waiting on the person lights its place by its kind's name alone (`listedSources`)
+ *
+ * Every row of the three lights its place, and any row at all lights the Fire, whose door opens the whole list (5a,
+ * FIRE.md Q1). So the Fire's own plaque agrees when it is lit exactly when the list holds a row, and every other
+ * plaque when it is lit exactly when a row stands under it.
  *
  * Nothing here ranks, scores or reorders: rows keep the server's order. Pure: no React, no I/O.
  */
@@ -47,7 +51,10 @@ export type FireList =
       next: FireRow | null;
       blocked: FireRow[];
       applications: FireRow[];
-      /** The places whose plaque is lit: the sentence counts these (places, never people). */
+      /**
+       * The places lit by their own rows: the sentence counts these (places, never people). The Fire is among them
+       * only for its own kinds, never for being lit on every other place's behalf.
+       */
       lit: GardenPlaceKey[];
       /** Queues that did not answer, and the places they belong to: never said as quiet. */
       unknownSources: InboxSource[];
@@ -71,10 +78,11 @@ export function fireList(lanterns: Lanterns, answer: InboxAnswer | null): FireLi
   const applications = answer.items.filter((i) => LISTED_APART.includes(i.source)).map(row);
   const blocked = answer.items.filter((i) => !LISTED_APART.includes(i.source) && i.blocked).map(row);
   const needs = answer.items.filter((i) => !LISTED_APART.includes(i.source) && !i.blocked).map(row);
-  const lit = GARDEN_PLACE_KEYS.filter((p) => result.lantern[p] === "lit");
+  const lit = GARDEN_PLACE_KEYS.filter((p) => result.fire.lit.includes(p));
   const unknownSources = [...answer.counts.unknown];
   const unknownPlaces = GARDEN_PLACE_KEYS.filter((p) => unknownSources.some((s) => placeOfSource(s) === p));
-  const rowPlaces = new Set(needs.map((r) => r.place));
-  const agrees = GARDEN_PLACE_KEYS.every((p) => (result.lantern[p] === "lit") === rowPlaces.has(p));
+  // An application that cannot apply yet lights nothing (the server's `listedSources` leaves it out).
+  const rowPlaces = new Set([...needs, ...blocked, ...applications.filter((r) => !r.item.blocked)].map((r) => r.place));
+  const agrees = GARDEN_PLACE_KEYS.every((p) => (result.lantern[p] === "lit") === (p === "fire" ? rowPlaces.size > 0 : rowPlaces.has(p)));
   return { phase: "ready", needs, next: needs[0] ?? null, blocked, applications, lit, unknownSources, unknownPlaces, counts: answer.counts, agrees, needsResult: result };
 }

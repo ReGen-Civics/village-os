@@ -21,6 +21,10 @@ const BODY = {
   byPlace: { hall: 2, store: 1 },
   firstAt: {},
   bySource: { form: 1, feedback: 1, cash: 1 },
+  // What the route sends beside it: the application waiting on this person lights the Gate by its kind's name alone.
+  blockedBySource: {},
+  listedSources: ["application"],
+  failedSources: [],
 };
 
 afterEach(() => {
@@ -37,8 +41,9 @@ describe("Today", () => {
     await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
     const root = container.querySelector("[data-fire-today]")!;
     expect(root.getAttribute("data-fire-agree")).toBe("true");
-    expect(root.getAttribute("data-fire-lit")).toBe("hall store");
-    expect(container.querySelector('[data-fire-sentence="lit"]')?.textContent).toContain("2 places need you.");
+    // The places a row stands in, the Gate's application among them; the Fire, lit for all of them, is not counted.
+    expect(root.getAttribute("data-fire-lit")).toBe("hall gate store");
+    expect(container.querySelector('[data-fire-sentence="lit"]')?.textContent).toContain("3 places need you.");
     expect(container.querySelector("[data-fire-next]")?.getAttribute("data-fire-next")).toBe("form:1");
     fireEvent.click(container.querySelector("[data-fire-next] button")!);
     expect(pushed).toEqual(["/admin?tab=submissions"]);
@@ -60,11 +65,11 @@ describe("Today", () => {
   });
 
   it("says the all clear only when every queue answered", async () => {
-    serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {} });
+    serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
     const { container, unmount } = render(<TodayView onOpenTab={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
     unmount();
-    serve({ ...BODY, items: [], sections: [{ source: "cash", state: "failed" }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: ["cash"], waiting: 0 }, byPlace: {}, bySource: {} });
+    serve({ ...BODY, items: [], sections: [{ source: "cash", state: "failed" }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: ["cash"], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [], failedSources: ["cash"] });
     const again = render(<TodayView onOpenTab={() => {}} />);
     await waitFor(() => expect(again.container.querySelector('[data-fire-sentence="unknown"]')).not.toBeNull());
     expect(again.container.textContent).toContain("The Store");
