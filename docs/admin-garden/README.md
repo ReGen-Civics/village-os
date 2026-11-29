@@ -1,6 +1,22 @@
 # Next session, cloud: start here (the Admin Garden of Village OS)
 
-**Snapshot:** 29 Nov 2026, with `main` at `4e915826` (release 1.4.19, after release train 160). Written by the previous overseer session for a session that starts with NO memory of this work, NO access to the founder's computer and NO way to message the other sessions. Everything you need is in this file or in the repository. Where this file and the repository disagree, the repository is newer: say so and follow the repository.
+**Snapshot:** 29 Nov 2026, 23:40 UTC. This is the ONE handoff, written by the three sessions that built this week: the overseer, the rework lane and the coordinator (which lands every train). It is for a session that starts with NO memory of this work, NO access to the founder's computer and NO way to message the other sessions. Everything you need is in this file, in this folder or in the repository. Where this file and the repository disagree, the repository is newer: say so and follow the repository. Run `git log --oneline origin/main | head -30` first.
+
+## 0. Where it stands, and Rye's newest answers (read first)
+
+- **Live:** 1.4.20. This folder lands in train 162 (1.4.21), together with the Sun Watchtower's counts and the admin allowance at 2,222 KB.
+- **Landed this week, after the reworks began:**
+  - train 160, 1.4.19: 6A, Scarlet's panel (#1998); the Gate's Next act says only what is true (QA P4-4, P4-11).
+  - train 161, 1.4.20: 6C, the Gate's board (#2000); 6B steps 2 and 3, the Hall takes the organisation (#2002).
+  - train 162, 1.4.21: the Sun Watchtower shows numbers; the admin allowance goes to 2,222.
+- **Rye's answers, 29 Nov late, his exact words:**
+  1. On the admin size ceiling: "Admin can be set to 2222". Done in train 162: `MAX_ADMIN_DIST_KB` 2222, the total 9999 (7,777 + 2,222).
+  2. On this document: "There should be one unified handoff document from all 3 sessions that added to it and give me one prompt to give to the other session and have everything it needs in the repo to keep the build going." This file is that document.
+  3. On where totals live: "The Suntower has all the counts and is the second place that all totals and information like that is found. Give a number."
+     - In train 162 the Watchtower's Applications tile says "N wait on you", and What needs you counts applications.
+     - **Still to build:** every other total the garden knows also stands in the Watchtower, each linking to its building. The Gate's board is the first home of the applicant total, and the Watchtower is the second. Nowhere else.
+  4. On the applicant guard when an account's agent flag cannot be read: "Let it through". The guard stays as it is: it steps aside. Do not change it.
+  5. On the Gate's cards (this answers section 8's questions 6 to 8): "Anyone who can see those cards can give an up or down vote on it to help prioritize how we go through them. This is simply a sorting mechanism where cards are ranked by vote. and I should be able to add a comment directly on the card there to add a comment box (where again, all comment boxes should have the ability to voice dictate). And these cards can have a tag saying what part of the process they're in and a separate kanban view to show all cards and where they're at in the process." **This is the next large piece: see 6C2.**
 
 Words in "quotes" attributed to Rye are his exact words. Anything called a proposal or a reading is the previous overseer's and may be improved, but never against his words.
 
@@ -26,14 +42,25 @@ Words in "quotes" attributed to Rye are his exact words. Anything called a propo
 | The Stage | `stage` | The village board, investors |
 | The Ceiba | `ceiba` | The road to launch |
 | The Macaw Nest | `nest` | AI agents |
-| The Sun Watchtower | `watchtower` | Vitals (eight tiles), shipped in 1.4.17 |
+| The Sun Watchtower | `watchtower` | Vitals (eight tiles), shipped in 1.4.17; "has all the counts" (Rye), the second home of every total |
 
 Section 6 below changes what the Fire, the Hall and the Gate hold. That is the main work.
 
 ## 2. Who decides, and how work reaches main
 
 - **You never merge to `main`, never push to `main`, never edit `.github/workflows/ci.yml`, and never touch production or any remote database.** A session called the coordinator, on the founder's computer, lands every pull request through numbered release trains. You cannot message it from the cloud.
-- **So your output is pull requests.** One piece of work, one branch named `wt/<short-name>` cut from `origin/main`, one pull request. Open it as a DRAFT and mark it ready when the piece is done: a draft's CI run creates the jobs and skips them all, so only the run after "ready for review" judges it, and a green is all nine jobs (`CLAUDE.md` names them). A branch with no pull request gets no CI run at all. The body of each pull request must stand alone: what it is, Rye's words it answers, a presses table (before and after) when an act moved, the measured size cost, and exactly what was run and what was not. Rye or the coordinator reads the pull request; nothing else carries your context.
+- **So your output is pull requests.** One piece of work, one branch named `wt/<short-name>` cut from `origin/main`, one pull request. Open it as a DRAFT and mark it ready when the piece is done: a draft's CI run creates the jobs and skips them all, so only the run after "ready for review" judges it. A green is all **13 checks** on the pull request: the nine `ci.yml` jobs `CLAUDE.md` names (verify, test 1/6 to 6/6, tests-ran-once, browser-smoke), plus build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL. A branch with no pull request gets no CI run at all. Rye or the coordinator reads the pull request; nothing else carries your context.
+- **What every pull request body carries, so the coordinator can land it without a question:**
+  1. the `origin/main` sha it was cut from, and that main was merged in before it was marked ready;
+  2. the lines from `pnpm build` then `node scripts/check-dist-budget.mjs` on that merged tree: Admin-only, Members' side, Total, First-page JS, and any route first-view line that moved;
+  3. what ran: both typechecks (`npx tsc --noEmit -p .` and `-p tsconfig.tests.json`), the targeted test files, a control for each fix (break the fix, name the test that failed), `node scripts/check-i18n-catalogs.mjs`, `node scripts/check-voice.mjs` and `npx tsx scripts/registry/build.ts --check`; and what did NOT run;
+  4. new copy's Spanish in `client/src/locales/es.d/<name>.po`, each entry marked `# needs-native-review`;
+  5. a migration named `9999_<name>.sql`, saying it only adds and naming any SQL function it calls;
+  6. a new env var or seed with its line in `docs/FORK_RUNBOOK.md`;
+  7. for any change to who may do what, to pay, money or the applicant rules: Rye's exact words, and the pull request stays a draft until he gives them;
+  8. a presses table (before and after) and an acts-moved table (id, old place, new place) when an act moved;
+  9. the files it shares with another open pull request.
+- **The coordinator lands the work.** It composes trains (a version bump plus the pieces), reads CI, merges at the green head, releases, and closes the piece's pull request. It may add a small fix on top of your piece and will say so in the train's body. Read the train's pull request when yours is merged.
 - **Push by naming the ref on both sides:** `git push origin refs/heads/wt/<name>:refs/heads/wt/<name>`. A branch cut from `origin/main` can inherit `origin/main` as its upstream, and a bare `git push` would then push to main. Create branches with `--no-track`.
 - **A permission, pay or gate change lands only on Rye's word.** If a piece changes who may do what, build it, hold it in a draft, and say in the body which words of his it rests on. A relay of his words authorizes code, never a write on the live village.
 - **You run on a different Claude account from the sessions that built this** (the village organisation's own). You share nothing with them: no memory, no files, no messages, no budget. If you cannot push a branch to the repository, fork it and open pull requests from the fork, as `CONTRIBUTING.md` describes for an outside contributor.
@@ -75,7 +102,13 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 
 - **No new lucide icon and no new Tailwind class in admin code.** Each costs every member's first page view. Draw marks in CSS or inline SVG, style in the place's own `.css`.
 - **Nothing under `client/src/components/admin/` may be imported by a page a non-admin can open.**
-- **The size gates have no spare room.** On 29 Nov the admin allowance stood at 1628 of 1628 KB and the first view of "/ (story pages off)" at about 226 of 226; train 160 then raised the admin allowance by a measured 12 KB for what it carried. Read today's figures from `.github/workflows/ci.yml` and assume nothing is free. Keep new garden code lazy. If a piece needs more, state the measured cost from `node scripts/check-dist-budget.mjs` in the pull request; the coordinator raises a gate by the measured cost in its own commit. Never edit `ci.yml` yourself.
+- **The size gates.** Read today's figures from `.github/workflows/ci.yml`. They were measured on train 161 (29 Nov):
+  - admin-only 1,656 KB, under the new ceiling of 2,222 KB (Rye: "Admin can be set to 2222");
+  - members' side 7,012 of 7,777 KB;
+  - first-page JS 677 of 750 KB;
+  - the first view of "/ (story pages off)" about 226 of 226 KB, with no spare room.
+
+  Admin code now has room. Keep it lazy anyway, inside its place's own panel chunk: nothing may reach a member's page, and `guard-admin-chunks` refuses an admin import on one. Any gate a piece fills is raised only by its measured cost from `node scripts/check-dist-budget.mjs`, which you state in the pull request; the coordinator makes the raise in its own commit. Never edit `ci.yml` yourself.
 - **Words.** A file that uses `msg` from `@lingui/core/macro` must also import `@lingui/core` as a value, or the build fails ("English message(s) reached the bundle uncompiled"). Spanish lives in fragments under `client/src/locales/es.d/`; Spanish written by a session is marked for review, never called reviewed. Shipped copy passes `node scripts/check-voice.mjs`: no em-dashes or en-dashes, no "rather than" or "not X but Y", no filler.
 - **Generated docs and catalogs are committed by a bot on main.** Do not commit regenerated docs in your branch.
 - **Migrations:** expand, never contract (see `CLAUDE.md`). Name a new one `9999_<name>.sql` in your branch and say so in the pull request; the integrator gives it its real number.
@@ -91,11 +124,11 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 | Piece | Pull request | Branch and head | State at the snapshot |
 |---|---|---|---|
 | A, Scarlet's panel | #1998 | `wt/scarlet-panel-size` `d6dea2af` | MERGED, live in 1.4.19 |
-| C, the Gate's board | #2000 | `wt/gate-board` `f59e3f6f` | Draft. Built; over the admin size allowance; not walked on a running server |
-| B steps 2 and 3, the Hall takes the organisation | #2002 | `wt/regroup-hall` `e17a491c` | Draft. Built (the mechanical part); the inventory is in its body |
-| These documents | #2001 | `wt/garden-design-docs` | Draft |
+| C, the Gate's board | #2000 | `wt/gate-board` `f59e3f6f` | MERGED in train 161 (#2003), live in 1.4.20, with the coordinator's fix 38be3ecb (a shortlist from the board asks "Shortlist {first}?" and promises its letter at References and proposal). Not walked on a running server |
+| B steps 2 and 3, the Hall takes the organisation | #2002 | `wt/regroup-hall` `e17a491c` | MERGED in train 161, live in 1.4.20 |
+| These documents | #2001 | `wt/garden-design-docs` | Landing in train 162 (1.4.21) |
 
-The three code pull requests share no file and each is cut from main, so they can land in any order.
+Do not rebuild A, C or B's steps 2 and 3. Continue from main.
 
 **Learned while building them:**
 - `scripts/check-garden-doors.mjs` needs Playwright; point it at an installed copy with the `PLAYWRIGHT_MODULE` environment variable. Its first run in a fresh checkout can die with "reading 'useState'" while vite re-optimises: run it again. On main it already fails four lines at the standard panel width, all about the Sun Watchtower's stand-in quick row; that is not yours. Its `--panel-width <px>` option proves the doors at a dragged width.
@@ -186,7 +219,7 @@ The proposal (pictures to Rye before building):
 
 **Open with Rye:** is the total shown only inside the Gate, or also on the Gate's plaque on the map and on the Fire's pointer row? Build Gate-only until he answers.
 
-**Where 6C stands (29 Nov 2026): built in draft #2000.**
+**Where 6C stands (29 Nov 2026): MERGED in train 161, live in 1.4.20.** The lines below were written while it was a draft; the size note is now settled (the allowance is 2,222).
 - "The board" is the Gate's new first view (`/admin?place=gate&view=board`); Coming in stays beside it.
 - One column for each step of the track, one card for each application in arrival order, members' open applications in a row of their own, a role filter, "N in all" and each column's number.
 - The count lives in ONE file, the Gate's board model on that branch (`APPLICANT_COUNT_HOME`), and a test holds that no other client file makes an applicant total.
@@ -194,6 +227,34 @@ The proposal (pictures to Rye before building):
 - **It measured 16 KB over the admin size allowance** (1644 of 1628 KB at the time). Train 160 has since raised that allowance by 12 KB for other work, so merge main, build, and measure again; the pull request needs the allowance raised by its own measured cost before it can land.
 - **Proof so far:** a Chromium walk at 1440, 1280 and 390 against a fixture, 21 of 21; a control (a drop that posts at once) fails the no-send test. It has its Spanish fragment, marked for review.
 - **Not done:** no walk on a running server as the onboarding role. No vitals above the board, no switch between inbound routes, no notes or votes on a card: those are 6D, and votes wait on Rye.
+
+### 6C2. Votes, comments and tags on the Gate's cards, and a kanban of every card (the next large piece)
+
+His words, 29 Nov: "Anyone who can see those cards can give an up or down vote on it to help prioritize how we go through them. This is simply a sorting mechanism where cards are ranked by vote. and I should be able to add a comment directly on the card there to add a comment box (where again, all comment boxes should have the ability to voice dictate). And these cards can have a tag saying what part of the process they're in and a separate kanban view to show all cards and where they're at in the process."
+
+What it means for the build:
+- **Who votes:** anyone who can see the cards, which is whoever the board shows cards to today. An agent account sees no cards, so it never votes. One person, one vote per card: up, down, or none, and they may change it.
+- **What a vote does:** it SORTS. "This is simply a sorting mechanism where cards are ranked by vote." It decides nothing, moves nobody and sends nothing.
+  - It replaces arrival order as the order of the cards in the vote-ranked view. Ties fall back to arrival order.
+  - The board's lede says today that nothing ranks anyone. Change those words to say plainly that cards are ordered by people's votes, and that no software scores anyone.
+  - No AI votes, ranks or suggests a vote: Rye's rule that no AI selects, ranks or judges applicants still holds. The ranking here is people's.
+- **Comments on a card:** a comment box directly on the card, a growing text field with voice dictation (the house text-box standard; `scripts/check-text-boxes.mjs` holds it). Comments are people's notes and are never sent to the applicant.
+- **Tags:** each card carries a tag naming its step in the process, from the same source the path reads.
+- **Two views:**
+  - the cards ranked by vote, as one list or by step;
+  - a separate kanban view showing every card in its step's column. That view is today's board, and it keeps the drag and "Move to".
+- **Server:** this needs storage, so it is new tables and routes.
+  - Expand-only migrations named `9999_<name>.sql`: for example a votes table keyed (application, person) with a UNIQUE key on NOT NULL columns, and a comments table.
+  - Routes behind the same reader rule as the board's desk read. Writes go through `applicantDoorGuard`, which refuses agent accounts and connector writes.
+  - Register every route, and run the registry check.
+- **Done means:**
+  - a test that an agent account can neither vote nor comment nor see a count of votes;
+  - a test that a vote changes order and nothing else (no stage, no letter, no conversation);
+  - a test that one person's second vote replaces their first;
+  - a control for each;
+  - the size lines;
+  - a walk at 1440, 1280 and 390, or a plain statement that none was possible.
+- **Ask Rye before building** only this: may a member who is not on the onboarding team see the vote totals, or only the order?
 
 ### 6D. Every building opens on a command centre; one building at a time is made coherent
 
@@ -277,7 +338,9 @@ Then, from the table: **the journey** (the rooms in the order a person works, fi
 Re-walk each before building; a later train may have cured it.
 - **P9-4:** with the garden's dial off, `/admin?place=nest&view=did` still downloads 8 garden files before drawing the old Home, and a device whose last answer was "on" draws the garden for about 250 ms after the dial is turned off.
 - **P4-3:** with no mail connected, the panel says "Done. Maya has been told by email"; 0 emails went and the server logged "did not go by email: skipped". A consequence line must say what will really happen.
-- **P4-4 and P4-11** (the shortlist promising a letter it does not send; a founder told "What comes next did not load" when the true answer was "not here for you"): train 160's commits say both are cured in 1.4.19. Not re-walked.
+- **P4-4 and P4-11** (the shortlist promising a letter it does not send; a founder told "What comes next did not load" when the true answer was "not here for you"): cured in 1.4.19, each with a test and a control (`client/src/components/admin/gate/NextAct.test.tsx`), and on the board in 1.4.20. Not re-walked live.
+- **P4-3 is the next of these to build (about a day).** The letter-sending routes should answer whether the letter was sent, queued or not sent, and the Next act and the board's line after a move should say that answer, never the act's promise. `GateAct.letterAt` in `gateActs.ts` is the start of it.
+- **Pass 4's smaller findings**, each about an hour: P4-2 (a Tower row at the Fire), P4-6 (the server flags "your move"), P4-8 (one "whose move" function), P4-9 (an approval titled with a content key), P4-10 ("and N more" under the Fire's lists), P4-12 (say the agents' shared list) and P4-13 (full times on application rows). The text of each is in `QA-NINE-PASSES.md` and the designs.
 - **P2-1** (a welcomer who is not an admin presses Open at the Gate and nothing happens) was fixed in train 157; it has not been re-walked.
 
 ### 7.2 Pull request #1989: the community role and the "welcome guide / interviewer" badge
@@ -288,7 +351,8 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 ### 7.3 Found by review, not built
 
 - Three items on the applicant guard came out of a release review. They are kept out of this public file on purpose; Rye holds them in a private note and will give them to the session that takes that work.
-- The review inbox (`GET /api/admin/review/inbox`) still sends a per-section count for applications to the client, the guide and the connector. Decide it together with 6C: the Gate's count allowed by name, everything else a presence (yes or no).
+- The review inbox (`GET /api/admin/review/inbox`) still sends a per-section count for applications to the client, the guide and the connector. Rye has now named the two homes of totals: the Gate's board and the Sun Watchtower ("The Suntower has all the counts"). The Watchtower reads that count since train 162. Before changing what the guide and the connector receive, ask him whether Scarlet may say the number.
+- The applicant guard steps aside when an account's agent flag cannot be read. Rye: "Let it through". It stays.
 
 ### 7.4 Branches pushed but never opened as pull requests
 
@@ -327,7 +391,7 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 
 ## 8. Questions open with Rye (ask in your final message; do not guess)
 
-1. The applicant total: only inside the Gate, or also on the map's plaque and the Fire's pointer row?
+1. ANSWERED: the totals live at the Gate and in the Sun Watchtower ("The Suntower has all the counts and is the second place that all totals and information like that is found. Give a number."). Questions 6 to 8 are answered too (section 0, item 5, and 6C2).
 2. May the paintings shrink below today's size when he widens Scarlet's panel?
 3. The fields of the recorded instruction (7.4).
 4. May holders of the onboarding role read the list of people applying from outside (today it asks `intake.moderate`)?
