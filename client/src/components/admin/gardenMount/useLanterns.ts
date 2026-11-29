@@ -18,7 +18,7 @@ export type Lanterns =
   | { phase: "failed" }
   | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean };
 
-/** One row the list sent, as the Needs-you strip needs it: what, since when, and where it is decided. */
+/** One row the list sent, as the "Needs you" strip needs it: what, since when, and where it is decided. */
 export interface WaitingRow {
   key: string;
   source: string;

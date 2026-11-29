@@ -150,7 +150,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const lanterns = useLanterns(ground === null);
   // The one result the lanterns, the Fire's list and the guide's greeting read (needs.ts): no place counts on its own.
   const needs = gardenNeeds(lanterns);
-  // The Needs-you strip: the list's own first rows, each a door to where it is decided, from the same read as the lanterns.
+  // The "Needs you" strip: the list's own first rows, each a door to where it is decided, from the same read as the lanterns.
   const needsItems: NeedsItem[] = lanterns.phase === "ready"
     ? (lanterns.items ?? []).map((row) => {
         const place = LANTERN_OF[row.source as InboxSource] ?? "hall";
