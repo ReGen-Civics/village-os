@@ -176,6 +176,18 @@ export function useStageWords() {
         no: t({ message: "Not yet", context: "stage, the ask's no" }),
       },
     },
+    milestones: {
+      saves: t({ message: "Each change saves at once, as in Build progress, and shows on your home page while your story pages show.", context: "stage, the milestones under how we appear" }),
+      saved: (title: string) => t({ message: `Thanks. ${title} is saved.`, context: "stage, after a milestone's status changed" }),
+      failed: t({ message: "The milestones didn't load. Reload to try again.", context: "stage, the milestones did not load" }),
+      none: t({ message: "No milestones yet. Add the first one in Build progress.", context: "stage, no milestones" }),
+      status: {
+        complete: t({ message: "Complete", context: "stage, where a milestone stands" }),
+        "in-progress": t({ message: "In progress", context: "stage, where a milestone stands" }),
+        upcoming: t({ message: "Planned", context: "stage, where a milestone stands" }),
+        future: t({ message: "Future", context: "stage, where a milestone stands" }),
+      },
+    },
     visitor: {
       eyebrow: t({ message: "As a visitor", context: "stage, the visitor view's eyebrow" }),
       heading: t({ message: "What a visitor gets at each address", context: "stage, the visitor view" }),

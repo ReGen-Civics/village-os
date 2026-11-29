@@ -35,7 +35,7 @@ export function View({ view, token, onOpenTab }: PlaceViewProps) {
         ) : view === "investors" ? (
           <InvestorsView token={token} words={words} gate={gate} pageServed={switches.state ? brochurePathServed(switches.state, "/investor") : null} />
         ) : (
-          <FaceView words={words} switches={switches} onOpenTab={onOpenTab} />
+          <FaceView token={token} words={words} switches={switches} onOpenTab={onOpenTab} />
         )}
       </div>
     </StageFrame>
