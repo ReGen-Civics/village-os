@@ -26,7 +26,8 @@ describe("the places a person may act in", () => {
   /** The gate-wider-than-page list: each holder reaches a place for what the API lets them do. */
   const WIDER: Array<[string, string]> = [
     ["intake.moderate", "hall"],
-    ["org.seat", "gate"],
+    // The placing power opens the Hall since the regroup (Rye, 29 Nov 2026: the new Hall is seen by holders of the placing power).
+    ["org.seat", "hall"],
     ["story.tell", "library"],
     ["event.manage", "tower"],
     ["operator.config", "store"],

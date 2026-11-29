@@ -53,6 +53,12 @@ const MOVED_AFTER_SHIPPING: Readonly<Record<string, string>> = Object.fromEntrie
   ["guide.dock.ask", "guide.guide.launch", "guide.guide.organize", "guide.brain.save", "guide.brain.confirm", "guide.name.set", "guide.memory.link", "guide.setup.banner"].map((id) => [id, "guide"]),
 );
 
+/**
+ * Acts that moved from the Gate to the Hall with the regroup (Rye, 29 Nov 2026: "the Hall should have everything
+ * organisation, role, players and what's currently in the Gate"). Each id keeps the place it was born in.
+ */
+const REGROUPED_TO_HALL: Readonly<Record<string, string>> = Object.fromEntries(["gate.players.set-stage", "gate.players.set-access", "gate.players.end-sessions", "gate.players.remove", "gate.players.ops-email", "gate.players.age-band", "gate.players.task-board", "gate.power-groups.set-holder", "gate.power-groups.admin-access", "gate.handover.set-powers", "gate.handover.pass-to-village", "gate.handover.take-back", "gate.org.add-circle", "gate.org.edit-circle", "gate.org.remove-circle", "gate.org.add-role", "gate.org.edit-role", "gate.org.seat", "gate.org.unseat", "gate.org.forget-seating", "gate.org.confirm-claim", "gate.org.decline-claim", "gate.org.listing", "gate.org.listing-undo", "gate.org.add-relation", "gate.org.remove-relation", "gate.org.terms-presets", "gate.org.onboarding-path", "gate.org.role-power-groups", "gate.role-discover.mapping", "gate.role-art.choose", "gate.weights.set", "gate.weights.bulk"].map((id) => [id, "gate"]));
+
 // ── The server's routes, read from its sources ─────────────────────────────
 
 const ROOT = path.resolve(__dirname, "..");
@@ -283,7 +289,7 @@ describe("addresses are stable", () => {
     for (const a of WRITTEN_ACTS) {
       expect(a.id, a.id).toMatch(/^[a-z]+(\.[a-z0-9-]+){2}$/);
       // The guide's acts moved to the Macaw Nest after their ids shipped, and an id never changes (./adminActs/frozenIds.ts).
-      expect(a.id.split(".")[0], a.id).toBe(MOVED_AFTER_SHIPPING[a.id] ?? a.place);
+      expect(a.id.split(".")[0], a.id).toBe(MOVED_AFTER_SHIPPING[a.id] ?? REGROUPED_TO_HALL[a.id] ?? a.place);
     }
   });
 
