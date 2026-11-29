@@ -75,9 +75,9 @@ describe("BudgetDesk", () => {
   });
 
   it("prints the server's sentence when the read is refused, never its code", async () => {
-    const { call } = stub(() => ({ ok: false, status: 403, data: { error: "members_only", message: "The budget is read by members of the village, from the member rung." } }));
+    const { call } = stub(() => ({ ok: false, status: 403, data: { error: "members_only", message: "The budget is read by members of the village. Sign the membership agreement, and once the village accepts your signing the budget opens to you." } }));
     draw(call);
-    expect(await screen.findByRole("alert")).toHaveTextContent("The budget is read by members of the village, from the member rung.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The budget is read by members of the village. Sign the membership agreement, and once the village accepts your signing the budget opens to you.");
     expect(screen.queryByText("members_only")).toBeNull();
   });
 

@@ -14,6 +14,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
+import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
@@ -1419,6 +1420,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
+  if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
    * The natural interface kit, one chunk instead of four.
    *
