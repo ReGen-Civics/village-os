@@ -32,14 +32,14 @@ const RESIZE_LOOP = /ResizeObserver loop/;
  */
 const NETWORK_DROP = /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?)$/;
 
-const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
  * THE SCHEMES A BROWSER EXTENSION'S OWN FILES ARE SERVED UNDER: Chrome and Edge, Firefox, and Safari's two. A frame that
  * starts with one of these ran inside an add-on, never in our bundle.
  */
 export const EXTENSION_SCHEMES = ["chrome-extension:", "moz-extension:", "safari-extension:", "safari-web-extension:"] as const;
-const EXTENSION_FRAME = new RegExp(`(?:${EXTENSION_SCHEMES.map(escapeRe).join("|")})//`);
+// Written out, so the page every visitor loads builds no pattern at runtime (its first view has a fixed budget);
+// crashNoise.test.ts holds it to every scheme in the list above.
+const EXTENSION_FRAME = /(?:chrome-extension|moz-extension|safari-extension|safari-web-extension):\/\//;
 
 /**
  * THE GLOBALS A WALLET EXTENSION OR AN IN-APP BROWSER PUTS ON THE PAGE, never ours: `window.ethereum` (wallets),
@@ -47,7 +47,8 @@ const EXTENSION_FRAME = new RegExp(`(?:${EXTENSION_SCHEMES.map(escapeRe).join("|
  * browsers). Noise only while no frame is from our bundle: if our code reached for one of them, that is ours to fix.
  */
 export const INJECTED_GLOBALS = ["ethereum", "__firefox__", "__gCrWeb", "__crWeb", "webkit.messageHandlers"] as const;
-const INJECTED_GLOBAL = new RegExp(`\\b(?:window\\.)?(?:${INJECTED_GLOBALS.map(escapeRe).join("|")})\\b`);
+// Written out for the same reason; crashNoise.test.ts holds it to every global in the list above.
+const INJECTED_GLOBAL = /\b(?:window\.)?(?:ethereum|__firefox__|__gCrWeb|__crWeb|webkit\.messageHandlers)\b/;
 
 /** True when a message names one of the injected globals (what `isCrashNoise` weighs against our own frames). */
 export function mentionsInjectedGlobal(message: string): boolean {
@@ -66,13 +67,6 @@ export function framesAreOurs(frames: string | readonly string[]): boolean {
   return OUR_BUNDLE.test(joined(frames));
 }
 
-/** The stack's frames, one per line, without the line that only repeats the message. The first is where it was thrown. */
-function frameLines(message: string, frames: string | readonly string[]): string[] {
-  const msg = (message ?? "").trim();
-  const lines = (typeof frames === "string" ? frames.split("\n") : frames).map((l) => String(l ?? "").trim()).filter(Boolean);
-  return msg ? lines.filter((l) => l !== msg && !l.endsWith(`: ${msg}`)) : lines;
-}
-
 /**
  * True for a report nobody can act on: dropped by the page and, for older pages, by the server.
  *
@@ -87,8 +81,9 @@ export function isCrashNoise(message: string, frames: string | readonly string[]
   const msg = (message ?? "").trim();
   if (!msg || OPAQUE.test(msg) || RESIZE_LOOP.test(msg) || NETWORK_DROP.test(msg)) return true;
   const stack = joined(frames);
-  const thrownByUs = OUR_BUNDLE.test(frameLines(msg, frames)[0] ?? "");
-  if (EXTENSION_FRAME.test(stack) && !thrownByUs) return true;
+  // Where it was thrown: the stack's first line that is not only the message again.
+  const top = stack.split("\n").find((l) => (l = l.trim()) && l !== msg && !l.endsWith(`: ${msg}`)) ?? "";
+  if (EXTENSION_FRAME.test(stack) && !OUR_BUNDLE.test(top)) return true;
   if (INJECTED_GLOBAL.test(msg) && !(ours ?? OUR_BUNDLE.test(stack))) return true;
   return false;
 }
