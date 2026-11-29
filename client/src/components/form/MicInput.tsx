@@ -12,7 +12,7 @@ import { useCallback, useRef, type InputHTMLAttributes, type Ref } from "react";
 import LazyMic from "./LazyMic";
 import { caretPlaced, speakInto } from "./spoken";
 import { useFieldName } from "./fieldName";
-import { frameDisplay, splitLayout } from "./growRoom";
+import { FOCUS_RING, frameRow, splitField } from "./growRoom";
 
 export { spokenInto } from "./spoken";
 
@@ -35,13 +35,25 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
     [theirRef],
   );
   const fieldName = useFieldName(own);
-  const speaks = mic && !rest.disabled && !rest.readOnly && voiceBelongs(rest);
-  const { outer, inner, sized } = splitLayout(className);
+  const speaks = mic && !rest.disabled && !rest.readOnly && canListen() && voiceBelongs(rest);
+  // The frame wears the field's look; the field inside is bare; the mic sits beside the field, never over it
+  // (browser-smoke on train 151: a button lying over the field's own box is a field something covers).
+  const { outer, look, field, sized } = splitField(className);
+  const row = frameRow(outer, sized, "align-middle");
   const heard = (chunk: string) => {
     if (own.current) speakInto(own.current, chunk);
   };
   return (
-    <span data-text-frame="" className={`relative ${frameDisplay(outer, sized, "align-middle")} ${outer} ${frameClassName}`}>
+    <span
+      data-text-frame=""
+      className={`relative ${row.display} items-center ${row.outer} ${look} ${FOCUS_RING} ${frameClassName}`}
+      // A press on the frame's padding puts the caret in the field, as a press on the old field's edge did.
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget || !own.current) return;
+        e.preventDefault();
+        own.current.focus();
+      }}
+    >
       <input
         ref={setRef}
         {...rest}
@@ -49,15 +61,21 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
           caretPlaced(e.currentTarget);
           onFocus?.(e);
         }}
-        className={`${sized ? "w-full" : ""} min-w-0 ${speaks ? "pr-12" : ""} ${inner}`}
+        className={`min-w-0 flex-auto border-0 bg-transparent p-0 shadow-none outline-none ${field}`}
       />
       {speaks ? (
-        <span className="absolute inset-y-0 right-0 flex items-center">
+        // The button is a finger's 44px; its margins tuck it into the frame's padding, so the field keeps its height.
+        <span className="-my-2.5 -mr-2 ml-1 flex size-11 shrink-0 items-center justify-center">
           <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} variant="ghost" />
         </span>
       ) : null}
     </span>
   );
+}
+
+/** Whether this browser has a speech engine at all: where it has none (Firefox), no room is kept for a mic. */
+function canListen(): boolean {
+  return typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
 }
 
 /**

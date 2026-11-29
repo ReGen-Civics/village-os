@@ -10,8 +10,9 @@ import LazyMic from "./LazyMic";
 import { speakInto, typeInto } from "./spoken";
 import { revealCaret } from "./growRoom";
 
-const FULL_FIELD =
-  "block h-full w-full min-w-0 resize-none whitespace-pre-wrap break-words rounded-xl border border-border bg-background px-3 py-2.5 pr-12 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** The frame wears the look and the focus ring; the box inside is bare; the mic sits beside the box, never over it. */
+const FULL_FRAME = "relative flex min-h-0 flex-1 items-stretch rounded-xl border border-border bg-background px-3 py-2.5 text-base text-foreground focus-within:ring-2 focus-within:ring-ring";
+const FULL_FIELD = "block h-full min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 outline-none";
 
 export default function FullScreenWriter({ source, name, onClose }: { source: HTMLTextAreaElement; name: string; onClose: () => void }) {
   const { t } = useLingui();
@@ -62,7 +63,7 @@ export default function FullScreenWriter({ source, name, onClose }: { source: HT
           {done}
         </button>
       </div>
-      <div className="relative min-h-0 flex-1">
+      <div className={FULL_FRAME} style={{ backgroundColor: look.box, color: look.ink, borderColor: look.edge }}>
         <textarea
           ref={ref}
           aria-label={name || undefined}
@@ -74,9 +75,8 @@ export default function FullScreenWriter({ source, name, onClose }: { source: HT
             close();
           }}
           className={FULL_FIELD}
-          style={{ backgroundColor: look.box, color: look.ink, borderColor: look.edge }}
         />
-        <span className="absolute bottom-1 right-1">
+        <span className="-mb-1.5 -mr-2 ml-1 flex size-11 shrink-0 items-center justify-center self-end">
           <LazyMic onText={(chunk) => ref.current && speakInto(ref.current, chunk)} fieldName={name} />
         </span>
       </div>
@@ -85,20 +85,28 @@ export default function FullScreenWriter({ source, name, onClose }: { source: HT
   );
 }
 
-/** The colours a box is drawn in, and the first solid colour behind it: what the full screen wears. */
+/**
+ * The colours a box is drawn in, and the first solid colour behind it: what the full screen wears. The box itself is
+ * bare inside its frame, so its fill and its edge are read from the nearest element that draws one.
+ */
 function lookOf(el: HTMLElement): { page?: string; box?: string; ink?: string; edge?: string } {
   try {
-    const own = getComputedStyle(el);
-    const solid = (c: string) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+    const solid = (c: string) => !!c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
+    let box: string | undefined;
     let page: string | undefined;
-    for (let p = el.parentElement; p; p = p.parentElement) {
-      const bg = getComputedStyle(p).backgroundColor;
-      if (solid(bg)) {
-        page = bg;
-        break;
+    let edge: string | undefined;
+    for (let p: HTMLElement | null = el; p; p = p.parentElement) {
+      const css = getComputedStyle(p);
+      if (!edge && parseFloat(css.borderTopWidth) > 0) edge = css.borderTopColor;
+      if (solid(css.backgroundColor)) {
+        if (!box) box = css.backgroundColor;
+        else {
+          page = css.backgroundColor;
+          break;
+        }
       }
     }
-    return { page, box: solid(own.backgroundColor) ? own.backgroundColor : page, ink: own.color, edge: own.borderTopColor };
+    return { page: page ?? box, box, ink: getComputedStyle(el).color, edge };
   } catch {
     return {};
   }

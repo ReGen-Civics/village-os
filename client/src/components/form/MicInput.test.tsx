@@ -99,13 +99,30 @@ describe("a one-line field you can speak into", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("keeps the page's layout: a width on the field goes to its frame, and the field fills it", () => {
-    render(<MicInput aria-label="Wide" className="flex-1 rounded border px-2" value="" onChange={() => {}} />);
+  it("draws one field: the frame wears the look and the place in the page, and the bare field fills it", () => {
+    render(<MicInput aria-label="Wide" className="flex-1 rounded border px-2 focus:ring-2 placeholder:text-muted-foreground" value="" onChange={() => {}} />);
     const box = screen.getByLabelText("Wide");
-    expect(box.className).toContain("w-full");
-    expect(box.className).toContain("rounded");
-    expect(box.className).not.toContain("flex-1");
-    expect(box.parentElement?.className).toContain("flex-1");
+    const frame = box.closest("[data-text-frame]") as HTMLElement;
+    expect(frame.className).toContain("flex-1");
+    expect(frame.className).toContain("rounded");
+    expect(frame.className).toContain("border");
+    expect(frame.className).toContain("focus-within:ring-2");
+    expect(box.className).toContain("flex-auto");
+    expect(box.className).toContain("placeholder:text-muted-foreground");
+    expect(box.className).not.toContain("rounded");
+    expect(box.className).not.toContain("focus:ring-2");
+  });
+
+  it("puts the mic beside the field, never over the field's own box (browser-smoke, train 151)", async () => {
+    render(<Line />);
+    const mic = await screen.findByRole("button", { name: "Speak instead of typing: Aim" });
+    const field = screen.getByLabelText("Aim");
+    // The mic and the field are siblings in the frame's row, and nothing about the mic's place is absolute.
+    for (let p: HTMLElement | null = mic; p && p !== field.parentElement; p = p.parentElement) {
+      expect(p.className).not.toMatch(/(^|\s)absolute(\s|$)/);
+    }
+    expect(field.contains(mic)).toBe(false);
+    expect(field.parentElement?.contains(mic)).toBe(true);
   });
 
   it("puts a mic on where you are based, your languages and your story line", async () => {
