@@ -34,6 +34,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { parseSplitToSave, SAVE_SPLIT_WORDS, type CompareScope, type HeldSplit } from "../../shared/proposalCompare";
 import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
+import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
 
 export const COMPARE_PATH = "/api/admin/proposal-compare";
 
@@ -97,24 +98,55 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
   const welcomes = async (req: any): Promise<boolean> => !!onboardingRoleId() && welcomesPeople(req, deps.getPool(), await deps.authedUser(req));
 
   /** What this reader may see, or null with the 401 sent. */
-  async function scopeOf(req: any, res: any): Promise<CompareScope | null> {
+  // `welcomer`: read through the welcoming role, so the roles the reader applies for are left out (withoutOwnRoles).
+  async function scopeOf(req: any, res: any): Promise<{ scope: CompareScope; welcomer: boolean } | null> {
     if (deps.mayStillSee) {
-      if (await deps.mayStillSee(req, "intake.moderate")) return "all";
-      if (await welcomes(req)) return "roles";
-      if (await deps.mayStillSee(req, "quest.approve")) return "quests";
+      if (await deps.mayStillSee(req, "intake.moderate")) return { scope: "all", welcomer: false };
+      const welcomer = await welcomes(req);
+      const quests = await deps.mayStillSee(req, "quest.approve");
+      // A welcomer who also approves quests keeps both parts (review of train 154, item 4).
+      if (welcomer) return { scope: quests ? "all" : "roles", welcomer: true };
+      if (quests) return { scope: "quests", welcomer: false };
       res.status(401).json({ error: "auth_required" });
       return null;
     }
-    if (await welcomes(req)) return "roles";
-    return (await deps.guardCapability(req, res, "intake.moderate")) ? "all" : null;
+    if (await welcomes(req)) return { scope: "roles", welcomer: true };
+    return (await deps.guardCapability(req, res, "intake.moderate")) ? { scope: "all", welcomer: false } : null;
+  }
+
+  /**
+   * Compare for the welcoming role leaves out every role the reader is applying for (review of train 154, blocker 2):
+   * a person never sees their rivals, as every other step refuses them their own application.
+   */
+  async function withoutOwnRoles(payload: Awaited<ReturnType<typeof buildComparison>>, readerId: string): Promise<typeof payload> {
+    const own = new Set<string>();
+    const reviewDeps = { getPool: deps.getPool, members: deps.members } as unknown as ReviewDeps;
+    for (const it of payload.items) {
+      const [kind, id] = it.key.split(":");
+      if ((kind !== "op" && kind !== "sa") || !it.roleId || own.has(it.roleId)) continue;
+      if (await isApplicant(reviewDeps, id, readerId).catch(() => true)) own.add(it.roleId);
+    }
+    if (!own.size) return payload;
+    return {
+      ...payload,
+      items: payload.items.filter((i) => !i.roleId || !own.has(i.roleId)),
+      roles: payload.roles.filter((r) => !own.has(r.id)),
+      ...(payload.saved ? { saved: payload.saved.filter((s) => !own.has(s.roleId)) } : {}),
+    };
   }
 
   app.get(COMPARE_PATH, async (req, res) => {
-    const scope = await scopeOf(req, res);
-    if (!scope) return;
+    const seen = await scopeOf(req, res);
+    if (!seen) return;
+    const { scope } = seen;
     try {
       const readsPay = scope !== "quests" && !!deps.mayReadPay && (await deps.mayReadPay(req));
-      res.set("Cache-Control", "no-store").json(await buildComparison(sources(), readsPay, scope));
+      const payload = await buildComparison(sources(), readsPay, scope);
+      if (seen.welcomer) {
+        const me = await deps.authedUser(req);
+        return res.set("Cache-Control", "no-store").json(await withoutOwnRoles(payload, String(me?.id ?? "")));
+      }
+      res.set("Cache-Control", "no-store").json(payload);
     } catch (e) {
       console.error("[proposal-compare] the list could not be read", e);
       res.status(500).json({ error: "The proposals could not be read just now. Try again in a moment." });

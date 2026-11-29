@@ -7331,6 +7331,9 @@ export default function Admin() {
   const [, adminNavigate] = useLocation();
   useEffect(() => {
     const seen = viewFromSearch(adminSearch);
+    // Only while the address still names that view: when the follower above asked about unsaved edits and the person
+    // stayed, it put the address back, and drawing the view here would replace the panel anyway (review of train 154).
+    if (JSON.stringify(viewFromSearch(window.location.search)) !== JSON.stringify(seen)) return;
     if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
   }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
   // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
