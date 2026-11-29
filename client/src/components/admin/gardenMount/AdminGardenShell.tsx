@@ -167,6 +167,17 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     : [];
   // The guide's first words come from the same answer (needsBrief.ts, 5e): the strip's first row, or else the first lit
   // place (its waits are rows the list does not carry, the Tower's or a blocked draft), or nothing waits at all.
+  // Where the first thing is decided, as the brief carries it: a tab of Admin, or an address of its own.
+  const doorOfRow = (key: string): { tab: string } | { href: string } => {
+    const row = (lanterns.phase === "ready" ? lanterns.items ?? [] : []).find((r) => r.key === key)!;
+    const tabThere = tabOfDoor(row.decideAt, LANTERN_OF[row.source as InboxSource] ?? "hall", tabs, groups, settle);
+    return tabThere ? { tab: tabThere } : { href: row.decideAt };
+  };
+  const doorOfPlace = (place: GardenPlaceKey): { door?: { tab: string } | { href: string } } => {
+    const tab = firstOnGround(tabs, place, groups);
+    if (tab) return { door: { tab } };
+    return GROUND_LEADS[place] ? { door: { href: GROUND_LEADS[place]! } } : {};
+  };
   const firstRow = needsItems[0];
   const firstLit = needs.fire.lit[0];
   const brief: NeedsBrief | null = lanterns.phase !== "ready"
@@ -176,11 +187,13 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           ? {
               full: t({ message: `First waiting on you: ${firstRow.what}, in ${names.nameOf(firstRow.place)}.`, context: "admin garden, the guide's first words: the first thing waiting" }),
               brief: firstRow.what,
+              door: doorOfRow(firstRow.key),
             }
           : firstLit
             ? {
                 full: t({ message: `Something waits on you in ${names.nameOf(firstLit)}.`, context: "admin garden, the guide's first words: a lit place" }),
                 brief: names.nameOf(firstLit),
+                ...doorOfPlace(firstLit),
               }
             : null,
         nothingWaits: needs.fire.waiting === 0 && needs.fire.unknown.length === 0,
@@ -241,7 +254,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       short={folded && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switches: "Guide first" or "Dashboard" (only while the dock is on), then the Grounds or the Desk.
-      switches={switches ?? <GardenSwitches />}
+      // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
+      // first words, so the band and her greeting can never name two different things.
+      switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
       exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
     />
   );
@@ -417,4 +432,15 @@ function useShortWide(): boolean {
     return () => m.removeEventListener?.("change", sync);
   }, []);
   return on;
+}
+
+/** The band's door to the first thing waiting on this person (the brief's `first.door`). */
+function OpenTheNext({ door, onOpenTab }: { door: { tab: string } | { href: string }; onOpenTab: (tab: string) => void }) {
+  const cls = "inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground";
+  const label = <Trans context="admin garden, the band's door to the first thing waiting">Open the next</Trans>;
+  return "tab" in door ? (
+    <button type="button" className={cls} data-open-next="" onClick={() => onOpenTab(door.tab)}>{label}</button>
+  ) : (
+    <a className={cls} data-open-next="" href={door.href}>{label}</a>
+  );
 }

@@ -55,13 +55,35 @@ describe("5e: the guide's first words", () => {
   it("name the strip's first row and its place", () => {
     answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
     show();
-    expect(needsBriefNow()).toEqual({ first: { full: "First waiting on you: A visit request from Ana, in The Hall.", brief: "A visit request from Ana" }, nothingWaits: false });
+    expect(needsBriefNow()).toEqual({ first: { full: "First waiting on you: A visit request from Ana, in The Hall.", brief: "A visit request from Ana", door: { tab: "submissions" } }, nothingWaits: false });
+  });
+
+  it("and the band's \"Open the next\" opens that same first thing", () => {
+    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
+    const onOpenTab = vi.fn();
+    render(
+      <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
+        onOpenTab={onOpenTab} onHome={vi.fn()} onSeeOldAdmin={vi.fn()} header={<div>header</div>} pagesClass="admin-root sheet-night">
+        <main>the page</main>
+      </AdminGardenShell>,
+    );
+    const next = document.querySelectorAll<HTMLElement>("[data-open-next]");
+    expect(next).toHaveLength(1);
+    expect(next[0].textContent).toBe("Open the next");
+    next[0].click();
+    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+  });
+
+  it("draws no \"Open the next\" while nothing waits", () => {
+    show();
+    expect(document.querySelector("[data-open-next]")).toBeNull();
   });
 
   it("name a lit place when what waits there is not a row of the list", () => {
     answer = { towerWaits: 2 };
     show();
     expect(needsBriefNow()?.first?.full).toBe("Something waits on you in The Tower.");
+    expect(needsBriefNow()?.first?.door).toEqual({ tab: expect.any(String) });
   });
 
   it("say nothing waits only when every place could say so, and are withdrawn when the garden goes", () => {
