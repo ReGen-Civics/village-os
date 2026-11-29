@@ -1079,6 +1079,7 @@ jobs:
         run: node scripts/check-tailwind-palette.mjs
 
       - name: Text-box ratchet
+        if: ${{ env.VERSION_ONLY != 'true' }}
         # The lead, 28 Nov 2026: every text box grows with its words to two
         # thirds of the screen (half of a panel or dialog), then scrolls, and
         # takes voice (docs/TEXT_BOXES.md). Counts raw textareas and word
