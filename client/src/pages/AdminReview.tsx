@@ -26,13 +26,14 @@
  * cannot be applied as the village stands says Blocked and why. A queue that did not load reads "unknown", never zero,
  * and the number at the top becomes "at least". No new act: nothing here decides more than it did.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useLocation, useSearch } from "wouter";
 import Layout from "@/components/Layout";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
-import type { InboxItem } from "@shared/reviewInbox";
+import { LISTED_NOT_COUNTED, type InboxItem } from "@shared/reviewInbox";
 import { INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
 import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
@@ -67,8 +68,19 @@ const TAB_OFF = `${TAB} border border-border bg-card text-foreground hover:bg-mu
 const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice bg-notice py-0.5 font-semibold text-background";
 
 
-export default function AdminReview() {
+/**
+ * The review list itself, without the site's shell. `base` is the address it lives at: its own page, or the Hall's
+ * place in the garden (`/admin?tab=hall`, components/admin/hall/HallPlace.tsx). Every view and tag it links to stays
+ * at that address.
+ *
+ * `inPlace`: drawn inside the Hall (components/admin/hall/), whose own heading, row of views, rail (Find by code, the
+ * ways in, the tags) and count line stand in for the list's: the body draws only the list itself, and no number
+ * about applicants (the founder's rule for the Hall).
+ */
+export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { base?: string; inPlace?: boolean }) {
   const { t, i18n } = useLingui();
+  const basePath = base.split("?")[0];
+  const here = (q: string) => (base.includes("?") ? `${base}${q ? `&${q.slice(1)}` : ""}` : `${base}${q}`);
   const auth = useOptionalAuth();
   const signedOut = !!auth && !auth.loading && !auth.user;
   const [query, setQuery] = useState("");
@@ -80,7 +92,7 @@ export default function AdminReview() {
   // lands through, is one tag. Filtering changes what is shown and never what is counted: the count is the server's.
   const tags = tagsOf(search);
   const [, navigate] = useLocation();
-  const setTags = (next: readonly InboxSource[]) => navigate(`/admin/review${searchWithTags(search, next)}`, { replace: true });
+  const setTags = (next: readonly InboxSource[]) => navigate(`${basePath}${searchWithTags(search, next)}`, { replace: true });
   const toggleTag = (s: InboxSource) => setTags(tags.includes(s) ? tags.filter((x) => x !== s) : [...tags, s]);
 
   const titles = Object.fromEntries(INBOX_SOURCES.map((s) => [s, sourceText(s, i18n).title])) as Record<InboxSource, string>;
@@ -169,11 +181,38 @@ export default function AdminReview() {
   /** A kind's number as the page says it: the server's count, or "unknown" when its queue did not load. */
   const countOf = (g: InboxGroup) => (g.count === null ? unknownWord : String(g.count));
 
+  const foundBlock = found ? (
+                <div aria-live="polite" className="space-y-2">
+                  {found.items === null ? (
+                    <p className={HINT}>
+                      <Trans context="review inbox: find failed">The search did not run. Try again.</Trans>
+                    </p>
+                  ) : found.items.length === 0 && found.decided ? (
+                    <p className={HINT} data-testid="found-decided">
+                      <FoundDecided code={found.decided.code} day={day(found.decided.at)} />{" "}
+                      <Link href={here("?view=decided")} className={LINK}>
+                        <Trans context="review inbox: find">Open Decided</Trans>
+                      </Link>
+                    </p>
+                  ) : found.items.length === 0 ? (
+                    <p className={HINT}>
+                      {foundCode ? (
+                        <Trans context="review inbox: nothing found for a code">Nothing waiting is called {foundCode}, among what you may see.</Trans>
+                      ) : (
+                        <Trans context="review inbox: nothing found">Nothing waiting matches that.</Trans>
+                      )}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">{found.items.map(row)}</ul>
+                  )}
+                </div>
+  ) : null;
+
   return (
-    <Layout>
-      <div className={`${WORLD} py-8 sm:py-12`}>
-        <div className="mx-auto max-w-2xl space-y-8 px-4">
-          <header className="space-y-2">
+    <>
+      <div className={inPlace ? "" : `${WORLD} py-8 sm:py-12`}>
+        <div className={inPlace ? "space-y-8" : "mx-auto max-w-2xl space-y-8 px-4"}>
+          {inPlace ? foundBlock : <header className="space-y-2">
             <p className={EYEBROW}>
               <Trans context="review inbox: eyebrow">Waiting on the people who decide</Trans>
             </p>
@@ -188,7 +227,7 @@ export default function AdminReview() {
                 <DecisionsLine counts={counts} held={heldCount} />
               </p>
             ) : null}
-          </header>
+          </header>}
 
           {signedOut ? (
             <p className={HINT}>
@@ -199,7 +238,7 @@ export default function AdminReview() {
             </p>
           ) : null}
 
-          {!signedOut && !forbidden ? (
+          {!signedOut && !forbidden && !inPlace ? (
             <form onSubmit={find} className="space-y-2" role="search">
               <label htmlFor="review-find" className={LABEL}>
                 <Trans context="review inbox: find">Find by code</Trans>
@@ -218,32 +257,7 @@ export default function AdminReview() {
                   <Trans context="review inbox: find button">Find</Trans>
                 </button>
               </div>
-              {found ? (
-                <div aria-live="polite" className="space-y-2">
-                  {found.items === null ? (
-                    <p className={HINT}>
-                      <Trans context="review inbox: find failed">The search did not run. Try again.</Trans>
-                    </p>
-                  ) : found.items.length === 0 && found.decided ? (
-                    <p className={HINT} data-testid="found-decided">
-                      <FoundDecided code={found.decided.code} day={day(found.decided.at)} />{" "}
-                      <Link href="/admin/review?view=decided" className={LINK}>
-                        <Trans context="review inbox: find">Open Decided</Trans>
-                      </Link>
-                    </p>
-                  ) : found.items.length === 0 ? (
-                    <p className={HINT}>
-                      {foundCode ? (
-                        <Trans context="review inbox: nothing found for a code">Nothing waiting is called {foundCode}, among what you may see.</Trans>
-                      ) : (
-                        <Trans context="review inbox: nothing found">Nothing waiting matches that.</Trans>
-                      )}
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">{found.items.map(row)}</ul>
-                  )}
-                </div>
-              ) : null}
+              {foundBlock}
             </form>
           ) : null}
 
@@ -274,20 +288,20 @@ export default function AdminReview() {
             </p>
           ) : null}
 
-          {answer && !forbidden ? (
+          {answer && !forbidden && !inPlace ? (
             <nav aria-label={t({ context: "review inbox: views", message: "Views" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-              <Link href="/admin/review" className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
+              <Link href={here("")} className={view === "waiting" ? TAB_ON : TAB_OFF} aria-current={view === "waiting" ? "page" : undefined}>
                 <Trans context="review inbox: views">Waiting</Trans>
               </Link>
               {mayDecide ? (
                 <>
-                  <Link href="/admin/review?view=held" className={view === "held" ? TAB_ON : TAB_OFF} aria-current={view === "held" ? "page" : undefined} data-testid="tab-held">
+                  <Link href={here("?view=held")} className={view === "held" ? TAB_ON : TAB_OFF} aria-current={view === "held" ? "page" : undefined} data-testid="tab-held">
                     {heldCount ? <Trans context="review inbox: views">Held {heldCount}</Trans> : <Trans context="review inbox: views">Held</Trans>}
                   </Link>
-                  <Link href="/admin/review?view=decided" className={view === "decided" ? TAB_ON : TAB_OFF} aria-current={view === "decided" ? "page" : undefined} data-testid="tab-decided">
+                  <Link href={here("?view=decided")} className={view === "decided" ? TAB_ON : TAB_OFF} aria-current={view === "decided" ? "page" : undefined} data-testid="tab-decided">
                     <Trans context="review inbox: views">Decided</Trans>
                   </Link>
-                  <Link href="/admin/review?view=batches" className={view === "batches" ? TAB_ON : TAB_OFF} aria-current={view === "batches" ? "page" : undefined} data-testid="tab-batches">
+                  <Link href={here("?view=batches")} className={view === "batches" ? TAB_ON : TAB_OFF} aria-current={view === "batches" ? "page" : undefined} data-testid="tab-batches">
                     <Trans context="review inbox: views">Batches</Trans>
                   </Link>
                 </>
@@ -348,12 +362,12 @@ export default function AdminReview() {
                 <p className={HINT}>
                   <Trans context="review inbox: empty">Nothing is waiting on you.</Trans>
                 </p>
-              ) : (
+              ) : inPlace ? null : (
                 <p className={HINT} data-testid="inbox-order">
                   <Trans context="review inbox: the order of the list">In each kind: what is blocked comes first, then what lapses soonest, then the oldest. What carries no date comes last, in the order its own queue keeps.</Trans>
                 </p>
               )}
-              {groups.length > 1 || tags.length ? (
+              {!inPlace && (groups.length > 1 || tags.length) ? (
                 // On a phone the tags are ONE row that scrolls sideways, like the views above (ten of them wrapped over the
                 // whole first screen, QA 28 Nov 2026); from `sm` up they wrap as before.
                 <div role="group" aria-label={t({ context: "review inbox: tags", message: "Show only where it came from" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" data-testid="kinds">
@@ -395,7 +409,7 @@ export default function AdminReview() {
                     <h2 id={`review-${s}`} className={H2}>
                       {titles[s]}
                       {" "}
-                      <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>
+                      {inPlace && LISTED_NOT_COUNTED.includes(s) ? null : <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>}
                       {g.blocked ? (
                         <>
                           {" "}
@@ -448,7 +462,7 @@ export default function AdminReview() {
           ) : null}
         </div>
       </div>
-    </Layout>
+    </>
   );
 }
 
@@ -480,3 +494,16 @@ function Showing({ shown, of }: { shown: number; of: number }) {
 function OnlyKind({ title }: { title: string }) {
   return <Trans context="review inbox: one kind">Showing only {title}.</Trans>;
 }
+
+/** The review list on its own page, in the site's shell. */
+function AdminReview() {
+  return (
+    <Layout>
+      <AdminReviewBody />
+    </Layout>
+  );
+}
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(AdminReview);

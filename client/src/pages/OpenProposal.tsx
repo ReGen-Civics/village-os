@@ -24,6 +24,7 @@
  *                         nobody has used it. Once the village holds the power,
  *                         or nobody holds it, the card says so and offers nothing.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYou";
 import { AttachedView, type ServedAttachments } from "@/components/openProposal/ProposalAttachments";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
@@ -220,7 +221,7 @@ interface Said {
 }
 
 /** The page as a member route draws it: the member layout around the proposal named in the address. */
-export default function OpenProposal() {
+function OpenProposal() {
   const params = useParams<{ id: string }>();
   return <OpenProposalBody id={String(params.id ?? "")} />;
 }
@@ -856,3 +857,7 @@ function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal[
     </div>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(OpenProposal);

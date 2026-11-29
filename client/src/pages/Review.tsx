@@ -52,6 +52,7 @@
  * which a proposal naming a person can be redacted before it lands. The
  * textarea is the point of the screen.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue";
 import OwedPostings from "@/components/review/OwedPostings";
@@ -153,7 +154,7 @@ function agedFor(oldestSince: string | null): string {
   return days === 1 ? ", asked one day ago" : `, the oldest ${days} days ago`;
 }
 
-export default function Review() {
+function Review() {
   const { t } = useLingui();
   const { user } = useAuth();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -973,3 +974,7 @@ export default function Review() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Review);

@@ -20,6 +20,7 @@
  * may go to the vote. The page's own words go through Lingui (spec i18n US6.1),
  * with a context on every short one so a translator can tell them apart.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -776,7 +777,7 @@ function DetailPage({ id }: { id: string }) {
   );
 }
 
-export default function ChangeRequestPage() {
+function ChangeRequestPage() {
   const [, params] = useRoute("/governance/decisions/changes/:id");
   const id = params?.id ?? "";
   return (
@@ -793,3 +794,7 @@ export default function ChangeRequestPage() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ChangeRequestPage);

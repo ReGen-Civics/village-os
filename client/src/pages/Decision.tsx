@@ -24,6 +24,7 @@
  * engine's to compute, and a page that guessed at them would eventually show a
  * member a number the close route did not agree with.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
@@ -141,7 +142,7 @@ export function appliedToShow(
 export const DECISION_METHOD_TIPS = METHOD_TIP;
 export const DECISION_WEIGHT_TIPS = WEIGHT_MODE_TIP;
 
-export default function Decision() {
+function Decision() {
   const noun = useDecisionNoun();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -850,3 +851,7 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
     </section>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decision);

@@ -13,6 +13,7 @@
  * directory Rye wants later arrives as a new item type with per-member
  * consent rows — not by loosening this page.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -45,7 +46,7 @@ function TypeBadge({ type }: { type: string }) {
   );
 }
 
-export default function Network() {
+function Network() {
   const { t } = useLingui();
   const modules = useModules();
   const networkModule = useModule("network");
@@ -326,3 +327,7 @@ export default function Network() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Network);

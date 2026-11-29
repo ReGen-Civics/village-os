@@ -1,3 +1,4 @@
+import { gardenGate } from "@/lib/gardenGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { useVillageName } from "@/hooks/useVillageName";
@@ -312,7 +313,7 @@ function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function ProjectHistory() {
+function ProjectHistory() {
   const catalyst = useCatalyst();
   const villageName = useVillageName();
   const pageVars = usePageVars();
@@ -1770,3 +1771,7 @@ export default function ProjectHistory() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ProjectHistory);
