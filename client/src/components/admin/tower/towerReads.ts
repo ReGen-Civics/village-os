@@ -12,6 +12,7 @@ import type { LettersAnswer } from "@/components/admin/comms/lettersApi";
 import { commsCall, type SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { refusal } from "@/components/admin/adminApi";
 import { isRefusalStatus } from "./deskBlock";
+import { READ_TIMEOUT_MS } from "@/components/admin/gardenMount/gardenRead";
 
 export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T } | { phase: "failed"; status: number; error: string };
 
@@ -26,12 +27,16 @@ export function useRead<T>(path: string, password: string): [Read<T>, () => void
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    void commsCall<T>(path, password).then((a) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // A read that hangs ends as failed after READ_TIMEOUT_MS (QA P9-10), and reload reads again.
+    const hung = new Promise<{ ok: false; status: number; data: null }>((done) => { timer = setTimeout(() => done({ ok: false, status: 0, data: null }), READ_TIMEOUT_MS); });
+    void Promise.race([commsCall<T>(path, password), hung]).then((a) => {
+      clearTimeout(timer);
       if (!live) return;
       if (a.ok) setState({ phase: "ready", body: a.data });
       else setState({ phase: "failed", status: a.status, error: refusal(a.data, "") });
     });
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(timer); };
   }, [path, password, round]);
   const reload = useCallback(() => setRound((n) => n + 1), []);
   const apply = useCallback((body: T) => setState({ phase: "ready", body }), []);

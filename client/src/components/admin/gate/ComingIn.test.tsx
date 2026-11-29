@@ -257,3 +257,35 @@ describe("Coming in", () => {
     }
   });
 });
+
+describe("Coming in, when a read FAILS (QA P4-7, P9-7, P9-10): it says so, and never 'Nothing waits on you'", () => {
+  it("P4-7: waiting-on-me answering 500 says what waits on you didn't load, with Try again, and no 'Nothing waits' line", async () => {
+    answers["/api/governance/waiting-on-me"] = () => json({}, 500);
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Operations Steward");
+    expect(container.textContent).toContain("What waits on you didn't load.");
+    expect(container.textContent).not.toContain("Nothing waits on you");
+    expect(container.querySelector("[data-read-failed] button")?.textContent).toBe("Try again");
+  });
+
+  it("P9-7: an expired session (both reads 401) never says 'Nothing waits on you', and a desk answering {} says the list didn't load", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ error: "sign in" }, 401);
+    answers["/api/governance/waiting-on-me"] = () => json({ error: "sign in" }, 401);
+    const { container, unmount } = render(<ComingIn token="t" />);
+    await waitFor(() => expect(container.textContent).toContain("What waits on you didn't load."));
+    expect(container.textContent).not.toContain("Nothing waits on you");
+    unmount();
+    answers["/api/admin/open-proposals"] = () => json({});
+    render(<ComingIn token="t" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("The list of people applying did not load.");
+  });
+
+  it("P9-10: Try again reads the desk again in place, and the page recovers without a reload", async () => {
+    answers["/api/admin/open-proposals"] = () => json({}, 500);
+    render(<ComingIn token="t" />);
+    await screen.findByRole("alert");
+    answers["/api/admin/open-proposals"] = () => json(DESK);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Operations Steward")).toBeTruthy();
+  });
+});

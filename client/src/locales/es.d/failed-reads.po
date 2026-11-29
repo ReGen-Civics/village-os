@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read that failed"
+msgid "{thing} didn't load."
+msgstr "{thing} no se cargó."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, try a failed read again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read refused to this reader"
+msgid "Closed to you."
+msgstr "Cerrado para usted."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the read of what waits on this reader"
+msgid "What waits on you"
+msgstr "Lo que espera de usted"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the weekly brief read, named in a line that says it did not load"
+msgid "The weekly brief"
+msgstr "El resumen semanal"
