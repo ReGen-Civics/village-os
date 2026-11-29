@@ -24,7 +24,7 @@ import LazyMic from "./LazyMic";
 const FullScreenWriter = lazy(() => import("./FullScreenWriter"));
 import { caretPlaced, speakInto, typeInto } from "./spoken";
 import { useFieldName } from "./fieldName";
-import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, frameDisplay, growHeight, keepSendInView, panelRoom, revealCaret, splitLayout, visibleRoom } from "./growRoom";
+import { NARROW_PX, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, findPanel, fitTo, FOCUS_RING, frameRow, growHeight, keepSendInView, panelRoom, revealCaret, splitField, visibleRoom } from "./growRoom";
 
 export { splitLayout } from "./growRoom";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -153,7 +153,7 @@ export function useWriteFullScreen(
         onClick={() => setFull(true)}
         aria-label={fieldName ? `${label}: ${fieldName}` : label}
         title={label}
-        className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <FullIcon />
       </button>
@@ -211,14 +211,17 @@ export default function GrowingTextField({
   const fieldName = useFieldName(own);
   const quiet = rest.disabled || rest.readOnly;
   const screen = useWriteFullScreen(own, { enabled: fullScreen, rows, value: rest.value, fieldName, quiet });
-  const long = screen.long;
   useGrowingBox(own, frame, { value: rest.value, within, share });
 
-  const { outer, inner, sized } = splitLayout(className);
+  // The frame wears the box's look; the textarea inside is bare; the buttons sit in a column beside it, never over it
+  // (browser-smoke on train 151: a button lying over a field's own box is a field something covers).
+  const { outer, look, field, sized } = splitField(className);
+  const row = frameRow(outer, sized);
   const heard = (chunk: string) => {
     if (own.current) speakInto(own.current, chunk);
   };
   const shown = prepared && prepared.value.trim() && prepared.source.trim() ? prepared : null;
+  const voiced = mic && !quiet;
 
   const box = (
     <textarea
@@ -233,7 +236,7 @@ export default function GrowingTextField({
       }}
       onKeyDown={onKeyDown}
       data-text-field=""
-      className={`block min-h-11 max-w-full ${sized ? "w-full" : ""} min-w-0 resize-none whitespace-pre-wrap break-words ${mic || long ? "pr-12" : ""} ${inner}`}
+      className={`block min-h-6 max-w-full min-w-0 flex-auto resize-none whitespace-pre-wrap break-words border-0 bg-transparent p-0 shadow-none outline-none ${field}`}
     />
   );
 
@@ -241,19 +244,28 @@ export default function GrowingTextField({
     <span
       ref={frame}
       data-text-frame=""
-      className={`relative ${frameDisplay(outer, sized)} ${outer} ${frameClassName}`}
+      className={`relative ${row.display} items-stretch ${row.outer} ${look} ${FOCUS_RING} ${frameClassName}`}
       data-prepared={shown ? (String(rest.value ?? "") === shown.value ? "as-prepared" : "edited") : undefined}
       data-prepared-source={shown ? shown.source : undefined}
+      // A press on the frame's padding puts the caret in the box, as a press on the old box's edge did.
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget || !own.current) return;
+        e.preventDefault();
+        own.current.focus();
+      }}
     >
-      <span className="relative block">
-        {box}
-        {screen.corner}
-        {mic && !quiet ? (
-          <span className="absolute bottom-1 right-1">
-            <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} />
-          </span>
-        ) : null}
-      </span>
+      {box}
+      {screen.corner || voiced ? (
+        // The buttons are a finger's 44px; their margins tuck them into the frame's padding, beside the box.
+        <span className={`-my-1.5 -mr-2 ml-1 flex shrink-0 flex-col items-center ${screen.corner ? "justify-between" : "justify-end"}`}>
+          {screen.corner}
+          {voiced ? (
+            <span className="flex size-11 items-center justify-center">
+              <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} />
+            </span>
+          ) : null}
+        </span>
+      ) : null}
       {footer}
       {screen.overlay}
       {draftKey ? <DraftKeeper box={own} draftKey={draftKey} value={rest.value} /> : null}

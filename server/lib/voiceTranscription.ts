@@ -207,7 +207,78 @@ export type TranscribeInput = ({ bytes: Buffer; path?: undefined } | { path: str
   signal?: AbortSignal;
 }
 
-export type TranscribeResult = { ok: true; text: string; by: TranscriptionProviderId } | { ok: false; reason: "off" | "refused" | "failed" | "cancelled" };
+/**
+ * WHY ONE SERVICE DID NOT WRITE A RECORDING DOWN, for the server log (28 Nov 2026:
+ * applicants on the live village met "We couldn't write this recording down" 37
+ * times in two days, and the log said nothing about why). One per service asked:
+ * what kind of failure, the provider's HTTP status and the error code its reply
+ * named, or the program's exit. Never the key, the provider's message, the audio
+ * or any words.
+ *
+ *   status    the provider answered outside 2xx (`status`, and `code` when its reply named one)
+ *   timeout   no answer inside the time one call may take
+ *   network   no answer at all: DNS, the address guard, a reset (`code` names it)
+ *   reply     a 2xx that was not JSON carrying `text`, or too large to read
+ *   files     the recording could not be read, copied, or given a scratch folder
+ *   busy      this server's own Whisper already had LOCAL_WAITING_MAX waiting
+ *   decode    ffmpeg could not make the WAV (`code`: exit-N, a signal, timeout, spawn-ENOENT)
+ *   whisper   whisper.cpp ended without words (`code` as for decode)
+ *   output    whisper.cpp ended well and left no text behind
+ */
+export type TranscribeFailureKind = "status" | "timeout" | "network" | "reply" | "files" | "busy" | "decode" | "whisper" | "output";
+
+export interface TranscribeAttempt {
+  by: TranscriptionProviderId;
+  kind: TranscribeFailureKind;
+  /** The provider's HTTP status, for `status`. */
+  status?: number;
+  /** A short machine code: the provider's error code, a Node error code, an exit code or a signal. */
+  code?: string;
+  /** How long this one service took, waiting included. */
+  ms: number;
+}
+
+export type TranscribeResult =
+  | { ok: true; text: string; by: TranscriptionProviderId }
+  | { ok: false; reason: "off" | "refused" | "failed" | "cancelled"; tried?: TranscribeAttempt[] };
+
+/** A code as it may be logged: a short run of letters, digits and `_.:-`, nothing else. */
+function safeCode(raw: unknown): string | undefined {
+  return typeof raw === "string" && /^[A-Za-z0-9_.:-]{1,64}$/.test(raw) ? raw : undefined;
+}
+
+/**
+ * A thrown error as a short code: its Node code (ENOTFOUND, ECONNRESET), the
+ * pinned dialer's own refusals by their fixed words (server/lib/toolcheck.ts,
+ * never the address they name), else its name. Never its message.
+ */
+export function errorCodeOf(e: unknown): string {
+  const err = e as { code?: unknown; name?: unknown; message?: unknown; cause?: { code?: unknown } } | null;
+  const code = safeCode(err?.code) ?? safeCode(err?.cause?.code);
+  if (code) return code;
+  const message = typeof err?.message === "string" ? err.message : "";
+  if (message.startsWith("resolves to a private address")) return "private-address";
+  if (message === "DNS resolution failed") return "dns-failed";
+  if (message === "too many redirects") return "redirects";
+  return safeCode(err?.name) ?? "error";
+}
+
+/** The attempts as one log field: `groq:status=401:invalid_api_key:42ms,local:whisper:SIGKILL:310ms`, or `none`. */
+export function triedField(tried: readonly TranscribeAttempt[] | undefined): string {
+  if (!tried?.length) return "none";
+  return tried.map((a) => [a.by, a.status !== undefined ? `${a.kind}=${a.status}` : a.kind, ...(a.code ? [a.code] : []), `${a.ms}ms`].join(":")).join(",");
+}
+
+/** The error code an OpenAI-shaped refusal names (`{ error: { code, type } }`), read from at most 16 KB; never its message. */
+async function providerErrorCode(res: Response): Promise<string | undefined> {
+  const text = await readCapped(res, 16 * 1024).catch(() => null);
+  try {
+    const parsed = JSON.parse(text ?? "") as { error?: { code?: unknown; type?: unknown } };
+    return safeCode(parsed?.error?.code) ?? safeCode(parsed?.error?.type);
+  } catch {
+    return undefined;
+  }
+}
 
 /** The language hint a provider takes: two or three letters, or nothing. */
 export function languageHint(lang: unknown): string | null {
@@ -258,8 +329,19 @@ export async function transcribeWithHttp(input: TranscribeInput, provider: { def
   const fields: Record<string, string> = { model: provider.def.model, ...(provider.def.id === "groq" ? { response_format: "json" } : {}), ...(hint ? { language: hint } : {}) };
   const timeout = AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([timeout, input.signal]) : timeout;
+  const started = Date.now();
+  const failed = (reason: "refused" | "failed", kind: TranscribeFailureKind, more: { status?: number; code?: string } = {}): TranscribeResult => ({
+    ok: false,
+    reason,
+    tried: [{ by: provider.def.id, kind, ...(more.status !== undefined ? { status: more.status } : {}), ...(more.code ? { code: more.code } : {}), ms: Date.now() - started }],
+  });
+  let bytes: Buffer;
   try {
-    const bytes = input.bytes ?? (await fs.promises.readFile(uploadedFilePath(input.path)));
+    bytes = input.bytes ?? (await fs.promises.readFile(uploadedFilePath(input.path)));
+  } catch (e) {
+    return failed("failed", "files", { code: errorCodeOf(e) });
+  }
+  try {
     const { body, contentType } = multipartBody(fields, { name: `take.${input.kind}`, type: VOICE_NOTE_TYPES[input.kind], bytes });
     const res = await doFetch(provider.def.url, {
       method: "POST",
@@ -268,8 +350,9 @@ export async function transcribeWithHttp(input: TranscribeInput, provider: { def
       signal,
     });
     if (!res.ok) {
-      await res.body?.cancel().catch(() => undefined);
-      return { ok: false, reason: res.status >= 400 && res.status < 500 && res.status !== 429 ? "refused" : "failed" };
+      // The refusal's own code (invalid_api_key, rate_limit_exceeded, model_not_found) says whose act fixes it.
+      const code = await providerErrorCode(res);
+      return failed(res.status >= 400 && res.status < 500 && res.status !== 429 ? "refused" : "failed", "status", { status: res.status, code });
     }
     const text = await readCapped(res, 256 * 1024);
     const parsed = (() => {
@@ -279,10 +362,11 @@ export async function transcribeWithHttp(input: TranscribeInput, provider: { def
         return null;
       }
     })();
-    if (!parsed || typeof parsed.text !== "string") return { ok: false, reason: "failed" };
+    if (!parsed || typeof parsed.text !== "string") return failed("failed", "reply");
     return { ok: true, text: cleanWords(parsed.text), by: provider.def.id };
-  } catch {
-    return { ok: false, reason: cancelled(input.signal) ? "cancelled" : "failed" };
+  } catch (e) {
+    if (cancelled(input.signal)) return { ok: false, reason: "cancelled" };
+    return timeout.aborted ? failed("failed", "timeout") : failed("failed", "network", { code: errorCodeOf(e) });
   }
 }
 
@@ -339,31 +423,36 @@ function localDone(): void {
   else localRunning = false;
 }
 
-/** Run one program to its end, or kill it at the time limit or the abort. Resolves its exit code, or null. */
-function run(bin: string, args: string[], timeoutMs: number, signal?: AbortSignal): Promise<number | null> {
+/** How one program ended: its exit code, or the code for the log when it did not exit by itself (`timeout`, a signal such as SIGKILL, `spawn-ENOENT`). */
+type RunEnd = { exit: number | null; code: string };
+
+/** Run one program to its end, or kill it at the time limit or the abort. */
+function run(bin: string, args: string[], timeoutMs: number, signal?: AbortSignal): Promise<RunEnd> {
   return new Promise((resolve) => {
     let done = false;
     let p: ReturnType<typeof spawn>;
-    const finish = (code: number | null) => {
+    const finish = (end: RunEnd) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      signal?.removeEventListener("abort", kill);
-      resolve(code);
+      signal?.removeEventListener("abort", stop);
+      resolve(end);
     };
-    const kill = () => {
+    const kill = (code: string) => {
       p?.kill("SIGKILL");
-      finish(null);
+      finish({ exit: null, code });
     };
+    const stop = () => kill("aborted");
     try {
       p = spawn(bin, args, { stdio: "ignore" });
-    } catch {
-      return resolve(null);
+    } catch (e) {
+      return resolve({ exit: null, code: `spawn-${errorCodeOf(e)}` });
     }
-    const timer = setTimeout(kill, timeoutMs);
-    signal?.addEventListener("abort", kill, { once: true });
-    p.on("error", () => finish(null));
-    p.on("exit", (code) => finish(code));
+    const timer = setTimeout(() => kill("timeout"), timeoutMs);
+    signal?.addEventListener("abort", stop, { once: true });
+    p.on("error", (e) => finish({ exit: null, code: `spawn-${errorCodeOf(e)}` }));
+    // A signal is how the kernel's out-of-memory killer (SIGKILL) or a CPU without the build's instructions (SIGILL) shows.
+    p.on("exit", (exit, sig) => finish({ exit, code: exit !== null ? `exit-${exit}` : (safeCode(sig) ?? "signal") }));
   });
 }
 
@@ -374,15 +463,22 @@ function run(bin: string, args: string[], timeoutMs: number, signal?: AbortSigna
  */
 export async function transcribeLocally(input: TranscribeInput, local: LocalWhisper): Promise<TranscribeResult> {
   if (cancelled(input.signal)) return { ok: false, reason: "cancelled" };
-  if (!(await localTurn(input.signal))) return { ok: false, reason: cancelled(input.signal) ? "cancelled" : "failed" };
+  const asked = Date.now();
+  const failed = (kind: TranscribeFailureKind, code?: string): TranscribeResult =>
+    cancelled(input.signal) ? { ok: false, reason: "cancelled" } : { ok: false, reason: "failed", tried: [{ by: "local", kind, ...(code ? { code } : {}), ms: Date.now() - asked }] };
+  if (!(await localTurn(input.signal))) return failed("busy");
   const scratch = await fs.promises.mkdtemp(path.join(os.tmpdir(), "voice-words-")).catch(() => null);
   try {
-    if (!scratch) return { ok: false, reason: "failed" };
+    if (!scratch) return failed("files", "scratch");
     const source = path.join(scratch, `in.${input.kind}`);
     const wav = path.join(scratch, "in.wav");
     const out = path.join(scratch, "out");
-    if (input.bytes) await fs.promises.writeFile(source, input.bytes);
-    else await fs.promises.copyFile(uploadedFilePath(input.path), source);
+    try {
+      if (input.bytes) await fs.promises.writeFile(source, input.bytes);
+      else await fs.promises.copyFile(uploadedFilePath(input.path), source);
+    } catch (e) {
+      return failed("files", errorCodeOf(e));
+    }
     const started = Date.now();
     const decoded = await run(
       ffmpegBinary(),
@@ -390,16 +486,16 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
       60_000,
       input.signal,
     );
-    if (decoded !== 0) return { ok: false, reason: cancelled(input.signal) ? "cancelled" : "failed" };
+    if (decoded.exit !== 0) return failed("decode", decoded.code);
     const lang = languageHint(input.lang) ?? "auto";
     const left = Math.max(10_000, LOCAL_TIMEOUT_MS - (Date.now() - started));
     const wrote = await run(local.bin, ["-m", local.model, "-f", wav, "-l", lang, "-t", String(local.threads), "-nt", "-np", "-otxt", "-of", out], left, input.signal);
-    if (wrote !== 0) return { ok: false, reason: cancelled(input.signal) ? "cancelled" : "failed" };
+    if (wrote.exit !== 0) return failed("whisper", wrote.code);
     const text = await fs.promises.readFile(`${out}.txt`, "utf8").catch(() => null);
-    if (text === null) return { ok: false, reason: "failed" };
+    if (text === null) return failed("output");
     return { ok: true, text: cleanWords(text), by: "local" };
-  } catch {
-    return { ok: false, reason: cancelled(input.signal) ? "cancelled" : "failed" };
+  } catch (e) {
+    return failed("files", errorCodeOf(e));
   } finally {
     if (scratch) await fs.promises.rm(scratch, { recursive: true, force: true }).catch(() => undefined);
     localDone();
@@ -410,7 +506,8 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
  * Write one recording down: ask each provider in order until one answers.
  * Never throws. A refusal (a 4xx: a bad key) and a failure both move on to
  * the next, so a lapsed key falls back to the server's own Whisper under
- * `auto`; a cancel stops at once.
+ * `auto`; a cancel stops at once. When every one fails, `tried` says why each
+ * did, in the order asked.
  */
 export async function transcribeTake(
   input: TranscribeInput,
@@ -418,13 +515,16 @@ export async function transcribeTake(
 ): Promise<TranscribeResult> {
   const providers = deps.providers ?? (deps.pool ? await providersNow(deps.pool) : []);
   if (!providers.length) return { ok: false, reason: "off" };
-  let last: TranscribeResult = { ok: false, reason: "failed" };
+  let reason: "refused" | "failed" = "failed";
+  const tried: TranscribeAttempt[] = [];
   for (const p of providers) {
     if (cancelled(input.signal)) return { ok: false, reason: "cancelled" };
-    last = p.id === "local" ? await (deps.runLocal ?? transcribeLocally)(input, p.local) : await transcribeWithHttp(input, p, deps.fetchImpl);
-    if (last.ok || last.reason === "cancelled") return last;
+    const got = p.id === "local" ? await (deps.runLocal ?? transcribeLocally)(input, p.local) : await transcribeWithHttp(input, p, deps.fetchImpl);
+    if (got.ok || got.reason === "cancelled") return got;
+    reason = got.reason === "refused" ? "refused" : "failed";
+    tried.push(...(got.tried ?? []));
   }
-  return last;
+  return { ok: false, reason, tried };
 }
 
 /* ── The Integrations cards ─────────────────────────────────────────────── */

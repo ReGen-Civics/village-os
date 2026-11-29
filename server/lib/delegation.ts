@@ -113,6 +113,10 @@ import { evaluationRulesFor } from "../../shared/ballotSubjects";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { variable } from "./variables";
 import { whileSessionHolds } from "./sessionHold";
+import { agentsAmong } from "../repos/agentAccounts";
+
+/** An agent account neither gives nor receives a voice: it does not vote. */
+export const AGENT_DELEGATION = "An agent account does not vote, so it neither hands its voice to anybody nor holds anybody's";
 
 export interface DelegationRow {
   delegatorId: string;
@@ -309,6 +313,7 @@ export async function setDelegation(
   const offered = await loadOfferedMap(pool);
   const problem = delegationProblem(offered, delegator, delegate);
   if (problem) return { ok: false, error: problem };
+  if ((await agentsAmong(pool, [delegator, delegate])).size > 0) return { ok: false, error: AGENT_DELEGATION };
   if (sessionVersion === undefined) {
     await writeDelegation(pool, delegator, delegate);
   } else {
@@ -899,12 +904,16 @@ export async function applyDelegatedVotes(pool: Pool, ballotId: string): Promise
   }
 
   const counts: DerivationCounts = { added: 0, changed: 0, removed: 0, eligible: true, carries: true };
+  // An agent account follows nobody and decides for nobody, even on a roll frozen before agents left the rolls, or
+  // through a delegation given before giving one was refused: its row is derived as if no delegation stood.
+  const agents = await agentsAmong(pool, [...rollRows.map((r) => String(r.user_id)), ...Array.from(map.keys()), ...Array.from(map.values())]);
 
   for (const r of rollRows) {
     const member = String(r.user_id);
     if (own.has(member)) continue;
-    const { finalId } = resolveFinal(map, member);
-    const decidedChoice = finalId === member ? undefined : own.get(finalId);
+    const { finalId, chain } = resolveFinal(map, member);
+    const followsNobody = chain.some((id) => agents.has(id)) || agents.has(finalId);
+    const decidedChoice = finalId === member || followsNobody ? undefined : own.get(finalId);
     const standing = delegated.get(member);
 
     if (decidedChoice === undefined) {

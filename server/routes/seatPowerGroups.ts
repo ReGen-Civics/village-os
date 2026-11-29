@@ -36,6 +36,7 @@ import type { Pool } from "mysql2/promise";
 import { recordEvent } from "../lib/events";
 import { holdingHasLapsed } from "../lib/stewardship";
 import { founderPowerStands } from "../lib/gameStart";
+import { actsAsFounder } from "../repos/agentAccounts";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
 import { accountsWithReach, adminAccessBeyondSeater, ADMIN_ACCESS_NOT_HELD, hasAdminReach, LAST_ADMIN_REFUSAL, type AdminGroup, type GroupHolding } from "../lib/groupAdmin";
 import { stewardSeatRefusal } from "../lib/roleGrants";
@@ -168,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
       const reach = !!actor && hasAdminReach(actor, groups as AdminGroup[], effectiveHoldings(loadRoleHolders(), bridgedHoldings(seatGrants.snapshot(), lapseContext())), new Date(), holdingHasLapsed);
       if ([...added, ...removed].some((id) => adminAccessBeyondSeater(byId.get(id), reach))) return res.status(403).json({ error: ADMIN_ACCESS_NOT_HELD, code: "admin_access_not_held" });
     }
-    if (added.some((id) => byId.get(id)?.grantsAdmin === true) && (await founderPowerStands(getPool())) && actor?.role !== "founder") {
+    if (added.some((id) => byId.get(id)?.grantsAdmin === true) && (await founderPowerStands(getPool())) && !(await actsAsFounder(getPool(), actor))) {
       return res.status(403).json({ error: "Until the village starts its Game, only a founder decides which roles can open the admin panel" });
     }
     if (removed.some((id) => byId.get(id)?.grantsAdmin === true)) {

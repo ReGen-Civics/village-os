@@ -30,7 +30,7 @@ export const APP_WORDS_PAGE: PageSpec = {
       shows: "What a page says when it has nothing to show yet.",
       fields: [
         { key: "questsTitle", label: "Quest board, nothing posted: heading", help: `${KEEP} "The meadow is resting".`, kind: "text", max: 48, default: "", optional: true },
-        { key: "questsLine", label: "Quest board, nothing posted: line", help: `${KEEP} "No Quests posted yet. Post the first one."`, kind: "long", max: 160, default: "", optional: true },
+        { key: "questsLine", label: "Quest board, nothing posted: line", help: `${KEEP} "No Quests posted yet. Propose the first one."`, kind: "long", max: 160, default: "", optional: true },
       ],
     },
     {

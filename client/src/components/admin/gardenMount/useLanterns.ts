@@ -1,0 +1,55 @@
+/**
+ * THE LANTERNS ON THE GROUNDS: the decisions waiting on this person, by place.
+ *
+ * One read of the review list's own answer (`GET /api/admin/review/inbox`, the route every count reads), taken on the
+ * grounds only. The server splits the one count by the place each decision belongs to (`byPlace`,
+ * shared/gardenInboxPlaces.ts), so the lanterns together are the one count and no place counts on its own.
+ *
+ * It lives in the garden's chunk on purpose. The review hook (reviewInbox/useReviewInbox.ts) is loaded by pages members
+ * open, and reading `byPlace` there would change a file a member downloads; this reads it here and leaves that one as
+ * it is. A read that failed is said as failed, never as a quiet garden.
+ */
+import { useEffect, useState } from "react";
+import type { GardenPlaceKey } from "@/components/admin/garden";
+import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbox";
+
+export type Lanterns =
+  | { phase: "loading" }
+  | { phase: "failed" }
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; split: boolean };
+
+/** The place counts in an answer: numbers only. `split` is false for a server that sends none (one release behind). */
+export function lanternsFrom(body: unknown): Lanterns {
+  const answer = readAnswer(body);
+  if (!answer) return { phase: "failed" };
+  const raw = (body as { byPlace?: unknown } | null)?.byPlace;
+  const split = !!raw && typeof raw === "object" && !Array.isArray(raw);
+  const byPlace: Partial<Record<GardenPlaceKey, number>> = {};
+  if (split) for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (typeof v === "number" && v > 0) byPlace[k as GardenPlaceKey] = v;
+  const firstRaw = (body as { firstAt?: unknown } | null)?.firstAt;
+  const firstAt: Partial<Record<GardenPlaceKey, string>> = {};
+  if (firstRaw && typeof firstRaw === "object" && !Array.isArray(firstRaw)) {
+    for (const [k, v] of Object.entries(firstRaw as Record<string, unknown>)) if (typeof v === "string" && v.startsWith("/")) firstAt[k as GardenPlaceKey] = v;
+  }
+  const sourceRaw = (body as { bySource?: unknown } | null)?.bySource;
+  const bySource: Partial<Record<string, number>> = {};
+  if (sourceRaw && typeof sourceRaw === "object" && !Array.isArray(sourceRaw)) {
+    for (const [k, v] of Object.entries(sourceRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) bySource[k] = v;
+  }
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, split };
+}
+
+/** Read once each time the grounds are shown (`enabled`), never while a page is open. */
+export function useLanterns(enabled: boolean): Lanterns {
+  const [state, setState] = useState<Lanterns>({ phase: "loading" });
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetch("/api/admin/review/inbox", { headers: inboxHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => { if (live) setState(lanternsFrom(body)); })
+      .catch(() => { if (live) setState({ phase: "failed" }); });
+    return () => { live = false; };
+  }, [enabled]);
+  return state;
+}

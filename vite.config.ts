@@ -14,7 +14,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
-import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, mayJoinSharedGroup, memberFiles } from "./client/src/lib/privilegedChunks";
+import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
 import { splitArtifact, type SplitResult } from "./server/lib/groundsSplit";
@@ -337,6 +337,10 @@ function guardRouteFirstViews(): Plugin {
       };
       const name = (id: string) => shortId(id, root);
       const failures: string[] = [];
+      // scripts/admin-on-member.json, read once: its `exceptions` may never ride a key route's first view (exceptionsInFirstView).
+      const listFile = path.resolve(root, "scripts", "admin-on-member.json");
+      const listDoc = (fs.existsSync(listFile) ? JSON.parse(fs.readFileSync(listFile, "utf8")) : { modules: [] }) as { modules: string[]; exceptions?: Record<string, unknown> };
+      const exceptions = new Set(Object.keys(listDoc.exceptions ?? {}));
       const everyPage: RouteChunkFacts[] = [];
       for (const piece of spec.everyPage ?? []) {
         const c = pageChunk(chunks, path.resolve(root, piece));
@@ -361,6 +365,8 @@ function guardRouteFirstViews(): Plugin {
         if (gone.length) this.warn(`scripts/route-first-view.json: ${r.path} lists ${gone.length} module(s) that no longer ride its first view; remove them: ${gone.join(", ")}`);
         const msg = routeVerdictMessage(v, root);
         if (msg) failures.push(msg);
+        const riding = exceptionsInFirstView(v.chunks, chunks, exceptions, name);
+        if (riding.length) failures.push(`guard-admin-chunks: ${r.path}'s first view carries ${riding.length} module(s) scripts/admin-on-member.json lets onto members' files only as the road's guide (exceptions): ${riding.join(", ")}. Every visitor of that route would pay for them; keep them out of its chunks.`);
       }
       /*
        * GUARD-ADMIN-CHUNKS: no file a member's browser can fetch carries code
@@ -376,14 +382,18 @@ function guardRouteFirstViews(): Plugin {
       for (const c of leaks) failures.push(`guard-admin-chunks: ${c.fileName} is a file a member's browser can fetch, and it carries ${c.admin.length} module(s) only an admin route reaches (${c.admin.slice(0, 5).map(name).join(", ")}${c.admin.length > 5 ? ", ..." : ""}). A group rule in vite.config.ts put them beside member code: keep admin-only modules out of it (adminOnlySet).`);
       // And the admin folder's modules on members' files, held to scripts/admin-on-member.json, a list that only shrinks (privilegedChunks.ts, ADMIN_FOLDER).
       const onMember = adminFolderOnMemberFiles(built, memberFiles(built, adminRootIds, ROUTER, routerOnly), name);
-      const listFile = path.resolve(root, "scripts", "admin-on-member.json");
-      const listed = new Set<string>(fs.existsSync(listFile) ? (JSON.parse(fs.readFileSync(listFile, "utf8")).modules as string[]) : []);
+      const listed = new Set<string>(listDoc.modules);
       const added = onMember.filter((m) => !listed.has(m));
       // A listed file this tree does not have is held for a branch in flight (a release train): kept, never called gone.
       const held = Array.from(listed).filter((m) => !fs.existsSync(path.resolve(root, m)));
       if (process.env.ADMIN_ON_MEMBER_WRITE) {
         if (listed.size > 0 && added.length) failures.push(`ADMIN_ON_MEMBER_WRITE refuses to add to scripts/admin-on-member.json: ${added.join(", ")}`);
-        else fs.writeFileSync(listFile, JSON.stringify({ modules: [...onMember, ...held].sort() }, null, 2) + "\n");
+        else {
+          // The file's other keys stay; an exception leaves with its module.
+          const modules = [...onMember, ...held].sort();
+          const kept = listDoc.exceptions ? Object.fromEntries(Object.entries(listDoc.exceptions).filter(([m]) => modules.includes(m))) : undefined;
+          fs.writeFileSync(listFile, JSON.stringify({ ...listDoc, modules, ...(kept ? { exceptions: kept } : {}) }, null, 2) + "\n");
+        }
       } else if (added.length) {
         failures.push(`guard-admin-chunks: ${added.length} module(s) from client/src/components/admin/ now ride a file a member's browser can fetch, and scripts/admin-on-member.json does not list them: ${added.join(", ")}. A member page (or something it imports) imports them. Make that import lazy behind the page or role that draws them, or move the small piece a member page uses out of the admin folder. The list only shrinks.`);
       }
@@ -563,7 +573,7 @@ function bigPageGroupOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: 
       return Array.from(own).reduce((n, m) => n + shippedBytes(getModuleInfo(m)?.code ?? ""), 0);
     };
     const big = Array.from(getModuleIds())
-      .filter((m) => SMALL_PAGE.test(m) && !SHOPFRONT_PAGES.test(m) && !OWN_FILE_PAGE.test(m) && !eager.has(m) && !key.has(m) && !adminOnlyIds?.has(m) && mayJoinSharedGroup(m))
+      .filter((m) => SMALL_PAGE.test(m) && !SHOPFRONT_PAGES.test(m) && !OWN_FILE_PAGE.test(m) && !eager.has(m) && !adminOnlyIds?.has(m) && !key.has(m) && groupablePage(m, getModuleInfo))
       .filter((m) => (getModuleInfo(m)?.dynamicImporters.length ?? 0) > 0 && (getModuleInfo(m)?.code?.length ?? 0) >= MID_PAGE_BYTES)
       .sort((a, b) => path.basename(a).localeCompare(path.basename(b)));
     let n = 1;
@@ -678,7 +688,15 @@ const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\
  */
 const TEXT_BOX_STANDARD = /client[\\/]src[\\/]components[\\/]form[\\/](?:GrowingTextField|LazyMic|spoken|growRoom|fieldName)\.tsx?$/;
 
-type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[] } | null;
+type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[]; dynamicallyImportedIds?: readonly string[] } | null;
+/** A module a shared component group may take: never the Treasury's or Admin's pieces, and never a door to one (client/src/lib/privilegedChunks.ts). */
+const groupable = (id: string, info: ModuleInfoOf): boolean => mayJoinSharedGroup(id) && !opensPrivileged(info(id)?.dynamicallyImportedIds ?? []);
+/**
+ * A page a page group may take: never a privileged page, and never one that draws the dock or the garden itself (the same file).
+ * Every page rule asks this beside the graph rule (`!adminOnly.has`, adminOnlySet below), which cannot see the second: the road
+ * to launch is a member route that draws the guide's dock for an admin, so by the graph its pieces are a member's.
+ */
+const groupablePage = (id: string, info: ModuleInfoOf): boolean => mayJoinSharedGroup(id) && !drawsAdminOnly(info(id)?.importedIds ?? []);
 
 /**
  * Which merged group a module joins, or null. It must be small, lazy, shared
@@ -700,7 +718,7 @@ function smallGroupOf(id: string, info: ModuleInfoOf, eager: Set<string>, key: R
     !eager.has(id) &&
     !key.has(id) &&
     !SMALL_GROUP_NEVER.test(id) &&
-    mayJoinSharedGroup(id) && // never the Treasury's or Admin's pieces (client/src/lib/privilegedChunks.ts)
+    groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
     !adminOnlyIds?.has(id) && // nor any module only an admin route reaches (adminOnlySet below)
     m.importers.length >= 2 &&
     !NATURAL_KIT.test(id) &&
@@ -758,7 +776,7 @@ function followsInto(dep: string, by: string, mayImport: readonly string[], info
   const d = info(dep);
   if (!d?.code || d.importers.length !== 1 || d.importers[0] !== by) return false;
   if (!TABLE_HOME.test(dep) && !SMALL_GROUPS.some((g) => g.home.test(dep))) return false;
-  if (eager.has(dep) || key.has(dep) || SMALL_GROUP_NEVER.test(dep) || !mayJoinSharedGroup(dep) || NATURAL_KIT.test(dep) || PAGE_COPY.test(dep)) return false;
+  if (eager.has(dep) || key.has(dep) || SMALL_GROUP_NEVER.test(dep) || !groupable(dep, info) || NATURAL_KIT.test(dep) || PAGE_COPY.test(dep)) return false;
   if (shippedBytes(d.code) >= SMALL_MODULE_BYTES) return false;
   return d.importedIds
     .filter((x) => !(x.includes("node_modules") || eager.has(x) || key.has(x)))
@@ -855,7 +873,7 @@ function keySetPlan(info: GetModuleInfo, ids: () => IterableIterator<string>): R
       !id.startsWith("\0") &&
       !eager.has(id) &&
       !SMALL_GROUP_NEVER.test(id) &&
-      mayJoinSharedGroup(id) && // never the Treasury's or Admin's pieces (client/src/lib/privilegedChunks.ts)
+      groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
       m.importers.length >= 2 &&
       !NATURAL_KIT.test(id) &&
       !m.importers.some((by) => NATURAL_KIT.test(by))
@@ -958,7 +976,7 @@ function lazyGroupPlan(g: {
     !eager.has(id) &&
     !keySet.has(id) &&
     !SMALL_GROUP_NEVER.test(id) &&
-    mayJoinSharedGroup(id) && // never the Treasury's or Admin's pieces (client/src/lib/privilegedChunks.ts)
+    groupable(id, info) && // never the Treasury's or Admin's pieces, nor a door to one (client/src/lib/privilegedChunks.ts)
     !NATURAL_KIT.test(id) &&
     !PAGE_COPY.test(id);
   const label = (id: string) => path.basename(id.split("?")[0]).replace(/\.[jt]sx?$/, "");
@@ -1476,7 +1494,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // A privileged page (Treasury, Admin*, Mint*, Cash*) keeps its own lazy chunk at any size, so its
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
-  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) {
+  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
     const code = getModuleInfo(id)?.code;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
@@ -1484,7 +1502,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
     const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eagerModules, key);
     if (grouped) return grouped;
   }
-  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) return "rites";
+  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) return "rites";
   return smallGroupOf(id, getModuleInfo, eagerModules, key) ?? undefined;
 }
 

@@ -20,7 +20,7 @@ narrow and every line is taller). Past that it **scrolls inside itself**, and th
 - While the box has focus its foot, and the Send or Save on its row, is kept above the keyboard and the tab bar. The box
   that scrolls it moves (a sheet, a panel's body); the page behind a pinned panel never does.
 - A panel is found by itself (`role="dialog"`, `<dialog>`, or `data-text-panel` on the panel), or named with `within`.
-- On a phone, once a box is long (three rows, or grown past about three lines), a corner button opens it **full
+- On a phone, once a box is long (three rows, or grown past about three lines), a button beside it opens it **full
   screen**: the box's name, Done, and the same words with the voice button, sized to the visual viewport and drawn in
   the box's own colours. It is drawn at the page's root, so no card's transform can pin it inside the card, and every
   keystroke and spoken phrase is written through to the page's box the way typing is. Escape or Done comes back, with
@@ -28,8 +28,11 @@ narrow and every line is taller). Past that it **scrolls inside itself**, and th
 - Nothing animates: the box changes height in one step, so reduced motion has nothing to stop. The only motion is the
   recording ring and dot (below), and both are `motion-safe` only.
 
-**Every box takes voice.** The voice button sits in the long box's corner, or trails a one-line field as a small
-button.
+**Every box takes voice.** The voice button sits beside the words, inside the box's frame: at the foot of a long box,
+at the end of a one-line field. The frame wears the field's look (its border, corners, fill, padding and focus ring)
+and the field inside it is bare, so the page still draws one field with a trailing mic, and no part of a button ever
+lies over the field's own box (the browser smoke on train 151 found a mic over the entrance's name field: a field
+something covers). On a phone the full-screen button sits at the top of the same column.
 
 - Each finished phrase goes in **at the caret**, whole, with a space either side where the words need one. A selection
   is **never replaced**: the words go in after it. A box nobody has put a caret in takes the words at its end.
