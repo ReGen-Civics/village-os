@@ -1,0 +1,182 @@
+{
+ "about": "The system registry of this village platform: what every part is, where a person finds it, who may use it, what an agent may do with it, what it reads and changes, who is told, whether it moves value, and how it relates to the rest. Generated from the code by scripts/registry/build.ts; main writes it after every merge.",
+ "rules": [
+  "This registry DESCRIBES the system. It is never a gate: every route keeps its own door, and the one capability gate (shared/capabilities.ts) is the only place a power is decided. It is made from source files alone and holds no member data and no secret.",
+  "\"who\" describes a door. \"agent\" says what an agent may do: reads, prepares (a person presses), or person-only. \"movesValue\" is yes or not-seen, and not-seen never means safe."
+ ],
+ "howToRead": [
+  "Open the area file for the kind of thing the question is about (below). Each entry is one line, so a search for an id returns the whole entry.",
+  "Start from find.json when a person asks in their own words, from places.json for the Admin Garden, and from launch.json for the journey to launch.",
+  "Follow relations by id. Every id resolves: the check fails a pull request whose relations do not."
+ ],
+ "kinds": {
+  "module": {
+   "file": "modules.json",
+   "idForm": "module:<id>",
+   "source": "MODULES in shared/modules.ts",
+   "count": 39,
+   "withoutWords": 0
+  },
+  "page": {
+   "file": "pages.json",
+   "idForm": "page:<pattern>",
+   "source": "the Route patterns in client/src/App.tsx, named by shared/pageTitles.ts and described by shared/findPages.ts",
+   "count": 161,
+   "withoutWords": 0
+  },
+  "route": {
+   "file": "routes.json",
+   "idForm": "route:<METHOD> <path>",
+   "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
+   "count": 1641,
+   "withoutWords": 969
+  },
+  "setting": {
+   "file": "settings.json",
+   "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
+   "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
+   "count": 461,
+   "withoutWords": 0
+  },
+  "power": {
+   "file": "powers.json",
+   "idForm": "power:<capability key>",
+   "source": "ALL_CAPABILITIES in shared/capabilities.ts, with each power's consequence line (shared/draftKinds.ts)",
+   "count": 59,
+   "withoutWords": 0
+  },
+  "act": {
+   "file": "acts.json",
+   "idForm": "act:<admin act id>",
+   "source": "ADMIN_ACTS in shared/adminActs.ts",
+   "count": 830,
+   "withoutWords": 0
+  },
+  "notice": {
+   "file": "notices.json",
+   "idForm": "notice:<type>",
+   "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
+   "count": 137,
+   "withoutWords": 0
+  },
+  "vote": {
+   "file": "votes.json",
+   "idForm": "vote:<subject_type>",
+   "source": "every subject a ballot can be opened on: shared/ballotSubjects.ts, shared/governanceKinds.ts, and each subject the code names",
+   "count": 32,
+   "withoutWords": 0
+  },
+  "job": {
+   "file": "jobs.json",
+   "idForm": "job:<name>",
+   "source": "every registerJob(...) in the server",
+   "count": 76,
+   "withoutWords": 0
+  },
+  "tool": {
+   "file": "tools.json",
+   "idForm": "tool:<connector tool name>",
+   "source": "MCP_TOOLS in server/lib/agentMcp.ts",
+   "count": 35,
+   "withoutWords": 0
+  },
+  "rule": {
+   "file": "rules.json",
+   "idForm": "rule:<id>",
+   "source": "scripts/registry/words/rule.json (hand-written, each tied to code and a test)",
+   "count": 15,
+   "withoutWords": 0
+  },
+  "stone": {
+   "file": "stones.json",
+   "idForm": "stone:<id>",
+   "source": "the road lane's requirement view (not on main yet)",
+   "count": 0,
+   "withoutWords": 0
+  },
+  "requirement": {
+   "file": "requirements.json",
+   "idForm": "requirement:<id>",
+   "source": "LAUNCH_REQUIREMENTS in shared/launchRequirements.ts",
+   "count": 36,
+   "withoutWords": 0
+  },
+  "step": {
+   "file": "steps.json",
+   "idForm": "step:<source>.<id>, source one of seed, need",
+   "source": "setup seeds (shared/guilds.ts) and module needs (shared/setupNeeds.ts, through shared/modules.ts)",
+   "count": 64,
+   "withoutWords": 0
+  }
+ },
+ "views": {
+  "find.json": "words to ids",
+  "places.json": "the Admin Garden by place",
+  "launch.json": "the journey to launch",
+  "views/moves-value.json": "everything that reaches the ledger",
+  "views/person-only.json": "everything an agent leaves to a person"
+ },
+ "relations": {
+  "needs-module": "the module that must be on for it to work",
+  "asks-power": "a power its door hands the one capability gate",
+  "holder-passes": "a power whose holder passes this door beside an admin (server/lib/operatorRoutes.ts)",
+  "calls": "a route it calls",
+  "lives-on": "the page a person finds it on",
+  "reads-setting": "a setting its code names by key",
+  "sends-notice": "a kind of notice its code sends, which says who is told",
+  "opens-vote": "a vote subject it opens a ballot on",
+  "carries-out": "what runs when the vote carries",
+  "depends-on": "a module it needs (shared/modules.ts `requires`)",
+  "needs-step": "a setup step the module asks for",
+  "changes": "a setting it writes",
+  "opens": "a route the power is declared to open (server/lib/capabilityRegistry.ts)",
+  "on-stone": "the stone of the road it sits on",
+  "done-at": "the page where a person does it",
+  "fills": "a setting the step fills",
+  "enforced-by": "a file that enforces the rule",
+  "tested-by": "a test that proves the rule"
+ },
+ "fields": {
+  "id": "the address, never changed once shipped",
+  "title": "a short name",
+  "description": "plain words; null while the entry is on the debt list",
+  "words": "where the description came from: catalog:<file>, hand, imported (not yet checked by a person), or none",
+  "synonyms": "words a person would type for it",
+  "findAt": "where a person finds it",
+  "who": "who may use it, as a description of its door, and where that was read from",
+  "measured": "the status each of six people got from the built server (server/permissionMatrix.snapshot.json)",
+  "agent": "what an agent may do with it",
+  "movesValue": "yes when it can move value (for a route, shared/valueRoutes.ts says so; for a job, its code reaches the ledger); not-seen otherwise",
+  "value": "where the word on value comes from, the chain of calls to the ledger, and for a route the one money list that holds it, with what that list means for an agent today",
+  "relations": "links to other entries, by id",
+  "inbound": "the links other entries make to this one",
+  "source": "the file that owns it",
+  "facts": "what its catalog says beside the words"
+ },
+ "notYetSources": [
+  {
+   "source": "the road lane's requirement view",
+   "why": "it places every requirement, seed, module need and wizard field on one of the fourteen stones; until it is on main the launch file lists them by their own groups and there are no stone entries"
+  },
+  {
+   "source": "the wizard's steps and fields",
+   "why": "they are read through the requirement view, which is not on main yet"
+  },
+  {
+   "source": "the garden scoreboard's inputs",
+   "why": "they are on the frame lane's branch; the registry reads the code itself until then"
+  },
+  {
+   "source": "the frame lane's route homes as acts",
+   "why": "the 206 admin functions it found become acts when that import lands, and their routes then take the acts' words"
+  },
+  {
+   "source": "the brand identity fields",
+   "why": "shared/gameConfig.ts holds them as one nested object with no list a reader can walk yet"
+  }
+ ],
+ "warnings": [
+  "74 route(s) can move value (shared/valueRoutes.ts). 7 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 62 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 33 of those read \"prepares\" today. The registry describes and gates nothing.",
+  "0 read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in value.chain for a person to check."
+ ]
+}

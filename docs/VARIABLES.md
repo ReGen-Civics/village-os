@@ -336,7 +336,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Moon cycles we tell a proposer they will hear back within | `org.reply_window_moons` | The village's people | integer | `1` | the whole village |
 | The role that answers partner proposals | `org.partnerships_role` | The village's people | text | blank | the whole village |
 | Voice clips an applicant may record beside their answers | `org.voice_clips_max` | The village's people | integer | `24` | the whole village |
-| Longest voice clip beside an answer | `org.voice_clip_seconds` | The village's people | integer | `60` | the whole village |
+| Longest voice clip outside the role application | `org.voice_clip_seconds` | The village's people | integer | `180` | the whole village |
 | Review each application before the conversations | `org.review_before_conversations` | The village's people | boolean | `false` | the whole village |
 | The team that signs letters to applicants | `org.letter_team` | The village's people | text | blank | the whole village |
 | The way to stay close, named in the not-invited letter | `org.stay_close_name` | The village's people | text | blank | the whole village |
@@ -4480,7 +4480,7 @@ The role whose holders receive each proposal sent through Become a partner, by e
 
 ### Voice clips an applicant may record beside their answers
 
-On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.
+On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.
 
 | Fact | Value |
 | --- | --- |
@@ -4493,15 +4493,15 @@ On the public role application, each written answer has a small record button so
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Longest voice clip beside an answer
+### Longest voice clip outside the role application
 
-How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.
+How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.
 
 | Fact | Value |
 | --- | --- |
 | Key | `org.voice_clip_seconds` |
 | Type | integer, a whole number |
-| Default | `60` |
+| Default | `180` |
 | Range | 10 to 180 |
 | Counted in | seconds |
 | Who may change it | the whole village |
