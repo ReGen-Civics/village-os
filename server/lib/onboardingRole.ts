@@ -27,9 +27,10 @@
  * `org.seat`, or nobody holds it live, an application goes by ballot, and the
  * role does not take that vote from the village (`withOnboardingPeople`).
  */
-import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import type { HandOpenerRule } from "../../shared/powerHands";
 import { liveHoldersOfRole, roleNamesById } from "../repos/applicationReview";
+import { agentIdsAmong } from "../repos/users";
 import { cameThroughAnAgent } from "./adminUncapped";
 import { stringVar } from "./variables";
 
@@ -49,8 +50,7 @@ export async function onboardingPeople(db: Db): Promise<string[]> {
   if (!roleId) return [];
   const holders = await liveHoldersOfRole(db, roleId);
   if (holders.length === 0) return [];
-  const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `id` IN (?) AND `is_agent` = 1", [holders]);
-  const agents = new Set(rows.map((r: any) => String(r.id)));
+  const agents = await agentIdsAmong(db, holders);
   return holders.filter((id) => !agents.has(id));
 }
 

@@ -572,3 +572,13 @@ export async function payeeCandidateIds(pool: Pool, typed: string, excludeId: st
   );
   return rows.map((r) => String(r.id));
 }
+
+/**
+ * Which of these accounts are marked an agent's (`users.is_agent = 1`). For the role that welcomes people
+ * (server/lib/onboardingRole.ts), which never admits an agent through it. Read on the caller's connection.
+ */
+export async function agentIdsAmong(db: Pool | PoolConnection, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `id` IN (?) AND `is_agent` = 1", [ids]);
+  return new Set(rows.map((r) => String(r.id)));
+}

@@ -179,21 +179,21 @@ export default function SubmissionHandling({
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo(t({ message: "Accepting this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("accept"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Accept</Trans></button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} disabled={busy} onClick={() => holdUndo(t({ message: "Declining this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("decline"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Decline</Trans></button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} disabled={busy} onClick={() => void settle("tomorrow")}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} disabled={busy} onClick={() => void settle("next-week")}><Trans context="SubmissionHandling, button">Next week</Trans></button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => holdUndo(t({ message: "Declining this.", context: "SubmissionHandling, the one status system: the undo line" }), () => { void settle("decline"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, the one status system: button">Decline</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("tomorrow")}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => void settle("next-week")}><Trans context="SubmissionHandling, button">Next week</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
           </div>
-          <p className="mt-2 text-sm text-gray-700" data-form-one-system=""><Trans context="SubmissionHandling, the one status system: what the buttons do">Accept and Decline mark it done. Tomorrow and Next week keep it under review.</Trans></p>
+          <p className="mt-2 text-sm text-muted-foreground" data-form-one-system=""><Trans context="SubmissionHandling, the one status system: what the buttons do">Accept and Decline mark it done. Tomorrow and Next week keep it under review.</Trans></p>
         </>
       ) : (
       <div className="flex flex-wrap gap-2">
         <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo("Marking this done.", () => { void finish("done"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, button">Done</Trans></button>
-        <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
-        <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
-        <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} disabled={busy} onClick={() => { snoozeUntil(submission.id, tomorrow()); onChanged(); }}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
-        <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} disabled={busy} onClick={() => { snoozeUntil(submission.id, nextWeek()); onChanged(); }}><Trans context="SubmissionHandling, button">Next week</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => { snoozeUntil(submission.id, tomorrow()); onChanged(); }}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
+        <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => { snoozeUntil(submission.id, nextWeek()); onChanged(); }}><Trans context="SubmissionHandling, button">Next week</Trans></button>
       </div>
       )}
       {mode && (
@@ -250,7 +250,7 @@ export default function SubmissionHandling({
             <button type="button" className={`${TAP} bg-teal-deep text-white disabled:opacity-40`} disabled={busy || !ready} onClick={() => holdUndo(mode === "remove" ? "Removing this request." : "Handing this on.", () => { void finish(mode); }, `submission:${submission.id}`)}>
               {mode === "remove" ? "Remove it" : "Hand it on"}
             </button>
-            <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} onClick={() => setMode(null)}><Trans context="SubmissionHandling, button">Cancel</Trans></button>
+            <button type="button" className={`${TAP} border border-border bg-card text-foreground`} onClick={() => setMode(null)}><Trans context="SubmissionHandling, button">Cancel</Trans></button>
           </div>
         </div>
       )}
