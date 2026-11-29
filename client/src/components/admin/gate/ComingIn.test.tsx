@@ -24,10 +24,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Coming in", () => {
-  it("says what it is, and that nobody here is scored, ranked or counted", async () => {
+  it("says what it is, and what is true of scores: no software scores, ranks or counts anyone, and people's scorecards are theirs", async () => {
     render(<ComingIn token="t" />);
     expect(await screen.findByRole("heading", { name: "Coming in" })).toBeTruthy();
-    expect(screen.getByText(/Nobody here is scored, ranked or counted/)).toBeTruthy();
+    expect(screen.getByText(/No software scores, ranks or counts anyone here; people's scorecards are theirs./)).toBeTruthy();
   });
 
   it("draws one band per role and each application under its stage, oldest first", async () => {

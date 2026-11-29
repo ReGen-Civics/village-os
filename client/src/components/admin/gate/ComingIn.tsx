@@ -7,7 +7,7 @@
  * page, where each press keeps its own gate. The shell draws the place's name and its one lantern; this page draws none.
  *
  * NO NUMBER ABOUT APPLICANTS. There is no total, no count per role, per stage or "waiting"; a date ("Arrived 20 Nov")
- * is a date. comingInModel.test.ts holds the model to it and ComingIn.test.tsx holds the page.
+ * is a date. comingInModel.test.ts holds the model to it and ComingIn.test.tsx holds the page. People do score, in their calls (by the founder's own interview process), so the page says what is true: no software scores, ranks or counts anyone here.
  */
 import "./gate.css";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
@@ -87,7 +87,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
     <section className="gate-coming" data-gate-view="coming-in" aria-labelledby="gate-coming-title">
       <div>
         <h3 id="gate-coming-title" className="gate-title"><Trans context="admin gate, the first page">Coming in</Trans></h3>
-        <p className="gate-lede"><Trans context="admin gate, the first page's lede">Everyone applying for a role, by role and by stage, in the order they arrived. Nobody here is scored, ranked or counted.</Trans></p>
+        <p className="gate-lede"><Trans context="admin gate, the first page's lede">Everyone applying for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs.</Trans></p>
       </div>
 
       {read.phase === "loading" ? (
