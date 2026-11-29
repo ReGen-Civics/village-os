@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { OPEN_WHY_MAX } from "./openProposals";
-import { TAKE_MAX_SECONDS } from "./applyLimits";
-import { VOICE_CLIP_SECONDS_CEILING, VOICE_CLIP_SECONDS_DEFAULT, VOICE_CLIP_WORDS_MAX, VOICE_NOTE_KEPT_MAX_SECONDS, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, VOICE_WORDS, clipFieldLabel, clipLimitsOf, isClipField, parseSentVoice, storedVoiceOf, voiceKindOfType, voiceLength, voiceNoteKind } from "./voiceNotes";
+import { APPLY_COUNTS, TAKE_MAX_SECONDS, TAKES_MAX } from "./applyLimits";
+import { DEFAULT_CLIP_LIMITS, VOICE_APPLICATION_CLIP_SECONDS, VOICE_CLIPS_PER_ANSWER, VOICE_CLIP_SECONDS_CEILING, VOICE_CLIP_SECONDS_DEFAULT, VOICE_CLIP_WORDS_MAX, VOICE_NOTE_KEPT_MAX_SECONDS, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, VOICE_WORDS, applicationClipLimits, clipFieldLabel, clipLabels, clipLimitsOf, isClipField, parseSentVoice, servedClips, storedVoiceOf, voiceKindOfType, voiceLength, voiceNoteKind } from "./voiceNotes";
 
 const bytes = (...head: number[]) => new Uint8Array([...head, ...new Array(16).fill(0)]);
 
@@ -81,13 +81,12 @@ describe("a stored voice part", () => {
 
 describe("clips beside answers (Rye, 14 Nov 2026)", () => {
   const limits = { max: 2, seconds: 60 };
-  it("takes one clip per known answer, within the village's count and length", () => {
+  it("takes clips for known answers, within the village's count and length", () => {
     const ok = parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 31.6, words: " I keep gates. " }, { field: "value-2-done", seconds: 12, words: "" }] }, 0, 2, limits);
     expect(ok).toEqual({ ok: true, value: { consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 32, words: "I keep gates." }, { field: "value-2-done", seconds: 12, words: "" }] } });
     expect(parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 5 }, { field: "aim", seconds: 5 }, { field: "story", seconds: 5 }] }, 0, 3, limits)).toEqual({ ok: false, error: VOICE_WORDS.tooManyClips(2) });
     expect(parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 90 }] }, 0, 1, limits)).toEqual({ ok: false, error: VOICE_WORDS.clipTooLong(60) });
     expect(parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "../etc", seconds: 5 }] }, 0, 1, limits)).toEqual({ ok: false, error: VOICE_WORDS.wrongType });
-    expect(parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 5 }, { field: "why", seconds: 5 }] }, 0, 2, limits)).toEqual({ ok: false, error: VOICE_WORDS.wrongType });
     // Bytes and descriptions must agree; and no clip goes without the tick.
     expect(parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [] }, 0, 1, limits)).toEqual({ ok: false, error: VOICE_WORDS.tooManyClips(2) });
     expect(parseSentVoice(undefined, 0, 1, limits)).toEqual({ ok: false, error: VOICE_WORDS.needConsent });
@@ -95,8 +94,11 @@ describe("clips beside answers (Rye, 14 Nov 2026)", () => {
   });
 
   it("knows the answers a clip may belong to, names them for deciders, and holds the settings to the ceilings", () => {
-    for (const f of ["why", "aim", "story", "based", "languages", "suggestion", "value-1-title", "value-12-done", "value-24-done", "term-clocks", "reference-3"]) expect(isClipField(f), f).toBe(true);
-    for (const f of ["selfKnowledge", "name", "email", "value-25-title", "reference-4", "term-", "WHY", ""]) expect(isClipField(f), f).toBe(false);
+    for (const f of ["why", "aim", "story", "based", "languages", "suggestion", "value-1-title", "value-12-done", "value-24-done", "term-clocks", "reference-3", "reference-6"]) expect(isClipField(f), f).toBe(true);
+    for (const f of ["selfKnowledge", "name", "email", "value-25-title", "reference-0", "reference-7", "term-", "WHY", ""]) expect(isClipField(f), f).toBe(false);
+    // Every reference row the form offers takes a clip, the fourth to sixth too (the set stopped at three until 28 Nov 2026).
+    expect(isClipField(`reference-${APPLY_COUNTS.references}`)).toBe(true);
+    expect(isClipField(`reference-${APPLY_COUNTS.references + 1}`)).toBe(false);
     expect(clipFieldLabel("value-2-done")).toBe("Value 2: how we will know it is done");
     expect(clipLimitsOf({ max: 12, seconds: 60 })).toEqual({ max: 12, seconds: 60 });
     expect(clipLimitsOf({ max: 99, seconds: 9999 })).toEqual({ max: 48, seconds: TAKE_MAX_SECONDS });
@@ -123,8 +125,54 @@ describe("clips beside answers (Rye, 14 Nov 2026)", () => {
     expect(clip(360)).toEqual({ ok: false, error: VOICE_WORDS.clipTooLong(300) });
   });
 
+  it("takes several clips beside one answer, up to six, each counted toward the village's count (the lead, 28 Nov 2026)", () => {
+    expect(VOICE_CLIPS_PER_ANSWER).toBe(TAKES_MAX);
+    const roomy = { max: 24, seconds: VOICE_APPLICATION_CLIP_SECONDS };
+    const why = (n: number) => Array.from({ length: n }, (_, i) => ({ field: "why", seconds: 10 + i, words: `Part ${i + 1}.` }));
+    const sent = (clips: object[], limits = roomy) => parseSentVoice({ consent: true, seconds: [], transcript: "", clips }, 0, clips.length, limits);
+    // Two beside one answer, kept in the order sent: the old one-per-answer refusal is gone.
+    expect(sent(why(2))).toEqual({ ok: true, value: { consent: true, seconds: [], transcript: "", clips: [{ field: "why", seconds: 10, words: "Part 1." }, { field: "why", seconds: 11, words: "Part 2." }] } });
+    // Six beside one answer go; a seventh is refused whole, with the words for one answer.
+    expect(sent(why(VOICE_CLIPS_PER_ANSWER))).toMatchObject({ ok: true });
+    expect(sent(why(VOICE_CLIPS_PER_ANSWER + 1))).toEqual({ ok: false, error: VOICE_WORDS.tooManyClipsHere });
+    // Six on one answer and more on another is fine within the count; the village's count still holds across them all.
+    expect(sent([...why(6), { field: "aim", seconds: 5, words: "" }])).toMatchObject({ ok: true });
+    expect(sent(why(3), { max: 2, seconds: VOICE_APPLICATION_CLIP_SECONDS })).toEqual({ ok: false, error: VOICE_WORDS.tooManyClips(2) });
+  });
+
+  it("runs every clip on the application to 5 minutes, whatever the village's clip length says (the lead, 28 Nov 2026)", () => {
+    expect(VOICE_APPLICATION_CLIP_SECONDS).toBe(TAKE_MAX_SECONDS);
+    expect(DEFAULT_CLIP_LIMITS).toEqual({ max: 24, seconds: 300 });
+    for (const seconds of [10, 60, 180, 300, 420, undefined]) expect(applicationClipLimits({ max: 24, seconds }).seconds, String(seconds)).toBe(300);
+    // The count is the village's, held as clipLimitsOf holds it.
+    expect(applicationClipLimits({ max: 99 }).max).toBe(48);
+    expect(applicationClipLimits({ max: 0 }).max).toBe(0);
+    expect(applicationClipLimits(undefined)).toEqual({ max: 24, seconds: 300 });
+    // A village that set 60 seconds still gets a 5-minute clip on the application, and a sixth minute is refused.
+    const limits = applicationClipLimits({ max: 24, seconds: 60 });
+    const clip = (seconds: number) => parseSentVoice({ consent: true, seconds: [], transcript: "", clips: [{ field: "aim", seconds, words: "" }] }, 0, 1, limits);
+    expect(clip(299)).toMatchObject({ ok: true, value: { clips: [{ seconds: 299 }] } });
+    expect(clip(360)).toEqual({ ok: false, error: VOICE_WORDS.clipTooLong(300) });
+    expect(VOICE_WORDS.clipTooLong(300)).toBe("Keep each clip under 5 minutes.");
+    expect(VOICE_WORDS.clipTooLong(45)).toBe("Keep each clip under 45 seconds.");
+  });
+
+  it("numbers several clips beside one answer for the deciders, and serves every one", () => {
+    const clips = [{ field: "why" }, { field: "aim" }, { field: "why" }, { field: "why" }];
+    expect(clipLabels(clips)).toEqual(["Why you, and why now (clip 1 of 3)", "Their aim in this role", "Why you, and why now (clip 2 of 3)", "Why you, and why now (clip 3 of 3)"]);
+    const kept = (id: string, field: string) => ({ id, kind: "webm" as const, field, seconds: 30, size: 10, sha256: "c".repeat(64), words: "" });
+    const served = servedClips([kept("pv-000000000000000a", "story"), kept("pv-000000000000000b", "story")], (id) => `/door/${id}`);
+    expect(served.map((c) => [c.label, c.href])).toEqual([
+      ["Their story with us (clip 1 of 2)", "/door/pv-000000000000000a"],
+      ["Their story with us (clip 2 of 2)", "/door/pv-000000000000000b"],
+    ]);
+  });
+
   it("reads stored clips back, dropping any that are not well formed", () => {
     const clip = { id: "pv-0123456789abcdef", kind: "m4a", field: "aim", seconds: 20, size: 100, sha256: "b".repeat(64), words: "Seed." };
     expect(storedVoiceOf({ consent: true, notes: [], transcript: "", clips: [clip, { ...clip, field: "email" }] })).toEqual({ consent: true, notes: [], transcript: "", clips: [clip] });
+    // Two kept beside one answer read back as two.
+    const second = { ...clip, id: "pv-fedcba9876543210", seconds: 300 };
+    expect(storedVoiceOf({ consent: true, notes: [], transcript: "", clips: [clip, second] })?.clips).toEqual([clip, second]);
   });
 });

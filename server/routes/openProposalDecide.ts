@@ -117,7 +117,7 @@ import * as store from "../repos/openProposals";
 import { asksFor, type StoredAsk } from "../repos/roleProposals";
 import { PROPOSAL_FILE_ID, PROPOSAL_FILE_TYPES, proposalFileHref } from "../../shared/proposalAttachments";
 import { readProposalFile, readVoiceNote } from "../lib/proposalFiles";
-import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, clipFieldLabel, voiceNoteHref } from "../../shared/voiceNotes";
+import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { seatsWithCircles } from "../repos/seatApplications";
 import { baseOf, deciderOffer, loadSubject, openTalkLabels, saveOffer } from "../lib/counterOffer";
 import { OFFER_WORDS } from "../../shared/counterOffer";
@@ -548,8 +548,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       ? {
           notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, size: n.size, href: voiceNoteHref(p.id, n.id) })),
           transcript: p.body.voice.transcript,
-          // Clips beside answers (Rye, 14 Nov 2026), each with the answer it belongs to and the words heard while it ran.
-          clips: (p.body.voice.clips ?? []).map((c) => ({ id: c.id, field: c.field, label: clipFieldLabel(c.field), seconds: c.seconds, words: c.words, href: voiceNoteHref(p.id, c.id) })),
+          // Clips beside answers (Rye, 14 Nov 2026), each with the answer it belongs to and the words heard while it ran;
+          // several beside one answer (the lead, 28 Nov 2026) are numbered in their labels.
+          clips: servedClips(p.body.voice.clips ?? [], (id) => voiceNoteHref(p.id, id)),
           // AI transcripts of these recordings (the lead, 17 Nov 2026), marked as such on the page, and whether one can be asked for now.
           written: p.body.voice.written ?? {},
           transcribeOn: (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0,

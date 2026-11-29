@@ -6,8 +6,14 @@
  * answer" button. While it records, the browser's speech service writes the
  * words down (Google's in Chrome, Apple's in Safari; see MicButton), and when
  * it stops they are added to that answer, where the applicant sees and edits
- * them. The recording stays as that answer's clip: one per answer, replaced by
- * recording again, removed with one press.
+ * them. The recording stays as that answer's clip.
+ *
+ * SEVERAL ON ONE ANSWER (the lead, 28 Nov 2026: "when people want to do more
+ * they can add multiple clips to any text or question"). Recording again adds
+ * another clip beside the ones already there, up to VOICE_CLIPS_PER_ANSWER on one
+ * answer and the village's count across the application. Each runs up to the
+ * application's 5 minutes (shared/voiceNotes.ts VOICE_APPLICATION_CLIP_SECONDS),
+ * shows its length, and is removed with one press until the application goes.
  *
  * THE SAME TICK as the main voice note decides whether any clip is sent
  * (shared/voiceNotes.ts). The first clip shows the tick right under it, so
@@ -22,12 +28,12 @@ import { createContext, lazy, Suspense, useContext, useState, type Dispatch, typ
 import { Circle, Square, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { HINT } from "@/components/journey/look";
-import { DEFAULT_CLIP_LIMITS, isClipField, voiceLength, type VoiceClipLimits } from "@shared/voiceNotes";
-import { clipsFullWords, voiceWord } from "@/components/fireflyPath/applyWordsT";
+import { DEFAULT_CLIP_LIMITS, VOICE_CLIPS_PER_ANSWER, isClipField, voiceLength, type VoiceClipLimits } from "@shared/voiceNotes";
+import { clipsFullHereWords, clipsFullWords, voiceWord } from "@/components/fireflyPath/applyWordsT";
 import { useVoiceRecorder, voiceSupport } from "./useVoiceRecorder";
 import { forField } from "@/components/form/fieldName";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
-import type { VoiceState } from "./VoiceInvite";
+import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 
 interface ClipsContext {
@@ -53,13 +59,13 @@ export function VoiceClipsProvider({ voice, setVoice, limits = DEFAULT_CLIP_LIMI
   return <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>{children}</Clips.Provider>;
 }
 
-/** The record button, the clip and, until it is given, the tick. Nothing without a provider, a recorder, or clips allowed. */
+/** The record button, this answer's clips and, until it is given, the tick. Nothing without a provider, a recorder, or clips allowed. */
 export function ClipBar({ field, onWords, fieldName = "", answer }: {
   field: string;
   onWords: (words: string) => void;
   /** The answer's own label, so each control is named for it (components/form/fieldName.ts). */
   fieldName?: string;
-  /** The answer itself, so the clip's written-down words can replace what the live engine caught there. */
+  /** The answer itself, so a clip's written-down words can replace what the live engine caught there. */
   answer?: { value: string; set: (next: string) => void; limit?: number };
 }) {
   const ctx = useContext(Clips);
@@ -68,29 +74,62 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
   const recorder = useVoiceRecorder((take) => {
     if (!ctx) return;
     if (take.words) onWords(take.words);
-    ctx.setVoice((v) => {
-      const old = v.clips[field];
-      if (old) URL.revokeObjectURL(old.url);
-      return { ...v, clips: { ...v.clips, [field]: { blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words } } };
-    });
+    // A new clip joins the ones already beside this answer (the lead, 28 Nov 2026); none is replaced.
+    ctx.setVoice((v) => ({ ...v, clips: [...v.clips, { field, blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }] }));
   }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds);
   if (!ctx || !support.record || ctx.limits.max <= 0 || !isClipField(field)) return null;
 
-  const mine = ctx.voice.clips[field];
-  const count = Object.keys(ctx.voice.clips).length;
-  const full = !mine && count >= ctx.limits.max;
-  const remove = () =>
-    ctx.setVoice((v) => {
-      const { [field]: gone, ...rest } = v.clips;
-      if (gone) URL.revokeObjectURL(gone.url);
-      return { ...v, clips: rest };
-    });
+  const mine = ctx.voice.clips.filter((c) => c.field === field);
+  const several = mine.length > 1;
+  const fullHere = mine.length >= VOICE_CLIPS_PER_ANSWER;
+  const full = !fullHere && ctx.voice.clips.length >= ctx.limits.max;
+  const remove = (gone: ClipTake) => {
+    URL.revokeObjectURL(gone.url);
+    ctx.setVoice((v) => ({ ...v, clips: v.clips.filter((c) => c.blob !== gone.blob) }));
+  };
+  const setClipWords = (blob: Blob, words: string) => ctx.setVoice((v) => ({ ...v, clips: v.clips.map((c) => (c.blob === blob ? { ...c, words, written: true } : c)) }));
   // A clip that reaches its limit says so on its own timer; every other ending is said here.
   const problem = recorder.problem === "limit" ? null : recorderProblemWords(recorder.problem);
   const btn = "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-sm font-medium text-foreground hover:border-notice disabled:opacity-50";
+  const recordWords = mine.length ? voiceWord("clipAnother") : voiceWord("clipRecord");
 
   return (
     <div className="mt-2 grid gap-2" data-voice-clip={field}>
+      {mine.length > 0 && (
+        <ul className="grid gap-2" data-voice-clip-list="">
+          {mine.map((c, i) => {
+            const n = i + 1;
+            return (
+              <li key={c.url} className="grid gap-1" data-voice-clip-take={n}>
+                <div className="flex flex-wrap items-center gap-2">
+                  {several && <span className="text-sm font-semibold text-foreground">{t({ message: `Clip ${n}`, context: "voice clip beside an answer: one of several" })}</span>}
+                  <TakePlayer
+                    url={c.url}
+                    type={c.blob.type}
+                    name={n > 1 ? `${field}-${n}` : field}
+                    label={forField(several ? t({ message: `Your voice for this answer, clip ${n}`, context: "voice clip beside an answer: one of several" }) : voiceWord("clipLabel"), fieldName)}
+                    className="h-10 min-w-0 max-w-full flex-1 basis-40"
+                  />
+                  <span className="text-sm tabular-nums text-muted-foreground">{voiceLength(c.seconds)}</span>
+                  <button
+                    type="button"
+                    onClick={() => remove(c)}
+                    aria-label={forField(several ? t({ message: `Remove clip ${n}`, context: "voice clip beside an answer: one of several" }) : voiceWord("clipRemove"), fieldName)}
+                    className="inline-flex min-h-11 items-center gap-1 px-2 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    {voiceWord("clipRemove")}
+                  </button>
+                </div>
+                {/* Drawn while another clip records too, so a clip still being written down is never cut off. */}
+                <Suspense fallback={null}>
+                  <More part="clip" field={field} clip={c} answer={answer} link={ctx.link} setClipWords={setClipWords} />
+                </Suspense>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {recorder.recording ? (
           <button type="button" onClick={recorder.stop} aria-label={forField(voiceWord("clipStop"), fieldName)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-destructive px-4 text-sm font-semibold text-destructive-foreground" data-voice-clip-stop="">
@@ -101,20 +140,10 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
             </span>
           </button>
         ) : (
-          <button type="button" onClick={() => void recorder.start()} disabled={full} aria-label={forField(mine ? voiceWord("clipAgain") : voiceWord("clipRecord"), fieldName)} className={btn} data-voice-clip-record="">
+          <button type="button" onClick={() => void recorder.start()} disabled={full || fullHere} aria-label={forField(recordWords, fieldName)} className={btn} data-voice-clip-record="">
             <Circle className="size-3.5 fill-destructive text-destructive" aria-hidden="true" />
-            {mine ? voiceWord("clipAgain") : voiceWord("clipRecord")}
+            {recordWords}
           </button>
-        )}
-        {mine && !recorder.recording && (
-          <>
-            <TakePlayer url={mine.url} type={mine.blob.type} name={field} label={forField(voiceWord("clipLabel"), fieldName)} className="h-10 min-w-0 max-w-full flex-1 basis-40" />
-            <span className="text-sm tabular-nums text-muted-foreground">{voiceLength(mine.seconds)}</span>
-            <button type="button" onClick={remove} aria-label={forField(voiceWord("clipRemove"), fieldName)} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground">
-              <Trash2 className="size-4" aria-hidden="true" />
-              {voiceWord("clipRemove")}
-            </button>
-          </>
         )}
       </div>
       {recorder.recording && (
@@ -126,21 +155,15 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
       {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground">{recorder.live}</p>}
       {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{recorder.engine ? voiceWord("noTranscribe") : voiceWord("noEngine")}</p>}
       {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{problem}</p>}
-      {!recorder.recording && (
+      {/* Before the first clip: the AI line and its switch, where the page names this answer (VoiceStepMore.tsx). */}
+      {!recorder.recording && !mine.length && (
         <Suspense fallback={null}>
-          <More
-            part="clip"
-            field={field}
-            clip={mine}
-            answer={answer}
-            link={ctx.link}
-            aiLine={ctx.aiLineAt === undefined || ctx.aiLineAt === field}
-            setClipWords={(blob, words) => ctx.setVoice((v) => (v.clips[field]?.blob === blob ? { ...v, clips: { ...v.clips, [field]: { ...v.clips[field], words, written: true } } } : v))}
-          />
+          <More part="clip" field={field} clip={undefined} answer={answer} link={ctx.link} aiLine={ctx.aiLineAt === undefined || ctx.aiLineAt === field} setClipWords={setClipWords} />
         </Suspense>
       )}
       {full && <p className={HINT}>{clipsFullWords(ctx.limits.max)}</p>}
-      {mine && !ctx.voice.consent && (
+      {fullHere && <p className={HINT}>{clipsFullHereWords()}</p>}
+      {mine.length > 0 && !ctx.voice.consent && (
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm" data-voice-clip-consent="">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-notice" checked={false} onChange={(e) => ctx.setVoice((v) => ({ ...v, consent: e.target.checked }))} />
           <span className="grid gap-0.5">
