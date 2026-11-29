@@ -330,11 +330,16 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       const play = await fetch(`${base}${href}`); // module-review-ok: a test calling its own local server
       expect(play.status).toBe(200);
       expect(Buffer.from(await play.arrayBuffer()).equals(WEBM)).toBe(true);
-      // A member without the role, and the agent account seated in it, hear nothing.
-      for (const who of [MEMBER, AGENT]) {
-        state.viewer = who;
-        expect((await fetch(`${base}/api/admin/open-proposals`)).status, who.id).toBe(401); // module-review-ok: a test calling its own local server
-        expect((await fetch(`${base}${href}`)).status, who.id).toBe(401); // module-review-ok: a test calling its own local server
+      // A member without the role hears nothing.
+      state.viewer = MEMBER;
+      expect((await fetch(`${base}/api/admin/open-proposals`)).status).toBe(401); // module-review-ok: a test calling its own local server
+      expect((await fetch(`${base}${href}`)).status).toBe(401); // module-review-ok: a test calling its own local server
+      // The agent account seated in it is refused at the door (Rye: "Actually 2 is no").
+      state.viewer = AGENT;
+      for (const door of [`${base}/api/admin/open-proposals`, `${base}${href}`]) {
+        const res = await fetch(door); // module-review-ok: a test calling its own local server
+        expect(res.status, door).toBe(403);
+        expect(await res.json(), door).toMatchObject({ error: "agent_account" });
       }
     } finally {
       state.viewer = null;

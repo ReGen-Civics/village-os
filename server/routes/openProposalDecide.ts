@@ -53,6 +53,7 @@
  * account it makes finishes the adoption at the welcome step
  * (server/lib/inviteDoor.ts).
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
@@ -175,6 +176,8 @@ const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["
 const STATUS_WORDS = DECIDE_WORDS.status satisfies Record<Exclude<OpenProposalStatus, "unconfirmed">, string>;
 
 export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.openProposalDecide], applicantDoorGuard(deps));
   const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName, postEmail } = deps;
   const now = () => (deps.now ? deps.now() : new Date());
   const tz = () => deps.seatCalendar().timezone || "UTC";

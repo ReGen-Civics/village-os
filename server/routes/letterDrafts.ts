@@ -18,6 +18,7 @@
  * every other mail, and an address on the suppression list gets nothing: the
  * person is told, and the letter stays waiting until they discard it.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
@@ -39,6 +40,8 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["sending", "sent", "delivered", "duplicate"]);
 
 export function register(app: Express, deps: Deps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.letterDrafts], applicantDoorGuard(deps));
   const { authedUser, getPool, isAdmin, overLimit, members, postEmail, escapeHtml } = deps;
 
   /** A letter that names an application, which the welcoming role may handle (`kindOfRef`: op- or sa-). */

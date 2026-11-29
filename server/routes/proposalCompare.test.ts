@@ -436,15 +436,22 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
 
   it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
     stamped.length = 0;
-    for (const who of [MEMBER, AGENT]) {
-      state.viewer = who;
-      expect((await call()).status, who).toBe(401);
-      expect((await call("/split", "POST", split)).status, who).toBe(401);
-      expect((await call("/held/op-0123456789abcdef0123")).status, who).toBe(401);
+    state.viewer = MEMBER;
+    expect((await call()).status).toBe(401);
+    expect((await call("/split", "POST", split)).status).toBe(401);
+    expect((await call("/held/op-0123456789abcdef0123")).status).toBe(401);
+    // The agent account seated in the role is refused at the door (Rye: "Actually 2 is no").
+    state.viewer = AGENT;
+    for (const r of [await call(), await call("/split", "POST", split), await call("/held/op-0123456789abcdef0123")]) {
+      expect(r.status).toBe(403);
+      expect(r.body).toMatchObject({ error: "agent_account" });
     }
     state.viewer = WELCOMER;
     expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(401);
-    expect((await call("/split", "POST", split, { "x-village-connector": "1" })).status).toBe(401);
+    // Her own agent writes nothing about an applicant: the door refuses it before the route is asked.
+    const viaConnector = await call("/split", "POST", split, { "x-village-connector": "1" });
+    expect(viaConnector.status).toBe(403);
+    expect(viaConnector.body).toMatchObject({ error: "person_only" });
     expect(stamped).toEqual([]);
   });
 });

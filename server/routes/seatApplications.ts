@@ -63,6 +63,7 @@
  * ratchet on that file holds. MOUNTED BELOW requireModule("governance") for the
  * /api/governance prefix, which is what keeps the module's gate in front of it.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { judgeTermsStep, writtenKeys } from "../../shared/termsWords";
 import { OFFER_LABELS, OFFER_WORDS, openTalks } from "../../shared/counterOffer";
@@ -271,6 +272,8 @@ export function roleAdoptersReader(): AdoptersReader | null {
 }
 
 export function register(app: Express, deps: Deps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.seatApplications], applicantDoorGuard(deps));
   const { authedUser, capabilityCtx, guardCapability, getPool, notify, notifyAdmins, overLimit, members, firstName } = deps;
   const { liveHoldersOf, rolesCarrying, loadRoleHolders, roleBallotSetup, seatCalendar, lapse, landingDeps } = deps;
 
