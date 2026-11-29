@@ -12,7 +12,7 @@ beforeAll(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
 });
 
-const FACTS: ActFacts = { village: "Hollow Oak", first: "Maya", roles: "Seed Librarian", circle: "Community Life Council", nextCallRole: "Community Steward", finalCallRole: "Visionary" };
+const FACTS: ActFacts = { village: "Hollow Oak", first: "Maya", roles: "Seed Librarian", circle: "Community Life Council", finalCallRole: "Visionary" };
 
 describe("every press on an application's path says what it does and who is told", () => {
   it("names a route, a power, a form and a 'who is told' for each act, and a kind that is drawn in full", () => {

@@ -35,8 +35,6 @@ export interface ActFacts {
   roles: string;
   /** The anchor circle's own name, or null. */
   circle: string | null;
-  /** The role that holds the conversation that opens next, or null. */
-  nextCallRole: string | null;
   /** The role that makes the final call, or null. */
   finalCallRole: string | null;
 }
@@ -106,15 +104,9 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayReview",
     kind: "sends",
     asksFirst: false,
-    does: (f) => {
-      const role = f.nextCallRole ?? i18n._(msg({ message: "the first call's role", context: "admin gate, a role not named yet" }));
-      return i18n._(msg({ message: `Opens the first call with ${role} for them to book.`, context: "admin gate, what inviting to the conversations does" }));
-    },
+    does: () => i18n._(msg({ message: "Opens the first conversation for them to book.", context: "admin gate, what inviting to the conversations does" })),
     subject: (f) => w().invite.subject(f.village),
-    told: (f) => {
-      const role = f.nextCallRole ?? i18n._(msg({ message: "the first call's role", context: "admin gate, a role not named yet" }));
-      return [byEmail(f, w().invite.subject(f.village)), i18n._(msg({ message: `The people who hold ${role}: it is their turn`, context: "admin gate, who is told: the role that holds the next call" }))];
-    },
+    told: (f) => [byEmail(f, w().invite.subject(f.village)), i18n._(msg({ message: "The people who hold the first conversation's role: it is their turn", context: "admin gate, who is told: the role that holds the first call" }))],
   },
   {
     key: "not_invited",
@@ -134,10 +126,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayShortlist",
     kind: "sends",
     asksFirst: false,
-    does: (f) => {
-      const role = f.nextCallRole ?? i18n._(msg({ message: "the next call's role", context: "admin gate, a role not named yet" }));
-      return i18n._(msg({ message: `Starts References and proposal, and opens the next call with ${role} to book.`, context: "admin gate, what shortlisting does" }));
-    },
+    does: () => i18n._(msg({ message: "Starts References and proposal, and opens the next conversation to book.", context: "admin gate, what shortlisting does" })),
     subject: (f) => letter("references", f),
     told: (f) => [byEmail(f, letter("references", f))],
   },
