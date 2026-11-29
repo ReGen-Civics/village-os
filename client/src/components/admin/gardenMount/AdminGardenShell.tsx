@@ -339,8 +339,16 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                     </button>
                   );
                 })}
-                {rows.length > 0 && (
-                  <details className="relative" data-more-rooms="" open={!openView && tab !== null ? true : undefined}>
+                {/* One of the place's old rooms is open (the Fire at ?tab=home): its rooms stand in this row, as every other
+                    place's rooms do, so the row wraps like theirs. "More rooms" folds them only while a view is open. */}
+                {rows.length > 0 && !openView && tab !== null && rows.map(({ key, label }) => (
+                  <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
+                    className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+                    {label}
+                  </button>
+                ))}
+                {rows.length > 0 && !(!openView && tab !== null) && (
+                  <details className="relative" data-more-rooms="">
                     <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                       <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
                     </summary>
@@ -379,7 +387,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
               </nav>
             ))}
-            {ground && views.length === 0 ? afterRow?.(ground) ?? null : null}
+            {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
