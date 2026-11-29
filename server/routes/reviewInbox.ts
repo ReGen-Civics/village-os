@@ -45,6 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
+import { decisionsByPlace, decisionsBySource, firstAtByPlace } from "../../shared/gardenInboxPlaces";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -250,7 +251,8 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`review-inbox:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
     // `?rows=structure:20`: more of a queue a person opened past its first page. Every queue is read again each time,
     // because one item is listed once ACROSS queues and only the whole read knows which queue it sits in.
-    const paged = pageInbox(await readInbox(readAs(req, deps), facts, await opensAdminNow(req, deps)), rowsAsked(req.query.rows));
+    const read = await readInbox(readAs(req, deps), facts, await opensAdminNow(req, deps));
+    const paged = pageInbox(read, rowsAsked(req.query.rows));
     res.set("Cache-Control", "no-store");
     res.json({
       sections: paged.sections,
@@ -260,6 +262,12 @@ export function register(app: Express, deps: Deps): void {
       counts: { ...paged.counts, waiting: paged.waiting },
       // The same decisions by the page each is decided on, for a number drawn on one door (`decisionsByDoor`).
       byDoor: paged.byDoor,
+      // The same decisions by the garden's place each belongs to (shared/gardenInboxPlaces.ts): the lanterns on the grounds.
+      byPlace: decisionsByPlace(mergeSections(read)),
+      // And where each place's first waiting decision is made: a lit place's door opens there.
+      firstAt: firstAtByPlace(mergeSections(read)),
+      // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
+      bySource: decisionsBySource(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });
