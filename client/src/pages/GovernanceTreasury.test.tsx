@@ -441,19 +441,27 @@ describe("the Treasury's body and its page frame", () => {
     );
 
   it("the page renders the same tree as the body alone, inside one Layout", async () => {
-    env.doors = { mint: true, cashPay: true, pay: true };
-    env.mayPrice = true;
-    const page = draw();
-    await settled();
-    const pageTree = page.container.innerHTML;
-    expect(env.layoutRenders).toBeGreaterThan(0);
-    cleanup();
-    forgetTreasuryDoors();
-    env.layoutRenders = 0;
-    const body = drawBody();
-    await settled();
-    expect(body.container.innerHTML).toBe(pageTree);
-    expect(env.layoutRenders).toBe(0);
+    // The moon's crescent is drawn from the clock, so two draws a tick apart can differ in its arc ("20.36" against
+    // "20.359", the docs bot's fold check on cf369c0c). Hold the date still, at now, for both draws; timers stay real.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date());
+    try {
+      env.doors = { mint: true, cashPay: true, pay: true };
+      env.mayPrice = true;
+      const page = draw();
+      await settled();
+      const pageTree = page.container.innerHTML;
+      expect(env.layoutRenders).toBeGreaterThan(0);
+      cleanup();
+      forgetTreasuryDoors();
+      env.layoutRenders = 0;
+      const body = drawBody();
+      await settled();
+      expect(body.container.innerHTML).toBe(pageTree);
+      expect(env.layoutRenders).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a signed-out reader gets the same tree from the page and the body", async () => {
