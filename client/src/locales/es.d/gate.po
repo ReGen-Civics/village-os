@@ -316,13 +316,19 @@ msgid "Your circle asks you to consent or object."
 msgstr "Su círculo le pide que dé su consentimiento o su objeción."
 
 # needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
-#: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the desk is not this reader's to read"
-msgid "The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications."
-msgstr "La lista completa de quienes se postulan desde fuera es para administradores y para quienes tienen el poder de atender las colas de la comunidad (intake.moderate). Usted ve lo que espera su respuesta y las postulaciones de miembros."
-
-# needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
 #: client/src/components/admin/gate/ApplicationPath.tsx
 msgctxt "admin gate, a member's application not drawn here yet"
 msgid "A member's application opens on its own page for now. <0>Open it</0>"
 msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
+
+# needs-native-review: who may read the whole list of people applying, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk is not this reader's to read"
+msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' applications."
+msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."
+
+# needs-native-review: who may read the whole list of people applying, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
+msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' applications."
+msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol {role}, el que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."

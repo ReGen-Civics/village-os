@@ -20,9 +20,12 @@ export type DeskBlock =
   /** Today's limit, in the server's own sentence. Scheduling still works. */
   | { kind: "limit"; sentence: string };
 
+/** A status that is a REFUSAL, not a failure to load: the server answered, and the answer was no (401 or 403). The one rule every Tower read follows. */
+export const isRefusalStatus = (status: number): boolean => status === 401 || status === 403;
+
 /** Why the letters read failed, as a block, or null when it is not one the desk can name. */
 export function blockOfRead(status: number): DeskBlock | null {
-  if (status === 403) return { kind: "refused" };
+  if (isRefusalStatus(status)) return { kind: "refused" };
   if (status === 404) return { kind: "comms-off" };
   return null;
 }

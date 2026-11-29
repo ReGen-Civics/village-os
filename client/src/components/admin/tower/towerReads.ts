@@ -11,8 +11,15 @@ import { useCallback, useEffect, useState } from "react";
 import type { LettersAnswer } from "@/components/admin/comms/lettersApi";
 import { commsCall, type SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { refusal } from "@/components/admin/adminApi";
+import { isRefusalStatus } from "./deskBlock";
 
 export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T } | { phase: "failed"; status: number; error: string };
+
+/**
+ * A read the server REFUSED this person (401, or 403 for one without the mail power): the page says who may read it, with
+ * no "Try again", because trying again changes nothing. Any other failed read (a 500, a network error) is a failure to load.
+ */
+export const refusedRead = (read: Read<unknown>): boolean => read.phase === "failed" && isRefusalStatus(read.status);
 
 export function useRead<T>(path: string, password: string): [Read<T>, () => void, (body: T) => void] {
   const [state, setState] = useState<Read<T>>({ phase: "loading" });
