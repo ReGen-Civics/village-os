@@ -60,13 +60,13 @@ import { REASON_CODES } from "@shared/valuationSetting";
 import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
-import MicInput from "@/components/form/MicInput";
 import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "@/lib/seraPay";
 // The nature kit's Fireflies, one act each: the lights the garden's wrapper draws, without the garden's stylesheet it
 // imports (10 KB in this chunk). To be swapped for the frame lane's PreparedForReview (#1924) once that lands.
 import Fireflies from "@/components/journey/nature/Fireflies";
 import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
 import { ARRIVE_AFTER_PAUSE_MS, arriveAt } from "./arriveAt";
+import MicInput from "@/components/form/MicInput";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
 type ModelRead = { model: ValuationModel; eeMeaningWritten: boolean; tokenNames: Record<string, string>; payDoor?: PayDoor };
