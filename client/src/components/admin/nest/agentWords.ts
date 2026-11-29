@@ -60,6 +60,11 @@ export function useAgentWords() {
         t({ message: `${what} didn't load. Retry.`, context: "Agents section, a read failed, brief" }),
       ),
     reload: t({ message: "Read it again", context: "Agents section, a button after a failed read" }),
+    // A fact the page could not read is said as not known (QA P9-8, P9-9), never as a fact about an agent's power.
+    adminUnknown: t({ message: "Whether the account is an admin is not known: the list of accounts didn't load.", context: "Agents section, the players read failed, so an agent's power is not known" }),
+    markUnread: t({ message: "Who marked it is not known: the admin record didn't load.", context: "Agents section, the audit read failed, so who marked the account is not known" }),
+    approvalsFailed: t({ message: "The approved writes didn't load, so who directed each act is not shown here.", context: "Agents section, the approved writes read failed" }),
+    accountsFailed: t({ message: "The list of agent accounts didn't load, so which acts were an agent's is not shown here.", context: "Agents section, the agent accounts read failed on the record" }),
     readAt: (what: string, at: number) =>
       t({ message: `${what}, read at ${new Intl.DateTimeFormat(i18n.locale || "en", { hour: "2-digit", minute: "2-digit" }).format(new Date(at))}.`, context: "Agents section, which read a figure came from and when" }),
     fromRecord: t({ message: "From the agent record", context: "Agents section, the read a count came from" }),

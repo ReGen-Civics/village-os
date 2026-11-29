@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { READ_TIMEOUT_MS } from "@/components/admin/gardenMount/gardenRead";
 
 /** Every read the section makes, as the server registers it. */
 export const SECTION_READS = [
@@ -30,13 +31,21 @@ export const ACTIONS_READ_LIMIT = 500;
 export type Read<T> = { phase: "loading" } | { phase: "ready"; body: T; at: number } | { phase: "failed"; status: number; error: string };
 
 async function getJson<T>(url: string, token: string): Promise<Read<T>> {
+  // A read that hangs is given up as failed after READ_TIMEOUT_MS (QA P9-10), and "Read it again" asks again.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), READ_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: authHeaders(token) });
+    const res = await Promise.race([
+      fetch(url, { headers: authHeaders(token), signal: ctl.signal }),
+      new Promise<never>((_, reject) => ctl.signal.addEventListener("abort", () => reject(new Error("timeout")))),
+    ]);
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { phase: "ready", body: data as T, at: Date.now() };
     return { phase: "failed", status: res.status, error: refusal(data, "") };
   } catch {
     return { phase: "failed", status: 0, error: "" };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
