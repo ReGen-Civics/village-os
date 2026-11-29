@@ -93,8 +93,13 @@ export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf
  * not this file's to answer).
  */
 export function withOnboardingPeople(rule: HandOpenerRule, people: readonly string[]): HandOpenerRule {
-  if (rule.who !== "live-holders" || people.length === 0) return rule;
-  return { ...rule, holders: Array.from(new Set([...rule.holders, ...people])) };
+  if (people.length === 0) return rule;
+  if (rule.who === "live-holders") return { ...rule, holders: Array.from(new Set([...rule.holders, ...people])) };
+  // Nobody holds the placing power live, and the village has not been handed it: the welcoming role decides (Rye,
+  // 29 Nov 2026: "Yes! Absolutely my operations role ... get to"). The village's own ballot ("village-holds-it") and the
+  // scaffolding are left as they are.
+  if (rule.who === "any-member" && rule.because === "nobody-holds-it") return { who: "live-holders", because: "a-role-holds-it", holders: Array.from(new Set(people)) };
+  return rule;
 }
 
 /**
