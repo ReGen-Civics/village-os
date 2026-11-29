@@ -346,7 +346,18 @@ Branch `wt/applicant-readers`, head `afba24f9`, OPEN, draft, not merged. Rye ans
 - `REGROUP-INVENTORY.md`: the inventory for 6B, made on 29 Nov 2026: every view, act and lantern kind of the Fire, the Hall and the Gate with its home. Extend it with 6D's audit columns.
 - `QA-NINE-PASSES.md`: the nine quality passes a finished building is held to (function, journeys, people and powers, truth of what the page says, design, every screen, words, Scarlet and agents, release readiness), with the finding format and severities.
 
-**Not in the repository:** the eleven long place designs (the Fire's, the Hall's, the Gate's and the others), the nine QA pass reports, the running state file, every session's pictures, the private operations repository with the landing ledger, and the dated record of Rye's rulings. The place designs describe some weaknesses that are not fixed yet, so they are kept private; Rye decides how you get them. Everything the work above needs from them is copied into this file, and 6B to 6D replace much of what the Fire's, the Hall's and the Gate's designs said.
+- `IDEAS.md`: further suggestions from the session that oversaw the first build. Suggestions only, nothing decided.
+- `designs/`: the long design of each place as its builder wrote it (the Fire, the Hall, the Gate, the Library, the Greenhouse, the Store, the Tower, the Spring, the Stage, and the Macaw Nest under the name AGENTS). Each is a record of the code as it was read in late November 2026: what the place held, every act and what it costs in presses, the questions put to Rye and his answers. Read a place's design before its audit. 6B to 6D replace much of what the Fire's, the Hall's and the Gate's designs proposed. **These are working notes, put here on Rye's word so you have the whole context. They describe some things as they stood, including gaps that may since be closed: check the code before you rely on a line.**
+
+**Not in the repository:** the nine QA pass reports, the running state file, every session's pictures, the private operations repository with the landing ledger, and a short private note Rye holds (three items on the applicant guard, and his own acts on a live village).
+
+### Clearing these notes (Rye's instruction: "with instructions to clear notes when done")
+
+This folder is working material, not lasting documentation. Clear it as the work lands:
+- **When a building's command centre has landed,** delete that place's file from `designs/` in the same pull request or the next one. First check each open item in it against the code, as `CLAUDE.md` says under "Worklists: when a fix list may be deleted"; anything still open moves into this README's section 7, and nothing finished is carried over.
+- **When a section of this README is done** (a rework landed, a question answered), cut it down to one line saying what landed and where, or delete it.
+- **When an idea in `IDEAS.md` is built, refused or folded into the plan,** delete it.
+- **When the last piece lands,** delete the whole folder and its three entries (and the `designs/` entry) in `SKIPPED` in `scripts/check-doc-links.mjs`. What should last (how a place is built, the layout standard) belongs in `docs/ARCHITECTURE.md` or a short lasting document, written fresh.
 
 ## 10. How to finish a session
 

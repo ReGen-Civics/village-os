@@ -80,6 +80,9 @@ const SKIPPED = [
   "docs/admin-garden/BUILDERS-NOTES.md",
   "docs/admin-garden/QA-NINE-PASSES.md",
   "docs/admin-garden/REGROUP-INVENTORY.md",
+  // The place designs, same reason: each was written beside a worktree and
+  // names its files relative to that. The folder is cleared as places land.
+  "docs/admin-garden/designs/",
 
   // Build plans, not maps of the tree. Each opens "# Module design:", carries an
   // "Estimated sessions:" line, and writes its Surfaces section in the future
