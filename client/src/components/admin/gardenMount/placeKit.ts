@@ -171,8 +171,11 @@ const restOf = (q: URLSearchParams, drop: readonly string[]): Record<string, str
 export function viewFromSearch(search: string): OpenView | null {
   const q = new URLSearchParams(search);
   const place = q.get("place");
-  const view = q.get("view");
-  if (!place || !view || !(PLACE_KEYS as readonly string[]).includes(place) || !VIEW_KEY.test(view)) return null;
+  if (!place || !(PLACE_KEYS as readonly string[]).includes(place)) return null;
+  // A place named with no view (a shared link, /admin?place=gate) opens that place's first view; a place with none
+  // stays on the grounds. A bare /admin names no place and stays on the grounds.
+  const view = q.get("view") ?? firstView(place as GardenPlaceKey);
+  if (!view || !VIEW_KEY.test(view)) return null;
   return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
 }
 
