@@ -9,7 +9,7 @@
 import { useState } from "react";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitList, KitRow } from "@/components/kit/KitPieces";
-import { AgentsFrame } from "./frame";
+import { NestFrame } from "./frame";
 import { isRefused, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AuditRow, type PlayerRow } from "./agentReads";
 import { useAgentWords, type AgentWords } from "./agentWords";
 
@@ -115,7 +115,7 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
   const actionRows = actions.phase === "ready" && Array.isArray(actions.body.actions) ? actions.body.actions : actions.phase === "failed" ? [] : null;
 
   return (
-    <AgentsFrame>
+    <NestFrame>
       <section className="agents-stack" data-agents-view="agents" aria-labelledby="agents-each-title">
         <h2 id="agents-each-title" className="agents-title">{w.eachAgentTitle}</h2>
         <p className="kit-text">{w.eachLede}</p>
@@ -184,6 +184,6 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
           </p>
         </article>
       </section>
-    </AgentsFrame>
+    </NestFrame>
   );
 }

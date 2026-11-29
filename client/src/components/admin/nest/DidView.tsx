@@ -1,14 +1,14 @@
 /**
  * WHAT AGENTS DID (design/AGENTS.md 2.3, build step 1): every act the record holds, newest first, one line each, with
  * a quiet second line saying its kind, for whom, who directed it where the record holds that, and what a guard stopped.
- * Filters by agent, by person and by kind, carried in the view's address so a filtered list can be linked.
+ * Filters by agent, by person and by kind, carried in the view's address so a filtered list can be linked. They sit in
+ * the Nest's Rail (DidRail, handed to the shell by panel.tsx), which reads the same record through the same reads.
  *
  * Reads only routes that exist (agentReads.ts). Where the record does not hold what the founder asked for, the page
  * says so in one line.
  */
-import { useWide } from "@/components/kit/KitPage";
 import { KitList, KitRow } from "@/components/kit/KitPieces";
-import { AgentsFrame } from "./frame";
+import { NestFrame, useWide } from "./frame";
 import { ACTIONS_READ_LIMIT, isRefused, useActions, useAgentAccounts, useAgentPaths, useApprovals, usePlayers } from "./agentReads";
 import { actorsOf, buildRecord, filterRecord, peopleOf, RECORD_KINDS, type RecordFilter, type RecordRow } from "./record";
 import { useAgentWords, type AgentWords } from "./agentWords";
@@ -75,22 +75,13 @@ function Filters({ w, filter, agents, people, set }: { w: AgentWords; filter: Re
   );
 }
 
-export default function DidView({ token, params, onOpenView }: DidViewProps) {
-  const w = useAgentWords();
+/** The record as rows, from the five existing reads. The View and the Rail both call it; the reads are shared (agentReads.ts). */
+function useRecord(token: string) {
   const [actions, reloadActions] = useActions(token);
   const [approvals] = useApprovals(token);
   const [accounts] = useAgentAccounts(token);
   const [players] = usePlayers(token);
   const [paths] = useAgentPaths(token);
-
-  const filter: RecordFilter = { agent: params.agent || undefined, who: params.who || undefined, kind: params.kind || undefined };
-  const set = (f: RecordFilter) => {
-    const next: Record<string, string> = {};
-    if (f.agent) next.agent = f.agent;
-    if (f.who) next.who = f.who;
-    if (f.kind) next.kind = f.kind;
-    onOpenView("did", next);
-  };
 
   const rows =
     actions.phase === "ready"
@@ -102,11 +93,36 @@ export default function DidView({ token, params, onOpenView }: DidViewProps) {
           paths: paths.phase === "ready" ? paths.body.document?.paths ?? [] : [],
         })
       : null;
+  return { actions, reloadActions, approvals, rows };
+}
+
+const filterOf = (params: Readonly<Record<string, string>>): RecordFilter => ({ agent: params.agent || undefined, who: params.who || undefined, kind: params.kind || undefined });
+
+/** The filters, as the Nest's Rail: each press opens the same view with the filter in its address. */
+export function DidRail({ token, params, onOpenView }: DidViewProps) {
+  const w = useAgentWords();
+  const { rows } = useRecord(token);
+  if (!rows || rows.length === 0) return null;
+  const filter = filterOf(params);
+  const set = (f: RecordFilter) => {
+    const next: Record<string, string> = {};
+    if (f.agent) next.agent = f.agent;
+    if (f.who) next.who = f.who;
+    if (f.kind) next.kind = f.kind;
+    onOpenView("did", next);
+  };
+  return <Filters w={w} filter={filter} agents={actorsOf(rows)} people={peopleOf(rows)} set={set} />;
+}
+
+export default function DidView({ token, params }: DidViewProps) {
+  const w = useAgentWords();
+  const { actions, reloadActions, approvals, rows } = useRecord(token);
+  const filter = filterOf(params);
   const shown = rows ? filterRecord(rows, filter) : null;
   const filtered = !!(filter.agent || filter.who || filter.kind);
 
   return (
-    <AgentsFrame rail={rows && rows.length > 0 ? <Filters w={w} filter={filter} agents={actorsOf(rows)} people={peopleOf(rows)} set={set} /> : undefined}>
+    <NestFrame>
       <section className="agents-stack" data-agents-view="did" aria-labelledby="agents-did-title">
         <h2 id="agents-did-title" className="agents-title">{w.didTitle}</h2>
         <p className="kit-text">{w.didLede}</p>
@@ -163,6 +179,6 @@ export default function DidView({ token, params, onOpenView }: DidViewProps) {
         {approvals.phase === "failed" && approvals.status === 403 ? <p className="agents-gap" data-agents-gap="approvals">{w.approvalsRefused}</p> : null}
         <p className="agents-gap" data-agents-gap="limit">{w.gapLimit(ACTIONS_READ_LIMIT)}</p>
       </section>
-    </AgentsFrame>
+    </NestFrame>
   );
 }

@@ -5,7 +5,7 @@
  * The middle shelf is OPEN (the founder, 28 Nov 2026: "NO leave them open to agents."): each route says what the
  * connector does with it today for an agent on the agents' list, computed by the connector's own decision (shelves.ts).
  */
-import { AgentsFrame } from "./frame";
+import { NestFrame } from "./frame";
 import { isRefused, useAgentPaths } from "./agentReads";
 import { buildShelves, openShelfToday, type RouteToday } from "./shelves";
 import { useAgentWords, type AgentWords } from "./agentWords";
@@ -28,7 +28,7 @@ export default function MayView({ token }: { token: string }) {
   const mode: Record<PersonMode, string> = { always: w.modeAlways, writes: w.modeWrites, personal: w.modePersonal };
 
   return (
-    <AgentsFrame>
+    <NestFrame>
       <section className="agents-stack" data-agents-view="may" aria-labelledby="agents-may-title">
         <h2 id="agents-may-title" className="agents-title">{w.mayTitle}</h2>
         <p className="kit-text">{w.mayLede}</p>
@@ -163,6 +163,6 @@ export default function MayView({ token }: { token: string }) {
           })()
         )}
       </section>
-    </AgentsFrame>
+    </NestFrame>
   );
 }

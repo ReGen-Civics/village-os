@@ -3,11 +3,10 @@
  * directed them in the new "Agent" section in admin"). Its first half, the part that changes no permission and needs
  * no new server work: what agents did, each agent, and what agents may do.
  *
- * WHERE IT LIVES: the founder named it the Macaw Nest, an eleventh place (key `nest`). The shell has no eleventh place
- * yet, so its views are mounted as views of the Spring by two thin files (spring/place.ts and spring/panel.tsx). Moving
- * it is a change to those two files only: nothing in this folder names the place it sits in.
+ * WHERE IT LIVES: the Macaw Nest, the eleventh place (key `nest`; Rye, 28 Nov 2026), declared by place.ts and handed
+ * to the shell by panel.tsx in this folder.
  *
- * The guide is given none of this: no file outside this folder and those two imports it (agentsViews.test.tsx).
+ * The guide is given none of this: no file outside this folder imports it (agentsViews.test.tsx).
  */
 import DidView from "./DidView";
 import EachAgentView from "./EachAgentView";

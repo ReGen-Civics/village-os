@@ -1,7 +1,7 @@
 /**
  * THE AGENTS SECTION READS NOTHING NEW (design/AGENTS.md 6, "An agent account reads nothing new").
  *
- * The admin's Agents section (client/src/components/admin/agents/) calls only the GETs in its SECTION_READS. This holds
+ * The admin's Agents section (client/src/components/admin/nest/) calls only the GETs in its SECTION_READS. This holds
  * two things about them, with no server change behind the section:
  *
  *   1. every one is a route the server already registers, by its literal path, so the section added no read;
@@ -18,7 +18,7 @@ import path from "node:path";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { register } from "./agentAccounts";
-import { SECTION_READS } from "../../client/src/components/admin/agents/agentReads";
+import { SECTION_READS } from "../../client/src/components/admin/nest/agentReads";
 
 const PERSON = "u-person";
 const AGENT = "u-agent";

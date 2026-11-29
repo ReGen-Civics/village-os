@@ -39,13 +39,32 @@ async function getJson<T>(url: string, token: string): Promise<Read<T>> {
   }
 }
 
+/**
+ * One answer shared by every part that asks within a few seconds: the Nest's View and its Rail read the same record,
+ * and the server is asked once. A reload asks again.
+ */
+const SHARED_MS = 4000;
+const shared = new Map<string, { at: number; answer: Promise<Read<unknown>> }>();
+function sharedJson<T>(url: string, token: string, fresh: boolean): Promise<Read<T>> {
+  const key = `${url} ${token}`; // in memory only, never shown or logged
+  const hit = shared.get(key);
+  if (!fresh && hit && Date.now() - hit.at < SHARED_MS) return hit.answer as Promise<Read<T>>;
+  const answer = getJson<T>(url, token);
+  shared.set(key, { at: Date.now(), answer });
+  return answer;
+}
+/** For tests: forget every shared answer. */
+export function forgetSharedReads(): void {
+  shared.clear();
+}
+
 function useRead<T>(url: string, token: string): [Read<T>, () => void] {
   const [state, setState] = useState<Read<T>>({ phase: "loading" });
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
     setState({ phase: "loading" });
-    void getJson<T>(url, token).then((r) => {
+    void sharedJson<T>(url, token, round > 0).then((r) => {
       if (live) setState(r);
     });
     return () => {

@@ -8,7 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AgentsSection from "./AgentsSection";
-import { SECTION_READS } from "./agentReads";
+import { forgetSharedReads, SECTION_READS } from "./agentReads";
+import { Rail } from "./panel";
+import { PLACE } from "./place";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "@shared/agentAdmin";
 
 const ACTIONS = [
@@ -53,6 +55,8 @@ function server(over: Record<string, Answer> = {}) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  forgetSharedReads();
+  window.history.replaceState({}, "", "/");
 });
 
 const draw = (view: string, params: Record<string, string> = {}) =>
@@ -102,6 +106,7 @@ describe("What agents did", () => {
     draw("did");
     expect(await screen.findByText("Opens to admins. Ask a founder to open it for you.")).toBeTruthy();
     cleanup();
+    forgetSharedReads();
     server({ "/api/admin/agent-approvals": { status: 403, body: { error: "person_only" } } });
     draw("did");
     expect(await screen.findByText(/^Approved writes open only to a person's admin account/)).toBeTruthy();
@@ -156,18 +161,18 @@ describe("Each agent", () => {
 });
 
 describe("the guide is given none of this", () => {
-  it("is imported by nothing outside its folder but the Spring's two thin files", () => {
+  it("is imported by nothing outside its own folder (the shell reads place.ts and panel.tsx by its glob)", () => {
     const root = path.resolve(__dirname, "../../..");
     const hits: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, e.name);
         if (e.isDirectory()) walk(full);
-        else if (/\.(ts|tsx)$/.test(e.name) && /(from|import\()\s*["'][^"']*admin\/agents\//.test(fs.readFileSync(full, "utf8"))) hits.push(path.relative(root, full).split(path.sep).join("/"));
+        else if (/\.(ts|tsx)$/.test(e.name) && /(from|import\()\s*["'][^"']*admin\/nest\//.test(fs.readFileSync(full, "utf8"))) hits.push(path.relative(root, full).split(path.sep).join("/"));
       }
     };
     walk(root);
-    expect(hits.filter((f) => !f.startsWith("components/admin/agents/")).sort()).toEqual(["components/admin/spring/panel.tsx"]);
+    expect(hits.filter((f) => !f.startsWith("components/admin/nest/")).sort()).toEqual([]);
   });
 });
 
@@ -193,5 +198,27 @@ describe("What agents may do", () => {
     expect(within(page).queryAllByRole("button")).toHaveLength(0);
     expect(page.querySelectorAll("input, select, textarea")).toHaveLength(0);
     expect(calls.every((c) => c.method === "GET")).toBe(true);
+  });
+});
+
+describe("the Macaw Nest as its own place", () => {
+  it("declares its three views and its door", () => {
+    expect(PLACE.views!.map((v) => v.key)).toEqual(["did", "agents", "may"]);
+    expect(PLACE.first).toBe("did");
+  });
+
+  it("puts What agents did's filters in its Rail, read from the view's address", async () => {
+    server();
+    window.history.replaceState({}, "", "/admin?place=nest&view=did&kind=refused");
+    const opened: Array<[string, Readonly<Record<string, string>> | undefined]> = [];
+    render(<Rail tab={null} view="did" onOpenTab={() => {}} onOpenView={(v, p) => opened.push([v, p])} />);
+    const refused = await screen.findByRole("button", { name: "Refused" });
+    expect(refused.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Read" }));
+    expect(opened).toEqual([["did", { kind: "read" }]]);
+    cleanup();
+    forgetSharedReads();
+    const { container } = render(<Rail tab={null} view="agents" onOpenTab={() => {}} onOpenView={() => {}} />);
+    expect(container.innerHTML).toBe("");
   });
 });
