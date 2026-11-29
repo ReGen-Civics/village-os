@@ -431,8 +431,8 @@ export const ADMIN_DIAL_OFF_PAGES = ["client/src/pages/Admin.tsx", "client/src/c
 
 /** The places' own folders: each one's code is the garden's, loaded when its place is drawn. */
 const PLACE_DIRS = /^client\/src\/components\/admin\/(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\//;
-/** What Admin itself needs from gardenMount with the dial off: the view addresses, the tab table, the dial, the brief. */
-const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial)\.ts$/;
+/** What Admin itself needs from gardenMount with the dial off: the view addresses, the tab table, the dial, the brief, and the one read that says whether this person has a garden at all (useMemberGarden: /api/me/garden, no garden import). */
+const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|tabTable|needsBrief|useGardenDial|useMemberGarden)\.ts$/;
 /** A place's declarations (its views and first page, its door): read eagerly by placeKit, for the addresses Admin keeps. */
 const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
 /** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
@@ -440,11 +440,11 @@ export const isGardenModule = (id) =>
   id === GARDEN_ART_MODULE || id.startsWith(GARDEN_DIR) || (PLACE_DIRS.test(id) && !PLACE_DECLARATION.test(id)) || (id.startsWith("client/src/components/admin/gardenMount/") && !MOUNT_ADDRESS.test(id));
 /**
  * The garden's doors: a chunk entered only when the garden is drawn. The garden's shell (Admin imports it lazily once the
- * dial is on), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
+ * dial is on), the member garden (Admin imports it lazily for a person who holds a place's power, the garden on), a place's own panel (placeKit imports it lazily for a place that is open), and the guide's dock (a dial
  * of its own, the dock's reach ruled apart). A chunk is a door by its entry module, so a shared group that merely
  * holds a place's piece beside pieces every viewer opens is no door.
  */
-const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
+const GARDEN_DOOR = /^client\/src\/components\/admin\/(gardenMount\/AdminGardenShell\.tsx|gardenMount\/MemberGarden\.tsx|(fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\/panel\.tsx|dock\/GuideDock\.tsx)$/;
 
 /**
  * THE GARDEN STAYS UNFETCHED WITH ITS DIAL OFF: every garden module that /admin can fetch while the garden is not
