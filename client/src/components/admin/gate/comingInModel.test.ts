@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { PLACING_POWER_WORDS } from "@shared/applicantOnboarding";
-import { arrivedOn, comingInOf, shortWho, yoursOf, type DeskApplication } from "./comingInModel";
+import { arrivedOn, comingInOf, memberYoursOf, shortWho, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
 
 const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({
@@ -67,8 +67,54 @@ describe("Coming in, laid out from the desk", () => {
     };
     walk(result);
     expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
-    expect(Object.keys(result).sort()).toEqual(["bands", "oldest", "withoutRole", "yourTurn"]);
-    expect(Object.keys(result.bands[0]).sort()).toEqual(["byStage", "role", "roleId"]);
+    expect(Object.keys(result).sort()).toEqual(["bands", "membersWithoutRole", "oldest", "withoutRole", "yourTurn"]);
+    expect(Object.keys(result.bands[0]).sort()).toEqual(["byStage", "members", "role", "roleId"]);
+  });
+});
+
+describe("members' applications", () => {
+  const member = (id: string, name: string, day: string | null, seats: Array<[string, string]>, status = "awaiting-holder"): DeskMember => ({
+    id, status, statusWords: status === "voting" ? "The village is voting" : "Waiting for a role holder", candidate: { id: "u-" + id, name }, seats: seats.map(([sid, n]) => ({ id: sid, name: n })), createdAt: day,
+  });
+  const desk = [app("op-a", "Ana Early", "2026-11-18T10:00:00Z", [["r-com", "Community Steward"]], stage("review", "Ops"))];
+
+  it("puts an open application under the role it is for, in the same band as the people from outside", () => {
+    const r = comingInOf(desk, new Set(), [member("m1", "Cal Admin", "2026-11-23T10:00:00Z", [["r-com", "Community Steward"]])]);
+    expect(r.bands).toHaveLength(1);
+    expect(r.bands[0].members.map((c) => [c.ref, c.name, c.statusWords, c.who])).toEqual([["sa-m1", "Cal Admin", "Waiting for a role holder", "a role holder"]]);
+    expect(r.bands[0].byStage.review.map((c) => c.id)).toEqual(["op-a"]);
+  });
+
+  it("makes a band for a role only members applied for, and keeps a member with no seat in its own list", () => {
+    const r = comingInOf([], new Set(), [member("m1", "Cal", "2026-11-23", [["r-x", "Gardener"]]), member("m2", "Eve", "2026-11-24", [])]);
+    expect(r.bands.map((b) => b.role)).toEqual(["Gardener"]);
+    expect(r.membersWithoutRole.map((c) => c.id)).toEqual(["m2"]);
+  });
+
+  it("draws only open applications: an adopted, withdrawn or not adopted one is over", () => {
+    const rows = ["awaiting-holder", "voting", "adopted", "not-adopted", "withdrawn", "held-full", "nonsense"].map((s, i) => member("m" + i, "P" + i, "2026-11-2" + i, [["r", "R"]], s));
+    expect(comingInOf([], new Set(), rows).bands[0].members.map((c) => c.id)).toEqual(["m0", "m1"]);
+  });
+
+  it("answers 'your move' and 'oldest' across both kinds, by the day they arrived", () => {
+    const m = [member("m1", "Cal", "2026-11-10T10:00:00Z", [["r-com", "Community Steward"]])];
+    const both = comingInOf(desk, new Set(["op-a"]), m, new Set(["m1"]));
+    expect(both.oldest?.id).toBe("m1");
+    expect(both.yourTurn?.id).toBe("m1");
+    expect(both.yourTurn?.kind).toBe("member");
+    expect(comingInOf(desk, new Set(["op-a"]), m).yourTurn?.id).toBe("op-a");
+  });
+
+  it("reads which member applications wait on this reader from waiting-on-me, and nothing from another shape", () => {
+    expect(Array.from(memberYoursOf({ applications: [{ id: "m1" }, { id: 9 }, {}, null] }))).toEqual(["m1"]);
+    for (const bad of [null, undefined, "x", {}, { applications: "no" }]) expect(memberYoursOf(bad).size).toBe(0);
+  });
+
+  it("holds no count of members: nothing in the result is a number", () => {
+    const leaves: unknown[] = [];
+    const walk = (v: unknown) => { if (v && typeof v === "object") Object.values(v as object).forEach(walk); else leaves.push(v); };
+    walk(comingInOf(desk, new Set(), [member("m1", "Cal", "2026-11-23", [["r-com", "Community Steward"]])]));
+    expect(leaves.filter((v) => typeof v === "number")).toEqual([]);
   });
 });
 

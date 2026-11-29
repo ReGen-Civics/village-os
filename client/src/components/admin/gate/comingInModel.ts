@@ -13,6 +13,7 @@
  *   - read a score card, a level or a gut answer. Nothing here can: the desk does not send them.
  */
 import { PLACING_POWER_WORDS, TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { OPEN_STATUSES } from "@shared/seatApplications";
 
 /** The part of a desk row this page reads. */
 export interface DeskApplication {
@@ -24,13 +25,28 @@ export interface DeskApplication {
   confirmedAt: string | null;
 }
 
-/** The part of `waiting-on-me` this page reads: the ids of the outside proposals whose next act is the reader's. */
-export interface WaitingOnMe {
-  openProposals?: Array<{ id?: unknown }> | null;
+/**
+ * The part of a member's application this page reads (`GET /api/governance/role-applications`: every application a member
+ * made for a seat, with its status in words). It carries no score, level or total, and this page reads none.
+ */
+export interface DeskMember {
+  id: string;
+  status: string;
+  statusWords?: string | null;
+  candidate?: { id?: string; name?: string | null } | null;
+  seats?: Array<{ id: string; name?: string | null }> | null;
+  createdAt?: string | null;
 }
 
-/** One application as a chip under a stone. */
+/** The part of `waiting-on-me` this page reads: the ids of the proposals and the member applications whose next act is the reader's. */
+export interface WaitingOnMe {
+  openProposals?: Array<{ id?: unknown }> | null;
+  applications?: Array<{ id?: unknown }> | null;
+}
+
+/** One application from a person with no account, as a chip under a stone. */
 export interface Chip {
+  kind: "outside";
   /** The Gate's own reference for it: the proposal's own id, which already starts `op-` for an application from a person with no account. */
   ref: string;
   id: string;
@@ -53,12 +69,39 @@ export interface Chip {
   conversation: boolean;
 }
 
+/**
+ * A member's application as a chip. A member's path has no stage of this page's six (it has four, and the call cards are
+ * step 5's later half), so it says what the server says of it in words (`statusWords`) and invents no stage.
+ */
+export interface MemberChip {
+  kind: "member";
+  /** The Gate's own reference for it: `sa-<id>`. */
+  ref: string;
+  id: string;
+  name: string;
+  firstName: string;
+  roles: string[];
+  arrived: string | null;
+  /** Whose move it is, in few words: a role holder, or the village's vote. */
+  who: string;
+  whoShort: string;
+  /** What the server says of it ("Waiting for a role holder"). */
+  next: string;
+  yours: boolean;
+  statusWords: string;
+}
+
+/** Either kind, for the card and the oldest line. */
+export type AnyChip = Chip | MemberChip;
+
 export interface Band {
   roleId: string;
   /** The role's name as the application named it. */
   role: string;
   /** Each stage's chips, in the order they arrived. Every stage has an entry, possibly empty. */
   byStage: Record<TrackStage, Chip[]>;
+  /** Members' applications for this role that are still open, in the order they arrived. */
+  members: MemberChip[];
 }
 
 export interface ComingIn {
@@ -66,10 +109,12 @@ export interface ComingIn {
   bands: Band[];
   /** Applications that name no role (a conversation, or a role since removed), in the order they arrived. */
   withoutRole: Chip[];
-  /** The oldest application whose next act is the reader's, or null. The card's one answer. */
-  yourTurn: Chip | null;
-  /** The oldest application of all, for the card's line when nothing is the reader's. */
-  oldest: Chip | null;
+  /** Members' open applications that name no seat this page knows, in the order they arrived. */
+  membersWithoutRole: MemberChip[];
+  /** The oldest application, of either kind, whose next act is the reader's, or null. The card's one answer. */
+  yourTurn: AnyChip | null;
+  /** The oldest application of all, of either kind, for the card's line when nothing is the reader's. */
+  oldest: AnyChip | null;
 }
 
 const NO_NAME = "Someone";
@@ -100,19 +145,36 @@ export function yoursOf(body: unknown): Set<string> {
   return ids;
 }
 
+/** The ids of the member applications whose next act is this reader's. */
+export function memberYoursOf(body: unknown): Set<string> {
+  const rows = (body as WaitingOnMe | null)?.applications;
+  const ids = new Set<string>();
+  if (Array.isArray(rows)) for (const r of rows) if (typeof r?.id === "string" && r.id) ids.add(r.id);
+  return ids;
+}
+
+/** Whose move it is while a member's application is open, in few words (the statuses OPEN_STATUSES names). */
+const MEMBER_WHO: Record<string, string> = { "awaiting-holder": "a role holder", voting: "the village's vote" };
+
 /** Oldest first; an application with no arrival day goes last; ties break on the id so the order never changes between reads. */
-const byArrival = (a: Chip, b: Chip): number => {
+const byArrival = (a: AnyChip, b: AnyChip): number => {
   if (a.arrived && b.arrived && a.arrived !== b.arrived) return a.arrived < b.arrived ? -1 : 1;
   if (!!a.arrived !== !!b.arrived) return a.arrived ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 };
 
-export function comingInOf(desk: readonly DeskApplication[], yours: ReadonlySet<string> = new Set()): ComingIn {
+export function comingInOf(
+  desk: readonly DeskApplication[],
+  yours: ReadonlySet<string> = new Set(),
+  members: readonly DeskMember[] = [],
+  memberYours: ReadonlySet<string> = new Set(),
+): ComingIn {
   const chipOf = (p: DeskApplication): Chip | null => {
     const stage = p.stage?.key;
     if (!p.id || !stage || !TRACK.includes(stage)) return null;
     const name = (p.name ?? "").trim() || NO_NAME;
     return {
+      kind: "outside",
       ref: p.id,
       id: p.id,
       name,
@@ -137,31 +199,67 @@ export function comingInOf(desk: readonly DeskApplication[], yours: ReadonlySet<
   }
   all.sort((a, b) => byArrival(a.chip, b.chip));
 
+  const memberAll: Array<{ chip: MemberChip; seats: Array<{ roleId: string; name: string }> }> = [];
+  for (const m of members) {
+    if (!m?.id || !(OPEN_STATUSES as readonly string[]).includes(m.status)) continue;
+    const name = (m.candidate?.name ?? "").trim() || NO_NAME;
+    const seats = (m.seats ?? []).filter((x) => x?.id).map((x) => ({ roleId: x.id, name: (x.name ?? "").trim() || x.id }));
+    const who = MEMBER_WHO[m.status] ?? "";
+    memberAll.push({
+      seats,
+      chip: {
+        kind: "member",
+        ref: `sa-${m.id}`,
+        id: m.id,
+        name,
+        firstName: firstNameOf(name),
+        roles: seats.map((x) => x.name),
+        arrived: m.createdAt ?? null,
+        who,
+        whoShort: who,
+        next: (m.statusWords ?? "").trim(),
+        yours: memberYours.has(m.id),
+        statusWords: (m.statusWords ?? "").trim(),
+      },
+    });
+  }
+  memberAll.sort((a, b) => byArrival(a.chip, b.chip));
+
   const bands = new Map<string, Band>();
+  const bandOf = (roleId: string, role: string): Band => {
+    let band = bands.get(roleId);
+    if (!band) bands.set(roleId, (band = { roleId, role, byStage: emptyStages(), members: [] }));
+    return band;
+  };
   const withoutRole: Chip[] = [];
   for (const { chip, roles } of all) {
     if (roles.length === 0) {
       withoutRole.push(chip);
       continue;
     }
-    for (const r of roles) {
-      let band = bands.get(r.roleId);
-      if (!band) bands.set(r.roleId, (band = { roleId: r.roleId, role: r.name, byStage: emptyStages() }));
-      band.byStage[chip.stage].push(chip);
+    for (const r of roles) bandOf(r.roleId, r.name).byStage[chip.stage].push(chip);
+  }
+  const membersWithoutRole: MemberChip[] = [];
+  for (const { chip, seats } of memberAll) {
+    if (seats.length === 0) {
+      membersWithoutRole.push(chip);
+      continue;
     }
+    for (const x of seats) bandOf(x.roleId, x.name).members.push(chip);
   }
 
-  const chips = all.map((a) => a.chip);
+  const chips: AnyChip[] = [...all.map((a) => a.chip), ...memberAll.map((a) => a.chip)].sort(byArrival);
   return {
     bands: Array.from(bands.values()),
     withoutRole,
+    membersWithoutRole,
     yourTurn: chips.find((c) => c.yours) ?? null,
     oldest: chips[0] ?? null,
   };
 }
 
 /** The first name of an application, for the words around its chip. */
-export const nameForWords = (chip: Pick<Chip, "firstName">): string => chip.firstName;
+export const nameForWords = (chip: Pick<AnyChip, "firstName">): string => chip.firstName;
 
 /** "20 Nov": the day an application arrived, in the reader's locale, or "" when the server sent none. */
 export function arrivedOn(iso: string | null, locale?: string): string {

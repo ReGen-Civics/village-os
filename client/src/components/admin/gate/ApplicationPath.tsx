@@ -13,6 +13,7 @@
 import "./gate.css";
 import { useState, type ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
+import { OutsidePageView } from "@/components/admin/gardenOutside/OutsidePageView";
 import { OpenProposalBody } from "@/pages/OpenProposal";
 import NextAct from "./NextAct";
 
@@ -33,7 +34,9 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
   const id = opIdOf(appRef);
   // After every press the page below reloads itself and says so here, and the panel above reads again.
   const [version, setVersion] = useState(0);
-  const toMemberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
+  // A member's application (`sa-<id>`): its own page, drawn inside the Gate by the shell's view of a page beside Admin.
+  // Its path (the call cards, the member's four stones) is the later half of step 5.
+  const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.slice(3))}` : null;
   return (
     <section className="gate-path" data-gate-view="application">
       {id ? (
@@ -41,12 +44,10 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
           <NextAct appId={id} version={version} />
           <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
         </>
-      ) : toMemberPage ? (
-        <p className="gate-note" data-gate-member-application="">
-          <Trans context="admin gate, a member's application not drawn here yet">
-            A member's application opens on its own page for now. <a className="gate-open" href={toMemberPage}>Open it</a>
-          </Trans>
-        </p>
+      ) : memberPage ? (
+        <div data-gate-member-application="">
+          <OutsidePageView page={memberPage} />
+        </div>
       ) : (
         <p className="gate-note" role="alert"><Trans context="admin gate, an address that names no application">This address names no application. Go back to Coming in and open one.</Trans></p>
       )}
