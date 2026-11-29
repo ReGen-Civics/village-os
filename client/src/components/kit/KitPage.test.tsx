@@ -29,6 +29,8 @@ describe("KitPage", () => {
     expect(container.querySelector("[data-kit-page]")!.classList.contains("kit-page")).toBe(true);
     expect(css).toMatch(/\.kit-page \{\s*display: grid; grid-template-columns: minmax\(0, 1fr\);/);
     expect(css).toMatch(/@media \(min-width: 80rem\) \{\s*\.kit-page \{ grid-template-columns: minmax\(0, 2fr\) minmax\(0, 1fr\);/);
+    // Between 1280 and 1440 the panel keeps to 340 px, so the grounds keep the width every painting needs.
+    expect(css).toMatch(/@media \(min-width: 80rem\) and \(max-width: 89\.99rem\) \{\s*\.kit-page:not\(\[data-folded\]\):not\(\[data-no-panel\]\) \{ grid-template-columns: minmax\(0, 1fr\) 21\.25rem; \}/);
     expect(screen.getByRole("heading", { name: "The Store" })).toBeTruthy();
   });
 

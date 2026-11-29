@@ -294,3 +294,12 @@
 .kit-slip-record li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.25rem 0; }
 .kit-slip-record code { font-size: 0.75rem; color: var(--kit-soft); }
 .kit-slip-confirm { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--kit-warn) 60%, transparent); }
+
+/*
+ * BETWEEN 1280 AND 1440 THE PANEL KEEPS TO 21.25rem (340 px), so the work keeps the width the grounds need for every
+ * painting to stay at least as large as on the old map (measured 29 Nov 2026: at 1280 a third is 385 px and leaves the
+ * map 789 px, where 868 are needed). From 1440 the third is back.
+ */
+@media (min-width: 80rem) and (max-width: 89.99rem) {
+  .kit-page:not([data-folded]):not([data-no-panel]) { grid-template-columns: minmax(0, 1fr) 21.25rem; }
+}
