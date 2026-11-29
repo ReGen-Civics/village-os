@@ -40,6 +40,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.19 (2026-11-29)
+
+### What changed for your village
+
+- **Size Scarlet's panel by dragging its inner edge,** and her corner arrows open her over the whole grounds and bring her back. The width is kept for you in this browser.
+- **The Gate's next act says only what is true.** A shortlist says a letter goes once References and proposal starts, and an application that is not yours says it is with its own team.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.18 is safe.
+
+---
+
 ## 1.4.18 (2026-11-29)
 
 ### What changed for your village

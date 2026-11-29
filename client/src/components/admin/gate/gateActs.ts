@@ -55,6 +55,8 @@ export interface GateAct {
   does(f: ActFacts): string;
   /** The subject of the letter this act sends, read from the letter files, or null when it sends none. */
   subject(f: ActFacts): string | null;
+  /** The stage the letter belongs to, when it goes only once the press brings the application there (the shortlist). */
+  letterAt?: "references";
   /** Who is told, one line per person or group. */
   told(f: ActFacts): string[];
 }
@@ -126,9 +128,15 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayShortlist",
     kind: "sends",
     asksFirst: false,
-    does: () => i18n._(msg({ message: "Starts References and proposal, and opens the next conversation to book.", context: "admin gate, what shortlisting does" })),
+    // QA P4-4: a yes opens the next conversation only once the first is written up (openAfterShortlist), and only then
+    // does the application reach References and proposal and its letter go. Before that it stays at Our review.
+    does: () => i18n._(msg({ message: "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes.", context: "admin gate, what shortlisting does" })),
     subject: (f) => letter("references", f),
-    told: (f) => [byEmail(f, letter("references", f))],
+    letterAt: "references",
+    told: (f) => {
+      const told = byEmail(f, letter("references", f));
+      return [i18n._(msg({ message: `${told}, when References and proposal starts`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts" }))];
+    },
   },
   {
     key: "ask_references",

@@ -46,7 +46,48 @@ export interface KitPageProps {
   folded?: boolean;
   /** Called when a person folds or opens the panel; the caller keeps it per person. Left out, the panel cannot fold. */
   onFoldChange?: (folded: boolean) => void;
+  /**
+   * The panel's width beside the work (1280 and wider), in CSS pixels, or null for the standard width. The page clamps
+   * it to KIT_PANEL_MIN_PX and KIT_PANEL_MAX_SHARE of the window as drawn, so a width kept on a wide window never
+   * covers the work on a narrower one.
+   */
+  panelWidth?: number | null;
+  /**
+   * Called when a person drags the panel's inner edge (or moves it with the keys while it has focus), with the new
+   * width, or null when they double-press it back to the standard width. The caller keeps it per person. Left out, the
+   * panel has no handle.
+   */
+  onPanelWidthChange?: (px: number | null) => void;
+  /** The panel takes the whole area beside the band, and the work is set aside until it returns (1280 and wider). */
+  panelFull?: boolean;
   className?: string;
+}
+
+/** The narrowest a person may drag the panel, in CSS pixels. */
+export const KIT_PANEL_MIN_PX = 320;
+/** The widest, as a share of the window. */
+export const KIT_PANEL_MAX_SHARE = 0.6;
+/**
+ * The work's floor while the panel is sized by hand: the width the grounds need for every painting to stay at least as
+ * large as on the old map (measured 29 Nov 2026 with scripts/check-garden-doors.mjs: at 1280 the land is 884 px with
+ * the standard 340 px panel, and a wider panel shrank every painting below today's and pushed three places below the
+ * window). So the widest is the smaller of 60% of the window and what leaves the work this much.
+ */
+export const KIT_WORK_MIN_PX = 880;
+/** The gap between the work and the panel from 1280 (kit.css, 1.5rem). */
+const KIT_GAP_PX = 24;
+/** How far one arrow key moves the panel's edge, in CSS pixels. */
+export const KIT_PANEL_STEP_PX = 16;
+
+/**
+ * A width held to the panel's limits on a window `windowPx` wide, in a page `pagePx` wide (the page's own width as drawn,
+ * or 0 when it is not known, which leaves only the window's share). PURE.
+ */
+export function clampPanelWidth(px: number, windowPx: number, pagePx = 0): number {
+  const byWindow = Math.round(windowPx * KIT_PANEL_MAX_SHARE);
+  const byWork = pagePx > 0 ? Math.floor(pagePx - KIT_WORK_MIN_PX - KIT_GAP_PX) : Number.POSITIVE_INFINITY;
+  const max = Math.max(KIT_PANEL_MIN_PX, Math.min(byWindow, byWork));
+  return Math.min(max, Math.max(KIT_PANEL_MIN_PX, Math.round(px)));
 }
 
 /** A slot an inner KitPage may fill in the outer one. */
@@ -102,18 +143,18 @@ function Chevron({ dir }: { dir: "left" | "right" | "down" }) {
   );
 }
 
-/** The height of an element as drawn, for the stack's offsets. */
-function useHeight(el: HTMLElement | null): number {
+/** The height (or width) of an element as drawn, for the stack's offsets and the panel's edge. */
+function useHeight(el: HTMLElement | null, side: "height" | "width" = "height"): number {
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
     if (!el) return;
-    const read = () => setH(el.offsetHeight || 0);
+    const read = () => setH((side === "width" ? el.offsetWidth : el.offsetHeight) || 0);
     read();
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [el]);
+  }, [el, side]);
   return h;
 }
 
@@ -150,7 +191,83 @@ function NestedKitPage({ outer, children, rail, dock, saveBar }: { outer: KitPag
   );
 }
 
-function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
+/** The window's width, followed as it changes. */
+function useWindowWidth(): number {
+  const read = () => (typeof window === "undefined" ? 1440 : window.innerWidth || 1440);
+  const [w, setW] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const on = () => setW(read());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}
+
+/**
+ * THE PANEL'S INNER EDGE (Rye, 29 Nov 2026: "I should be able to size my agent bar over here by dragging the side").
+ * A vertical separator on the panel's left edge, drawn in kit.css. A pointer drags it; with focus, the arrow keys move
+ * it a step (left widens, as the edge moves left), Home and End go to the limits, and a double-press or Enter returns
+ * the standard width. The width is said aloud as its value. During a drag the page follows the pointer and the width
+ * is handed to the caller once, on release.
+ */
+function PanelEdge({ label, width, windowPx, pagePx, onLive, onDone }: { label: string; width: number; windowPx: number; pagePx: number; onLive: (px: number | null) => void; onDone: (px: number | null) => void }) {
+  const { t } = useLingui();
+  const drag = useRef<{ x: number; w: number; id: number; last: number } | null>(null);
+  const max = clampPanelWidth(Number.MAX_SAFE_INTEGER, windowPx, pagePx);
+  const to = (px: number) => onDone(clampPanelWidth(px, windowPx, pagePx));
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuemin={KIT_PANEL_MIN_PX}
+      aria-valuemax={max}
+      aria-valuenow={width}
+      aria-valuetext={t({ message: `${width} pixels wide`, context: "shared kit, the side panel's resize handle: its width read aloud" })}
+      tabIndex={0}
+      data-kit-resize=""
+      className="kit-resize"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        drag.current = { x: e.clientX, w: width, id: e.pointerId, last: width };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        d.last = clampPanelWidth(d.w + (d.x - e.clientX), windowPx, pagePx);
+        onLive(d.last);
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        drag.current = null;
+        e.currentTarget.releasePointerCapture?.(e.pointerId);
+        onLive(null);
+        if (d.last !== d.w) onDone(d.last);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        onLive(null);
+      }}
+      onDoubleClick={() => onDone(null)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? KIT_PANEL_STEP_PX * 4 : KIT_PANEL_STEP_PX;
+        if (e.key === "ArrowLeft") to(width + step);
+        else if (e.key === "ArrowRight") to(width - step);
+        else if (e.key === "Home") to(KIT_PANEL_MIN_PX);
+        else if (e.key === "End") to(max);
+        else if (e.key === "Enter") onDone(null);
+        else return;
+        e.preventDefault();
+      }}
+    />
+  );
+}
+
+function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
   const { t } = useLingui();
   // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
   const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
@@ -173,7 +290,17 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
   const [saveEl, setSaveEl] = useState<HTMLElement | null>(null);
   const footH = useHeight(footEl);
   const saveH = useHeight(saveEl);
-  const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px` } as CSSProperties;
+  // The panel's width: the person's own while they drag, then the kept one, held to the limits of this window.
+  const windowPx = useWindowWidth();
+  const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
+  const [pageEl, setPageEl] = useState<HTMLElement | null>(null);
+  const pagePx = useHeight(pageEl, "width");
+  const drawnW = useHeight(panelEl, "width");
+  const [liveW, setLiveW] = useState<number | null>(null);
+  const full = hasPanel && panelFull && !isFolded;
+  const sized = full || isFolded ? null : liveW ?? (panelWidth === null ? null : clampPanelWidth(panelWidth, windowPx, pagePx));
+  const canSize = Boolean(onPanelWidthChange) && hasPanel && !isFolded && !full;
+  const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px`, ...(sized === null ? {} : { "--kit-panel-w": `${sized}px` }) } as CSSProperties;
   const nested = useMemo<KitPageContextValue>(() => ({ claim, slots: { rail: railEl, save: saveEl, dock: dockEl } }), [claim, railEl, saveEl, dockEl]);
 
   // The sheet open: Escape closes it and the bar takes focus back.
@@ -205,7 +332,7 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
   return (
     <KitPageContext.Provider value={nested}>
     <DockContext.Provider value={dockEl}>
-      <div data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} className={`kit-page ${className}`} style={stack}>
+      <div ref={setPageEl} data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} data-panel-w={sized === null ? undefined : ""} data-panel-full={full ? "" : undefined} className={`kit-page ${className}`} style={stack}>
         <div data-kit-work="" data-rail={hasRail ? "" : undefined} className="kit-work">
           {hasRail ? (
             <aside ref={setRailEl} data-kit-rail="" className="kit-rail">
@@ -225,6 +352,7 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
         {/* The side panel: beside the work from 1280, a sheet from the foot below that. Drawn once, and only when filled. */}
         {hasPanel ? (
         <aside
+          ref={setPanelEl}
           id={sheetId}
           aria-label={panelName}
           data-kit-panel=""
@@ -233,6 +361,16 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
           aria-modal={open ? true : undefined}
           className="kit-panel"
         >
+          {canSize ? (
+            <PanelEdge
+              label={t({ message: `Resize ${panelName}`, context: "shared kit, the side panel's resize handle" })}
+              width={sized ?? (Math.round(drawnW) || KIT_PANEL_MIN_PX)}
+              windowPx={windowPx}
+              pagePx={pagePx}
+              onLive={setLiveW}
+              onDone={(px) => onPanelWidthChange?.(px)}
+            />
+          ) : null}
           <div className="kit-panel-head">
             <button
               ref={closeRef}
