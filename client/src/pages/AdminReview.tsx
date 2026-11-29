@@ -362,7 +362,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { b
                 <p className={HINT}>
                   <Trans context="review inbox: empty">Nothing is waiting on you.</Trans>
                 </p>
-              ) : (
+              ) : inPlace ? null : (
                 <p className={HINT} data-testid="inbox-order">
                   <Trans context="review inbox: the order of the list">In each kind: what is blocked comes first, then what lapses soonest, then the oldest. What carries no date comes last, in the order its own queue keeps.</Trans>
                 </p>

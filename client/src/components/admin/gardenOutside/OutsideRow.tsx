@@ -24,7 +24,8 @@ function insideAddress(place: GardenPlaceKey, href: string, view?: string): stri
 export default function OutsideRow({ place, current }: { place: GardenPlaceKey; current: string | null }) {
   const { t } = useLingui();
   const modules = useModules();
-  const entries = outsideRow(place).filter((p) => !p.module || !modules.loaded || moduleIsOn(modules, p.module));
+  // A page the place draws as one of its own views is already in the place's row: it is not listed twice.
+  const entries = outsideRow(place).filter((p) => (!p.module || !modules.loaded || moduleIsOn(modules, p.module)) && !(p.view && hasView(place, p.view)));
   if (entries.length === 0) return null;
   return (
     <nav aria-label={t({ message: "Pages beside Admin", context: "admin garden, a place's pages outside Admin" })} className="flex flex-wrap gap-2" data-garden-outside-row="">
