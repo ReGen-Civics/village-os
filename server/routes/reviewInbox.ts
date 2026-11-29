@@ -45,7 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
-import { decisionsByPlace, firstAtByPlace } from "../../shared/gardenInboxPlaces";
+import { decisionsByPlace, decisionsBySource, firstAtByPlace } from "../../shared/gardenInboxPlaces";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -266,6 +266,8 @@ export function register(app: Express, deps: Deps): void {
       byPlace: decisionsByPlace(mergeSections(read)),
       // And where each place's first waiting decision is made: a lit place's door opens there.
       firstAt: firstAtByPlace(mergeSections(read)),
+      // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
+      bySource: decisionsBySource(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });
