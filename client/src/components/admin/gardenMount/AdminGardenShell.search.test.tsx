@@ -67,7 +67,8 @@ describe("Admin search finds the garden's places", () => {
     await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("The Gate"));
     expect(within(dialog).getAllByRole("option")[0].textContent).not.toContain("Admin sign-in gate");
     await userEvent.keyboard("{Enter}");
-    expect(window.location.search).toBe("?place=gate&view=coming-in");
+    expect(window.location.search).toBe("?place=gate&view=board");
+    // The Gate opens on its board (Rye, 29 Nov 2026); Coming in is the next row below.
   });
 
   it("'Coming in' lands on the Gate's Coming in page", async () => {

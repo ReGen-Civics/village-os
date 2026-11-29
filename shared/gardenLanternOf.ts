@@ -34,8 +34,10 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // holds the whole applicant process), so its lantern is the Gate's, never the Hall's.
   open: "gate",
   invite: "gate",
-  hand: "gate",
-  erasure: "gate",
+  // A raised hand from someone already inside, and a member's erasure or exit request, are the Hall's (Rye, 29 Nov 2026,
+  // answering the regroup's first reading: "yes"). An invitation sent to someone outside stays the Gate's.
+  hand: "hall",
+  erasure: "hall",
   // The Store: money.
   cash: "store",
   owed: "store",

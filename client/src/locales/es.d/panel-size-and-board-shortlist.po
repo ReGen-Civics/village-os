@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the side panel's resize handle (#1998, words from the lane), 2026-11-29
+msgctxt "shared kit, the side panel's resize handle"
+msgid "Resize {panelName}"
+msgstr "Cambiar el ancho de {panelName}"
+
+# needs-native-review: the side panel's width read aloud (#1998, words from the lane), 2026-11-29
+msgctxt "shared kit, the side panel's resize handle: its width read aloud"
+msgid "{width} pixels wide"
+msgstr "{width} píxeles de ancho"
+
+# needs-native-review: the Gate board's shortlist confirm (QA P4-4), 2026-11-29
+msgctxt "admin gate board, the confirm's title for a shortlist, which moves the applicant on only once the first conversation is written up"
+msgid "Shortlist {first}?"
+msgstr "¿Preseleccionar a {first}?"
+
+# needs-native-review: the Gate board's shortlist press (QA P4-4), 2026-11-29
+msgctxt "admin gate board, the confirm's press for a shortlist"
+msgid "Shortlist {first}"
+msgstr "Preseleccionar a {first}"
+
+# needs-native-review: said after a shortlist from the Gate board (QA P4-4), 2026-11-29
+msgctxt "admin gate board, said after a shortlist from the board"
+msgid "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
+msgstr "Listo. {first} quedó preseleccionado y recibirá un correo cuando empiece Referencias y propuesta: “{subject}”."
