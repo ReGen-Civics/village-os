@@ -13,3 +13,4 @@
 .hall-order { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.4; }
 .hall-count { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1.5rem; color: var(--foreground); }
 .hall-count strong { font-weight: 600; }
+.hall-next-card { list-style: none; margin: 0; padding: 0; width: 100%; }
