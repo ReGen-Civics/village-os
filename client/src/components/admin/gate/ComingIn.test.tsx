@@ -30,6 +30,70 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+describe("Coming in, for a reader the desk refuses (a steward who is not an admin)", () => {
+  const ROWS = { openProposals: [{ id: "op-p9", href: "/open-proposals/op-p9", roles: ["Seed Librarian"], circles: ["Community Life Council"], proposer: "Maya", ask: "adopt", closesOn: null, confirmedOn: "2026-11-26" }], applications: [] as Array<{ id: string }> };
+  beforeEach(() => {
+    answers["/api/admin/open-proposals"] = () => json({ error: "auth_required" }, 401);
+    answers["/api/governance/waiting-on-me"] = () => json(ROWS);
+  });
+
+  it("says plainly who may read the whole list, and never says it did not load", async () => {
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Waiting on you");
+    expect(container.querySelector("[data-gate-desk-refused]")?.textContent).toContain("is for admins and for people who hold the power to work the village's queues (intake.moderate).");
+    expect(container.textContent).not.toContain("did not load");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("serves her what she may see: what waits on her, each opening that application's path, and the members' applications", async () => {
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Waiting on you");
+    const waiting = container.querySelector('[data-gate-band="waiting"]') as HTMLElement;
+    expect(waiting.textContent).toContain("Maya for Seed Librarian");
+    expect(waiting.textContent).toContain("Your move");
+    expect((within(waiting).getByRole("link", { name: /Open Maya's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=op-p9");
+    // The card says what the row asks, in words, and the members still draw.
+    const card = container.querySelector("[data-kit-your-move]") as HTMLElement;
+    expect(card.textContent).toContain("You may adopt it, or decline it.");
+    expect(container.querySelector('[data-gate-members="r-com"]')?.textContent).toContain("Cal Admin");
+  });
+
+  it("says a consent row asks her circle's consent, and says nothing about the rest of the list it cannot see", async () => {
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ ...ROWS.openProposals[0], ask: "consent" }], applications: [] });
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Waiting on you");
+    expect(container.querySelector("[data-kit-your-move]")?.textContent).toContain("Your circle asks you to consent or object.");
+    expect(container.querySelector("[data-gate-nothing-yours]")).toBeNull();
+    expect(container.textContent).not.toMatch(/oldest application/);
+  });
+
+  it("says nothing waits on her, and not that nobody is applying, when nothing does", async () => {
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
+    answers["/api/governance/role-applications"] = () => json({ applications: [] });
+    const { container } = render(<ComingIn token="t" />);
+    await waitFor(() => expect(container.querySelector("[data-gate-nothing-yours]")).toBeTruthy());
+    expect(container.querySelector("[data-gate-nothing-yours]")?.textContent).toBe("Nothing waits on you right now.");
+    expect(container.textContent).not.toContain("Nobody is applying right now.");
+    expect(container.textContent).not.toMatch(/oldest application/);
+  });
+
+  it("holds no number about applicants, only the day a proposal was confirmed", async () => {
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Waiting on you");
+    const text = (container.textContent ?? "").replace(/Arrived\s+(?:\d{1,2}\s+[A-Za-z]+|[A-Za-z]+\s+\d{1,2})/g, "Arrived").replace(/\(intake\.moderate\)/, "");
+    expect(text).not.toMatch(/\d/);
+  });
+
+  it("does not draw a proposal twice: when the desk answers, its rows are chips under their stones and not a second list", async () => {
+    answers["/api/admin/open-proposals"] = () => json(DESK);
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "p2", roles: ["Community Steward"], proposer: "Ben", ask: "adopt", confirmedOn: "2026-11-20" }], applications: [] });
+    const { container } = render(<ComingIn token="t" />);
+    await screen.findByText("Operations Steward");
+    expect(container.querySelector('[data-gate-band="waiting"]')).toBeNull();
+    expect(container.querySelector("[data-gate-desk-refused]")).toBeNull();
+  });
+});
+
 describe("Coming in, with members' applications", () => {
   it("draws a member's open application under the role it is for, beside the people from outside, with what the server says of it", async () => {
     const { container } = render(<ComingIn token="t" />);
@@ -142,12 +206,13 @@ describe("Coming in", () => {
   });
 
   it("says the list did not load and offers to read it again, and says nobody is applying when nobody is", async () => {
-    answers["/api/admin/open-proposals"] = () => json({ error: "no" }, 403);
+    answers["/api/admin/open-proposals"] = () => json({ error: "boom" }, 500);
     const failed = render(<ComingIn token="t" />);
     expect((await failed.findByRole("alert")).textContent).toContain("The list of people applying did not load. Try again.");
     failed.unmount();
     answers["/api/admin/open-proposals"] = () => json({ proposals: [] });
     answers["/api/governance/role-applications"] = () => json({ applications: [] });
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
     render(<ComingIn token="t" />);
     expect(await screen.findByText("Nobody is applying right now.")).toBeTruthy();
   });
