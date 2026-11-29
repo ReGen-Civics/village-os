@@ -295,6 +295,15 @@ export const VOICE_WEIGHTING_CHOICES = [
   },
 ] as const;
 
+/**
+ * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
+ *
+ * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
+ * 2026: "yes new one live with the old as a 'return to old' button for now". The flip to on is the coordinator's
+ * to land on his word; until then it ships off, and Admin is exactly as it is today.
+ */
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "false";
+
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
   {
@@ -4384,6 +4393,23 @@ export const VARIABLES: VariableDef[] = [
       "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.",
     type: "boolean",
     default: "true",
+  },
+  /*
+   * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
+   * drawn two ways over the same pages: the shell it has today, or the garden,
+   * where the grounds are home and every admin page opens inside its place.
+   * This says which. OFF BY DEFAULT: with it off, Admin is exactly as it is
+   * today. It decides how Admin is DRAWN and nothing about who may do what:
+   * every page inside keeps its own route and its own gate.
+   */
+  {
+    key: "platform.admin_garden",
+    category: "Platform",
+    label: "The garden in Admin",
+    description:
+      "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
+    type: "boolean",
+    default: ADMIN_GARDEN_DEFAULT,
   },
   /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash
