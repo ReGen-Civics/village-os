@@ -145,8 +145,8 @@ export function useStageWords() {
       hidden: t({ message: "Hidden", context: "stage, a page's state" }),
       offRest: t({ message: "Off with the rest", context: "stage, a page's state" }),
       meaningOff: say(
-        t({ message: "Your story pages are off, so no page below opens for visitors now. Each page's own switch decides whether it shows when they come on; changing it changes nothing for visitors today.", context: "stage, what the list means while the story pages are off" }),
-        t({ message: "All off now. Each switch sets what shows when they come on.", context: "stage, what the list means while the story pages are off, brief" }),
+        t({ message: "Your story pages are off as a whole, so visitors see none of the pages below while they stay off. Each page's own switch sets whether it shows when they come on. A page you show to visitors on its own opens to them at once.", context: "stage, what the list means while the story pages are off" }),
+        t({ message: "All off now, except a page you show on its own. Each switch sets what shows when they come on.", context: "stage, what the list means while the story pages are off, brief" }),
       ),
       meaningOn: say(
         t({ message: "Anyone can open a page marked Showing. Hiding one takes it out of the menu and footer, buttons to it on your other pages go, and its address answers not found. Your words are kept. Showing one asks first.", context: "stage, what the list means while the story pages show" }),

@@ -96,7 +96,9 @@ describe("showing the story pages", () => {
     expect(within(team).queryByRole("button", { name: "Hide this page" })).toBeNull();
     // What the states mean is said once, above the list, never on every row.
     expect(container.querySelectorAll("[data-stage-list-meaning]")).toHaveLength(1);
-    expect(container.textContent?.match(/changing it changes nothing for visitors today/g)).toHaveLength(1);
+    // True to what a press does (end test on built11): a page shown to visitors on its own opens at once, while the rest stay off.
+    expect(container.textContent?.match(/A page you show to visitors on its own opens to them at once\./g)).toHaveLength(1);
+    expect(container.textContent).not.toContain("changes nothing for visitors");
     fireEvent.click(within(row).getByRole("button", { name: "Show it when they come on" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(writes()).toHaveLength(1));
