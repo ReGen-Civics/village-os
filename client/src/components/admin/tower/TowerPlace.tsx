@@ -14,8 +14,9 @@
 import ConnectionLine from "./ConnectionLine";
 import ConnectionPage from "./ConnectionPage";
 import { blockOfRead } from "./deskBlock";
+import TowerRefused from "./TowerRefused";
 import { TowerFrame } from "./frame";
-import { mailAroundThePress, useLettersRead, useMailSettingsRead } from "./towerReads";
+import { mailAroundThePress, refusedRead, useLettersRead, useMailSettingsRead } from "./towerReads";
 import type { TowerView } from "./place";
 import { useTowerWords } from "./towerWords";
 import ThisWeek from "./ThisWeek";
@@ -69,7 +70,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
           password={password}
           words={words}
           data={settingsBody}
-          failed={settings.phase === "failed"}
+          failed={settings.phase === "failed" && !refusedRead(settings)}
           apply={applySettings}
           reload={reloadSettings}
           onOpenConnection={openConnection}
@@ -78,12 +79,14 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
         {view === "automatic" ? (
           <Automatic password={password} words={words} onOpenTab={onOpenTab} />
         ) : view === "record" ? (
-          <RecordView key={new URLSearchParams(params as Record<string, string>).toString()} password={password} words={words} params={params} onOpenView={onOpenView} />
+          <RecordView key={new URLSearchParams(params as Record<string, string>).toString()} password={password} words={words} params={params} onOpenView={onOpenView} onOpenTab={onOpenTab} />
         ) : view === "week" ? (
           <ThisWeek password={password} words={words} onOpenTab={onOpenTab} onChangeLetter={changeLetter} />
         ) : view === "connection" ? (
           settingsBody ? (
             <ConnectionPage password={password} words={words} data={settingsBody} apply={applySettings} onOpenTab={onOpenTab} />
+          ) : refusedRead(settings) ? (
+            <TowerRefused words={words} onOpenTab={onOpenTab} />
           ) : settings.phase === "failed" ? (
             <p role="alert" className={alert}>{words.lineFailed}</p>
           ) : (

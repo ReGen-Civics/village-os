@@ -13,7 +13,8 @@ import { useState } from "react";
 import { BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { EMAIL_KINDS, MESSAGE_STATUSES } from "@shared/comms/kinds";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
-import { useRead } from "./towerReads";
+import TowerRefused from "./TowerRefused";
+import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
 
 interface Row {
@@ -60,6 +61,8 @@ export interface RecordProps {
   words: TowerWords;
   params: Readonly<Record<string, string>>;
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /** Opens one of Admin's tabs: where a refused reader asks for the power. */
+  onOpenTab?: (tab: string) => void;
 }
 
 function OneEmail({ id, password, words, onClose }: { id: string; password: string; words: TowerWords; onClose: () => void }) {
@@ -67,7 +70,8 @@ function OneEmail({ id, password, words, onClose }: { id: string; password: stri
   const m = read.phase === "ready" ? read.body.message : null;
   return (
     <div className={`${TILE} space-y-3`} data-tower-record-open={id}>
-      {read.phase === "failed" && <p role="alert" className="text-sm text-destructive">{words.recordFailed}</p>}
+      {refusedRead(read) && <TowerRefused words={words} />}
+      {read.phase === "failed" && !refusedRead(read) && <p role="alert" className="text-sm text-destructive">{words.recordFailed}</p>}
       {m && (
         <>
           <p className="font-semibold text-foreground">{m.subject}</p>
@@ -84,7 +88,7 @@ function OneEmail({ id, password, words, onClose }: { id: string; password: stri
   );
 }
 
-export default function RecordPage({ password, words, params, onOpenView }: RecordProps) {
+export default function RecordPage({ password, words, params, onOpenView, onOpenTab }: RecordProps) {
   const filters = recordFilters(params);
   const open = /^[A-Za-z0-9_-]{1,64}$/.test(params.open ?? "") ? params.open : "";
   const [list] = useRead<ListAnswer>(`/admin/comms/messages${Object.keys(filters).length ? `?${toQuery(filters)}` : ""}`, password);
@@ -141,7 +145,8 @@ export default function RecordPage({ password, words, params, onOpenView }: Reco
 
       {open && <OneEmail id={open} password={password} words={words} onClose={() => onOpenView("record", filters)} />}
 
-      {list.phase === "failed" && <p role="alert" className="text-sm text-destructive">{words.recordFailed}</p>}
+      {refusedRead(list) && <TowerRefused words={words} onOpenTab={onOpenTab} />}
+      {list.phase === "failed" && !refusedRead(list) && <p role="alert" className="text-sm text-destructive">{words.recordFailed}</p>}
       {list.phase === "loading" && <p className={HINT} role="status">{words.loading}</p>}
       {body && (body.messages.length === 0 ? (
         <p className={HINT}>{words.recordEmpty}</p>
