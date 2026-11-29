@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const seen: Array<{ id: string; back: unknown; world: unknown; frame: string }> = [];
+const seen: Array<{ id: string; back: unknown; bare: unknown; frame: string }> = [];
 vi.mock("@/pages/OpenProposal", () => ({
-  OpenProposalBody: ({ id, Frame, back, world }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; world?: string }) => {
-    seen.push({ id, back, world, frame: Frame.name });
+  OpenProposalBody: ({ id, Frame, back, bare }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; bare?: boolean }) => {
+    seen.push({ id, back, bare, frame: Frame.name });
     return <Frame><div data-testid="body">proposal {id}</div></Frame>;
   },
 }));
@@ -28,7 +28,7 @@ describe("one application, inside the Gate", () => {
     render(<ApplicationPath appRef="op-p2" onBack={() => {}} />);
     expect(screen.getByTestId("body").textContent).toBe("proposal p2");
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ id: "p2", back: null, world: "", frame: "NoLayout" });
+    expect(seen[0]).toMatchObject({ id: "p2", back: null, bare: true, frame: "NoLayout" });
   });
 
   it("has Coming in one press back", () => {
