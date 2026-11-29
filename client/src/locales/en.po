@@ -2577,6 +2577,11 @@ msgid "Recognition the village gave"
 msgstr "Recognition the village gave"
 
 #: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, kind of result"
+msgid "Person"
+msgstr "Person"
+
+#: client/src/components/admin/search/AdminSearch.tsx
 msgctxt "admin search, footer"
 msgid "↑ ↓ to move, Enter to open, Esc to close."
 msgstr "↑ ↓ to move, Enter to open, Esc to close."
@@ -8979,6 +8984,11 @@ msgstr "The pictures a member picks from when they make their character: two for
 msgctxt "role card fact: a role that can be shared"
 msgid "Full or part time, from {lo}%"
 msgstr "Full or part time, from {lo}%"
+
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, read the list of votes again"
+msgid "Try again"
+msgstr "Try again"
 
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, what the organizing conversation is for, brief"
@@ -18128,6 +18138,11 @@ msgstr "Most nights purchasable at once"
 msgctxt "Admin, placeholder"
 msgid "e.g. 250"
 msgstr "e.g. 250"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the weekly brief read, named in a line that says it did not load"
+msgid "The weekly brief"
+msgstr "The weekly brief"
 
 #: client/src/components/admin/GuideSetupStep.tsx
 msgctxt "setup guide step, key label"
@@ -41001,6 +41016,11 @@ msgctxt "greenhouse dial card, now and default, brief"
 msgid "Now {value}. Default {dflt}."
 msgstr "Now {value}. Default {dflt}."
 
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the read of the powers did not load"
+msgid "The powers to hand to the village didn't load."
+msgstr "The powers to hand to the village didn't load."
+
 #: client/src/components/admin/AgentsPanel.tsx
 msgctxt "AgentsPanel, p"
 msgid "A path missing from this list stays closed to agents. The paths are grouped by the part of the village they reach; open a group to see, change or remove its paths. For each write, say who confirms it: the agent itself, for routine Operations work, or a person, who makes the change in the app."
@@ -48066,6 +48086,11 @@ msgctxt "Messages, newcomer refusal"
 msgid "Once the village welcomes you as a member, you can write to anyone here. Until then, your path shows the next step."
 msgstr "Once the village welcomes you as a member, you can write to anyone here. Until then, your path shows the next step."
 
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, try a failed read again"
+msgid "Try again"
+msgstr "Try again"
+
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
 msgid "Separately, one at a time"
@@ -54248,6 +54273,11 @@ msgctxt "founding application, save and finish later: email limit"
 msgid "We have emailed this link a few times today, so we did not send it again. Copy it to keep it."
 msgstr "We have emailed this link a few times today, so we did not send it again. Copy it to keep it."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the agent accounts read failed on the record"
+msgid "The list of agent accounts didn't load, so which acts were an agent's is not shown here."
+msgstr "The list of agent accounts didn't load, so which acts were an agent's is not shown here."
+
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
 msgid "Show"
@@ -60258,6 +60288,11 @@ msgstr "Sign in"
 msgctxt "circle card, put to village"
 msgid "Put it to the village"
 msgstr "Put it to the village"
+
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the read of what waits on this reader"
+msgid "What waits on you"
+msgstr "What waits on you"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable stay.autopay_post_hour, label"
@@ -68108,6 +68143,11 @@ msgctxt "conversation guide: the one line under the heading"
 msgid "Notes only: nothing here is scored or ranked."
 msgstr "Notes only: nothing here is scored or ranked."
 
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, the list of votes did not load"
+msgid "The village's decisions didn't load."
+msgstr "The village's decisions didn't load."
+
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: startNow.yes"
 msgid "Start now"
@@ -75946,6 +75986,11 @@ msgctxt "Layout, Link"
 msgid "Share Feedback"
 msgstr "Share Feedback"
 
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, try the read again"
+msgid "Try again"
+msgstr "Try again"
+
 #. placeholder {0}: signedPct(diff)
 #: client/src/components/governance/PriceAsk.tsx
 #~ msgctxt "price popup: the difference"
@@ -77510,6 +77555,11 @@ msgstr "Please confirm your project holds rights to the reference files first"
 msgctxt "talk it out: input label"
 msgid "Your words to the guide"
 msgstr "Your words to the guide"
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, where a person from the roster opens"
+msgid "On the Players page, in the Gate"
+msgstr "On the Players page, in the Gate"
 
 #: client/src/components/commandCentre/PlanEditor.tsx
 msgctxt "PlanEditor, placeholder"
@@ -79617,6 +79667,11 @@ msgstr "Change of purpose"
 msgctxt "member door choice"
 msgid "Your name and email come from your account."
 msgstr "Your name and email come from your account."
+
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read refused to this reader"
+msgid "Closed to you."
+msgstr "Closed to you."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_places.who, label"
@@ -83335,6 +83390,11 @@ msgctxt "Admin, placeholder"
 msgid "Answer"
 msgstr "Answer"
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the approved writes read failed"
+msgid "The approved writes didn't load, so who directed each act is not shown here."
+msgstr "The approved writes didn't load, so who directed each act is not shown here."
+
 #: client/src/components/governance/decisionNounWords.ts
 msgctxt "proposal wizard"
 msgid "A new role"
@@ -86881,6 +86941,11 @@ msgstr "Show only what changes"
 msgid "You can withdraw a pledge until choosing closes. Then it is firm and lowers what the pot pays. Nothing is collected yet."
 msgstr "You can withdraw a pledge until choosing closes. Then it is firm and lowers what the pot pays. Nothing is collected yet."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the players read failed, so an agent's power is not known"
+msgid "Whether the account is an admin is not known: the list of accounts didn't load."
+msgstr "Whether the account is an admin is not known: the list of accounts didn't load."
+
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "profile ventures you run"
 msgid "received"
@@ -87430,6 +87495,11 @@ msgctxt "moon recap: MY_MOON_WORDS: routeSaved"
 msgid "Saved. Another person holding the cash power confirms it."
 msgstr "Saved. Another person holding the cash power confirms it."
 
+#: client/src/components/admin/gardenMount/gardenRead.tsx
+msgctxt "admin garden, a read that failed"
+msgid "{thing} didn't load."
+msgstr "{thing} didn't load."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse dial card, who may change it, brief"
 msgid "Set by the host."
@@ -87582,6 +87652,11 @@ msgstr "Write to everyone waiting for {roleName}"
 msgctxt "role pay"
 msgid "Use the suggestion, {0}"
 msgstr "Use the suggestion, {0}"
+
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the audit read failed, so who marked the account is not known"
+msgid "Who marked it is not known: the admin record didn't load."
+msgstr "Who marked it is not known: the admin record didn't load."
 
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: eyebrow"
