@@ -21,6 +21,8 @@ import { sendProposal } from "@/lib/proposals";
 import ContributorRoutes, { useReplyPromise, useRouteWords } from "@/components/ContributorRoutes";
 import { CONTRIBUTOR_SOURCE, PARTNER_FORM, PARTNER_LIMITS, PARTNER_SERVES, partnerProblems, type PartnerProblem, type PartnerProposal, type PartnerServes } from "@shared/contributorRoutes";
 import Sprout from "@/components/motion/Sprout";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The element a problem's link moves to: the field, or the first box of the serves question. */
 const fieldIdOf = (p: PartnerProblem): string => (p === "serves" ? `partner-serves-${PARTNER_SERVES[0]}` : `partner-${p}`);
@@ -123,9 +125,9 @@ export default function Partner() {
         {opts.optional ? <span className="font-normal text-muted-foreground"> {t({ message: "(optional)", context: "partner form: an optional field" })}</span> : null}
       </label>
       {opts.area ? (
-        <textarea id={`partner-${id}`} rows={5} maxLength={opts.max} value={form[id] as string} onChange={(e) => set(id, e.target.value as never)} className={`${FIELD} min-h-32 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
+        <GrowingTextField id={`partner-${id}`} rows={5} maxLength={opts.max} value={form[id] as string} onChange={(e) => set(id, e.target.value as never)} className={`${FIELD} min-h-32 py-3`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
       ) : (
-        <input id={`partner-${id}`} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id] as string} onChange={(e) => set(id, e.target.value as never)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
+        <MicInput id={`partner-${id}`} type={opts.type ?? "text"} maxLength={opts.max} autoComplete={opts.autoComplete} value={form[id] as string} onChange={(e) => set(id, e.target.value as never)} className={`${FIELD} min-h-11`} aria-invalid={wrong(id) || undefined} aria-describedby={describedBy(id, !!opts.hint)} />
       )}
       {opts.hint ? <p id={`partner-${id}-hint`} className={HINT}>{opts.hint}</p> : null}
       {errorOf(id)}

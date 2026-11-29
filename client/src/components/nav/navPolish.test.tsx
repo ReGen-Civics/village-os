@@ -19,7 +19,7 @@ import { routePreloadScript, routePreloadTable } from "@/lib/routePreload";
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "t", gameFetch: fetchMock, useSeason: () => null }));
 
-import WaitingCount, { forgetWaiting, waitingOf } from "@/components/nav/WaitingCount";
+import WaitingCount, { forgetWaiting, unknownOf, waitingOf } from "@/components/nav/WaitingCount";
 
 afterEach(() => {
   cleanup();
@@ -188,6 +188,42 @@ describe("the waiting-on-you count", () => {
     forgetWaiting();
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ items: [{ decideAt: "/decisions/9" }] }), { status: 200 }));
     render(<WaitingCount who="u2" variant="dot" />);
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    expect(document.querySelector("[data-waiting-dot]")).toBeNull();
+  });
+
+  /* Polish after train 148, P2: the dots read `counts.unknown`. A queue that did not load may hold one more, so the number
+     is a floor, and the dot says "at least" with a plus. Nothing changes when every queue loaded. */
+  it("reads how many queues did not load from the same reply, and says nothing is unknown for a reply that does not say", () => {
+    expect(unknownOf({ counts: { unknown: ["quest", "claim"] } })).toBe(2);
+    expect(unknownOf({ counts: { unknown: [] } })).toBe(0);
+    for (const bad of [null, undefined, 5, "x", {}, { counts: null }, { counts: { unknown: "quest" } }, { counts: { unknown: 3 } }]) expect(unknownOf(bad), JSON.stringify(bad)).toBe(0);
+  });
+
+  it("with a queue that did not load, the dot and the count say at least, and read aloud that they do", async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ byDoor: { "/governance/work": 3 }, counts: { unknown: ["quest"] } }), { status: 200 }));
+    render(
+      <>
+        <WaitingCount who="u8" variant="dot" />
+        <WaitingCount who="u8" />
+      </>,
+    );
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    expect(document.querySelector("[data-waiting-dot]")?.textContent).toBe("3+");
+    expect(document.querySelector("[data-waiting-count]")?.textContent).toBe("3+");
+    expect(document.querySelector("[data-waiting-count]")?.nextElementSibling?.textContent).toBe(", At least 3 waiting on you");
+    cleanup();
+    render(<WaitingCount who="u8" bare />);
+    expect(document.querySelector("[data-waiting-count]")?.nextElementSibling?.textContent).toBe(", At least 3");
+  });
+
+  it("with nothing known to wait and a queue unknown, the dot stays away, as it does at zero: it never claims a number", async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ byDoor: {}, counts: { unknown: ["quest"] } }), { status: 200 }));
+    render(<WaitingCount who="u9" variant="dot" />);
     await act(async () => {
       await new Promise((done) => setTimeout(done, 0));
     });

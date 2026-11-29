@@ -51,6 +51,7 @@ import {
 } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { useSessionWords } from "@/components/sessions/sessionWords";
+import MicInput from "@/components/form/MicInput";
 
 function WordRound({ view, actions }: Omit<StageProps, "now">) {
   const SC = useSessionWords();
@@ -89,7 +90,7 @@ function WordRound({ view, actions }: Omit<StageProps, "now">) {
             >
               <label className="min-w-[12rem] flex-1">
                 <span className="sr-only">{RC.wordPlaceholder}</span>
-                <input
+                <MicInput
                   className={INPUT}
                   value={word}
                   maxLength={SESSION_LIMITS.word}

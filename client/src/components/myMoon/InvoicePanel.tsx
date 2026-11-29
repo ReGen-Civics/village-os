@@ -39,6 +39,8 @@ import { authToken } from "@/lib/gameApi";
 import { Trans } from "@lingui/react/macro";
 import { InvoiceTrack, type TrackRow } from "../TreasurySync";
 import { moonWords, useMoonWords } from "@/components/myMoon/moonWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The member's invoice tracks and whether a send emails Sera's inbox (invoice rails). Reloads when `key` changes. */
 function useInvoiceRails(key: string): { tracks: TrackRow[]; seraInbox: string | null; loaded: boolean } {
@@ -120,9 +122,9 @@ function PayRouteForm({ data, reload }: { data: MyMoonData; reload: () => Promis
       </fieldset>
       {INVOICING_ROUTES.includes(form.route) ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className={LABEL}>{MW.myMoon.legalName}<input value={form.legalName} autoComplete="name" onChange={(e) => set({ legalName: e.target.value })} className={INPUT} /></label>
+          <label className={LABEL}>{MW.myMoon.legalName}<MicInput value={form.legalName} autoComplete="name" onChange={(e) => set({ legalName: e.target.value })} className={INPUT} /></label>
           <label className={LABEL}>{MW.myMoon.currency}<input value={form.currency} maxLength={3} onChange={(e) => set({ currency: e.target.value })} className={INPUT} /></label>
-          <label className={`${LABEL} sm:col-span-2`}>{MW.myMoon.address}<textarea value={form.address} rows={2} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} className={INPUT} /></label>
+          <label className={`${LABEL} sm:col-span-2`}>{MW.myMoon.address}<GrowingTextField value={form.address} rows={2} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} className={INPUT} /></label>
           {form.route === "nomad" ? (
             <label className={LABEL}>{MW.myMoon.statusValidUntil}<input type="date" value={form.statusValidUntil} onChange={(e) => set({ statusValidUntil: e.target.value })} className={INPUT} /></label>
           ) : null}
@@ -273,7 +275,7 @@ export default function InvoicePanel({ data, cycleId, editable, reload }: { data
           {unsent && editable && !room && inv.lines.some((l) => l.adjust) ? (
             <label className={LABEL} data-testid="adjust-reply">
               {ACCOMPLISHED_WORDS.replyLabel}
-              <textarea value={reply} rows={2} maxLength={500} onChange={(e) => setReply(e.target.value)} className={INPUT} />
+              <GrowingTextField value={reply} rows={2} maxLength={500} onChange={(e) => setReply(e.target.value)} className={INPUT} />
               <span className="text-xs font-normal text-muted-foreground">{ACCOMPLISHED_WORDS.replyHint}</span>
             </label>
           ) : null}
@@ -281,12 +283,12 @@ export default function InvoicePanel({ data, cycleId, editable, reload }: { data
           {unsent && editable && !room ? (
             <div className="flex flex-col gap-3 rounded-lg border border-border p-3" data-testid="attestation">
               <h4 className="m-0 text-base font-semibold text-foreground">{MW.moon.attestation}</h4>
-              <label className={LABEL}>{words.workCountries}<input value={att.countries} placeholder={MW.myMoon.countriesHint} onChange={(e) => setAtt({ ...att, countries: e.target.value })} className={INPUT} /></label>
+              <label className={LABEL}>{words.workCountries}<MicInput value={att.countries} placeholder={MW.myMoon.countriesHint} onChange={(e) => setAtt({ ...att, countries: e.target.value })} className={INPUT} /></label>
               <label className={LABEL}>{words.daysIn}<input inputMode="numeric" value={att.days} onChange={(e) => setAtt({ ...att, days: e.target.value })} className={INPUT} /></label>
               <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.unchanged} onChange={(e) => setAtt({ ...att, unchanged: e.target.checked })} />{words.statusUnchanged}</label>
               {route === "nomad" ? <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.servedAbroad} onChange={(e) => setAtt({ ...att, servedAbroad: e.target.checked })} />{words.servedAbroad}</label> : null}
               <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={att.visitor} onChange={(e) => setAtt({ ...att, visitor: e.target.checked })} />{words.visitorEntryWork}</label>
-              <label className={LABEL}>{MW.moon.memberNumber}<input value={number} maxLength={40} onChange={(e) => setNumber(e.target.value)} className={INPUT} /></label>
+              <label className={LABEL}>{MW.moon.memberNumber}<MicInput value={number} maxLength={40} onChange={(e) => setNumber(e.target.value)} className={INPUT} /></label>
               {route === "local_contractor" ? <label className={LABEL}>{MW.moon.externalKey}<input inputMode="numeric" value={key} maxLength={64} onChange={(e) => setKey(e.target.value)} className={INPUT} /></label> : null}
               {inv.sendRefusal ? <p className={MUTED}>{inv.sendRefusal}</p> : null}
               {seraInbox ? <p className="m-0 text-sm text-foreground" data-testid="emails-sera"><Trans>Sending also emails this invoice as a PDF to Sera, the village's record keeper, at <span className="break-all font-medium text-foreground">{seraInbox}</span>. It names you by your village name and code name. Your legal name and address stay private.</Trans></p> : null}

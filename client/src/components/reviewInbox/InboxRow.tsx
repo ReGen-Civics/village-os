@@ -61,7 +61,14 @@ export default function InboxRow({ item, acts }: { item: InboxItem; acts?: React
           {item.blocked ? <BlockedChip /> : null}
         </p>
         <p className="text-base text-foreground">{item.summary}</p>
-        <p className="text-sm text-foreground">{words.does}</p>
+        {item.noDoor ? (
+          // No page decides this kind of row yet, so it says so and offers no door that leads nowhere (polish after train 148, D2).
+          <p className="text-sm text-foreground" data-testid={`no-door-${item.key}`}>
+            <Trans context="review inbox: a row that no page decides yet">No page decides this yet, so it waits here.</Trans>
+          </p>
+        ) : (
+          <p className="text-sm text-foreground">{words.does}</p>
+        )}
         {item.blocked ? <BlockedWhy blocked={item.blocked} /> : null}
         {sent ? (
           <p className={HINT}>
@@ -75,9 +82,11 @@ export default function InboxRow({ item, acts }: { item: InboxItem; acts?: React
         ) : null}
         {acts}
       </div>
-      <Link href={doorOf(item)} className={`${DOOR} shrink-0 self-start whitespace-nowrap`}>
-        {words.door}
-      </Link>
+      {item.noDoor ? null : (
+        <Link href={doorOf(item)} className={`${DOOR} shrink-0 self-start whitespace-nowrap`}>
+          {words.door}
+        </Link>
+      )}
     </li>
   );
 }

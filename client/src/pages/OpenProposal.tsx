@@ -69,6 +69,7 @@ import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, WORLD } from "@/components/journey/look";
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
 export interface ServedOpenProposal {
@@ -552,7 +553,7 @@ function OpenProposal() {
                       <label htmlFor="op-note" className="mb-2 block text-sm font-semibold text-card-foreground">
                         {t`A note for the applicant (they will see this)`}
                       </label>
-                      <textarea
+                      <GrowingTextField
                         id="op-note"
                         rows={3}
                         maxLength={APPLICANT_NOTE_MAX}
@@ -759,7 +760,7 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
         <label htmlFor="op-review-note" className="mb-2 block text-sm font-semibold text-card-foreground">
           {t`A note for the applicant (they will see this)`}
         </label>
-        <textarea
+        <GrowingTextField
           id="op-review-note"
           rows={3}
           maxLength={APPLICANT_NOTE_MAX}

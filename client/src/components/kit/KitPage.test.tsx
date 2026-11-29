@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { useState } from "react";
 import { KitPage } from "./KitPage";
 
 afterEach(cleanup);
@@ -150,3 +151,81 @@ describe("the kit's look", () => {
     }
   });
 });
+
+describe("a KitPage inside a KitPage", () => {
+  const inner = (extra: Partial<Parameters<typeof KitPage>[0]> = {}) => (
+    <KitPage panel={<p>Inner panel</p>} panelName="Inner panel" barLabel="Inner bar" {...extra}>
+      <h1>The Store</h1>
+    </KitPage>
+  );
+  const outer = (inside: React.ReactNode, extra: Partial<Parameters<typeof KitPage>[0]> = {}) => (
+    <KitPage panel={<p>The shell's panel</p>} panelName="Scarlet and Find anything" barLabel="Ask Scarlet or find anything" {...extra}>
+      {inside}
+    </KitPage>
+  );
+
+  it("draws exactly one frame, one panel, one bar and one save bar, and the work fills the outer's work column", () => {
+    const { container } = render(outer(inner({ saveBar: <button type="button">Save the price</button> }), { saveBar: undefined }));
+    expect(container.querySelectorAll("[data-kit-page]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-kit-panel]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-kit-bar]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-kit-save]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-kit-work]")).toHaveLength(1);
+    expect(screen.queryByText("Inner panel")).toBeNull();
+    expect(screen.queryByText("Inner bar")).toBeNull();
+    expect(screen.getByText("The shell's panel")).toBeTruthy();
+    // the work is a direct child of the outer's reading column: no inner grid wrapper stands between them
+    const heading = screen.getByRole("heading", { name: "The Store" });
+    expect(heading.parentElement!.getAttribute("data-kit-reading")).toBe("");
+    expect(container.querySelector("[data-kit-save]")!.textContent).toBe("Save the price");
+  });
+
+  it("hands its rail up when the outer has none, and drops it when the outer has one", () => {
+    const first = render(outer(inner({ rail: <nav>Inner rail</nav> })));
+    expect(first.container.querySelectorAll("[data-kit-rail]")).toHaveLength(1);
+    expect(first.container.querySelector("[data-kit-rail]")!.textContent).toBe("Inner rail");
+    expect(first.container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
+    first.unmount();
+
+    const second = render(outer(inner({ rail: <nav>Inner rail</nav> }), { rail: <nav>The place's rail</nav> }));
+    expect(second.container.querySelectorAll("[data-kit-rail]")).toHaveLength(1);
+    expect(second.container.querySelector("[data-kit-rail]")!.textContent).toBe("The place's rail");
+    expect(screen.queryByText("Inner rail")).toBeNull();
+  });
+
+  it("hands its dock up to the outer's thumb dock", () => {
+    const { container } = render(outer(inner({ dock: <button type="button">Save the price</button> })));
+    expect(container.querySelector("[data-kit-dock]")!.textContent).toBe("Save the price");
+  });
+
+  it("takes the handed-up slots back when the inner page unmounts", () => {
+    function Host() {
+      const [on, setOn] = useState(true);
+      return (
+        <KitPage panel={<p>The shell's panel</p>} panelName="Scarlet" barLabel="Ask">
+          <button type="button" onClick={() => setOn(false)}>Leave</button>
+          {on ? inner({ rail: <nav>Inner rail</nav>, saveBar: <p>Inner save</p>, dock: <p>Inner dock</p> }) : null}
+        </KitPage>
+      );
+    }
+    const { container } = render(<Host />);
+    expect(container.querySelector("[data-kit-rail]")).toBeTruthy();
+    expect(container.querySelector("[data-kit-save]")).toBeTruthy();
+    expect(container.querySelector("[data-kit-dock]")!.textContent).toBe("Inner dock");
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(container.querySelector("[data-kit-rail]")).toBeNull();
+    expect(container.querySelector("[data-kit-save]")).toBeNull();
+    expect(container.querySelector("[data-kit-dock]")!.textContent).toBe("");
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(false);
+  });
+
+  it("follows the inner page's changes, and ignores its fold and panel props", () => {
+    const { container, rerender } = render(outer(inner({ saveBar: <p>One</p>, folded: true, onFoldChange: () => {} })));
+    expect(container.querySelector("[data-kit-save]")!.textContent).toBe("One");
+    expect(container.querySelector("[data-kit-page]")!.hasAttribute("data-folded")).toBe(false);
+    expect(container.querySelector("[data-kit-fold]")).toBeNull();
+    rerender(outer(inner({ saveBar: <p>Two</p> })));
+    expect(container.querySelector("[data-kit-save]")!.textContent).toBe("Two");
+  });
+});
+

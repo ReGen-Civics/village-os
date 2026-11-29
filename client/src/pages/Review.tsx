@@ -79,6 +79,7 @@ import { SeraFold, SeraMemberPage, SeraTop, useSeraOnReview } from "@/components
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, TILE, WORLD } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { mayAsk } from "@/lib/myCapabilities";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** The kinds that change the chart, as the structure review reads them. */
 const CHART_KINDS: readonly string[] = STRUCTURE_KINDS;
@@ -919,7 +920,7 @@ function Review() {
                   <label className={`${LABEL} mt-3 block`} htmlFor={`edit-${item.id}`}>
                     <Trans context="Review, label">What it proposes. Change anything before you accept it.
                   </Trans></label>
-                  <textarea
+                  <GrowingTextField
                     id={`edit-${item.id}`}
                     value={edits[item.id] ?? JSON.stringify(item.payload, null, 2)}
                     onChange={(e) => setEdits((s) => ({ ...s, [item.id]: e.target.value }))}

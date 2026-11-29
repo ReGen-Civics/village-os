@@ -16,6 +16,7 @@ import { authToken } from "@/lib/gameApi";
 import { setAt } from "@/components/proposals/ProposalEditor";
 import type { Decided, Problem, Proposal, ReviewPayload, Where } from "@/components/proposals/reviewTypes";
 import { staleVersionOf } from "@shared/proposalConflicts";
+import { DECIDED_DEFAULT } from "@shared/reviewInboxSources";
 import type { HeldCode } from "@shared/suggestionPipeline/engine";
 
 export interface HeldItem {
@@ -44,6 +45,8 @@ export function useConnectorDesk(onDecided: () => void) {
   const [zone, setZone] = useState("UTC");
   const [changes, setChanges] = useState<Proposal[]>([]);
   const [decided, setDecided] = useState<Decided[]>([]);
+  /** How many decisions the history was asked for last: the page's own 40, until Find looks further back. */
+  const [decidedDepth, setDecidedDepth] = useState<number>(DECIDED_DEFAULT);
   const [held, setHeld] = useState<HeldItem[]>([]);
   const [edits, setEdits] = useState<Record<string, Record<string, unknown>>>({});
   const [problems, setProblems] = useState<Record<string, Problem[]>>({});
@@ -67,11 +70,30 @@ export function useConnectorDesk(onDecided: () => void) {
       setZone(d.timezone || "UTC");
       setChanges(d.changes);
       setDecided(d.decided ?? []);
+      setDecidedDepth(DECIDED_DEFAULT);
       setEdits(Object.fromEntries(d.changes.map((c) => [c.id, c.draft ?? c.body])));
       setState("ok");
       return d;
     } catch {
       setState("failed");
+      return null;
+    }
+  }, []);
+
+  /**
+   * The history, read further back than the page shows (the door Find uses when a code is in neither what waits nor
+   * the 40 most recent decisions): the most recent `n` decisions, which the server holds to its own most. Read only. The
+   * rows replace the history, so a code Find reports as decided is under Decided. Null when the read did not answer.
+   */
+  const loadDecided = useCallback(async (n: number): Promise<Decided[] | null> => {
+    try {
+      const r = await fetch(`/api/admin/proposals?decided=${n}`, { headers: headers() });
+      if (!r.ok) return null;
+      const rows = ((await r.json()) as ReviewPayload).decided ?? [];
+      setDecided(rows);
+      setDecidedDepth(n);
+      return rows;
+    } catch {
       return null;
     }
   }, []);
@@ -212,6 +234,8 @@ export function useConnectorDesk(onDecided: () => void) {
     zone,
     changes,
     decided,
+    decidedDepth,
+    loadDecided,
     held,
     edits,
     problems,

@@ -16,6 +16,7 @@ import { EYEBROW } from "@/components/journey/look";
 import { useRouteIcons } from "@/config/routeIcons";
 import { fallbackGlyph } from "@/lib/speedCards/glyphs";
 import { searchCards, type Registry, type SpeedCard } from "@/lib/speedCards/registry";
+import MicInput from "@/components/form/MicInput";
 
 /** How many of the pages this device opens most the picker offers first. */
 const SUGGESTED = 3;
@@ -93,7 +94,7 @@ export default function SpeedCardPicker({ reg, kept, onPick, onClose }: SpeedCar
         <label className="relative mx-4 mt-2 block">
           <span className="sr-only"><Trans context="the speed-card picker: the search field's label">Find a page</Trans></span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <MicInput
             ref={field}
             type="search"
             value={query}

@@ -48,6 +48,7 @@ import {
 } from "@/lib/messaging";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -345,7 +346,7 @@ function NewConversation({ onClose }: { onClose: () => void }) {
           className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
-        <input
+        <MicInput
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t({ message: "Search by name or handle", context: "Messages, placeholder" })}
@@ -376,7 +377,7 @@ function NewConversation({ onClose }: { onClose: () => void }) {
       {needsName && (
         <label className="block mb-3">
           <span className="block text-sm font-medium text-foreground mb-1"><Trans context="Messages, span">Name this group</Trans></span>
-          <input
+          <MicInput
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t({ message: "Water crew", context: "Messages, placeholder" })}
@@ -478,7 +479,7 @@ function AddMembers({
       <label className="block relative mb-2">
         <span className="sr-only"><Trans context="Messages, span">Search for someone to add</Trans></span>
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <input
+        <MicInput
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t({ message: "Search by name or handle", context: "Messages, placeholder" })}

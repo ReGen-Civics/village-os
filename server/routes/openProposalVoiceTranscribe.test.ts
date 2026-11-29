@@ -41,6 +41,9 @@ describe("the door, over real HTTP", () => {
     hold: false,
     stopped: [] as boolean[],
     ip: "203.0.113.9",
+    /** The door's own log lines, one per refusal. */
+    logs: [] as string[],
+    doorThrows: false,
   };
 
   let incoming = "";
@@ -57,13 +60,20 @@ describe("the door, over real HTTP", () => {
     const app = express();
     registerVoiceTranscribe(app, {
       incoming,
-      door: async () => ({ open: state.open }),
+      door: async () => {
+        if (state.doorThrows) throw Object.assign(new Error("connection lost to 10.0.0.5"), { code: "ECONNRESET" });
+        return { open: state.open };
+      },
+      // As server/repos/rateHits.ts: a call that is over records nothing.
       limitState: async (key, max) => {
         if (state.limiter === "unavailable") return "unavailable";
-        const n = (state.hits.get(key) ?? 0) + 1;
-        state.hits.set(key, n);
-        return n > max ? "over" : "under";
+        const n = state.hits.get(key) ?? 0;
+        if (n >= max) return "over";
+        state.hits.set(key, n + 1);
+        return "under";
       },
+      countHits: async (key) => state.hits.get(key) ?? 0,
+      log: (line) => state.logs.push(line),
       clientIp: () => state.ip,
       ipBucket: (ip) => ip,
       enabled: () => state.on,
@@ -98,6 +108,8 @@ describe("the door, over real HTTP", () => {
     state.ip = "203.0.113.9";
     state.hold = false;
     state.stopped.length = 0;
+    state.logs.length = 0;
+    state.doorThrows = false;
   });
 
   const send = async (bytes: Buffer, fields: Record<string, string> = { seconds: "300", lang: "es-CR" }, type = "audio/webm;codecs=opus") => {
@@ -260,6 +272,96 @@ describe("the door, over real HTTP", () => {
     state.answer = { ok: true, text: "", by: "local" };
     expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 200, body: { text: "", note: TRANSCRIBE_WORDS.heardNothing } });
   });
+
+  /*
+   * EACH "UNAVAILABLE" NAMES ITSELF (28 Nov 2026: 37 of them on the live village
+   * in two days, and the failure line could not tell the five paths apart). The
+   * applicant's words stay the same; the server log gets one line per refusal.
+   */
+  describe("each refusal names its own reason in one log line", () => {
+    const line = (fields: string) => `[voice-transcribe] not written: ${fields}`;
+
+    it("a limiter that cannot be read: which cap it was asked for", async () => {
+      state.limiter = "unavailable";
+      expect((await send(TINY_WEBM_OPUS)).status).toBe(503);
+      expect(state.logs).toEqual([line("kind=take seconds=300 why=limiter-unavailable cap=connection-hour")]);
+    });
+
+    it("the village's day: which cap, its count and its ceiling, for takes and for clips apart", async () => {
+      state.hits.set("open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY);
+      expect((await send(TINY_WEBM_OPUS)).status).toBe(503);
+      state.hits.set("open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY);
+      expect((await send(TINY_WEBM_OPUS, { seconds: "40", lang: "es-CR", kind: "clip" })).status).toBe(503);
+      expect(state.logs).toEqual([
+        line(`kind=take seconds=300 why=cap-over cap=village-day count=${VOICE_TRANSCRIBE_PER_DAY} max=${VOICE_TRANSCRIBE_PER_DAY} status=503`),
+        line(`kind=clip seconds=40 why=cap-over cap=village-day count=${VOICE_TRANSCRIBE_CLIPS_PER_DAY} max=${VOICE_TRANSCRIBE_CLIPS_PER_DAY} status=503`),
+      ]);
+    });
+
+    it("a connection's own hour (a 429) is named the same way", async () => {
+      for (let i = 0; i < VOICE_TRANSCRIBE_PER_HOUR; i += 1) expect((await send(TINY_WEBM_OPUS)).status).toBe(200);
+      expect(state.logs).toEqual([]);
+      expect((await send(TINY_WEBM_OPUS)).status).toBe(429);
+      expect(state.logs).toEqual([line(`kind=take seconds=300 why=cap-over cap=connection-hour count=${VOICE_TRANSCRIBE_PER_HOUR} max=${VOICE_TRANSCRIBE_PER_HOUR} status=429`)]);
+    });
+
+    it("a provider that failed: each service's kind of failure and its status or code", async () => {
+      state.answer = {
+        ok: false,
+        reason: "failed",
+        tried: [
+          { by: "groq", kind: "status", status: 429, code: "rate_limit_exceeded", ms: 41 },
+          { by: "local", kind: "whisper", code: "SIGKILL", ms: 312 },
+        ],
+      };
+      expect(await send(TINY_WEBM_OPUS, { seconds: "61", lang: "es-CR", kind: "clip" })).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+      expect(state.logs).toEqual([line("kind=clip seconds=61 why=provider reason=failed tried=groq:status=429:rate_limit_exceeded:41ms,local:whisper:SIGKILL:312ms")]);
+      // A stand-in that says nothing of why still names the path.
+      state.logs.length = 0;
+      state.answer = { ok: false, reason: "refused" };
+      expect((await send(TINY_WEBM_OPUS)).status).toBe(503);
+      expect(state.logs).toEqual([line("kind=take seconds=300 why=provider reason=refused tried=none")]);
+    });
+
+    it("anything that throws: its code, never its message", async () => {
+      state.doorThrows = true;
+      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+      expect(state.logs).toEqual([line("kind=unknown why=error error=ECONNRESET")]);
+    });
+
+    it("a busy door: how many are being written down", async () => {
+      state.hold = true;
+      const held = [new AbortController(), new AbortController(), new AbortController()];
+      const going = held.map((stop) => {
+        const fd = new FormData();
+        fd.append("seconds", "300");
+        fd.append("voice", new Blob([new Uint8Array(TINY_WEBM_OPUS)], { type: "audio/webm" }), "take.webm");
+        return fetch(`${base}${VOICE_TRANSCRIBE_PATH}`, { method: "POST", body: fd, signal: stop.signal }).catch((e) => e); // module-review-ok: a test calling its own local server
+      });
+      for (let i = 0; i < 200 && state.calls.length < held.length; i += 1) await new Promise((r) => setTimeout(r, 10));
+      expect(state.calls).toHaveLength(held.length);
+      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.busy } });
+      expect(state.logs).toEqual([line("why=busy reading=3 max=3")]);
+      held.forEach((stop) => stop.abort());
+      await Promise.all(going);
+      for (let i = 0; i < 200 && state.stopped.length < held.length; i += 1) await new Promise((r) => setTimeout(r, 10));
+      expect(state.stopped).toEqual([true, true, true]);
+    });
+
+    it("an answer that went well, and a refusal before any cap, write no line; and no line carries the address", async () => {
+      expect((await send(TINY_WEBM_OPUS)).status).toBe(200);
+      expect((await send(TINY_WEBM_OPUS, { seconds: String(VOICE_TRANSCRIBE_MAX_SECONDS + 1) })).status).toBe(400);
+      expect(state.logs).toEqual([]);
+      // CONTROL: the same connection's refusals are logged, and its address is in none of them.
+      state.limiter = "unavailable";
+      await send(TINY_WEBM_OPUS);
+      state.limiter = "counting";
+      state.hits.set("open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY);
+      await send(TINY_WEBM_OPUS);
+      expect(state.logs).toHaveLength(2);
+      expect(state.logs.join("\n")).not.toContain(state.ip);
+    });
+  });
 });
 
 describe("the provider call", () => {
@@ -268,19 +370,25 @@ describe("the provider call", () => {
   it("goes through the pinned-IP dialer by default, which refuses an address that is not public", async () => {
     // The default path is toolcheck's guardedFetch: a provider address resolving privately is never dialled.
     const local = { id: "groq" as const, def: { ...HTTP_PROVIDERS.groq, url: "https://127.0.0.1:9/v1/audio/transcriptions" }, key: "test-key-not-real" };
-    expect(await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm" }, { providers: [local] })).toEqual({ ok: false, reason: "failed" });
+    // The guard's refusal is named by its fixed words, never the address it names.
+    expect(await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm" }, { providers: [local] })).toEqual({
+      ok: false,
+      reason: "failed",
+      tried: [{ by: "groq", kind: "network", code: "private-address", ms: expect.any(Number) }],
+    });
   });
 
-  it("a refusal, a failure and a reply with no words never throw", async () => {
+  it("a refusal, a failure and a reply with no words never throw, and each says what it was", async () => {
     const answer = (status: number, body: string) => (async () => new Response(body, { status })) as any;
-    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(401, "{}") })).toEqual({ ok: false, reason: "refused" });
-    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(429, "{}") })).toEqual({ ok: false, reason: "failed" });
-    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(500, "{}") })).toEqual({ ok: false, reason: "failed" });
-    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(200, "not json") })).toEqual({ ok: false, reason: "failed" });
+    const tried = (one: Record<string, unknown>) => [{ by: "groq", ms: expect.any(Number), ...one }];
+    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(401, "{}") })).toEqual({ ok: false, reason: "refused", tried: tried({ kind: "status", status: 401 }) });
+    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(429, "{}") })).toEqual({ ok: false, reason: "failed", tried: tried({ kind: "status", status: 429 }) });
+    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(500, "{}") })).toEqual({ ok: false, reason: "failed", tried: tried({ kind: "status", status: 500 }) });
+    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: answer(200, "not json") })).toEqual({ ok: false, reason: "failed", tried: tried({ kind: "reply" }) });
     const thrown = (async () => {
       throw new Error("offline");
     }) as any;
-    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: thrown })).toEqual({ ok: false, reason: "failed" });
+    expect(await transcribeTake({ bytes: MP4, kind: "m4a" }, { providers: [provider], fetchImpl: thrown })).toEqual({ ok: false, reason: "failed", tried: tried({ kind: "network", code: "Error" }) });
   });
 
   it("sends a language hint only when the page's language reads as one", () => {

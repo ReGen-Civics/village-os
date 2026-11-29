@@ -22,27 +22,27 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 306 open and 79 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 307 open and 81 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 358 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 361 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-385 dials in 41 categories. 190 carry a minimum and a maximum. By type: 151 integer, 21 decimal, 19 percentage, 56 boolean, 39 choice, 86 text, 13 longtext.
+388 dials in 41 categories. 190 carry a minimum and a maximum. By type: 151 integer, 21 decimal, 19 percentage, 58 boolean, 40 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
 | Membership | 3 | 3 | 0 |
 | Season places | 5 | 5 | 0 |
-| Governance | 56 | 46 | 10 |
+| Governance | 57 | 47 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
 | Ledger | 25 | 13 | 12 |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 358 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 9 | 1 | 8 |
+| Platform | 11 | 1 | 10 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -147,7 +147,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Constitutional changes: quorum floor | `governance.tier_constitutional_quorum_pct` | Governance | percentage | `97` | the whole village |
 | Constitutional changes: unity floor | `governance.tier_constitutional_unity_pct` | Governance | percentage | `97` | the whole village |
 | The tier a veto override is passed at | `governance.highest_tier` | Governance | choice | `constitutional` | the whole village |
-| Members it takes to launch | `governance.launch_min_electorate` | Governance | integer | `3` | the whole village |
+| Yeses it takes to launch | `governance.launch_min_electorate` | Governance | integer | `3` | the whole village |
+| Who the launch vote asks | `governance.launch_roll` | Governance | choice | `founders` | the whole village |
 | Minting rule changes: quorum floor | `governance.subject_mint_rule_quorum_pct` | Governance | percentage | `50` | the whole village |
 | Minting rule changes: unity floor | `governance.subject_mint_rule_unity_pct` | Governance | percentage | `0` | the whole village |
 | Roles speaking for other beings count toward quorum | `governance.nonhuman_in_quorum` | Governance | boolean | `false` | the whole village |
@@ -427,6 +428,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Cooling-off before a key lands with nobody to co-sign | `platform.cosign_cooling_hours` | Platform | integer | `48` | the founder or an admin |
 | How long a key waits for its co-sign | `platform.cosign_expiry_hours` | Platform | integer | `72` | the founder or an admin |
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
+| The guide's dock in Admin | `platform.admin_guide_dock` | Platform | boolean | `false` | the founder or an admin |
+| The garden in Admin | `platform.admin_garden` | Platform | boolean | `false` | the founder or an admin |
 | Addresses that hear about crashes | `ops.crash_alert_recipients` | Platform | text | blank | the whole village |
 | Visitors who must hit a crash before it emails | `ops.crash_spread_visitors` | Platform | integer | `3` | the founder or an admin |
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
@@ -606,7 +609,7 @@ When on, a circle picks a team for a season only while it holds a place in that 
 
 ## Governance
 
-56 dials. 46 for the whole village, 10 for the founder or an admin.
+57 dials. 47 for the whole village, 10 for the founder or an admin.
 
 ### What a role asks for before anyone applies
 
@@ -1381,20 +1384,39 @@ What it may be set to:
 - `structural` Structural. An override asks the structural bar: how the village decides.
 - `constitutional` Constitutional. An override asks the highest bar this platform ships.
 
-### Members it takes to launch
+### Yeses it takes to launch
 
-How many members must hold a voice before the village can vote to start its Game. Every one of them has to say yes. The default is three: a founder and two more. Moving it costs the highest tier your village works at.
+How many of the people the launch asks must say yes for the village to start its Game. The vote cannot open with fewer than this many on its roll, and it carries the moment this many have said yes, unless somebody on the roll has said no. The default is three, and it is never fewer. A founder sets it before the Game starts. After that it moves only by a vote at the highest tier your village works at.
 
 | Fact | Value |
 | --- | --- |
 | Key | `governance.launch_min_electorate` |
 | Type | integer, a whole number |
 | Default | `3` |
-| Range | 1 to 50 |
+| Range | 3 to 50 |
 | Counted in | members |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a constitutional vote, at the highest bar the village has set |
+
+### Who the launch vote asks
+
+Who is on the roll when the village votes to start its Game. Each person on it counts once, and a no from any one of them holds the vote until they change their answer. A founder sets this before the Game starts. After that it moves only by a vote at the highest tier your village works at, which every member answers.
+
+| Fact | Value |
+| --- | --- |
+| Key | `governance.launch_roll` |
+| Type | choice, one of a fixed list |
+| Default | `founders` |
+| Range | one of the choices below |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a constitutional vote, at the highest bar the village has set |
+
+What it may be set to:
+
+- `founders` Founding members. Only members who hold the founder role answer the launch vote.
+- `members` Every member. Every member who holds a voice answers the launch vote.
 
 ### Minting rule changes: quorum floor
 
@@ -5788,7 +5810,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-9 dials. 1 for the whole village, 8 for the founder or an admin.
+11 dials. 1 for the whole village, 10 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -5843,6 +5865,34 @@ Lets admins ask the village guide for help inside Admin: finding a page or setti
 | Key | `platform.admin_helper` |
 | Type | boolean, on or off |
 | Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The guide's dock in Admin
+
+Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_guide_dock` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The garden in Admin
+
+Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_garden` |
+| Type | boolean, on or off |
+| Default | `false` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |

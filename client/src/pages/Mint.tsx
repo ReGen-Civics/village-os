@@ -33,6 +33,7 @@ import { villageMoonSentence, type VillageMoon } from "@shared/villageMoon";
 import { ceilingBinds } from "@shared/workValue";
 import { ROLE_FLAT_AMOUNT_EXPLAINED, flatRoleAmountLine } from "@shared/duesDividend";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -346,6 +347,7 @@ export default function Mint() {
                 DHO slug
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-gray-700"><Trans context="Mint, span">app.hypha.earth/</Trans></span>
+                  {/* textbox-ok: a web address slug, typed letter by letter */}
                   <input
                     type="text"
                     value={shown(hypha)}
@@ -530,7 +532,7 @@ export default function Mint() {
                       </div>
                       <p className="mt-2 text-sm leading-relaxed text-gray-800">{d.description}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
-                        <input
+                        <MicInput
                           type={d.type === "integer" || d.type === "decimal" ? "number" : "text"}
                           inputMode={d.type === "integer" ? "numeric" : undefined}
                           min={d.min}

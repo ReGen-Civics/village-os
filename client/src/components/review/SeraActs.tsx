@@ -22,6 +22,8 @@ import SeraPayRow from "@/components/review/SeraPayRow";
 import { comparable, possessive, type ListedDifference } from "@/lib/seraReview";
 import { editable, type SeraActs } from "@/components/review/useSeraActs";
 import { card, inlineLink, primary, secondary } from "@/components/review/seraStyles";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const isRest = (d: ListedDifference) => d.kind === "roleRest" || d.kind === "circleRest";
 
@@ -207,9 +209,9 @@ export function EditPanel({ d, acts, agent }: { d: ListedDifference; acts: SeraA
         {label}
       </label>
       {d.kind === "rename" ? (
-        <input id={`${id}-v`} ref={field} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
+        <MicInput id={`${id}-v`} ref={field} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
       ) : (
-        <textarea id={`${id}-v`} ref={field} rows={5} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
+        <GrowingTextField id={`${id}-v`} ref={field} rows={5} value={e.value} onChange={(ev) => acts.setValue(ev.target.value)} className={inputClass} />
       )}
       <div className="flex gap-2">
         <button type="button" data-act="edit-save" aria-disabled={acts.busy || undefined} onClick={() => !acts.busy && void acts.edit(d, e.value)} className={`${primary} flex-1`}>

@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
 import { Avatar, Chip, Icon, RitesWorld, TopBar, ago } from "@/components/rites/parts";
 import { ritesGet, ritesSend, type DoorView, type PublicView } from "@/components/rites/ritesApi";
+import MicInput from "@/components/form/MicInput";
 
 interface PulseRow {
   id: string;
@@ -57,7 +58,7 @@ function InterestForm({ door, onDone }: { door: DoorView; onDone: () => void }) 
       <label className="f" htmlFor="interest-name" style={{ marginTop: 0 }}>
         <Trans context="rites interest form">Your name</Trans>
       </label>
-      <input id="interest-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+      <MicInput id="interest-name" className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
       <label className="f" htmlFor="interest-email">
         <Trans context="rites interest form">Email</Trans>
       </label>
