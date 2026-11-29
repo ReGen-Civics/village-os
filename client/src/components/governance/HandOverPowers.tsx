@@ -53,20 +53,39 @@ export default function HandOverPowers() {
   const [matureOk, setMatureOk] = useState(false);
   const [stopping, setStopping] = useState<string | null>(null);
   const [why, setWhy] = useState("");
+  // A read that failed is said, with Try again (QA P9-B2): the step never silently vanishes. A refusal still draws nothing.
+  // The garden's read rule (gardenMount/gardenRead.tsx), kept here because a member page draws this control.
+  const [failed, setFailed] = useState(false);
 
-  const load = () =>
-    fetch(PATH, { headers: headers() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s: Standing | null) => {
+  const load = () => {
+    // A read that hangs is given up after 15 s (QA P9-10); a refusal (401, 403) draws nothing, any other failure says so.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15_000);
+    return Promise.race([fetch(PATH, { headers: headers(), signal: ctl.signal }), new Promise<never>((_, no) => ctl.signal.addEventListener("abort", () => no(new Error("timeout"))))])
+      .then(async (r) => {
+        setFailed(!r.ok && r.status !== 401 && r.status !== 403);
+        return r.ok ? ((await r.json()) as Standing | null) : null;
+      })
+      .then((s) => {
         setStanding(s);
         // A list waiting for a signature is what a second signer is asked to sign.
         setTicked(s?.pending ? s.pending.capabilities : s && !s.gameStarted ? s.selected ?? [] : []);
       })
-      .catch(() => setStanding(null));
+      .catch(() => { setStanding(null); setFailed(true); })
+      .finally(() => clearTimeout(timer));
+  };
   useEffect(() => {
     void load();
   }, []);
 
+  if (failed) {
+    return (
+      <div role="alert" data-read-failed="" className="space-y-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p><Trans context="hand over powers, the read of the powers did not load">The powers to hand to the village didn't load.</Trans></p>
+        <button type="button" className="underline underline-offset-4" onClick={() => void load()}><Trans context="hand over powers, try the read again">Try again</Trans></button>
+      </div>
+    );
+  }
   if (!standing?.mayAct || !standing.powers) return null;
   const atLaunch = !standing.gameStarted;
   const frozen = atLaunch && !!standing.frozen;

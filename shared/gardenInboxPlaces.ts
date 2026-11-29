@@ -86,6 +86,7 @@ export function failedSources(sections: readonly { source: InboxSource; state: s
  * steward who holds the onboarding role). No count of applicants travels in the answer at all (Rye's rule): the
  * lantern needs only whether such rows wait.
  */
-export function listedSources(all: readonly Pick<InboxItem, "source" | "blocked">[]): InboxSource[] {
-  return Array.from(new Set(all.filter((i) => LISTED_NOT_COUNTED.includes(i.source) && !i.blocked).map((i) => i.source))).sort();
+export function listedSources(all: readonly Pick<InboxItem, "source" | "blocked" | "touchesPerson">[]): InboxSource[] {
+  // Only a row that waits on this person lights the place: an admin who may merely SEE the desk waits on nothing (QA P4-1).
+  return Array.from(new Set(all.filter((i) => LISTED_NOT_COUNTED.includes(i.source) && !i.blocked && i.touchesPerson).map((i) => i.source))).sort();
 }

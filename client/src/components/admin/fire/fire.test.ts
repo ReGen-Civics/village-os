@@ -76,7 +76,8 @@ describe("the Fire's list against the plaques", () => {
 
   it("agrees with every plaque for each kind alone, and for all kinds at once", () => {
     for (const s of INBOX_SOURCES) {
-      const l = listOf(answer([item(s, 1)]));
+      // A listed row (an application, a proposal from outside) reaches the list only from what waits on the person.
+      const l = listOf(answer([item(s, 1, LISTED_NOT_COUNTED.includes(s) ? { touchesPerson: true } : {})]));
       expect(l.phase).toBe("ready");
       if (l.phase !== "ready") continue;
       expect(l.agrees, s).toBe(true);
@@ -89,8 +90,14 @@ describe("the Fire's list against the plaques", () => {
       // The sentence counts the places a row stands in: the Fire only for its own kinds.
       expect(l.lit, s).toEqual([LANTERN_OF[s]]);
     }
-    const all = listOf(answer(INBOX_SOURCES.map((s, i) => item(s, i))));
+    const all = listOf(answer(INBOX_SOURCES.map((s, i) => item(s, i, LISTED_NOT_COUNTED.includes(s) ? { touchesPerson: true } : {}))));
     expect(all.phase === "ready" && all.agrees).toBe(true);
+  });
+
+  it("P4-1: a proposal from outside this reader may only SEE lights no plaque, and the list still agrees", () => {
+    const l = listOf(answer([item("open", 1)]));
+    expect(l.phase === "ready" && l.agrees).toBe(true);
+    expect(l.phase === "ready" && l.needsResult.lantern.gate).not.toBe("lit");
   });
 
   it("the Next card is the first row the server ordered; nothing is reordered", () => {

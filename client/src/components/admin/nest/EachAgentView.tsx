@@ -65,7 +65,7 @@ function StopIt({ token, id, name, w }: { token: string; id: string; name: strin
   );
 }
 
-function AgentCard({ id, w, token, player, audit, actions, names, onOpenView }: { id: string; w: AgentWords; token: string; player: PlayerRow | undefined; audit: readonly AuditRow[]; actions: readonly AgentAction[] | null; names: Map<string, string>; onOpenView: EachAgentViewProps["onOpenView"] }) {
+function AgentCard({ id, w, token, player, playersOk, audit, auditOk, actions, names, onOpenView }: { id: string; w: AgentWords; token: string; player: PlayerRow | undefined; playersOk: boolean; audit: readonly AuditRow[]; auditOk: boolean; actions: readonly AgentAction[] | null; names: Map<string, string>; onOpenView: EachAgentViewProps["onOpenView"] }) {
   const name = player?.name || w.notOnRoster;
   const mark = markOf(audit, id);
   const own = actions ? actions.filter((a) => a.actorUserId === id) : null;
@@ -78,7 +78,7 @@ function AgentCard({ id, w, token, player, audit, actions, names, onOpenView }: 
       <dl className="agents-facts">
         <dt>{w.factWho}</dt>
         <dd>
-          {isAdminRow(player) ? w.canAdmin : w.seraKind} {mark ? w.markedBy(names.get(mark.actorUserId ?? "") || w.notOnRoster, w.day(mark.at)) : w.markedUnknown}
+          {!playersOk ? w.adminUnknown : isAdminRow(player) ? w.canAdmin : w.seraKind} {mark ? w.markedBy(names.get(mark.actorUserId ?? "") || w.notOnRoster, w.day(mark.at)) : !auditOk ? w.markUnread : w.markedUnknown}
         </dd>
         <dt>{w.factHolder}</dt>
         <dd>{w.holderNotBuilt}</dd>
@@ -113,6 +113,10 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
   const roster = players.phase === "ready" && Array.isArray(players.body) ? players.body : [];
   const names = new Map(roster.map((p) => [String(p.id), String(p.name ?? "")]));
   const auditRows = audit.phase === "ready" && Array.isArray(audit.body) ? audit.body : [];
+  const playersOk = players.phase === "ready" && Array.isArray(players.body);
+  const auditOk = audit.phase === "ready" && Array.isArray(audit.body);
+  // An answer of the wrong shape ({} where the list belongs) is a read that failed, never "no agents" (QA P9-9).
+  const agentList = accounts.phase === "ready" && Array.isArray(accounts.body.agents) ? accounts.body.agents : null;
   const actionRows = actions.phase === "ready" && Array.isArray(actions.body.actions) ? actions.body.actions : actions.phase === "failed" ? [] : null;
 
   return (
@@ -123,8 +127,8 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
         <p className="agents-gap" data-agents-gap="stop">{w.stopNotHeld}</p>
         {accounts.phase === "loading" ? (
           <p className="kit-quiet" role="status">{w.loading}</p>
-        ) : accounts.phase === "failed" ? (
-          isRefused(accounts) ? (
+        ) : accounts.phase === "failed" || !agentList ? (
+          accounts.phase === "failed" && isRefused(accounts) ? (
             <p className="agents-gap" role="status" data-agents-block="">{w.refused}</p>
           ) : (
             <div className="kit-acts">
@@ -132,11 +136,11 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
               <button type="button" className="kit-press" onClick={reload}>{w.reload}</button>
             </div>
           )
-        ) : (accounts.body.agents ?? []).length === 0 ? (
+        ) : agentList.length === 0 ? (
           <p className="kit-quiet">{w.eachEmpty}</p>
         ) : (
-          (accounts.body.agents ?? []).map((id) => (
-            <AgentCard key={id} id={id} w={w} token={token} player={roster.find((p) => String(p.id) === id)} audit={auditRows} actions={actionRows} names={names} onOpenView={onOpenView} />
+          agentList.map((id) => (
+            <AgentCard key={id} id={id} w={w} token={token} player={roster.find((p) => String(p.id) === id)} playersOk={playersOk} audit={auditRows} auditOk={auditOk} actions={actionRows} names={names} onOpenView={onOpenView} />
           ))
         )}
 

@@ -73,6 +73,13 @@ describe("a figure that cannot be read is never zero", () => {
     expect(p.promised.find((r) => r.key === "invoices-waiting")!.source).toMatchObject({ state: "refused", power: "cash.pay" });
   });
 
+  it("P4-B1: an invoice the server withheld from this reader (invoice: null, approvers named) is not shown to them, never 'none'", () => {
+    const withheld = { ...seeded.moon, rows: (seeded.moon.rows ?? []).map((r: Record<string, unknown>) => ({ ...r, invoice: null, invoiceApprovers: ["Ada"] })) };
+    const row = storePicture(reads({ moon: ok(withheld as typeof seeded.moon) })).promised.find((r) => r.key === "invoices-waiting")!;
+    expect(row.source).toMatchObject({ state: "refused", power: "cash.pay" });
+    expect(row.figures).toEqual([]);
+  });
+
   it("without the token list the ledger's units are not turned into amounts, and the row says so", () => {
     const p = storePicture(reads({ tokens: { phase: "failed", status: 500, message: null, at } }));
     expect(p.holds[0].figures).toEqual([]);
