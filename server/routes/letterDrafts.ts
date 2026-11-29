@@ -1,10 +1,15 @@
 /**
- * THE LETTERS SCREEN, over HTTP (role journey L13). Admin only.
+ * THE LETTERS SCREEN, over HTTP (role journey L13). An admin's, and the welcoming role's.
  *
  *   GET  /api/admin/letter-drafts              the drafted letters waiting, with where each would go
  *   PUT  /api/admin/letter-drafts/:id          a person edits the subject and the words
  *   POST /api/admin/letter-drafts/:id/send     a person sends it, through the village's mail door
  *   POST /api/admin/letter-drafts/:id/discard  a person throws it away
+ *
+ * EVERY LETTER HERE IS TO AN APPLICANT: the connector drafts only a first reply or a decision letter, each naming
+ * its application (`parseLetter`, shared/agentProposals.ts). So a person holding the role that welcomes people (Rye,
+ * 29 Nov 2026: "full ability to ... send replies"; server/lib/onboardingRole.ts) reads, edits, sends and discards the
+ * letters that name an application, beside the admins. A letter naming none stays an admin's. Never an agent.
  *
  * SENDING IS A PERSON'S ACT. The connector drafts into the queue and has no tool
  * for any route here; these paths are on the always-a-person list
@@ -22,6 +27,8 @@ import { isSuppressed } from "../lib/comms/suppressions";
 import { editWaitingLetter, listAllWaitingLetters, proposalById, resolveProposal, type StoredProposal } from "../repos/agentProposals";
 import { plainLetterHtml } from "../lib/letterHtml";
 import { SEND_WORDS, letterTitle, parseLetterEdit, splitLetterTitle } from "../../shared/agentProposals";
+import { kindOfRef } from "../../shared/applicationReview";
+import { welcomesPeople } from "../lib/onboardingRole";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   postEmail: (email: OutgoingEmail) => Promise<PostResult>;
@@ -33,29 +40,34 @@ const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin, overLimit, members, postEmail, escapeHtml } = deps;
 
-  /** The admin, or null after answering 401. */
-  async function admin(req: any, res: any): Promise<any | null> {
-    if (!(await isAdmin(req))) {
-      res.status(401).json({ error: "auth_required" });
-      return null;
-    }
+  /** A letter that names an application, which the welcoming role may handle (`kindOfRef`: op- or sa-). */
+  const toAnApplicant = (p: Pick<StoredProposal, "applicationRef">): boolean => !!p.applicationRef && kindOfRef(p.applicationRef) !== null;
+
+  /**
+   * The admin, or a person holding the welcoming role (`all: false`, applicants' letters only), or null after
+   * answering 401.
+   */
+  async function admin(req: any, res: any): Promise<{ user: any; all: boolean } | null> {
+    const all = await isAdmin(req);
     const user = await authedUser(req);
-    if (!user) {
+    if (!user || (!all && !(await welcomesPeople(req, getPool(), user)))) {
       res.status(401).json({ error: "auth_required" });
       return null;
     }
-    return user;
+    return { user, all };
   }
 
-  const waitingLetter = async (id: string): Promise<StoredProposal | null> => {
+  /** The waiting letter by id, when this reader may handle it; a letter they may not reads as missing. */
+  const waitingLetter = async (id: string, all: boolean): Promise<StoredProposal | null> => {
     const p = await proposalById(getPool(), id);
-    return p && p.kind === "letter" && p.status === "waiting" ? p : null;
+    return p && p.kind === "letter" && p.status === "waiting" && (all || toAnApplicant(p)) ? p : null;
   };
 
   app.get("/api/admin/letter-drafts", async (req, res) => {
-    if (!(await admin(req, res))) return;
+    const who = await admin(req, res);
+    if (!who) return;
     const pool = getPool();
-    const letters = await listAllWaitingLetters(pool);
+    const letters = (await listAllWaitingLetters(pool)).filter((l) => who.all || toAnApplicant(l));
     const out = [];
     for (const l of letters) {
       const to = l.applicationRef ? await recipientFor(pool, members, l.applicationRef) : null;
@@ -75,10 +87,11 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.put("/api/admin/letter-drafts/:id", async (req, res) => {
-    if (!(await admin(req, res))) return;
+    const who = await admin(req, res);
+    if (!who) return;
     const edit = parseLetterEdit(req.body);
     if (!edit.ok) return res.status(400).json({ error: "bad_request", message: edit.error });
-    const p = await waitingLetter(String(req.params.id ?? ""));
+    const p = await waitingLetter(String(req.params.id ?? ""), who.all);
     if (!p) return res.status(404).json({ error: "not_found" });
     const { kind } = splitLetterTitle(p.title);
     if (!(await editWaitingLetter(getPool(), p.id, letterTitle(kind, edit.subject), edit.text))) return res.status(409).json({ error: "not_waiting" });
@@ -86,11 +99,12 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/letter-drafts/:id/send", async (req, res) => {
-    const user = await admin(req, res);
-    if (!user) return;
+    const who = await admin(req, res);
+    if (!who) return;
+    const { user } = who;
     if (await overLimit(`letter-send:${String(user.id)}`, 30, 10 * 60_000)) return res.status(429).json({ error: "too_many" });
     const pool = getPool();
-    const p = await waitingLetter(String(req.params.id ?? ""));
+    const p = await waitingLetter(String(req.params.id ?? ""), who.all);
     if (!p || !p.applicationRef) return res.status(404).json({ error: "not_found" });
     const to = await recipientFor(pool, members, p.applicationRef);
     if (!to) return res.status(409).json({ error: "no_address", message: SEND_WORDS.noAddress });
@@ -123,11 +137,11 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/letter-drafts/:id/discard", async (req, res) => {
-    const user = await admin(req, res);
-    if (!user) return;
-    const p = await waitingLetter(String(req.params.id ?? ""));
+    const who = await admin(req, res);
+    if (!who) return;
+    const p = await waitingLetter(String(req.params.id ?? ""), who.all);
     if (!p) return res.status(404).json({ error: "not_found" });
-    if (!(await resolveProposal(getPool(), p.id, "dismissed", String(user.id)))) return res.status(409).json({ error: "not_waiting" });
+    if (!(await resolveProposal(getPool(), p.id, "dismissed", String(who.user.id)))) return res.status(409).json({ error: "not_waiting" });
     res.json({ success: true });
   });
 }
