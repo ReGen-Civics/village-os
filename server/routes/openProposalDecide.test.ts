@@ -1802,7 +1802,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(stored?.decision.authority).toBe(`org.onboarding_role@${welcome}`);
     });
 
-    it("leaves a ballot to the village: when the village holds the power to place people, she reads but does not decide at the door", async () => {
+    it("leaves a ballot to the village once it holds the power to place people; before any hand-off, with nobody holding it, she decides", async () => {
       const { id } = await confirmed("welcome-village@example.test");
       await q("INSERT INTO capability_holding (capability, holder_role_id) VALUES ('org.seat', 'village')");
       try {
@@ -1815,15 +1815,22 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         expect(p.you).toMatchObject({ mayAdopt: false, mayDecline: false });
         // Reading is not deciding: the substance is still hers to read.
         expect(p.attached).not.toBeNull();
-        // And the same when nobody holds the power live: the ballot fallback stands.
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        // When nobody holds the power live and the village has not been handed it, the welcoming role decides (Rye,
+        // 29 Nov 2026: "Yes! Absolutely my operations role ... get to"): the door is hers, and her decline lands.
         await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
         state.powerHolders = [];
-        expect((await page(id, WELCOMER.id)).body.proposal.door.because).toBe("nobody-holds-it");
-        expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, WELCOMER.id)).status).toBe(403);
+        const now = (await page(id, WELCOMER.id)).body.proposal;
+        expect(now.door.because).toBe("a-role-holds-it");
+        expect(now.you).toMatchObject({ mayDecline: true });
+        // The agent account seated in the same role is still refused at that door.
+        expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, AGENT.id)).status).toBe(403);
+        const declined = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, WELCOMER.id);
+        expect(declined.status, JSON.stringify(declined.body)).toBe(200);
       } finally {
         await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
       }
-      expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+      expect((await readOpenProposal(pool, id))?.status).toBe("declined");
     });
   });
 });

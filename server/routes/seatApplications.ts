@@ -318,9 +318,9 @@ export function register(app: Express, deps: Deps): void {
       }),
     );
     const villageHolds = isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld);
-    // The welcoming role adopts beside them (Rye, 29 Nov 2026), named as the rule reads it: only while a role holds
-    // `org.seat` live, and never on a proposal that changes roles (`adoptionRule`).
-    const welcomers = !changes && !villageHolds && live.size > 0 ? (await onboardingPeople(getPool())).filter((id) => id !== candidateId && !live.has(id)) : [];
+    // The welcoming role adopts beside them (Rye, 29 Nov 2026), named as the rule reads it: while a role holds `org.seat`
+    // live, and when nobody does, until the village is handed the power; never on a proposal that changes roles.
+    const welcomers = !changes && !villageHolds ? (await onboardingPeople(getPool())).filter((id) => id !== candidateId && !live.has(id)) : [];
     if (welcomers.length) {
       const roleId = onboardingRoleId();
       const names = (await Promise.all(welcomers.map((id) => nameOf(id)))).filter((x): x is string => !!x && x.trim() !== "");
@@ -328,7 +328,7 @@ export function register(app: Express, deps: Deps): void {
     }
     return {
       villageHolds,
-      heldLive: live.size > 0,
+      heldLive: live.size > 0 || welcomers.length > 0,
       groups,
       othersHoldLive: Array.from(live).some((id) => id !== candidateId) || welcomers.length > 0,
     };

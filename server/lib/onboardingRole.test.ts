@@ -9,7 +9,8 @@
  *     power to place people stays with the seat that carries it, so every door `org.seat` keeps for itself (seating
  *     anyone in any role, ending seatings, seat claims and renewals) still refuses her. She is added to an
  *     application's deciders (`applicationDeciders`) and to nothing else.
- *   - `withOnboardingPeople` changes a rule only when a role holds the power live: a ballot stays a ballot.
+ *   - `withOnboardingPeople`: beside the live holders when a role holds the power; the welcoming role alone when nobody
+ *     holds it (Rye, 29 Nov 2026); and the village's own ballot stays a ballot once the village holds the power.
  */
 import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -94,12 +95,16 @@ describe.skipIf(!configured)("the role that welcomes people, the one predicate (
     expect(deciders).not.toContain(AGENT);
   });
 
-  it("adds her to a rule only while a role holds the power live: a village-held power and a power nobody holds stay a ballot", () => {
+  it("adds her beside a role that holds the power live, makes her the decider when nobody holds it, and leaves the village's ballot alone", () => {
     const held = withOnboardingPeople(whoMayPutHandToVillage(false, [STEWARD]), [WELCOMER]);
     expect(held).toMatchObject({ who: "live-holders", holders: [STEWARD, WELCOMER] });
+    // Handed to the village: the village decides by its ballot (Rye: "the village does").
     const village = whoMayPutHandToVillage(true, [STEWARD]);
     expect(withOnboardingPeople(village, [WELCOMER])).toBe(village);
+    // Nobody holds it, before any hand-off: the welcoming role decides (Rye: "Yes! Absolutely my operations role").
     const nobody = whoMayPutHandToVillage(false, []);
-    expect(withOnboardingPeople(nobody, [WELCOMER])).toBe(nobody);
+    expect(withOnboardingPeople(nobody, [WELCOMER])).toEqual({ who: "live-holders", because: "a-role-holds-it", holders: [WELCOMER] });
+    // With nobody in the welcoming role either, it stays the ballot it was.
+    expect(withOnboardingPeople(nobody, [])).toBe(nobody);
   });
 });
