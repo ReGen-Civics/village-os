@@ -17,7 +17,9 @@ describe("the Hall's one number", () => {
     // The end test's case: forms, finished work and feedback in the Hall, a departure that belongs to the Store.
     const r = read({ form: 5, claim: 1, feedback: 2, report: 1, exit: 1 });
     const count = hallCount(r);
-    expect(count.here).toBe(gardenNeeds(r).waits.hall.known ? (gardenNeeds(r).waits.hall as { waiting: string[] }).waiting.length : -1);
+    // Narrowed by the needs reader's own union (shared/gardenLanterns.ts PlaceWaits), never cast, so it follows that type.
+    const hall = gardenNeeds(r).waits.hall;
+    expect(count.here).toBe(hall.known ? hall.waiting.length : -1);
     expect(count.here + count.elsewhere).toBe(r.phase === "ready" ? r.decisions : -1);
     expect(count.kinds.map((k) => k.source)).not.toContain("exit");
     expect(count.kinds.find((k) => k.source === "form")?.count).toBe(5);
