@@ -47,9 +47,15 @@ msgstr "Intentar de nuevo"
 
 # needs-native-review: a garden read that failed, 29 Nov 2026
 #: client/src/components/governance/HandOverPowers.tsx
-msgctxt "hand over powers, the read of the powers to hand over"
-msgid "The powers to hand to the village"
-msgstr "Los poderes para entregar a la aldea"
+msgctxt "hand over powers, the read of the powers did not load"
+msgid "The powers to hand to the village didn't load."
+msgstr "Los poderes para entregar a la aldea no se cargaron."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, try the read again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: a garden read that failed, 29 Nov 2026
 #: client/src/components/admin/nest/agentWords.ts

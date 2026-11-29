@@ -13,7 +13,6 @@ import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { Trans } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
-import { ReadLine, gardenRead, type GardenRead } from "@/components/admin/gardenMount/gardenRead";
 
 const PATH = "/api/governance/powers/hand-to-village";
 
@@ -55,23 +54,38 @@ export default function HandOverPowers() {
   const [stopping, setStopping] = useState<string | null>(null);
   const [why, setWhy] = useState("");
   // A read that failed is said, with Try again (QA P9-B2): the step never silently vanishes. A refusal still draws nothing.
-  const [read, setRead] = useState<GardenRead<null>>({ phase: "loading" });
+  // The garden's read rule (gardenMount/gardenRead.tsx), kept here because a member page draws this control.
+  const [failed, setFailed] = useState(false);
 
-  const load = () =>
-    gardenRead<Standing>(PATH, headers(), (b) => (b && typeof b === "object" ? (b as Standing) : null))
-      .then((r) => {
-        const s = r.phase === "ready" ? r.data : null;
-        setRead(r.phase === "ready" ? { phase: "ready", data: null } : { phase: r.phase });
+  const load = () => {
+    // A read that hangs is given up after 15 s (QA P9-10); a refusal (401, 403) draws nothing, any other failure says so.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15_000);
+    return Promise.race([fetch(PATH, { headers: headers(), signal: ctl.signal }), new Promise<never>((_, no) => ctl.signal.addEventListener("abort", () => no(new Error("timeout"))))])
+      .then(async (r) => {
+        setFailed(!r.ok && r.status !== 401 && r.status !== 403);
+        return r.ok ? ((await r.json()) as Standing | null) : null;
+      })
+      .then((s) => {
         setStanding(s);
         // A list waiting for a signature is what a second signer is asked to sign.
         setTicked(s?.pending ? s.pending.capabilities : s && !s.gameStarted ? s.selected ?? [] : []);
       })
-      .catch(() => setStanding(null));
+      .catch(() => { setStanding(null); setFailed(true); })
+      .finally(() => clearTimeout(timer));
+  };
   useEffect(() => {
     void load();
   }, []);
 
-  if (read.phase === "failed") return <ReadLine read={read} thing={<Trans context="hand over powers, the read of the powers to hand over">The powers to hand to the village</Trans>} onRetry={() => void load()} className="space-y-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" retryClassName="underline underline-offset-4" />;
+  if (failed) {
+    return (
+      <div role="alert" data-read-failed="" className="space-y-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p><Trans context="hand over powers, the read of the powers did not load">The powers to hand to the village didn't load.</Trans></p>
+        <button type="button" className="underline underline-offset-4" onClick={() => void load()}><Trans context="hand over powers, try the read again">Try again</Trans></button>
+      </div>
+    );
+  }
   if (!standing?.mayAct || !standing.powers) return null;
   const atLaunch = !standing.gameStarted;
   const frozen = atLaunch && !!standing.frozen;
