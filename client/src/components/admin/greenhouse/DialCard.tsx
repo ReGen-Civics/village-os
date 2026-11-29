@@ -10,6 +10,8 @@ import { useState } from "react";
 import { stalemateWarningFor } from "@shared/ballotSubjects";
 import ProposeSlip from "./ProposeSlip";
 import { FIELD } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 import type { CardPath, DialRow } from "./dials";
 import type { GreenhouseWords } from "./greenhouseWords";
 
@@ -73,9 +75,9 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
                 ))}
               </select>
             ) : d.type === "longtext" ? (
-              <textarea id={controlId} value={value} rows={6} onChange={(e) => onDraft(d.key, e.target.value)} className={FIELD} />
+              <GrowingTextField id={controlId} value={value} rows={6} onChange={(e) => onDraft(d.key, e.target.value)} className={FIELD} />
             ) : (
-              <input
+              <MicInput
                 id={controlId}
                 type={d.type === "text" ? "text" : "number"}
                 value={value}
