@@ -429,7 +429,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | How long a key waits for its co-sign | `platform.cosign_expiry_hours` | Platform | integer | `72` | the founder or an admin |
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
 | The guide's dock in Admin | `platform.admin_guide_dock` | Platform | choice | `auto` | the founder or an admin |
-| The garden in Admin | `platform.admin_garden` | Platform | boolean | `false` | the founder or an admin |
+| The garden in Admin | `platform.admin_garden` | Platform | boolean | `true` | the founder or an admin |
 | Addresses that hear about crashes | `ops.crash_alert_recipients` | Platform | text | blank | the whole village |
 | Visitors who must hit a crash before it emails | `ops.crash_spread_visitors` | Platform | integer | `3` | the founder or an admin |
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
@@ -5898,7 +5898,7 @@ Draws Admin as the garden: the grounds are home, and every admin page opens insi
 | --- | --- |
 | Key | `platform.admin_garden` |
 | Type | boolean, on or off |
-| Default | `false` |
+| Default | `true` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |

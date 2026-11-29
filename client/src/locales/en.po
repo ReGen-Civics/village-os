@@ -11171,9 +11171,9 @@ msgid "Times across the village show in this zone. You have not chosen one, so w
 msgstr "Times across the village show in this zone. You have not chosen one, so we use your browser's ({zone})."
 
 #: client/src/components/admin/garden/view.tsx
-msgctxt "garden view switch"
-msgid "Guide first"
-msgstr "Guide first"
+#~ msgctxt "garden view switch"
+#~ msgid "Guide first"
+#~ msgstr "Guide first"
 
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page button"
@@ -14586,9 +14586,9 @@ msgid "Human Design and Gene Keys on the role draft board"
 msgstr "Human Design and Gene Keys on the role draft board"
 
 #: client/src/components/admin/garden/view.tsx
-msgctxt "garden view switch"
-msgid "What leads this page"
-msgstr "What leads this page"
+#~ msgctxt "garden view switch"
+#~ msgid "What leads this page"
+#~ msgstr "What leads this page"
 
 #: client/src/components/circles/CirclePicker.tsx
 msgctxt "circle picker"
@@ -21184,9 +21184,9 @@ msgid "governance_weight_changes (drizzle/0089), append-only, member-readable"
 msgstr "governance_weight_changes (drizzle/0089), append-only, member-readable"
 
 #: client/src/components/admin/garden/view.tsx
-msgctxt "garden view switch"
-msgid "Dashboard"
-msgstr "Dashboard"
+#~ msgctxt "garden view switch"
+#~ msgid "Dashboard"
+#~ msgstr "Dashboard"
 
 #: client/src/components/notebook/NotebookDocument.tsx
 msgid "How this serves the village's purpose, in one line"
