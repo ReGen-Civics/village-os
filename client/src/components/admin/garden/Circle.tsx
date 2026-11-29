@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import "./gardenScope.css";
 import "./garden.css";
 
 export interface CirclePerson {

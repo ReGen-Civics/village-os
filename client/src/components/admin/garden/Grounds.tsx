@@ -33,7 +33,7 @@
  * `compact`; the frame asks for it by itself while the guide's dock is
  * expanded (garden.css), so on a laptop the land is still seen as land beside
  * the conversation. What a plaque no longer shows is still in the place's
- * spoken name ("The Hall, 3 waiting").
+ * spoken name ("The Hall, needs you").
  *
  * DESK (lens B): the same places as a dense list.
  *
@@ -44,7 +44,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { gardenGroundUrl } from "@shared/gardenArt";
 import { GroundPicker, useGardenGround } from "./groundPick";
-import Place from "./Place";
+import Place, { type GardenHolders, type GardenRoom } from "./Place";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
 import "./garden.css";
 
@@ -62,6 +62,14 @@ export interface GardenPlaceState {
   href?: string;
   /** What opening it does. Given without `href`, the place is a button. */
   onOpen?: () => void;
+  /** Closed to this person: the full painting, dimmed, with no lantern, and no link or button. The shell decides it; the frame only draws it. */
+  closed?: boolean;
+  /** Who holds the place, as the shell knows it: roles with their people, and whether it is held only by default. */
+  holders?: GardenHolders;
+  /** On a closed place, the way to ask to hold it. Given, the place carries an "Ask to hold this" button. */
+  onAsk?: () => void;
+  /** The place's rooms (`rowsFor(place)` in the shell): its quick row on the map, each room one press away. */
+  rooms?: ReadonlyArray<GardenRoom>;
 }
 
 export interface GroundsProps {
