@@ -300,10 +300,12 @@ export const VOICE_WEIGHTING_CHOICES = [
  * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
  *
  * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
- * 2026: "yes new one live with the old as a 'return to old' button for now". The flip to on is the coordinator's
- * to land on his word; until then it ships off, and Admin is exactly as it is today.
+ * 2026: "yes new one live with the old as a 'return to old' button for now". ON since 1.4.14, on the lead's yes
+ * (29 Nov 2026) once the live village had used the garden on 1.4.12 and 1.4.13 and three live passes found nothing
+ * that blocked it. "See the old admin dashboard" stays until the old admin is reviewed for retirement (12 Dec 2026),
+ * and a village that wants the old admin sets this dial off.
  */
-export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "false";
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "true";
 
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
