@@ -76,6 +76,7 @@ import { afterFounding, replyMoonsFor, replyMoonsNow } from "./foundingFirst";
 import { trustedAccountFor } from "./applicantAccount";
 import type { DecideDeps } from "./openProposalDecide";
 import { boolVar, numberVar, stringVar } from "./variables";
+import { applicationDeciders } from "./onboardingRole";
 import { stayCloseFrom } from "../../shared/comms/comeAndPlay";
 import { verifyLink } from "./comms/links";
 import { languageOf } from "./applicantLanguage";
@@ -520,7 +521,8 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const heldRoles = new Set(await repo.rolesHeldBy(pool, viewerId));
   const recused = (await repo.recusedUsers(pool, ref)).includes(viewerId);
   const submitted = scores.some((s) => s.scorerUserId === viewerId);
-  const seatHolders = await deps.liveHoldersOf(ADOPTING_POWER);
+  // The placers, the welcoming role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
+  const seatHolders = await applicationDeciders(deps);
   const mayRead = mayReadScorecards({
     isApplicant: false,
     isInterviewer: interviews.some((i) => heldRoles.has(i.roleId)),

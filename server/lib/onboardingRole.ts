@@ -29,7 +29,7 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { HandOpenerRule } from "../../shared/powerHands";
-import { liveHoldersOfRole } from "../repos/applicationReview";
+import { liveHoldersOfRole, roleNamesById } from "../repos/applicationReview";
 import { cameThroughAnAgent } from "./adminUncapped";
 import { stringVar } from "./variables";
 
@@ -95,4 +95,15 @@ export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf
 export function withOnboardingPeople(rule: HandOpenerRule, people: readonly string[]): HandOpenerRule {
   if (rule.who !== "live-holders" || people.length === 0) return rule;
   return { ...rule, holders: Array.from(new Set([...rule.holders, ...people])) };
+}
+
+/**
+ * The authority an adoption records when the adopter decided through the
+ * welcoming role and holds no `org.seat`: the role, never the person, as
+ * `org.seat@<role>` does for a holder of the power. Null when they hold the power.
+ */
+export async function welcomingAuthority(db: Db, actorId: string, seatHolders: readonly string[]): Promise<{ authority: string; roleName: string | null } | null> {
+  if (seatHolders.includes(actorId) || !(await isOnboardingPerson(db, actorId))) return null;
+  const roleId = onboardingRoleId();
+  return { authority: `${ONBOARDING_ROLE_VARIABLE}@${roleId}`.slice(0, 64), roleName: (await roleNamesById(db, [roleId])).get(roleId) ?? null };
 }

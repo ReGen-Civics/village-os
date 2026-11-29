@@ -82,8 +82,6 @@ import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 
 type Db = Pool | PoolConnection;
 
-const ADOPTING_POWER = "org.seat";
-
 export type Refusal = { ok: false; status: number; error: string; code: string };
 
 const refuse = (status: number, code: string, error: string): Refusal => ({ ok: false, status, error, code });
@@ -109,7 +107,8 @@ export async function standingOf(deps: ReviewDeps, ref: string, viewerId: string
   const pool = deps.getPool();
   const own = await isApplicant(deps, ref, viewerId);
   const recused = (await review.recusedUsers(pool, ref)).includes(viewerId);
-  const holdsPower = !own && (await deps.liveHoldersOf(ADOPTING_POWER)).includes(viewerId);
+  // The placers: the live holders of `org.seat` and the people holding the welcoming role (server/lib/onboardingRole.ts).
+  const holdsPower = !own && (await applicationDeciders(deps)).includes(viewerId);
   const asked = kindOfRef(ref) === "open" ? ((await asksFor(pool, [ref])).get(ref) ?? []).some((a) => a.userId === viewerId) : false;
   const isFinalCall = !own && (await finalCallHolders(pool)).includes(viewerId);
   const roles = new Set(await review.rolesHeldBy(pool, viewerId));
@@ -290,7 +289,7 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
   const talkRoles = Array.from(new Set((await review.interviewsOf(pool, ref)).map((i) => i.roleId)));
   const talkers: string[] = [];
   for (const roleId of talkRoles) talkers.push(...(await review.liveHoldersOfRole(pool, roleId)));
-  const people = [...(await deps.liveHoldersOf(ADOPTING_POWER)), ...(await finalCallHolders(pool)), ...talkers];
+  const people = [...(await applicationDeciders(deps)), ...(await finalCallHolders(pool)), ...talkers];
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
@@ -837,7 +836,7 @@ async function tellNotesAdded(deps: ReviewDeps, ref: string, interview: review.S
   const pool = deps.getPool();
   const names = await roleNamesOfApplication(pool, ref);
   const recused = new Set(await review.recusedUsers(pool, ref));
-  const people = [...(await review.liveHoldersOfRole(pool, interview.roleId)), ...(await finalCallHolders(pool)), ...(await deps.liveHoldersOf(ADOPTING_POWER))];
+  const people = [...(await review.liveHoldersOfRole(pool, interview.roleId)), ...(await finalCallHolders(pool)), ...(await applicationDeciders(deps))];
   const told = new Set<string>([authorId]);
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
