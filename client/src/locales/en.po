@@ -6400,6 +6400,11 @@ msgctxt "YourCompanions, h4"
 msgid "Today's questions · {shownToday} of {0}"
 msgstr "Today's questions · {shownToday} of {0}"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts"
+msgid "{told}, when References and proposal starts"
+msgstr "{told}, when References and proposal starts"
+
 #. placeholder {0}: d.termEnds
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
@@ -12438,9 +12443,9 @@ msgid "Your role has taken root."
 msgstr "Your role has taken root."
 
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what shortlisting does"
-msgid "Starts References and proposal, and opens the next conversation to book."
-msgstr "Starts References and proposal, and opens the next conversation to book."
+#~ msgctxt "admin gate, what shortlisting does"
+#~ msgid "Starts References and proposal, and opens the next conversation to book."
+#~ msgstr "Starts References and proposal, and opens the next conversation to book."
 
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "Draft up to three roles. The order is your preference."
@@ -50353,6 +50358,11 @@ msgctxt "CommsPeople, span"
 msgid "member"
 msgstr "member"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what shortlisting does"
+msgid "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes."
+msgstr "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes."
+
 #. placeholder {0}: n(APPLY_TEXT.why)
 #. placeholder {1}: n(VOICE_BOX_FLOOR)
 #. placeholder {2}: halfMinutes(minutesOfTalk(VOICE_BOX_FLOOR))
@@ -52375,6 +52385,11 @@ msgstr "Choose your commitment to see a suggested compensation."
 msgctxt "quest step: a document with no name"
 msgid "A document"
 msgstr "A document"
+
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+msgid "What comes next is with this application's own team."
+msgstr "What comes next is with this application's own team."
 
 #: client/src/pages/Introductions.tsx
 msgctxt "Introductions, placeholder"
@@ -59381,6 +59396,11 @@ msgstr "Posting it gives the recognition."
 msgctxt "ProfileJourney, span"
 msgid "You signed the {commitment}"
 msgstr "You signed the {commitment}"
+
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's resize handle"
+msgid "Resize {panelName}"
+msgstr "Resize {panelName}"
 
 #: client/src/components/journal/PulseTab.tsx
 msgctxt "PulseTab, h2"
@@ -77539,6 +77559,11 @@ msgstr "First question, answered yes or no with one click"
 msgctxt "voice transcription choice"
 msgid "Which service writes recordings down"
 msgstr "Which service writes recordings down"
+
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's resize handle: its width read aloud"
+msgid "{width} pixels wide"
+msgstr "{width} pixels wide"
 
 #. placeholder {0}: view.people.backfilled
 #: client/src/components/admin/comms/PathJourneyOptions.tsx

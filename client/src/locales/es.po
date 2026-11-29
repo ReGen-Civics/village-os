@@ -7541,6 +7541,12 @@ msgctxt "YourCompanions, h4"
 msgid "Today's questions · {shownToday} of {0}"
 msgstr "Preguntas de hoy · {shownToday} de {0}"
 
+# needs-native-review: who is told after a shortlist (QA P4-4), 2026-11-29
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts"
+msgid "{told}, when References and proposal starts"
+msgstr "{told}, cuando empiece Referencias y propuesta"
+
 # needs-native-review: new words, 20 Nov 2026
 #. placeholder {0}: d.termEnds
 #: client/src/components/admin/CompareTab.tsx
@@ -14631,9 +14637,9 @@ msgstr "Su rol ha echado raíces."
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what shortlisting does"
-msgid "Starts References and proposal, and opens the next conversation to book."
-msgstr "Inicia Referencias y propuesta, y abre la siguiente conversación para que la agende."
+#~ msgctxt "admin gate, what shortlisting does"
+#~ msgid "Starts References and proposal, and opens the next conversation to book."
+#~ msgstr "Inicia Referencias y propuesta, y abre la siguiente conversación para que la agende."
 
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "Draft up to three roles. The order is your preference."
@@ -59306,6 +59312,12 @@ msgctxt "CommsPeople, span"
 msgid "member"
 msgstr "miembro"
 
+# needs-native-review: the Gate's shortlist words (QA P4-4), 2026-11-29
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what shortlisting does"
+msgid "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes."
+msgstr "Cuando la primera conversación queda escrita, abre la siguiente conversación para agendar, lo que inicia Referencias y propuesta y envía su carta. Hasta entonces la solicitud sigue en Nuestra revisión y no se envía ninguna carta."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #. placeholder {0}: n(APPLY_TEXT.why)
 #. placeholder {1}: n(VOICE_BOX_FLOOR)
@@ -61681,6 +61693,12 @@ msgstr "Elija su compromiso para ver una compensación sugerida."
 msgctxt "quest step: a document with no name"
 msgid "A document"
 msgstr "Un documento"
+
+# needs-native-review: the next act is for the application's own team (QA P4-11), 2026-11-29
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+msgid "What comes next is with this application's own team."
+msgstr "Lo que sigue está en manos del equipo de esta solicitud."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
@@ -69950,6 +69968,11 @@ msgstr "Registrarlo otorga el reconocimiento."
 msgctxt "ProfileJourney, span"
 msgid "You signed the {commitment}"
 msgstr "Usted firmó {commitment}"
+
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's resize handle"
+msgid "Resize {panelName}"
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/PulseTab.tsx
@@ -91377,6 +91400,11 @@ msgstr "Primera pregunta, respondida sí o no con un clic"
 msgctxt "voice transcription choice"
 msgid "Which service writes recordings down"
 msgstr "Qué servicio transcribe las grabaciones"
+
+#: client/src/components/kit/KitPage.tsx
+msgctxt "shared kit, the side panel's resize handle: its width read aloud"
+msgid "{width} pixels wide"
+msgstr ""
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: view.people.backfilled
