@@ -12,6 +12,7 @@
 import { useId } from "react";
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { FIELD, HINT, LABEL, LINK } from "@/components/journey/look";
+import MicInput from "@/components/form/MicInput";
 import LibraryPlace, { SHELVES, shelfAnchor } from "./LibraryPlace";
 import { setFindLine, useFindLine } from "./findStore";
 import { libraryView } from "./place";
@@ -56,7 +57,7 @@ export function Rail({ view, onOpenView }: RailProps) {
         <label htmlFor={id} className={LABEL}>
           {words.find.label}
         </label>
-        <input
+        <MicInput
           id={id}
           type="search"
           enterKeyHint="search"
