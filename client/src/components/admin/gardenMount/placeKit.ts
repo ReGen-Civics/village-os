@@ -27,7 +27,7 @@ import type { GardenPlaceKey } from "@shared/gardenArt";
  * placeKit.keys.test.ts, because Admin imports this file's address helpers with the dial off: a value import of
  * @shared/gardenArt put the garden's art chunk on every /admin load, the dial off and the viewer a member.
  */
-export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba"];
+export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest"];
 import type { InboxSource } from "@shared/reviewInboxSources";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
