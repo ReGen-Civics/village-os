@@ -104,9 +104,9 @@ export default function CompareTab({ password }: { password: string }) {
         <section className={CARD} aria-labelledby="compare-list">
           <h3 id="compare-list" className="sr-only">{t({ message: "Waiting for a decision", context: "admin compare" })}</h3>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t({ message: "Category", context: "admin compare" })}>
-            <CategoryChip on={category === null} onClick={() => setCategory(null)} label={t({ message: `All (${items.length})`, context: "admin compare" })} />
+            <CategoryChip on={category === null} onClick={() => setCategory(null)} label={t({ message: "All", context: "admin compare" })} />
             {data.categories.map((c) => (
-              <CategoryChip key={c.key} on={category === c.key} onClick={() => setCategory(c.key)} label={`${categoryLabel(c.key)} (${c.count})`} />
+              <CategoryChip key={c.key} on={category === c.key} onClick={() => setCategory(c.key)} label={categoryLabel(c.key)} />
             ))}
           </div>
 
