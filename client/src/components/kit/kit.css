@@ -28,8 +28,9 @@
 /* ---------- The page skeleton ---------- */
 .kit-page {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; width: 100%; min-width: 0;
-  /* Room under the work for the phone's stack: the foot (bar and dock) and the save bar, as KitPage measures them. */
-  padding-bottom: calc(var(--kit-foot-h, 7rem) + var(--kit-save-h, 0px) + 1rem);
+  /* Room under the work for the phone's stack: the foot (bar and dock) and the save bar, as KitPage measures them, and
+     the app's tab bar under them all (.kit-foot sits at bottom: var(--tabbar-h)), so the last card clears the bar. */
+  padding-bottom: calc(var(--tabbar-h, 0px) + var(--kit-foot-h, 7rem) + var(--kit-save-h, 0px) + 1rem);
 }
 .kit-work { min-width: 0; }
 .kit-work[data-rail] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }

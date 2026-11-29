@@ -66,12 +66,13 @@ export default function AdminHeader({
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
-  const page = grounds
+  // A title the garden hands in wins (a place, or the Desk lens on the grounds); else the grounds, else the tab.
+  const page = title ?? (grounds
     ? {
         name: t({ message: "The grounds", context: "admin header, on the garden's grounds" }),
         help: t({ message: "Every admin page lives in a place here. Open one to work there.", context: "admin header, on the garden's grounds" }),
       }
-    : title ?? whatIsThis(tab);
+    : whatIsThis(tab));
   const village = villageName.trim();
   const eyebrow = village
     ? t({ message: `${village} admin`, context: "admin header" })

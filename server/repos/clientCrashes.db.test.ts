@@ -8,7 +8,8 @@
  *  - two reports racing for one window's email send one (the conditional UPDATE), and the next window sends again;
  *  - the digest holds what was recorded and not emailed, once;
  *  - Village Health reads each signature with its browsers and pages;
- *  - the retention sweep forgets old reports and crashes nobody has reported since, and keeps the rest.
+ *  - the retention sweep forgets old reports and crashes nobody has reported since, and keeps the rest;
+ *  - the crash list asks which messages a frame of ours carried (`oursMessages`), to tell our own code from an add-on.
  *
  * No TEST_DATABASE_URL: skips loudly, never passes hollowly (house rule).
  */
@@ -16,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mysql from "mysql2/promise";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import { TRIAGE_DEFAULTS, type Sighting } from "../lib/crashTriage";
-import { claimEmail, digestGroups, markDigested, recordSighting, signatureViews, sweepSightings } from "./clientCrashes";
+import { claimEmail, digestGroups, markDigested, oursMessages, recordSighting, signatureViews, sweepSightings } from "./clientCrashes";
 
 const configured = testDbConfigured();
 let db: TestDb;
@@ -101,5 +102,13 @@ describe.skipIf(!configured)("crash triage (MySQL)", () => {
     const [[k]]: any = await pool.query("SELECT COUNT(*) AS n FROM client_crash_sightings WHERE signature_id = ?", [kept.id]);
     expect(Number(o.n)).toBe(0);
     expect(Number(k.n)).toBe(1);
+  });
+
+  it("tells which messages a frame of ours carried, and none it was not asked about", async () => {
+    await recordSighting(pool, sighting({ message: "window.ethereum is undefined", visitor: "w1", now: at(2), frames: ["connect@/assets/wallet-B6yHa53f.js:1:9"] }), TRIAGE_DEFAULTS);
+    await recordSighting(pool, sighting({ message: "undefined is not an object (evaluating 'window.__firefox__.reader.x')", visitor: "w2", now: at(3), frames: [] }), TRIAGE_DEFAULTS);
+    const ours = await oursMessages(pool, ["window.ethereum is undefined", "undefined is not an object (evaluating 'window.__firefox__.reader.x')", "never reported"]);
+    expect([...ours]).toEqual(["window.ethereum is undefined"]);
+    expect([...(await oursMessages(pool, []))]).toEqual([]);
   });
 });

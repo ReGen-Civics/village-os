@@ -292,6 +292,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
   const ownRow = ground && rowsFor ? rowsFor(ground, { tab, onOpenTab }) : null;
   const views = ground && onOpenView ? viewsOf(ground) : [];
+  // An old room the place's own view already names (the Greenhouse's Season tab beside its Season view) is that view, not a
+  // second button: the view stays in the row, and while the old page is open the view is the one marked current.
+  const viewNames = new Set(views.map((v) => words(v.label)));
+  const roomRows = rows.filter((r) => !viewNames.has(r.label));
+  const foldedOpen = !openView && tab !== null ? rows.find((r) => r.key === tab && viewNames.has(r.label)) : undefined;
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
   const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
   // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
@@ -301,7 +306,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
-    : null;
+    : ground === null && lens === "desk"
+      // The Desk lens names itself, never "The grounds".
+      ? { name: t({ message: "The Desk", context: "admin header, the Desk lens on the garden's home" }), help: t({ message: "Every place as a list. Open one to work there.", context: "admin header, the Desk lens on the garden's home" }) }
+      : null;
 
   // What the person works on: the map on the grounds, or the place with its row and its page.
   const work = (
@@ -339,7 +347,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
               // A place with views of its own: its views first, its old tabs behind "More rooms", in one line.
               <nav aria-label={t({ message: `Pages in ${placeName}`, context: "admin garden, a place's pages" })} className="flex flex-wrap items-center gap-2" data-place-views="">
                 {views.map((v) => {
-                  const here = openView?.view === v.key;
+                  const here = openView?.view === v.key || (!!foldedOpen && foldedOpen.label === words(v.label));
                   return (
                     <button key={v.key} type="button" data-place-view={v.key} aria-current={here ? "page" : undefined} onClick={() => onOpenView!(ground!, v.key)}
                       className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
@@ -349,19 +357,19 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
                 {/* One of the place's old rooms is open (the Fire at ?tab=home): its rooms stand in this row, as every other
                     place's rooms do, so the row wraps like theirs. "More rooms" folds them only while a view is open. */}
-                {rows.length > 0 && !openView && tab !== null && rows.map(({ key, label }) => (
+                {roomRows.length > 0 && !openView && tab !== null && roomRows.map(({ key, label }) => (
                   <button key={key} type="button" data-admin-tab={key} aria-current={key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
                     className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
                     {label}
                   </button>
                 ))}
-                {rows.length > 0 && !(!openView && tab !== null) && (
+                {roomRows.length > 0 && !(!openView && tab !== null) && (
                   <details className="relative" data-more-rooms="">
                     <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
                       <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
                     </summary>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {rows.map(({ key, label }) => (
+                      {roomRows.map(({ key, label }) => (
                         <button key={key} type="button" data-admin-tab={key} aria-current={!openView && key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
                           className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${!openView && key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
                           {label}

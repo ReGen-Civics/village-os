@@ -218,6 +218,19 @@ describe("a place: the tab's home, its pages, and the page itself", () => {
   });
 });
 
+describe("the page's title on the garden's home (train 155, item 6)", () => {
+  it("on the Grounds lens the shell hands no title (the header says the grounds); on the Desk lens it names the Desk", () => {
+    const header = vi.fn((_title: { name: string; help: string } | null) => <div data-testid="header" />);
+    show({ header });
+    fireEvent.click(screen.getByRole("button", { name: "The Grounds" }));
+    expect(header.mock.calls.at(-1)?.[0]).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "The Desk" }));
+    expect(header.mock.calls.at(-1)?.[0]?.name).toBe("The Desk");
+    fireEvent.click(screen.getByRole("button", { name: "The Grounds" }));
+    expect(header.mock.calls.at(-1)?.[0]).toBeNull();
+  });
+});
+
 describe("the band", () => {
   it("says where the village stands on the road, with one door to it, while it has not launched", () => {
     launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };

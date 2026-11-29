@@ -187,7 +187,15 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // A press inside the sheet that moves the page (Find's result, a door) lowers it, so the page it opened is seen
+    // (live pass 3, 29 Nov 2026). The router's history events: wouter's pushState and replaceState, and Back.
+    const onMove = () => setOpen(false);
+    const moves = ["popstate", "pushState", "replaceState"] as const;
+    for (const m of moves) window.addEventListener(m, onMove);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      for (const m of moves) window.removeEventListener(m, onMove);
+    };
   }, [open]);
 
   const foldLabel = t({ message: `Fold ${panelName} away`, context: "shared kit, the side panel's fold control" });
