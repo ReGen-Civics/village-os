@@ -48,8 +48,20 @@ function lettersDoor(): Fix {
   return hasView("tower", "record") ? { kind: "address", address: viewAddress("tower", "record") } : { kind: "tab", tab: "players" };
 }
 
+/**
+ * Where a door goes. An old room opens by its whole address (`/admin?tab=<key>`), as "Answer it" always did: setting
+ * the tab alone left `place=spring&view=now` in the address, and the shell draws the view before the tab, so three of
+ * Now's doors drew the verdict again, even after a reload (end test on built10 and built11).
+ */
+export function openFix(fix: Fix, onOpenView: (view: string, params?: Record<string, string>) => void): void {
+  if (fix.kind === "view") return onOpenView(fix.view, fix.params);
+  if (fix.kind === "address") return openAddress(fix.address);
+  openAddress(`/admin?tab=${encodeURIComponent(fix.tab)}`);
+  if (fix.card) revealCard(fix.card);
+}
+
 /** One of the Spring's own pages. */
-export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
+export function View({ view, token, onOpenView }: PlaceViewProps) {
   const v = springView(view);
   const [round, setRound] = useState(0);
   const health = useSpringRead<HealthBody>("health", token, round, true);
@@ -71,15 +83,7 @@ export function View({ view, token, onOpenTab, onOpenView }: PlaceViewProps) {
     [health, failures, integrations, signing, crashes, letters, launch, capacity, platform, lanterns],
   );
 
-  const open = useCallback(
-    (fix: Fix) => {
-      if (fix.kind === "view") return onOpenView(fix.view, fix.params);
-      if (fix.kind === "address") return openAddress(fix.address);
-      onOpenTab(fix.tab);
-      if (fix.card) revealCard(fix.card);
-    },
-    [onOpenTab, onOpenView],
-  );
+  const open = useCallback((fix: Fix) => openFix(fix, onOpenView), [onOpenView]);
 
   return (
     <SpringFrame>
