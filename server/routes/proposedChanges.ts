@@ -76,8 +76,8 @@ import { listOrgRoles } from "../lib/orgChart";
 import { recordChangeOutcome, recordStagedOutcome } from "../lib/suggestionOutcome";
 import { closeStaged, closeStagedForChange, heldOf, markPublished, releaseReconsider, stagedById, type StagedRow } from "../repos/suggestionStaging";
 import { afterRelease, HELD_FOR_FILER, readReconsider, sameAsLive, stageAndSort, type Filing } from "../lib/connectorStaging";
-import { GUIDE_DRAFT_HEADER, isGuideDraft } from "../lib/guideFiling";
 import { loopbackPathRefused } from "../lib/loopbackPath";
+import { GUIDE_DRAFT_HEADER, isGuideDraft } from "../lib/guideFiling";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members" | "contentRepo" | "faqsRepo" | "seasonState" | "capabilityCtx"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
