@@ -27,6 +27,7 @@
  * The status doors answer the step, who acts next and by when, by role. The
  * scorecard door answers 404 to the applicant, as to anyone who is not on it.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import { kindOfRef, REVIEW_WORDS } from "../../shared/applicationReview";
 import { DECIDE_WORDS, OPEN_PROPOSAL_ID, openProposalHref } from "../../shared/openProposalDecide";
@@ -71,6 +72,8 @@ export const REVIEW_CLOCK_JOB = "application-review-clock";
 const NOT_HERE = { error: "not_found", message: REVIEW_WORDS.notFound };
 
 export function registerApplicationReview(app: Express, deps: DecideRouteDeps & { overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>; clientIp?(req: any): string }): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.applicationReview], applicantDoorGuard(deps));
   const { authedUser, guardCapability, getPool, overLimit } = deps;
   const now = () => (deps.now ? deps.now() : new Date());
   const work: ReviewDeps = {

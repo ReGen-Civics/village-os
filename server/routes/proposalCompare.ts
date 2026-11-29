@@ -20,6 +20,7 @@
  * NEVER A DECISION. Nothing here adopts, declines, seats or sends. No agent token reaches any of these paths:
  * `admin_request` refuses them whatever a village's list holds (`compare` in shared/agentAdmin.ts).
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { buildComparison, type CompareSources } from "../lib/proposalCompare";
@@ -61,6 +62,8 @@ export interface SplitStore {
 const CLOSED_OPEN = new Set(["declined", "withdrawn", "unconfirmed"]);
 
 export function registerProposalCompare(app: Express, deps: CompareRouteDeps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.proposalCompare], applicantDoorGuard(deps));
   const now = deps.now ?? (() => new Date());
   const sources = (): CompareSources => {
     // Asked for at the read, so a suite's own reads never touch it.

@@ -917,15 +917,25 @@ describe.skipIf(!configured)("the role that welcomes people, on the member door 
   it("reads it, is told it waits on her, and adopts it; a member without the role and an agent seated in it are refused", async () => {
     const a = await apply("Orchard steward");
     expect(a.status).toBe("awaiting-holder");
-    for (const who of ["u-ivo", AGENT]) {
-      as(who);
-      const page = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
-      expect(page.aboutYou, who).toBeNull();
-      expect(page.you, who).toMatchObject({ mayAdopt: false, holdsThePower: false });
-      expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id), who).not.toContain(a.id);
-      expect((await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`)).status, who).toBe(403);
-      expect((await h.call("POST", `/api/governance/role-applications/${a.id}/terms`, { words: { ending: "One moon." }, expectedRevision: 0 })).status, who).toBe(403);
+    as("u-ivo");
+    const outsider = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
+    expect(outsider.aboutYou).toBeNull();
+    expect(outsider.you).toMatchObject({ mayAdopt: false, holdsThePower: false });
+    expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id)).not.toContain(a.id);
+    expect((await h.call("POST", `/api/governance/role-applications/${a.id}/adopt`)).status).toBe(403);
+    expect((await h.call("POST", `/api/governance/role-applications/${a.id}/terms`, { words: { ending: "One moon." }, expectedRevision: 0 })).status).toBe(403);
+    // The agent account seated in the role is refused at the door, reading or acting (Rye: "Actually 2 is no").
+    as(AGENT);
+    for (const [m, url, body] of [
+      ["GET", `/api/governance/role-applications/${a.id}`, undefined],
+      ["POST", `/api/governance/role-applications/${a.id}/adopt`, undefined],
+      ["POST", `/api/governance/role-applications/${a.id}/terms`, { words: { ending: "One moon." }, expectedRevision: 0 }],
+    ] as const) {
+      const r = await h.call(m, url, body);
+      expect(r.status, `${m} ${url}`).toBe(403);
+      expect(r.body, `${m} ${url}`).toMatchObject({ error: "agent_account" });
     }
+    expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id)).not.toContain(a.id);
     as(WELCOMER);
     const page = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
     expect(page.aboutYou).not.toBeNull();

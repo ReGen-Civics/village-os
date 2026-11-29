@@ -702,7 +702,11 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const mine = await walk(id, WELCOMER.id);
       expect(mine.status, JSON.stringify(mine.body)).toBe(200);
       expect(mine.body.walkthrough.you).toMatchObject({ holdsPower: true, mayFirstReply: true, mayShortlist: true });
-      for (const who of [OUTSIDER.id, AGENT.id]) expect((await walk(id, who)).status, who).toBe(404);
+      expect((await walk(id, OUTSIDER.id)).status).toBe(404);
+      // An agent account is refused at the door, whatever role it sits in (Rye: "Actually 2 is no").
+      const agent = await walk(id, AGENT.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body).toMatchObject({ error: "agent_account" });
     });
 
     it("sends the first reply; never a member without the role, an agent seated in it, or her own account through the connector", async () => {

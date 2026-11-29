@@ -217,7 +217,13 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
       const other = await draft(REF, "decision");
       const doors = (letter: string) =>
         [["GET", "/api/admin/letter-drafts", undefined], ["PUT", `/api/admin/letter-drafts/${letter}`, { subject: "Thank you", body: BODY }], ["POST", `/api/admin/letter-drafts/${letter}/send`, undefined], ["POST", `/api/admin/letter-drafts/${letter}/discard`, undefined]] as const;
-      for (const who of [ANA.id, AGENT.id]) for (const [m, p, b] of doors(id)) expect((await call(m, p, b, who)).status, `${who} ${m} ${p}`).toBe(401);
+      for (const [m, p, b] of doors(id)) expect((await call(m, p, b, ANA.id)).status, `${ANA.id} ${m} ${p}`).toBe(401);
+      // An agent account is refused at the door, whatever role it sits in (Rye: "Actually 2 is no").
+      for (const [m, p, b] of doors(id)) {
+        const agent = await call(m, p, b, AGENT.id);
+        expect(agent.status, `${AGENT.id} ${m} ${p}`).toBe(403);
+        expect(agent.body, `${AGENT.id} ${m} ${p}`).toMatchObject({ error: "agent_account" });
+      }
       state.viewer = WELCOMER.id;
       const viaConnector = await fetch(`${base}/api/admin/letter-drafts`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
       expect(viaConnector.status).toBe(401);
