@@ -7,8 +7,9 @@
  *    click on it"; and of a person with no power: "They can see it as they can still do #6 and request to hold parts
  *    of it."
  *
- * A member on /admin with the village's garden on sees all ten places: the ones their own keys open are doors to a
- * page they can open, every other one is closed with "Ask to hold this". Their garden asks one thing of the server,
+ * A person on /admin with the village's garden on who holds a place's power (or is one of the welcoming role's people)
+ * sees every place, the ones open to them as doors and every other one closed with "Ask to hold this". A member with no
+ * power, and an agent account, have no garden (Rye, 28 Nov 2026, relayed). Their garden asks one thing of the server,
  * their own answer, and no admin route. With the garden off, or for a person below the member rung, /admin is today's.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,11 +72,38 @@ describe("Admin(): a member without an admin sign-in, the garden on", () => {
     expect(screen.queryByTestId("gate")).toBeNull();
   });
 
-  it("a member with no power sees every place, each closed with a way to ask", async () => {
+  it("a member with no power has no garden: /admin is today's sign-in", async () => {
     serve({ on: true, member: true, places: [], doors: {} });
     render(<Admin />);
+    expect(await screen.findByTestId("gate")).toBeTruthy();
+    expect(document.querySelector("[data-member-garden]")).toBeNull();
+  });
+
+  it("an agent account (told it is not on the member rung) has no garden", async () => {
+    serve({ on: true, member: false, places: [], doors: {} });
+    render(<Admin />);
+    expect(await screen.findByTestId("gate")).toBeTruthy();
+    expect(document.querySelector("[data-member-garden]")).toBeNull();
+  });
+
+  it("one of the welcoming role's people sees the Gate open, and every other place closed", async () => {
+    serve({ on: true, member: true, places: ["gate"], doors: { gate: "/admin?place=gate&view=coming-in" } });
+    render(<Admin />);
     await waitFor(() => expect(document.querySelector("[data-member-garden]")).toBeTruthy());
-    expect(document.querySelectorAll(".gd-closed").length).toBe(GARDEN_PLACE_KEYS.length);
+    expect(document.querySelectorAll(".gd-closed").length).toBe(GARDEN_PLACE_KEYS.length - 1);
+    expect(placeEl("gate")?.closest("a")?.getAttribute("href") ?? placeEl("gate")?.getAttribute("href")).toBe("/admin?place=gate&view=coming-in");
+  });
+
+  it("at the Gate's own address, the Gate's Coming in is drawn for them, and a place that is not theirs is not", async () => {
+    serve({ on: true, member: true, places: ["gate"], doors: { gate: "/admin?place=gate&view=coming-in" } });
+    window.history.replaceState({}, "", "/admin?place=gate&view=coming-in");
+    render(<Admin />);
+    await waitFor(() => expect(document.querySelector('[data-member-place="gate"]')).toBeTruthy());
+    cleanup();
+    window.history.replaceState({}, "", "/admin?place=store&view=now");
+    render(<Admin />);
+    await waitFor(() => expect(document.querySelector("[data-member-garden]")).toBeTruthy());
+    expect(document.querySelector("[data-member-place]")).toBeNull();
   });
 
   it("asks the server only its own answer: no admin route is read for a member's garden", async () => {
@@ -87,7 +115,7 @@ describe("Admin(): a member without an admin sign-in, the garden on", () => {
   });
 
   it("the admin sign-in is one press from the band", async () => {
-    serve({ on: true, member: true, places: [], doors: {} });
+    serve({ on: true, member: true, places: ["gate"], doors: { gate: "/admin?place=gate&view=coming-in" } });
     render(<Admin />);
     (await screen.findByRole("button", { name: "Admin sign-in" })).click();
     expect(await screen.findByTestId("gate")).toBeTruthy();

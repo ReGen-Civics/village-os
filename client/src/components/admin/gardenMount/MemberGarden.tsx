@@ -12,7 +12,9 @@
  * reads admin data: no rows, no counts and no admin pages. An admin signs in from the band.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
+import { Suspense } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { lazyPart, type OpenView, type PlaceViewProps } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
 export const ASK_TO_HOLD = "/powers";
@@ -27,15 +29,20 @@ export interface MemberGardenProps {
   onSignIn: () => void;
   /** Where "Ask to hold this" goes. Left out: the raised-hand path. */
   onAsk?: (place: GardenPlaceKey) => void;
+  /** A place's own view that is this person's door (the server's answer), drawn in place of the grounds. */
+  view?: OpenView | null;
+  /** This person's own sign-in, for the view's reads: each read keeps its own gate. */
+  token?: string;
 }
 
-export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk }: MemberGardenProps) {
+export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view = null, token = "" }: MemberGardenProps) {
   const { t } = useLingui();
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
     open.has(place) && doors[place] ? { place, href: doors[place] } : { place, closed: true, onAsk: () => ask(place) },
   );
+  const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null;
   const band = (
     <StatusBand
       label={villageName || t({ message: "The village", context: "member garden, the band when the village has no name" })}
@@ -51,9 +58,20 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
     <Garden personKey={personKey}>
       <div className="min-h-screen" data-member-garden="">
         <GardenFrame band={band}>
-          <section aria-label={t({ message: "The grounds", context: "member garden, home" })} className="block p-4 sm:p-6" style={{ ["--gd-grounds-above" as string]: "9rem" }}>
-            <Grounds className="w-full" places={states} />
-          </section>
+          {View && view ? (
+            <section className="flex flex-col gap-4 p-4 sm:p-6" data-member-place={view.place}>
+              <a href="/admin" className={GARDEN_EXIT} data-garden-home-door="">
+                <Trans context="member garden, back to the grounds from a place">The grounds</Trans>
+              </a>
+              <Suspense fallback={null}>
+                <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={() => {}} />
+              </Suspense>
+            </section>
+          ) : (
+            <section aria-label={t({ message: "The grounds", context: "member garden, home" })} className="block p-4 sm:p-6" style={{ ["--gd-grounds-above" as string]: "9rem" }}>
+              <Grounds className="w-full" places={states} />
+            </section>
+          )}
         </GardenFrame>
       </div>
     </Garden>

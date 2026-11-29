@@ -92,6 +92,7 @@ import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
+import { authToken } from "@/lib/gameApi";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
@@ -7397,10 +7398,14 @@ export default function Admin() {
   if (left) return <Redirect to={left} replace />;
   if (!password) {
     if (!adminSignIn && memberGarden.phase === "loading") return null;
-    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member) {
+    // Only a person with at least one place open to them has a garden: a member with no power, or an agent, has none.
+    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
+      // A place's own view is drawn for them only where it is their door (the server's answer): the Gate's "Coming in".
+      const door = viewNamed ? memberGarden.answer.doors[viewNamed.place] : undefined;
+      const theirs = viewNamed && door && viewFromSearch(door.slice(door.indexOf("?")))?.view === viewNamed.view ? viewNamed : null;
       return (
         <Suspense fallback={null}>
-          <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} />
+          <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />
         </Suspense>
       );
     }
