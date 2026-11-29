@@ -311,4 +311,12 @@ describe.skipIf(!DB_CONFIGURED)("an agent account on an issuing village, before 
     expect(votes.map((v) => String(v.user_id))).not.toContain(wrenId);
     expect(votes.map((v) => String(v.user_id))).not.toContain(idaId);
   });
+
+  it("THE CARD SAYS SO: Wren is named, two people can still answer, and three yeses are out of reach (round 2, the polish)", async () => {
+    const read = (await call("GET", "/api/admin/launch")).json;
+    expect(read?.vote?.openBallot?.id).toBe(launchBallot);
+    expect(read?.vote?.openBallot?.silenced).toEqual(["Wren"]);
+    expect(read?.vote?.openBallot?.canStillAnswer).toBe(2);
+    expect(read?.vote?.openBallot?.cannotCarry).toBe(true);
+  });
 });
