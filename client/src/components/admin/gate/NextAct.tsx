@@ -29,10 +29,14 @@ interface Served {
   flags: Partial<Record<ActPower, boolean>>;
 }
 
-async function read(path: string): Promise<any | null> {
+/** A refusal (403 or 404: "not here for you") is its own answer, never a failed read (QA P4-11). */
+const REFUSED = Symbol("refused");
+
+async function read(path: string): Promise<any | null | typeof REFUSED> {
   try {
     const res = await gameFetch(path, { method: "GET", cache: "no-store" });
-    return res.ok ? await res.json() : null;
+    if (res.ok) return await res.json();
+    return res.status === 403 || res.status === 404 ? REFUSED : null;
   } catch {
     return null;
   }
@@ -53,16 +57,19 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
   const OW = useOnboardingWords();
   const cfg = useGameConfig();
   const village = String(cfg?.project?.name ?? "").trim() || t({ message: "the village", context: "admin gate, the village's name when it is not known" });
-  const [served, setServed] = useState<Served | null | "failed">(null);
+  const [served, setServed] = useState<Served | null | "failed" | "not-yours">(null);
   const [live, setLive] = useState("");
   const before = useRef<{ act: GateAct | null; facts: ActFacts } | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
-    const [wt, pr] = await Promise.all([
+    const [wtRead, prRead] = await Promise.all([
       read(`/api/governance/applications/${encodeURIComponent(appId)}/walkthrough`),
       read(`/api/governance/open-proposals/${encodeURIComponent(appId)}`),
     ]);
+    if (wtRead === REFUSED) return setServed("not-yours");
+    const wt = wtRead;
+    const pr = prRead === REFUSED ? null : prRead;
     const track = wt?.walkthrough?.track;
     if (!track) return setServed("failed");
     const p = pr?.proposal;
@@ -94,11 +101,13 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
 
   // After a press: one polite line saying what is now true and who was told, and focus on the panel.
   useEffect(() => {
-    if (!served || served === "failed") return;
+    if (!served || served === "failed" || served === "not-yours") return;
     const act = actForPrimary(served.primary);
     const prev = before.current;
     if (prev && prev.act && prev.act.key !== act?.key) {
-      const subject = prev.act.subject(prev.facts);
+      // A letter that goes only at a stage is said as sent only when the application reached it (QA P4-4).
+      const reached = !prev.act.letterAt || served.now === prev.act.letterAt;
+      const subject = reached ? prev.act.subject(prev.facts) : null;
       const first = prev.facts.first;
       const next = served.next;
       setLive(subject ? wr.current.done(first, subject, next) : wr.current.doneNoLetter(next));
@@ -112,6 +121,13 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
     return (
       <section className="gate-next" data-gate-next-act="failed" role="alert">
         <p><Trans context="admin gate, the next act did not load">What comes next did not load. The page below still works.</Trans></p>
+      </section>
+    );
+  }
+  if (served === "not-yours") {
+    return (
+      <section className="gate-next" data-gate-next-act="not-yours">
+        <p><Trans context="admin gate, the next act is for the application's own team (the server answered: not here for you)">What comes next is with this application's own team.</Trans></p>
       </section>
     );
   }
