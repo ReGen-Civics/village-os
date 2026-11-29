@@ -27,7 +27,7 @@ export type AreaId = "today" | "inbox" | "people" | "village" | "events" | "conn
  * 28 Nov 2026). Written out, never imported: this file rides a chunk every member
  * downloads, and the garden's art table must not. shared/adminTabs.test.ts holds the two lists equal.
  */
-export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "frame"] as const;
+export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower", "frame"] as const;
 export type AdminPlace = (typeof ADMIN_PLACES)[number];
 
 export interface AdminTabEntry {

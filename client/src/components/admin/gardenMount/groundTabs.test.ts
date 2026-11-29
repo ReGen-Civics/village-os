@@ -62,8 +62,8 @@ describe("every admin tab has a door on the grounds", () => {
   it("no place is a dead end: it holds a tab, or it says where it leads", () => {
     for (const ground of GARDEN_PLACE_KEYS) {
       const leads = GROUND_LEADS[ground];
-      // The Macaw Nest holds only views of its own (nest/place.ts, the Agents builder's), never an old tab.
-      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string" || ground === "nest", ground).toBe(true);
+      // The Macaw Nest and the Sun Watchtower hold only views of their own (nest/place.ts, watchtower/place.ts), never an old tab.
+      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string" || ground === "nest" || ground === "watchtower", ground).toBe(true);
     }
     // The Ceiba is the road to launch, on its own page until the road is mounted.
     expect(tabsOnGround(ADMIN_TABS, "ceiba")).toEqual([]);
@@ -165,7 +165,7 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
   });
 
   it("every place names a page of its own for its door", () => {
-    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba" && ground !== "nest") expect(GROUND_FIRST[ground], ground).toBeTruthy();
+    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba" && ground !== "nest" && ground !== "watchtower") expect(GROUND_FIRST[ground], ground).toBeTruthy();
   });
 
   it("a waiting decision's page opens when it is a tab of the place the person may open, old keys settled", () => {
