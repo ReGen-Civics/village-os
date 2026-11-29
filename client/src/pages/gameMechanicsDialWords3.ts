@@ -223,6 +223,10 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The guide's dock in Admin", context: "game variable platform.admin_guide_dock, label" }),
     description: msg({ message: "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.", context: "game variable platform.admin_guide_dock, description" }),
   },
+  "platform.admin_garden": {
+    label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
+    description: msg({ message: "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.", context: "game variable platform.admin_garden, description" }),
+  },
   "ops.crash_alert_recipients": {
     label: msg({ message: "Addresses that hear about crashes", context: "game variable ops.crash_alert_recipients, label" }),
     description: msg({ message: "Email addresses that hear about crashes. An admin or founder's address also gets the notice in the app; an address with no account gets the email only. Blank tells every admin and founder. Separate addresses with commas, at most 10. A member's address is skipped, and a list with no address left to reach tells every admin and founder.", context: "game variable ops.crash_alert_recipients, description" }),
