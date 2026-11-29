@@ -16,7 +16,7 @@ import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbo
 export type Lanterns =
   | { phase: "loading" }
   | { phase: "failed" }
-  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number; towerFailed?: boolean; blockedBySource?: Partial<Record<string, number>>; listedBySource?: Partial<Record<string, number>>; failedSources?: readonly string[] };
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number; towerFailed?: boolean; blockedBySource?: Partial<Record<string, number>>; listedSources?: readonly string[]; failedSources?: readonly string[] };
 
 /** One row the list sent, as the "Needs you" strip needs it: what, since when, and where it is decided. */
 export interface WaitingRow {
@@ -59,14 +59,12 @@ export function lanternsFrom(body: unknown): Lanterns {
   if (blockedRaw && typeof blockedRaw === "object" && !Array.isArray(blockedRaw)) {
     for (const [k, v] of Object.entries(blockedRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) blockedBySource[k] = v;
   }
-  const listedRaw = (body as { listedBySource?: unknown } | null)?.listedBySource;
-  const listedBySource: Partial<Record<string, number>> = {};
-  if (listedRaw && typeof listedRaw === "object" && !Array.isArray(listedRaw)) {
-    for (const [k, v] of Object.entries(listedRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) listedBySource[k] = v;
-  }
+  // The kinds listed and never counted that have a row waiting (names only: no count of applicants is ever sent).
+  const listedRaw = (body as { listedSources?: unknown } | null)?.listedSources;
+  const listedSources = Array.isArray(listedRaw) ? listedRaw.filter((x): x is string => typeof x === "string") : [];
   const failedRaw = (body as { failedSources?: unknown } | null)?.failedSources;
   const failedSources = Array.isArray(failedRaw) ? failedRaw.filter((x): x is string => typeof x === "string") : [];
-  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, blockedBySource, listedBySource, failedSources, ...(towerWaits === undefined ? {} : { towerWaits }), ...(towerFailed ? { towerFailed } : {}) };
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, blockedBySource, listedSources, failedSources, ...(towerWaits === undefined ? {} : { towerWaits }), ...(towerFailed ? { towerFailed } : {}) };
 }
 
 /** Read once each time the grounds are shown (`enabled`), never while a page is open. */

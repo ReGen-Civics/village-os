@@ -72,9 +72,9 @@ export function placeWaits(read: Lanterns): Record<GardenPlaceKey, PlaceWaits> {
     // Rows of this place's kinds that wait and cannot apply yet still wait on the person: they light it (5b).
     for (const source of wholeLightsOf(place)) {
       for (let i = 0; i < (read.blockedBySource?.[source] ?? 0); i++) waiting.push(`blocked:${source}`);
-      // Rows the list carries and never counts (an application, a proposal from outside) wait on the person too: the
-      // Gate lights for a steward's "Your move" though no number about applicants is ever drawn.
-      for (let i = 0; i < (read.listedBySource?.[source] ?? 0); i++) waiting.push(`listed:${source}`);
+      // A kind the list carries and never counts (an application, a proposal from outside) with a row waiting on the
+      // person lights it too: the Gate lights for a steward's "Your move". The answer says only which kinds, never how many.
+      if (read.listedSources?.includes(source)) waiting.push(`listed:${source}`);
     }
     // A queue of this place's kinds that did not load leaves it unable to say it is quiet: unknown, unless something
     // it can see already waits, which lights it (5c).

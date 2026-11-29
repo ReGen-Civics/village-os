@@ -319,13 +319,14 @@ describe("the deciders' read shows each person exactly what their own queues sho
     // Never a number about applicants in the one count.
     expect(dee.counts.decisions).toBe(0);
     expect(dee.byPlace).toEqual({});
-    // Listed, by kind, for the lanterns: three proposals from outside and one application.
-    expect(dee.listedBySource).toEqual({ open: 3, application: 1 });
+    // Listed, for the lanterns, by NAME ONLY: which kinds have a row waiting on her, and no count of applicants at all.
+    expect(dee.listedSources).toEqual(["application", "open"]);
+    expect(JSON.stringify(dee.listedSources)).not.toMatch(/\d/);
     // And both kinds are the Gate's, so her Gate plaque lights where her "Your move" is drawn.
     expect([LANTERN_OF.open, LANTERN_OF.application]).toEqual(["gate", "gate"]);
     // A person refused a queue learns nothing from it: the greeter's listed rows are her own read's.
-    expect((await get("/api/admin/review/inbox", "greeter")).body.listedBySource).toEqual({ application: 2, open: 1 });
-    expect((await get("/api/admin/review/inbox", "member")).body.listedBySource).toEqual({});
+    expect((await get("/api/admin/review/inbox", "greeter")).body.listedSources).toEqual(["application", "open"]);
+    expect((await get("/api/admin/review/inbox", "member")).body.listedSources).toEqual([]);
   });
 
   it("THE COUNT IS NEVER CARRIED ACROSS PEOPLE: each answer is this person's, worked out on this read, and may not be stored", async () => {

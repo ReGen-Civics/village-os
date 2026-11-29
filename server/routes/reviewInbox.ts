@@ -45,7 +45,7 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
-import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace, listedBySource } from "../../shared/gardenInboxPlaces";
+import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace, listedSources } from "../../shared/gardenInboxPlaces";
 import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
@@ -302,8 +302,9 @@ export function register(app: Express, deps: Deps): void {
       // What else a lantern needs, by kind: rows that wait and cannot apply yet, and the queues that did not load.
       blockedBySource: blockedBySource(mergeSections(read)),
       failedSources: failedSources(read),
-      // And the rows listed and never counted (applications, proposals from outside), by kind: they light their place.
-      listedBySource: listedBySource(mergeSections(read)),
+      // And the kinds listed and never counted (applications, proposals from outside) that have a row waiting on this
+      // person, by name only: they light their place, and no count of applicants travels.
+      listedSources: listedSources(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });
