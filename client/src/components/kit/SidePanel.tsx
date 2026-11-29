@@ -22,8 +22,12 @@ export interface SidePanelProps {
   find: ReactNode;
   /** Scarlet: her greeting for this screen, the conversation and her composer (the shell's). Null when the village has her off. */
   guide: ReactNode | null;
-  /** The village has her off: one quiet line at the panel's foot. A link to turn her on only when `mayTurnOn` and `href`. */
-  guideOff?: { mayTurnOn: boolean; href?: string };
+  /**
+   * The village has her off: one quiet line at the panel's foot. A link to turn her on only when `mayTurnOn` and `href`.
+   * `reason: "key"` is the automatic off (Rye, 28 Nov 2026: on by default only once the village has offered its own AI
+   * key): the line says she waits for the key, and the door is the place the key is added (`href`).
+   */
+  guideOff?: { mayTurnOn: boolean; href?: string; reason?: "key" };
   /** The name of the Find anything part, read aloud ("Find anything"). */
   findLabel: string;
   /** The name of Scarlet's part, read aloud ("Scarlet"). */
@@ -35,6 +39,8 @@ export function SidePanel({ find, guide, guideOff, findLabel, guideLabel, classN
   const { t } = useLingui();
   const off = t({ message: "The guide is off for this village.", context: "shared kit, the side panel's foot: the village has the guide off" });
   const link = guideOff?.mayTurnOn && guideOff.href ? guideOff.href : null;
+  const forKey = guideOff?.reason === "key";
+  const needKey = t({ message: "The guide is off until the village adds its own AI key.", context: "shared kit, the side panel's foot: the guide waits for the village's own AI key" });
   return (
     <div data-kit-side-panel="" data-text-panel="" className={`kit-side ${className}`}>
       <section aria-label={findLabel} data-kit-side-find="" className={guide === null ? "kit-side-find kit-side-find-alone" : "kit-side-find"}>
@@ -49,11 +55,15 @@ export function SidePanel({ find, guide, guideOff, findLabel, guideLabel, classN
         <p className="kit-quiet kit-side-off" data-kit-side-guide-off="">
           {link ? (
             <>
-              {off}{" "}
+              {forKey ? needKey : off}{" "}
               <a className="kit-more" href={link}>
-                {t({ message: "Turn her on", context: "shared kit, the side panel's foot: the link that turns the guide on" })}
+                {forKey
+                  ? t({ message: "Add the key", context: "shared kit, the side panel's foot: the link to where the AI key is added" })
+                  : t({ message: "Turn her on", context: "shared kit, the side panel's foot: the link that turns the guide on" })}
               </a>
             </>
+          ) : forKey ? (
+            t({ message: "The guide is off until the village adds its own AI key. A founder can add it under Integrations.", context: "shared kit, the side panel's foot: the guide waits for the AI key and this person cannot add it" })
           ) : (
             t({ message: "The guide is off for this village. A founder can turn her on in Settings.", context: "shared kit, the side panel's foot: the village has the guide off and this person cannot turn her on" })
           )}

@@ -62,4 +62,16 @@ describe("SidePanel", () => {
     expect(document.querySelector("[data-kit-side-guide-off]")!.textContent).toBe("The guide is off for this village. A founder can turn her on in Settings.");
     expect(screen.queryByRole("link")).toBeNull();
   });
+
+  it("says why she is off when the village has not added its own AI key, and opens the door where the key goes", () => {
+    render(<SidePanel findLabel="Find anything" guideLabel="Scarlet" find={null} guide={null} guideOff={{ mayTurnOn: true, href: "/admin?tab=integrations", reason: "key" }} />);
+    expect(document.querySelector("[data-kit-side-guide-off]")!.textContent).toBe("The guide is off until the village adds its own AI key. Add the key");
+    expect(screen.getByRole("link", { name: "Add the key" }).getAttribute("href")).toBe("/admin?tab=integrations");
+  });
+
+  it("says the same in plain words, naming where, for a person who cannot add the key", () => {
+    render(<SidePanel findLabel="Find anything" guideLabel="Scarlet" find={null} guide={null} guideOff={{ mayTurnOn: false, href: "/admin?tab=integrations", reason: "key" }} />);
+    expect(document.querySelector("[data-kit-side-guide-off]")!.textContent).toBe("The guide is off until the village adds its own AI key. A founder can add it under Integrations.");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 });

@@ -221,7 +221,18 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
   },
   "platform.admin_guide_dock": {
     label: msg({ message: "The guide's dock in Admin", context: "game variable platform.admin_guide_dock, label" }),
-    description: msg({ message: "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.", context: "game variable platform.admin_guide_dock, description" }),
+    description: msg({ message: "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. Left on automatic, it is on once the village has added its own AI key and off until then: add the key under Integrations (in The Spring) and she appears. Choose On or Off to decide it yourself. While it is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.", context: "game variable platform.admin_guide_dock, description" }),
+    choices: {
+      "auto": {
+        label: msg({ message: "Automatic: on once the village has its own AI key", context: "game variable platform.admin_guide_dock, choice auto, label" }),
+      },
+      "true": {
+        label: msg({ message: "On", context: "game variable platform.admin_guide_dock, choice true, label" }),
+      },
+      "false": {
+        label: msg({ message: "Off", context: "game variable platform.admin_guide_dock, choice false, label" }),
+      },
+    },
   },
   "platform.admin_garden": {
     label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
