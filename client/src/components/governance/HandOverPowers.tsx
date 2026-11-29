@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { Trans } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+import { ReadLine, gardenRead, type GardenRead } from "@/components/admin/gardenMount/gardenRead";
 
 const PATH = "/api/governance/powers/hand-to-village";
 
@@ -53,11 +54,14 @@ export default function HandOverPowers() {
   const [matureOk, setMatureOk] = useState(false);
   const [stopping, setStopping] = useState<string | null>(null);
   const [why, setWhy] = useState("");
+  // A read that failed is said, with Try again (QA P9-B2): the step never silently vanishes. A refusal still draws nothing.
+  const [read, setRead] = useState<GardenRead<null>>({ phase: "loading" });
 
   const load = () =>
-    fetch(PATH, { headers: headers() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s: Standing | null) => {
+    gardenRead<Standing>(PATH, headers(), (b) => (b && typeof b === "object" ? (b as Standing) : null))
+      .then((r) => {
+        const s = r.phase === "ready" ? r.data : null;
+        setRead(r.phase === "ready" ? { phase: "ready", data: null } : { phase: r.phase });
         setStanding(s);
         // A list waiting for a signature is what a second signer is asked to sign.
         setTicked(s?.pending ? s.pending.capabilities : s && !s.gameStarted ? s.selected ?? [] : []);
@@ -67,6 +71,7 @@ export default function HandOverPowers() {
     void load();
   }, []);
 
+  if (read.phase === "failed") return <ReadLine read={read} thing={<Trans context="hand over powers, the read of the powers to hand over">The powers to hand to the village</Trans>} onRetry={() => void load()} className="space-y-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" retryClassName="underline underline-offset-4" />;
   if (!standing?.mayAct || !standing.powers) return null;
   const atLaunch = !standing.gameStarted;
   const frozen = atLaunch && !!standing.frozen;

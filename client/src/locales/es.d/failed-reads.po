@@ -32,3 +32,21 @@ msgstr "Lo que espera de usted"
 msgctxt "the Tower, the weekly brief read, named in a line that says it did not load"
 msgid "The weekly brief"
 msgstr "El resumen semanal"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, the list of votes did not load"
+msgid "The village's decisions didn't load."
+msgstr "Las decisiones de la aldea no se cargaron."
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/pages/Decisions.tsx
+msgctxt "Decisions, read the list of votes again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: a garden read that failed, 29 Nov 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the read of the powers to hand over"
+msgid "The powers to hand to the village"
+msgstr "Los poderes para entregar a la aldea"
