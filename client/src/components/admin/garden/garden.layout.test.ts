@@ -1,0 +1,133 @@
+/**
+ * THE WIDE MAP'S LAYOUT, AS GEOMETRY (the end-test lane's finding, 28 Nov 2026: the Tower's box overlapped four
+ * neighbours at 1440x900). Every place on the wide map is laid out here exactly as garden.css lays it out: its column
+ * from the table, its row's top from `wideRows`, its painting `w` units of `--gd-k` wide, its plaque under it and its
+ * quick row's line reserved under the plaque, with the stylesheet's own lengths read out of garden.css. Then, at the
+ * two lands the real frame measured (scripts/check-garden-doors.mjs: 923x600 at 1440x900, 816x500 at 1280x800, the
+ * work two thirds beside the side panel):
+ *
+ *   - no two places' boxes (painting and plaque) overlap, and none overlaps the ground picker's corner;
+ *   - a quick row, open under any one plaque, covers no other place's painting or plaque, nor the picker;
+ *   - everything stays inside the land.
+ *
+ * A plaque's width is not known without a browser, so it is taken at its widest reasonable size from its words (from
+ * 8rem to 11rem, as the stylesheet bounds it). The browser check measures the real boxes; this test holds the table
+ * and the arithmetic, and fails by name when a spot, a width or a row is moved into a neighbour.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { GARDEN_PLACE_KEYS, GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, type GardenPlaceKey } from "@shared/gardenArt";
+import { wideRows, wideUnits, wideW } from "./Grounds";
+import { GARDEN_PLACES } from "./places";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
+const css = fs.readFileSync(path.join(__dirname, "garden.css"), "utf8");
+const REM = 16;
+const rem = (name: string): number => {
+  const m = new RegExp(`${name}:\\s*([0-9.]+)rem`).exec(css);
+  if (!m) throw new Error(`garden.css has no ${name}`);
+  return Number(m[1]) * REM;
+};
+const PLAQUE_SHOWS = rem("--gd-plaque");
+const QUICK = rem("--gd-quick");
+const GAP = rem("--gd-rowgap");
+/** The plaque's height as drawn: the name's line, the second line, its padding and its edge. */
+const PLAQUE_H = 16 * 1.2 + 12 * (4 / 3) + 0.5625 * REM + 2;
+/** The picker in the land's lower right corner, two by two (measured: about 182 by 66), with its 0.5rem inset. */
+const PICKER = { w: 190, h: 70, inset: 8 };
+
+type Box = { x: number; y: number; w: number; h: number; who: string };
+const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >= 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= 1;
+
+/** A plaque's width from its words, as the stylesheet bounds it: 8rem to 11rem, padding 0.75rem a side. */
+function plaqueWidth(place: GardenPlaceKey): number {
+  const name = i18n._(GARDEN_PLACES[place].name).length * 9.2;
+  const line = Math.max(i18n._(GARDEN_PLACES[place].holds).length, "Needs you".length) * 6.6 + 16;
+  return Math.min(11 * REM, Math.max(8 * REM, Math.max(name, line) + 24));
+}
+
+function lay(W: number, H: number) {
+  const keys = [...GARDEN_PLACE_KEYS];
+  const rows = wideRows(keys);
+  const k = Math.min((H - 3 * (PLAQUE_SHOWS + QUICK) - 4 * GAP) / rows.units, (W / 4 - 12) / 26);
+  return {
+    k,
+    places: keys.map((place) => {
+      const at = rows.at[place];
+      const top = at.above * k + at.rows * (PLAQUE_SHOWS + QUICK + GAP) + GAP;
+      const cx = (GARDEN_PLACES[place].wide.x / 100) * W;
+      const sw = wideW(place) * k;
+      const sh = wideUnits(place) * k;
+      const pw = plaqueWidth(place);
+      const width = Math.max(sw, pw);
+      const sprite: Box = { x: cx - sw / 2, y: top, w: sw, h: sh, who: `${place}'s painting` };
+      const plaque: Box = { x: cx - pw / 2, y: top + sh - (PLAQUE_H - PLAQUE_SHOWS), w: pw, h: PLAQUE_H, who: `${place}'s plaque` };
+      const box: Box = { x: cx - width / 2, y: top, w: width, h: sh + PLAQUE_SHOWS, who: `${place}'s box` };
+      const row: Box = { x: cx - width / 2, y: top + sh + PLAQUE_SHOWS, w: width, h: QUICK, who: `${place}'s quick row` };
+      return { place, sprite, plaque, box, row };
+    }),
+  };
+}
+
+describe("the wide map's rows", () => {
+  it("are as tall as their tallest painting, and a shorter painting stands on the same line as its row's plaques", () => {
+    const rows = wideRows([...GARDEN_PLACE_KEYS]);
+    const tallest = [0, 1, 2].map((r) => Math.max(...GARDEN_PLACE_KEYS.filter((k) => GARDEN_PLACES[k].wide.row === r).map(wideUnits)));
+    expect(rows.units).toBeCloseTo(tallest[0] + tallest[1] + tallest[2], 2);
+    for (const k of GARDEN_PLACE_KEYS) {
+      const r = GARDEN_PLACES[k].wide.row;
+      const foot = rows.at[k].above + wideUnits(k);
+      expect(foot, k).toBeCloseTo(tallest.slice(0, r + 1).reduce((a, b) => a + b, 0), 2);
+      expect(rows.at[k].rows, k).toBe(r);
+    }
+  });
+
+  it("size each painting by its built shape", () => {
+    for (const k of GARDEN_PLACE_KEYS) expect(wideUnits(k), k).toBeCloseTo((wideW(k) * GARDEN_SPRITE_HEIGHT) / GARDEN_SPRITE_WIDTHS[k].built, 6);
+  });
+
+  it("put the Macaw Nest at the edge beside the side panel, a little apart, in the middle row", () => {
+    expect(GARDEN_PLACES.nest.wide.x).toBeGreaterThanOrEqual(85);
+    expect(GARDEN_PLACES.nest.wide.row).toBe(1);
+  });
+});
+
+describe.each([
+  { at: "1440x900", W: 923, H: 600 },
+  { at: "1280x800", W: 816, H: 500 },
+])("the wide map at $at (land $W by $H)", ({ W, H }) => {
+  const { places } = lay(W, H);
+  const picker: Box = { x: W - PICKER.inset - PICKER.w, y: H - PICKER.inset - PICKER.h, w: PICKER.w, h: PICKER.h, who: "the ground picker" };
+  const land: Box = { x: 0, y: 0, w: W, h: H, who: "the land" };
+  const inLand = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= land.w && b.y + b.h <= land.h;
+
+  it("has no two places' boxes overlapping, and none on the ground picker", () => {
+    const found: string[] = [];
+    for (let i = 0; i < places.length; i++) {
+      for (let j = i + 1; j < places.length; j++) if (hit(places[i].box, places[j].box)) found.push(`${places[i].box.who} overlaps ${places[j].box.who}`);
+      if (hit(places[i].box, picker)) found.push(`${places[i].box.who} overlaps the ground picker`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("opens every quick row on empty ground: no other painting, no plaque, not the picker", () => {
+    const found: string[] = [];
+    for (const p of places) {
+      for (const q of places) {
+        if (q === p) continue;
+        for (const b of [q.sprite, q.plaque]) if (hit(p.row, b)) found.push(`${p.row.who} covers ${b.who}`);
+      }
+      if (hit(p.row, picker)) found.push(`${p.row.who} covers the ground picker`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("keeps every place and its quick row inside the land", () => {
+    for (const p of places) {
+      expect(inLand(p.box), p.box.who).toBe(true);
+      expect(inLand(p.row), p.row.who).toBe(true);
+    }
+  });
+});
