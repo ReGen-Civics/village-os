@@ -199,4 +199,33 @@ describe.skipIf(!configured)("PUT /api/admin/seasons", () => {
     expect(ids(first)).toEqual(ids(first));
     expect(ids(first)[0]).toMatch(/^season-\d{4}-\d{2}-\d{2}$/);
   });
+
+  it("sends the Season tab the running seats that follow a season, by role, so it can say what a save would move", async () => {
+    // The Greenhouse design's C3 (28 Nov 2026): the tab said nothing before Save about the terms a save ends.
+    await repo.put({ seasons: [], cadence: "quarterly", timezone: "UTC" } as any);
+    const shown = normalizeSeasonConfig(repo.get());
+    const season = shown.seasons[1];
+    const end = civilDateInstant(season.endsOn, shown.timezone)!;
+    holdings.push(
+      { id: "hold-running", roleId: "role-steward", userId: "member-2", seasonId: season.id, termEndsAt: end, termFollowsSeason: true },
+      { id: "hold-ended", roleId: "role-steward", userId: "member-3", seasonId: season.id, termEndsAt: new Date(Date.now() - 86_400_000), termFollowsSeason: true },
+      { id: "hold-fixed", roleId: "role-steward", userId: "member-4", seasonId: season.id, termEndsAt: end, termFollowsSeason: false },
+    );
+    const handler = handlers.get("GET /api/admin/seasons")!;
+    const { res, out } = makeRes();
+    await handler({}, res);
+    const ids = (out.body.seatsFollowing as Array<{ id: string }>).map((s) => s.id);
+    // A running term that follows its season is sent; an ended term stays ended, and a fixed term never moves.
+    expect(ids).toContain("hold-running");
+    expect(ids).not.toContain("hold-ended");
+    expect(ids).not.toContain("hold-fixed");
+    expect(out.body.seatsFollowing.find((s: { id: string }) => s.id === "hold-running")).toEqual({
+      id: "hold-running",
+      roleName: "Steward",
+      seasonId: season.id,
+      termEndsAt: end.toISOString(),
+    });
+    // Nobody's name travels: a role, a season and a date.
+    expect(JSON.stringify(out.body.seatsFollowing)).not.toMatch(/member-/);
+  });
 });

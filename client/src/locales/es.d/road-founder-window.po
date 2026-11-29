@@ -1,5 +1,0 @@
-# needs-native-review: the founder role stays open until the launch vote carries, 28 Nov 2026
-#: client/src/components/admin/PlayerCard.tsx
-msgctxt "PlayerCard, who sets access while the launch vote is still ahead"
-msgid "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried."
-msgstr "Las administraciones fijan el acceso. Una persona fundadora aún puede dar el acceso de Fundación, hasta que la votación de lanzamiento de la aldea se apruebe."

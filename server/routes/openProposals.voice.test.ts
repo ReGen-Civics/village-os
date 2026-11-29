@@ -303,10 +303,10 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
     }
   });
 
-  it("keeps a full take, seven minutes at the largest size one take may be, byte for byte (the ops request of 19 Nov 2026)", async () => {
+  it("keeps a full take, five minutes at the largest size one take may be, byte for byte (the ops request of 19 Nov 2026)", async () => {
     const full = crypto.randomBytes(VOICE_NOTE_MAX_BYTES);
     WEBM.copy(full, 0, 0, WEBM.length);
-    const r = await postVoice(proposal(ticked([VOICE_NOTE_MAX_SECONDS], "Seven minutes about the land.")), [{ name: "voice-1.webm", bytes: full, type: "audio/webm" }]);
+    const r = await postVoice(proposal(ticked([VOICE_NOTE_MAX_SECONDS], "Five minutes about the land.")), [{ name: "voice-1.webm", bytes: full, type: "audio/webm" }]);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const voice = (await readOpenProposal(pool, lastId()))?.body.voice;
     expect(voice?.notes.map((n) => [n.seconds, n.size])).toEqual([[VOICE_NOTE_MAX_SECONDS, VOICE_NOTE_MAX_BYTES]]);
@@ -469,6 +469,30 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       ]);
       const onDisk = (await fs.promises.readdir(path.join(dir, id))).sort();
       expect(onDisk).toEqual([...voice!.notes, ...voice!.clips!].map((n) => `${n.id}.${n.kind}`).sort());
+    });
+
+    it("a village whose clip length was stored past 5 minutes records 5, read where the setting is read, with no migration (the lead, 28 Nov 2026)", async () => {
+      // Read here, as openProposals.test.ts does, so the suite's own import list stays as it was.
+      const { loadVariables } = await import("../lib/variables");
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.voice_clip_seconds', '420') ON DUPLICATE KEY UPDATE value = VALUES(value)");
+      await loadVariables(pool);
+      try {
+        const form = await fetch(`${base}/api/open-proposals/form`).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+        expect(form.voice).toEqual({ max: 24, seconds: VOICE_NOTE_MAX_SECONDS });
+        expect(VOICE_NOTE_MAX_SECONDS).toBe(300);
+        // The send is held to the same 5 minutes: a 6-minute clip is refused in the words that say so, a 5-minute one is kept.
+        const long = await postClips(proposal(withClips([{ field: "why", seconds: 360, words: "" }])), [{ name: "voice-1.webm", bytes: WEBM }], [{ name: "why.webm", bytes: WEBM }]);
+        expect(long).toEqual({ status: 400, body: { error: VOICE_WORDS.clipTooLong(VOICE_NOTE_MAX_SECONDS), field: "voice" } });
+        const whole = await postClips(proposal(withClips([{ field: "why", seconds: VOICE_NOTE_MAX_SECONDS, words: "" }])), [{ name: "voice-1.webm", bytes: WEBM }], [{ name: "why.webm", bytes: WEBM }]);
+        expect(whole.status, JSON.stringify(whole.body)).toBe(200);
+        expect((await readOpenProposal(pool, lastId()))?.body.voice?.clips?.map((c) => c.seconds)).toEqual([VOICE_NOTE_MAX_SECONDS]);
+      } finally {
+        await q("DELETE FROM game_variables WHERE config_key = 'org.voice_clip_seconds'");
+        await loadVariables(pool);
+      }
+      // CONTROL: with the row gone, the village's own default stands again.
+      const back = await fetch(`${base}/api/open-proposals/form`).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+      expect(back.voice).toEqual({ max: 24, seconds: 60 });
     });
 
     /** A multipart post by hand: `length` is the Content-Length it claims (null sends it chunked), `send` the bytes it writes before waiting. */

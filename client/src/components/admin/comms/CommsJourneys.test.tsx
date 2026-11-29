@@ -136,12 +136,18 @@ describe("the Journeys screen", () => {
   it("sends a test of a step, and stops one person's journey", async () => {
     const calls: Call[] = [];
     stub(calls, { on: true });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const browserAsk = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<CommsJourneys password="pw" />);
     fireEvent.click((await screen.findAllByRole("button", { name: "Send me a test" }))[0]);
     expect(await screen.findByText("Sent to admin@example.test.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    // Asked in the page first, opening on the answer that keeps them on it.
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("Nothing more from it reaches them.");
+    expect(document.activeElement?.textContent).toBe("Keep them on it");
+    expect(calls.some((c) => c.url.endsWith("/stop"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Stop it for them" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/enrollments/enr_1/stop"))).toBe(true));
+    expect(browserAsk).not.toHaveBeenCalled();
   });
 
   it("walks a person on it through the journey, with each email and why one is skipped", async () => {
