@@ -75,7 +75,7 @@ export interface Chip {
  */
 export interface MemberChip {
   kind: "member";
-  /** The Gate's own reference for it: `sa-<id>`. */
+  /** The Gate's own reference for it: the application's own id, which starts `sa-`. */
   ref: string;
   id: string;
   name: string;
@@ -209,7 +209,8 @@ export function comingInOf(
       seats,
       chip: {
         kind: "member",
-        ref: `sa-${m.id}`,
+        // A member application's id already starts `sa-`; the Gate's address carries it once.
+        ref: m.id.startsWith("sa-") ? m.id : `sa-${m.id}`,
         id: m.id,
         name,
         firstName: firstNameOf(name),
