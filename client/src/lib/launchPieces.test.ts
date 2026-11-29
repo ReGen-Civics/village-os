@@ -65,4 +65,43 @@ describe("the launch journey's shared pieces ride one file", () => {
       "pages/SetupGame.tsx -> setupGame/WaitingKeys.tsx",
     ]);
   });
+
+  it("holds no admin code: nothing the five reach statically lives in the admin folder or on the admin-on-member list", () => {
+    const listed = new Set<string>((JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts", "admin-on-member.json"), "utf8")).modules ?? []) as string[]);
+    const resolve = (from: string, spec: string): string | null => {
+      const base = spec.startsWith("@/") ? path.join(SRC, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
+      if (!base) return null;
+      for (const ext of ["", ".tsx", ".ts", "/index.tsx", "/index.ts"]) if (fs.existsSync(base + ext) && fs.statSync(base + ext).isFile()) return base + ext;
+      return null;
+    };
+    const STATIC = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g;
+    const reached = new Set<string>();
+    const stack = LAUNCH_PIECE_FILES.map((f) => path.join(COMPONENTS, f));
+    while (stack.length) {
+      const file = stack.pop() as string;
+      if (reached.has(file)) continue;
+      reached.add(file);
+      for (const m of fs.readFileSync(file, "utf8").matchAll(STATIC)) {
+        if (/^import\s+type\s/.test(m[0].trim())) continue;
+        const next = resolve(file, m[1]);
+        if (next) stack.push(next);
+      }
+    }
+    const rel = Array.from(reached).map((f) => path.relative(process.cwd(), f).replace(/\\/g, "/"));
+    expect(rel.length).toBeGreaterThan(LAUNCH_PIECE_FILES.length);
+    // Two plain fetch helpers from the admin folder ride in, through WaitingKeys, as they rode the setup game's own file on
+    // train 150. Both are on the shrink-only admin-on-member list already, and member files outside the group and the road
+    // import each directly, so the group adds no admin code to any member's fetch. Nothing else from the folder rides.
+    const fromAdmin = rel.filter((f) => f.startsWith("client/src/components/admin/") || listed.has(f)).sort();
+    expect(fromAdmin).toEqual(["client/src/components/admin/adminApi.ts", "client/src/components/admin/comms/commsSettingsApi.ts"]);
+    for (const f of fromAdmin) expect(listed.has(f), `${f} is on the list already`).toBe(true);
+    const pieces = new Set(LAUNCH_PIECE_FILES.map((f) => `components/${f}`));
+    for (const helper of fromAdmin) {
+      const name = helper.replace("client/src/", "@/").replace(/\.ts$/, "");
+      const members = Array.from(sources())
+        .filter(([file, text]) => !file.startsWith("components/admin/") && !file.startsWith("components/road/") && !file.startsWith("pages/Admin") && !pieces.has(file) && text.includes(`"${name}"`))
+        .map(([file]) => file);
+      expect(members.length, `${helper} is imported by a member file outside the group`).toBeGreaterThan(0);
+    }
+  });
 });
