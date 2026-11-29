@@ -91,7 +91,7 @@ try {
   check("--fast keeps the static guards and skips install, typecheck, build, tests and what reads dist/", () => {
     const got = listJson(["--fast"]);
     const by = (name) => got.steps.find((s) => s.name === name);
-    for (const name of ["Install", "Typecheck", "Typecheck tests", "Build", "Guard self-tests, all of them", "Bundle budget"]) {
+    for (const name of ["Install", "Typecheck", "Typecheck tests", "Download the build", "Guard self-tests, all of them", "Bundle budget"]) {
       assert.strictEqual(by(name)?.how, "skip", `${name} was not skipped by --fast`);
       assert.match(by(name).reason, /^--fast/);
     }

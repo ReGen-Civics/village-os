@@ -1,0 +1,52 @@
+# Spanish for several voice clips beside one answer, 5 minutes a clip on the application, and the 3-minute default of
+# the village's clip length (the lead, 28 Nov 2026). Usted throughout.
+# Folded into ../es.po after the merge (scripts/fold-po-fragments.mjs).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the button that adds another clip beside the same answer, 28 Nov 2026
+msgctxt "voice clip beside an answer"
+msgid "Record another clip"
+msgstr "Añadir otra grabación"
+
+# needs-native-review: one answer holds six clips at most, 28 Nov 2026
+msgctxt "voice clip beside an answer"
+msgid "This answer has {max} clips, the most one answer holds. Remove one to record another."
+msgstr "Esta respuesta tiene {max} grabaciones, el máximo para una respuesta. Quite una para grabar otra."
+
+# needs-native-review: the server's refusal for more than six clips beside one answer, 28 Nov 2026
+msgctxt "founding application refusal"
+msgid "Send up to {VOICE_CLIPS_PER_ANSWER} clips beside one answer."
+msgstr "Envíe hasta {VOICE_CLIPS_PER_ANSWER} grabaciones junto a una respuesta."
+
+# needs-native-review: the number of one clip among several beside one answer, 28 Nov 2026
+msgctxt "voice clip beside an answer: one of several"
+msgid "Clip {n}"
+msgstr "Grabación {n}"
+
+# needs-native-review: the player's name for one clip among several beside one answer, 28 Nov 2026
+msgctxt "voice clip beside an answer: one of several"
+msgid "Your voice for this answer, clip {n}"
+msgstr "Su voz para esta respuesta, grabación {n}"
+
+# needs-native-review: the remove button's name for one clip among several beside one answer, 28 Nov 2026
+msgctxt "voice clip beside an answer: one of several"
+msgid "Remove clip {n}"
+msgstr "Quitar la grabación {n}"
+
+# needs-native-review: the clips dial, now saying a clip can be added again and runs 5 minutes, 28 Nov 2026
+msgctxt "game variable org.voice_clips_max, description"
+msgid "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off."
+msgstr "En la solicitud pública de rol, cada respuesta escrita tiene un pequeño botón de grabar para que el solicitante pueda decir esa respuesta en voz alta, y grabar otra vez para añadir otro clip. Esta es la cantidad total de clips que puede llevar una solicitud, además de la nota de voz principal. Cada uno dura hasta 5 minutos. Se conservan solo cuando el solicitante marca que las personas que deciden pueden escucharlos, y se eliminan 90 días después de la decisión. 0 apaga los botones de clip."
+
+# needs-native-review: the clip-length dial, which the role application no longer reads, 28 Nov 2026
+msgctxt "game variable org.voice_clip_seconds, label"
+msgid "Longest voice clip outside the role application"
+msgstr "Duración máxima de un clip de voz fuera de la solicitud de rol"
+
+# needs-native-review: the clip-length dial, which the role application no longer reads, 28 Nov 2026
+msgctxt "game variable org.voice_clip_seconds, description"
+msgid "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing."
+msgstr "Cuánto puede durar un clip de voz en una página que no sea la solicitud pública de rol, donde cada clip dura hasta 5 minutos porque una persona del equipo escucha cada uno. Ninguna otra página graba clips de voz todavía, así que hoy esto no cambia nada."

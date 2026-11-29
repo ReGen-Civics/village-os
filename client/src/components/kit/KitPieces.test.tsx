@@ -164,4 +164,14 @@ describe("KitPlaceName", () => {
     const { container } = render(<KitPlaceName place="tower" name="The Tower" scaffolding />);
     expect(container.querySelector("img")!.getAttribute("src")).toBe(gardenSpriteUrl("tower", true));
   });
+
+  it("takes the Macaw Nest like every other place: its tree beside its name, at the painting's own shape", () => {
+    const { container } = render(<KitPlaceName place="nest" name="The Macaw Nest" line="Agents: what they did, and who directed them" />);
+    expect(screen.getByRole("heading", { level: 1, name: "The Macaw Nest" })).toBeTruthy();
+    const img = container.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe(gardenSpriteUrl("nest"));
+    // 204 by 176, drawn 56 tall.
+    expect(img.getAttribute("width")).toBe(String(Math.round((204 / 176) * 56)));
+    expect(container.querySelector("[data-kit-place-name]")?.getAttribute("data-kit-place-name")).toBe("nest");
+  });
 });

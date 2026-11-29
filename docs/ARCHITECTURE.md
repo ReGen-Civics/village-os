@@ -2012,6 +2012,54 @@ Two of the CI steps have no local `pnpm test` equivalent and both BLOCK:
   an entry in one without the other is not allowed. The first pass of this
   removed `axios`, a direct dependency carrying thirteen high advisories that
   no file imported.
+
+**How CI runs the gate: one build per run** (the lead, 28 Nov 2026: "Yes
+build once in CI"). `ci.yml`'s `build` job runs `pnpm build` once and uploads
+`dist/`. `verify`, the six `test (i/6)` shards and `browser-smoke` download it
+and run `scripts/check-dist-artifact.mjs` before anything reads it: the build
+must be of the run's own commit (`GITHUB_SHA`) and from this run, its files
+must match a digest written at build time, and `server/db/distFreshness.ts`
+must find it fresh against the sources in the job's own checkout. The
+freshness receipts were written on another runner, so there every input is
+hashed and no local mtime can vouch for one: a stale bundle is still refused
+by name. "Another runner" is decided by the checkout directory's inode and
+birth time (`scripts/lib/checkoutIdentity.mjs`), because GitHub reuses
+hostnames: on the first run, verify's runner had the build runner's hostname
+and path. A job that cannot get the build fails; none builds for itself. The
+nine jobs a green counts keep their names; `build` is a tenth in front of
+them, and a red `build` turns all nine red.
+
+The critical path BEFORE, on three main push runs (28 Nov 2026): eight jobs
+each ran their own build (50s to 1m25s); `verify` took 6m38s to 10m10s,
+`browser-smoke` 7m18s to 7m59s, the shards 7m57s to 14m10s, and the run
+13m39s to 14m44s, which is the slowest shard plus `tests-ran-once` (about
+25s). The suite started 1m32s to 2m23s into the run.
+
+AFTER, on the change's own run (46202598838): `build` 1m45s, `verify` 8m58s,
+the shards 8m22s to 10m35s (download and check 2s to 4s), `tests-ran-once`
+done at 12m52s, `browser-smoke` 12m02s of which 5m08s was its checkout failing
+to reach github.com. The suite now starts 2m37s to 2m52s in, so the path is
+about half a minute to a minute longer by construction; the slowest shard's
+Test step, which moves by minutes between identical runners, still decides
+the run. What that buys: seven fewer builds a run and one bundle under every
+job.
+
+**A push that only moves the version passes at once** (the lead, 28 Nov
+2026: such a commit "should pass straight away"). The build job's first step,
+`scripts/version-only-fast-path.mjs`, compares a pull_request push with the
+PR's previous head. It takes the fast path only when every difference is in a
+version-bump file and of the permitted kind (`package.json`'s version line,
+`PLATFORM_VERSION` in `server/lib/identity.ts`, the image tag line in
+`docker-compose.yml`, version numbers in `START_HERE.md`, additions to
+`CHANGELOG.md`), and ci's run on the previous head completed green on all
+nine jobs, testing it merged with the same base. Each run uploads a small
+`tested-tree` receipt so the next push can prove that last part. On the fast
+path, verify, the six shards, `tests-ran-once` and `browser-smoke` each run
+one step that prints the proof and pass under their own names, so the three
+required checks (`verify`, `tests-ran-once`, `browser-smoke`) are met. Main's
+push runs, an opened or reopened pull request, and any doubt run in full. The
+proof, or the reason for a full run, is in the build job's summary.
+
 Pushing `main` deploys production, so the gate is the release process:
 nothing merges red, and nothing green is assumed to work until the loop has
 closed against the artefact that ships.

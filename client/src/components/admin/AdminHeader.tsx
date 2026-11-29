@@ -39,6 +39,7 @@ export default function AdminHeader({
   defaultLocale = null,
   onHelper,
   search,
+  inline,
 }: {
   villageName: string;
   siteUrl: string;
@@ -60,6 +61,8 @@ export default function AdminHeader({
   onHelper?: () => void;
   /** The Admin search (search/AdminSearch.tsx), shown at every width. */
   search?: ReactNode;
+  /** The garden's band, folded into this row on a short window so the map keeps its height. */
+  inline?: ReactNode;
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
@@ -77,7 +80,8 @@ export default function AdminHeader({
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
       <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="min-w-0">
+        {/* With the band folded in beside it, the title gives the band the room (the help line is whole on hover). */}
+        <div className={inline ? "min-w-0 lg:max-w-xs" : "min-w-0"}>
           <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {eyebrow}
             {host && (
@@ -89,7 +93,7 @@ export default function AdminHeader({
           </p>
           <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <p className="min-w-0 max-w-full truncate text-muted-foreground">{page.help}</p>
+            <p className="min-w-0 max-w-full truncate text-muted-foreground" title={page.help}>{page.help}</p>
             {!grounds && !title && tabHasFilters(tab) && (
               <a
                 href={`#${ADMIN_FILTERS_ID}`}
@@ -103,6 +107,7 @@ export default function AdminHeader({
             )}
           </div>
         </div>
+        {inline ? <div className="hidden min-w-0 flex-1 justify-center lg:flex" data-header-inline="">{inline}</div> : null}
         <div className="flex shrink-0 items-center gap-2">
           {search}
           <div className="hidden sm:contents">{extra}</div>

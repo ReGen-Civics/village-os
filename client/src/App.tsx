@@ -229,6 +229,8 @@ const ProposedChanges = lazyPage(() => import("./pages/ProposedChanges"));
 // The deciders' one list, each queue read as the person (docs/REVIEW_INBOX_PLAN.md, lane 4a).
 const AdminReview = lazyPage(() => import("./pages/AdminReview"));
 const RoleProgress = lazyPage(() => import("./pages/RoleProgress"));
+// The road to launch inside the garden's frame, behind the village's dial (client/src/pages/AdminRoad.tsx).
+const AdminRoad = lazyPage(() => import("./pages/AdminRoad"));
 const PublicProfile = lazyPage(() => import("./pages/PublicProfile"));
 const Register = lazyPage(() => import("./pages/Register"));
 const SetPassword = lazyPage(() => import("./pages/SetPassword"));
@@ -494,6 +496,8 @@ function Router() {
       <Route path="/admin/review" component={AdminReview} />
       {/* How roles are going, its own page (the lead, 27 Nov 2026). The /admin/ path gates nothing: a circle's lead opens it too. */}
       <Route path="/admin/role-progress" component={RoleProgress} />
+      <Route path="/admin/road" component={AdminRoad} />
+      <Route path="/admin/road/:stone" component={AdminRoad} />
       <Route path="/profile" component={Profile} />
       {/* The class select. Under /profile because a party is part of who you
           are here, not a separate account setting. */}

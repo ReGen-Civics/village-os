@@ -369,6 +369,15 @@ export function planSteps(job, ctx) {
     }
     if (step.uses) {
       const action = step.uses.split("@")[0];
+      // CI builds once in its `build` job and verify downloads that dist/ (#1944). Here there
+      // is no artifact, so the download is where this tree builds its own dist/, exactly as
+      // verify used to run `pnpm build` at that point.
+      if (action === "actions/download-artifact" && step.with?.get?.("path")?.value === "dist") {
+        if (step.id) buildIds.add(step.id);
+        const plan = { ...base, command: "pnpm build", env: new Map(), category: "build", isBuild: true, needsBuild: false };
+        if (ctx.fast) return { ...plan, how: "skip", reason: "--fast: build step (CI downloads the build job's dist/; here it is built)", fastSkip: true };
+        return { ...plan, how: "bash", notes: ["CI downloads the build job's dist/; here the tree builds its own"] };
+      }
       const known = KNOWN_ACTIONS[action];
       return known
         ? { ...base, how: "skip", reason: known(ctx, step) }
@@ -396,6 +405,9 @@ export function planSteps(job, ctx) {
     if (category === "build" && step.id) buildIds.add(step.id);
     const plan = { ...base, command, env, category, detail, needsBuild, isBuild: category === "build" };
 
+    if (/check-dist-artifact\.mjs/.test(command) && !/--write\b/.test(command)) {
+      return { ...plan, how: "skip", reason: "checks the CI artifact's receipt against this run; here dist/ is this tree's own build" };
+    }
     if (/\$GITHUB_RUN_ID|\$\{?GITHUB_RUN_ATTEMPT|\bgh\s+api\b/.test(command)) {
       return { ...plan, how: "skip", reason: "reads this CI run's own record from GitHub's API; verify:local prints its own summary at the end" };
     }

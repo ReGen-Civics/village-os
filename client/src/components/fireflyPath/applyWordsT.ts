@@ -11,7 +11,7 @@
 // that imports it and skips one that only uses `msg`.
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { VOICE_NOTE_MAX_SECONDS, VOICE_NOTES_MAX, VOICE_TRANSCRIPT_MAX, VOICE_WORDS } from "@shared/voiceNotes";
+import { VOICE_CLIPS_PER_ANSWER, VOICE_NOTE_MAX_SECONDS, VOICE_NOTES_MAX, VOICE_TRANSCRIPT_MAX, VOICE_WORDS } from "@shared/voiceNotes";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
@@ -24,7 +24,7 @@ type StaticKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T
 /** The voice lines an applicant reads, by their key in VOICE_WORDS. */
 export type VoiceKey = Extract<
   StaticKeys<typeof VOICE_WORDS>,
-  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAgain" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing"
+  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing"
 >;
 
 const VOICE: Record<VoiceKey, MessageDescriptor> = {
@@ -42,7 +42,7 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   notKept: msg({ message: "Without the tick, your recordings are not sent. They stay on this page until you close it.", context: "voice invite" }),
   clipRecord: msg({ message: "Record this answer", context: "voice clip beside an answer" }),
   clipStop: msg({ message: "Stop", context: "voice clip beside an answer" }),
-  clipAgain: msg({ message: "Record again", context: "voice clip beside an answer" }),
+  clipAnother: msg({ message: "Record another clip", context: "voice clip beside an answer" }),
   clipRemove: msg({ message: "Remove clip", context: "voice clip beside an answer" }),
   clipLabel: msg({ message: "Your voice for this answer", context: "voice clip beside an answer" }),
   noTranscribe: msg({ message: "This phone can't write down your words while it records. Your recording is fine; use the mic on each answer for the text.", context: "voice invite" }),
@@ -64,6 +64,12 @@ export const voiceWord = (key: VoiceKey, i18n: I18n = appI18n): string => i18n._
 /** "You've recorded 12 clips, the most one application holds…" (VOICE_WORDS.clipsFull). */
 export const clipsFullWords = (max: number, i18n: I18n = appI18n): string =>
   i18n._(msg({ message: `You've recorded ${max} clips, the most one application holds. Remove one to record another.`, context: "voice clip beside an answer" }));
+
+/** "This answer has 6 clips, the most one answer holds…" (VOICE_WORDS.clipsFullHere, the lead, 28 Nov 2026). */
+export const clipsFullHereWords = (i18n: I18n = appI18n): string => {
+  const max = VOICE_CLIPS_PER_ANSWER;
+  return i18n._(msg({ message: `This answer has ${max} clips, the most one answer holds. Remove one to record another.`, context: "voice clip beside an answer" }));
+};
 
 /**
  * The send failed before any answer came back: no connection, or the connection dropped. The shared
@@ -107,6 +113,7 @@ const PROBLEMS: ReadonlyArray<readonly [string, MessageDescriptor]> = [
   [VOICE_WORDS.wrongType, msg({ message: "We couldn't read one of your recordings. Record it again.", context: "founding application refusal" })],
   [VOICE_WORDS.needConsent, msg({ message: "Tick that we may keep your voice note, or remove the recordings.", context: "founding application refusal" })],
   [VOICE_WORDS.transcriptTooLong, msg({ message: `Keep what we heard under ${VOICE_TRANSCRIPT_MAX} characters.`, context: "founding application refusal" })],
+  [VOICE_WORDS.tooManyClipsHere, msg({ message: `Send up to ${VOICE_CLIPS_PER_ANSWER} clips beside one answer.`, context: "founding application refusal" })],
   [VOICE_WORDS.clipWordsTooLong, msg({ message: "Keep the words with each clip under 12000 characters.", context: "founding application refusal" })],
   [VOICE_WORDS.micBlocked, VOICE.micBlocked],
   [VOICE_WORDS.noMic, VOICE.noMic],

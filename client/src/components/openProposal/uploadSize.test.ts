@@ -11,7 +11,7 @@ const blob = (size: number) => ({ size });
 const voice = (takes: number[], clips: number[] = [], consent = true) => ({
   consent,
   takes: takes.map((n) => ({ blob: blob(n) })),
-  clips: Object.fromEntries(clips.map((n, i) => [`value-${i + 1}-title`, { blob: blob(n) }])),
+  clips: clips.map((n) => ({ blob: blob(n) })),
 });
 
 describe("an application's uploads, added up", () => {

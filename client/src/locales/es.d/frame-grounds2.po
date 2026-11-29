@@ -1,0 +1,109 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Macaw Nest, the garden's eleventh place, 28 Nov 2026
+msgctxt "garden place"
+msgid "The Macaw Nest"
+msgstr "El Nido de la Guacamaya"
+
+# needs-native-review: the Macaw Nest, the garden's eleventh place, 28 Nov 2026
+msgctxt "garden place, what it holds"
+msgid "Agents: what they did, and who directed them"
+msgstr "Agentes: qué hicieron y quién los dirigió"
+
+# needs-native-review: the quick row on one line, 28 Nov 2026
+msgctxt "garden place, the quick row's last link, which opens the place"
+msgid "More"
+msgstr "Más"
+
+# needs-native-review: the quick row on one line, 28 Nov 2026
+msgctxt "garden place, the quick row's last link, read aloud"
+msgid "More rooms in {place}"
+msgstr "Más salas en {place}"
+
+# needs-native-review: the "Needs you" strip under the map, 28 Nov 2026
+msgctxt "garden needs strip, its heading"
+msgid "Needs you"
+msgstr "Le necesita"
+
+# needs-native-review: the "Needs you" strip under the map, 28 Nov 2026
+msgctxt "garden needs strip, the door to the Fire"
+msgid "See everything waiting"
+msgstr "Ver todo lo que espera"
+
+# needs-native-review: the "Needs you" strip under the map, 28 Nov 2026
+msgctxt "garden needs strip, nothing waits"
+msgid "Nothing needs you."
+msgstr "Nada le necesita."
+
+# needs-native-review: the band's short line at 1280, 28 Nov 2026
+msgctxt "garden status band, the short launch line"
+msgid "Launch: {open} open, {recommended} recommended"
+msgstr "Lanzamiento: {open} abiertos, {recommended} recomendados"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Today"
+msgstr "Hoy"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Decisions"
+msgstr "Decisiones"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "People"
+msgstr "Personas"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Words"
+msgstr "Palabras"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "What runs"
+msgstr "Lo que funciona"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Money"
+msgstr "Dinero"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Messages"
+msgstr "Mensajes"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Health"
+msgstr "Salud"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Village board"
+msgstr "Tablón"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Road to launch"
+msgstr "Hacia el inicio"
+
+# needs-native-review: a place's plaque word on the map, 16 characters or fewer, 28 Nov 2026
+msgctxt "garden place, its plaque word"
+msgid "Agents"
+msgstr "Agentes"
+
+# needs-native-review: the map's one Scenery button, 28 Nov 2026
+msgctxt "garden ground picker, its one small button"
+msgid "Scenery"
+msgstr "Paisaje"
+
+# needs-native-review: a strip card's door, 28 Nov 2026
+msgctxt "garden needs strip, a card's door"
+msgid "Open"
+msgstr "Abrir"

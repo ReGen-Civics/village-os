@@ -20,8 +20,23 @@
 #   - at that commit, package.json, PLATFORM_VERSION, a `## X.Y.Z` section in
 #     CHANGELOG.md and docker-compose.yml's default image all name the version;
 #   - no tag vX.Y.Z exists yet;
-#   - ci concluded success on a push run at exactly that commit. (The tested
-#     twin, a second way through, was retired on 26 Nov 2026: RELEASING.md.)
+#   - ci passed on that commit's tree, by one of two proofs:
+#       - THE PUSH RUN: ci concluded success on a push run at exactly that
+#         commit;
+#       - THE TRAIN'S OWN RUN (the lead, 28 Nov 2026, once every merge
+#         commit's push run since 24 Nov had come back green, 33 of 33, so
+#         the second wait had found nothing): the commit is a two-parent
+#         merge (P1, P2) of a pull request, that pull request's latest ci run
+#         at P2 went green on all nine jobs, and every job's log shows it
+#         checked out GitHub's test merge X, whose parents are exactly P1 and
+#         P2 and whose tree is the merge commit's tree. So the tree it tested
+#         is the tree tagged.
+#     A push run on the commit that finished without success refuses both.
+#     The push run still runs as before (ci.yml is unchanged); it only stops
+#     gating the tag. The tag message and the summary say which proof passed.
+#     Why the second proof is sound, and what the API does and does not
+#     expose, is in tag-release-check.mjs's header and RELEASING.md. (The
+#     tested twin, an older second way through, was retired on 26 Nov 2026.)
 #
 # THEN release.yml HAS TO RUN, and it decides whether anything publishes. It
 # asks ci again, runs the rollback check, builds, boots, and only then pushes.
@@ -64,8 +79,11 @@ jobs:
     permissions:
       # To push the tag.
       contents: write
-      # To read ci's runs on the commit.
+      # To read ci's runs on the commit, and for the second proof, the pull
+      # request's run, its jobs and their logs.
       actions: read
+      # For the second proof: which pull request the merge commit merged.
+      pull-requests: read
     outputs:
       tag: ${{ steps.check.outputs.tag }}
       sha: ${{ steps.check.outputs.sha }}
@@ -124,6 +142,14 @@ jobs:
           # The same question release.yml asks before it builds, narrowed to
           # push runs: a pull_request run tests a merge that main never held.
           gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&per_page=100" > runs.json
+          # THE SECOND PROOF's facts, the train's own run: for a merge commit,
+          # its pull request, that pull request's latest ci run, the run's
+          # jobs, the checkout line in each job's log, and the test merge
+          # commit those lines name, each read with `gh api` (GETs only).
+          # Gathered whatever the push run says, and it never fails the step:
+          # a read that failed is written into the file, and the guard below
+          # names it. It decides nothing; the guard does.
+          node scripts/tag-release-check.mjs --gather-pr-proof "$sha" > pr-proof.json
           git ls-remote --tags origin > tags.txt
           echo "commit ${sha}"
 
@@ -134,7 +160,8 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/tag-release-check.mjs --version "$VERSION" --sha "$SHA" \
-            --main-ref origin/main --ci-runs runs.json --remote-tags tags.txt
+            --main-ref origin/main --ci-runs runs.json --remote-tags tags.txt \
+            --pr-proof pr-proof.json
 
       - name: Tag and push
         id: push
@@ -142,12 +169,14 @@ jobs:
           TAG: ${{ steps.check.outputs.tag }}
           VERSION: ${{ steps.check.outputs.version }}
           TAG_SHA: ${{ steps.check.outputs.sha }}
+          # Which proof of ci passed, in one line: the push run, or the train's own run.
+          PROOF_NOTE: ${{ steps.check.outputs.proof_note }}
           HAS_BOT: ${{ secrets.RELEASE_BOT_TOKEN != '' }}
         run: |
           set -euo pipefail
           git -c user.name="village-os release train" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              tag -a "$TAG" -m "village-os ${VERSION}" "$TAG_SHA"
+              tag -a "$TAG" -m "village-os ${VERSION}" -m "${PROOF_NOTE}" "$TAG_SHA"
           # Never forced: if the tag appeared since the guard looked, the
           # remote refuses this push and nothing is overwritten.
           git push origin "refs/tags/${TAG}"
@@ -158,8 +187,8 @@ jobs:
             echo "dispatch=true" >> "$GITHUB_OUTPUT"
             how="Pushed with GITHUB_TOKEN, which starts no workflow, so the next job dispatches release.yml on ${TAG}."
           fi
-          echo "::notice::Tagged ${TAG} at ${TAG_SHA}. ${how}"
-          { echo "### Tagged ${TAG}"; echo; echo "On ${TAG_SHA}. ${how}"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Tagged ${TAG} at ${TAG_SHA}. ${how} ${PROOF_NOTE}"
+          { echo "### Tagged ${TAG}"; echo; echo "On ${TAG_SHA}. ${how}"; echo; echo "${PROOF_NOTE}"; } >> "$GITHUB_STEP_SUMMARY"
 
   # Only when the tag went out with GITHUB_TOKEN. The only job that holds
   # actions: write, and all it does is start release.yml on the tag.

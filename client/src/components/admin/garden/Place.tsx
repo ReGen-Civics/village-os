@@ -61,8 +61,14 @@
  * hears the place, then "Rooms in <place>" as a list. Where the places are
  * rows (a phone) no row is drawn: a tap on the place, then a room, is the
  * old shell's two presses. A closed place never shows one.
+ *
+ * ONE LINE, ALWAYS (the coordinator, 28 Nov 2026: four rooms wrapped to two
+ * lines and the second covered a neighbour). The row is as wide as its place
+ * and never wraps: when the rooms do not fit, it shows the first few and a
+ * last "More", which opens the place itself, where every room is. The fit is
+ * measured in the browser as the row opens.
  */
-import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenSpriteUrl } from "@shared/gardenArt";
@@ -162,6 +168,25 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
   const [focused, setFocused] = useState(false);
   const [tapped, setTapped] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  // THE QUICK ROW'S FIT: how many rooms stand on its one line. All of them until the browser says the line overflows.
+  const roomCount = rooms?.length ?? 0;
+  const [fit, setFit] = useState(roomCount);
+  const [fitFor, setFitFor] = useState(roomCount);
+  if (fitFor !== roomCount) {
+    setFitFor(roomCount);
+    setFit(roomCount);
+  }
+  const rowsOpen = !closed && lens === "grounds" && roomCount > 0 && !dismissed && (hovered || focused);
+  useLayoutEffect(() => {
+    if (!rowsOpen) {
+      // Closed again: the next opening measures afresh, at whatever width the place has then.
+      if (fit !== roomCount) setFit(roomCount);
+      return;
+    }
+    const list = wrapRef.current?.querySelector<HTMLElement>(":scope > .gd-rooms");
+    if (!list || list.clientWidth === 0) return;
+    if (list.scrollWidth > list.clientWidth + 1 && fit > 0) setFit((n) => Math.max(0, n - 1));
+  }, [rowsOpen, fit, roomCount]);
 
   if (closed) {
     const shownName = name ?? names.nameOf(place);
@@ -248,9 +273,14 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
   // A lantern that is there and not lit. Lit is already in the name ("needs you"); dark and unknown are said in the description.
   const dark = !scaffolding && !lit;
 
-  // The second line is the detail when the first is taken by "Needs you" or the scaffolding; the Desk has room for it always, the Grounds only for the caller's own words.
-  const firstIsDetail = dark;
-  const showSecond = !firstIsDetail && (note !== undefined || lens === "desk");
+  // ON THE MAP THE PLAQUE SAYS ONE SHORT WORD (the overseer, 28 Nov 2026: nothing on a plaque is ever cut with dots).
+  // A dark place shows its plaque word ("Words", "Money"); what it holds in full, or the shell's own line, is its
+  // description, heard and never cut. The Desk has room for the whole line, and shows it.
+  const onMap = lens === "grounds";
+  const plaqueWord = i18n._(GARDEN_PLACES[place].short);
+  // The second line is the detail when the first is taken by "Needs you" or the scaffolding: on the Desk only.
+  const firstIsDetail = dark && !onMap;
+  const showSecond = !dark && !onMap;
 
   const src = gardenSpriteUrl(place, scaffolding);
   const width = GARDEN_SPRITE_WIDTHS[place][scaffolding ? "scaffold" : "built"];
@@ -264,15 +294,31 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
         <span className="gd-place-name font-display text-base">{shown}</span>
         <span className="gd-place-line text-xs">
           {scaffolding ? null : <Lantern lit={lit} />}
-          {scaffolding ? <Trans context="garden place">Not built yet</Trans> : lit ? <Trans context="garden place, its lantern is lit">Needs you</Trans> : <span id={detailId}>{detail}</span>}
+          {scaffolding ? (
+            <span className="gd-place-text">
+              <Trans context="garden place">Not built yet</Trans>
+            </span>
+          ) : lit ? (
+            <span className="gd-place-text">
+              <Trans context="garden place, its lantern is lit">Needs you</Trans>
+            </span>
+          ) : onMap ? (
+            <span className="gd-place-text" aria-hidden="true">
+              {plaqueWord}
+            </span>
+          ) : (
+            <span id={detailId} className="gd-place-text">
+              {detail}
+            </span>
+          )}
         </span>
         {showSecond ? (
           <span id={detailId} className="block text-xs text-muted-foreground">
             {detail}
           </span>
         ) : firstIsDetail ? null : (
-          // The plaque on the Grounds has room for one line, and "Needs you" or the scaffolding took it. What the place
-          // holds is still said: a screen reader hears it as the place's description.
+          // The plaque on the Grounds has room for one short line. What the place holds, in full, is still said: a screen
+          // reader hears it as the place's description.
           <span id={detailId} className="sr-only">
             {detail}
           </span>
@@ -317,7 +363,9 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
   const quick = lens === "grounds" && rooms && rooms.length > 0 ? rooms : null;
   if (!quick) return door;
 
-  const showRooms = !dismissed && (hovered || focused);
+  const showRooms = rowsOpen;
+  const roomsShown = quick.slice(0, fit);
+  const more = roomsShown.length < quick.length;
   const doorOf = () => wrapRef.current?.querySelector<HTMLElement>(":scope > .gd-place") ?? null;
   const roomsOf = () => Array.from(wrapRef.current?.querySelectorAll<HTMLElement>(":scope > .gd-rooms .gd-room") ?? []);
   /** Move focus, and say whether it moved: where the row is not drawn (a phone), a room cannot take focus and the key does nothing. */
@@ -372,7 +420,7 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
       {/* After the place in reading order: a screen reader hears the place, then its rooms as a list. Each room is out of the
           tab order (Tab goes on to the next place); the arrow keys walk the row. */}
       <ul className="gd-rooms" aria-label={words.rooms(shown)}>
-        {quick.map((room) => (
+        {roomsShown.map((room) => (
           <li key={room.key}>
             {room.href ? (
               <Link href={room.href} className="gd-room" tabIndex={-1}>
@@ -385,6 +433,20 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
             )}
           </li>
         ))}
+        {more ? (
+          // The rooms that did not fit are inside the place: "More" is the place's own door.
+          <li key="gd-more" data-room-more="">
+            {href ? (
+              <Link href={href} className="gd-room" tabIndex={-1} aria-label={words.moreRooms(shown)}>
+                {words.more}
+              </Link>
+            ) : (
+              <button type="button" className="gd-room" tabIndex={-1} onClick={onOpen} disabled={!onOpen} aria-label={words.moreRooms(shown)}>
+                {words.more}
+              </button>
+            )}
+          </li>
+        ) : null}
       </ul>
     </div>
   );

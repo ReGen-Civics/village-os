@@ -4,10 +4,14 @@
  * the Spring plants (shared/adminActs/derived.ts).
  *
  * Each row's power is what its own handler asks (read on 27 Nov 2026).
+ *
+ * THEY STAND IN THE MACAW NEST (the overseer, 28 Nov 2026), where Scarlet lives: the place for agents, what they did and
+ * who directed them. Their ids keep the `guide.` they shipped with, because an id is an address that never changes
+ * (./frozenIds.ts). Their class and reason did not move with them (shared/adminActs.test.ts pins both).
  */
 import { POST, PUT, list, long, inPlace } from "./types";
 
-export const GUIDE_ACTS = inPlace("guide", [
+export const GUIDE_ACTS = inPlace("nest", [
   {
     id: "guide.dock.ask", parity: ["G4"], tab: "home", power: "admin",
     title: "Ask the guide",

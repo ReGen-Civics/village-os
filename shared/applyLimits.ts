@@ -43,7 +43,10 @@ const voiceBox = (old: number): number => Math.max(old * 3, VOICE_BOX_FLOOR);
 export const TAKE_MAX_SECONDS = 5 * 60;
 /** Takes one application carries (was 3, doubled by the lead, 19 Nov 2026). */
 export const TAKES_MAX = 6;
-/** A clip beside one answer: the fallback length when the village's setting gives none (was 60), 3 minutes. */
+/**
+ * A clip's length by default: 3 minutes (the lead, 28 Nov 2026: "Let's set the default to 3 min"). The village's
+ * `org.voice_clip_seconds` ships at this value, and applyLimits.test.ts holds the two equal.
+ */
 export const CLIP_SECONDS_DEFAULT = 180;
 /**
  * The longest a clip may run, whatever the village set: the take's 5 minutes. `clipLimitsOf` (shared/voiceNotes.ts)
@@ -51,9 +54,21 @@ export const CLIP_SECONDS_DEFAULT = 180;
  * 5 minutes, with no migration.
  */
 export const CLIP_SECONDS_CEILING = TAKE_MAX_SECONDS;
+/**
+ * A clip on the role application runs 5 minutes, as one take does, whatever the village's clip length says (the
+ * lead, 28 Nov 2026: "have it 5 min in the application like it is for each answer set"). A person from the team
+ * listens to every one, which is why the take has this cap too.
+ */
+export const APPLICATION_CLIP_SECONDS = TAKE_MAX_SECONDS;
 /** Clips one application may carry: the village's default and the platform's ceiling (were 12 and 24, doubled by the lead, 19 Nov 2026). */
 export const CLIPS_DEFAULT = 24;
 export const CLIPS_CEILING = 48;
+/**
+ * Clips beside ONE answer (the lead, 28 Nov 2026: "when people want to do more they can add multiple clips to any
+ * text or question"): as many as the main voice note has takes. Each still counts toward the application's own clip
+ * count above, so the bytes and the count an application carries are unchanged.
+ */
+export const CLIPS_PER_ANSWER = TAKES_MAX;
 
 /*
  * HOW BIG A RECORDING CAN BE. The page asks for 64 kbit/s (useVoiceRecorder.ts VOICE_BITS_PER_SECOND), but a
@@ -62,7 +77,7 @@ export const CLIPS_CEILING = 48;
  * recording is sized at 160 kbit/s, 20,000 bytes a second:
  *
  *   a 5-minute take:    300 s x 20,000 B/s = 6,000,000 bytes (5.7 MiB)
- *   a 5-minute clip:    the same, at the clip ceiling
+ *   a 5-minute clip:    the same, which is every clip on the application (APPLICATION_CLIP_SECONDS)
  *
  * A take is held to 12,000,000 bytes: room for 5 minutes at up to 320 kbit/s, twice the sized rate, and well under
  * the 25 MB (25,000,000 bytes) that Groq and OpenAI each take in one request. A clip keeps 12 MiB, three times its
