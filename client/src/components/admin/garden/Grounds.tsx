@@ -41,7 +41,7 @@
  * column across, and one of three rows down. A row is as tall as its tallest
  * painting plus one plaque and one quick row (`wideRows`), so the paintings
  * grow with the height the map has and an open quick row always lands on
- * empty ground. The ground picker tucks into the land's lower right corner.
+ * empty ground. Scenery, one small button, tucks into the land's lower right corner.
  * The host gives the box its height (GroundsHome does, from the space under
  * the shell's header); under 38rem wide the places are rows, as always.
  *
@@ -53,7 +53,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenGroundUrl } from "@shared/gardenArt";
-import { GroundPicker, useGardenGround } from "./groundPick";
+import { SceneryMenu, useGardenGround } from "./groundPick";
 import Place, { type GardenHolders, type GardenRoom } from "./Place";
 import { GARDEN_PLACES, type GardenPlaceKey } from "./places";
 import "./garden.css";
@@ -201,7 +201,7 @@ export function Grounds({ places, landImageUrl, heading, label, compact = false,
   // land's painted colours, so a picture that is slow or missing leaves the land as it always was.
   const rows = fill ? wideRows(shown.map((p) => p.place)) : null;
   const land = { "--gd-land-image": cssUrl(own ?? gardenGroundUrl(ground)), ...(rows ? { "--gd-units": rows.units } : {}) } as CSSProperties;
-  const picker = own ? null : <GroundPicker ground={ground} onChange={setGround} />;
+  const picker = own ? null : <SceneryMenu ground={ground} onChange={setGround} />;
   return (
     <nav aria-label={label ?? t({ message: "The grounds", context: "garden lens" })} className={`gd-grounds ${className}`.trim()} data-compact={compact ? "true" : undefined} data-fill={fill ? "true" : undefined} data-picker={own ? undefined : "true"}>
       {fill ? (

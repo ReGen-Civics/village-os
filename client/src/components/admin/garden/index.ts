@@ -42,7 +42,7 @@ export { SeeOldAdmin, ReturnToGarden, GARDEN_EXIT } from "./oldAdmin";
 export type { SeeOldAdminProps, ReturnToGardenProps } from "./oldAdmin";
 export { LensToggle, useGardenLens, GARDEN_LENS_KEY } from "./lens";
 export type { GardenLens, GardenLensState, LensToggleProps } from "./lens";
-export { GroundPicker, useGardenGround, GARDEN_GROUND_PICK_KEY } from "./groundPick";
+export { GroundPicker, SceneryMenu, useGardenGround, GARDEN_GROUND_PICK_KEY } from "./groundPick";
 export type { GardenGroundState, GroundPickerProps } from "./groundPick";
 export { RenamePlace, usePlaceNames, GARDEN_NAMES_KEY } from "./placeNames";
 export type { PlaceNames, RenamePlaceProps } from "./placeNames";

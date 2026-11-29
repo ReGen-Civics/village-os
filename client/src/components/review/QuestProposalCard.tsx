@@ -20,6 +20,8 @@ import { useEffect, useState } from "react";
 import { PROPOSE_QUEST_MODULE } from "@shared/questIdeas";
 import WorkValueEditor, { draftFrom, usePayOptions, type WorkValueDraft } from "@/components/WorkValueEditor";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export interface QuestCard {
   id: string;
@@ -92,8 +94,8 @@ export default function QuestProposalCard({
       <p className="text-xs text-foreground mt-4 font-medium">
         <Trans context="QuestProposalCard, p">What goes on the board, where anyone can read it. Take out anything that would name or reach a person.
       </Trans></p>
-      <input aria-label={t({ message: "Quest title", context: "QuestProposalCard, aria-label" })} value={typed.title} onChange={set("title")} className={`w-full mt-2 ${field}`} />
-      <textarea
+      <MicInput aria-label={t({ message: "Quest title", context: "QuestProposalCard, aria-label" })} value={typed.title} onChange={set("title")} className={`w-full mt-2 ${field}`} />
+      <GrowingTextField
         aria-label={t({ message: "What the quest asks", context: "QuestProposalCard, aria-label" })}
         value={typed.description}
         onChange={set("description")}
@@ -116,6 +118,7 @@ export default function QuestProposalCard({
       </div>
       <div className="flex flex-wrap gap-2 mt-2">
         <input
+          inputMode="numeric"
           aria-label={t({ message: "Stay credits, in nights", context: "QuestProposalCard, aria-label" })}
           placeholder={t({ message: "Nights, optional", context: "QuestProposalCard, placeholder" })}
           value={typed.stayCreditReward}
@@ -126,7 +129,7 @@ export default function QuestProposalCard({
 
       <label className="block text-xs text-foreground mt-4 font-medium">
         Why, if you reject it (optional). A proposer who was signed in reads this in their notice.
-        <textarea
+        <GrowingTextField
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           maxLength={2000}

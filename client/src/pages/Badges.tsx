@@ -17,6 +17,7 @@ import { Bloom, SeedGlint, TendingHands } from "@/components/sacred/living";
 import { ExamplesBanner } from "@/components/ExamplesBanner";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -186,7 +187,7 @@ export default function Badges() {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t({ message: "e.g. carpentry", context: "Badges, placeholder" })}
+                <MicInput value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t({ message: "e.g. carpentry", context: "Badges, placeholder" })}
                   className="flex-1 text-sm border border-border rounded-lg px-3 py-2" />
                 <button
                   onClick={() => { if (skill.trim()) { call("/api/badges/skills", "POST", { tag: skill }); setSkill(""); } }}

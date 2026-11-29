@@ -49,6 +49,7 @@ import BatchCard, { HistoryBatch } from "@/components/proposals/BatchCard";
 import ChangeCard, { DecidedCard, faceWords } from "@/components/proposals/ChangeCard";
 import { setAt } from "@/components/proposals/ProposalEditor";
 import type { Batch, Decided, Problem, Proposal, ReviewPayload } from "@/components/proposals/reviewTypes";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -359,7 +360,7 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
                 <span className={LABEL}>
                   <Trans context="proposed changes: filter">Find a code</Trans>
                 </span>
-                <input
+                <MicInput
                   type="search"
                   inputMode="text"
                   autoCapitalize="characters"

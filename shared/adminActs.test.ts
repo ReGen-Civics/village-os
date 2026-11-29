@@ -344,11 +344,7 @@ describe("the two complete sets", () => {
 
   it("every act names a place the garden has, and every place holds something", () => {
     for (const a of ADMIN_ACTS) expect(ADMIN_PLACES as readonly string[], a.id).toContain(a.place);
-    // "guide" holds nothing since her acts moved to the Macaw Nest and the Village brain to the Library (the overseer,
-    // 28 Nov 2026). It stays in the list until the overseer rules on removing it; it is held empty here so that a new
-    // act placed there is seen and questioned.
-    const EMPTY_BY_RULING = new Set<string>(["guide"]);
-    for (const place of ADMIN_PLACES) expect(ADMIN_ACTS.some((a) => a.place === place), place).toBe(!EMPTY_BY_RULING.has(place));
+    for (const place of ADMIN_PLACES) expect(ADMIN_ACTS.some((a) => a.place === place), place).toBe(true);
   });
 
   it("every act on a tab names a tab that exists, and takes its module from the tab", () => {

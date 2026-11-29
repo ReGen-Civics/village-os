@@ -3,7 +3,7 @@
  * pulled the whole garden onto the members' side. This list is the kit's table of contents.
  */
 export { SidePanel, type SidePanelProps } from "./SidePanel";
-export { KitPage, useKitDock, useWide, WIDE_QUERY, type KitPageProps } from "./KitPage";
+export { KitPage, KitPageContext, useKitDock, useWide, WIDE_QUERY, type KitPageContextValue, type KitPageProps } from "./KitPage";
 export { KitTextBox, KitComposer } from "./textBox";
 export {
   KitAct,

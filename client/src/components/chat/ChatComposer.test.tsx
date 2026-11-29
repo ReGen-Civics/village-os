@@ -83,6 +83,7 @@ function Chat({
   maxLength,
   plainEnter = false,
   follow,
+  onSpoken,
 }: {
   draftKey?: string;
   onSent?: (words: string) => void;
@@ -90,6 +91,7 @@ function Chat({
   maxLength?: number;
   plainEnter?: boolean;
   follow?: unknown;
+  onSpoken?: (phrase: string) => void;
 }) {
   const [draft, setDraft] = useChatDraft(draftKey);
   return (
@@ -107,6 +109,7 @@ function Chat({
       sendLabel="Send"
       {...(plainEnter ? { enterSends: false, minRows: 2 } : {})}
       follow={follow}
+      onSpoken={onSpoken}
     />
   );
 }
@@ -700,6 +703,34 @@ describe("the draft", () => {
       if (real) Object.defineProperty(window, "sessionStorage", real);
       else delete (window as { sessionStorage?: Storage }).sessionStorage;
     }
+  });
+});
+
+describe("what was heard, told to the page", () => {
+  // The box is mounted, which is always so in practice: the words go in at the caret AND the page is told, the path
+  // Scarlet's dock reads for its "You said" line (a composed tree once returned before telling it).
+  it("with the box mounted, puts a spoken phrase at the caret and tells the page, never sending", () => {
+    const spoken: string[] = [];
+    const sent: string[] = [];
+    render(<Chat draftKey="companion:heard" onSent={(w) => sent.push(w)} onSpoken={(p) => spoken.push(p)} />);
+    fireEvent.change(box(), { target: { value: "We need on Thursdays" } });
+    act(() => box().focus());
+    box().setSelectionRange(7, 7);
+    act(() => mic.onText?.("help in the kitchen"));
+    expect(box()).toHaveValue("We need help in the kitchen on Thursdays");
+    expect(spoken).toEqual(["help in the kitchen"]);
+    expect(sent).toEqual([]);
+  });
+
+  it("CONTROL: typing tells the page nothing, and a page that does not listen still gets the words", () => {
+    const spoken: string[] = [];
+    render(<Chat draftKey="companion:typed" onSpoken={(p) => spoken.push(p)} />);
+    fireEvent.change(box(), { target: { value: "typed by hand" } });
+    expect(spoken).toEqual([]);
+    cleanup();
+    render(<Chat draftKey="companion:deaf" />);
+    act(() => mic.onText?.("spoken with nobody listening"));
+    expect(box()).toHaveValue("spoken with nobody listening");
   });
 });
 

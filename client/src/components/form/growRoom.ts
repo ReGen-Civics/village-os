@@ -50,6 +50,15 @@ export function splitLayout(className = ""): { outer: string; inner: string; siz
   return { outer: outer.join(" "), inner: inner.join(" "), sized };
 }
 
+/**
+ * The frame's display: the page's own when it gave one (`hidden sm:block`), a block where the box has a width, and
+ * otherwise an inline block that shrinks to the box, as the bare box sat before.
+ */
+export function frameDisplay(outer: string, sized: boolean, align = "align-top"): string {
+  if (/(?:^|\s)(?:hidden|block|inline|inline-block)(?=\s|$)/.test(outer)) return "";
+  return sized ? "block" : `inline-block max-w-full ${align}`;
+}
+
 /** The height that shows every line of a border-box textarea: its content's height plus its own borders. */
 export function growHeight(scrollHeight: number, offsetHeight: number, clientHeight: number): number {
   return scrollHeight + Math.max(0, offsetHeight - clientHeight);

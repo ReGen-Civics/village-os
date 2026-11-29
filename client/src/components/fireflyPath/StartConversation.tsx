@@ -19,6 +19,7 @@ import { CONVERSATION_WHY_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFI
 import { addressProblem } from "@shared/comms/address";
 import { applyWordT, notSentWords } from "./applyWordsT";
 import type { SentNote } from "./Thresholds";
+import MicInput from "@/components/form/MicInput";
 
 export interface TalkRole {
   id: string;
@@ -151,7 +152,7 @@ export default function StartConversation({
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="talk-name" className={`mb-2 block ${LABEL}`}>{t({ message: "Your name", context: "open proposal field" })}</label>
-            <input id="talk-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} py-3`} {...on("name")} />
+            <MicInput id="talk-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} py-3`} {...on("name")} />
             {at("name")}
           </div>
           <div>

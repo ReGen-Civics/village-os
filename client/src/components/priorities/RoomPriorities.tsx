@@ -25,6 +25,7 @@ import HarvestPlant, { HarvestWord } from "@/components/sessions/HarvestPlant";
 import { ServesChip, ServesPicker } from "@/components/sessions/ServesPicker";
 import { BTN_QUIET, BTN_SECONDARY, CHIP, HINT, INPUT, LABEL_CAPS, SOFT } from "@/components/sessions/roomUi";
 import { dayWords, useStatusLabel } from "./priorityWords";
+import MicInput from "@/components/form/MicInput";
 
 type Write = (path: string, method: string, body: unknown) => Promise<boolean>;
 
@@ -60,7 +61,7 @@ function LineForm({ person, view, busy, write, onDone }: { person: RoomTop; view
         if (await write("/tops", "POST", mine ? { text, servesGoalId: serves } : { text, servesGoalId: serves, forNo: person.no })) onDone();
       }}
     >
-      <input
+      <MicInput
         className={`${INPUT} min-w-0 flex-1`}
         aria-label={mine ? t`Your top priority this week` : t({ message: `Top priority for ${person.name}`, context: "meeting room, a host types a person's top priority for the week" })}
         placeholder={t({ message: "One line", context: "placeholder for a top priority" })}

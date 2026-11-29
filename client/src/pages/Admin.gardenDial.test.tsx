@@ -157,6 +157,49 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     expect(document.querySelector("[data-garden-pages] main")).toBeTruthy();
   });
 
+  it("a link to an old tab's address pressed inside a place draws that tab with no reload, and Back returns", async () => {
+    // The Hall's "Open the form" and "Read the report" are the review list's own links (wouter's navigate), not doors.
+    const { navigate } = await import("wouter/use-browser-location");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy());
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(document.querySelector('[data-admin-tab="submissions"]')?.getAttribute("aria-current")).toBe("page"));
+    expect(screen.queryByRole("heading", { level: 1, name: "FAQs" })).toBeNull();
+    expect(here()).toBe("/admin?tab=submissions");
+    window.history.back();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy());
+    expect(here()).toBe("/admin?tab=faqs");
+  });
+
+  it("with unsaved edits open, that link asks first with the tab switch's words: stay keeps the page, the edits and the address", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { setUnsaved, unsavedCount, resetUnsavedForTests } = await import("@/lib/unsavedChanges");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy());
+    setUnsaved("faq-draft", 2);
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    window.confirm = ask;
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(here()).toBe("/admin?tab=faqs"));
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(String((ask.mock.calls[0] as unknown[])[0])).toMatch(/changes that are not saved/);
+    expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy();
+    expect(unsavedCount()).toBe(2);
+
+    // Leave anyway: asked once more, and the other tab draws.
+    ask.mockImplementation(() => true);
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(document.querySelector('[data-admin-tab="submissions"]')?.getAttribute("aria-current")).toBe("page"));
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(here()).toBe("/admin?tab=submissions");
+    resetUnsavedForTests();
+  });
+
   it("a village that turned it on opens on the garden at once on the next visit", async () => {
     localStorage.setItem(GARDEN_DIAL_KEPT, "1");
     serve("on");

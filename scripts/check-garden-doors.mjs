@@ -2,7 +2,10 @@
 /**
  * THE GARDEN'S DOORS, IN A REAL BROWSER, INSIDE THE REAL TWO THIRDS.
  *
- *   node scripts/check-garden-doors.mjs [--rooms 1..4] [--shots <dir>] [--shot-place <key>]
+ *   node scripts/check-garden-doors.mjs [--rooms 1..4] [--shots <dir>] [--shot-place <key>] [--fold-band]
+ *
+ * `--fold-band` draws the band folded into the header's row (the garden lane's fold below about 860 tall), so the
+ * map's height with the fold can be measured before the shell has it.
  *
  * It renders the real Grounds as the shell will: the garden's scope, a stand-in for Admin's header, the real status
  * band (its short line, the lens toggle, the road's door and the old admin's door), and under them the shared kit's
@@ -19,7 +22,9 @@
  *
  * And once per width, with no row open:
  *
- *   4. no two places' boxes (`.gd-place`, the painting and its plaque) overlap, and none overlaps the ground picker;
+ *   4. no two places' boxes (`.gd-place`, the painting and its plaque) overlap, and none overlaps the Scenery button;
+ *      no painting's box crosses any plaque's name box (`.gd-place-name`), its own included; and nothing on a plaque
+ *      or a strip card is cut (its text wider than its box, or drawn with an ellipsis or a line clamp);
  *   5. every place stands inside the land, with its quick row's reserved line;
  *   6. it prints each painting's width against today's (the map before this layout: as wide as
  *      max(38rem, (window height - 19rem - 1.75rem) * 10 / 9), each painting `w` percent of that), and the smallest.
@@ -91,9 +96,9 @@ const ALL = GARDEN_PLACE_KEYS.map((place) => ({
   rooms: ROOMS.map((label) => ({ key: label.toLowerCase(), label, href: "/admin/" + place + "/" + label.toLowerCase() })),
 }));
 const NEEDS = [
-  { key: "p1", place: "hall", what: "Proposal: winter work days", who: { name: "Gus" }, since: "Since 21 Nov", door: { label: "Open proposal", href: "/admin/review/p1" } },
-  { key: "a1", place: "gate", what: "Asks to join the village", who: { name: "Tomas" }, since: "Since Tue 24 Nov", door: { label: "Open application", href: "/admin/gate/a1" } },
-  { key: "m1", place: "tower", what: "Two emails failed", who: { name: "Eli" }, since: "Since Thu 26 Nov", door: { label: "Open them", href: "/admin/tower/m1" } },
+  { key: "p1", place: "hall", what: "Proposal: winter work days", who: { name: "Gus" }, since: "Since 21 Nov", door: { href: "/admin/review/p1" } },
+  { key: "a1", place: "gate", what: "Asks to join the village", who: { name: "Tomas" }, since: "Since Tue 24 Nov", door: { href: "/admin/gate/a1" } },
+  { key: "m1", place: "tower", what: "Two emails failed", who: { name: "Eli" }, since: "Since Thu 26 Nov", door: { href: "/admin/tower/m1" } },
 ];
 const h = React.createElement;
 
@@ -111,6 +116,7 @@ function Guide() {
     h(KitComposer, { id: "doors-ask", value: text, onChange: setText, onSend: () => setText(""), label: "Ask Scarlet", labelClassName: "sr-only", sendLabel: "Ask Scarlet" }));
 }
 
+const FOLD = __FOLD_BAND__;
 function Page() {
   const [lens, setLens] = useState("grounds");
   const top = useRef(null);
@@ -127,10 +133,21 @@ function Page() {
   const vars = { "--kit-panel-top": (above + 16) + "px", "--kit-sticky-top": (above + 16) + "px" };
   return h(Garden, null,
     h("div", { ref: top },
-      h("header", { style: { height: "88px", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 2rem", borderBottom: "1px solid var(--garden-line)" } },
-        h("p", { style: { margin: 0, fontSize: ".75rem", letterSpacing: ".08em", textTransform: "uppercase", color: "var(--garden-ink-soft)" } }, "Stand-in for Admin's header"),
-        h("h1", { className: "font-display", style: { margin: 0, fontSize: "1.5rem", color: "var(--garden-ink)" } }, "The grounds")),
-      h(StatusBand, {
+      h("header", { style: { height: "88px", display: "flex", alignItems: "center", gap: "1rem", padding: "0 2rem", borderBottom: "1px solid var(--garden-line)" } },
+        h("div", { style: { display: "flex", flexDirection: "column", justifyContent: "center", flex: "none" } },
+          h("p", { style: { margin: 0, fontSize: ".75rem", letterSpacing: ".08em", textTransform: "uppercase", color: "var(--garden-ink-soft)" } }, "Stand-in for Admin's header"),
+          h("h1", { className: "font-display", style: { margin: 0, fontSize: "1.5rem", color: "var(--garden-ink)" } }, "The grounds")),
+        // --fold-band: the band's line and its doors folded into the header's own row.
+        FOLD ? h("div", { style: { flex: "1 1 auto", minWidth: 0 } }, h(StatusBand, {
+          label: "Launch · 10 open",
+          sentence: "Journey to Launch: 10 blocking items open · 11 recommended remaining",
+          short: short(10, 11),
+          action: { label: "See the road to launch", href: "/journey-to-launch" },
+          switches: h(LensToggle, { lens, onChange: setLens }),
+          exit: h(SeeOldAdmin, { onPress: () => {} }),
+          className: "doors-folded-band",
+        })) : null),
+      FOLD ? null : h(StatusBand, {
         label: "Launch · 10 open",
         sentence: "Journey to Launch: 10 blocking items open · 11 recommended remaining",
         short: short(10, 11),
@@ -160,7 +177,7 @@ function doorsPage() {
   return {
     name: "garden-doors-page",
     resolveId: (id) => (id === ENTRY_ID ? "\0garden-doors-entry.js" : null),
-    load: (id) => (id === "\0garden-doors-entry.js" ? ENTRY.replace("__ROOM_COUNT__", String(roomCount)) : null),
+    load: (id) => (id === "\0garden-doors-entry.js" ? ENTRY.replace("__ROOM_COUNT__", String(roomCount)).replace("__FOLD_BAND__", String(foldBand)) : null),
     configureServer(server) {
       // The painted art ships in server/assets/garden and the Express server hands it out at /images/garden.
       server.middlewares.use((req, res, next) => {
@@ -212,12 +229,22 @@ const shotsDir = flag("--shots");
 const shotPlace = flag("--shot-place") ?? "hall";
 /** How many of the four stand-in rooms each place carries (`--rooms N`, default 4). */
 const roomCount = Math.min(4, Math.max(1, Number(flag("--rooms") ?? 4) || 4));
+const foldBand = args.includes("--fold-band");
 
 const rectText = (r) => `[x ${r.x.toFixed(1)}..${(r.x + r.w).toFixed(1)}, y ${r.y.toFixed(1)}..${(r.y + r.h).toFixed(1)}]`;
 const overlaps = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >= MIN_OVERLAP_PX && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= MIN_OVERLAP_PX;
 const inside = (a, b) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5;
 /** Today's map width at a window (garden.css before this layout, the shell's 19rem above it and the picker's line). */
 const todayWidth = (vp) => Math.max(608, ((vp.height - 304 - 28) * 10) / 9);
+/**
+ * TODAY'S PAINTINGS, MEASURED: each sprite's box width on D (wt/garden-mount at 36939d67, PR #1954), on a real server
+ * by the garden lane (28 Nov 2026). The Macaw Nest is new and has no figure there; it is held to the Hall's, the
+ * painting of its own width. Check 7: no painting here is narrower than its figure.
+ */
+const TODAY_PX = {
+  1280: { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109 },
+  1440: { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114 },
+};
 
 /** Runs in the page: where every place's door, painting, plaque and row stand right now (viewport coordinates). */
 function measure() {
@@ -227,7 +254,17 @@ function measure() {
   };
   const land = document.querySelector(".gd-land");
   const picker = document.querySelector(".gd-picker-corner");
+  // Text that is cut: wider than its own box, or drawn with an ellipsis or a line clamp.
+  const cut = [...document.querySelectorAll(".gd-place-name, .gd-place-text, .gd-need-what, .gd-need-name, .gd-need-door")]
+    .filter((el) => {
+      const cs = getComputedStyle(el);
+      const clipped = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+      return clipped || cs.textOverflow === "ellipsis" || (cs.webkitLineClamp && cs.webkitLineClamp !== "none");
+    })
+    .map((el) => `${el.className.split(" ")[0]} "${el.textContent}"`);
   return {
+    cut,
+    units: land ? Number(land.style.getPropertyValue("--gd-units")) || 0 : 0,
     land: land ? box(land) : null,
     picker: picker && picker.offsetParent ? box(picker) : null,
     places: [...document.querySelectorAll("a.gd-place[href]")].map((door) => {
@@ -236,7 +273,9 @@ function measure() {
       const plaque = door.querySelector(".gd-plaque");
       const rows = wrap?.querySelector(":scope > .gd-rooms");
       const items = rows ? [...rows.querySelectorAll(":scope > li")] : [];
+      const name = door.querySelector(".gd-place-name");
       return {
+        name: name ? box(name) : null,
         href: door.getAttribute("href"),
         key: door.getAttribute("data-place"),
         open: wrap?.getAttribute("data-rooms-open") === "true",
@@ -283,7 +322,7 @@ async function checkWidth(browser, base, viewport, results, scales) {
   const { page, problems } = await openPage(browser, base, viewport);
   if (shotsDir) {
     fs.mkdirSync(shotsDir, { recursive: true });
-    await page.screenshot({ path: path.join(shotsDir, `grounds2-real-${viewport.width}.png`) });
+    await page.screenshot({ path: path.join(shotsDir, `grounds2-real-${viewport.width}${foldBand ? "-folded" : ""}.png`) });
   }
   // 4, 5 and 6: the resting map.
   const rest = await page.evaluate(measure);
@@ -296,15 +335,39 @@ async function checkWidth(browser, base, viewport, results, scales) {
       const b = rest.places[j];
       if (overlaps(placeBox(a), placeBox(b))) mapFails.push(`${a.key}'s box ${rectText(placeBox(a))} overlaps ${b.key}'s box ${rectText(placeBox(b))}`);
     }
-    if (rest.picker && overlaps(placeBox(a), rest.picker)) mapFails.push(`${a.key}'s box ${rectText(placeBox(a))} overlaps the ground picker ${rectText(rest.picker)}`);
+    if (rest.picker && overlaps(placeBox(a), rest.picker)) mapFails.push(`${a.key}'s box ${rectText(placeBox(a))} overlaps the Scenery button ${rectText(rest.picker)}`);
     if (rest.land && !inside(placeBox(a), rest.land)) mapFails.push(`${a.key}'s box ${rectText(placeBox(a))} leaves the land ${rectText(rest.land)}`);
+    for (const b of rest.places) if (a.sprite && b.name && overlaps(a.sprite, b.name)) mapFails.push(`${a.key}'s painting ${rectText(a.sprite)} crosses ${b.key}'s name ${rectText(b.name)}`);
   }
+  for (const c of rest.cut) mapFails.push(`cut: ${c}`);
   const tw = todayWidth(viewport);
   const scale = rest.places
     .filter((p) => p.sprite && p.key !== "nest")
     .map((p) => ({ key: p.key, scale: p.sprite.w / ((todayW[p.key] * tw) / 100), px: p.sprite.w }));
-  scales.push({ width: viewport.width, land: rest.land, scale });
-  results.push({ width: viewport.width, key: "(map)", opened: true, fails: mapFails, note: [`${rest.places.length} places, land ${rest.land ? `${rest.land.w.toFixed(0)}x${rest.land.h.toFixed(0)}` : "none"}`] });
+  // What the land's height would need to be for every painting to be at least today's: one unit of painting is today's
+  // width over 100, and the rows hold `units` of them (the plaques and quick rows stay as they are).
+  const fire = rest.places.find((p) => p.key === "fire");
+  const kNow = fire?.sprite ? fire.sprite.w / 26 : 0;
+  const kToday = tw / 100;
+  const short = rest.units && kNow ? Math.max(0, rest.units * (kToday - kNow)) : 0;
+  scales.push({ width: viewport.width, land: rest.land, scale, short, kNow, kToday, units: rest.units });
+  // 7. no painting narrower than today's on D.
+  const today = TODAY_PX[viewport.width] ?? {};
+  const table = [];
+  for (const p of rest.places) {
+    if (!p.sprite || !(p.key in today)) continue;
+    table.push(`${p.key} ${p.sprite.w.toFixed(1)}/${today[p.key]} (${(p.sprite.w / today[p.key]).toFixed(2)})`);
+    if (p.sprite.w < today[p.key] - 0.5) mapFails.push(`${p.key}'s painting is ${p.sprite.w.toFixed(1)}px wide, under today's ${today[p.key]}px on D`);
+  }
+  const stripBox = await page.evaluate(() => {
+    const el = document.querySelector(".gd-needs");
+    return el ? { top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom } : null;
+  });
+  const strip = stripBox?.bottom ?? null;
+  // 8. the land never stands over the strip: the strip moves down below the land, and below the fold if it must.
+  if (stripBox && rest.land && stripBox.top < rest.land.y + rest.land.h - 0.5) mapFails.push(`the land (to ${(rest.land.y + rest.land.h).toFixed(0)}) stands over the strip (from ${stripBox.top.toFixed(0)})`);
+  results.push({ width: viewport.width, key: "(today)", opened: true, fails: [], note: [`against D: ${table.join(", ")}; strip ends at ${strip == null ? "none" : strip.toFixed(0)} of ${viewport.height}`] });
+  results.push({ width: viewport.width, key: "(map)", opened: true, fails: mapFails, note: [`${rest.places.length} places, land ${rest.land ? `${rest.land.w.toFixed(1)}x${rest.land.h.toFixed(1)}` : "none"}${foldBand ? ", band folded" : ""}`] });
 
   for (const href of rest.places.map((p) => p.href)) {
     const key = href.replace("/admin/", "");
@@ -342,7 +405,7 @@ async function checkWidth(browser, base, viewport, results, scales) {
           }
         }
       }
-      if (all.picker && overlaps(me.rows, all.picker)) fails.push(`the row ${rectText(me.rows)} covers the ground picker ${rectText(all.picker)}`);
+      if (all.picker && overlaps(me.rows, all.picker)) fails.push(`the row ${rectText(me.rows)} covers the Scenery button ${rectText(all.picker)}`);
       if (all.land && !inside(me.rows, all.land)) fails.push(`the row ${rectText(me.rows)} leaves the land ${rectText(all.land)}`);
       if (me.rowLines !== 1) fails.push(`the row stands on ${me.rowLines} lines`);
       note.push(`row ${rectText(me.rows)} [${me.rowItems.join(" | ")}]`);
@@ -400,7 +463,7 @@ async function main() {
     await server.listen();
     browser = await pw.chromium.launch();
     for (const vp of VIEWPORTS) await checkWidth(browser, `http://127.0.0.1:${port}`, vp, results, scales);
-    if (shotsDir) await phoneShots(browser, `http://127.0.0.1:${port}`);
+    if (shotsDir && !foldBand) await phoneShots(browser, `http://127.0.0.1:${port}`);
   } catch (err) {
     console.error(`check-garden-doors: the harness could not run: ${String(err?.message ?? err)}`);
     return 2;
@@ -419,6 +482,7 @@ async function main() {
   for (const s of scales) {
     const min = s.scale.reduce((a, b) => (b.scale < a.scale ? b : a), s.scale[0]);
     console.log(`${s.width} painting scale against today's: smallest ${min.scale.toFixed(2)} (${min.key}); ${s.scale.map((x) => `${x.key} ${x.scale.toFixed(2)}`).join(", ")}`);
+    console.log(`${s.width} land ${s.land ? `${s.land.w.toFixed(1)}x${s.land.h.toFixed(1)}` : "none"}: one unit ${s.kNow.toFixed(3)}px, today's ${s.kToday.toFixed(3)}px, ${s.units} units; ${s.short > 0 ? `the map needs ${s.short.toFixed(1)}px more height for 1.00` : "every painting at least today's"}`);
   }
   console.log(failed ? `check-garden-doors: ${failed} of ${results.length} lines FAILED` : `check-garden-doors: all ${results.length} lines passed`);
   return failed ? 1 : 0;

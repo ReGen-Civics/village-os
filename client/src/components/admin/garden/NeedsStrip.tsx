@@ -1,7 +1,8 @@
 /**
  * "NEEDS YOU": THE STRIP UNDER THE MAP (PASS-2, 28 Nov 2026; the overseer's ruling on building size). One row of three
  * compact cards, the first three things waiting on this person, each a door that opens that exact item: what it is,
- * who waits, and the door's own words. The strip's last control is "See everything waiting", which opens the Fire.
+ * who waits, and "Open" (the overseer, 28 Nov 2026: the door word is "Open" and nothing more). The title may take two
+ * lines; a name and the door's word are never cut, and if they need room the strip grows. The strip's last control is "See everything waiting", which opens the Fire.
  * There is no "Open the next" here: each card is its own door, and "Open the next" belongs to the band (FIRE.md).
  *
  * One row and no more, so the map above keeps the height. On a narrow screen the cards stack under the heading.
@@ -30,8 +31,8 @@ export interface NeedsItem {
   who?: { name: string; src?: string };
   /** Since when, in the shell's words ("Since 21 Nov"). */
   since?: string;
-  /** The door: its words ("Open proposal") and where it leads. */
-  door: { label: string; href?: string; onOpen?: () => void };
+  /** Where the card's door leads. Its word is always "Open"; what it opens is the card's title. */
+  door: { href?: string; onOpen?: () => void };
 }
 
 export interface NeedsStripProps {
@@ -48,6 +49,7 @@ export interface NeedsStripProps {
 export const NEEDS_STRIP_CARDS = 3;
 
 function Card({ item }: { item: NeedsItem }) {
+  const { t } = useLingui();
   const width = GARDEN_SPRITE_WIDTHS[item.place].built;
   const inner = (
     <>
@@ -63,7 +65,7 @@ function Card({ item }: { item: NeedsItem }) {
         {/* Since when: said with the card, and shown on hover. A compact card has room for what, who and the door. */}
         {item.since ? <span className="sr-only">{item.since}</span> : null}
       </span>
-      <span className="gd-need-door">{item.door.label}</span>
+      <span className="gd-need-door">{t({ message: "Open", context: "garden needs strip, a card's door" })}</span>
     </>
   );
   return item.door.href ? (
