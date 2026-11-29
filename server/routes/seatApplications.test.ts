@@ -935,7 +935,10 @@ describe.skipIf(!configured)("the role that welcomes people, on the member door 
       expect(r.status, `${m} ${url}`).toBe(403);
       expect(r.body, `${m} ${url}`).toMatchObject({ error: "agent_account" });
     }
-    expect((await h.call("GET", WAITING_URL)).body.applications.map((w: any) => w.id)).not.toContain(a.id);
+    // What waits on a reader carries applicants' names, so the agent account is refused there too (train 155's review).
+    const waits = await h.call("GET", WAITING_URL);
+    expect(waits.status).toBe(403);
+    expect(waits.body).toMatchObject({ error: "agent_account" });
     as(WELCOMER);
     const page = (await h.call("GET", `/api/governance/role-applications/${a.id}`)).body.application;
     expect(page.aboutYou).not.toBeNull();
