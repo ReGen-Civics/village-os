@@ -2,6 +2,7 @@
 /** Coming in, the Gate's first page: by role and by stage, in the order they arrived, and no number about applicants. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { resetOnboardingRoleRead } from "@/components/governance/useOpsPartner";
 import ComingIn from "./ComingIn";
 
 const DESK = {
@@ -40,9 +41,35 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
   it("says plainly who may read the whole list, and never says it did not load", async () => {
     const { container } = render(<ComingIn token="t" />);
     await screen.findByText("Waiting on you");
-    expect(container.querySelector("[data-gate-desk-refused]")?.textContent).toContain("is for admins and for people who hold the power to work the village's queues (intake.moderate).");
+    expect(container.querySelector("[data-gate-desk-refused]")?.textContent).toContain("is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers.");
+    expect(container.textContent).not.toContain("intake.moderate");
     expect(container.textContent).not.toContain("did not load");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("names the role that welcomes newcomers by its own name when the page can read it", async () => {
+    resetOnboardingRoleRead();
+    answers["/api/game/mechanics"] = () => json({ variables: [{ key: "org.onboarding_role", value: "ops-steward" }] });
+    answers["/api/org"] = () => json({ roles: [{ id: "ops-steward", name: "Ops Steward", active: true }, { id: "other", name: "Other", active: true }] });
+    const { container } = render(<ComingIn token="t" />);
+    await waitFor(() => expect(container.querySelector("[data-gate-desk-refused]")?.textContent).toContain("and for people who hold Ops Steward, the role that welcomes newcomers."));
+    expect(container.querySelector("[data-gate-desk-refused]")?.textContent).not.toContain("intake.moderate");
+  });
+
+  it("names no role the village does not name, or one that is gone, paused or an example", async () => {
+    const cases = [[], [{ id: "ops-steward", name: "Ops Steward", active: false }], [{ id: "ops-steward", name: "Ops Steward", isExample: true }]];
+    for (const [i, roles] of cases.entries()) {
+      cleanup();
+      resetOnboardingRoleRead();
+      // The org chart is read once a minute per sign-in (pickSources.loadOrg): a new sign-in makes it read again.
+      localStorage.setItem("village-auth-token", `case-${i}`);
+      answers["/api/game/mechanics"] = () => json({ variables: [{ key: "org.onboarding_role", value: "ops-steward" }] });
+      answers["/api/org"] = () => json({ roles });
+      const { container } = render(<ComingIn token="t" />);
+      await screen.findByText("Waiting on you");
+      await new Promise((r) => setTimeout(r, 30));
+      expect(container.querySelector("[data-gate-desk-refused]")?.textContent).toContain("and for people who hold the role that welcomes newcomers.");
+    }
   });
 
   it("serves her what she may see: what waits on her, each opening that application's path, and the members' applications", async () => {
