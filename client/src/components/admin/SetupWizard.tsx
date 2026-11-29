@@ -9,6 +9,7 @@
  * Its imports are Admin's own, copied with it; the build drops the ones it does not use.
  */
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
+import MicInput from "@/components/form/MicInput";
 import CirclePicker from "@/components/circles/CirclePicker";
 import { Circle, Trash2, ChevronDown, ChevronUp, Save, RefreshCw, FileText, Upload, ExternalLink, ArrowUp, ArrowDown, Plus, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -241,7 +242,7 @@ function BrandImageField({
       ) : (
         <label className="block mt-2 text-[11px] text-gray-500">
           Alt text, read aloud by screen readers
-          <input
+          <MicInput
             type="text"
             value={alt}
             onChange={(e) => onAltChange(e.target.value)}
