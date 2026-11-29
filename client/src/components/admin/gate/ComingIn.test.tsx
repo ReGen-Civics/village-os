@@ -58,7 +58,8 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
 
   it("names no role the village does not name, or one that is gone, paused or an example", async () => {
     const cases = [[], [{ id: "ops-steward", name: "Ops Steward", active: false }], [{ id: "ops-steward", name: "Ops Steward", isExample: true }]];
-    for (const [i, roles] of cases.entries()) {
+    for (let i = 0; i < cases.length; i++) {
+      const roles = cases[i];
       cleanup();
       resetOnboardingRoleRead();
       // The org chart is read once a minute per sign-in (pickSources.loadOrg): a new sign-in makes it read again.
