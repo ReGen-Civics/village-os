@@ -26,7 +26,14 @@ import type { AppDeps } from "../lib/appDeps";
 import type { Capability } from "../../shared/capabilities";
 import { dialEntry, type AdminSearchEntry } from "../../shared/adminSearch";
 import { ADMIN_ACT_ENTRIES } from "../../shared/adminActs";
+import { dialHome } from "../../shared/adminActs/derived";
 import { storyServed } from "../lib/brochurePages";
+
+/** A live dial as an entry, landing where the dial is drawn (`dialHome`), the same address its act names. */
+export function dialSearchEntry(d: { key: string; label: string; description?: string; category?: string }): AdminSearchEntry {
+  const home = dialHome(d.key);
+  return { ...dialEntry(d), ...(home ? { path: home } : {}) };
+}
 
 /** The registry's entries this route serves: everything but the tabs (the menu's) and the dials (read live below). */
 export const SERVED_ACT_ENTRIES: readonly AdminSearchEntry[] = ADMIN_ACT_ENTRIES.filter((e) => e.kind !== "page" && e.kind !== "dial");
@@ -69,7 +76,7 @@ export function register(app: Express, deps: AdminSearchDeps): void {
   app.get("/api/admin/search-index", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "Sign in as an admin to search Admin." });
     const entries = await visibleEntries(
-      [...SERVED_ACT_ENTRIES, ...deps.dials().map(dialEntry)],
+      [...SERVED_ACT_ENTRIES, ...deps.dials().map(dialSearchEntry)],
       (cap) => deps.mayStillSee(req, cap),
       deps.lifecycle,
       deps.storyServed ?? ((path) => storyServed(path, true)),
