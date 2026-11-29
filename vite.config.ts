@@ -907,6 +907,8 @@ const LAZY_PIECE_BYTES = 32000;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 80000;
 /** lib/motionFeatures.ts, the animation engine App.tsx loads after the first page; never a "lazy-" group member. */
+/** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/]motionFeatures\.ts$/;
 
 /*
@@ -1072,6 +1074,10 @@ function lazyGroupPlan(g: {
     // The animation engine keeps a file of its own (client/src/lib/lazyMotion.test.ts reads it by name):
     // the shell's other lazy pieces (the tab titles) would otherwise make "lazy-App" a group of two.
     if (MOTION_FEATURES.test(id)) continue;
+    // A garden piece (a place's own panel, the garden's folders) never shares a lazy group or a pool with pieces every
+    // /admin viewer opens (Players, the helper panel...): grouped with them it was fetched with the garden's dial off,
+    // and its imports with it (train 153's review: about 44.5 KB). It keeps a file of its own behind the garden's door.
+    if (GARDEN_PIECE.test(id)) continue;
     if (!m.code || weightOf(id) >= LAZY_PIECE_BYTES) continue;
     const owners = new Set(m.dynamicImporters.map((by) => base.get(by)));
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;

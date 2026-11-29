@@ -17,7 +17,8 @@ import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "@/components/admin/comms/commsSettingsApi";
 import { cancelLetter, localToIso, momentLabel, rescheduleLetter } from "@/components/admin/comms/lettersApi";
 import AskInPage from "./AskInPage";
-import { useRead } from "./towerReads";
+import TowerRefused from "./TowerRefused";
+import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
 import { weekRows, type BriefSettings, type WeekRow } from "./weekRows";
 
@@ -153,6 +154,7 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
   const [line, setLine] = useState("");
   const brief = briefRead.phase === "ready" ? (briefRead.body.config ?? { enabled: true, day: 0, hour: 18 }) : null;
   const commsOff = overview.phase === "failed" && overview.status === 404;
+  const refused = refusedRead(overview);
   const rows = weekRows(overview.phase === "ready" ? overview.body : null, brief, Date.now());
   const done = (said: string) => {
     setLine(said);
@@ -169,7 +171,8 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
         <p className={HINT} role="status">{words.loading}</p>
       ) : (
         <>
-          {overview.phase === "failed" && !commsOff && <p role="alert" className="text-sm text-destructive">{words.weekFailed}</p>}
+          {refused && <TowerRefused words={words} onOpenTab={onOpenTab} />}
+          {overview.phase === "failed" && !commsOff && !refused && <p role="alert" className="text-sm text-destructive">{words.weekFailed}</p>}
           {commsOff && <p className={HINT}>{words.weekCommsOff}</p>}
           {rows.length === 0 ? (
             <p className={HINT}>{words.weekEmpty}</p>

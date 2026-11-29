@@ -24,3 +24,7 @@
   z-index: 10;
   background-color: var(--background);
 }
+
+/* The Dials view draws its own Find, so the shell's rail there is empty: fold its column away and give the work the width. */
+.kit-work[data-rail]:has(> .kit-rail > [data-garden-rail]:empty) { grid-template-columns: minmax(0, 1fr); }
+.kit-rail:has(> [data-garden-rail]:empty) { display: none; }

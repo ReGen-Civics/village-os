@@ -12,6 +12,7 @@ import ProposeSlip from "./ProposeSlip";
 import { FIELD } from "@/components/journey/look";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { legacyChoice } from "@shared/choiceValue";
 import type { CardPath, DialRow } from "./dials";
 import type { GreenhouseWords } from "./greenhouseWords";
 
@@ -36,7 +37,8 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
   const [proposing, setProposing] = useState(false);
   const village = path === "village" || path === "held";
   const w = words.dials;
-  const value = draft ?? d.value;
+  // A choice saved before the dial became one ("1", "0") shows as the choice it names.
+  const value = d.type === "choice" ? legacyChoice(d.choices, draft ?? d.value) : (draft ?? d.value);
   const changed = draft !== undefined && draft !== d.value;
   const shown = d.type === "boolean" ? (String(value) === "true" ? w.on : w.off) : d.type === "choice" ? (d.choices?.find((c) => c.value === value)?.label ?? value) : value;
   const ceiling = stalemateWarningFor(d.key, value);

@@ -463,7 +463,7 @@ if (!sm.measured) {
     for (const g of sm.garden) say(`    ${g.chunk}: ${g.modules.map((m) => m.id).join(" ")}`);
   }
   if (sm.dialOff.length === 0) {
-    say("Garden code on /admin with the dial off: none. Admin's and its home page's static load hold no garden module");
+    say("Garden code on /admin with the dial off: none. Nothing Admin or its home page can fetch, statically or lazily, holds a garden module outside the garden's own doors");
   } else {
     say(`Garden code on /admin with the dial off: YES, ${sm.dialOff.length} chunk(s) every viewer of /admin fetches hold garden modules`);
     for (const g of sm.dialOff) say(`    ${g.chunk} (from ${g.page}): ${g.modules.join(" ")}`);
