@@ -1,67 +1,62 @@
 /**
- * A one-line answer with the voice button in its corner: GrowingField's mic,
- * for the fields that stay one line (an aim, a story line, a value item).
+ * THE STANDARD ONE-LINE FIELD (docs/TEXT_BOXES.md): a drop-in `<input>` with the voice button as a small trailing
+ * button. The same props, the same onChange, the same ref.
  *
- * Each finished spoken phrase is appended to what is written, whole: nothing
- * said is cut (the ops request of 19 Nov 2026). With `limit`, the field shows
- * its count and how much to trim (LimitSigns.tsx), and the page's send holds an
- * answer over it.
- * The browser's speech service does the listening (MicButton says where the
- * sound goes). Where the browser cannot listen, MicButton draws nothing and the field is
- * the plain input it was.
+ * Each finished spoken phrase goes in at the caret, whole, and never replaces a selection (spoken.ts); nothing is sent
+ * or saved by speaking. Where voice does not belong (a password, a code, a key, a card or bank number, an email or web
+ * address, a phone number, a number, a date: voiceRule.ts) no button is drawn and the field is the plain input it was.
+ * The browser's speech service does the listening; MicButton says where the sound goes. Where the browser cannot
+ * listen, MicButton draws nothing.
  */
-import { useRef, type InputHTMLAttributes } from "react";
-import MicButton from "@/components/MicButton";
-import { appendSpoken } from "@/components/journal/GrowingTextarea";
-import { ClipBar } from "@/components/voice/VoiceClips";
-import { useFieldName } from "@/components/form/fieldName";
-import { LimitSigns } from "@/components/form/LimitSigns";
+import { useCallback, useRef, type InputHTMLAttributes, type Ref } from "react";
+import LazyMic from "./LazyMic";
+import { caretPlaced, speakInto } from "./spoken";
+import { useFieldName } from "./fieldName";
+import { splitLayout } from "./growRoom";
+import { voiceBelongs } from "./voiceRule";
 
-/**
- * A spoken phrase added to the text, whole. A field's limit is shown and held at send, never applied by cutting
- * what was said (the ops request of 19 Nov 2026); `_maxLength` is read no more and kept for the callers' shape.
- */
-export function spokenInto(value: string, chunk: string, _maxLength?: number): string {
-  return appendSpoken(value, chunk);
-}
+export { spokenInto } from "./spoken";
 
-export default function MicInput({
-  value,
-  onChange,
-  className = "",
-  clip,
-  limit,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
-  value: string;
-  onChange: (value: string) => void;
-  /** The answer's key for a voice clip beside it (components/voice/VoiceClips.tsx); drawn only inside the application's clip provider. */
-  clip?: string;
-  /** A limit that never cuts: the count, the notices and the trim under the field (LimitSigns.tsx). Use it in place of `maxLength`. */
-  limit?: number;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const fieldName = useFieldName(ref);
-  const said = (chunk: string) => onChange(spokenInto(value, chunk, rest.maxLength));
+export type MicInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  ref?: Ref<HTMLInputElement>;
+  /** The voice button. On wherever voice belongs (voiceRule.ts) unless the page says otherwise. */
+  mic?: boolean;
+  /** Classes for the frame around the field and its button; layout classes on `className` move there by themselves. */
+  frameClassName?: string;
+};
+
+export default function MicInput({ ref: theirRef, mic = true, frameClassName = "", className = "", onFocus, ...rest }: MicInputProps) {
+  const own = useRef<HTMLInputElement | null>(null);
+  const setRef = useCallback(
+    (node: HTMLInputElement | null) => {
+      own.current = node;
+      if (typeof theirRef === "function") theirRef(node);
+      else if (theirRef && typeof theirRef === "object") (theirRef as { current: HTMLInputElement | null }).current = node;
+    },
+    [theirRef],
+  );
+  const fieldName = useFieldName(own);
+  const speaks = mic && !rest.disabled && !rest.readOnly && voiceBelongs(rest);
+  const { outer, inner, sized } = splitLayout(className);
+  const heard = (chunk: string) => {
+    if (own.current) speakInto(own.current, chunk);
+  };
   return (
-    <div>
-    <div className="relative">
+    <div className={`relative ${sized ? "" : "inline-block max-w-full align-middle"} ${outer} ${frameClassName}`}>
       <input
-        ref={ref}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`pr-14 ${className}`}
+        ref={setRef}
         {...rest}
-        {...(limit && value.length > limit && rest["aria-invalid"] === undefined ? { "aria-invalid": true } : {})}
-        aria-describedby={[rest["aria-describedby"], limit && rest.id ? `${rest.id}-count` : ""].filter(Boolean).join(" ") || undefined}
+        onFocus={(e) => {
+          caretPlaced(e.currentTarget);
+          onFocus?.(e);
+        }}
+        className={`${sized ? "w-full" : ""} min-w-0 ${speaks ? "pr-12" : ""} ${inner}`}
       />
-      {/* MicButton's own wrapper is relative, so the corner is placed out here. */}
-      <span className="absolute inset-y-0 right-0.5 flex items-center">
-        <MicButton disabled={rest.disabled} onText={said} fieldName={fieldName} />
-      </span>
-    </div>
-    {limit ? <LimitSigns value={value} max={limit} id={rest.id ? `${rest.id}-count` : undefined} /> : null}
-    {clip && <ClipBar field={clip} onWords={said} fieldName={fieldName} answer={{ value, set: onChange, limit: limit ?? rest.maxLength }} />}
+      {speaks ? (
+        <span className="absolute inset-y-0 right-0 flex items-center">
+          <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} variant="ghost" />
+        </span>
+      ) : null}
     </div>
   );
 }
