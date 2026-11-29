@@ -24,6 +24,7 @@
  */
 import { ADMIN_TABS, type AdminPlace } from "./adminTabs";
 import { GARDEN_PLACE_KEYS } from "./gardenArt";
+import { GARDEN_OUTSIDE_PAGES } from "./gardenOutsidePages";
 
 /** One place of the garden and what opens inside it. */
 export interface GardenMount {
@@ -41,8 +42,13 @@ export interface GardenMount {
  */
 export const LEAVES_ADMIN: readonly string[] = [];
 
-/** The pages beside Admin that open inside a place, by place. Empty until a page is moved into its place. */
-const PAGES: Partial<Record<AdminPlace, readonly string[]>> = {};
+/**
+ * The pages beside Admin that open inside a place, by place: the outside pages' own table (shared/gardenOutsidePages.ts),
+ * each as its route path, so a page is named once.
+ */
+const PAGES: Partial<Record<AdminPlace, readonly string[]>> = Object.fromEntries(
+  GARDEN_OUTSIDE_PAGES.map((m) => [m.place, m.pages.filter((p) => !p.door).map((p) => p.path)]),
+);
 
 /** What the garden on /admin opens inside each of the ten places, derived from the tab table. */
 export const GARDEN_MOUNTS: readonly GardenMount[] = GARDEN_PLACE_KEYS.map((place) => ({

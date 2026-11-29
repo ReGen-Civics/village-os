@@ -1,0 +1,16 @@
+/* The Hall's own look (plain classes, imported by the Hall's files only: no utility reaches a member's stylesheet). */
+.hall-rail { display: flex; flex-direction: column; gap: 1.5rem; }
+.hall-find { display: flex; gap: 0.5rem; }
+.hall-find input { min-width: 0; flex: 1; }
+.hall-ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hall-way {
+  display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 0.75rem;
+  border: 0; border-bottom: 1px solid var(--border); background: none; padding: 0.5rem 0.25rem;
+  color: var(--foreground); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer;
+}
+.hall-way[aria-pressed="true"] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.hall-way:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.hall-order { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.4; }
+.hall-count { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1.5rem; color: var(--foreground); }
+.hall-count strong { font-weight: 600; }
+.hall-next-card { list-style: none; margin: 0; padding: 0; width: 100%; }

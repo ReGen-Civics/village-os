@@ -37,7 +37,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
-import { Link, Redirect, useSearch } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
@@ -60,6 +60,9 @@ import { TourCard } from "@/components/admin/AdminFeel";
 const HomeBase = lazy(() => import("@/components/admin/HomeBase"));
 // The garden on /admin (gardenMount/AdminGardenShell.tsx): fetched only when the village's dial is on.
 const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell"));
+// The admin pages beside /admin, drawn inside their place, and each place's row of them (components/admin/gardenOutside/).
+const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
+const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
@@ -88,8 +91,10 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { hallFromReview } from "@/components/admin/hall/hallAddress";
+import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -709,7 +714,7 @@ function prettyType(t: string) {
 
 // ── Submissions Tab ───────────────────────────────────────────────────────────
 
-export function SubmissionsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [filter, setFilter] = useSubmissionFilter();
   const [loading, setLoading] = useState(true);
@@ -776,13 +781,13 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                   {expanded === s.id ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                 </div>
               </button>
-              <SubmissionHandling password={password} submission={s} onChanged={load} />
+              <SubmissionHandling password={password} submission={s} onChanged={load} oneSystem={oneSystem} />
 
               {expanded === s.id && (
                 <div className="px-5 py-4 border-t border-gray-100 bg-gray-50">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
-                    <select
+                    {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
                       value={s.status ?? "new"}
                       onChange={(e) => setStatus(s.id, e.target.value, s.type)}
                       className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
@@ -790,7 +795,7 @@ export function SubmissionsTab({ password }: { password: string }) { const { t }
                       {SUBMISSION_STATUSES.map((st) => (
                         <option key={st} value={st}>{prettyType(st)}</option>
                       ))}
-                    </select>
+                    </select>}
                     {s.userId && (
                       <span className="text-xs text-emerald-600">
                         <Trans context="Admin, span">Signed-in member{s.userName ? ` · ${s.userName}` : ""}{s.rewarded ? " · welcomed into the game ✓" : ""}</Trans>
@@ -7321,6 +7326,25 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect, a
+  // view's own links), so Admin reads the search through the router and redraws (gardenOutside/outsideAddress.ts).
+  const adminSearch = useSearch();
+  const [, adminNavigate] = useLocation();
+  useEffect(() => {
+    const seen = viewFromSearch(adminSearch);
+    if (seen && JSON.stringify(seen) !== JSON.stringify(viewNamed)) { setViewNamed(seen); setTabNamed(false); }
+  }, [adminSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+  // In the garden an outside page lands on its place's own view: the review list on the Hall's, any page whose place
+  // has a `page` view on that view (its old address, ?tab=outside, keeps working).
+  const movesTo = garden && activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  useEffect(() => {
+    if (!movesTo) return;
+    const to = movesTo.path === "/admin/review" ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "") : landingOf(movesTo, window.location.hash);
+    if (!to) return;
+    adminNavigate(to, { replace: true });
+    setViewNamed(viewFromSearch(to.split("#")[0].slice("/admin".length)));
+    setTabNamed(false);
+  }, [movesTo?.href]); // eslint-disable-line react-hooks/exhaustive-deps
   // The garden's way home: the address names no tab. Unsaved edits on the open page ask first, as a tab change does.
   const goGrounds = useCallback(() => {
     if (!confirmLeave()) return;
@@ -7385,6 +7409,11 @@ export default function Admin() {
     return <Redirect to={legacyModulesTabTarget(window.location.search) ?? "/modules"} replace />;
   }
   // A folded tab whose control lives on a page outside Admin (the review list, the Treasury) lands there.
+  // A page beside Admin, inside its place (gardenOutside/outsideAddress.ts): outside the garden, the page itself; the
+  // review list is the Hall's own page.
+  const outside = activeTab === OUTSIDE_TAB ? outsideOf(adminSearch) : null;
+  if (activeTab === OUTSIDE_TAB && !garden) return <Redirect to={outside ? `${outside.href}${window.location.hash}` : "/admin"} replace />;
+  if (outside && (outside.path === "/admin/review" || landingOf(outside))) return null;
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
@@ -7452,7 +7481,8 @@ export default function Admin() {
       <VillageAnswers password={password} />
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
-      {activeTab === "submissions" && <SubmissionsTab password={password} />}
+      {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
+      {activeTab === "submissions" && <SubmissionsTab password={password} oneSystem={garden} />}
       {CONTENT_SECTIONS.map(({ key, label }) => (activeTab === key ? <ContentEditorTab key={key} password={password} sectionKey={key} sectionLabel={label} /> : null))}
       {activeTab === "comms-settings" && <CommsSettings password={password} openIntegrations={() => setActiveTab("integrations")} />}
       {activeTab === "comms-overview" && <CommsOverview password={password} />}
@@ -7519,7 +7549,8 @@ export default function Admin() {
         <AdminGardenShell
           personKey={personKey}
           villageName={villageName}
-          tabs={TAB_TABLE}
+          tabs={withOutsideTab(TAB_TABLE, outside)}
+          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} /></Suspense>}
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}
@@ -7533,7 +7564,7 @@ export default function Admin() {
           find={adminFind}
           settle={(key) => tabLanding(key).tab}
           pagesClass="admin-root sheet-night bg-gray-50"
-          header={(title, inline) => <>{headerFor(title, inline)}{helper}<UndoBar /></>}
+          header={(title, inline) => <>{headerFor(outside?.found ? { name: outside.found.page.label, help: "" } : title, inline)}{helper}<UndoBar /></>}
         >
           {pages}
         </AdminGardenShell>

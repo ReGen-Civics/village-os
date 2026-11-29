@@ -15,10 +15,13 @@ import { CONTROL_ENTRIES, VISIT_PROGRAM_SETTING, adminSearchHref } from "@shared
 import { ACCESS_TASKS_LINK } from "../../../../server/lib/roleAccess";
 import { ADMIN_TABS, tabFromSearch } from "./adminAreas";
 import { navGroups } from "./adminNavGroups";
+import { OUTSIDE_TAB } from "./gardenOutside/outsideAddress";
 import { LEFT_ADMIN, MOVED_TABS, leftAdminTarget, settleTabAddress, settledSearch, tabLanding } from "./adminTabAliases";
 
 const ROOT = path.resolve(__dirname, "../../../..");
-const NAV_KEYS = new Set([...navGroups(false), ...navGroups(true)].flatMap((g) => g.items.map((i) => i.key)));
+// `outside`: a page beside Admin, drawn in its place in the garden (gardenOutside/outsideAddress.ts); anyone else is sent
+// to the page itself, so the address always lands.
+const NAV_KEYS = new Set([...[...navGroups(false), ...navGroups(true)].flatMap((g) => g.items.map((i) => i.key)), OUTSIDE_TAB]);
 
 /** What an address opens: the Admin tab and the settled query, or the page outside Admin. */
 function landing(address: string): { tab?: string; search?: string; outside?: string } {

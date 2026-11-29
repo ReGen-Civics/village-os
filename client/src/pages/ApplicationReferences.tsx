@@ -8,6 +8,7 @@
  * notes from the village's standard questions, and marks it done. The applicant never sees this page, its link, or
  * any contact or note on it.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useState } from "react";
 import { useParams } from "wouter";
 import NotFound from "@/pages/NotFound";
@@ -15,7 +16,7 @@ import Layout from "@/components/Layout";
 import { WORLD } from "@/components/journey/look";
 import Walkthrough from "@/components/openProposal/Walkthrough";
 
-export default function ApplicationReferences() {
+function ApplicationReferences() {
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
   // Somebody who may not read the references sees "Off the trail", as production's other refused pages do (QA round 5).
@@ -31,3 +32,7 @@ export default function ApplicationReferences() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(ApplicationReferences);
