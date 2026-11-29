@@ -44,6 +44,7 @@ import {
 } from "@shared/feedbackItems";
 import { pageTitleFor } from "@shared/pageTitles";
 import ShotEditor, { captureScreen } from "./ShotEditor";
+import MicInput from "@/components/form/MicInput";
 
 /** A computer whose browser offers its own "share this tab" picker. iOS Safari has none, nor does a phone's Chrome. */
 function canCaptureScreen(): boolean {
@@ -339,7 +340,7 @@ export default function GuideFeedback({
           <label htmlFor="guide-feedback-title" className={`${LABEL} mb-1.5 block`}>
             {t({ message: "Title", context: "guide feedback: the title field" })}
           </label>
-          <input
+          <MicInput
             id="guide-feedback-title"
             value={shownTitle}
             onChange={(e) => {

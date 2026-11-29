@@ -60,6 +60,7 @@ import { REASON_CODES } from "@shared/valuationSetting";
 import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
+import MicInput from "@/components/form/MicInput";
 import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "@/lib/seraPay";
 // The nature kit's Fireflies, one act each: the lights the garden's wrapper draws, without the garden's stylesheet it
 // imports (10 KB in this chunk). To be swapped for the frame lane's PreparedForReview (#1924) once that lands.
@@ -476,7 +477,7 @@ export default function RolePayWithEngine({
           )}
           <label className="block">
             <span className={label}>{reasonNow === "Other" ? t({ message: "Say why", context: "role pay" }) : t({ message: "A note (optional)", context: "role pay" })}</span>
-            <input
+            <MicInput
               className={field}
               value={noteNow}
               onChange={(e) => {

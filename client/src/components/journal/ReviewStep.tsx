@@ -93,7 +93,6 @@ export default function ReviewStep({
               onValue={onReflection}
               minRows={2}
               maxLength={JOURNAL_REFLECTION_MAX}
-              mic={false}
             />
           </div>
           <button type="button" className={`${BTN_QUIET} mt-1`} onClick={() => onReflection("")}>

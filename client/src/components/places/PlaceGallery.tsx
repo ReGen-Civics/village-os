@@ -40,6 +40,7 @@ import {
   QUIET,
 } from "@/components/journey/look";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The upload's headers. No Content-Type: the browser sets the multipart
@@ -330,7 +331,7 @@ function AddPhoto({ structureKey, maxMb, onAdded, onClose }: { structureKey: str
           <label className="block space-y-1.5">
             <span className={LABEL}><Trans context="add a photo form">What is in it?</Trans></span>
             <span className={`block ${HINT}`}><Trans context="add a photo form">For someone who cannot see it. Required.</Trans></span>
-            <input
+            <MicInput
               type="text"
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
@@ -343,7 +344,7 @@ function AddPhoto({ structureKey, maxMb, onAdded, onClose }: { structureKey: str
           <label className="block space-y-1.5">
             <span className={LABEL}><Trans context="add a photo form">A line about it</Trans></span>
             <span className={`block ${HINT}`}><Trans context="add a photo form">Optional.</Trans></span>
-            <input
+            <MicInput
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}

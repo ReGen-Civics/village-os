@@ -31,6 +31,7 @@ import YourAgentPanel from "@/components/YourAgentPanel";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
+import MicInput from "@/components/form/MicInput";
 
 export const SETTINGS_GROUPS = ["account", "privacy", "notifications", "look", "inner", "agents"] as const;
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
@@ -221,7 +222,7 @@ export default function ProfileSettings() {
               </label>
               <div className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <input
+                <MicInput
                   id={searchId}
                   type="search"
                   value={query}

@@ -54,6 +54,7 @@ import {
   type FrameId,
   type ProposalView,
 } from "@/lib/canvasFramesCopy";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -278,7 +279,7 @@ function ProposalCard({
                   : t({ message: "Your note (optional)", context: "label of the note box on a canvas suggestion" })}
             </span>
             <span className="block text-xs text-stone-600">{noteReaders(p, payload.notesArePublic)}</span>
-            <textarea
+            <GrowingTextField
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={2000}

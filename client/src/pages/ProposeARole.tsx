@@ -98,6 +98,7 @@ import { useSaveLater } from "@/components/fireflyPath/useSaveLater";
 import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
+import MicInput from "@/components/form/MicInput";
 export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
 // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
@@ -826,7 +827,7 @@ export default function ProposeARole() {
                   <label htmlFor="propose-name" className={`mb-2 block ${LABEL}`}>
                     {t({ message: "Your name", context: "open proposal field" })}
                   </label>
-                  <input id="propose-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={FIELD} {...invalid("name")} />
+                  <MicInput id="propose-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={FIELD} {...invalid("name")} />
                   <Beside id="propose-problem-name" message={problemOn("name")} />
                 </div>
                 <div>

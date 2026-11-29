@@ -25,6 +25,8 @@ import { Globe2, HandHeart, HelpingHand, Loader2, Plus, RefreshCw, Trash2 } from
 import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/ExamplesBanner";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -184,13 +186,13 @@ export default function Network() {
                     </button>
                   ))}
                 </div>
-                <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
+                <MicInput value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder={form.type === "need" ? t({ message: "We're looking for…", context: "Network, placeholder" }) : t({ message: "We can offer…", context: "Network, placeholder" })}
                   className="w-full text-sm border border-border rounded-lg px-3 py-2" />
-                <textarea value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })} rows={3}
+                <GrowingTextField value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })} rows={3}
                   placeholder={t({ message: "Enough detail for another village to act on.", context: "Network, placeholder" })}
                   className="w-full text-sm border border-border rounded-lg px-3 py-2" />
-                <input value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })}
+                <MicInput value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })}
                   placeholder={t({ message: "How the network reaches your village about this (a shared inbox, not a personal one)", context: "Network, placeholder" })}
                   className="w-full text-sm border border-border rounded-lg px-3 py-2" />
                 <button onClick={publish} disabled={busy === "publish" || form.title.trim().length < 4 || form.detail.trim().length < 10}
@@ -282,7 +284,7 @@ export default function Network() {
                   <Trans context="Network, p">Listen to a village (its address, the handshake does the rest)
                 </Trans></p>
                 <div className="flex gap-2 flex-wrap">
-                  <input value={peerUrl} onChange={(e) => setPeerUrl(e.target.value)}
+                  <input inputMode="url" value={peerUrl} onChange={(e) => setPeerUrl(e.target.value)}
                     placeholder={t({ message: "https://their-village.example", context: "Network, placeholder" })}
                     className="flex-1 min-w-[220px] text-sm border border-border rounded-lg px-3 py-2" />
                   <button onClick={addPeerUrl} disabled={busy === "peer" || !peerUrl.trim()}

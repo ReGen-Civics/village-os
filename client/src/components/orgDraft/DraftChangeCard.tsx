@@ -12,6 +12,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, QUIET } from "@/components/journey/look";
 import type { DraftChangeView, DraftFieldView } from "@shared/orgDraftView";
 import FieldDiff, { MovedNote, useFieldLabel } from "./FieldDiff";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 type Act = (changeId: string, ...rest: any[]) => Promise<{ ok: boolean; message: string | null }>;
 
@@ -47,11 +49,11 @@ function FieldEdit({ change, field, revise, onClose }: { change: DraftChangeView
           <Trans context="draft page: editing a list">One line for each item.</Trans>
         </p>
       ) : null}
-      <textarea id={id} className={`${FIELD} min-h-28`} value={value} onChange={(e) => setValue(e.target.value)} />
+      <GrowingTextField id={id} className={`${FIELD} min-h-28`} value={value} onChange={(e) => setValue(e.target.value)} />
       <label htmlFor={`${id}-note`} className={LABEL}>
         <Trans context="draft page: editing a field">A short note on why (shown in the draft's history)</Trans>
       </label>
-      <input id={`${id}-note`} className={FIELD} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
+      <MicInput id={`${id}-note`} className={FIELD} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -95,7 +97,7 @@ function LeaveOut({ change, leaveOut, onDone }: { change: DraftChangeView; leave
       <label htmlFor={`leave-${change.id}`} className={LABEL}>
         <Trans context="draft page">A short note on why (optional)</Trans>
       </label>
-      <input id={`leave-${change.id}`} className={FIELD} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
+      <MicInput id={`leave-${change.id}`} className={FIELD} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

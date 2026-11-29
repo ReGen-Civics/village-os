@@ -32,6 +32,8 @@ import {
 } from "./setupGameApi";
 import { suggestedDomain, type BeatId } from "./springModel";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export interface PacketProps {
   beat: BeatId | "done";
@@ -459,7 +461,7 @@ function StonesBody({ comms, domain, setComms, setDomain }: PacketProps) {
         <p className="sg-why"><Trans context="SpringPackets, p">Which web address do your letters come from? It is usually the one in your founders' own email addresses.</Trans></p>
         <div className="sg-field">
           <label htmlFor="sg-domain"><Trans context="SpringPackets, label">Your village's web address</Trans></label>
-          <input id="sg-domain" type="text" placeholder={t({ message: "yourvillage.org", context: "SpringPackets, placeholder" })} value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="sg-domain" type="text" inputMode="url" placeholder={t({ message: "yourvillage.org", context: "SpringPackets, placeholder" })} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <ErrorLine text={error} />
         <div className="sg-actions">
@@ -600,18 +602,18 @@ function SignBody({ comms, village, setComms }: PacketProps) {
     <>
       <div className="sg-field">
         <label htmlFor="sg-sender-name"><Trans context="SpringPackets, label">The name on every letter</Trans></label>
-        <input id="sg-sender-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+        <MicInput id="sg-sender-name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="sg-field">
         <label htmlFor="sg-sender-local"><Trans context="SpringPackets, label">The address it comes from</Trans></label>
-        <input id="sg-sender-local" type="text" value={local} onChange={(e) => setLocal(e.target.value)} aria-describedby="sg-at-domain" />
+        <input id="sg-sender-local" type="text" inputMode="email" value={local} onChange={(e) => setLocal(e.target.value)} aria-describedby="sg-at-domain" />
         <span id="sg-at-domain" className="sg-why">
           @{domain || "your domain"}
         </span>
       </div>
       <div className="sg-field">
         <label htmlFor="sg-postal"><Trans context="SpringPackets, label">Postal address for the footer</Trans></label>
-        <textarea id="sg-postal" value={postal} onChange={(e) => setPostal(e.target.value)} />
+        <GrowingTextField id="sg-postal" value={postal} onChange={(e) => setPostal(e.target.value)} />
       </div>
       <p className="sg-why"><Trans context="SpringPackets, p">Bulk email law asks for a real postal address in every letter's footer.</Trans></p>
       <ErrorLine text={error} />
