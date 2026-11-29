@@ -5,6 +5,11 @@
  * founder role and its launch vote was recorded). And only a founder gives the
  * founder role (Rye, 2026-11-28), an admin who is not one never does.
  *
+ * Round 2 (the coordinator, train 151's lead): an agent account is on no roll
+ * and holds no delegation either way, and a founder is never marked an agent
+ * account. An account marked before that refusal existed is written here by
+ * fixture SQL, and it opens no launch vote.
+ *
  * One issuing village walks it over HTTP against the built server. THE CASES
  * RUN IN ORDER: run the whole file, never a `-t` slice. Run `pnpm build`
  * first. Skips loudly without TEST_DATABASE_URL.
@@ -80,6 +85,13 @@ async function register(name: string, slug: string): Promise<{ token: string; id
   expect(r.status, `${name} must register`).toBe(200);
   return { token: String(r.json?.token ?? ""), id: String(r.json?.user?.id ?? "") };
 }
+
+/** Mark an account an agent's the way a village could before marking a founder was refused: by its row. */
+const markedBeforeTheRefusal = async (id: string) => {
+  await pool.query("UPDATE users SET is_agent = 1 WHERE id = ?", [id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+};
+
+const voices = async (): Promise<number> => Number((await call("GET", "/api/admin/launch")).json?.vote?.membersWithAVoice);
 
 /** Push a ballot's window into the past: the clock, never a status change. */
 const expire = async (ballotId: string) => {
@@ -201,8 +213,11 @@ describe.skipIf(!DB_CONFIGURED)("an agent account on an issuing village, before 
     eliToken = eli.token; eliId = eli.id;
     expect((await call("PUT", `/api/admin/players/${eliId}/stage`, { body: { stageId: "member" } })).status).toBe(200);
     expect((await call("PUT", `/api/admin/users/${eliId}/role`, { body: { role: "admin", addressUnprovedOk: true } })).status).toBe(200);
+    const before = await voices();
     const marked = await call("PUT", `/api/admin/players/${eliId}/agent`, { body: { isAgent: true } });
     expect(marked.status, JSON.stringify(marked.json)).toBe(200);
+    // AN AGENT ACCOUNT IS ON NO ROLL, the one every ordinary vote freezes included (round 2, B1).
+    expect(await voices()).toBe(before - 1);
     // A fresh session, as the review signed in.
     const signedIn = await call("POST", "/api/auth/login", { token: "", body: { email: `eli-${PORT}@example.test`, password: PASSWORD } });
     if (signedIn.status === 200 && signedIn.json?.token) eliToken = String(signedIn.json.token);
@@ -236,15 +251,40 @@ describe.skipIf(!DB_CONFIGURED)("an agent account on an issuing village, before 
     expect((await call("PUT", `/api/admin/users/${tamId}/role`, { body: { role: "founder", addressUnprovedOk: true } })).status).toBe(200);
   });
 
-  it("AN AGENT ACCOUNT IS NEVER ON A LAUNCH ROLL, even one that holds the founder role", async () => {
-    // Ida is made a founder, then marked an agent account: the roll and the founder row leave her out.
+  it("AN AGENT ACCOUNT NEITHER HANDS ITS VOICE ON NOR HOLDS ANYBODY'S (round 2, B1)", async () => {
+    const gives = await call("PUT", "/api/governance/delegation", { token: eliToken, body: { delegateId: tamId } });
+    expect([400, 403], JSON.stringify(gives.json)).toContain(gives.status);
+    const holds = await call("PUT", "/api/governance/delegation", { token: tamToken, body: { delegateId: eliId } });
+    expect(holds.status, JSON.stringify(holds.json)).toBe(400);
+    expect(String(holds.json?.error)).toBe("An agent account does not vote, so it neither hands its voice to anybody nor holds anybody's");
+    const [rows] = await pool.query<any[]>("SELECT delegator_id FROM delegations WHERE delegator_id IN (?, ?)", [eliId, tamId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect(rows).toEqual([]);
+  });
+
+  it("A FOUNDER IS NEVER MARKED AN AGENT ACCOUNT: refused, and the role and the flag stay as they were (round 2, B2)", async () => {
     expect((await call("PUT", `/api/admin/users/${idaId}/role`, { body: { role: "founder", addressUnprovedOk: true } })).status).toBe(200);
-    expect((await call("PUT", `/api/admin/players/${idaId}/agent`, { body: { isAgent: true } })).status).toBe(200);
+    const marked = await call("PUT", `/api/admin/players/${idaId}/agent`, { body: { isAgent: true } });
+    expect(marked.status, JSON.stringify(marked.json)).toBe(409);
+    expect(marked.json?.code).toBe("agent_holds_founder_role");
+    const [rows] = await pool.query<any[]>("SELECT role, is_agent FROM users WHERE id = ?", [idaId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    expect({ role: String(rows[0].role), agent: Number(rows[0].is_agent ?? 0) }).toEqual({ role: "founder", agent: 0 });
+  });
+
+  it("AN AGENT ACCOUNT IS NEVER ON A LAUNCH ROLL, even one that holds the founder role", async () => {
+    // Ida holds the founder role and is marked an agent account the way a village could before that was refused.
+    await markedBeforeTheRefusal(idaId);
     const read = (await call("GET", "/api/admin/launch")).json;
     const names = (read?.vote?.founders ?? []).map((f: any) => String(f.id));
     expect(names).not.toContain(idaId);
     expect(names.sort()).toEqual([founderId, wrenId, tamId].sort());
     expect(read?.vote?.onTheRoll).toBe(3);
+  });
+
+  it("AN AGENT ACCOUNT HOLDING THE FOUNDER ROLE OPENS NO LAUNCH VOTE and names no slate (round 2, B2)", async () => {
+    const asked = await call("POST", "/api/admin/launch/propose", { token: idaToken, body: { slate: [idaId] } });
+    expect(asked.status, JSON.stringify(asked.json)).toBe(403);
+    expect(String(asked.json?.error)).toBe("Asking the village to start its Game is a founder's act");
+    expect(await launchBallots()).toEqual([]);
   });
 
   it("the vote opens on a roll of three people, with no agent on it", async () => {
@@ -259,8 +299,9 @@ describe.skipIf(!DB_CONFIGURED)("an agent account on an issuing village, before 
   it("AN AGENT ACCOUNT'S VOTE IS REFUSED on any ballot: off the roll, and on it", async () => {
     const off = await call("POST", `/api/governance/ballots/${launchBallot}/vote`, { token: idaToken, body: { choice: "yes" } });
     expect(off.status).toBe(409);
-    // Wren is on the frozen roll. Marked an agent account after it opened, her vote is refused too.
-    expect((await call("PUT", `/api/admin/players/${wrenId}/agent`, { body: { isAgent: true } })).status).toBe(200);
+    // Wren is on the frozen roll. Marked an agent account after it opened (by her row: marking a founder is refused
+    // now), her vote is refused too.
+    await markedBeforeTheRefusal(wrenId);
     const signedIn = await call("POST", "/api/auth/login", { token: "", body: { email: `wren-${PORT}@example.test`, password: PASSWORD } });
     const token = signedIn.status === 200 && signedIn.json?.token ? String(signedIn.json.token) : wrenToken;
     const on = await call("POST", `/api/governance/ballots/${launchBallot}/vote`, { token, body: { choice: "yes" } });

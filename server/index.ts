@@ -280,7 +280,7 @@ import { register as registerReviewInboxRoutes } from "./routes/reviewInbox";
 import { post as postToOffice } from "./lib/comms/postOffice";
 import { register as registerAgentAccountRoutes } from "./routes/agentAccounts";
 import { register as registerAgentOAuthRoutes } from "./routes/agentOAuth";
-import { agentAccountIds, isAgentAccount } from "./repos/agentAccounts";
+import { actsAsFounder, agentAccountIds, agentsAmong, isAgentAccount } from "./repos/agentAccounts";
 import { seraDigest, seraDigestLink } from "./lib/seraAgent";
 import { readConfigDocument, writeConfigDocument } from "./repos/appConfigDocs";
 import { villageDayKey } from "../shared/companionItems";
@@ -13746,7 +13746,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
    */
   app.post("/api/admin/launch/propose", async (req, res) => {
     const user = await authedUser(req);
-    if (!user || user.role !== "founder") {
+    // A founder who is a person: an agent account holding the role (marked before that was refused) does not open it.
+    if (!user || !(await actsAsFounder(getPool(), user))) {
       return res.status(403).json({ error: "Asking the village to start its Game is a founder's act" });
     }
     /*
@@ -21074,7 +21075,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     for (const u of candidates) {
       if (hasCapability("ballot.vote", await capabilityCtx(u))) eligible.push(String(u.id));
     }
-    return eligible;
+    // An agent account is on no roll: it does not vote, so it never counts toward quorum or a delegation's weight.
+    const agents = await agentsAmong(getPool(), eligible);
+    return eligible.filter((id) => !agents.has(id));
   }
 
   async function buildElectorate(): Promise<RollEntry[]> {
