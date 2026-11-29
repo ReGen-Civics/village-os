@@ -119,12 +119,6 @@ msgstr "Una postulación"
 
 # needs-native-review: one application's path in the Gate, 28 Nov 2026
 #: client/src/components/admin/gate/ApplicationPath.tsx
-msgctxt "admin gate, a member's application not drawn here yet"
-msgid "A member's application opens on its own page for now. <0>Open it</0>"
-msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
-
-# needs-native-review: one application's path in the Gate, 28 Nov 2026
-#: client/src/components/admin/gate/ApplicationPath.tsx
 msgctxt "admin gate, an address that names no application"
 msgid "This address names no application. Go back to Coming in and open one."
 msgstr "Esta dirección no nombra ninguna postulación. Vuelva a Quienes llegan y abra una."
@@ -284,3 +278,21 @@ msgstr "Inicia Referencias y propuesta, y abre la siguiente conversación para q
 msgctxt "admin gate, a page beside Admin"
 msgid "A page"
 msgstr "Una página"
+
+# needs-native-review: members' applications on Coming in, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a band's members' applications"
+msgid "Members applying"
+msgstr "Miembros que se postulan"
+
+# needs-native-review: members' applications on Coming in, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, members applying with no seat named"
+msgid "Members applying, no seat named"
+msgstr "Miembros que se postulan, sin puesto indicado"
+
+# needs-native-review: members' applications on Coming in, 29 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the members' applications did not load"
+msgid "Applications from members did not load. What is below is only the people applying from outside."
+msgstr "Las postulaciones de miembros no cargaron. Lo de abajo es solo de quienes se postulan desde fuera."

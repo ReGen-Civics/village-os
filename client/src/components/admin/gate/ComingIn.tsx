@@ -17,18 +17,18 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { KitList, KitRow, KitYourMove } from "@/components/kit/KitPieces";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
-import { arrivedOn, comingInOf, yoursOf, type Chip, type ComingIn as Model, type DeskApplication } from "./comingInModel";
+import { arrivedOn, comingInOf, memberYoursOf, yoursOf, type AnyChip, type ComingIn as Model, type DeskApplication, type DeskMember } from "./comingInModel";
 
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; model: Model };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; model: Model; membersOk: boolean };
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
 
 /** The address of one application's path in the Gate (step 2): a link a person can copy and share. */
-const doorOf = (c: Chip): string => viewAddress("gate", "application", { id: c.ref });
+const doorOf = (c: AnyChip): string => viewAddress("gate", "application", { id: c.ref });
 
 type OpenView = (view: string, params?: Readonly<Record<string, string>>) => void;
 /** A door that opens the path in place, and still works as a link (a new tab, a copied address). */
-type Door = (c: Chip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
+type Door = (c: AnyChip) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
 
 export default function ComingIn({ token, onOpenView }: { token: string; onOpenView?: OpenView }) {
   const { t } = useLingui();
@@ -45,7 +45,16 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
       const mine = await fetch(`${API_BASE}/governance/waiting-on-me`, { headers: authHeaders(token) })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
-      setRead({ phase: "ready", model: comingInOf(Array.isArray(desk.proposals) ? desk.proposals : [], yoursOf(mine)) });
+      // Members' applications are a third read, and a read that fails says so: it never draws as "none".
+      const members = await fetch(`${API_BASE}/governance/role-applications`, { headers: authHeaders(token) })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      const membersOk = !!members && Array.isArray(members.applications);
+      setRead({
+        phase: "ready",
+        membersOk,
+        model: comingInOf(Array.isArray(desk.proposals) ? desk.proposals : [], yoursOf(mine), membersOk ? (members.applications as DeskMember[]) : [], memberYoursOf(mine)),
+      });
     } catch {
       setRead({ phase: "failed" });
     }
@@ -61,7 +70,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
     },
   });
 
-  const chipRow = (c: Chip) => {
+  const chipRow = (c: AnyChip) => {
     const first = c.firstName;
     const when = arrivedOn(c.arrived);
     const who = c.whoShort;
@@ -75,7 +84,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
         <>
           {c.arrived ? <Trans context="admin gate, a chip's arrival">Arrived {when}</Trans> : null}
           {c.arrived ? " · " : null}
-          {c.yours ? <Trans context="admin gate, a chip that waits on this reader">Your move</Trans> : <Trans context="admin gate, a chip that waits on someone else">Waiting on {who}</Trans>}
+          {c.yours ? <Trans context="admin gate, a chip that waits on this reader">Your move</Trans> : c.kind === "member" ? c.statusWords : <Trans context="admin gate, a chip that waits on someone else">Waiting on {who}</Trans>}
         </>
       }
       end={<a className="gate-open" {...door(c)} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate, a chip's door" })}><Trans context="admin gate, a chip's door, short">Open</Trans></a>}
@@ -98,13 +107,21 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
           <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
         </div>
       ) : (
-        <Loaded model={read.model} stageLabel={(s) => stageWords[s]} chipRow={chipRow} door={door} />
+        <>
+          {!read.membersOk ? (
+            <div className="gate-note" role="alert" data-gate-members-failed="">
+              <p><Trans context="admin gate, the members' applications did not load">Applications from members did not load. What is below is only the people applying from outside.</Trans></p>
+              <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
+            </div>
+          ) : null}
+          <Loaded model={read.model} stageLabel={(s) => stageWords[s]} chipRow={chipRow} door={door} />
+        </>
       )}
     </section>
   );
 }
 
-function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: Chip) => ReactNode; door: Door }) {
+function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel: (s: (typeof TRACK)[number]) => string; chipRow: (c: AnyChip) => ReactNode; door: Door }) {
   const { t } = useLingui();
   const mine = model.yourTurn;
   const oldest = model.oldest;
@@ -125,7 +142,7 @@ function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel
         <KitYourMove
           level={4}
           title={mine.roles.length ? <Trans context="admin gate, the card's title">{name} for {roles}</Trans> : mine.name}
-          facts={<>{stageLabel(mine.stage)}{mine.arrived ? ` · ${t({ message: `Arrived ${when}`, context: "admin gate, a chip's arrival" })}` : ""}</>}
+          facts={<>{mine.kind === "member" ? mine.statusWords : stageLabel(mine.stage)}{mine.arrived ? ` · ${t({ message: `Arrived ${when}`, context: "admin gate, a chip's arrival" })}` : ""}</>}
           body={mine.next}
           act={<a className="gate-open" {...door(mine)}><Trans context="admin gate, the card's door">Open {first}'s application</Trans></a>}
         />
@@ -144,8 +161,21 @@ function Loaded({ model, stageLabel, chipRow, door }: { model: Model; stageLabel
               <KitList label={`${band.role}: ${stageLabel(s)}`}>{band.byStage[s].map(chipRow)}</KitList>
             </div>
           ))}
+          {band.members.length > 0 ? (
+            <div className="gate-stage" data-gate-members={band.roleId}>
+              <h5 className="gate-stage-name"><Trans context="admin gate, a band's members' applications">Members applying</Trans></h5>
+              <KitList label={`${band.role}: ${t({ message: "Members applying", context: "admin gate, a band's members' applications" })}`}>{band.members.map(chipRow)}</KitList>
+            </div>
+          ) : null}
         </section>
       ))}
+
+      {model.membersWithoutRole.length > 0 ? (
+        <section className="gate-band" data-gate-band="members-none">
+          <h4 className="gate-role"><Trans context="admin gate, members applying with no seat named">Members applying, no seat named</Trans></h4>
+          <KitList label={t({ message: "Members applying, no seat named", context: "admin gate, members applying with no seat named" })}>{model.membersWithoutRole.map(chipRow)}</KitList>
+        </section>
+      ) : null}
 
       {model.withoutRole.length > 0 ? (
         <section className="gate-band" data-gate-band="none">

@@ -16,6 +16,7 @@ vi.mock("@/pages/OpenProposal", () => ({
   },
 }));
 const panels: Array<{ appId: string; version: number }> = [];
+vi.mock("@/components/admin/gardenOutside/OutsidePageView", () => ({ OutsidePageView: ({ page }: { page?: string }) => <div data-testid="outside">outside {page}</div> }));
 vi.mock("./NextAct", () => ({
   default: ({ appId, version }: { appId: string; version: number }) => {
     panels.push({ appId, version });
@@ -55,11 +56,11 @@ describe("one application, inside the Gate", () => {
     expect(panels[panels.length - 1].version).toBe(2);
   });
 
-  it("sends a member's application to its own page for now, and says an address that names none names none", () => {
+  it("draws a member's application as its own page inside the Gate, and says an address that names none names none", () => {
     const { container, unmount } = render(<ApplicationPath appRef="sa-77" />);
     expect(seen).toHaveLength(0);
     expect(panels).toHaveLength(0);
-    expect((container.querySelector("[data-gate-member-application] a") as HTMLAnchorElement).getAttribute("href")).toBe("/role-applications/77");
+    expect(container.querySelector("[data-gate-member-application] [data-testid=outside]")?.textContent).toBe("outside /role-applications/77");
     unmount();
     render(<ApplicationPath appRef={undefined} />);
     expect(screen.getByRole("alert").textContent).toContain("This address names no application.");
