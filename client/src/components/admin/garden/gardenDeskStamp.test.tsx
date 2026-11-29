@@ -52,7 +52,7 @@ describe("the Desk's under-construction stamp", () => {
     const desk = screen.getByRole("navigation", { name: "Places" });
     expect(within(desk).getAllByRole("listitem")).toHaveLength(11);
     const links = within(desk).getAllByRole("link");
-    expect(links).toHaveLength(9);
+    expect(links).toHaveLength(10);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(PLACES.filter((p) => p.place !== "hall").map((p) => href(p.place)));
     fireEvent.click(within(desk).getByRole("button", { name: /The Hall/ }));
     expect(onOpen).toHaveBeenCalledTimes(1);
