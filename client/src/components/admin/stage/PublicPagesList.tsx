@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import { SWITCHABLE_PAGES, brochurePathServed, isMemberDoor } from "@shared/brochure";
-import { BTN_SECONDARY, EYEBROW, HINT, TILE } from "@/components/journey/look";
+import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import ShowAsk from "./ShowAsk";
 import type { StorySwitches } from "./useStorySwitches";
 import type { StageWords } from "./stageWords";
@@ -42,52 +42,47 @@ export default function PublicPagesList({ words, switches, onOpenTab }: PublicPa
       <p className={EYEBROW}>{w.eyebrow}</p>
       <h4 id="stage-public-pages" className="text-base font-semibold text-foreground">{w.heading}</h4>
 
-      <div className={`${TILE} flex flex-col gap-2`} data-stage-front-door={state.enabled ? "home" : "welcome"}>
-        <p className="text-sm font-semibold text-foreground">{w.frontDoor}</p>
-        <p className={HINT}>{state.enabled ? w.arriveHome : w.arriveWelcome}</p>
-        <div>
-          <button type="button" className={BTN_SECONDARY} onClick={() => onOpenTab("pages")}>{w.library}</button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3" data-stage-front-door={state.enabled ? "home" : "welcome"}>
+        <p className="min-w-0 text-base text-foreground">
+          <span className="font-semibold">{w.frontDoor}</span> <span className="text-sm text-muted-foreground">{state.enabled ? w.arriveHome : w.arriveWelcome}</span>
+        </p>
+        <button type="button" className={BTN_SECONDARY} onClick={() => onOpenTab("pages")}>{w.library}</button>
       </div>
 
-      <ul className="flex flex-col gap-2">
+      {/* What the states and the acts mean, said once for every row. */}
+      <p className={HINT} data-stage-list-meaning="">{state.enabled ? w.meaningOn : w.meaningOff}</p>
+
+      <ul className="flex flex-col">
         {SWITCHABLE_PAGES.map((path) => {
           const served = brochurePathServed(state, path);
           const ownOff = state.hidden.includes(path);
           const door = isMemberDoor(path);
           const opened = door && (state.open ?? []).includes(path);
-          const word = served ? w.showing : ownOff ? w.hidden : w.offRest;
-          const line = served ? (door && !state.enabled ? w.letterOpenLine : w.openLine) : ownOff ? w.hiddenLine : w.offLine;
+          const word = served ? (door && !state.enabled ? w.showingVisitors : w.showing) : ownOff ? w.hidden : w.offRest;
           const name = words.pageName(path);
+          // With the story pages off a page's own switch changes only what will show when they come on, and says so.
+          const act = ownOff
+            ? { label: state.enabled ? w.showPage : w.includeLater, press: () => (state.enabled ? setAsking({ path, kind: "page" }) : void send(path, { pages: { [path]: true } })) }
+            : { label: state.enabled ? w.hidePage : w.leaveOutLater, press: () => void send(path, { pages: { [path]: false } }) };
           return (
-            <li key={path} className={`${TILE} flex flex-col gap-2`} data-stage-page={path} data-stage-page-state={served ? "showing" : ownOff ? "hidden" : "off"}>
+            <li key={path} className="flex flex-col gap-1 border-b border-border py-2" data-stage-page={path} data-stage-page-state={served ? "showing" : ownOff ? "hidden" : "off"}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="min-w-0 text-base font-semibold text-foreground">
-                  {name} <span className="text-sm font-normal text-muted-foreground">{word}</span>
+                <p className="min-w-0 text-base text-foreground">
+                  <span className="font-semibold">{name}</span> <span className="text-sm text-muted-foreground" data-stage-page-word="">{word}</span>
                 </p>
-                {ownOff ? (
-                  <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => (state.enabled ? setAsking({ path, kind: "page" }) : void send(path, { pages: { [path]: true } }))}>
-                    {w.showPage}
-                  </button>
-                ) : (
-                  <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void send(path, { pages: { [path]: false } })}>
-                    {w.hidePage}
-                  </button>
-                )}
-              </div>
-              <p className={HINT}>{line}</p>
-              {!ownOff && served && state.enabled ? <p className={HINT}>{w.hidePageLine}</p> : null}
-              {door && !ownOff && !state.enabled ? (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className={HINT}>{w.letterQuestion}</p>
-                  {opened ? (
-                    <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void send(path, { open: { [path]: false } })}>{w.letterClose}</button>
-                  ) : (
-                    <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setAsking({ path, kind: "letter" })}>{w.letterShow}</button>
-                  )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {door && !ownOff && !state.enabled ? (
+                    opened ? (
+                      <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void send(path, { open: { [path]: false } })}>{w.letterClose}</button>
+                    ) : (
+                      <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setAsking({ path, kind: "letter" })}>{w.letterShow}</button>
+                    )
+                  ) : null}
+                  <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={act.press} data-stage-page-act="">{act.label}</button>
                 </div>
-              ) : null}
-              {saved?.at === path ? <p role="status" className="text-sm text-foreground">{brochurePathServed(saved.state, path) ? w.nowShowing(name) : w.nowHidden(name)}</p> : null}
+              </div>
+              {door && !ownOff && !state.enabled ? <p className={HINT}>{w.letterQuestion}</p> : null}
+              {saved?.at === path ? <p role="status" className="text-sm text-foreground">{brochurePathServed(saved.state, path) ? w.nowShowing(name) : saved.state.hidden.includes(path) ? w.nowHidden(name) : w.nowLater(name)}</p> : null}
               {error?.at === path && !asking ? <p role="alert" className="text-sm text-destructive">{words.story.refused(error.text)}</p> : null}
             </li>
           );

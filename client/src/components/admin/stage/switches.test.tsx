@@ -90,9 +90,14 @@ describe("showing the story pages", () => {
     const row = container.querySelector('[data-stage-page="/housing"]') as HTMLElement;
     expect(row.getAttribute("data-stage-page-state")).toBe("hidden");
     const team = container.querySelector('[data-stage-page="/team"]') as HTMLElement;
-    expect(team.textContent).toMatch(/Off with the rest/);
-    expect(team.textContent).toMatch(/Nothing changes for visitors now\./);
-    fireEvent.click(within(row).getByRole("button", { name: "Show this page" }));
+    // One line a page: its state, and an act named for what it does while the story pages are off.
+    expect(team.querySelector("[data-stage-page-word]")?.textContent).toBe("Off with the rest");
+    expect(within(team).getByRole("button", { name: "Leave it out when they come on" })).toBeTruthy();
+    expect(within(team).queryByRole("button", { name: "Hide this page" })).toBeNull();
+    // What the states mean is said once, above the list, never on every row.
+    expect(container.querySelectorAll("[data-stage-list-meaning]")).toHaveLength(1);
+    expect(container.textContent?.match(/changing it changes nothing for visitors today/g)).toHaveLength(1);
+    fireEvent.click(within(row).getByRole("button", { name: "Show it when they come on" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0].body).toEqual({ pages: { "/housing": true } });
@@ -136,7 +141,7 @@ describe("with the story pages showing", () => {
     expect(writes()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
     const team = container.querySelector('[data-stage-page="/team"]') as HTMLElement;
-    expect(team.textContent).toMatch(/its address answers not found/);
+    expect(container.querySelector("[data-stage-list-meaning]")?.textContent).toMatch(/its address answers not found/);
     fireEvent.click(within(team).getByRole("button", { name: "Hide this page" }));
     await waitFor(() => expect(writes()[0]?.body).toEqual({ pages: { "/team": false } }));
   });

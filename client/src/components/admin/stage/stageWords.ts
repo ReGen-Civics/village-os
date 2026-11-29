@@ -144,17 +144,18 @@ export function useStageWords() {
       showing: t({ message: "Showing", context: "stage, a page's state" }),
       hidden: t({ message: "Hidden", context: "stage, a page's state" }),
       offRest: t({ message: "Off with the rest", context: "stage, a page's state" }),
-      openLine: say(t({ message: "Anyone can open it.", context: "stage, a page that shows" }), t({ message: "Open to all.", context: "stage, a page that shows, brief" })),
-      letterOpenLine: t({ message: "Anyone can read it, even while your other story pages are off.", context: "stage, the Love Letter opened to visitors" }),
-      hiddenLine: say(t({ message: "Hidden by its own switch.", context: "stage, a page hidden on its own" }), t({ message: "Hidden.", context: "stage, a page hidden on its own, brief" })),
-      offLine: say(
-        t({ message: "It shows when your story pages are on. Nothing changes for visitors now.", context: "stage, a page while the story pages are off" }),
-        t({ message: "Off with the rest.", context: "stage, a page while the story pages are off, brief" }),
+      meaningOff: say(
+        t({ message: "Your story pages are off, so no page below opens for visitors now. Each page's own switch decides whether it shows when they come on; changing it changes nothing for visitors today.", context: "stage, what the list means while the story pages are off" }),
+        t({ message: "All off now. Each switch sets what shows when they come on.", context: "stage, what the list means while the story pages are off, brief" }),
       ),
-      hidePageLine: say(
-        t({ message: "Hiding it: it leaves the menu and footer, buttons to it on your other pages go, and its address answers not found. Your words are kept.", context: "stage, what hiding one page does" }),
-        t({ message: "Hiding it: leaves menus. Words kept.", context: "stage, what hiding one page does, brief" }),
+      meaningOn: say(
+        t({ message: "Anyone can open a page marked Showing. Hiding one takes it out of the menu and footer, buttons to it on your other pages go, and its address answers not found. Your words are kept. Showing one asks first.", context: "stage, what the list means while the story pages show" }),
+        t({ message: "Showing: open to all. Hiding takes a page out; words kept.", context: "stage, what the list means while the story pages show, brief" }),
       ),
+      showingVisitors: t({ message: "Showing to visitors", context: "stage, the Love Letter opened while the rest are off" }),
+      includeLater: t({ message: "Show it when they come on", context: "stage, one page's switch while the story pages are off" }),
+      leaveOutLater: t({ message: "Leave it out when they come on", context: "stage, one page's switch while the story pages are off" }),
+      nowLater: (name: string) => t({ message: `Thanks. ${name} will show when your story pages come on.`, context: "stage, after one page's switch while the story pages are off" }),
       showPage: t({ message: "Show this page", context: "stage, one page's switch" }),
       hidePage: t({ message: "Hide this page", context: "stage, one page's switch" }),
       letterQuestion: t({ message: "Members always read it. Show it to visitors too while your other story pages are off?", context: "stage, the Love Letter's visitor switch" }),
