@@ -16,8 +16,13 @@
  *                                   token (`cameThroughAnAgent`), the way
  *                                   `voiceViewerOf` refuses one.
  *
- * Agents never: an agent account seated in the role gets none of this through
- * the role, and neither does the holder's own account through the connector.
+ * Agents never DECIDE or ACT: an agent account seated in the role gets none of
+ * this through the role, and every write stays a person's (ALWAYS_A_PERSON).
+ * A holder's own agent may READ what the holder may read when the holder asks
+ * it (Rye, 29 Nov 2026: "Agents can read applications if their role tells them
+ * to and has the power (for example me asking my agents to)"), so the deciders'
+ * rule and the reads count the holder through the connector; `welcomesPeople`
+ * still refuses a connector call on the doors it guards.
  *
  * WHAT IT IS NOT. It grants no capability and is not `org.seat`. That power also
  * seats anyone in any role with no application, ends seatings and decides seat
@@ -80,9 +85,8 @@ const SEAT_POWER = "org.seat";
  * only (shortlist, references, the final conversation, the scorecards, the
  * conversations' notes); never `liveHoldersOf("org.seat")` itself.
  */
-export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]>; viaAgent?: boolean }): Promise<string[]> {
-  // A read through the connector (`viaAgent`): the welcoming role is a person's, never their token's.
-  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), deps.viaAgent ? Promise.resolve([] as string[]) : onboardingPeople(deps.getPool())]);
+export async function applicationDeciders(deps: { getPool(): Pool; liveHoldersOf(capability: string): Promise<string[]> }): Promise<string[]> {
+  const [seat, people] = await Promise.all([deps.liveHoldersOf(SEAT_POWER), onboardingPeople(deps.getPool())]);
   return Array.from(new Set([...seat, ...people]));
 }
 

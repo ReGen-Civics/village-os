@@ -30,7 +30,6 @@
  * what these doors serve: no tool a companion holds reaches them
  * (server/lib/applicationReview.refusal.test.ts).
  */
-import { cameThroughAnAgent } from "../lib/adminUncapped";
 import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
@@ -109,7 +108,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!viewer) return;
     if (await overLimit(`application-walkthrough:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await walkthroughFor({ ...work, viaAgent: cameThroughAnAgent(req) }, ref, String(viewer.id)) : null;
+    const view = ref ? await walkthroughFor(work, ref, String(viewer.id)) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "private, no-store").json({ walkthrough: view });
@@ -289,7 +288,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const ref = refOf(req);
     const id = idOf(req);
     // Anybody who may not read this conversation gets the same 404 as a stranger, the applicant included.
-    const file = ref && id ? await conversationFileFor({ ...work, viaAgent: cameThroughAnAgent(req) }, ref, String(viewer.id), id) : null;
+    const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id) : null;
     const where = file ? noteFilePath(file.fileName) : null;
     if (!file || !where || !fs.existsSync(where)) return res.status(404).json(NOT_HERE);
     const safeName = path.basename(file.originalName).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";

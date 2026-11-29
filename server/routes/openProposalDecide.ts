@@ -53,7 +53,6 @@
  * account it makes finishes the adoption at the welcome step
  * (server/lib/inviteDoor.ts).
  */
-import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
@@ -264,11 +263,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     return !!viewer?.email && !!p.email && identityKey(String(viewer.email)) === identityKey(p.email);
   }
 
-  async function deciding(p: store.StoredOpenProposal, actorId: string, req?: unknown) {
-    // Through the connector the welcoming role counts for nothing (review of train 154, item 3): its reads and acts
-    // are a person's, never their token's, as `welcomesPeople` says. The seat holders and the asked keep theirs.
-    const viaAgent = req !== undefined && cameThroughAnAgent(req);
-    const rule = await decideRule(work, { welcomers: !viaAgent });
+  async function deciding(p: store.StoredOpenProposal, actorId: string) {
+    const rule = await decideRule(work);
     // An agent's keeper is its own (0374): they proposed it, so they never decide it.
     const own = await ownAccountOf(members, p, getPool());
     // Nobody adopts their own, matched by account AND by the person behind the
@@ -280,7 +276,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const sameperson = !!actorIdentity && !!p.email && identityKey(p.email) === actorIdentity;
     const refusal = adoptRefusal(rule, actorId, sameperson ? actorId : (own ?? `open:${p.id}`));
     // A person holding the welcoming role reads every application's substance, whoever decides it (Rye, 29 Nov 2026).
-    const welcomes = !viaAgent && (await isOnboardingPerson(getPool(), actorId));
+    const welcomes = await isOnboardingPerson(getPool(), actorId);
     if (!refusal) return { ok: true as const, rule, own, welcomes };
     const body =
       refusal.error === "own_terms"
@@ -517,7 +513,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     const open = p.status === "confirmed";
     const askRoles = await askRolesFor(pool, asks);
-    const may = await deciding(p, viewerId, req);
+    const may = await deciding(p, viewerId);
     // The reasons for the circle asked and the applicant only (the lead, 27 Nov 2026); the count for everybody.
     const whole = consentView(asks, at, tz(), viewerId, askRoles);
     const view = mayReadObjectionReasons(asks, viewerId, askRoles, await isTheApplicant(p, viewerId, may.own)) ? whole : withoutObjectionReasons(whole);
@@ -692,7 +688,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const fileId = String(req.params.fileId ?? "");
     const file = PROPOSAL_FILE_ID.test(fileId) ? (p.body.files ?? []).find((f) => f.id === fileId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!file || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId, req), asks, viewerId)) return res.status(404).json(MISSING);
+    if (!file || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
     const bytes = await readProposalFile(deps.proposalFileDir, p.id, file);
     if (!bytes) return res.status(404).json(MISSING);
     res.setHeader("Content-Type", PROPOSAL_FILE_TYPES[file.kind]);
@@ -723,7 +719,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const noteId = String(req.params.noteId ?? "");
     const note = VOICE_NOTE_ID.test(noteId) ? [...(p.body.voice?.notes ?? []), ...(p.body.voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!note || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId, req), asks, viewerId)) return res.status(404).json(MISSING);
+    if (!note || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
     // A person's ears only: never an agent's (server/lib/voiceForViewer.ts).
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const bytes = await readVoiceNote(deps.proposalFileDir, p.id, note);
@@ -755,7 +751,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const noteId = String(req.params.noteId ?? "");
     const note = VOICE_NOTE_ID.test(noteId) ? [...(p.body.voice?.notes ?? []), ...(p.body.voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!note || !decidesIt(await deciding(p, viewerId, req), asks, viewerId)) return res.status(404).json(MISSING);
+    if (!note || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const out = await writeDownStored({ getPool, proposalFileDir: deps.proposalFileDir, providers: () => providersNow(getPool()), ...(deps.storedTranscribe ?? {}) }, p, note, `user:${viewerId}`, "decider");
     res.status(out.status).json(out.body);
@@ -777,7 +773,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
-    const may = await deciding(p, actorId, req);
+    const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // Ruling 23: the terms are the anchor circle's answer, so they wait for the send too.
     if (await waitsForSend(work, p.id)) return res.status(409).json({ error: "send_first", message: SEND_FIRST });
@@ -830,7 +826,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed" || p.body.kind !== "conversation") return res.status(409).json({ error: "not_a_conversation" });
-    const may = await deciding(p, actorId, req);
+    const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     const token = crypto.randomBytes(24).toString("base64url");
     const id = `opl-${crypto.randomBytes(8).toString("hex")}`;
@@ -849,7 +845,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     let p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
-    const may = await deciding(p, actorId, req);
+    const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // The buddy, when the adopter chose one (the lead, 27 Nov 2026): a member holding a role now.
     const buddyAsked = typeof req.body?.buddyUserId === "string" ? req.body.buddyUserId.trim().slice(0, 64) : "";
@@ -1086,7 +1082,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
-    const may = await deciding(p, actorId, req);
+    const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // While our review waits, its answer is the not-invited letter, never the older no.
     if (await reviewWaits({ getPool }, p.id)) return res.status(409).json({ error: "review_first", message: DECIDE_WORDS.review.first });
@@ -1168,7 +1164,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
       return null;
     }
-    const may = await deciding(p, actorId, req);
+    const may = await deciding(p, actorId);
     if (!may.ok) {
       res.status(may.status).json(may.body);
       return null;

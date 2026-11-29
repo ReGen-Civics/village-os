@@ -27,7 +27,6 @@
  * The status doors answer the step, who acts next and by when, by role. The
  * scorecard door answers 404 to the applicant, as to anyone who is not on it.
  */
-import { cameThroughAnAgent } from "../lib/adminUncapped";
 import type { Express } from "express";
 import { kindOfRef, REVIEW_WORDS } from "../../shared/applicationReview";
 import { DECIDE_WORDS, OPEN_PROPOSAL_ID, openProposalHref } from "../../shared/openProposalDecide";
@@ -309,7 +308,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!viewer) return;
     if (await overLimit(`application-scorecards:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await scorecardsFor({ ...work, viaAgent: cameThroughAnAgent(req) }, ref, String(viewer.id)) : null;
+    const view = ref ? await scorecardsFor(work, ref, String(viewer.id)) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "no-store").json({ scorecards: view, words: view.mayRead ? null : REVIEW_WORDS.mayNotRead });

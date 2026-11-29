@@ -1782,24 +1782,6 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       }
     });
 
-    it("through the connector her token reads no substance and decides nothing (review of train 154, item 3)", async () => {
-      const { id } = await confirmed("welcome-connector@example.test");
-      const before = state.viewer;
-      state.viewer = WELCOMER.id;
-      try {
-        const res = await fetch(`${base}/api/governance/open-proposals/${id}`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-        expect(res.status).toBe(200);
-        const p = ((await res.json()) as any).proposal;
-        expect(p.attached).toBeNull();
-        expect(p.aboutYou).toBeNull();
-        expect(p.you).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
-      } finally {
-        state.viewer = before;
-      }
-      // CONTROL: the same person in the browser reads it.
-      expect((await page(id, WELCOMER.id)).body.proposal.attached).not.toBeNull();
-    });
-
     it("accepts and declines: refused for a member without the role and for an agent seated in it; the adoption names the role", async () => {
       const no = await confirmed("welcome-no@example.test");
       for (const who of [OUT.id, AGENT.id]) {
