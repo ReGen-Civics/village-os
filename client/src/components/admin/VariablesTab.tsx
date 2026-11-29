@@ -48,6 +48,7 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/dials/dialDoors";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
+import { legacyChoice } from "@shared/choiceValue";
 
 /*
  * IntegrateDaoPanel USED TO LIVE HERE and is deleted rather than kept
@@ -329,7 +330,7 @@ export default function VariablesTab({ password }: { password: string }) {
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">{cat}</h3>
               <div className="space-y-3">
                 {list.map((v) => {
-                  const draft = drafts[v.key] ?? v.value;
+                  const draft = v.type === "choice" ? legacyChoice(v.choices, drafts[v.key] ?? v.value) : (drafts[v.key] ?? v.value);
                   /*
                    * The founder's ruling of 2026-09-02 (Q11): a village may
                    * set a bar above 97 and the Game warns it, in words, that
