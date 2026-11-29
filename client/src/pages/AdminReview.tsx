@@ -33,7 +33,7 @@ import Layout from "@/components/Layout";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
 import type { InboxItem } from "@shared/reviewInbox";
-import { INBOX_PAGE, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
+import { INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
 import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
 import { DecidedCard } from "@/components/proposals/ChangeCard";
@@ -354,11 +354,13 @@ export default function AdminReview() {
                 </p>
               )}
               {groups.length > 1 || tags.length ? (
-                <div role="group" aria-label={t({ context: "review inbox: tags", message: "Show only where it came from" })} className="flex flex-wrap gap-2" data-testid="kinds">
+                // On a phone the tags are ONE row that scrolls sideways, like the views above (ten of them wrapped over the
+                // whole first screen, QA 28 Nov 2026); from `sm` up they wrap as before.
+                <div role="group" aria-label={t({ context: "review inbox: tags", message: "Show only where it came from" })} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" data-testid="kinds">
                   {groups.map((g) => {
                     const on = tags.includes(g.source);
                     return (
-                      <button key={g.source} type="button" aria-pressed={on} onClick={() => toggleTag(g.source)} className={`${on ? TAG_ON : CHIP_SOFT} min-h-11 px-3 text-sm`} data-testid={`tag-${g.source}`}>
+                      <button key={g.source} type="button" aria-pressed={on} onClick={() => toggleTag(g.source)} className={`${on ? TAG_ON : CHIP_SOFT} min-h-11 shrink-0 whitespace-nowrap px-3 text-sm sm:whitespace-normal`} data-testid={`tag-${g.source}`}>
                         {titles[g.source]} <span aria-hidden="true">·</span> {countOf(g)}
                       </button>
                     );
@@ -418,9 +420,11 @@ export default function AdminReview() {
                         <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s)} data-testid={`more-${s}`}>
                           {reading === s ? <Trans context="review inbox: more rows of one kind">Reading more</Trans> : <Trans context="review inbox: more rows of one kind">Show more</Trans>}
                         </button>
-                        {g.count !== null && g.count - items.length > INBOX_PAGE ? (
-                          <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s, g.count!)} data-testid={`all-${s}`}>
-                            <ShowAll n={g.count} />
+                        {g.count !== null && Math.min(g.atLeast, INBOX_ROWS_MAX) - items.length > INBOX_PAGE ? (
+                          // What a press brings is what the read can send (`atLeast`, held to the most one read sends),
+                          // which is below the queue's number when the queue is longer than that: say how many, never "all".
+                          <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s, Math.min(g.atLeast, INBOX_ROWS_MAX))} data-testid={`all-${s}`}>
+                            {g.count > Math.min(g.atLeast, INBOX_ROWS_MAX) ? <ShowFirst n={Math.min(g.atLeast, INBOX_ROWS_MAX)} /> : <ShowAll n={g.count} />}
                           </button>
                         ) : null}
                         <p className={HINT} data-testid={`showing-${s}`}>
@@ -460,6 +464,11 @@ function FoundDecided({ code, day }: { code: string; day: string | null }) {
 /** "Show all 238" */
 function ShowAll({ n }: { n: number }) {
   return <Trans context="review inbox: more rows of one kind">Show all {n}</Trans>;
+}
+
+/** "Show the first 1000": what a press brings from a queue longer than one read sends. */
+function ShowFirst({ n }: { n: number }) {
+  return <Trans context="review inbox: more rows of one kind">Show the first {n}</Trans>;
 }
 
 /** "Showing 10 of 23." */

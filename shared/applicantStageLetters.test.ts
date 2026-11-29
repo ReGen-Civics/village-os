@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { stageLetter, stageLetterKey, type StageLetterInput } from "./applicantStageLetters";
 import { parseRoleShortLabels, roleShortLabel } from "./roleShortLabel";
 import { bookingLinksText, roleBookingFor } from "./interviewBooking";
-import { adoptedAccountLetter, adoptedInviteLetter, closedLetter, invitedLetter } from "./openProposalDecide";
+import { adoptedAccountLetter, adoptedInviteLetter, applicantUpdate, closedLetter, invitedLetter, startNowEnds } from "./openProposalDecide";
 import { sayOnProfile } from "./applicantWords";
 import { START_RULE_WORDS, allHandsOnOrAfter, startDayOf, startOf, weekdayIndex, weekdayName, weekdayOfIso, zoneLabel } from "./startDay";
 
@@ -151,6 +151,38 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
     }
   });
 
+  it("START NOW'S LAST DAY (the review of 28 Nov 2026): the days, from the plan's civil dates", () => {
+    // A season role started now runs to the end of the season it was proposed for.
+    expect(startNowEnds({ startNow: true, moonEndsOn: null, seasonEndsOn: "2027-03-20", meetingIso: "2026-11-30" })).toEqual({ seasonRunsTo: "2027-03-20", moonEndsFirst: null });
+    // A moon role whose term ends before the meeting, or on its day (a term ends at that day's first moment).
+    expect(startNowEnds({ startNow: true, moonEndsOn: "2026-11-29", seasonEndsOn: null, meetingIso: "2026-11-30" })).toEqual({ seasonRunsTo: null, moonEndsFirst: "2026-11-29" });
+    expect(startNowEnds({ startNow: true, moonEndsOn: "2026-11-30", seasonEndsOn: null, meetingIso: "2026-11-30" })).toEqual({ seasonRunsTo: null, moonEndsFirst: "2026-11-30" });
+    // CONTROLS: a moon that runs past the meeting, a letter with no meeting, and no start now say nothing more.
+    expect(startNowEnds({ startNow: true, moonEndsOn: "2026-12-09", seasonEndsOn: null, meetingIso: "2026-11-30" })).toEqual({ seasonRunsTo: null, moonEndsFirst: null });
+    expect(startNowEnds({ startNow: true, moonEndsOn: "2026-11-29", seasonEndsOn: null, meetingIso: null })).toEqual({ seasonRunsTo: null, moonEndsFirst: null });
+    expect(startNowEnds({ startNow: false, moonEndsOn: "2026-11-29", seasonEndsOn: "2027-03-20", meetingIso: "2026-11-30" })).toEqual({ seasonRunsTo: null, moonEndsFirst: null });
+  });
+
+  it("START NOW'S LAST DAY in the letter: a season role's end beside today; a moon role that ends by the meeting says its end and the carry on", () => {
+    const moon = { firstName: "Rowan", village: "V", roleNames: ["Lead Role"], season: null, startsOn: "28 November 2026", moon: { from: "28 November 2026", to: "29 November 2026" }, flow: true, startToday: true, startDay: "Saturday 28 November 2026", soonerRole: null, allHands: { when: "Monday 30 November 2026 at 12:00 Costa Rica time", link: null }, moonEndsFirst: "Sunday 29 November 2026" };
+    const season = { ...moon, season: "Season of Roots", moon: null, moonEndsFirst: null, seasonRunsTo: "Saturday 20 March 2027" };
+    for (const lang of ["en", "es"] as const) {
+      const letters = (i: object) => [adoptedInviteLetter({ ...i, lang, link: "https://v.example.test/join", days: 14 } as any), adoptedAccountLetter({ ...i, lang, signIn: "https://v.example.test/profile" } as any)];
+      for (const l of letters(moon)) {
+        expect(l.text).toContain(
+          lang === "en"
+            ? "Join us for our next all-hands meeting, Monday 30 November 2026 at 12:00 Costa Rica time.\n\nYour roles this moon run until Sunday 29 November 2026, before that meeting. In their last week you can ask to carry on into the next moon."
+            : "Acompáñenos en nuestra próxima reunión general, Monday 30 November 2026 at 12:00 Costa Rica time.\n\nSus roles de esta luna duran hasta el Sunday 29 November 2026, antes de esa reunión. En su última semana puede pedir continuar en la próxima luna.",
+        );
+        expect(l.text).not.toMatch(/renews|se renueva/);
+      }
+      for (const l of letters(season)) expect(l.text).toContain(lang === "en" ? "Your roles start today, Saturday 28 November 2026.\nYour roles run until Saturday 20 March 2027." : "Sus roles empiezan hoy, Saturday 28 November 2026.\nSus roles duran hasta el Saturday 20 March 2027.");
+      // CONTROLS: no meeting named, nothing said of it; no start now, neither day.
+      for (const l of letters({ ...moon, allHands: null })) expect(l.text).not.toMatch(/before that meeting|antes de esa reunión/);
+      for (const l of letters({ ...season, startToday: false })) expect(l.text).not.toMatch(/run until|duran hasta/);
+    }
+  });
+
   it("OUTSIDE THE CONVERSATION FLOW (e2e round 3, B3): the letter and its subject are the ones production sends, word for word", () => {
     // Production's own letter for a moon role adopted onto an account (fold-qa e2e-r3, s7-noconversation-role-PROD.json).
     const l = adoptedAccountLetter({
@@ -168,6 +200,21 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
     expect(invite.subject).toBe("V said yes to your proposal");
     expect(invite.text).toContain("1. Create your profile with the button above.");
     expect(invite.text).not.toContain("Who acts next");
+  });
+
+  it("the yes on the bell says what the email says (the review of 28 Nov 2026): in the flow, the circle that accepted it", () => {
+    for (const lang of ["en", "es"] as const) {
+      const i = { firstName: "Rowan", village: "Test Village", roleNames: ["Gate Keeper"], replyMoons: 2, lang };
+      const letter = adoptedAccountLetter({ ...i, season: null, startsOn: "x", flow: true, anchorCircle: "Anchor Circle", signIn: "https://v.example.test/profile" });
+      const bell = applicantUpdate("adopted", { ...i, anchorCircle: "Anchor Circle" });
+      expect(bell.title).toBe(letter.subject);
+      expect(bell.title).toBe(lang === "en" ? "The Anchor Circle accepted your proposal" : "El Anchor Circle aceptó su propuesta");
+      expect(bell.text).toContain(lang === "en" ? "The Anchor Circle accepted your proposal to hold Gate Keeper." : "El Anchor Circle aceptó su propuesta para ocupar Gate Keeper.");
+      // CONTROL: outside the flow the letter names no circle, and the bell says the village said yes, as it did.
+      const plain = adoptedAccountLetter({ ...i, season: null, startsOn: "x", signIn: "https://v.example.test/profile" });
+      expect(applicantUpdate("adopted", i).title).toBe(plain.subject);
+      expect(applicantUpdate("adopted", { ...i, anchorCircle: null }).title).toBe(lang === "en" ? "Test Village said yes to your proposal" : "Test Village aceptó su propuesta");
+    }
   });
 
   it("the closed letter: a list of ways to stay close, and who acts next", () => {

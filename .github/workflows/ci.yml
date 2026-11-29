@@ -1167,7 +1167,17 @@ jobs:
           # splitting a chunk raises it without slowing any visitor. The
           # visitor-facing limits above, MAX_MAIN_JS_KB (400) and
           # MAX_BOOT_JS_KB (750), are unchanged and are the real guard.
-          MAX_TOTAL_DIST_KB: 8000
+          # THE ADMIN AND MEMBER SPLIT (Rye, 28 Nov 2026, approved in the coordinator's
+          # session): the members' side of main plus the gate's 12 KB margin, and the
+          # admin-only side as measured plus about 60 for the garden and up to 140 for
+          # the road. Measured on b2b14cf0 (1.4.9): members 7064, admin-only 832.
+          # The admin allowance steps down by the old shell's weight when it is
+          # retired (scripts/admin-shell-step-down.json; review 12 Dec 2026). The
+          # total is the two added, Rye's approved interim raise from 8000.
+          # docs/DIST_SPLIT.md has the measurement and the formula.
+          MAX_MEMBER_DIST_KB: 7076
+          MAX_ADMIN_DIST_KB: 1032
+          MAX_TOTAL_DIST_KB: 8108
           MAX_SINGLE_IMAGE_KB: 400
         run: |
           echo "## Bundle sizes" >> "$GITHUB_STEP_SUMMARY"

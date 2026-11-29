@@ -1,0 +1,258 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: a pay row in Sera's list opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraPayRow.tsx
+msgctxt "sera pay"
+msgid "Open this role's pay"
+msgstr "Abrir el pago de este rol"
+
+# needs-native-review: a pay row in Sera's list opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraPayRow.tsx
+msgctxt "sera pay"
+msgid "Close this role's pay"
+msgstr "Cerrar el pago de este rol"
+
+# needs-native-review: a pay row in Sera's list opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraPayRow.tsx
+msgctxt "sera pay"
+msgid "Opening this role's pay."
+msgstr "Abriendo el pago de este rol."
+
+# needs-native-review: a pay row in Sera's list opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraPayRow.tsx
+msgctxt "sera pay"
+msgid "Nothing is set from this list. This opens the role's pay, where you set it."
+msgstr "Nada se fija desde esta lista. Esto abre el pago del rol, donde usted lo fija."
+
+# needs-native-review: the pay setter offers the estimate kept with the role's last pay setting, 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "1 hour"
+msgstr "1 hora"
+
+# needs-native-review: the pay setter offers the estimate kept with the role's last pay setting, 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "{0} hours"
+msgstr "{0} horas"
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Filled in from the last time this role's pay was set: {lastKind}, {lastHours} for the moon."
+msgstr "Completado con lo de la última vez que se fijó el pago de este rol: {lastKind}, {lastHours} para la luna."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "It could be as little as {lastLow} or as much as {lastHigh}."
+msgstr "Podría ser tan poco como {lastLow} o tanto como {lastHigh}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "It could be as little as {lastLow}."
+msgstr "Podría ser tan poco como {lastLow}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "It could be as much as {lastHigh}."
+msgstr "Podría ser tanto como {lastHigh}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Change anything that is different now."
+msgstr "Cambie lo que ahora sea distinto."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Give this role's effort for the moon first. The figure {agent} lists is ready below once you do."
+msgstr "Primero indique el esfuerzo de este rol para la luna. La cifra que indica {agent} queda lista abajo en cuanto lo haga."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "This role's pay is {was} now."
+msgstr "El pago de este rol es {was} ahora."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "This role has no pay set now."
+msgstr "Este rol no tiene pago fijado ahora."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Pay was set here on {setDay}, after {agent} last edited the suggestion on {editedDay}. Check the figure still applies before you set it."
+msgstr "El pago se fijó aquí el {setDay}, después de que {agent} editara la sugerencia por última vez el {editedDay}. Revise que la cifra siga vigente antes de fijarla."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Suggested by {agent}."
+msgstr "Sugerido por {agent}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "The figure to set"
+msgstr "La cifra a fijar"
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "{agent} lists this role at {usd} a month."
+msgstr "{agent} indica este rol en {usd} al mes."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "no pay set"
+msgstr "sin pago fijado"
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Opened from the pay {agent} lists: {usd} a month. Before: {before}. Saved: {saved}."
+msgstr "Abierto desde el pago que indica {agent}: {usd} al mes. Antes: {before}. Guardado: {saved}."
+
+# needs-native-review: the pay control opened from one of Sera's pay rows arrives ready (Rye, 28 Nov 2026), 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Opened from a pay suggestion {agent} lists. Before: {before}. Saved: {saved}."
+msgstr "Abierto desde una sugerencia de pago que indica {agent}. Antes: {before}. Guardado: {saved}."
+
+# needs-native-review: the pay setter, opened from Sera's list, where the village does not set pay in US dollars, 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "{agent} lists a figure in US dollars. This village sets pay in {currency}, so choose the suggestion or type your own figure."
+msgstr "{agent} indica una cifra en dólares estadounidenses. Esta aldea fija el pago en {currency}, así que elija la sugerencia o escriba su propia cifra."
+
+# needs-native-review: the pay setter, opened from Sera's list, offers her figure as a choice, 28 Nov 2026
+#: client/src/components/valuation/RolePayWithEngine.tsx
+msgctxt "role pay"
+msgid "Use the figure {agent} lists, {hers} a month, as this moon's pay"
+msgstr "Usar la cifra que indica {agent}, {hers} al mes, como el pago de esta luna"
+
+# needs-native-review: Sera's row, now that a pay row opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/reviewInbox/SeraListRow.tsx
+msgctxt "review inbox: Sera's one row"
+msgid "Tick the ones to take and take them together. Sera's suggestions for pay and for new roles are in the list too. You tick a new role or a pay suggestion yourself: Tick all shown leaves them alone. Anything else marked Check first is taken on its own. Pay is set in the role's own pay setter, one role at a time, by the people who set pay."
+msgstr "Marque las que quiera tomar y tómelas juntas. Las sugerencias de Sera sobre el pago y sobre roles nuevos también están en la lista. Usted marca por su cuenta un rol nuevo o una sugerencia de pago: Marcar todos los que se muestran no los toca. Todo lo demás marcado Revisar primero se toma por separado. El pago se fija en el fijador de pago del propio rol, un rol a la vez, por quienes fijan el pago."
+
+# needs-native-review: Sera's sheet, now that a pay row opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraBulk.tsx
+msgctxt "sera answers"
+msgid "1 pay suggestion is left out of this take. Pay is set in the role's own pay setter, opened from its row."
+msgstr "Se deja fuera de esta toma 1 sugerencia de pago. El pago se fija en el fijador de pago del propio rol, que se abre desde su fila."
+
+# needs-native-review: Sera's sheet, now that a pay row opens the role's own pay setter, 28 Nov 2026
+#: client/src/components/review/SeraBulk.tsx
+msgctxt "sera answers"
+msgid "{pays} pay suggestions are left out of this take. Pay is set in the role's own pay setter, opened from each row."
+msgstr "Se dejan fuera de esta toma {pays} sugerencias de pago. El pago se fija en el fijador de pago del propio rol, que se abre desde cada fila."
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraBulk.tsx
+msgctxt "sera pay"
+msgid "Set pay for 1 role"
+msgstr "Fijar el pago de 1 rol"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraBulk.tsx
+msgctxt "sera pay"
+msgid "Set pay for {pays} roles"
+msgstr "Fijar el pago de {pays} roles"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Set pay for {n} roles, one at a time"
+msgstr "Fijar el pago de {n} roles, uno a la vez"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Each role is set on its own, in its own pay setter. Nothing is sent until you press Set this role's pay there."
+msgstr "Cada rol se fija por separado, en su propio fijador de pago. Nada se envía hasta que usted presione Fijar el pago de este rol allí."
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Start with {first}"
+msgstr "Empezar con {first}"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Role {step} of {n}: {name}"
+msgstr "Rol {step} de {n}: {name}"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Finish"
+msgstr "Terminar"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Next role"
+msgstr "Siguiente rol"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Skip this role"
+msgstr "Saltar este rol"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "Back to the list"
+msgstr "Volver a la lista"
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "{who}: pay is set."
+msgstr "{who}: el pago está fijado."
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "{who}: waiting for a second signer. Its pay stays as it is until they sign."
+msgstr "{who}: en espera de una segunda firma. Su pago queda como está hasta que firmen."
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "{who}: nobody else can sign this figure, so it goes to the village."
+msgstr "{who}: nadie más puede firmar esta cifra, así que pasa a la aldea."
+
+# needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
+#: client/src/components/review/SeraPayWalk.tsx
+msgctxt "sera pay"
+msgid "{who}: skipped. Nothing was sent."
+msgstr "{who}: saltado. No se envió nada."
+
+# needs-native-review: the take sheet names the new roles a person ticked by hand, 28 Nov 2026
+#: client/src/components/review/SeraBulk.tsx
+msgctxt "sera answers"
+msgid "Ticked by hand and taken with the rest: {byHand}."
+msgstr "Marcados a mano y tomados con el resto: {byHand}."

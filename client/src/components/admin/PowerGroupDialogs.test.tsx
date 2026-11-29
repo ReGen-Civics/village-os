@@ -33,7 +33,7 @@ vi.mock("@/lib/gameApi", () => ({
     ],
   }),
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
 
 import { toast } from "sonner";
 import GameRolesTab from "./GameRolesTab";
@@ -44,6 +44,8 @@ let calls: Call[] = [];
 let holdersReply: (body: any) => { status: number; body: any };
 let stageReply: { status: number; body: any };
 let holdingBody: any;
+/** What GET /api/roles answers now: a test that removes somebody can change it from the holders reply. */
+let rolesNow: any[];
 
 const STEWARDS = {
   id: "steward-circle",
@@ -66,6 +68,7 @@ beforeEach(() => {
   calls = [];
   auth.user = { id: "u-sam", name: "Sam Reed" };
   holdersReply = () => ({ status: 200, body: { holders: 1 } });
+  rolesNow = [STEWARDS];
   stageReply = { status: 200, body: { success: true, stageComputed: "member" } };
   holdingBody = {
     powers: [{ capability: "org.seat", title: "Seating people in roles" }],
@@ -76,7 +79,7 @@ beforeEach(() => {
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ url, method, body });
     const json = (status: number, b: any) => ({ ok: status < 400, status, json: async () => b });
-    if (url === "/api/roles") return json(200, [STEWARDS]);
+    if (url === "/api/roles") return json(200, rolesNow);
     if (url === "/api/admin/players") return json(200, PLAYERS);
     if (url === "/api/admin/capabilities/holding") return json(200, holdingBody);
     if (url.endsWith("/stage")) return json(stageReply.status, stageReply.body);
@@ -121,6 +124,28 @@ describe("removing somebody from a power group", () => {
       method: "POST",
       body: { userId: "u-ana", action: "remove" },
     });
+  });
+
+  it("D9: after a removal the toast says what is still true when a role seat keeps them in the group", async () => {
+    // The roles read after the removal still lists Ana: a seat whose role carries the group keeps her there (0322).
+    await openTab();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Ana Ortiz from Steward Circle" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.warning).mock.calls[0][0]).toBe("Ana Ortiz still holds Steward Circle through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it.");
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("CONTROL for D9: when nothing else holds them there, it says Removed", async () => {
+    holdersReply = () => {
+      rolesNow = [{ ...STEWARDS, holders: [{ userId: "u-sam", name: "Sam" }] }];
+      return { status: 200, body: { holders: 1 } };
+    };
+    await openTab();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Ana Ortiz from Steward Circle" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Removed"));
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it("says when the removal would leave a power the village holds with nobody", async () => {
