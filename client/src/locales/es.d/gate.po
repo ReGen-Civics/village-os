@@ -222,18 +222,6 @@ msgstr "Cada integrante de {circle} a quien se le pide"
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, a role not named yet"
-msgid "the first call's role"
-msgstr "el rol de la primera llamada"
-
-# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
-#: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, a role not named yet"
-msgid "the next call's role"
-msgstr "el rol de la siguiente llamada"
-
-# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
-#: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, a role not named yet"
 msgid "the final call's role"
 msgstr "el rol de la llamada final"
 
@@ -251,21 +239,9 @@ msgstr "Le dice a {first} que una persona tiene su postulación. El plazo de la 
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what inviting to the conversations does"
-msgid "Opens the first call with {role} for them to book."
-msgstr "Abre la primera llamada con {role} para que la agende."
-
-# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
-#: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, what the not invited letter does"
 msgid "Ends the application with a kind no."
 msgstr "Cierra la postulación con un no amable."
-
-# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
-#: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what shortlisting does"
-msgid "Starts References and proposal, and opens the next call with {role} to book."
-msgstr "Inicia Referencias y propuesta, y abre la siguiente llamada con {role} para que la agende."
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
@@ -296,3 +272,21 @@ msgstr "Se acepta a {first} para {roles}. Con una cuenta, queda asignado de inme
 msgctxt "admin gate, what declining does"
 msgid "Ends the application with a short, kind no and other ways to take part."
 msgstr "Cierra la postulación con un no breve y amable, y otras formas de participar."
+
+# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what inviting to the conversations does"
+msgid "Opens the first conversation for them to book."
+msgstr "Abre la primera conversación para que la agende."
+
+# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told: the role that holds the first call"
+msgid "The people who hold the first conversation's role: it is their turn"
+msgstr "Quienes tienen el rol de la primera conversación: les toca a ellos"
+
+# needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what shortlisting does"
+msgid "Starts References and proposal, and opens the next conversation to book."
+msgstr "Inicia Referencias y propuesta, y abre la siguiente conversación para que la agende."
