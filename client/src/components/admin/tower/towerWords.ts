@@ -468,7 +468,7 @@ export function useTowerWords() {
     recordStatus: t({ message: "What became of it", context: "the Tower, the record, the status filter" }),
     recordFrom: t({ message: "From", context: "the Tower, the record, the first day" }),
     recordTo: t({ message: "To", context: "the Tower, the record, the last day" }),
-    recordSearch: t({ message: "Address or subject", context: "the Tower, the record, the search field" }),
+    recordSearch: t({ message: "Address it went to", context: "the Tower, the record, the search field (it searches addresses)" }),
     recordAll: t({ message: "All", context: "the Tower, the record, no filter" }),
     recordApply: t({ message: "Show", context: "the Tower, the record, apply the filters" }),
     recordEmpty: t({ message: "No email matches.", context: "the Tower, the record, nothing matches" }),

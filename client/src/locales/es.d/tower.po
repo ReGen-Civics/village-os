@@ -487,12 +487,6 @@ msgstr "{title}, {day}"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
-msgctxt "the Tower, the record, the search field"
-msgid "Address or subject"
-msgstr "Dirección o asunto"
-
-# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
-#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the record, an email's status"
 msgid "Marked as spam"
 msgstr "Marcado como spam"
@@ -1942,6 +1936,12 @@ msgstr "El correo está en marcha, enviando como {sender}. La última prueba lle
 msgctxt "the Tower, this week, keep a letter or an email as it is"
 msgid "Keep it"
 msgstr "Mantenerla"
+
+# needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the record, the search field (it searches addresses)"
+msgid "Address it went to"
+msgstr "Dirección a la que fue"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts

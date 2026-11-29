@@ -239,16 +239,16 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       <div className="grid gap-4" data-tower-stone="words">
         <div className="grid gap-1">
           <label htmlFor="tower-desk-subject" className={LABEL}>{words.subject}</label>
-          <KitTextBox ref={subjectRef} id="tower-desk-subject" autoFocus rows={1} value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} />
+          <KitTextBox ref={subjectRef} className={FIELD} id="tower-desk-subject" autoFocus rows={1} value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} />
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-preheader" className={LABEL}>{words.preheader}</label>
-          <KitTextBox id="tower-desk-preheader" aria-describedby="tower-desk-preheader-hint" rows={1} value={fields.preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => set("preheader")(e.target.value)} />
+          <KitTextBox className={FIELD} id="tower-desk-preheader" aria-describedby="tower-desk-preheader-hint" rows={1} value={fields.preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => set("preheader")(e.target.value)} />
           <p id="tower-desk-preheader-hint" className={HINT}>{words.preheaderHint}</p>
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-body" className={LABEL}>{words.body}</label>
-          <KitTextBox id="tower-desk-body" aria-describedby="tower-desk-body-hint" value={fields.bodyMd} rows={10} onChange={(e) => set("bodyMd")(e.target.value)} />
+          <KitTextBox className={FIELD} id="tower-desk-body" aria-describedby="tower-desk-body-hint" value={fields.bodyMd} rows={10} onChange={(e) => set("bodyMd")(e.target.value)} />
           <p id="tower-desk-body-hint" className={HINT}>{words.bodyHint}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
