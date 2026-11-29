@@ -203,6 +203,15 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     if (tab) return { door: { tab } };
     return GROUND_LEADS[place] ? { door: { href: GROUND_LEADS[place]! } } : {};
   };
+  // The strip's line when it has no cards: "Nothing needs you" only when the read answered. A read that failed or is
+  // still on its way says so (QA wave A, P4-5 and P9-6: the strip said "Nothing needs you" beside plaques that said
+  // "not known").
+  const needsQuiet =
+    lanterns.phase === "failed"
+      ? t({ message: "We couldn't read what waits on you. Reload to try again.", context: "garden needs strip, the read of what waits failed" })
+      : lanterns.phase === "loading"
+        ? t({ message: "Reading what waits on you…", context: "garden needs strip, the read of what waits is on its way" })
+        : null;
   const firstRow = needsItems[0];
   const firstLit = needs.fire.lit[0];
   const brief: NeedsBrief | null = lanterns.phase !== "ready"
@@ -326,7 +335,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           >
             {lens === "grounds" ? (
               // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
-              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") } }} />
+              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") }, ...(needsQuiet ? { quiet: needsQuiet } : {}) }} />
             ) : (
               <Desk className="w-full" places={places} />
             )}

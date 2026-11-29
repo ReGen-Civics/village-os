@@ -95,6 +95,24 @@ describe("5e: the guide's first words", () => {
     expect(document.querySelector('[data-need="f1"]')?.getAttribute("title")).toBeNull();
   });
 
+  it("the strip says it could not read, never \"Nothing needs you\", when the read of what waits failed (QA P4-5, P9-6)", () => {
+    answer = { phase: "failed" };
+    show();
+    const strip = document.querySelector(".gd-needs-quiet")?.textContent ?? "";
+    expect(strip).toMatch(/We couldn't read what waits on you/);
+    expect(strip).not.toMatch(/Nothing needs you/);
+  });
+
+  it("and says it is reading while the read is on its way; only an answered, empty read says nothing needs you", () => {
+    answer = { phase: "loading" };
+    show();
+    expect(document.querySelector(".gd-needs-quiet")?.textContent ?? "").toMatch(/Reading what waits on you/);
+    cleanup();
+    answer = {};
+    show();
+    expect(document.querySelector(".gd-needs-quiet")?.textContent ?? "").toMatch(/Nothing needs you\./);
+  });
+
   it("draws no \"Open the next\" while nothing waits", () => {
     show();
     expect(document.querySelector("[data-open-next]")).toBeNull();
