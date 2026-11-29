@@ -1,21 +1,14 @@
 /**
- * THE GATE'S ONLY IMPORT OF KitPage (kit/README.md, "A place's three files"). The panel stays empty: the shell mounts the
- * one side panel (Find anything above Scarlet). When the shell mounts KitPage itself this becomes a pass-through and
- * nothing else in the Gate changes. No file of the Gate draws a panel, a chat, Find anything or Scarlet.
+ * THE GATE'S FRAME, NOW A PASS-THROUGH (Release 8, 29 Nov 2026): the shell mounts the kit's page once, with the work in
+ * two thirds and the one side panel (Find anything above Scarlet) in the last third, the same in every place
+ * (gardenMount/AdminGardenShell.tsx). The Gate therefore draws no page skeleton, no panel, no search and no chat of its
+ * own: a second KitPage here would put the work in two thirds of its two thirds.
+ *
+ * The file stays, so the Gate's views keep one place that says what surrounds them, and so a rail or a dock that a later
+ * step gives the Gate (exported from panel.tsx, handed to the kit by the shell) needs no change to any view.
  */
 import type { ReactNode } from "react";
-import { useLingui } from "@lingui/react/macro";
-import { KitPage } from "@/components/kit/KitPage";
 
 export function GateFrame({ children }: { children: ReactNode }) {
-  const { t } = useLingui();
-  return (
-    <KitPage
-      panel={null}
-      panelName={t({ message: "Scarlet and Find anything", context: "admin gate, the side panel's name" })}
-      barLabel={t({ message: "Ask Scarlet or find anything", context: "admin gate, the phone's bar" })}
-    >
-      {children}
-    </KitPage>
-  );
+  return <>{children}</>;
 }
