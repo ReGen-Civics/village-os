@@ -12,7 +12,7 @@
  *   - mounting the panel only while it is open.
  *
  * WHICH SURFACE IT MOUNTS (27 Nov 2026). The village's dial
- * `platform.admin_guide_dock` ships ON (28 Nov 2026), and off means the helper panel,
+ * `platform.admin_guide_dock` is automatic (on with the village's own AI key, off without; 28 Nov 2026), and off means the helper panel,
  * exactly as before: this host mounts it at once and it reads its own status.
  * That status is also how the host learns the dial is on, and then it mounts
  * the guide's dock (dock/GuideDock.tsx) in the panel's place, handing it the

@@ -39,7 +39,7 @@
  * no tool loop); otherwise nobody, and the panel and the Admin banner ask for
  * a key.
  *
- * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, which ships on; a village may turn it off),
+ * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, automatic until a village chooses: on with its own AI key, off without),
  * only the village's OWN Anthropic key counts (`assistantKeyOwner() === "own"`):
  * the Railway variable ANTHROPIC_API_KEY, or the same slot typed under
  * Integrations. A borrowed platform key does not, because this panel exists
@@ -89,7 +89,7 @@ import type { Express, Request } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { ASSISTANT_MODES } from "../lib/assistant";
 import { asksAboutOrg, seraHelperQuestion, type SeraAsk } from "../lib/adminHelperSera";
-import { boolVar } from "../lib/variables";
+import { boolVar, stringVar } from "../lib/variables";
 import { readGuideSpeaking, speakingPromptLines, type GuideSpeaking } from "../lib/guideSpeaking";
 import {
   filingPromptLines,
@@ -118,6 +118,7 @@ import {
   chooseProvider,
   cleanTabs,
   DOCK_SWITCH,
+  guideDockOn,
   searchAdmin,
   type HelperAnswer,
   type HelperFiled,
@@ -145,8 +146,10 @@ export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" 
   seraAsk?(): SeraAsk | null;
   /** The name Sera answers under (the saberra module's `agentName`, or "Sera"). */
   seraName?(): string;
-  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock`, which ships on. */
+  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock` read through `guideDockOn`: its saved choice, else on only with the village's own key. */
   dockOn?(): boolean;
+  /** Injected for tests, with `dockOn` absent: what the dial holds ("true", "false", or "auto" when the village never chose). Defaults to the stored dial. */
+  dockSaved?(): string;
   /**
    * Injected for tests. Files one change the guide drafted into the review
    * queue as the person in `req`. Defaults to the queue's own door over the
@@ -300,7 +303,8 @@ ALWAYS answer with ONLY one JSON object:
 export function register(app: Express, deps: AdminHelperDeps): void {
   const { isAdmin, authedUser, clientIp, overLimit } = deps;
   const keyOwner = deps.keyOwner ?? (() => assistantKeyOwner());
-  const dockOn = deps.dockOn ?? (() => boolVar(DOCK_SWITCH));
+  const dockSaved = deps.dockSaved ?? (() => stringVar(DOCK_SWITCH));
+  const dockOn = deps.dockOn ?? (() => guideDockOn(dockSaved(), keyOwner() === "own"));
 
   /**
    * Whose key the village's own model would answer on: its own, or, only while
