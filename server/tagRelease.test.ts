@@ -256,6 +256,9 @@ const pushStillGoing = { ...realPushRun, status: "in_progress", conclusion: null
 
 /** GET .../actions/runs/46170902557/jobs?filter=latest, every job, cut down (steps dropped). */
 const realJobs = [
+  // The build job came with build-once (#1944), after this run; it is added here, with an id no
+  // real job has, so the fixture still names every job REQUIRED_CI_JOBS asks for.
+  [141058864900, "build", "2026-11-28T17:33:00Z"],
   [141058864918, "browser-smoke", "2026-11-28T17:39:05Z"],
   [141058865127, "test (2/6)", "2026-11-28T17:42:47Z"],
   [141058865133, "test (6/6)", "2026-11-28T17:40:54Z"],
@@ -403,7 +406,7 @@ describe("guard 5, the second proof: every refusal", () => {
   it("refuses a draft's run: every job created and skipped, the run itself reported green", () => {
     const v = ci({ prProof: realProof({ jobs: realJobs.map((j) => ({ ...j, conclusion: "skipped" })) }) });
     refusedFor(v, `job "verify" in #1918's latest ci run ${REAL.RUN} (at ${REAL.P2}) is completed/skipped. A draft's run skips every job`);
-    expect(v.problems.filter((p: string) => p.includes("completed/skipped"))).toHaveLength(9);
+    expect(v.problems.filter((p: string) => p.includes("completed/skipped"))).toHaveLength(REQUIRED_JOB_NAMES.length);
   });
   it.each(["failure", "cancelled", "timed_out"])("refuses a run with one job %s", (conclusion) => {
     const jobs = realJobs.map((j) => (j.name === "browser-smoke" ? { ...j, conclusion } : j));
@@ -573,8 +576,8 @@ describe("--gather-pr-proof's reading, over the real responses", () => {
   it("reads the pull request, its runs, the run's jobs, all nine logs and the test merge, and the result passes", () => {
     const { proof, asked } = gather();
     expect(proof.errors).toEqual([]);
-    expect(asked).toHaveLength(4 + 9);
-    expect(asked.filter((p) => p.endsWith("/logs"))).toHaveLength(9);
+    expect(asked).toHaveLength(4 + REQUIRED_JOB_NAMES.length);
+    expect(asked.filter((p) => p.endsWith("/logs"))).toHaveLength(REQUIRED_JOB_NAMES.length);
     expect(proof.checkouts["141058865201"]).toEqual(realCheckoutFull);
     expect(guard.checkPrProof(REAL.M, realCommit, proof)).toMatchObject({ ok: true });
   });
@@ -614,7 +617,7 @@ describe("--gather-pr-proof's reading, over the real responses", () => {
       return bodies[p];
     });
     expect(failures).toBe(2);
-    expect(asked).toHaveLength(4 + 9 + 1);
+    expect(asked).toHaveLength(4 + REQUIRED_JOB_NAMES.length + 1);
     expect(proof.errors).toEqual([]);
     expect(guard.checkPrProof(REAL.M, realCommit, proof).ok).toBe(true);
   });
