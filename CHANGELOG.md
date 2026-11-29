@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.16 (2026-11-29)
+
+### What changed for your village
+
+- **The Admin Garden is on for every village.** Admin opens on the grounds, and every admin page opens inside its place. "See the old admin dashboard" stays one press away until the old admin is retired, and a village that wants the old admin for now sets "The garden in Admin" to off under Dials. A village that already chose keeps its choice.
+
+### What you must do
+
+Nothing. To keep the old admin for now, set "The garden in Admin" to off under Dials.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.15 is safe.
+
+---
+
 ## 1.4.15 (2026-11-29)
 
 ### What changed for your village
