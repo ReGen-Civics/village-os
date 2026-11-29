@@ -45,7 +45,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 ### What changed for your village
 
 - **Size Scarlet's panel by dragging its inner edge,** and her corner arrows open her over the whole grounds and bring her back. The width is kept for you in this browser.
-- **The Gate's next act says only what is true.** A shortlist says a letter goes once References and proposal starts, and an application that is not yours says it is with its own team, instead of saying it did not load.
+- **The Gate's next act says only what is true.** A shortlist says a letter goes once References and proposal starts, and an application that is not yours says it is with its own team.
 
 ### What you must do
 
