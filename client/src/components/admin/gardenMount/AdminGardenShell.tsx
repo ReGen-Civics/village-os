@@ -293,7 +293,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
-    : null;
+    : ground === null && lens === "desk"
+      // The Desk lens names itself, never "The grounds".
+      ? { name: t({ message: "The Desk", context: "admin header, the Desk lens on the garden's home" }), help: t({ message: "Every place as a list. Open one to work there.", context: "admin header, the Desk lens on the garden's home" }) }
+      : null;
 
   // What the person works on: the map on the grounds, or the place with its row and its page.
   const work = (
