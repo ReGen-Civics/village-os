@@ -272,6 +272,8 @@ export function redPushRuns(runs, sha) {
  * until it is added here.
  */
 export const REQUIRED_CI_JOBS = Object.freeze([
+  // `build` builds once per run and every other job tests that build (#1944).
+  "build",
   "verify",
   "test (1/6)",
   "test (2/6)",
