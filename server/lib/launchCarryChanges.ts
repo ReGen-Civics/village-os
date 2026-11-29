@@ -247,7 +247,7 @@ interface Words {
   attention: {
     testFounder(name: string, why: TestReason, onRoll: boolean, yesNeeded: number): string;
     rollShort(on: number, need: number): string;
-    foundersAway(names: string): string;
+    founderAway(name: string, reason: "not_signed_in" | "left"): string;
     nobodyAccepted: string;
     payLeftOut(n: number, names: string): string;
     seasonNoNext: string;
@@ -343,7 +343,7 @@ const EN: Words = {
   sources: {
     todayNone: "No budget source is on because an admin switched it on.",
     today: (n, names) => (n === 1 ? `One budget source is on because an admin switched it on: ${names}.` : `${n} budget sources are on because an admin switched them on: ${names}.`),
-    after: "Once somebody is seated as a steward, each one stops adopting lines by itself. Its next import waits for review until whoever holds the pay power switches it on again.",
+    after: "Once somebody is seated as a steward, each one stops adopting lines by itself. The next lines it brings in wait for review until whoever holds the pay power switches it on again.",
     afterNone: "Nothing to switch off.",
   },
   tokenMint: {
@@ -385,7 +385,10 @@ const EN: Words = {
         : `${name} holds the founder role and reads as a test account: ${reason}. It is not on the launch roll today.`;
     },
     rollShort: (on, need) => `${on} on the launch roll, and the vote needs ${need}. It cannot open yet.`,
-    foundersAway: (names) => `${names}: holding the founder role and not on the launch roll, because the account has not signed in or has left.`,
+    founderAway: (name, reason) =>
+      reason === "not_signed_in"
+        ? `${name} holds the founder role and is not on the launch roll, because the account has never signed in. Signing in once is enough.`
+        : `${name} holds the founder role and is not on the launch roll, because the account has left the village. It does not count.`,
     nobodyAccepted: "Nobody has accepted the steward role on the open vote. If it carries this way, nobody is seated, no power crosses, and an admin keeps the pay doors and hand minting.",
     payLeftOut: (n, names) =>
       n === 1
@@ -486,7 +489,7 @@ const ES: Words = {
   sources: {
     todayNone: "Ninguna fuente de presupuesto está activa por decisión de una administración.",
     today: (n, names) => (n === 1 ? `Una fuente de presupuesto está activa por decisión de una administración: ${names}.` : `${n} fuentes de presupuesto están activas por decisión de una administración: ${names}.`),
-    after: "Cuando alguien ocupe el rol de custodia, cada una deja de adoptar líneas por sí sola. Su siguiente importación espera revisión hasta que quien tenga el poder de pago la active de nuevo.",
+    after: "Cuando alguien ocupe el rol de custodia, cada una deja de adoptar líneas por sí sola. Las siguientes líneas que traiga esperan revisión hasta que quien tenga el poder de pago la active de nuevo.",
     afterNone: "No hay nada que apagar.",
   },
   tokenMint: {
@@ -528,7 +531,10 @@ const ES: Words = {
         : `${name} tiene el rol de fundación y parece una cuenta de prueba: ${reason}. Hoy no está en la lista del lanzamiento.`;
     },
     rollShort: (on, need) => `${on} en la lista del lanzamiento, y la votación necesita ${need}. Aún no puede abrirse.`,
-    foundersAway: (names) => `${names}: con el rol de fundación y fuera de la lista del lanzamiento, porque la cuenta no ha iniciado sesión o se ha ido.`,
+    founderAway: (name, reason) =>
+      reason === "not_signed_in"
+        ? `${name} tiene el rol de fundación y no está en la lista del lanzamiento, porque la cuenta nunca ha iniciado sesión. Basta con iniciar sesión una vez.`
+        : `${name} tiene el rol de fundación y no está en la lista del lanzamiento, porque la cuenta ha dejado la aldea. No cuenta.`,
     nobodyAccepted: "Nadie ha aceptado el rol de custodia en la votación abierta. Si se aprueba así, nadie lo ocupa, ningún poder se traspasa, y una administración conserva las puertas de pago y la acuñación a mano.",
     payLeftOut: (n, names) =>
       n === 1
@@ -688,9 +694,9 @@ export function launchCarryChanges(facts: CarryFacts, lang: CarryLang = "en"): C
   if (facts.roll.onIt.length < facts.roll.yesNeeded) {
     attention.push({ id: "roll-short", text: w.attention.rollShort(facts.roll.onIt.length, facts.roll.yesNeeded), accounts: facts.roll.onIt });
   }
-  if (facts.roll.notOnIt.length) {
-    const away = facts.roll.notOnIt.map((p) => ({ id: p.id, name: p.name }));
-    attention.push({ id: "founders-away", text: w.attention.foundersAway(names(away)), accounts: away });
+  // One line for each founder who is off the roll: who, why, and the one thing that would put them on it.
+  for (const f of facts.roll.notOnIt) {
+    attention.push({ id: "founders-away", text: w.attention.founderAway(f.name, f.reason), accounts: [{ id: f.id, name: f.name }] });
   }
   if (facts.slate && !somebodySeated && !facts.stewardTerm.problem) {
     attention.push({ id: "nobody-accepted", text: w.attention.nobodyAccepted, accounts: facts.slate.named });
