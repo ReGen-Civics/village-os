@@ -304,3 +304,30 @@
 @media (min-width: 80rem) and (max-width: 89.99rem) {
   .kit-page:not([data-folded]):not([data-no-panel]) { grid-template-columns: minmax(0, 1fr) 21.25rem; }
 }
+
+/*
+ * THE PANEL SIZED BY HAND, AND THE PANEL AT FULL SIZE (Rye, 29 Nov 2026: "I should be able to size my agent bar over
+ * here by dragging the side AND the expand/contract arrows ... should make it full size and contract").
+ *
+ * A dragged width arrives as --kit-panel-w on the page (KitPage clamps it to 320 px and to the smaller of 60% of the
+ * window and what leaves the work the 880 px the grounds need), and wins
+ * over both standard widths above. At full size the panel takes the whole row and the work is set aside, still drawn
+ * in the document, until she contracts. The handle is a thin strip on her inner edge: its line shows on hover and on
+ * focus. Below 1280 she is a sheet, so there is no handle and no full size.
+ */
+.kit-resize { display: none; }
+@media (min-width: 80rem) {
+  .kit-page[data-panel-w]:not([data-folded]):not([data-no-panel]) { grid-template-columns: minmax(0, 1fr) var(--kit-panel-w); }
+  .kit-page[data-panel-full]:not([data-folded]):not([data-no-panel]) { grid-template-columns: minmax(0, 1fr); }
+  .kit-page[data-panel-full] > .kit-work { display: none; }
+  .kit-resize {
+    display: block; position: absolute; top: 1rem; bottom: 1rem; left: -0.75rem; z-index: 2; width: 1rem;
+    cursor: col-resize; touch-action: none; border-radius: 999px;
+  }
+  .kit-resize::after {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 0.25rem; height: 3rem; border-radius: 999px;
+    transform: translate(-50%, -50%); background-color: color-mix(in srgb, var(--kit-gold) 45%, transparent);
+  }
+  .kit-resize:hover::after, .kit-resize:focus-visible::after { height: 100%; background-color: var(--kit-gold); }
+  .kit-resize:focus-visible { outline: 2px solid var(--kit-ring); outline-offset: 1px; }
+}

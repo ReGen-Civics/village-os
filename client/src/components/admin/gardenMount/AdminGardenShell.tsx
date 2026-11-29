@@ -41,7 +41,7 @@
  */
 import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, useGardenPanelWidth, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
@@ -137,6 +137,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const guideAt = useGuideInGarden();
   // Whether the village's guide is on (its own dial). Off, the panel shows Find alone and one quiet line, never an empty box.
   const guideOn = useGuidePresent();
+  // Her width beside the grounds, dragged by this person and kept in their browser (Rye, 29 Nov 2026), and her full size:
+  // her own corner arrows expand her over the whole grounds area and contract her back, and Escape contracts her.
+  const panelSize = useGardenPanelWidth();
+  const panelFull = !dock && guideOn && guideAt === "expanded";
   // THE SIDE PANEL'S FOOT (train 153's review, item 2): it says the guide is off only while she is not drawn, and why.
   // While she is off, the status route says whether for want of the village's own AI key ("Add the key", where the key
   // is added) or by the switch ("Turn her on"). Asked only while she is off, never while she answers.
@@ -442,6 +446,9 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
           className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6"
           panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={guideOff} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
+          panelWidth={panelSize.width}
+          onPanelWidthChange={panelSize.setWidth}
+          panelFull={panelFull}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
           rail={Rail && ground ? <div data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
           dock={PlaceDock ? <PlaceDock tab={tab} view={openView?.view ?? null} /> : undefined}

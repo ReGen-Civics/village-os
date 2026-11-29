@@ -170,6 +170,27 @@ export function useGardenDock(opts: { firstEvening?: boolean } = {}): GardenDock
   return { state: isDockState(kept) ? kept : defaultGardenDock(opts.firstEvening === true), setState };
 }
 
+export const GARDEN_PANEL_WIDTH_KEY = "garden.panel-width";
+
+/**
+ * HER WIDTH BESIDE THE GROUNDS (Rye, 29 Nov 2026: "I should be able to size my agent bar over here by dragging the
+ * side"). The width this person dragged the side panel to, in CSS pixels, or null for the standard width. Kept in their
+ * own browser beside her shape (`useGardenDock`), under the same person's key. The kit's panel clamps it to its limits,
+ * so a width kept on a wide window never covers the grounds on a narrower one.
+ */
+export function useGardenPanelWidth(): { width: number | null; setWidth: (px: number | null) => void } {
+  const { personKey } = useGardenSettings();
+  const key = personalKey(GARDEN_PANEL_WIDTH_KEY, personKey);
+  const kept = useSyncExternalStore(
+    subscribe,
+    () => recall(key),
+    () => null,
+  );
+  const setWidth = useCallback((px: number | null) => remember(key, px === null || !Number.isFinite(px) ? null : String(Math.round(px))), [key]);
+  const n = kept === null ? NaN : Number(kept);
+  return { width: Number.isFinite(n) && n > 0 ? n : null, setWidth };
+}
+
 export interface GardenFrameProps {
   /** The status band, across the top. */
   band?: ReactNode;

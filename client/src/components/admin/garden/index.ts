@@ -14,7 +14,7 @@
  */
 export { default as Garden, GARDEN, useGardenSettings } from "./Garden";
 export type { GardenProps, GardenSettings } from "./Garden";
-export { GardenFrame, useGardenDock, defaultGardenDock, dockDrawnAfter, GARDEN_DOCK_KEY, GARDEN_FRAME_TWO_COLUMNS_REM } from "./frame";
+export { GardenFrame, useGardenDock, useGardenPanelWidth, defaultGardenDock, dockDrawnAfter, GARDEN_DOCK_KEY, GARDEN_PANEL_WIDTH_KEY, GARDEN_FRAME_TWO_COLUMNS_REM } from "./frame";
 export type { GardenDock, GardenDockState, GardenFrameProps } from "./frame";
 export { default as StatusBand, useLaunchShortLine } from "./StatusBand";
 export type { StatusBandAction, StatusBandProps } from "./StatusBand";
