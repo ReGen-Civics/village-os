@@ -273,9 +273,14 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
   // A lantern that is there and not lit. Lit is already in the name ("needs you"); dark and unknown are said in the description.
   const dark = !scaffolding && !lit;
 
-  // The second line is the detail when the first is taken by "Needs you" or the scaffolding; the Desk has room for it always, the Grounds only for the caller's own words.
-  const firstIsDetail = dark;
-  const showSecond = !firstIsDetail && (note !== undefined || lens === "desk");
+  // ON THE MAP THE PLAQUE SAYS ONE SHORT WORD (the overseer, 28 Nov 2026: nothing on a plaque is ever cut with dots).
+  // A dark place shows its plaque word ("Words", "Money"); what it holds in full, or the shell's own line, is its
+  // description, heard and never cut. The Desk has room for the whole line, and shows it.
+  const onMap = lens === "grounds";
+  const plaqueWord = i18n._(GARDEN_PLACES[place].short);
+  // The second line is the detail when the first is taken by "Needs you" or the scaffolding: on the Desk only.
+  const firstIsDetail = dark && !onMap;
+  const showSecond = !dark && !onMap;
 
   const src = gardenSpriteUrl(place, scaffolding);
   const width = GARDEN_SPRITE_WIDTHS[place][scaffolding ? "scaffold" : "built"];
@@ -297,6 +302,10 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
             <span className="gd-place-text">
               <Trans context="garden place, its lantern is lit">Needs you</Trans>
             </span>
+          ) : onMap ? (
+            <span className="gd-place-text" aria-hidden="true">
+              {plaqueWord}
+            </span>
           ) : (
             <span id={detailId} className="gd-place-text">
               {detail}
@@ -308,8 +317,8 @@ export default function Place({ place, name, lens = "grounds", lantern, waiting 
             {detail}
           </span>
         ) : firstIsDetail ? null : (
-          // The plaque on the Grounds has room for one line, and "Needs you" or the scaffolding took it. What the place
-          // holds is still said: a screen reader hears it as the place's description.
+          // The plaque on the Grounds has room for one short line. What the place holds, in full, is still said: a screen
+          // reader hears it as the place's description.
           <span id={detailId} className="sr-only">
             {detail}
           </span>

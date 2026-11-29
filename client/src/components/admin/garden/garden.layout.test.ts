@@ -35,8 +35,14 @@ const QUICK = rem("--gd-quick");
 const GAP = rem("--gd-rowgap");
 /** The plaque's height as drawn: the name's line, the second line, its padding and its edge. */
 const PLAQUE_H = 16 * 1.2 + 12 * (4 / 3) + 0.5625 * REM + 2;
-/** The picker in the land's lower right corner, two by two (measured: about 182 by 66), with its 0.5rem inset. */
-const PICKER = { w: 190, h: 70, inset: 8 };
+/** Scenery, one small button in the land's lower right corner (measured: about 96 by 32), with its 0.5rem inset. */
+const PICKER = { w: 110, h: 34, inset: 8 };
+/** How far a plaque stands over its painting's foot (garden.css, the wide map's plaque: margin-top -0.25rem). */
+const OVER = 0.25 * REM;
+/** Where the name sits inside its plaque: under the top padding (0.25rem) and the edge (1px), inside 0.75rem a side. */
+const NAME_TOP = 0.25 * REM + 1;
+const NAME_SIDE = 0.75 * REM;
+const NAME_H = 16 * 1.2;
 
 type Box = { x: number; y: number; w: number; h: number; who: string };
 const hit = (a: Box, b: Box) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) >= 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) >= 1;
@@ -63,13 +69,14 @@ function lay(W: number, H: number) {
       const pw = plaqueWidth(place);
       const width = Math.max(sw, pw);
       const sprite: Box = { x: cx - sw / 2, y: top, w: sw, h: sh, who: `${place}'s painting` };
-      const plaque: Box = { x: cx - pw / 2, y: top + sh - (PLAQUE_H - PLAQUE_SHOWS), w: pw, h: PLAQUE_H, who: `${place}'s plaque` };
+      const plaque: Box = { x: cx - pw / 2, y: top + sh - OVER, w: pw, h: PLAQUE_H, who: `${place}'s plaque` };
+      const name: Box = { x: plaque.x + NAME_SIDE, y: plaque.y + NAME_TOP, w: pw - 2 * NAME_SIDE, h: NAME_H, who: `${place}'s name` };
       const box: Box = { x: cx - width / 2, y: top, w: width, h: sh + PLAQUE_SHOWS, who: `${place}'s box` };
       // The row at its widest (14rem), standing from the edge garden.css stands it from.
       const rw = Math.max(width, 14 * REM);
       const from = rowAt(GARDEN_PLACES[place].wide.x) / 100;
       const row: Box = { x: cx - width / 2 + width * from - rw * from, y: top + sh + PLAQUE_SHOWS, w: rw, h: QUICK, who: `${place}'s quick row` };
-      return { place, sprite, plaque, box, row };
+      return { place, sprite, plaque, name, box, row };
     }),
   };
 }
@@ -125,6 +132,14 @@ describe.each([
       if (hit(p.row, picker)) found.push(`${p.row.who} covers the ground picker`);
     }
     expect(found).toEqual([]);
+  });
+
+  it("draws no painting across any plaque's name, its own included: a plaque stands in front of its painting's foot or below it", () => {
+    const found: string[] = [];
+    for (const p of places) for (const q of places) if (hit(p.sprite, q.name)) found.push(`${p.sprite.who} crosses ${q.name.who}`);
+    expect(found).toEqual([]);
+    // The plaque shows under the painting no more than the stylesheet reserves for it.
+    expect(PLAQUE_H - OVER).toBeLessThanOrEqual(PLAQUE_SHOWS + 0.5);
   });
 
   it("keeps every place and its quick row inside the land", () => {

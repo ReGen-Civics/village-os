@@ -23,10 +23,11 @@ export type AreaId = "today" | "inbox" | "people" | "village" | "events" | "conn
 
 /**
  * The places of the garden: the grounds a person walks to (shared/gardenArt.ts GARDEN_PLACE_KEYS, in its order), then
- * the guide and the frame, which hold the rest. Written out, never imported: this file rides a chunk every member
+ * the frame, which holds the rest. The guide's own place went when her acts moved to the Macaw Nest (the overseer,
+ * 28 Nov 2026). Written out, never imported: this file rides a chunk every member
  * downloads, and the garden's art table must not. shared/adminTabs.test.ts holds the two lists equal.
  */
-export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "guide", "frame"] as const;
+export const ADMIN_PLACES = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "frame"] as const;
 export type AdminPlace = (typeof ADMIN_PLACES)[number];
 
 export interface AdminTabEntry {

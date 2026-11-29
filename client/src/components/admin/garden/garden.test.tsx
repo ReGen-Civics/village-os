@@ -869,7 +869,7 @@ describe("a place always says what it holds", () => {
     expect(described(screen.getByRole("link", { name: "The Stage, not built yet" }))).toBe(i18n._(GARDEN_PLACES.stage.holds));
   });
 
-  it("shows it in sight on a quiet place, and on the Desk beside the count", () => {
+  it("shows its plaque word in sight on a quiet place, says the whole line, and shows it on the Desk beside the count", () => {
     show(
       <>
         <Place place="library" href="/a" />
@@ -877,11 +877,11 @@ describe("a place always says what it holds", () => {
       </>,
     );
     const library = screen.getByRole("link", { name: "The Library" });
-    // What it holds is the first thing its description points at, and it is drawn.
+    // What it holds is the first thing its description points at, in full; the plaque shows its short word (the
+    // overseer, 28 Nov 2026: nothing on a plaque is ever cut).
     const [holds] = describedBy(library);
     expect(holds.textContent).toBe(i18n._(GARDEN_PLACES.library.holds));
-    expect(holds.className).not.toContain("sr-only");
-    expect(holds.hidden).toBe(false);
+    expect(library.querySelector(".gd-place-line")?.textContent).toBe(i18n._(GARDEN_PLACES.library.short));
     const gate = screen.getByRole("link", { name: "The Gate, needs you" });
     expect(document.getElementById(gate.getAttribute("aria-describedby")!)?.className ?? "").not.toContain("sr-only");
     expect(described(gate)).toBe(i18n._(GARDEN_PLACES.gate.holds));
@@ -1187,6 +1187,13 @@ const GROUND_NAMES: Record<GardenGroundKey, string> = { forest: "Forest", valley
 const groundPicker = () => screen.getByRole("group", { name: "The ground behind your garden" });
 const groundChoice = (ground: GardenGroundKey) => within(groundPicker()).getByRole("button", { name: GROUND_NAMES[ground] });
 const theLand = () => document.querySelector(".gd-land") as HTMLElement;
+/** The map's one control for its ground (Rye, 28 Nov 2026): the Scenery button. */
+const scenery = () => screen.getByRole("button", { name: "Scenery" });
+/** Pick a ground the way a person does on the map: open Scenery, press the choice. */
+const pickScenery = (ground: GardenGroundKey) => {
+  if (scenery().getAttribute("aria-expanded") !== "true") fireEvent.click(scenery());
+  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: GROUND_NAMES[ground] }));
+};
 
 function GroundProbe() {
   const { ground, setGround } = useGardenGround();
@@ -1323,18 +1330,20 @@ describe("the land: the village's own art, then the person's pick, and only one 
   /** How many times the document names a painted ground, anywhere: an attribute, a style, a picture. */
   const groundsNamed = () => document.documentElement.outerHTML.split("/images/garden/ground-").length - 1;
 
-  it("draws the person's pick behind the places, with the picker above the land", () => {
+  it("draws the person's pick behind the places, with the Scenery button above the land", () => {
     show(<Grounds places={ALL} />);
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(map.getAttribute("data-picker")).toBe("true");
-    // The picker is the Grounds' own, above the land in the document, so it is met before the places.
-    expect(groundPicker().closest(".gd-grounds")).toBe(map);
-    expect(groundPicker().compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(groundChoice("beach"));
+    // Scenery is the Grounds' own, above the land in the document, so it is met before the places.
+    expect(scenery().closest(".gd-grounds")).toBe(map);
+    expect(scenery().compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    pickScenery("beach");
     expect(theLand().getAttribute("data-land")).toBe("ground");
     expect(theLand().getAttribute("data-ground")).toBe("beach");
     expect(theLand().style.getPropertyValue("--gd-land-image")).toBe('url("/images/garden/ground-beach.webp")');
-    expect(groundChoice("beach").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(scenery());
+    expect(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: "Beachside" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(scenery());
     // All the places are still there, each a link, after the ground changes.
     expect(within(map).getAllByRole("link")).toHaveLength(GARDEN_PLACE_KEYS.length);
   });
@@ -1342,7 +1351,7 @@ describe("the land: the village's own art, then the person's pick, and only one 
   it("names ONLY the picked ground in the whole document: the other three are never asked for", () => {
     show(<Grounds places={ALL} />);
     for (const ground of [...GARDEN_GROUND_KEYS].reverse()) {
-      fireEvent.click(groundChoice(ground));
+      pickScenery(ground);
       const html = document.documentElement.outerHTML;
       expect(html, ground).toContain(gardenGroundUrl(ground));
       for (const other of GARDEN_GROUND_KEYS.filter((g) => g !== ground)) expect(html, `${other} while ${ground} shows`).not.toContain(gardenGroundUrl(other));
@@ -1359,7 +1368,7 @@ describe("the land: the village's own art, then the person's pick, and only one 
     expect(theLand().getAttribute("data-land")).toBe("own");
     expect(theLand().hasAttribute("data-ground")).toBe(false);
     expect(theLand().style.getPropertyValue("--gd-land-image")).toBe('url("/uploads/land/our-land.webp")');
-    expect(screen.queryByRole("group", { name: "The ground behind your garden" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Scenery" })).toBeNull();
     expect(map.querySelector(".gd-ground-picker")).toBeNull();
     expect(map.hasAttribute("data-picker")).toBe(false);
     // No stock ground is named at all under a village's own land.
@@ -1372,16 +1381,16 @@ describe("the land: the village's own art, then the person's pick, and only one 
     show(<Grounds places={ALL} landImageUrl="   " />);
     expect(theLand().getAttribute("data-land")).toBe("ground");
     expect(theLand().getAttribute("data-ground")).toBe("forest");
-    expect(groundPicker()).toBeTruthy();
+    expect(scenery()).toBeTruthy();
   });
 
-  it("shares one row with the page's own heading, so the picker stands at the end of the row the heading starts", () => {
+  it("shares one row with the page's own heading, so Scenery stands at the end of the row the heading starts", () => {
     show(<Grounds places={ALL} heading={<h2>The grounds tonight</h2>} />);
     const head = document.querySelector(".gd-grounds-head")!;
     expect(within(head as HTMLElement).getByRole("heading", { name: "The grounds tonight" })).toBeTruthy();
-    expect(groundPicker().closest(".gd-grounds-head")).toBe(head);
-    // The heading first, the picker after it, and both before the land.
-    expect(screen.getByRole("heading", { name: "The grounds tonight" }).compareDocumentPosition(groundPicker()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scenery().closest(".gd-grounds-head")).toBe(head);
+    // The heading first, Scenery after it, and both before the land.
+    expect(screen.getByRole("heading", { name: "The grounds tonight" }).compareDocumentPosition(scenery()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(head.compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1458,7 +1467,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
   it("holds for every ground a person may pick, and for a village's own land art", () => {
     for (const ground of GARDEN_GROUND_KEYS) {
       const page = show(<Grounds places={BUILT} />);
-      fireEvent.click(groundChoice(ground));
+      pickScenery(ground);
       for (const img of Array.from(document.querySelectorAll("img"))) fireEvent.error(img);
       expectTheLandStands();
       page.unmount();
