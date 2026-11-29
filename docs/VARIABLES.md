@@ -6682,6 +6682,7 @@ The generator reads these and fails loudly if any of them moves:
 - `shared/capabilities.ts`
 - `shared/changeRequestLimits.ts`
 - `shared/changeSetCap.ts`
+- `shared/choiceValue.ts`
 - `shared/closingPolicies.ts`
 - `shared/conflictAgreement.ts`
 - `shared/conflictIntro.ts`
