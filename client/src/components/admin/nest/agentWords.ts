@@ -68,10 +68,10 @@ export function useAgentWords() {
     // ── What agents did ──
     didTitle: t({ message: "What agents did", context: "Agents section, the record's heading" }),
     didLede: say(
-      t({ message: "Everything software did in the village through the connector, newest first: which agent, for whom, and what a guard stopped.", context: "Agents section, the record's lede" }),
+      t({ message: "What agents did through the connector's admin and Sera tools, newest first: which agent, for whom, and what a guard stopped. Changes an agent proposes are not listed here; they wait in the Hall.", context: "Agents section, the record's lede" }),
       t({ message: "What agents did.", context: "Agents section, the record's lede, brief" }),
     ),
-    didEmpty: say(t({ message: "No agent has acted yet.", context: "Agents section, the record is empty" }), t({ message: "No agent acts.", context: "Agents section, the record is empty, brief" })),
+    didEmpty: say(t({ message: "No agent has used the admin or Sera tools yet.", context: "Agents section, the record is empty" }), t({ message: "No agent acts.", context: "Agents section, the record is empty, brief" })),
     didNone: say(
       t({ message: "No act matches these filters among the acts read.", context: "Agents section, filters find nothing" }),
       t({ message: "None match.", context: "Agents section, filters find nothing, brief" }),
@@ -147,7 +147,7 @@ export function useAgentWords() {
     }),
     keysSeen: (n: number) => t({ message: `The record shows it acting with ${n} key${n === 1 ? "" : "s"}.`, context: "Agents section, keys seen in the record" }),
     lastAct: (on: string) => t({ message: `Its last recorded act was ${on}.`, context: "Agents section, an agent's last act" }),
-    noAct: t({ message: "No act of its own is recorded.", context: "Agents section, an agent with no acts" }),
+    noAct: t({ message: "No admin or Sera act of its own is recorded.", context: "Agents section, an agent with no acts" }),
     allItDid: t({ message: "All it did", context: "Agents section, a button: the record filtered to this agent" }),
     stopDoes: (name: string) =>
       t({

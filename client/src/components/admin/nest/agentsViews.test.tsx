@@ -115,7 +115,15 @@ describe("What agents did", () => {
   it("says so when no agent has acted", async () => {
     server({ "/api/admin/agent-actions": { body: { actions: [] } }, "/api/admin/agent-approvals": { body: { writes: [] } } });
     draw("did");
-    expect(await screen.findByText("No agent has acted yet.")).toBeTruthy();
+    expect(await screen.findByText("No agent has used the admin or Sera tools yet.")).toBeTruthy();
+  });
+
+  it("says what the record holds, and that proposals are not in it", async () => {
+    server({ "/api/admin/agent-actions": { body: { actions: [] } }, "/api/admin/agent-approvals": { body: { writes: [] } } });
+    draw("did");
+    const lede = await screen.findByText(/through the connector's admin and Sera tools/);
+    expect(lede.textContent).toContain("Changes an agent proposes are not listed here; they wait in the Hall.");
+    expect(lede.textContent).not.toMatch(/^Everything/);
   });
 });
 
