@@ -20,7 +20,7 @@ import { createOrgRole, seatHolder } from "./orgChart";
 import { liveHoldersOfCapability } from "./roleGrants";
 import { bridgedHoldings, readSeatGrantSnapshot } from "./seatGrants";
 import { loadVariables } from "./variables";
-import { applicationDeciders, onboardingPeople, welcomesPeople, welcomesPeopleToRead, withOnboardingPeople } from "./onboardingRole";
+import { applicantDeciderPeople, applicationDeciders, communityPeople, deciderAuthority, onboardingPeople, welcomesPeople, welcomesPeopleToRead, withOnboardingPeople } from "./onboardingRole";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[onboardingRole] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -114,5 +114,47 @@ describe.skipIf(!configured)("the role that welcomes people, the one predicate (
     expect(withOnboardingPeople(nobody, [WELCOMER])).toEqual({ who: "live-holders", because: "a-role-holds-it", holders: [WELCOMER] });
     // With nobody in the welcoming role either, it stays the ballot it was.
     expect(withOnboardingPeople(nobody, [])).toBe(nobody);
+  });
+
+  /*
+   * THE COMMUNITY ROLE (Rye, 29 Nov 2026: "1. Community building steward"): `org.community_role`, empty by default. Its
+   * people join the welcoming role's in the one union the deciders read (`applicantDeciderPeople`), by the same
+   * people-only filter, and in nothing the welcoming role keeps for itself (`welcomesPeople`, `welcomesPeopleToRead`).
+   */
+  it("the community role: its people, never its agent, join the deciders' union and nothing the welcoming role keeps", async () => {
+    const COMMONER = "u-or-commoner";
+    const COMMUNITY_AGENT = "u-or-community-agent";
+    for (const id of [COMMONER, COMMUNITY_AGENT]) await q("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, id, `${id}@example.test`]);
+    const community = await createOrgRole(pool, { id: "or-role-community", name: "Community Building Steward", seats: 4, aim: "Build the community." });
+    expect(await seatHolder(pool, community, { userId: COMMONER, seasonId: "s-now" })).toMatchObject({ ok: true });
+    expect(await seatHolder(pool, community, { userId: COMMUNITY_AGENT, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [COMMUNITY_AGENT]);
+    const named = async (value: string) => {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+      await loadVariables(pool);
+    };
+    await variable(welcome);
+    try {
+      // The platform names no village's chart: nobody until a village names its role.
+      await named("");
+      expect(await communityPeople(pool)).toEqual([]);
+      expect(await applicantDeciderPeople(pool)).toEqual([WELCOMER]);
+      await named(community);
+      expect(await communityPeople(pool)).toEqual([COMMONER]);
+      expect((await applicantDeciderPeople(pool)).sort()).toEqual([COMMONER, WELCOMER].sort());
+      const deciders = await applicationDeciders({ getPool: () => pool, liveHoldersOf: async (cap) => (cap === "org.seat" ? seatPowerHolders() : []) });
+      expect(deciders.sort()).toEqual([COMMONER, STEWARD, WELCOMER].sort());
+      expect(deciders).not.toContain(COMMUNITY_AGENT);
+      // The welcoming role's own doors: never hers.
+      expect(await welcomesPeople({ headers: {} }, pool, { id: COMMONER })).toBe(false);
+      expect(await welcomesPeopleToRead(pool, { id: COMMONER })).toBe(false);
+      // The record names the role each decided through, the welcoming role first, and nothing for the power's holder.
+      expect(await deciderAuthority(pool, COMMONER, [STEWARD])).toMatchObject({ authority: `org.community_role@${community}`, roleName: "Community Building Steward" });
+      expect(await deciderAuthority(pool, WELCOMER, [STEWARD])).toMatchObject({ authority: `org.onboarding_role@${welcome}` });
+      expect(await deciderAuthority(pool, STEWARD, [STEWARD])).toBeNull();
+      expect(await deciderAuthority(pool, COMMUNITY_AGENT, [STEWARD])).toBeNull();
+    } finally {
+      await named("");
+    }
   });
 });

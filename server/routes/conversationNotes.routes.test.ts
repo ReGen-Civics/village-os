@@ -503,5 +503,42 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect(await notesOf(id)).toEqual([]);
       expect(await scorersOf(id)).toEqual([]);
     });
+
+    it("reads every conversation's notes and files, and others' scorecards; a member without the badge and an agent account with it read none of it", async () => {
+      const id = await confirmed("guide-reads@example.test");
+      const iv = await interviewOf(id);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: SECRET }, IA.id)).status).toBe(200);
+      expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "transcript", "ia-call.txt", "Every word Iva heard.", IA.id)).status).toBe(200);
+      const criteria = await criteriaOf(id, IA.id);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), IA.id)).status).toBe(200);
+
+      const walk = await call("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id);
+      expect(walk.status, walk.text).toBe(200);
+      const conv = walk.body.walkthrough.conversations.find((c: any) => c.interviewId === iv);
+      expect(conv.notes.map((n: any) => n.body)).toContain(SECRET);
+      // Reading the conversation is not keeping its date.
+      expect(conv.mayBook).toBe(false);
+      expect(walk.body.walkthrough.you).toMatchObject({ mayShortlist: false, mayAskReferences: false, mayAddFinal: false, maySendToCircle: false, mayStartNow: false, mayFirstReply: false, holdsPower: false });
+      const href = conv.notes.find((n: any) => n.fileName === "ia-call.txt").fileHref as string;
+      const file = await call("GET", href, undefined, GUIDE.id);
+      expect(file.status).toBe(200);
+      expect(file.text).toBe("Every word Iva heard.");
+      // Others' scorecards, which she wrote none of.
+      const cards = await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id);
+      expect(cards.body.scorecards.mayRead).toBe(true);
+      expect(cards.body.scorecards.interviews[0].entries).not.toBeNull();
+      expect(walk.body.walkthrough.scorecards.mayRead).toBe(true);
+
+      // CONTROL: a member without the badge, and an agent account with it, read none of it.
+      for (const who of [OUTSIDER.id, BADGED_AGENT.id]) {
+        expect((await call("GET", `${app(id)}/walkthrough`, undefined, who)).status, who).toBe(404);
+        expect((await call("GET", href, undefined, who)).status, who).toBe(404);
+        const theirs = await call("GET", `${app(id)}/scorecards`, undefined, who);
+        expect(theirs.body.scorecards.mayRead, who).toBe(false);
+        expect(theirs.body.scorecards.interviews[0].entries, who).toBeNull();
+      }
+      // Her own agent through the connector reads the file too (Rye, 29 Nov 2026).
+      expect((await viaConnector("GET", href, undefined, GUIDE.id)).status).toBe(200);
+    });
   });
 });

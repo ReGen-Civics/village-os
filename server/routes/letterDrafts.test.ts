@@ -190,6 +190,30 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
    * people: a person holding the onboarding role (passes), Ana who holds nothing (refused), an agent account seated in
    * the role (refused). Only the letters that name an application are hers.
    */
+  /*
+   * THE COMMUNITY ROLE DECIDES APPLICANTS AND SENDS NO LETTER (Rye, 29 Nov 2026: "Community building steward"; the
+   * letters stay with the role that welcomes people). A person holding `org.community_role` is refused every letter door.
+   */
+  it("the community role's holder reads, edits, sends and discards no letter", async () => {
+    const COMMONER = { id: "u-ld-commoner", name: "Cy Commons", email: "cy-letters@example.test" };
+    await usersRepo(pool).add({ id: COMMONER.id, name: COMMONER.name, email: COMMONER.email, passwordHash: "x", paths: [] } as any);
+    const community = await createOrgRole(pool, { id: "ld-role-community", name: "Community Building Steward", seats: 4, aim: "Build the community." });
+    expect(await seatHolder(pool, community, { userId: COMMONER.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [community]);
+    await loadVariables(pool);
+    try {
+      const id = await draft(REF);
+      for (const [m, path, b] of [["GET", "/api/admin/letter-drafts", undefined], ["PUT", `/api/admin/letter-drafts/${id}`, { subject: "x", body: BODY }], ["POST", `/api/admin/letter-drafts/${id}/send`, undefined], ["POST", `/api/admin/letter-drafts/${id}/discard`, undefined]] as const) {
+        expect((await call(m, path, b, COMMONER.id)).status, `${m} ${path}`).toBe(401);
+      }
+      expect(state.sent).toEqual([]);
+      expect((await proposalById(pool, id))?.status).toBe("waiting");
+    } finally {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', '') ON DUPLICATE KEY UPDATE value = VALUES(value)");
+      await loadVariables(pool);
+    }
+  });
+
   describe("the role that welcomes people (Rye, 29 Nov 2026)", () => {
     const WELCOMER = { id: "u-welcomer", name: "Dee Gatewell", email: "dee-letters@example.test" };
     const AGENT = { id: "u-welcome-agent", name: "Oro Connector", email: "oro-letters@example.test" };

@@ -61,6 +61,7 @@ import { runSeasonTurn } from "../lib/seasonTurn";
 import { anonymiseOpenProposal, readOpenProposal } from "../repos/openProposals";
 import { OPEN_WORDS } from "../../shared/openProposals";
 import { usersRepo } from "../repos/users";
+import { badgeGate, giveBadge } from "../testkit/badgeGate";
 import { register, tidyOpenProposals } from "./openProposals";
 import { register as registerSignUp } from "./register";
 import { foundingSetupFrom, FOUNDING_KEYS } from "../../shared/foundingApplication";
@@ -189,6 +190,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         state.stageEvents.push({ userId: String(u.id), from, to, reason });
       },
       sessionsOn: () => false,
+      // The one gate as server/index.ts feeds it, for the "Welcome guide / interviewer" badge (server/testkit/badgeGate.ts).
+      mayAct: badgeGate(() => pool, () => state.viewer),
       proposalFileDir: fileDir,
       // "Write down the words" on a kept recording: a stand-in service, no limit hit, the log kept (openProposalVoiceWritten.ts).
       storedTranscribe: {
@@ -1831,6 +1834,228 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
       }
       expect((await readOpenProposal(pool, id))?.status).toBe("declined");
+    });
+  });
+
+  /*
+   * THE COMMUNITY ROLE DECIDES BESIDE THE WELCOMING ROLE (Rye, 29 Nov 2026: "1. Community building steward", asked who
+   * the community lead role is among the people who decide applicants before the village is handed the placing power).
+   * The village names it in `org.community_role`. COMMONER holds it; COMMUNITY_AGENT is an agent account seated in it.
+   * It decides where the welcoming role decides, and gets none of the welcoming role's other doors.
+   */
+  describe("the community role decides applicants beside the welcoming role (Rye, 29 Nov 2026)", () => {
+    const COMMONER = { id: "u-opd-commoner", name: "Cy Commons", email: "cy-commons@example.test" };
+    const COMMUNITY_AGENT = { id: "u-opd-community-agent", name: "Oro Commons", email: "oro-commons@example.test" };
+    const OUT = MO;
+    let community = "";
+    const variable = async (value: string) => {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+      await loadVariables(pool);
+    };
+
+    beforeAll(async () => {
+      for (const p of [COMMONER, COMMUNITY_AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      // A circle of its own, so its holders are never the ones asked to consent: what they do, they do as the role.
+      await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-community', 'Community Circle', '[]', 0)");
+      community = await createOrgRole(pool, { id: "opd-role-community", name: "Community Building Steward", seats: 4, circleId: "c-community", aim: "Build the community." });
+      const until = new Date("2036-12-01T00:00:00Z");
+      expect(await seatHolder(pool, community, { userId: COMMONER.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, community, { userId: COMMUNITY_AGENT.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [COMMUNITY_AGENT.id]);
+      await variable(community);
+    });
+
+    afterAll(async () => {
+      await variable("");
+    });
+
+    it("while a role holds the placing power: reads the substance, adopts and declines, and the record names the role; a member without it and an agent seated in it are refused", async () => {
+      const read = await confirmed("community-read@example.test");
+      const mine = (await page(read.id, COMMONER.id)).body.proposal;
+      expect(mine.attached).not.toBeNull();
+      expect(mine.aboutYou).not.toBeNull();
+      expect(mine.you).toMatchObject({ holdsThePower: true, mayAdopt: true, mayDecline: true });
+      for (const who of [OUT.id, COMMUNITY_AGENT.id]) {
+        const other = (await page(read.id, who)).body.proposal;
+        expect(other.attached, who).toBeNull();
+        expect(other.you, who).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
+        expect((await call("POST", `/api/governance/open-proposals/${read.id}/decline`, {}, who)).status, who).toBe(403);
+        expect((await call("POST", `/api/governance/open-proposals/${read.id}/adopt`, {}, who)).status, who).toBe(403);
+      }
+      const declined = await call("POST", `/api/governance/open-proposals/${read.id}/decline`, {}, COMMONER.id);
+      expect(declined.status, JSON.stringify(declined.body)).toBe(200);
+      expect((await readOpenProposal(pool, read.id))?.status).toBe("declined");
+
+      const yes = await confirmed("community-yes@example.test");
+      const adopted = await call("POST", `/api/governance/open-proposals/${yes.id}/adopt`, {}, COMMONER.id);
+      expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
+      const stored = await readOpenProposal(pool, yes.id);
+      expect(stored?.status).toBe("adopted");
+      expect(stored?.decision.authority).toBe(`org.community_role@${community}`);
+    });
+
+    it("decides with nobody holding the power before any hand-off; once the village holds it, its ballot decides and the substance is not the role's", async () => {
+      const { id } = await confirmed("community-nobody@example.test");
+      state.powerHolders = [];
+      const now = (await page(id, COMMONER.id)).body.proposal;
+      expect(now.door.because).toBe("a-role-holds-it");
+      expect(now.you).toMatchObject({ mayDecline: true });
+      expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, COMMUNITY_AGENT.id)).status).toBe(403);
+      expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, COMMONER.id)).status).toBe(200);
+
+      const ballot = await confirmed("community-village@example.test");
+      state.powerHolders = [FOUNDER.id];
+      await q("INSERT INTO capability_holding (capability, holder_role_id) VALUES ('org.seat', 'village')");
+      try {
+        const refused = await call("POST", `/api/governance/open-proposals/${ballot.id}/adopt`, {}, COMMONER.id);
+        expect(refused.status).toBe(403);
+        expect(refused.body.error).toBe("not_at_the_door");
+        expect((await call("POST", `/api/governance/open-proposals/${ballot.id}/decline`, {}, COMMONER.id)).status).toBe(403);
+        const p = (await page(ballot.id, COMMONER.id)).body.proposal;
+        expect(p.door.because).toBe("village-holds-it");
+        // The community role reads where it decides; the welcoming role keeps the read under a ballot alone.
+        expect(p.attached).toBeNull();
+      } finally {
+        await q("DELETE FROM capability_holding WHERE capability = 'org.seat'");
+      }
+      expect((await readOpenProposal(pool, ballot.id))?.status).toBe("confirmed");
+    });
+
+    it("gets none of the welcoming role's other doors: the desk, its settings and links, and the first reply", async () => {
+      const { id } = await confirmed("community-desk@example.test");
+      expect((await call("GET", "/api/admin/open-proposals", undefined, COMMONER.id)).status).toBe(403);
+      expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false }, COMMONER.id)).status).toBe(403);
+      expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" }, COMMONER.id)).status).toBe(403);
+      const reply = await call("POST", `/api/governance/applications/${id}/first-reply`, {}, COMMONER.id);
+      expect(reply.status).toBe(403);
+      expect(reply.body.error).toBe("not_a_holder");
+      // The walkthrough offers her the stage moves, and never the first reply; the holder of the power is offered it.
+      const walk = await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, COMMONER.id);
+      expect(walk.status, JSON.stringify(walk.body)).toBe(200);
+      expect(walk.body.walkthrough.you).toMatchObject({ holdsPower: true, mayFirstReply: false });
+      const founder = await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, FOUNDER.id);
+      expect(founder.body.walkthrough.you.mayFirstReply).toBe(founder.body.walkthrough.track.primary === "first_reply");
+    });
+  });
+
+  /*
+   * THE WELCOME GUIDE / INTERVIEWER BADGE READS EVERYTHING IN THE ONBOARDING PROCESS (Rye, 29 Nov 2026: "Yes let's have
+   * a badge for "welcome guide / interviewer" that we can give to any member who would then be able to see everything in
+   * the onboarding process"). GUIDE holds the badge and no role; BADGED_AGENT is an agent account given the same badge;
+   * MO holds neither. The gate is the real one, fed the way server/index.ts feeds it (server/testkit/badgeGate.ts).
+   */
+  describe("the welcome guide badge reads everything in the onboarding process (Rye, 29 Nov 2026)", () => {
+    const GUIDE = { id: "u-opd-guide", name: "Gale Guide", email: "gale-guide@example.test" };
+    const BADGED_AGENT = { id: "u-opd-badged-agent", name: "Oro Badge", email: "oro-badge@example.test" };
+    const PDF = Buffer.from(["%PDF-1.7", "1 0 obj", "<<>>", "endobj", ""].join(String.fromCharCode(10)));
+    const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0xf7, 0x81]), Buffer.alloc(64, 1)]);
+    const HEARD = "I have kept the gate on my own road for six years.";
+
+    /** Send with a link, a PDF and a ticked recording, as somebody with no account, and confirm. */
+    const withEverything = async (email: string) => {
+      const before = state.sent.length;
+      const fd = new FormData();
+      fd.append("proposal", JSON.stringify({
+        name: "Rowan Field",
+        email,
+        roles: [{ roleId: gate, note: "I open gates for a living." }],
+        why: "I live up the road and the gate is always shut.",
+        aim: "The gate opens at dawn every day.",
+        links: [{ label: "Gates I built", url: "https://gates.example.org/rowan" }],
+        voice: { consent: true, seconds: [42], transcript: HEARD },
+      }));
+      fd.append("files", new Blob([PDF], { type: "application/pdf" }), "Gates portfolio.pdf");
+      fd.append("voice", new Blob([new Uint8Array(WEBM)], { type: "audio/webm" }), "voice-1.webm");
+      const res = await fetch(`${base}/api/open-proposals`, { method: "POST", body: fd }); // module-review-ok: a test calling its own local server
+      expect(res.status, await res.clone().text()).toBe(200);
+      const mail = state.sent[before];
+      const id = mail.idempotencyKey.split(":")[1];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) }, null)).status).toBe(200);
+      return id;
+    };
+    const fetchAs = async (href: string, as: string | null, headers: Record<string, string> = {}) => {
+      const before = state.viewer;
+      state.viewer = as;
+      try {
+        return await fetch(`${base}${href}`, { headers }); // module-review-ok: a test calling its own local server
+      } finally {
+        state.viewer = before;
+      }
+    };
+
+    beforeAll(async () => {
+      for (const p of [GUIDE, BADGED_AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [BADGED_AGENT.id]);
+      await giveBadge(pool, "b-opd-guide", ["applicants.read"], [GUIDE.id, BADGED_AGENT.id], FOUNDER.id);
+    });
+
+    it("reads an application's substance, downloads its file and plays its voice; an agent account with the badge and a member without it read none of it", async () => {
+      const id = await withEverything("guide-page@example.test");
+      const mine = (await page(id, GUIDE.id)).body.proposal;
+      expect(mine.attached.links).toEqual([{ label: "Gates I built", url: "https://gates.example.org/rowan" }]);
+      expect(mine.attached.files).toHaveLength(1);
+      expect(mine.aboutYou).not.toBeNull();
+      expect(mine.voice.notes).toHaveLength(1);
+      expect(mine.voice.transcript).toBe(HEARD);
+      // Asking for a transcript is a decider's act, never the guide's read.
+      expect(mine.voice.transcribeOn).toBe(false);
+      expect(mine.you).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false, mayEditTerms: false });
+      const fileHref = mine.attached.files[0].href as string;
+      const voiceHref = mine.voice.notes[0].href as string;
+      const file = await fetchAs(fileHref, GUIDE.id);
+      expect(file.status).toBe(200);
+      expect(Buffer.from(await file.arrayBuffer()).equals(PDF)).toBe(true);
+      const voice = await fetchAs(voiceHref, GUIDE.id);
+      expect(voice.status).toBe(200);
+      expect(Buffer.from(await voice.arrayBuffer()).equals(WEBM)).toBe(true);
+      for (const who of [MO.id, BADGED_AGENT.id]) {
+        const other = (await page(id, who)).body.proposal;
+        expect(other.attached, who).toBeNull();
+        expect(other.aboutYou, who).toBeNull();
+        expect(other.voice, who).toBeNull();
+        expect(JSON.stringify(other), who).not.toContain("six years");
+        expect((await fetchAs(fileHref, who)).status, who).toBe(404);
+        expect((await fetchAs(voiceHref, who)).status, who).toBe(404);
+      }
+      // Her own agent through the connector reads the substance and the file (Rye, 29 Nov 2026: "Agents can read
+      // applications if their role tells them to"); this voice door keeps its own refusal of the connector.
+      const viaConnector = (await (await fetchAs(`/api/governance/open-proposals/${id}`, GUIDE.id, { "x-village-connector": "1" })).json()) as any;
+      expect(viaConnector.proposal.attached.files).toHaveLength(1);
+      expect(viaConnector.proposal.voice).toBeNull();
+      expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(200);
+    });
+
+    it("reads the applications desk and plays its recordings; an agent account with the badge and a member without it are refused", async () => {
+      const id = await withEverything("guide-desk@example.test");
+      const desk = await call("GET", "/api/admin/open-proposals", undefined, GUIDE.id);
+      expect(desk.status, JSON.stringify(desk.body)).toBe(200);
+      const row = desk.body.proposals.find((p: any) => p.id === id);
+      expect(row.voice.notes).toHaveLength(1);
+      // Writing a recording down stays an admin's.
+      expect(desk.body.transcribeOn).toBe(false);
+      const play = await fetchAs(row.voice.notes[0].href, GUIDE.id);
+      expect(play.status).toBe(200);
+      expect(Buffer.from(await play.arrayBuffer()).equals(WEBM)).toBe(true);
+      for (const who of [MO.id, BADGED_AGENT.id]) {
+        expect((await call("GET", "/api/admin/open-proposals", undefined, who)).status, who).toBe(403);
+        expect((await fetchAs(row.voice.notes[0].href, who)).status, who).toBe(403);
+      }
+    });
+
+    it("decides and changes nothing: adopt, decline, terms, transcription, the desk's settings and links, the first reply and the shortlist are refused", async () => {
+      const id = await withEverything("guide-acts@example.test");
+      const voiceHref = (await page(id, GUIDE.id)).body.proposal.voice.notes[0].href as string;
+      expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { expectedRevision: 0 }, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", `${voiceHref}/transcribe`, {}, GUIDE.id)).status).toBe(404);
+      expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false }, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" }, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", `/api/governance/applications/${id}/first-reply`, {}, GUIDE.id)).status).toBe(403);
+      expect((await call("POST", `/api/governance/applications/${id}/shortlist`, { answer: "yes" }, GUIDE.id)).status).toBe(403);
+      expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+      expect(state.writtenLog.filter((l) => l.includes(id))).toEqual([]);
     });
   });
 });
