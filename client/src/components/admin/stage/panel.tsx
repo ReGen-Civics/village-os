@@ -15,6 +15,9 @@ import { useStorySwitches } from "./useStorySwitches";
 import { useInvestorGate } from "./useInvestorGate";
 import FaceView from "./FaceView";
 import BoardView from "./BoardView";
+import VisitorView from "./VisitorView";
+import InvestorsView from "./InvestorsView";
+import { brochurePathServed } from "@shared/brochure";
 import { useStageWords } from "./stageWords";
 
 export function View({ view, token, onOpenTab }: PlaceViewProps) {
@@ -25,7 +28,15 @@ export function View({ view, token, onOpenTab }: PlaceViewProps) {
     <StageFrame>
       <StorySwitch words={words} switches={switches} gate={gate} />
       <div className="flex min-w-0 flex-col gap-4" data-stage-view-open={view}>
-        {view === "board" ? <BoardView password={token} words={words} onOpenTab={onOpenTab} /> : <FaceView words={words} switches={switches} onOpenTab={onOpenTab} />}
+        {view === "board" ? (
+          <BoardView password={token} words={words} onOpenTab={onOpenTab} />
+        ) : view === "visitor" ? (
+          <VisitorView words={words} switches={switches} gate={gate} />
+        ) : view === "investors" ? (
+          <InvestorsView token={token} words={words} gate={gate} pageServed={switches.state ? brochurePathServed(switches.state, "/investor") : null} />
+        ) : (
+          <FaceView words={words} switches={switches} onOpenTab={onOpenTab} />
+        )}
       </div>
     </StageFrame>
   );
