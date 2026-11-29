@@ -25,8 +25,16 @@ import type { RoadView } from "@shared/roadView";
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { connectionState, type ConnectionState } from "@/components/admin/tower/towerState";
 import type { BudgetRead } from "@/components/admin/store/picture";
-import { kindOf } from "@/components/admin/nest/record";
-import type { AgentAction } from "@/components/admin/nest/agentReads";
+/**
+ * How many of the agent record's newest acts the Nest reads (nest/agentReads.ts ACTIONS_READ_LIMIT; a test in the Nest's
+ * folder holds the two equal). Held here, so the Watchtower imports nothing from the Nest's folder (its chunk stays its own).
+ */
+export const AGENT_ACTS_READ_LIMIT = 500;
+
+/** What the Watchtower reads of one agent act: whether a guard refused it, as the Nest's record counts it (kindOf). */
+interface AgentActState {
+  state?: string | null;
+}
 import type { Verdict } from "@/components/admin/spring/springFacts";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 
@@ -144,8 +152,8 @@ export function agentsVital(read: VitalRead): Vital<AgentsFact> {
   return gate(read, (body) => {
     const actions = (body as { actions?: unknown } | null)?.actions;
     if (!Array.isArray(actions)) return null;
-    const rows = actions as AgentAction[];
-    return { acts: rows.length, refused: rows.filter((a) => kindOf(a) === "refused").length };
+    const rows = actions as AgentActState[];
+    return { acts: rows.length, refused: rows.filter((a) => a.state === "refused").length };
   });
 }
 

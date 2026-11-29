@@ -19,7 +19,7 @@ import { inboxHeaders } from "@/components/reviewInbox/useReviewInbox";
 import { lanternsFrom } from "@/components/admin/gardenMount/useLanterns";
 import { useSpringRead } from "@/components/admin/spring/springReads";
 import { springFacts, verdictOf, type CapacityBody, type CrashesBody, type FailuresBody, type HealthBody, type InboxRead, type IntegrationsBody, type LaunchBody, type LettersBody, type NowReads, type PlatformBody, type SigningBody } from "@/components/admin/spring/springFacts";
-import { ACTIONS_READ_LIMIT } from "@/components/admin/nest/agentReads";
+import { AGENT_ACTS_READ_LIMIT as ACTIONS_READ_LIMIT } from "./vitals";
 import { WatchtowerFrame } from "./frame";
 import VitalsView, { type VitalsFacts } from "./VitalsView";
 import { useVitalRead } from "./useVitalRead";
