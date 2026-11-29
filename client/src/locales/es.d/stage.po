@@ -500,13 +500,13 @@ msgstr "Apagada con las demás"
 
 # needs-native-review: the Stage, 28 Nov 2026
 msgctxt "stage, what the list means while the story pages are off"
-msgid "Your story pages are off, so no page below opens for visitors now. Each page's own switch decides whether it shows when they come on; changing it changes nothing for visitors today."
-msgstr "Tus páginas de la historia están apagadas, así que ninguna página de abajo se abre ahora para los visitantes. El interruptor de cada página decide si se muestra cuando se enciendan; cambiarlo no cambia nada para los visitantes hoy."
+msgid "Your story pages are off as a whole, so visitors see none of the pages below while they stay off. Each page's own switch sets whether it shows when they come on. A page you show to visitors on its own opens to them at once."
+msgstr "Tus páginas de la historia están apagadas en conjunto, así que los visitantes no ven ninguna de las páginas de abajo mientras sigan apagadas. El interruptor de cada página fija si se muestra cuando se enciendan. Una página que muestres a los visitantes por sí sola se les abre en el acto."
 
 # needs-native-review: the Stage, 28 Nov 2026
 msgctxt "stage, what the list means while the story pages are off, brief"
-msgid "All off now. Each switch sets what shows when they come on."
-msgstr "Todo apagado ahora. Cada interruptor fija lo que se mostrará al encenderlas."
+msgid "All off now, except a page you show on its own. Each switch sets what shows when they come on."
+msgstr "Todo apagado ahora, salvo una página que muestres por sí sola. Cada interruptor fija lo que se mostrará al encenderlas."
 
 # needs-native-review: the Stage, 28 Nov 2026
 msgctxt "stage, what the list means while the story pages show"
