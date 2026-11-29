@@ -161,7 +161,10 @@ export default function CommsLetters({ password }: { password: string }) {
       {!data.ready && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <Trans context="CommsLetters, p">This village cannot send email yet. Finish the setup in Comms Settings, then come back to send.
-        </Trans></p>
+        </Trans>{" "}
+          <a href="/admin?tab=comms-settings" className="font-medium underline underline-offset-2" data-letters-setup="">
+            <Trans context="CommsLetters, link to the mail setup when email cannot be sent yet">Open Comms Settings</Trans>
+          </a></p>
       )}
       {note && <p className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">{note}</p>}
 

@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the Letters page's door to the mail setup, 28 Nov 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "CommsLetters, link to the mail setup when email cannot be sent yet"
+msgid "Open Comms Settings"
+msgstr "Abrir la configuración de comunicaciones"

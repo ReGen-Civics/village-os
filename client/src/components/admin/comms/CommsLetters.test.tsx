@@ -113,6 +113,19 @@ describe("the Letters screen", () => {
     expect(sent.textContent).toContain("Skipped1");
   });
 
+  it("while mail is not set up, says so and gives the door to set it up, never a dead end", async () => {
+    stub([]);
+    const ready = LIST.ready;
+    (LIST as { ready: boolean }).ready = false;
+    try {
+      render(<CommsLetters password="pw" />);
+      expect(await screen.findByText(/This village cannot send email yet/)).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Open Comms Settings" }).getAttribute("href")).toBe("/admin?tab=comms-settings");
+    } finally {
+      (LIST as { ready: boolean }).ready = ready;
+    }
+  });
+
   it("saves, previews with the count and the first names, and sends with one key however often it is pressed", async () => {
     const calls: Call[] = [];
     stub(calls);
