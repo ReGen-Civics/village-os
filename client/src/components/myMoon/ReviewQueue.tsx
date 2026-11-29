@@ -60,7 +60,7 @@ export function RowHead({ row }: { row: QueueRowView }) {
 
 type ItemDecision = { review: "approved" | "returned"; note: string };
 
-function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone: () => Promise<unknown>; noEligible: boolean; look: QueueLook }) {
+export function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone: () => Promise<unknown>; noEligible: boolean; look: QueueLook }) {
   const MW = useMoonWords();
   const [open, setOpen] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, ItemDecision>>({});

@@ -83,6 +83,8 @@ export interface ReviewArrangement {
   groups: readonly { key: string; title: ReactNode; line: ReactNode }[];
   /** The first thing waiting, in the list's own order, drawn by the place around the row the list would draw. */
   next?: (item: InboxItem, card: ReactNode) => ReactNode;
+  /** The place's own card for an item it decides in place (the Hall's moon recap), or null for the list's own row. */
+  card?: (item: InboxItem, onDone: () => void) => ReactNode;
 }
 
 export function AdminReviewBody({ base = "/admin/review", inPlace = false, arrange }: { base?: string; inPlace?: boolean; arrange?: ReviewArrangement }) {
@@ -165,7 +167,8 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
   const failedNames = failed.map((s) => titles[s]).join(", ");
 
   const row = (item: InboxItem) =>
-    item.source === "structure" ? (
+    arrange?.card?.(item, () => void refresh()) ??
+    (item.source === "structure" ? (
       <OrgDraftRow
         key={item.key}
         item={item}
@@ -178,7 +181,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
       <SeraListRow key={item.key} item={item} onChanged={() => void refresh()} />
     ) : (
       <InboxRow key={item.key} item={item} />
-    );
+    ));
 
   const more = async (source: InboxSource, all?: number) => {
     setReading(source);

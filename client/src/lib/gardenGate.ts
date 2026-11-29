@@ -12,14 +12,14 @@
  * (`admin.gardenOldAdmin:<id>` is not "1"). On /admin itself it never sends anywhere: that is where Admin draws the page.
  *
  * NOTHING FROM THE ADMIN FOLDER. Member routes import this file, so by the size pass's rule it is member code: it uses
- * only names every page already has (wouter's Redirect, useAuth, hasAdminAccess) and the browser's own storage. One
+ * only names every page already has (wouter's Redirect, useOptionalAuth, hasAdminAccess) and the browser's own storage. One
  * copy here, where sixteen copies in the pages cost the members' side a block. A .ts file (createElement, no JSX), so
  * the build's small-module group takes it into a file members already load instead of a file of its own (vite.config.ts
  * PLAIN_HOME), which would cost another block.
  */
 import { createElement, type ComponentProps, type ComponentType } from "react";
 import { Redirect } from "wouter";
-import { useAuth } from "@/contexts/AuthContext";
+import { useOptionalAuth } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 
 function kept(key: string): string | null {
@@ -30,14 +30,22 @@ function kept(key: string): string | null {
   }
 }
 
-/** The page, gated: sent into the garden for a person in it, drawn as itself for everyone else. */
+/**
+ * The page, gated: sent into the garden for a person in it, drawn as itself for everyone else.
+ *
+ * The person is read only in a browser that last saw the garden dial on, by a child drawn only then: everywhere else
+ * (every browser that never opened the garden, and every test) the page is drawn with nothing else asked.
+ */
 export function gardenGate(Page: ComponentType): ComponentType {
-  return function InGarden() {
-    const user = useAuth().user;
+  function Gated() {
+    const user = useOptionalAuth()?.user ?? null;
     const where = window.location;
-    if (where.pathname !== "/admin" && hasAdminAccess(user) && kept("admin.gardenDial") === "1" && kept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1") {
+    if (where.pathname !== "/admin" && hasAdminAccess(user) && kept(`admin.gardenOldAdmin:${user?.id ?? ""}`) !== "1") {
       return createElement(Redirect, { to: `/admin?tab=outside&page=${encodeURIComponent(where.pathname + where.search)}${where.hash}`, replace: true } as ComponentProps<typeof Redirect>);
     }
     return createElement(Page);
+  }
+  return function InGarden() {
+    return kept("admin.gardenDial") === "1" ? createElement(Gated) : createElement(Page);
   };
 }
