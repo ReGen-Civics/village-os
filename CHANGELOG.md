@@ -30,10 +30,6 @@ every entry, including the ones that say no.
 
 ---
 
-## 1.4.9-fastpath.1944 (not a release)
-
-A CI proof on pull request #1944: a push that changes only the version. The next commit removes it.
-
 ## Unreleased
 
 Work on `main` that has not been published as an image yet. No village runs
