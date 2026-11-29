@@ -56,7 +56,7 @@ export default function HallRail({ view, onOpenView }: { view: string | null; on
         </label>
         <div className="hall-find">
           {/* A code, never words: a plain field with no voice (the text box standard). */}
-          <input
+          <input // textbox-ok: a decision code such as B-71, never words
             id="hall-find"
             className="kit-control"
             value={code}
