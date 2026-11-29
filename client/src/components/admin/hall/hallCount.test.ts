@@ -9,6 +9,7 @@ const read = (bySource: Record<string, number>): Lanterns => ({
   byPlace: {},
   firstAt: {},
   bySource,
+  items: [],
   split: true,
 });
 
