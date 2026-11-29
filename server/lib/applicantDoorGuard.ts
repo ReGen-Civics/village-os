@@ -28,7 +28,9 @@ export const APPLICANT_DOOR_PREFIXES = {
   openProposalDecide: ["/api/governance/open-proposals"],
   applicationReview: ["/api/governance/applications", "/api/governance/open-proposals"],
   applicantOnboarding: ["/api/governance/applications"],
-  seatApplications: ["/api/governance/role-applications"],
+  // waiting-on-me carries applicants' first names, seats and circles for whoever must decide (shared/waitingOnYou.ts);
+  // the composed review of train 155 found an agent account seated in a role with org.seat reading it.
+  seatApplications: ["/api/governance/role-applications", "/api/governance/waiting-on-me"],
   applicationCard: ["/api/governance/role-applications"],
 } as const;
 

@@ -160,4 +160,14 @@ describe("each applicant door's module mounts the guard first", () => {
     const guarded = calls.filter((c) => c.kind === "route" && typeof c.paths === "string" && prefixes.some((p) => (c.paths as string).startsWith(p)));
     expect(guarded.length, "it serves something under its prefixes").toBeGreaterThan(0);
   });
+
+  it("guards what waits on a reader too: waiting-on-me carries applicants' names (train 155's composed review)", async () => {
+    const { WAITING_URL } = await import("../../shared/waitingOnYou");
+    const all = Object.values(APPLICANT_DOOR_PREFIXES).flat() as string[];
+    expect(all.some((p) => WAITING_URL.startsWith(p))).toBe(true);
+    const register = (await import("../routes/seatApplications")).register;
+    const { app, calls } = recordingApp();
+    register(app, anything(FOLDERS));
+    expect(calls.some((c) => c.kind === "route" && c.paths === WAITING_URL), "seatApplications serves waiting-on-me").toBe(true);
+  });
 });
