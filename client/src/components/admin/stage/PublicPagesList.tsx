@@ -98,6 +98,7 @@ export default function PublicPagesList({ words, switches, onOpenTab }: PublicPa
         <ShowAsk
           title={asking.kind === "page" ? w.ask.page(words.pageName(asking.path)) : w.ask.letter(words.pageName(asking.path))}
           lines={[asking.kind === "page" ? w.ask.pageLine : w.ask.letterLine]}
+          told={asking.kind === "page" ? words.story.ask.told : w.ask.letterTold}
           after={error?.at === asking.path ? <p role="alert" className="text-destructive">{words.story.refused(error.text)}</p> : undefined}
           yes={w.ask.yes}
           no={w.ask.no}

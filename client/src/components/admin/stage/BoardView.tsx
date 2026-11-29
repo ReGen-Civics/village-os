@@ -11,7 +11,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
-import { KitTextBox } from "@/components/kit";
+import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_SECONDARY, EYEBROW, FIELD, HINT, LINK, TILE } from "@/components/journey/look";
 import { PLAN_LIMITS } from "@shared/commandCentrePlan";
 import { VillageBoardBody, type BoardViewId, type VillageBoard } from "@/pages/ProjectHistory";

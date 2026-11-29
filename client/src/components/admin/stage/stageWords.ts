@@ -101,6 +101,8 @@ export function useStageWords() {
         t({ message: "Hiding them sends visitors to the welcome page. Every story page answers not found, and its links leave the menu and footer. Your words are kept.", context: "stage, what hiding the story pages does" }),
         t({ message: "Visitors get the welcome page. Words kept.", context: "stage, what hiding the story pages does, brief" }),
       ),
+      hideOneLine: t({ message: "Visitors get the welcome page, and every story page answers not found. Your words are kept.", context: "stage, hiding the story pages, in one line" }),
+      hideTold: t({ message: "Nobody is sent a message. Visitors meet the change on their next visit.", context: "stage, who is told when the story pages hide" }),
       shown: (n: number) =>
         say(
           t({ message: `Thanks. Your story pages are showing. Visitors now open your home page and ${n} more.`, context: "stage, after showing the story pages" }),
@@ -124,6 +126,10 @@ export function useStageWords() {
         menus: t({ message: "Each gets its place in the menu and the footer, a line in the list search engines read, and a share card. Find anything offers them again.", context: "stage, the ask: what comes with each page" }),
         gate: t({ message: "The investor page shows only its welcome and form until you let someone in.", context: "stage, the ask: the investor gate is on" }),
         stayHidden: (n: number, names: string) => t({ message: plural(n, { one: `# page stays hidden by its own switch: ${names}.`, other: `# pages stay hidden by their own switch: ${names}.` }), context: "stage, the ask: pages off on their own" }),
+        told: [
+          t({ message: "Nobody is sent a message.", context: "stage, the ask: who is told" }),
+          t({ message: "Anyone who opens these addresses, and the search engines that read your list of pages.", context: "stage, the ask: who is told" }),
+        ],
         yes: t({ message: "Yes, show them to everyone", context: "stage, the ask's yes" }),
         no: t({ message: "Not yet", context: "stage, the ask's no" }),
       },
@@ -161,6 +167,10 @@ export function useStageWords() {
         pageLine: t({ message: "Anyone can open it, and it returns to the menu and the footer.", context: "stage, the ask before showing one page" }),
         letter: (name: string) => t({ message: `Show ${name} to visitors too?`, context: "stage, the ask before opening the Love Letter to visitors" }),
         letterLine: t({ message: "Anyone can then read the letter your members sign.", context: "stage, the ask before opening the Love Letter to visitors" }),
+        letterTold: [
+          t({ message: "Nobody is sent a message.", context: "stage, the ask: who is told" }),
+          t({ message: "Anyone who opens the letter's address.", context: "stage, the Love Letter ask: who is told" }),
+        ],
         yes: t({ message: "Yes, show it", context: "stage, the ask's yes" }),
         no: t({ message: "Not yet", context: "stage, the ask's no" }),
       },

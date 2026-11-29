@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { KitPage } from "@/components/kit";
+import { KitPage } from "@/components/kit/KitPage";
 
 export interface StageFrameProps {
   /** A narrow rail on the work's left. The Stage has none today: its own rail sits beside the preview, inside the work. */

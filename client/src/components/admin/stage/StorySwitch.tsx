@@ -9,7 +9,8 @@
  * Scarlet never presses it (Q13): it is a person's alone, and nothing here is reachable by a key.
  */
 import { useState } from "react";
-import { BTN_PRIMARY, BTN_SECONDARY, HINT } from "@/components/journey/look";
+import { KitAct } from "@/components/kit/KitAct";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import ShowAsk from "./ShowAsk";
 import StoryLine from "./StoryLine";
 import { servedPages } from "./storyState";
@@ -34,16 +35,18 @@ export default function StorySwitch({ words, switches, gate }: StorySwitchProps)
     if (await send("all", { enabled: true })) setAsking(false);
   };
 
-  const action = state ? (
-    on ? (
+  // Showing asks first (below); hiding is small and undone by showing again, so it runs at once with its one line.
+  const action = state && !on ? (
+    <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => setAsking(true)} data-stage-switch="show">
+      {w.show}
+    </button>
+  ) : null;
+  const hide = state && on ? (
+    <KitAct kind="everyday" does={w.hideLine} told={[w.hideTold]} line={w.hideOneLine}>
       <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void send("all", { enabled: false })} data-stage-switch="hide">
         {w.hide}
       </button>
-    ) : (
-      <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => setAsking(true)} data-stage-switch="show">
-        {w.show}
-      </button>
-    )
+    </KitAct>
   ) : null;
 
   const ask = state && asking ? (() => {
@@ -60,6 +63,7 @@ export default function StorySwitch({ words, switches, gate }: StorySwitchProps)
         title={w.ask.title}
         lead={w.ask.lead}
         lines={lines}
+        told={w.ask.told}
         after={
           <div className="flex flex-col gap-1">
             <p>{w.ask.menus}</p>
@@ -80,7 +84,7 @@ export default function StorySwitch({ words, switches, gate }: StorySwitchProps)
   return (
     <div className="flex min-w-0 flex-col gap-2" data-stage-story-switch="">
       <StoryLine words={words} action={action} />
-      {state && on ? <p className={HINT}>{w.hideLine}</p> : null}
+      {hide}
       {saved?.at === "all" ? (
         <p role="status" className="text-base text-foreground">{saved.state.enabled ? w.shown(servedPages(saved.state).length) : w.hidden}</p>
       ) : null}

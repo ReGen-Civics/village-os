@@ -54,7 +54,7 @@ describe("showing the story pages", () => {
     draw();
     fireEvent.click(screen.getAllByRole("button", { name: "Show the story pages" })[0]);
     const ask = screen.getByRole("dialog", { name: "Show the story pages to everyone?" });
-    const items = within(ask).getAllByRole("listitem").map((li) => li.textContent);
+    const items = within(ask.querySelector("[data-stage-ask-list]") as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
     expect(items[0]).toMatch(/Your home page, in place of the welcome page/);
     expect(items).toContain("Investor journey");
     expect(items).toContain("Team");
@@ -63,6 +63,10 @@ describe("showing the story pages", () => {
     // Home, fifteen pages (sixteen less Housing) and the board's address.
     expect(items).toHaveLength(17);
     expect(ask.textContent).toMatch(/1 page stays hidden by its own switch: Housing\./);
+    // The kit's full consequence panel: what this does, and who is told.
+    expect(ask.querySelector("[data-kit-act='lets-in'] [data-kit-tells]")).toBeTruthy();
+    expect(ask.textContent).toMatch(/Who is told/);
+    expect(ask.textContent).toMatch(/Nobody is sent a message\./);
     // The investor gate's line, once its dial has been read.
     await waitFor(() => expect(screen.getByRole("dialog").textContent).toMatch(/only its welcome and form until you let someone in/));
     expect(writes()).toHaveLength(0);
@@ -114,7 +118,11 @@ describe("with the story pages showing", () => {
   it("hiding them runs at once, with what it does said before the press", async () => {
     answer = { status: 200, body: { enabled: false, hidden: ["/housing"] } };
     draw();
+    // The one line under the act, and "more" for the full panel: what it does and who is told.
+    expect(screen.getByText(/Visitors get the welcome page, and every story page answers not found\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "more" }));
     expect(screen.getByText(/Hiding them sends visitors to the welcome page\./)).toBeTruthy();
+    expect(screen.getByText(/Nobody is sent a message\. Visitors meet the change on their next visit\./)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Hide the story pages" })[0]);
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(writes()[0]?.body).toEqual({ enabled: false }));
