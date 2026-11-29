@@ -167,8 +167,12 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     setMove(null);
     const first = facts.first;
     const subject = act.subject(facts) ?? "";
+    // A shortlist sends its letter only once References and proposal starts (gateActs.ts letterAt, QA P4-4), so the
+    // line after it promises the letter at that step and never says it already went.
     setLive(
-      ok
+      ok && act.letterAt
+        ? t({ message: `Done. ${first} is shortlisted, and hears by email once References and proposal starts: “${subject}”.`, context: "admin gate board, said after a shortlist from the board" })
+        : ok
         ? t({ message: `Done. ${first} has been told by email: “${subject}”.`, context: "admin gate board, said after a move that sent a letter" })
         : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the application.`, context: "admin gate board, a move that failed" }),
     );
@@ -381,11 +385,21 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
   return (
     <div className="gate-next" role="group" aria-labelledby="gate-move-title" data-gate-move-panel="confirm">
       <p className="gate-eyebrow"><Trans context="admin gate board, the confirm's kicker">Move and send</Trans></p>
-      <h4 id="gate-move-title" className="gate-role"><Trans context="admin gate board, the confirm's title">Move {first} to {to}?</Trans></h4>
+      <h4 id="gate-move-title" className="gate-role">
+        {move.act.letterAt ? (
+          <Trans context="admin gate board, the confirm's title for a shortlist, which moves the applicant on only once the first conversation is written up">Shortlist {first}?</Trans>
+        ) : (
+          <Trans context="admin gate board, the confirm's title">Move {first} to {to}?</Trans>
+        )}
+      </h4>
       <KitTells does={move.act.does(move.facts)} told={move.act.told(move.facts)} />
       <p className="gate-small">
         <button ref={confirmRef} type="button" className="gate-retry gate-go" disabled={sending} onClick={onConfirm} data-gate-confirm="">
-          <Trans context="admin gate board, the confirm's press">Move {first} on and send the letter</Trans>
+          {move.act.letterAt ? (
+            <Trans context="admin gate board, the confirm's press for a shortlist">Shortlist {first}</Trans>
+          ) : (
+            <Trans context="admin gate board, the confirm's press">Move {first} on and send the letter</Trans>
+          )}
         </button>{" "}
         <button type="button" className="gate-retry" disabled={sending} onClick={onKeep} data-gate-keep="">
           <Trans context="admin gate board, keep the applicant where they are">Keep {first} here</Trans>

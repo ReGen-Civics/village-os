@@ -178,6 +178,28 @@ describe("the board", () => {
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Cy has been told by email"));
   });
 
+  it("a shortlist from the board promises its letter only at References and proposal (QA P4-4)", async () => {
+    answers["/api/governance/applications/op-p1/walkthrough"] = () => json(WALK("shortlist", { mayShortlist: true }));
+    answers["/api/governance/open-proposals/op-p1"] = () => json({ proposal: { ...PROPOSAL.proposal, proposer: "Ana" } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Ana Early");
+    fireEvent.click(container.querySelector('[data-gate-card="op-p1"] [data-gate-move-to="references"]') as HTMLElement);
+    const panel = await waitFor(() => {
+      const p = container.querySelector('[data-gate-move-panel="confirm"]');
+      expect(p).toBeTruthy();
+      return p as HTMLElement;
+    });
+    expect(panel.textContent).toContain("Shortlist Ana?");
+    expect(panel.textContent).toContain("Until then the application stays at Our review and no letter goes.");
+    expect(panel.textContent).not.toContain("send the letter");
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Shortlist Ana" }));
+    });
+    await waitFor(() => expect(posts).toEqual([{ url: "/api/governance/applications/op-p1/shortlist", body: { answer: "yes" } }]));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Ana is shortlisted, and hears by email once References and proposal starts"));
+    expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("has been told");
+  });
+
   it("sends nothing when the move is someone else's", async () => {
     answers["/api/governance/applications/op-p3/walkthrough"] = () => json(WALK("first_reply", { mayFirstReply: false }));
     const { container } = render(<Board token="t" />);
