@@ -66,6 +66,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, BTN_NOTICE, CHIP_SOFT, FIELD, HINT, LINK, N
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface MechanicsVariable {
   key: string;
@@ -365,10 +367,10 @@ function DialEditor({
   }
   if (v.type === "longtext") {
     // A paragraph, staged like every other dial, wide enough to read whole.
-    return <textarea aria-label={`Proposed value for ${v.label}`} value={current} rows={6} onChange={(e) => change(e.target.value)} className={`${FIELD} text-sm`} />;
+    return <GrowingTextField aria-label={`Proposed value for ${v.label}`} value={current} rows={6} onChange={(e) => change(e.target.value)} className={`${FIELD} text-sm`} />;
   }
   if (v.type === "text") {
-    return <input aria-label={`Proposed value for ${v.label}`} value={current} onChange={(e) => change(e.target.value)} className={cls} />;
+    return <MicInput aria-label={`Proposed value for ${v.label}`} value={current} onChange={(e) => change(e.target.value)} className={cls} />;
   }
   return (
     <input
@@ -887,7 +889,7 @@ export default function GameMechanics() {
               <label htmlFor="dial-search" className="sr-only">
                 <Trans context="GameMechanics, label">Search the dials
               </Trans></label>
-              <input
+              <MicInput
                 id="dial-search"
                 type="search"
                 value={dialQuery}
@@ -1334,14 +1336,14 @@ export default function GameMechanics() {
                     <ChevronDown className="size-4" />
                   </button>
                 </div>
-                <input
+                <MicInput
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t({ message: "A title the village will recognize it by", context: "GameMechanics, placeholder" })}
                   aria-label={t({ message: "Proposal title", context: "GameMechanics, aria-label" })}
                   className={`${FIELD} mb-2 min-h-11 text-sm`}
                 />
-                <textarea
+                <GrowingTextField
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
                   placeholder={t({ message: "Why this change matters. The village votes on reasons, not numbers.", context: "GameMechanics, placeholder" })}

@@ -47,6 +47,8 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { Pines } from "@/components/sacred/living";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 // ─── External Resource Links ─────────────────────────────────────────────────
 
@@ -370,7 +372,7 @@ export interface VillageBoardBodyProps {
 }
 
 /** The board itself: its state, its writes and its views. The page above is this, inside the site's shell. */
-export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea", arrange }: VillageBoardBodyProps) {
+export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTextField, arrange }: VillageBoardBodyProps) {
   const catalyst = useCatalyst();
   const villageName = useVillageName();
   const pageVars = usePageVars();
@@ -1155,7 +1157,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea"
                                       </span>
                                     )}
                                     <div className="flex flex-col gap-1.5 mt-1">
-                                      <input
+                                      <MicInput
                                         type="text"
                                         list="assignee-suggestions"
                                         placeholder="Assignee name"
@@ -1331,7 +1333,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea"
                               <div className="space-y-3">
                                 <div>
                                   <label className="text-xs font-semibold text-muted-foreground block mb-1">Decision chosen</label>
-                                  <input
+                                  <MicInput
                                     type="text"
                                     value={decisionDraft.chosen}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, chosen: e.target.value }))}
@@ -1582,7 +1584,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea"
               <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
                 Intro line
               </label>
-              <textarea
+              <GrowingTextField
                 id="plan-intro"
                 value={planDraft.intro}
                 maxLength={PLAN_LIMITS.intro}
@@ -1616,7 +1618,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = "textarea"
                 <div className="space-y-2">
                   {resourceDraft.map((r, i) => (
                     <div key={`resource-row-${i}`} className="flex flex-col sm:flex-row gap-2">
-                      <input
+                      <MicInput
                         type="text"
                         value={r.label}
                         placeholder="What it is"

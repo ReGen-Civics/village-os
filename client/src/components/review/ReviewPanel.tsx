@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
+import MicInput from "@/components/form/MicInput";
 
 interface Card {
   booking?: { mode: "block" | "split"; words: string };
@@ -187,7 +188,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
               </div>
               <label className="block text-sm text-foreground">
                 {PANEL_WORDS.evidenceLabel}
-                <input
+                <MicInput
                   type="text"
                   maxLength={EVIDENCE_MAX}
                   className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3"
@@ -209,7 +210,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
             </div>
             <label className="block text-sm text-foreground">
               {PANEL_WORDS.gutNoteLabel}
-              <input
+              <MicInput
                 type="text"
                 maxLength={GUT_NOTE_MAX}
                 className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3"
@@ -234,7 +235,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
             <p className="text-foreground">{PANEL_WORDS.recuseAsk}</p>
             <label className="mt-2 block text-sm text-foreground">
               {PANEL_WORDS.reasonLabel}
-              <input type="text" maxLength={300} className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <MicInput type="text" maxLength={300} className="mt-1 block min-h-[44px] w-full rounded-lg border border-border px-3" value={reason} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={busy} className={PRIMARY} onClick={() => void stepOut()}>

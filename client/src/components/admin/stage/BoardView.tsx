@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { KitTextBox } from "@/components/kit/textBox";
+import MicInput from "@/components/form/MicInput";
 import { BTN_SECONDARY, EYEBROW, FIELD, HINT, LINK, TILE } from "@/components/journey/look";
 import { PLAN_LIMITS } from "@shared/commandCentrePlan";
 import { VillageBoardBody, type BoardViewId, type VillageBoard } from "@/pages/ProjectHistory";
@@ -151,7 +152,7 @@ function Documents({ b, words }: { b: VillageBoard; words: StageWords }) {
     <div className="flex flex-col gap-3">
       {b.resourceDraft.map((r, i) => (
         <div key={`doc-row-${i}`} className="flex flex-col gap-2 sm:flex-row">
-          <input type="text" value={r.label} placeholder={w.what} aria-label={w.nameFor(i + 1)} onChange={(e) => set(i, "label", e.target.value)} className={`${FIELD} sm:w-48`} />
+          <MicInput type="text" value={r.label} placeholder={w.what} aria-label={w.nameFor(i + 1)} onChange={(e) => set(i, "label", e.target.value)} className={`${FIELD} sm:w-48`} />
           <input type="url" value={r.url} placeholder={w.addressHint} aria-label={w.addressFor(i + 1)} onChange={(e) => set(i, "url", e.target.value)} className={`${FIELD} flex-1`} />
           <button type="button" className={BTN_SECONDARY} onClick={() => b.setResourceDraft(b.resourceDraft.filter((_, j) => j !== i))}>{w.remove}</button>
         </div>

@@ -60,6 +60,7 @@ import {
 import { CANVAS_DOORS, parseCanvasProposal, servesPurposeProblem, servesPurposeScoped } from "@shared/canvasFrames";
 import { ALIGNMENT_MIN_WORDS } from "@shared/governingPurpose";
 import VoiceArea from "@/components/voice/VoiceArea";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -226,7 +227,7 @@ export function CanvasSuggestionForm({ payload, onSent }: { payload: BlockFrames
               ))}
             </select>
           ) : (
-            <input
+            <MicInput
               type={dial?.type === "integer" ? "number" : "text"}
               inputMode={dial?.type === "integer" ? "numeric" : undefined}
               min={dial?.min ?? undefined}
@@ -402,7 +403,7 @@ function MatrixField({ label, value, onChange }: { label: string; value: string;
   return (
     <label className="block">
       <span className={labelText}>{label}</span>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className={field} />
+      <MicInput type="text" value={value} onChange={(e) => onChange(e.target.value)} className={field} />
     </label>
   );
 }

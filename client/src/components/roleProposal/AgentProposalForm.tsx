@@ -16,6 +16,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { BreathingLoader } from "@/components/natural";
 import { fetchAgentForm, sendAgentProposal, type AgentFormOut } from "./proposalApi";
 import { FOCUS, H2, INPUT, LEDE, PANEL, PRIMARY } from "./parts";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const AREA = `${INPUT} min-h-[96px]`;
 
@@ -136,12 +137,12 @@ export default function AgentProposalForm({ roleId }: { roleId: string }) {
         )}
         <label className="block space-y-1">
           <span className="text-sm font-medium"><Trans context="agent proposal">What it is</Trans></span>
-          <textarea className={AREA} value={what} onChange={(e) => setWhat(e.target.value)} maxLength={600} />
+          <GrowingTextField className={AREA} value={what} onChange={(e) => setWhat(e.target.value)} maxLength={600} />
         </label>
         {fieldError("what")}
         <label className="block space-y-1">
           <span className="text-sm font-medium"><Trans context="agent proposal">How to switch it off</Trans></span>
-          <textarea className={AREA} value={switchOff} onChange={(e) => setSwitchOff(e.target.value)} maxLength={600} />
+          <GrowingTextField className={AREA} value={switchOff} onChange={(e) => setSwitchOff(e.target.value)} maxLength={600} />
         </label>
         <p className="text-xs text-muted-foreground">{form.switchOffPlatform}</p>
         {fieldError("switchOff")}
@@ -151,12 +152,12 @@ export default function AgentProposalForm({ roleId }: { roleId: string }) {
         <h2 id="ap-why" className={H2}><Trans context="agent proposal">Why this agent</Trans></h2>
         <label className="block space-y-1">
           <span className="text-sm font-medium"><Trans context="agent proposal">Why it suits the role</Trans></span>
-          <textarea className={AREA} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1200} />
+          <GrowingTextField className={AREA} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1200} />
         </label>
         {fieldError("why")}
         <label className="block space-y-1">
           <span className="text-sm font-medium"><Trans context="agent proposal">What it brings to the role (optional)</Trans></span>
-          <textarea className={AREA} value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} />
+          <GrowingTextField className={AREA} value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} />
         </label>
       </section>
 

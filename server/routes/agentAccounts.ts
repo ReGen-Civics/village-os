@@ -24,7 +24,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { revokeAllTokens } from "../lib/agentTokens";
-import { agentAccountIds, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, namesOf } from "../repos/agentAccounts";
+import { agentAccountIds, holdsFounderRole, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, namesOf } from "../repos/agentAccounts";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { undoSeraAction } from "../lib/seraAgent";
 import { AGENT_ADMIN_PATHS_DOC, ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES, LEAD_APPROVED_WRITES_VARIABLE, parseAgentAdminPaths } from "../../shared/agentAdmin";
@@ -34,6 +34,8 @@ import { orgRoleForFullAccess } from "../repos/agentAccounts";
 import { listOrgRoles } from "../lib/orgChart";
 import { noticeFullAccessChange, noticeReadsOpenChange, readFullAccess } from "../lib/agentFullAccess";
 import { FULL_ACCESS_DOC, FULL_ACCESS_FLOOR, READS_OPEN_KEPT, type FullAccessDoc } from "../../shared/agentFullAccess";
+
+export const AGENT_FOUNDER_REFUSAL = "This account holds the founder role, and an agent account never holds it. A founder takes the role away on the People page first.";
 
 /** `notify` and `circlesRepo` tell the Anchor Circle when the full-access switch moves; without them it is only recorded. */
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin"> & Partial<Pick<AppDeps, "notify" | "circlesRepo">>;
@@ -71,6 +73,12 @@ export function register(app: Express, deps: Deps): void {
     const on = (req.body as { isAgent?: unknown } | undefined)?.isAgent === true;
     if (!userId) return res.status(400).json({ error: "Which account?" });
     if (userId === actor.id) return res.status(400).json({ error: "Mark another account, never your own." });
+    // An agent account never holds the founder role: the founder's acts (opening the launch vote, naming its
+    // slate, deciding admin access before the Game) belong to people. Refused, never stripped, so the role
+    // changes only by the founder's own act on the People page.
+    if (on && (await holdsFounderRole(getPool(), userId))) {
+      return res.status(409).json({ error: AGENT_FOUNDER_REFUSAL, code: "agent_holds_founder_role" });
+    }
     if (on && (await liveRoleCount(getPool(), userId)) > 0) {
       return res.status(409).json({ error: "This account holds a role or a power. An agent account holds neither, so end them first." });
     }

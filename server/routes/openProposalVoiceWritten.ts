@@ -24,7 +24,7 @@ import type { Pool } from "mysql2/promise";
 import { limitState as dbLimitState } from "../repos/rateHits";
 import { setVoiceWritten, type StoredOpenProposal } from "../repos/openProposals";
 import { readVoiceNote } from "../lib/proposalFiles";
-import { transcribeTake, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
+import { transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 import type { VoiceNote, WrittenWords } from "../../shared/voiceNotes";
 import {
   STORED_TRANSCRIBE_WORDS,
@@ -92,7 +92,9 @@ export async function writeDownStored(deps: StoredTranscribeDeps, p: StoredOpenP
   const started = Date.now();
   const got = await transcribe({ bytes, kind: note.kind });
   const ms = Date.now() - started;
-  log(`[voice-written] ${door} proposal=${p.id} recording=${note.id} seconds=${Math.round(note.seconds)} by=${got.ok ? got.by : "none"} result=${got.ok ? (got.text ? "written" : "no-words") : got.reason} ms=${ms}`);
+  // A failure says why each service failed (server/lib/voiceTranscription.ts `triedField`), as the applicant's door does.
+  const why = !got.ok && got.reason !== "off" && got.reason !== "cancelled" ? ` tried=${triedField(got.tried)}` : "";
+  log(`[voice-written] ${door} proposal=${p.id} recording=${note.id} seconds=${Math.round(note.seconds)} by=${got.ok ? got.by : "none"} result=${got.ok ? (got.text ? "written" : "no-words") : got.reason} ms=${ms}${why}`);
   if (!got.ok) return got.reason === "off" ? { status: 409, body: { error: STORED_TRANSCRIBE_WORDS.off, on: false } } : { status: 503, body: { error: STORED_TRANSCRIBE_WORDS.unavailable } };
   if (!got.text) return { status: 200, body: { written: null, note: STORED_TRANSCRIBE_WORDS.heardNothing } };
   const written: WrittenWords = { text: got.text, at: (deps.now ?? (() => new Date()))().toISOString(), by: got.by };

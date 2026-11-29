@@ -29,6 +29,17 @@
  * arrives (server/lib/uploadDisk.ts, 19 Nov 2026), is read from there for the
  * one call, and the file is removed when the answer goes or the asker leaves;
  * its words go back to the asker's page alone.
+ *
+ * EACH REFUSAL NAMES ITSELF IN THE LOG (28 Nov 2026). On the live village 37
+ * takes and clips met "We couldn't write this recording down" in two days, and
+ * the failure line (server/lib/applyFailureLog.ts) could only say `unavailable`,
+ * which five different paths answer. Each of them now writes one line of its
+ * own, `[voice-transcribe] not written: why=...`: the limiter that could not be
+ * read and which cap it was asked for, the cap that was over with its count and
+ * its ceiling, each service's failure kind with its status or code
+ * (`triedField` in server/lib/voiceTranscription.ts), a busy door, or an error's
+ * code. Never the key a cap is counted under (it holds the address or the
+ * account), never a provider key, its message, the audio or any words.
  */
 import type { Express, NextFunction, Request, Response } from "express";
 import multer from "multer";
@@ -50,7 +61,7 @@ import {
 } from "../../shared/voiceTranscribe";
 import { uploadWindowMs } from "../../shared/applyLimits";
 import { liftRequestTimeout } from "../lib/uploadWindow";
-import { transcribeTake, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
+import { errorCodeOf, transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** The multipart wrapping around one take: its headers and the three small fields. */
@@ -71,7 +82,14 @@ export interface VoiceTranscribeDeps {
   transcribe?: (input: TranscribeInput) => Promise<TranscribeResult>;
   /** Where takes stream to while they are written down; absent, the system's temp folder. */
   incoming?: string;
+  /** A cap's count in its window, read only when it is over, for the log line; absent or null, `count=unknown`. */
+  countHits?: (key: string, windowMs: number) => Promise<number | null>;
+  /** Where each refusal's one line goes; absent, the server log's warnings. */
+  log?: (line: string) => void;
 }
+
+/** A cap as the log names it: who it counts and over what window. Never its key, which holds the address or the account. */
+type CapName = "connection-hour" | "connection-day" | "person-hour" | "person-day" | "village-day";
 
 export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps): void {
   const providers = deps.providers ?? (async () => []);
@@ -89,6 +107,14 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
     limits: { fileSize: VOICE_NOTE_MAX_BYTES, files: 1, fields: 6, fieldSize: 4096, parts: 8 },
   }).single("voice");
   let reading = 0;
+  const log = deps.log ?? ((line: string) => console.warn(line));
+  const notWritten = (fields: string) => {
+    try {
+      log(`[voice-transcribe] not written: ${fields}`);
+    } catch {
+      /* a log that cannot be written never changes the answer */
+    }
+  };
 
   app.get(VOICE_TRANSCRIBE_PATH, async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -104,7 +130,10 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
       if (!Number.isFinite(length) || length > VOICE_NOTE_MAX_BYTES + ENVELOPE_BYTES) {
         return void res.status(Number.isFinite(length) ? 413 : 411).json({ error: VOICE_WORDS.tooBig });
       }
-      if (reading >= VOICE_TRANSCRIBE_AT_ONCE) return void res.status(503).json({ error: TRANSCRIBE_WORDS.busy });
+      if (reading >= VOICE_TRANSCRIBE_AT_ONCE) {
+        notWritten(`why=busy reading=${reading} max=${VOICE_TRANSCRIBE_AT_ONCE}`);
+        return void res.status(503).json({ error: TRANSCRIBE_WORDS.busy });
+      }
       reading += 1;
       let released = false;
       const release = () => {
@@ -123,6 +152,8 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
       });
     },
     async (req: Request, res: Response) => {
+      // What the log line says this was: a take or a clip, and the length the page gave, once they are read.
+      let said = "kind=unknown";
       try {
         const body = (req.body ?? {}) as Record<string, unknown>;
         if (!(await deps.door(body.link)).open) return res.status(403).json({ error: TRANSCRIBE_WORDS.closed });
@@ -138,21 +169,30 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         const who = uid ? `user:${uid}` : `ip:${bucket}`;
         // A clip beside an answer has its own count, apart from the takes (shared/voiceTranscribe.ts).
         const clip = body.kind === "clip";
-        const caps: Array<[string, number, number, 429 | 503]> = clip
+        said = `kind=${clip ? "clip" : "take"} seconds=${Math.round(seconds)}`;
+        const mine = uid ? "person" : "connection";
+        const caps: Array<[string, number, number, 429 | 503, CapName]> = clip
           ? [
-              [`open-proposal:voice-transcribe:clips-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_HOUR, HOUR_MS, 429],
-              [`open-proposal:voice-transcribe:clips-daily-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_CONNECTION_DAY, 24 * HOUR_MS, 429],
+              [`open-proposal:voice-transcribe:clips-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_HOUR, HOUR_MS, 429, `${mine}-hour`],
+              [`open-proposal:voice-transcribe:clips-daily-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_CONNECTION_DAY, 24 * HOUR_MS, 429, `${mine}-day`],
             ]
           : [
-              [`open-proposal:voice-transcribe:${who}`, VOICE_TRANSCRIBE_PER_HOUR, HOUR_MS, 429],
-              [`open-proposal:voice-transcribe:daily-${who}`, VOICE_TRANSCRIBE_PER_CONNECTION_DAY, 24 * HOUR_MS, 429],
+              [`open-proposal:voice-transcribe:${who}`, VOICE_TRANSCRIBE_PER_HOUR, HOUR_MS, 429, `${mine}-hour`],
+              [`open-proposal:voice-transcribe:daily-${who}`, VOICE_TRANSCRIBE_PER_CONNECTION_DAY, 24 * HOUR_MS, 429, `${mine}-day`],
             ];
         // The village's day, also counted apart: 60 takes, 200 clips.
-        caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503]);
-        for (const [key, max, windowMs, status] of caps) {
+        caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503, "village-day"] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503, "village-day"]);
+        for (const [key, max, windowMs, status, cap] of caps) {
           const got = await deps.limitState(key, max, windowMs);
-          if (got === "unavailable") return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
-          if (got === "over") return res.status(status).json({ error: status === 429 ? TRANSCRIBE_WORDS.tooMany : TRANSCRIBE_WORDS.unavailable });
+          if (got === "unavailable") {
+            notWritten(`${said} why=limiter-unavailable cap=${cap}`);
+            return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+          }
+          if (got === "over") {
+            const count = deps.countHits ? await deps.countHits(key, windowMs).catch(() => null) : null;
+            notWritten(`${said} why=cap-over cap=${cap} count=${count ?? "unknown"} max=${max} status=${status}`);
+            return res.status(status).json({ error: status === 429 ? TRANSCRIBE_WORDS.tooMany : TRANSCRIBE_WORDS.unavailable });
+          }
         }
 
         const lang = typeof body.lang === "string" ? body.lang : undefined;
@@ -163,10 +203,15 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         });
         const got = await transcribe({ path: file.path, kind, lang, signal: stop.signal });
         if (!got.ok && got.reason === "cancelled") return res.status(499).end();
-        if (!got.ok) return res.status(got.reason === "off" ? 404 : 503).json({ error: got.reason === "off" ? TRANSCRIBE_WORDS.off : TRANSCRIBE_WORDS.unavailable });
+        if (!got.ok && got.reason === "off") return res.status(404).json({ error: TRANSCRIBE_WORDS.off });
+        if (!got.ok) {
+          notWritten(`${said} why=provider reason=${got.reason} tried=${triedField(got.tried)}`);
+          return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+        }
         if (!got.text) return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.heardNothing });
         return res.json({ text: got.text });
-      } catch {
+      } catch (e) {
+        notWritten(`${said} why=error error=${errorCodeOf(e)}`);
         return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
       }
     },

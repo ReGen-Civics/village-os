@@ -149,6 +149,7 @@ export function LanguagePicker({ villageDefault = null, className = "", tone = "
           onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         >
           <div className="p-3 border-b border-gray-100 flex items-center gap-2">
+            {/* textbox-ok: the language filter sits in the banner on every first view, which has no room for the mic's code */}
             <input
               ref={box}
               role="combobox"

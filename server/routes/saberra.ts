@@ -104,6 +104,7 @@ import { saberraAgentName } from "../lib/saberraGuide";
 import { recentSnapshots } from "../repos/saberraSnapshots";
 import { latestRolePay } from "../lib/saberraRolePay";
 import { villageTimezone } from "../lib/villageReaders";
+import { isAgentAccount } from "../repos/agentAccounts";
 
 /**
  * `mayStillSee` and `overLimit` are taken when the caller hands them in. The
@@ -170,10 +171,16 @@ export function register(app: Express, deps: Deps): void {
    * Rye, 28 Nov 2026: "It doesn't take over this path until the treasurer hands over this power. Immediately the
    * treasurer has the power to set role pay (or any founders)." Such a reader is shown Sera's pay rows, and only them,
    * on the list below. Without the reads it needs, the answer is no.
+   *
+   * NEVER AN AGENT (the connector rule: an agent never sees an amount or a pay route). The holder test counts whoever
+   * a role or badge row names, and only the gate strips an agent account's powers (`capabilityCtx` in server/index.ts
+   * holds role.pay as the village's for it). This read never asks the gate, so it refuses an agent account, and any
+   * request the connector makes, before it counts anybody.
    */
-  const maySetPay = async (user: { id: unknown }): Promise<boolean> => {
+  const maySetPay = async (user: { id: unknown }, req: { get?: (h: string) => string | undefined }): Promise<boolean> => {
     if (!capabilityCtx || !liveHoldersOf) return false;
     try {
+      if (req.get?.("x-village-connector") || (await isAgentAccount(getPool(), String(user.id)))) return false;
       const ctx = await capabilityCtx(user as never);
       return (await holderStanding({ getPool, liveHoldersOf, capabilityCtx }, { id: user.id, isAdmin: !!ctx?.isAdmin }, "role.pay")) !== null;
     } catch {
@@ -437,7 +444,7 @@ export function register(app: Express, deps: Deps): void {
         mayRead: mayStillSee ? await mayStillSee(req, "intake.moderate") : null,
         decides: !!doors && doors.deciderIds.includes(String(user.id)),
         // A reader the pay route lets through, who reads Sera's pay rows even where the list's own key is not theirs.
-        maySetPay: await maySetPay(user),
+        maySetPay: await maySetPay(user, req),
       };
       res.json({ ...count, decides: doors?.decides ?? null, paySetBy: doors?.paySetBy ?? null, reader });
     } catch {
@@ -459,7 +466,7 @@ export function register(app: Express, deps: Deps): void {
     if (mayStillSee) {
       if (!(await mayStillSee(req, "intake.moderate"))) {
         const asker = await authedUser(req);
-        if (!asker || !(await maySetPay(asker))) return res.status(401).json({ error: "auth_required" });
+        if (!asker || !(await maySetPay(asker, req))) return res.status(401).json({ error: "auth_required" });
         payOnly = true;
       }
     } else if (!(await guardCapability(req, res, "intake.moderate"))) {
