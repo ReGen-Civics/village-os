@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * WHICH SURFACE THE HOST MOUNTS (AdminHelperHost.tsx). The village's dial
- * `platform.admin_guide_dock` ships off, and off is the helper panel exactly as
+ * `platform.admin_guide_dock` ships ON (28 Nov 2026), and off is the helper panel exactly as
  * it was. On, the guide's dock takes its place, with the same shortcut, the
  * same `?helper=open`, and the same one save bar.
  */

@@ -39,7 +39,7 @@
  * no tool loop); otherwise nobody, and the panel and the Admin banner ask for
  * a key.
  *
- * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, which ships off),
+ * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, which ships on; a village may turn it off),
  * only the village's OWN Anthropic key counts (`assistantKeyOwner() === "own"`):
  * the Railway variable ANTHROPIC_API_KEY, or the same slot typed under
  * Integrations. A borrowed platform key does not, because this panel exists
@@ -145,7 +145,7 @@ export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" 
   seraAsk?(): SeraAsk | null;
   /** The name Sera answers under (the saberra module's `agentName`, or "Sera"). */
   seraName?(): string;
-  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock`, which ships off. */
+  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock`, which ships on. */
   dockOn?(): boolean;
   /**
    * Injected for tests. Files one change the guide drafted into the review

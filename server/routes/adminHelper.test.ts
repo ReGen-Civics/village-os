@@ -82,8 +82,11 @@ function setup(o: {
   overLimit?: boolean;
   switchOn?: boolean;
   sera?: ((q: string) => Promise<{ ok: true; text: string } | { ok: false }>) | null;
-  /** The village's dock dial. Absent: the route reads the dial itself, which ships off. */
-  dock?: boolean;
+  /**
+   * The village's dock dial. Absent: the surface the helper had before the dock, injected as OFF, so a test that is
+   * about the helper says so. "dial": nothing is injected and the route reads the dial itself, which ships ON.
+   */
+  dock?: boolean | "dial";
   /** Who is signed in. */
   user?: string;
   /** What the review queue answers to a filing. */
@@ -99,7 +102,7 @@ function setup(o: {
     authedUser: async () => ({ id: o.user ?? "u-1", name: "Rye Ashby", role: "admin" }),
     clientIp: () => "127.0.0.1",
     overLimit: async (bucket: string) => o.limited?.(bucket) ?? o.overLimit ?? false,
-    ...(o.dock === undefined ? {} : { dockOn: () => o.dock }),
+    ...(o.dock === "dial" ? {} : { dockOn: () => o.dock ?? false }),
     fileForReview: async (_req: any, payload: any) => {
       filings.push(payload);
       return o.queue?.(payload) ?? { status: 200, body: { success: true, codes: [{ id: "pc_1", code: "B-3.1" }], held: [], waiting: [], applied: false, reviewAt: "/admin/proposals" } };
@@ -459,16 +462,28 @@ describe("the guide's dock", () => {
   const FAQ = { kind: "faq_add", target: { pathway: "resident" }, body: { question: "Where do I park?", answer: "By the barn." }, summary: "Add an FAQ on parking." };
 
   describe("the dial", () => {
-    it("exists, ships OFF, and the guide may never propose it", () => {
+    it("exists, ships ON (the founder, 28 Nov 2026), and the guide may never propose it", () => {
       const def = VARIABLES.find((v) => v.key === DOCK_SWITCH)!;
       expect(def).toBeTruthy();
       expect(def.type).toBe("boolean");
-      expect(def.default).toBe("false");
+      // The pin: the dock is the guide's built-in seat now. Turning it off is the village's choice under Game Mechanics.
+      expect(def.default).toBe("true");
       expect(mayPropose(def)).toBe(false);
     });
 
-    it("read from the village's own dial when nothing is injected, the dock is off: a lent key does not answer and the status is what it always was", async () => {
-      const off = setup({ owner: "platform" });
+    it("read from the village's own dial when nothing is injected, the dock is ON: a lent key answers and the status says dock and lent", async () => {
+      lent([]);
+      const on = setup({ owner: "platform", dock: "dial" });
+      const status = await on.call("GET", "/api/admin/helper");
+      expect(status.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true });
+      // With no key of any kind the dock is on and the status says why she is quiet: a key, never the switch.
+      const none = setup({ owner: "none", dock: "dial" });
+      expect((await none.call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true });
+      expect(await none.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });
+    });
+
+    it("a village that turns the dock OFF gets the helper exactly as it was: a lent key does not answer and the status carries no dock fact", async () => {
+      const off = setup({ owner: "platform", dock: false });
       const status = await off.call("GET", "/api/admin/helper");
       expect(status.body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {} });
       expect(await off.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });

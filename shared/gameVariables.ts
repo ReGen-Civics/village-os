@@ -4397,8 +4397,11 @@ export const VARIABLES: VariableDef[] = [
   /*
    * THE GUIDE'S DOCK (the founder, 27 Nov 2026: setting up and running a
    * village is led by the guide, who sits beside every admin screen). Ships
-   * OFF while the dock is built: off, Admin keeps the helper panel and the
-   * road to launch keeps its launch guide, exactly as they were. On, one dock
+   * ON (the founder, 28 Nov 2026: "It's a separate choice but on as a default
+   * I will use her and want her built into it", and Sera joins next week). It
+   * stays its own dial, and only its DEFAULT is on: who may change it is
+   * untouched. A village that turns it off keeps the helper panel and the road
+   * to launch keeps its launch guide, exactly as they were. On, one dock
    * replaces both (client/src/components/admin/dock/), and the guide in Admin
    * also answers on the platform's lent key, under the engine's cap on
    * borrowed calls (server/routes/adminHelper.ts). The guide may never
@@ -4411,7 +4414,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.",
     type: "boolean",
-    default: "false",
+    default: "true",
   },
   /*
    * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
