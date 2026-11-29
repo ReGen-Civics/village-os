@@ -27,13 +27,13 @@
  * and the number at the top becomes "at least". No new act: nothing here decides more than it did.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useLocation, useSearch } from "wouter";
 import Layout from "@/components/Layout";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
-import { LISTED_NOT_COUNTED, type InboxItem } from "@shared/reviewInbox";
+import { LISTED_NOT_COUNTED, orderInbox, type InboxItem } from "@shared/reviewInbox";
 import { INBOX_PAGE, INBOX_ROWS_MAX, INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
 import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
@@ -77,7 +77,15 @@ const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice
  * ways in, the tags) and count line stand in for the list's: the body draws only the list itself, and no number
  * about applicants (the founder's rule for the Hall).
  */
-export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { base?: string; inPlace?: boolean }) {
+/** How a place that draws the list arranges it (the Hall): which group each kind is in, the groups in order, and its Next card. */
+export interface ReviewArrangement {
+  groupOf: (source: InboxSource) => string;
+  groups: readonly { key: string; title: ReactNode; line: ReactNode }[];
+  /** The first thing waiting, in the list's own order, drawn by the place around the row the list would draw. */
+  next?: (item: InboxItem, card: ReactNode) => ReactNode;
+}
+
+export function AdminReviewBody({ base = "/admin/review", inPlace = false, arrange }: { base?: string; inPlace?: boolean; arrange?: ReviewArrangement }) {
   const { t, i18n } = useLingui();
   const basePath = base.split("?")[0];
   const here = (q: string) => (base.includes("?") ? `${base}${q ? `&${q.slice(1)}` : ""}` : `${base}${q}`);
@@ -180,6 +188,90 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { b
   const unknownWord = t({ context: "review inbox: a queue that did not load has no number", message: "unknown" });
   /** A kind's number as the page says it: the server's count, or "unknown" when its queue did not load. */
   const countOf = (g: InboxGroup) => (g.count === null ? unknownWord : String(g.count));
+
+  /** One kind's section of the list; inside an arrangement its heading sits one level under the group's. */
+  const kind = (g: InboxGroup) => {
+    const KindHeading = arrange ? "h3" : "h2";
+                  const { source: s, items } = g;
+                  // The connector's cards are its own read, whole: its number here is that read's when the list's is unknown.
+                  if (s === "connector" && desk.state === "ok") return <ConnectorWaiting key={s} desk={desk} title={titles[s]} count={g.count ?? desk.changes.length} found={foundIds} />;
+                  return (
+                    <section key={s} className="space-y-3" aria-labelledby={`review-${s}`} data-testid={`kind-${s}`}>
+                      <KindHeading id={`review-${s}`} className={H2}>
+                        {titles[s]}
+                        {" "}
+                        {inPlace && LISTED_NOT_COUNTED.includes(s) ? null : <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>}
+                        {g.blocked ? (
+                          <>
+                            {" "}
+                            <span className={`${CHIP_BLOCKED} align-middle`}>
+                              <Plural context="review inbox: a kind's heading" value={g.blocked} one="# blocked" other="# blocked" />
+                            </span>
+                          </>
+                        ) : null}
+                      </KindHeading>
+                      {g.count === null ? (
+                        <p className={HINT} role="status" data-testid={`unknown-${s}`}>
+                          {items.length ? (
+                            <Trans context="review inbox: a queue that did not load">This queue did not load in full, so how many wait here is unknown. What did load is listed.</Trans>
+                          ) : (
+                            <Trans context="review inbox: a queue that did not load">This queue did not load, so how many wait here is unknown. It may hold something.</Trans>
+                          )}
+                        </p>
+                      ) : null}
+                      {items.length ? <ul className="space-y-2">{items.map(row)}</ul> : null}
+                      {g.more ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s)} data-testid={`more-${s}`}>
+                            {reading === s ? <Trans context="review inbox: more rows of one kind">Reading more</Trans> : <Trans context="review inbox: more rows of one kind">Show more</Trans>}
+                          </button>
+                          {g.count !== null && Math.min(g.atLeast, INBOX_ROWS_MAX) - items.length > INBOX_PAGE ? (
+                            // What a press brings is what the read can send (`atLeast`, held to the most one read sends),
+                            // which is below the queue's number when the queue is longer than that: say how many, never "all".
+                            <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s, Math.min(g.atLeast, INBOX_ROWS_MAX))} data-testid={`all-${s}`}>
+                              {g.count > Math.min(g.atLeast, INBOX_ROWS_MAX) ? <ShowFirst n={Math.min(g.atLeast, INBOX_ROWS_MAX)} /> : <ShowAll n={g.count} />}
+                            </button>
+                          ) : null}
+                          <p className={HINT} data-testid={`showing-${s}`}>
+                            <Showing shown={items.length} of={g.count ?? g.atLeast} />
+                          </p>
+                        </div>
+                      ) : null}
+                      {g.capped && items[0] ? (
+                        <p className={HINT} data-testid={`capped-${s}`}>
+                          <Showing shown={items.length} of={g.count ?? g.atLeast} />{" "}
+                          <Trans context="review inbox: a queue too long to list here">This list stops here. The rest are on this queue's own page.</Trans>{" "}
+                          <Link href={items[0].decideAt} className={LINK}>
+                            {sourceText(s, i18n).door}
+                          </Link>
+                        </p>
+                      ) : null}
+                    </section>
+                  );
+  };
+
+  /** The list arranged by the place that draws it (the Hall): its Next card, then its groups, each with its heading and line. */
+  const arranged = (shown: InboxGroup[]) => {
+    if (!arrange) return null;
+    // Never an application: nobody who applied is put first (the founder's rule).
+    const first = orderInbox(shown.flatMap((g) => g.items).filter((i) => !LISTED_NOT_COUNTED.includes(i.source)))[0];
+    return (
+      <>
+        {first && arrange.next ? arrange.next(first, row(first)) : null}
+        {arrange.groups.map((G) => {
+          const inG = shown.filter((g) => arrange.groupOf(g.source) === G.key);
+          if (!inG.length) return null;
+          return (
+            <section key={G.key} className="space-y-4" aria-labelledby={`review-group-${G.key}`} data-review-group={G.key}>
+              <h2 id={`review-group-${G.key}`} className={H2}>{G.title}</h2>
+              <p className={HINT}>{G.line}</p>
+              {inG.map(kind)}
+            </section>
+          );
+        })}
+      </>
+    );
+  };
 
   const foundBlock = found ? (
                 <div aria-live="polite" className="space-y-2">
@@ -400,64 +492,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false }: { b
                   {notice}
                 </p>
               ) : null}
-              {groups.filter((g) => !tags.length || tags.includes(g.source)).map((g) => {
-                const { source: s, items } = g;
-                // The connector's cards are its own read, whole: its number here is that read's when the list's is unknown.
-                if (s === "connector" && desk.state === "ok") return <ConnectorWaiting key={s} desk={desk} title={titles[s]} count={g.count ?? desk.changes.length} found={foundIds} />;
-                return (
-                  <section key={s} className="space-y-3" aria-labelledby={`review-${s}`} data-testid={`kind-${s}`}>
-                    <h2 id={`review-${s}`} className={H2}>
-                      {titles[s]}
-                      {" "}
-                      {inPlace && LISTED_NOT_COUNTED.includes(s) ? null : <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>}
-                      {g.blocked ? (
-                        <>
-                          {" "}
-                          <span className={`${CHIP_BLOCKED} align-middle`}>
-                            <Plural context="review inbox: a kind's heading" value={g.blocked} one="# blocked" other="# blocked" />
-                          </span>
-                        </>
-                      ) : null}
-                    </h2>
-                    {g.count === null ? (
-                      <p className={HINT} role="status" data-testid={`unknown-${s}`}>
-                        {items.length ? (
-                          <Trans context="review inbox: a queue that did not load">This queue did not load in full, so how many wait here is unknown. What did load is listed.</Trans>
-                        ) : (
-                          <Trans context="review inbox: a queue that did not load">This queue did not load, so how many wait here is unknown. It may hold something.</Trans>
-                        )}
-                      </p>
-                    ) : null}
-                    {items.length ? <ul className="space-y-2">{items.map(row)}</ul> : null}
-                    {g.more ? (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s)} data-testid={`more-${s}`}>
-                          {reading === s ? <Trans context="review inbox: more rows of one kind">Reading more</Trans> : <Trans context="review inbox: more rows of one kind">Show more</Trans>}
-                        </button>
-                        {g.count !== null && Math.min(g.atLeast, INBOX_ROWS_MAX) - items.length > INBOX_PAGE ? (
-                          // What a press brings is what the read can send (`atLeast`, held to the most one read sends),
-                          // which is below the queue's number when the queue is longer than that: say how many, never "all".
-                          <button type="button" className={BTN_SECONDARY} disabled={reading !== null} onClick={() => void more(s, Math.min(g.atLeast, INBOX_ROWS_MAX))} data-testid={`all-${s}`}>
-                            {g.count > Math.min(g.atLeast, INBOX_ROWS_MAX) ? <ShowFirst n={Math.min(g.atLeast, INBOX_ROWS_MAX)} /> : <ShowAll n={g.count} />}
-                          </button>
-                        ) : null}
-                        <p className={HINT} data-testid={`showing-${s}`}>
-                          <Showing shown={items.length} of={g.count ?? g.atLeast} />
-                        </p>
-                      </div>
-                    ) : null}
-                    {g.capped && items[0] ? (
-                      <p className={HINT} data-testid={`capped-${s}`}>
-                        <Showing shown={items.length} of={g.count ?? g.atLeast} />{" "}
-                        <Trans context="review inbox: a queue too long to list here">This list stops here. The rest are on this queue's own page.</Trans>{" "}
-                        <Link href={items[0].decideAt} className={LINK}>
-                          {sourceText(s, i18n).door}
-                        </Link>
-                      </p>
-                    ) : null}
-                  </section>
-                );
-              })}
+              {arrange ? arranged(groups.filter((g) => !tags.length || tags.includes(g.source))) : groups.filter((g) => !tags.length || tags.includes(g.source)).map(kind)}
             </div>
           ) : null}
         </div>

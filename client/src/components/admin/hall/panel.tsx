@@ -14,6 +14,13 @@ import { GARDEN_OUTSIDE_PAGES } from "@shared/gardenOutsidePages";
 import { HallFrame } from "./frame";
 import HallRail from "./HallRail";
 import HallCountLine from "./HallCountLine";
+import { useHallArrangement } from "./HallArrangement";
+
+/** The review list in the Hall: arranged in the Hall's groups, with its Next card, on the Waiting view. */
+function HallList({ view }: { view: string }) {
+  const arrange = useHallArrangement();
+  return <AdminReviewBody base={HALL_BASE} inPlace arrange={view === "waiting" ? arrange : undefined} />;
+}
 
 /** The Hall's views that are a page beside Admin, whole, as the outside pages' table names them. */
 const PAGE_OF_VIEW: Readonly<Record<string, string>> = Object.fromEntries(
@@ -33,7 +40,7 @@ export function View({ view, params, onOpenView }: PlaceViewProps) {
   return (
     <HallFrame rail={<Rail view={view} onOpenView={onOpenView} />}>
       {view === "waiting" ? <HallCountLine /> : null}
-      <AdminReviewBody base={HALL_BASE} inPlace />
+      <HallList view={view} />
     </HallFrame>
   );
 }
