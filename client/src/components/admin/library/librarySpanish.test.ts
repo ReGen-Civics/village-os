@@ -15,7 +15,8 @@ const PO = path.resolve(DIR, "../../../locales/es.d/library.po");
 function messageOf(literal: string): string {
   const quote = literal[0];
   const body = literal.slice(1, -1);
-  if (quote !== "`") return JSON.parse(quote === '"' ? literal : `"${body.replace(/"/g, '\\"')}"`) as string;
+  // The pattern that calls this matches only a double-quoted or a template literal, so a double-quoted one is JSON as it stands.
+  if (quote === '"') return JSON.parse(literal) as string;
   let n = 0;
   return body.replace(/\$\{([^}]*)\}/g, (_, expr: string) => (/^[A-Za-z_$][\w$]*$/.test(expr.trim()) ? `{${expr.trim()}}` : `{${n++}}`));
 }
