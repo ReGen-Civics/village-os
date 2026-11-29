@@ -242,8 +242,8 @@ const todayWidth = (vp) => Math.max(608, ((vp.height - 304 - 28) * 10) / 9);
  * painting of its own width. Check 7: no painting here is narrower than its figure.
  */
 const TODAY_PX = {
-  1280: { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109 },
-  1440: { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114 },
+  1280: { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109, watchtower: 48 },
+  1440: { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114, watchtower: 48 },
 };
 
 /** Runs in the page: where every place's door, painting, plaque and row stand right now (viewport coordinates). */

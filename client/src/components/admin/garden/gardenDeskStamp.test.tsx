@@ -46,13 +46,13 @@ describe("the Desk's under-construction stamp", () => {
     for (const door of within(desk).getAllByRole("link")) expect(door.textContent).not.toContain("Under construction");
   });
 
-  it("leaves the Desk as it was: the same eleven places, the Macaw Nest among them, still links to their own pages, and still clickable", () => {
+  it("leaves the Desk as it was: the same places, counted by the list, the Macaw Nest and the Sun Watchtower among them, still links to their own pages, and still clickable", () => {
     const onOpen = vi.fn();
     show(<Desk places={[{ place: "hall", onOpen, waiting: 1 }, ...PLACES.filter((p) => p.place !== "hall")]} />);
     const desk = screen.getByRole("navigation", { name: "Places" });
-    expect(within(desk).getAllByRole("listitem")).toHaveLength(11);
+    expect(within(desk).getAllByRole("listitem")).toHaveLength(GARDEN_PLACE_KEYS.length);
     const links = within(desk).getAllByRole("link");
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(GARDEN_PLACE_KEYS.length - 1);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(PLACES.filter((p) => p.place !== "hall").map((p) => href(p.place)));
     fireEvent.click(within(desk).getByRole("button", { name: /The Hall/ }));
     expect(onOpen).toHaveBeenCalledTimes(1);

@@ -908,7 +908,7 @@ const LAZY_PIECE_BYTES = 32000;
 const LAZY_GROUP_BYTES = 80000;
 /** lib/motionFeatures.ts, the animation engine App.tsx loads after the first page; never a "lazy-" group member. */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
-const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest)\//;
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/]motionFeatures\.ts$/;
 
 /*

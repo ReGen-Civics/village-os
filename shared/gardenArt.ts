@@ -2,12 +2,12 @@
  * THE ADMIN GARDEN'S PAINTED ART (Rye, 27 Nov 2026: "painted buildings, lanterns and the
  * existing glyphs. No new icon set.").
  *
- * Eleven places, each a painted building (or, for the Macaw Nest, a painted tree) in two states: built, and under scaffolding for a part of
+ * Twelve places, each a painted building (or, for the Macaw Nest, a painted tree) in two states: built, and under scaffolding for a part of
  * the village that is not built yet. The files ship with the platform in server/assets/garden
  * (server/routes/gardenArt.ts serves them at GARDEN_ART_URL), out of client/public for the same
  * reason the module cards and the stock characters are: the client budget never pays for them.
  *
- * The keys are the places of the garden and nothing else (eleven since the Macaw Nest, Rye, 28 Nov 2026). Everything that looks a place up
+ * The keys are the places of the garden and nothing else (twelve since the Sun Watchtower, the lead, 29 Nov 2026). Everything that looks a place up
  * is keyed by this union, so a table that misses one does not compile.
  *
  * Pure: no pool, no clock, no Node builtins.
@@ -17,7 +17,7 @@
 export const GARDEN_ART_URL = "/images/garden";
 
 /** The places, in the order the garden lists them. A count of places is always this list's length, never a typed number. */
-export const GARDEN_PLACE_KEYS = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest"] as const;
+export const GARDEN_PLACE_KEYS = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"] as const;
 
 export type GardenPlaceKey = (typeof GARDEN_PLACE_KEYS)[number];
 
@@ -37,6 +37,7 @@ export const GARDEN_SPRITE_WIDTHS: Record<GardenPlaceKey, { built: number; scaff
   stage: { built: 216, scaffold: 187 },
   ceiba: { built: 198, scaffold: 183 },
   nest: { built: 204, scaffold: 204 },
+  watchtower: { built: 84, scaffold: 125 },
 };
 
 /** A place's file name: `<key>.webp` built, `<key>-scaffold.webp` under scaffolding. */

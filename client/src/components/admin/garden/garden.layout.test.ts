@@ -40,8 +40,8 @@ const FLOOR = Number(/--gd-k-floor:\s*([0-9.]+)px/.exec(css)?.[1]);
  * sprite's box width in px. The Macaw Nest is new; it is held to the Hall's, the painting of its own width.
  */
 const TODAY_PX: Record<"1280" | "1440", Record<GardenPlaceKey, number>> = {
-  "1280": { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109 },
-  "1440": { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114 },
+  "1280": { fire: 156, hall: 109, gate: 88, library: 88, greenhouse: 97, store: 97, tower: 48, spring: 109, stage: 109, ceiba: 122, nest: 109, watchtower: 48 },
+  "1440": { fire: 162, hall: 114, gate: 92, library: 92, greenhouse: 101, store: 101, tower: 48, spring: 114, stage: 114, ceiba: 126, nest: 114, watchtower: 48 },
 };
 /** The plaque's height as drawn: the name's line, the second line, its padding and its edge. */
 const PLAQUE_H = 16 * 1.2 + 12 * (4 / 3) + 0.5625 * REM + 2;
