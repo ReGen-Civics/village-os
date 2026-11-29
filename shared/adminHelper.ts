@@ -159,8 +159,23 @@ export function chooseProvider(asked: unknown, available: readonly HelperProvide
 /** The village's own switch for the helper. Ships on; a village may turn it off. */
 export const HELPER_SWITCH = "platform.admin_helper";
 
-/** The village's switch for the guide's dock (shared/gameVariables.ts). Ships off. */
+/** The village's switch for the guide's dock (shared/gameVariables.ts). Automatic until a village chooses. */
 export const DOCK_SWITCH = "platform.admin_guide_dock";
+
+/**
+ * WHETHER THE DOCK IS ON, the one rule (Rye, 28 Nov 2026: "On by default IF they start their village by offering
+ * their agent key, if they don't then they're switching it off until they add it").
+ *
+ * `saved` is what the dial holds: "true" or "false" when the village chose, anything else (the stored "auto")
+ * when it never did. A choice always wins. With no choice the dock follows the village's OWN AI key: on with it,
+ * off without it. The platform's lent key never turns the dock on by itself; it answers only for a village that
+ * chose On. Adding a key later turns an undecided village's dock on, and never overrides a saved Off.
+ */
+export function guideDockOn(saved: string, hasOwnKey: boolean): boolean {
+  if (saved === "true") return true;
+  if (saved === "false") return false;
+  return hasOwnKey;
+}
 
 // ── The map the panel sends ─────────────────────────────────────────────────
 

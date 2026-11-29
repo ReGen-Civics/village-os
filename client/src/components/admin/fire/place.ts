@@ -1,0 +1,32 @@
+/**
+ * THE FIRE'S OWN PAGES, declared to the garden (gardenMount/placeKit.ts, RELEASE-1 "Release 2"). Read at once by the
+ * shell: no React, no data. The address is `/admin?place=fire&view=today`; the Fire's door opens it.
+ *
+ * THE LANTERN. No `lights` here: the Fire's plaque is lit by the platform's table (shared/gardenLanternOf.ts: a
+ * person's own tasks, tensions, handoffs and recaps). The overseer's Q1 ("Anything that needs the person lights the
+ * Fire") cannot be declared from this file: `lights` that named every kind would put each kind in two places, and the
+ * shell's one result counts a kind in exactly one (gardenMount/needs.ts, `fireCount`, held by needs.test.ts). It is
+ * the shell's one line to add: the Fire's lantern lit whenever any place is lit.
+ *
+ * NO `serves`. Today's Home (`?tab=home`) holds parts Today does not draw yet (the device switches, the tour, the
+ * areas, the connections strip, the guide's setup ask, the role applications list), so Home stays an old tab behind
+ * "More rooms" and every link to it still opens it. Today serves Home the day it carries all of it (FIRE.md 5.3 step 9).
+ */
+import { msg } from "@lingui/core/macro";
+// The runtime as a value the build keeps, as garden/places.ts does: the build compiles the messages only of a file
+// that imports it, and without this line the view names reach the bundle uncompiled and the build fails.
+export { i18n as firePlaceRuntime } from "@lingui/core";
+import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+
+export const PLACE: PlaceMeta = {
+  views: [{ key: "today", label: msg({ message: "Today", context: "the Fire, a page: what needs you now" }) }],
+  first: "today",
+  subtitle: msg({ message: "Today: what needs you now", context: "the Fire, the line under its name" }),
+};
+
+/** The Fire's view keys, as the address names them. */
+export type FireView = "today";
+
+export function fireView(_view: string): FireView {
+  return "today";
+}

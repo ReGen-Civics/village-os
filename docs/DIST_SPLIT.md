@@ -40,8 +40,8 @@ Measured on `b2b14cf0` (1.4.9 with its regenerated docs), merged into this branc
 | | Formula | Set |
 |---|---|---|
 | `MAX_MEMBER_DIST_KB` | 7,064 + 12, then the lead's 7,777 (28 Nov) | 7,777 |
-| `MAX_ADMIN_DIST_KB` | 832 + 60 + 140, then +136 for the road to launch (measured, train 152) | 1,168 |
-| `MAX_TOTAL_DIST_KB` | 7,777 + 1,168 | 8,945 |
+| `MAX_ADMIN_DIST_KB` | 832 + 60 + 140, then +136 for the road to launch (measured, train 152), then +380 for nine garden places (measured, train 153) | 1,548 |
+| `MAX_TOTAL_DIST_KB` | 7,777 + 1,548 | 9,325 |
 
 On 28 Nov 2026 the lead raised the members' ceiling: "Also we can raise our limits to 7777 so we can fit in all the new beauty we're making." The admin allowance still moves only by a stack's measured admin-only cost, in its own commit, and the total stays the two added together. The first-view guards are unchanged by that sentence.
 The admin allowance steps down by the old shell's measured weight when the old admin is retired (review set for

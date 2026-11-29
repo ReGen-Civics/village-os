@@ -17,7 +17,6 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   agent: "hall",
   sera: "hall",
   consent: "hall",
-  open: "hall",
   structure: "hall",
   vote: "hall",
   change: "hall",
@@ -31,6 +30,9 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // The Gate: people, admissions and roles.
   intake: "gate",
   application: "gate",
+  // A proposal from outside is worked in the Gate's "Coming in" with the applications (Rye, 28 Nov: the onboarding role
+  // holds the whole applicant process), so its lantern is the Gate's, never the Hall's.
+  open: "gate",
   invite: "gate",
   hand: "gate",
   erasure: "gate",

@@ -1096,3 +1096,29 @@ button.gd-stone-row:hover {
   }
 }
 
+
+/* ---------- The Desk's stamp (Rye, 28 Nov 2026: "Keep it for now, just show an under construction stamp") ---------- */
+/* A corner stamp over the lens. It never takes a click: every place under it stays a door. */
+.gd-desk {
+  position: relative;
+}
+.gd-desk-stamp {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border: 2px dashed var(--garden-gold);
+  border-radius: 0.375rem;
+  background-color: color-mix(in srgb, var(--garden-band) 88%, transparent);
+  color: var(--garden-gold-lit);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  pointer-events: none;
+  user-select: none;
+}

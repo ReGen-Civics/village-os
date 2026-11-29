@@ -40,6 +40,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.12 (2026-11-29)
+
+### What changed for your village
+
+- **The Admin Garden's places.** With the garden switched on, every place on the grounds opens to its own work: the Gate for who comes in, the Macaw Nest for what agents did and who directed them, the Fire for what waits on you, the Library, the Spring, the Greenhouse for the village's settings, the Tower for messages, the Store for money and the Stage. Each keeps today's pages inside it, and nothing about who may do what changes. The garden stays off until a village turns it on.
+- **Settings say who may change them.** The game settings now come from one rule that says, for each setting, whether you may change it here or propose it to the village.
+
+### What you must do
+
+Nothing. The garden follows your village's own switch.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.11 is safe.
+
+---
+
 ## 1.4.11 (2026-11-29)
 
 ### What changed for your village

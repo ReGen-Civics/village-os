@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+/**
+ * TODAY, DRAWN (design/FIRE.md 2.4, 2.8, 2.15): the sentence counts places, the Next card is the first row and opens it
+ * in one press, applications carry no number, the all clear is never said while a queue is unknown, a failed read is
+ * said as failed.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import TodayView from "./TodayView";
+
+const it_ = (source: string, n: number, decideAt: string, filedAt = `2026-11-${10 + n}T10:00:00Z`) => ({ key: `${source}:${n}`, source, kind: source, code: null, summary: `The ${source} ${n}`, filedAt, batch: null, decideAt, touchesPerson: false });
+
+function serve(body: unknown, status = 200) {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
+}
+
+const BODY = {
+  items: [it_("form", 1, "/admin?tab=submissions"), it_("feedback", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), it_("application", 4, "/role-applications/4")],
+  sections: ["form", "feedback", "cash", "application"].map((source) => ({ source, state: "ok", count: 1 })),
+  counts: { decisions: 3, applications: 1, blocked: 0, unknown: [], waiting: 4 },
+  byPlace: { hall: 2, store: 1 },
+  firstAt: {},
+  bySource: { form: 1, feedback: 1, cash: 1 },
+  // What the route sends beside it: the application waiting on this person lights the Gate by its kind's name alone.
+  blockedBySource: {},
+  listedSources: ["application"],
+  failedSources: [],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Today", () => {
+  it("says how many places need you, agrees with the plaques, and opens the first thing in one press", async () => {
+    serve(BODY);
+    const pushed: string[] = [];
+    const push = vi.spyOn(window.history, "pushState").mockImplementation((_s, _t, url) => { pushed.push(String(url)); });
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
+    const root = container.querySelector("[data-fire-today]")!;
+    expect(root.getAttribute("data-fire-agree")).toBe("true");
+    // The places a row stands in, the Gate's application among them; the Fire, lit for all of them, is not counted.
+    expect(root.getAttribute("data-fire-lit")).toBe("hall gate store");
+    expect(container.querySelector('[data-fire-sentence="lit"]')?.textContent).toContain("3 places need you.");
+    expect(container.querySelector("[data-fire-next]")?.getAttribute("data-fire-next")).toBe("form:1");
+    fireEvent.click(container.querySelector("[data-fire-next] button")!);
+    expect(pushed).toEqual(["/admin?tab=submissions"]);
+    // The feedback row opens the Feedback tab, never the bare admin.
+    expect(container.querySelector('[data-fire-row="feedback:2"] [data-fire-door]')?.getAttribute("data-fire-door")).toBe("/admin?tab=feedback");
+    push.mockRestore();
+  });
+
+  it("lists applications apart with no number in the heading or its line", async () => {
+    serve(BODY);
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fire-applications]")).not.toBeNull());
+    const section = container.querySelector("[data-fire-applications]")!;
+    expect(section.querySelector("h3")!.textContent).not.toMatch(/\d/);
+    expect(section.querySelector("h3 + p")!.textContent).not.toMatch(/\d/);
+    expect(container.querySelector('[data-fire-row="application:4"]')).not.toBeNull();
+    // The count line leaves applications out.
+    expect(container.querySelector("[data-fire-count]")!.textContent).not.toMatch(/application/i);
+  });
+
+  it("says the all clear only when every queue answered", async () => {
+    serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
+    const { container, unmount } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
+    unmount();
+    serve({ ...BODY, items: [], sections: [{ source: "cash", state: "failed" }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: ["cash"], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [], failedSources: ["cash"] });
+    const again = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(again.container.querySelector('[data-fire-sentence="unknown"]')).not.toBeNull());
+    expect(again.container.textContent).toContain("The Store");
+    expect(again.container.querySelector('[data-fire-sentence="clear"]')).toBeNull();
+  });
+
+  it("says a failed read as failed, with a way to read again", async () => {
+    serve({ error: "too_many" }, 429);
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-today="failed"]')).not.toBeNull());
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("keeps Home one press away, for the parts Today does not draw yet", async () => {
+    serve(BODY);
+    const opened: string[] = [];
+    const { container } = render(<TodayView onOpenTab={(t) => opened.push(t)} />);
+    await waitFor(() => expect(container.querySelector("[data-fire-home]")).not.toBeNull());
+    fireEvent.click(container.querySelector("[data-fire-home]")!);
+    expect(opened).toEqual(["home"]);
+  });
+});

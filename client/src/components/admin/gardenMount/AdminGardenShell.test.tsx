@@ -31,7 +31,7 @@ import AdminGardenShell, { SHORT_WIDE, type AdminGardenShellProps } from "./Admi
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
-import { rowsOnGround as rowsOf } from "./groundTabs";
+import { DOOR_NEVER_OPENS, rowsOnGround as rowsOf } from "./groundTabs";
 import { ADMIN_TABS } from "@shared/adminTabs";
 
 const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<typeof rowsOf>[2]) => rowsOf(ADMIN_TABS, ground, groups);
@@ -316,7 +316,10 @@ describe("the quick row: every page of a place one press from the map", () => {
       return wrap ? Array.from(wrap.querySelectorAll<HTMLButtonElement>(".gd-room")) : [];
     };
     expect(roomsOf("hall").map((b) => b.textContent)).toEqual(rowsOnGround("hall", MENU).map((r) => r.label));
-    expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label);
+    // The Module Library's tab is a room only while it stays in the garden (GARDEN_DRAWS_MODULES: the Greenhouse draws it).
+    const library = MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label;
+    if (DOOR_NEVER_OPENS.has("modules")) expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(library);
+    else expect(roomsOf("greenhouse").map((b) => b.textContent)).toContain(library);
     fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
     expect(onOpenTab).toHaveBeenCalledWith("reports");
   });

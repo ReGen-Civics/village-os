@@ -243,7 +243,11 @@ export function Grounds({ places, landImageUrl, heading, label, compact = false,
 export function Desk({ places, current, label, className = "" }: DeskProps) {
   const { t } = useLingui();
   return (
-    <nav aria-label={label ?? t({ message: "Places", context: "garden desk" })} className={`gd-panel rounded-2xl p-2 ${className}`.trim()}>
+    <nav aria-label={label ?? t({ message: "Places", context: "garden desk" })} className={`gd-panel gd-desk rounded-2xl p-2 ${className}`.trim()}>
+      {/* Rye, 28 Nov 2026: keep the Desk for now, and stamp it. A note, so it is heard once; the stylesheet lets every click through. */}
+      <p role="note" className="gd-desk-stamp" data-testid="garden-desk-stamp">
+        {t({ message: "Under construction", context: "garden desk, stamp over the lens while it is being rebuilt" })}
+      </p>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {once(places).map((p) => (
           <li key={p.place}>

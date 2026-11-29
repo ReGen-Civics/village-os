@@ -7232,6 +7232,12 @@ export default function Admin() {
     setTabNamed(true);
     setViewNamed(null);
     const p = new URLSearchParams(window.location.search);
+    // Leaving a place's view for a tab: the view's address goes with it (`place`, `view` and the view's own
+    // parameters), or the address follower would read the view back and draw it again over the tab.
+    const leaving = viewFromSearch(window.location.search);
+    for (const k of leaving ? Object.keys(leaving.params) : []) p.delete(k);
+    p.delete("place");
+    p.delete("view");
     if (p.get("tab") !== tab) { p.delete("circle"); p.delete("role"); }
     p.set("tab", tab);
     for (const [k, v] of Object.entries(params ?? {})) p.set(k, v);
@@ -7332,15 +7338,17 @@ export default function Admin() {
     window.scrollTo({ top: 0 });
   }, []);
   // In the garden an old tab a place now draws as a view takes that view's own address, in place (no new history
-  // entry), so a link copied from the address bar is the new one.
+  // entry), so a link copied from the address bar is the new one. Only once the dial has answered: a device that saw the
+  // garden on draws it before the answer, and a rewrite then would leave the old address on a view the garden-off rule
+  // below turns into the place's first old tab (the Module Library's address landed on another tab, not the library).
   useEffect(() => {
-    if (!garden || viewNamed || !tabNamed) return;
+    if (!garden || !gardenNow.known || viewNamed || !tabNamed) return;
     const served = viewForTab(activeTab, window.location.search);
     if (!served) return;
     window.history.replaceState({}, "", viewAddress(served.place, served.view, served.params));
     setViewNamed(served);
     setTabNamed(false);
-  }, [garden, viewNamed, tabNamed, activeTab]);
+  }, [garden, gardenNow.known, viewNamed, tabNamed, activeTab]);
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {

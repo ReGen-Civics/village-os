@@ -1,0 +1,57 @@
+/**
+ * ONE APPLICATION, INSIDE THE GATE (GATE.md 2.4, step 2 of 5.3): `/admin?place=gate&view=application&id=op-<id>`.
+ *
+ * Step 2 opens the application where the work is, with Coming in one press back. The body is the deciders' page's own
+ * (`OpenProposalBody`, split from its member layout with nothing visible changed there): the same reads, the same acts
+ * through the same routes as the person, the same words. The path's own reorganisation (its trail as the kit's stones,
+ * the Next act panel, "what this does" and "who is told" above every press) is step 3.
+ *
+ * NEVER THE OTHER WAY. The deciders' page is a route people who are not admins open, and the size pass fails the build
+ * if a file such a route can reach imports anything under `components/admin/`. So the Gate imports the page's body; the
+ * page imports nothing of the Gate (held by applicationPath.test.tsx).
+ */
+import "./gate.css";
+import { useState, type ReactNode } from "react";
+import { Trans } from "@lingui/react/macro";
+import { OpenProposalBody } from "@/pages/OpenProposal";
+import NextAct from "./NextAct";
+
+/** The Gate draws the page itself: no member layout around it. */
+const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
+
+/**
+ * The proposal's own id out of the Gate's address (`id=op-0f59...`: a proposal's id already starts `op-`). The first
+ * addresses of step 2 carried `op-` twice (`id=op-op-0f59...`); that form still lands, so no copied link breaks.
+ */
+export const opIdOf = (ref: string | undefined): string | null => {
+  if (!ref) return null;
+  if (ref.startsWith("op-op-")) return ref.length > 6 ? ref.slice(3) : null;
+  return ref.startsWith("op-") && ref.length > 3 ? ref : null;
+};
+
+export default function ApplicationPath({ appRef }: { appRef: string | undefined }) {
+  const id = opIdOf(appRef);
+  // After every press the page below reloads itself and says so here, and the panel above reads again.
+  const [version, setVersion] = useState(0);
+  // A member's application (its own id starts `sa-`; the doubled `sa-sa-` form of the first walk still lands): its own page, opened by a link for now (drawn inside the Gate once the pages beside Admin are on this tree).
+  // Its path (the call cards, the member's four stones) is the later half of step 5.
+  const memberPage = appRef && appRef.startsWith("sa-") && appRef.length > 3 ? `/role-applications/${encodeURIComponent(appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef)}` : null;
+  return (
+    <section className="gate-path" data-gate-view="application">
+      {id ? (
+        <>
+          <NextAct appId={id} version={version} />
+          <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
+        </>
+      ) : memberPage ? (
+        <p className="gate-note" data-gate-member-application="">
+          <Trans context="admin gate, a member's application not drawn here yet">
+            A member's application opens on its own page for now. <a className="gate-open" href={memberPage}>Open it</a>
+          </Trans>
+        </p>
+      ) : (
+        <p className="gate-note" role="alert"><Trans context="admin gate, an address that names no application">This address names no application. Go back to Coming in and open one.</Trans></p>
+      )}
+    </section>
+  );
+}

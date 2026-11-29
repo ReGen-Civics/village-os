@@ -12,7 +12,7 @@
  *   - mounting the panel only while it is open.
  *
  * WHICH SURFACE IT MOUNTS (27 Nov 2026). The village's dial
- * `platform.admin_guide_dock` ships off, and off means the helper panel,
+ * `platform.admin_guide_dock` is automatic (on with the village's own AI key, off without; 28 Nov 2026), and off means the helper panel,
  * exactly as before: this host mounts it at once and it reads its own status.
  * That status is also how the host learns the dial is on, and then it mounts
  * the guide's dock (dock/GuideDock.tsx) in the panel's place, handing it the
@@ -41,6 +41,8 @@ import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import type { NavGroup } from "./adminNavGroups";
 import { applyProposal, fetchHelperStatus, readDockHint, rememberDockHint } from "./adminHelperApi";
 import { moveGuideSeat, setGuidePresent, useGuideSeatState, useGuideSlot } from "./dock/guideSeat";
+// What waits on this person, from the garden's one result (gardenMount/needsBrief.ts): the guide's first words.
+import { useNeedsBrief } from "./gardenMount/needsBrief";
 
 const AdminHelperPanel = lazy(() => import("./AdminHelperPanel"));
 const GuideDock = lazy(() => import("./dock/GuideDock"));
@@ -133,6 +135,8 @@ export default function AdminHelperHost({
    */
   const [waiting, setWaiting] = useState<HelperProposal[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
+  // The guide's first words: what waits on this person, from the garden's one result (null outside the garden).
+  const brief = useNeedsBrief();
   const review = (p: HelperProposal) => setWaiting((w) => [...w.filter((x) => x.key !== p.key), p]);
   const unreview = (p: HelperProposal) => setWaiting((w) => w.filter((x) => proposalMark(x) !== proposalMark(p)));
   const saveWaiting = async (): Promise<SaveResult> => {
@@ -278,6 +282,8 @@ export default function AdminHelperHost({
                   onReview={review}
                   onUnreview={unreview}
                   onStatus={heardByDock}
+                  oneThing={brief?.first ?? null}
+                  nothingWaits={brief?.nothingWaits ?? false}
                 />
               </Suspense>,
               slot,
@@ -309,6 +315,8 @@ export default function AdminHelperHost({
             onReview={review}
             onUnreview={unreview}
             onStatus={heardByDock}
+            oneThing={brief?.first ?? null}
+            nothingWaits={brief?.nothingWaits ?? false}
           />
         ) : (
           <AdminHelperPanel

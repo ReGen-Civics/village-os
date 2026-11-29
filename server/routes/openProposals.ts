@@ -1004,8 +1004,25 @@ export function register(app: Express, deps: Deps): void {
 
   // ── The desk ──────────────────────────────────────────────────────────────
 
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE READS THE DESK (Rye, 29 Nov 2026: "Yes, let them"). A person who holds the village's
+   * onboarding role now (`org.onboarding_role`) sends the first reply, so they may READ the list of people applying from
+   * outside, beside everyone `intake.moderate` lets in. Only this read: every other desk door, and every decision on an
+   * application, keeps its own gate. Never an agent: an agent account, or anything through the connector, is refused
+   * here even when it holds the role (`voiceViewerOf`, the voice door's own test of the same thing).
+   */
+  const welcomesPeople = async (req: Request): Promise<boolean> => {
+    const roleId = stringVar("org.onboarding_role").trim();
+    if (!roleId) return false;
+    const me = await authedUser(req);
+    if (me?.id == null) return false;
+    const pool = getPool();
+    if ((await voiceViewerOf(req, pool, me)).agent) return false;
+    return (await reviewRepo.liveHoldersOfRole(pool, roleId)).includes(String(me.id));
+  };
+
   app.get("/api/admin/open-proposals", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const pool = getPool();
     // Their voice plays here for the village's admins alone, never an agent (server/lib/voiceForViewer.ts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));

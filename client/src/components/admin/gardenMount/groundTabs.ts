@@ -102,7 +102,7 @@ export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
  * Tabs whose address leaves Admin for a page of its own (shared/gardenMounts.ts LEAVES_ADMIN, held equal by a test). A
  * door never opens one: pressing a place never takes a person out of the garden. It stays in the place's row.
  */
-export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set(["modules"]);
+export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set([]);
 
 /**
  * A PLACE'S OWN BUILDER NAMES ITS DOOR'S PAGE FROM ITS OWN FOLDER, so nobody edits this file to do it. A place being
