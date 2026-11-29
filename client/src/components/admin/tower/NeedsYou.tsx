@@ -4,7 +4,7 @@
  */
 import { BTN_SECONDARY, EYEBROW, HINT, TILE } from "@/components/journey/look";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
-import type { NeedRow } from "./towerNeeds";
+import type { NeedRow } from "@shared/towerNeeds";
 import type { TowerWords } from "./towerWords";
 
 export interface NeedsYouProps {

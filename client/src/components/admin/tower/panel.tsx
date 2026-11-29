@@ -15,7 +15,7 @@ import type { OverviewPayload, SettingsPayload } from "@/components/admin/comms/
 import NeedsYou from "./NeedsYou";
 import TowerPlace from "./TowerPlace";
 import { towerView } from "./place";
-import { towerNeeds } from "./towerNeeds";
+import { towerNeeds } from "@shared/towerNeeds";
 import { useRead } from "./towerReads";
 import { useTowerWords } from "./towerWords";
 

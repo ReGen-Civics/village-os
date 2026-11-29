@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { OverviewPayload, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { connectionState } from "./towerState";
-import { lanternOf, towerNeeds } from "./towerNeeds";
+import { lanternOf, towerNeeds } from "@shared/towerNeeds";
 
 const REQUIRED = ["api-key", "domain", "sender", "delivery-reports", "postal-address", "test-email"] as const;
 const settings = (over: { open?: string[]; test?: SettingsPayload["testEmail"]; paused?: boolean; lifecycle?: string; rehearsalTo?: string[] } = {}): SettingsPayload =>

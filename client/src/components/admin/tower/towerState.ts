@@ -5,9 +5,7 @@
  * It names whether the key is set and never anything of the key itself.
  */
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
-
-/** A test that went out and did not arrive. */
-const TEST_FAILED = ["bounced", "complained", "failed"];
+import { mailGoes, testFailed } from "@shared/towerNeeds";
 
 export type ConnectionState =
   /** Required steps are open. `sends` is true when a key and a sender are set, so mail does go out meanwhile. */
@@ -18,15 +16,8 @@ export type ConnectionState =
   | { kind: "off-connected" }
   | { kind: "live"; sender: string; lastTest: number | null };
 
-export function testFailed(s: Pick<SettingsPayload, "testEmail">): boolean {
-  const t = s.testEmail;
-  return !!t && !t.delivered && TEST_FAILED.includes(t.status);
-}
-
-/** A key and a sender are set: the post office can hand mail over, whatever setup steps are still open. */
-export function mailGoes(s: Pick<SettingsPayload, "key" | "sender">): boolean {
-  return !!s.key?.configured && !!s.sender?.line;
-}
+// The one rule for a failed test and for mail that goes out, shared with "Needs you" (shared/towerNeeds.ts).
+export { mailGoes, testFailed };
 
 /** Exactly one state. `admins` names the rehearsal inbox when none is set. */
 export function connectionState(s: SettingsPayload, admins: string): ConnectionState {
