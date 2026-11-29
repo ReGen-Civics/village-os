@@ -40,6 +40,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.20 (2026-11-29)
+
+### What changed for your village
+
+- **The Gate opens on a board of everyone applying:** a column per step in arrival order, the total, and a number per column. Drag a card to the next step or use Move to; nothing is sent before the one confirm, and a shortlist says its letter goes once References and proposal starts.
+- **The Hall holds the village's organisation:** players, power groups, the org chart, role discovery, the art library, the handover and voting weights moved from the Gate to the Hall, at the same addresses. A raised hand and an erasure request light the Hall.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.19 is safe.
+
+---
+
 ## 1.4.19 (2026-11-29)
 
 ### What changed for your village
