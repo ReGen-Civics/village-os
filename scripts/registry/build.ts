@@ -134,9 +134,12 @@ problems.push(
 const result = assemble(items, words, debt);
 problems.push(...result.problems);
 
-// Rule 5, for the value scan: routes known to move value must read yes, and known reads must not. Six of these were
-// found on 28 Nov 2026 to slip the connector's money rule, which is a pattern on the path; a scan that stops seeing
-// them is broken, whatever its totals say.
+// Rule 5, value. A route's word comes from shared/valueRoutes.ts, and the registry's own scan of each handler is held
+// against that file's derived table: a disagreement either way fails, and so does a value route in no money list or
+// in two (sources.ts, valueProblems). The canaries hold the result: routes known to move value must read yes, and
+// known reads must not. Six of these were found on 28 Nov 2026 to slip the connector's money rule, which was then a
+// pattern on the path alone; a registry that stops seeing them is broken, whatever its totals say.
+problems.push(...read.valueProblems);
 const VALUE_CANARIES = [
   "route:POST /api/admin/library/adjust",
   "route:POST /api/admin/library/sweep",
@@ -151,11 +154,11 @@ const entryById = new Map(result.entries.map((e) => [e.id, e]));
 for (const id of VALUE_CANARIES) {
   const e = entryById.get(id);
   if (!e) problems.push({ rule: "5 value canary", id, what: "a route known to move value is gone: name another one here" });
-  else if (e.movesValue !== "yes") problems.push({ rule: "5 value canary", id, what: "moves value, and the scan no longer sees it reach the ledger" });
+  else if (e.movesValue !== "yes") problems.push({ rule: "5 value canary", id, what: "moves value, and the registry no longer says so" });
 }
 for (const id of STILL_CANARIES) {
   const e = entryById.get(id);
-  if (e && e.movesValue === "yes") problems.push({ rule: "5 value canary", id, what: "only reads, and the scan says it moves value: the scan follows too much" });
+  if (e && e.movesValue === "yes") problems.push({ rule: "5 value canary", id, what: "only reads, and the registry says it moves value" });
 }
 if (ledgerDoors().size < 3) problems.push({ rule: "5 floor", id: "server/lib/ledger.ts", what: `read ${ledgerDoors().size} posting function(s); postTransfer, postTransferPair and postTransferOn are three` });
 
@@ -227,10 +230,11 @@ const SOURCE_OF: Record<Kind, string> = {
 };
 
 const entries = result.entries;
-// A value route no list holds for a person: said on the entry and counted in the entry file (see AgentTier).
-const unheld = entries.filter((e) => e.movesValue === "yes" && e.agent && e.agent.tier === "prepares");
+// The value routes by money list, for the index's warnings: counted from the entries, never typed.
+const valueRoutes = entries.filter((e) => e.kind === "route" && e.movesValue === "yes");
+const inList = (l: string) => valueRoutes.filter((e) => e.value?.list === l);
+const awaitingPrepares = inList("awaiting-instruction-check").filter((e) => e.agent?.tier === "prepares");
 const readsThatPost = entries.filter((e) => e.movesValue === "yes" && e.agent?.tier === "reads");
-for (const e of unheld) e.agent = { ...e.agent!, movesValueUnheld: true };
 const byKind = new Map<Kind, Entry[]>();
 for (const k of KIND_ORDER) byKind.set(k, []);
 for (const e of entries) byKind.get(e.kind)!.push(e);
@@ -275,8 +279,8 @@ outputs.set("find.json", areaText({ about: "Every word in an entry's title and s
 outputs.set(
   "views/moves-value.json",
   areaText(
-    { about: `Every route and job whose code reaches the ledger, and every one a person marked. The ledger's doors are read from server/lib/ledger.ts: ${[...ledgerDoors()].sort().join(", ")}. Each call is followed to the declaration it names, through imports; a method is followed only where one declaration in the code has its name. Anything not here is not-seen, never proven safe.` },
-    entries.filter((e) => e.movesValue === "yes").map((e) => ({ id: e.id, title: e.title, ...(e.movesValueWhy ? { why: e.movesValueWhy } : {}) })),
+    { about: `Every route and job that can move value. A route's word is shared/valueRoutes.ts: its table read off the handlers, the routes a person decided, and the one money list that holds each route (closed-now, awaiting-instruction-check, opened-by-ruling). The registry's own scan cross-checks that table, and the check fails where the two disagree. A job's word is the registry's scan, which follows each call to the declaration it names, through imports, to the ledger's doors in server/lib/ledger.ts: ${[...ledgerDoors()].sort().join(", ")}. Anything not here is not-seen, never proven safe.` },
+    entries.filter((e) => e.movesValue === "yes").map((e) => ({ id: e.id, title: e.title, ...(e.value?.list ? { list: e.value.list } : {}), ...(e.value?.chain ? { chain: e.value.chain } : {}), ...(e.movesValueWhy ? { why: e.movesValueWhy } : {}) })),
   ),
 );
 outputs.set(
@@ -313,7 +317,8 @@ const index = {
     who: "who may use it, as a description of its door, and where that was read from",
     measured: "the status each of six people got from the built server (server/permissionMatrix.snapshot.json)",
     agent: "what an agent may do with it",
-    movesValue: "yes when its code reaches the ledger; not-seen otherwise",
+    movesValue: "yes when it can move value (for a route, shared/valueRoutes.ts says so; for a job, its code reaches the ledger); not-seen otherwise",
+    value: "where the word on value comes from, the chain of calls to the ledger, and for a route the one money list that holds it, with what that list means for an agent today",
     relations: "links to other entries, by id",
     inbound: "the links other entries make to this one",
     source: "the file that owns it",
@@ -321,8 +326,8 @@ const index = {
   },
   notYetSources: read.notYetSources,
   warnings: [
-    `${unheld.length} write(s) show a path to the ledger while no list makes them a person's alone; each carries agent.movesValueUnheld and its chain of calls in facts.valueChain. The connector's money rule is a pattern on the path (shared/agentAdmin.ts), and these do not match it. The scan errs toward yes, so some of these may never move value: a person reads the chain. The registry describes and gates nothing: what an agent may do on each is what the connector allows today.`,
-    `${readsThatPost.length} read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in facts.valueChain for a person to check.`,
+    `${valueRoutes.length} route(s) can move value (shared/valueRoutes.ts). ${inList("closed-now").length} are closed now: the connector's money rule names them, so each is a person's act. ${inList("opened-by-ruling").length} were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. ${inList("awaiting-instruction-check").length} await the recorded-instruction check, which is not built: each is kept as the connector had it, and ${awaitingPrepares.length} of those read "prepares" today. The registry describes and gates nothing.`,
+    `${readsThatPost.length} read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in value.chain for a person to check.`,
   ],
 };
 outputs.set("index.json", JSON.stringify(index, null, 1) + "\n");
