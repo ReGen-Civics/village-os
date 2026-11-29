@@ -160,6 +160,22 @@ describe("ModuleSettingsSection", () => {
     // The dial keeps the server's words, and the save bar names the refusal too.
     const shown = await screen.findAllByRole("alert");
     expect(shown.some((a) => (a.textContent ?? "").includes("not one the village governs"))).toBe(true);
+    // An ordinary refusal opens no door to propose.
+    expect(screen.queryByRole("link", { name: "Propose the change to the village" })).toBeNull();
+  });
+
+  it("opens the way to propose when the server answers that the village decides this dial now", async () => {
+    // The Greenhouse design's D5 (28 Nov 2026): a dial closed at launch, a floor the village sets or the quorum
+    // fallback is refused with `proposeInstead: true`, and the card used to show the sentence with nowhere to go.
+    const sentence = "The village started its Game, so how its votes pass is the village's to decide. Raise it as a proposal.";
+    putAnswer = { status: 409, body: { error: sentence, code: "vote_rule_dial_closed_at_launch", proposeInstead: true } };
+    renderSection();
+    const field = (await screen.findByDisplayValue("2")) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "4" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
+    const door = await screen.findByRole("link", { name: "Propose the change to the village" });
+    expect(door.getAttribute("href")).toBe("/game-mechanics?dial=stay.grace_nights");
+    expect(door.closest("[data-propose-instead]")?.textContent).toContain(sentence);
   });
 
   it("marks a founder-held dial as one", async () => {

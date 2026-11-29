@@ -72,7 +72,7 @@ interface ServedWalkthrough {
   /** The proposal's earlier versions, when the applicant refined it (shared/proposalRefine.ts), and its words now. */
   proposalVersions?: ProposalVersion[];
   proposalNow?: { why: string; aim: string } | null;
-  you: { mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean };
 }
 
 /**
@@ -191,6 +191,14 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
   const primary = (() => {
     const label = OW.primary[t.primary];
     switch (t.primary) {
+      case "first_reply":
+        // D1: the first reply's own button, for whoever its route lets through; what it does and who is told comes first.
+        return w.you.mayFirstReply ? (
+          <div className="grid gap-2">
+            <p className={HINT} data-walk-first-reply-tells="">{OW.firstReplyTells}</p>
+            <button type="button" className={`${BTN_PRIMARY} justify-self-start`} disabled={busy} onClick={() => void act("/first-reply")} data-walk-first-reply="">{label}</button>
+          </div>
+        ) : null;
       case "shortlist":
         return w.you.mayShortlist ? (
           <div className="flex flex-wrap gap-2">

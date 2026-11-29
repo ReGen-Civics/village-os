@@ -128,8 +128,8 @@ describe("the door, over real HTTP", () => {
   });
 
   it("a full take at the largest size and length one take may be (the ops request of 19 Nov 2026) goes whole to the provider and its words come back", async () => {
-    // 7 minutes at the largest phone rate, as shared/applyLimits.ts sizes it, under the providers' 25 MB.
-    expect(VOICE_NOTE_MAX_SECONDS).toBe(7 * 60);
+    // 5 minutes (the lead, 28 Nov 2026) at the largest phone rate, as shared/applyLimits.ts sizes it, under the providers' 25 MB.
+    expect(VOICE_NOTE_MAX_SECONDS).toBe(5 * 60);
     expect(VOICE_NOTE_MAX_BYTES).toBeGreaterThanOrEqual(VOICE_NOTE_MAX_SECONDS * RECORDING_BYTES_PER_SECOND);
     expect(VOICE_NOTE_MAX_BYTES).toBeLessThan(PROVIDER_UPLOAD_MAX_BYTES);
     const full = Buffer.alloc(VOICE_NOTE_MAX_BYTES, 7);
@@ -202,8 +202,11 @@ describe("the door, over real HTTP", () => {
     expect(state.calls).toEqual([]);
   });
 
-  it("refuses a take over seven minutes, bytes that are not audio, one too big, and a closed door, before any cap or call", async () => {
+  it("refuses a take over five minutes, bytes that are not audio, one too big, and a closed door, before any cap or call", async () => {
     expect(await send(TINY_WEBM_OPUS, { seconds: String(VOICE_TRANSCRIBE_MAX_SECONDS + 1) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
+    // A 7-minute take, the cap until 28 Nov 2026, is past the door now, and the refusal says 5.
+    expect(await send(TINY_WEBM_OPUS, { seconds: String(7 * 60) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
+    expect(TRANSCRIBE_WORDS.tooLong).toBe("Only takes up to 5 minutes can be written down.");
     expect(await send(TINY_WEBM_OPUS, { seconds: "nope" })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
     expect(await send(HTML)).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType } });
     const big = Buffer.concat([TINY_WEBM_OPUS, Buffer.alloc(VOICE_NOTE_MAX_BYTES, 1)]);

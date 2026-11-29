@@ -51,6 +51,45 @@ export function useFindAnythingReady(): boolean {
   return useSyncExternalStore(subscribe, findAnythingReady, () => false);
 }
 
+// ── Typed ahead ───────────────────────────────────────────────────────────────────────────────────────────────
+//
+// On the first press the dialog is still a chunk on its way, and the letters typed meanwhile would land on the page.
+// From the open (holdTypedAhead, FindAnything.tsx) until the dialog's field has the focus (takeTypedAhead,
+// FindAnythingDialog.tsx), they are held here, and the field starts with them.
+
+let typedAhead = "";
+let holding = false;
+
+function onTypedAhead(e: KeyboardEvent): void {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Backspace") typedAhead = typedAhead.slice(0, -1);
+  else if (e.key.length === 1) typedAhead += e.key;
+  else return;
+  e.preventDefault();
+}
+
+/** Start holding the keys typed anywhere on the page, from empty. */
+export function holdTypedAhead(): void {
+  typedAhead = "";
+  if (holding || typeof document === "undefined") return;
+  holding = true;
+  document.addEventListener("keydown", onTypedAhead, true);
+}
+
+/** What has been held so far, still held. */
+export function peekTypedAhead(): string {
+  return typedAhead;
+}
+
+/** Stop holding and hand back what was held. */
+export function takeTypedAhead(): string {
+  const held = typedAhead;
+  typedAhead = "";
+  if (holding) document.removeEventListener("keydown", onTypedAhead, true);
+  holding = false;
+  return held;
+}
+
 // ── The menu, opened from the search (the same pattern, the other way round) ─────────────────────────────────
 //
 // When nothing matches, the search offers the menu. The menu belongs to the shell (Layout, the nav lane's #1881),

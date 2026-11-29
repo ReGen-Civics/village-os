@@ -109,6 +109,8 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
   },
   adoptedEmailed: (days) => msg({ message: `Adopted. Their invitation went to them by email. It works once and lasts ${days} days. If it does not reach them, make a new one from this page.`, context: "open proposal decide: adoptedEmailed" }),
   adoptedNotEmailed: (why) => [msg({ message: "Adopted.", context: "open proposal decide: adoptedNotEmailed" }), " ", NOT_SENT[why], " ", msg({ message: "Copy their invitation below and send it to them yourself.", context: "open proposal decide: adoptedNotEmailed" })],
+  inviteStartsOn: (day) => msg({ message: `Their roles start on ${day}.`, context: "open proposal decide: inviteStartsOn" }),
+  inviteStartsNow: msg({ message: "Their roles start when they make their account, because Ops chose to start now.", context: "open proposal decide: inviteStartsNow" }),
   adoptedAccount: msg({ message: "Adopted. That address already has an account here, so no invitation was needed: their roles start on the season's first day.", context: "open proposal decide: adoptedAccount" }),
   adoptedAccountMoon: msg({ message: "Adopted. That address already has an account here, so no invitation was needed: their roles start today, for this moon.", context: "open proposal decide: adoptedAccountMoon" }),
   adoptedAccountOn: (day) => msg({ message: `Adopted. That address already has an account here, so no invitation was needed: their roles start on ${day}.`, context: "open proposal decide: adoptedAccountOn" }),

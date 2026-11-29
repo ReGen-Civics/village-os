@@ -75,6 +75,9 @@ export interface DialWriteAnswer {
   body: Record<string, unknown>;
 }
 
+/** What the form says to a launch number below three. */
+export const LAUNCH_NUMBER_BELOW_THREE = "The launch vote needs at least three yeses, so this number cannot be below three.";
+
 export async function writeDial(
   deps: DialWriteDeps,
   req: express.Request,
@@ -136,6 +139,10 @@ export async function writeDial(
   // 0334: ON is the failsafe door's, OFF is the village's vote (Rye, 2026-11-06).
   if (key === QUORUM_FALLBACK_KEY) return { status: 409, body: { error: QUORUM_FALLBACK_ADMIN_ROUTE, proposeInstead: true } };
   if (raw === undefined || raw === null) return { status: 400, body: { error: "A value is required" } };
+  // The launch vote needs three yeses (Rye, 2026-11-28). A smaller number was stored and never applied, so it is refused.
+  if (key === "governance.launch_min_electorate" && Number(String(raw).trim()) < 3) {
+    return { status: 400, body: { error: LAUNCH_NUMBER_BELOW_THREE } };
+  }
   // D2a (server/lib/launchDoors.ts): after launch the dials that decide how votes pass, and the
   // issuance cap, move only by the village's vote. The founder seated as a steward who broke the glass keeps the door.
   if (closesAtLaunch(key) && voteRuleDialClosed(key, (await readGameStart(getPool())).started, verdict.reachedPast)) {

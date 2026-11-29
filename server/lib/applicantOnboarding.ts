@@ -498,7 +498,7 @@ export interface Walkthrough {
   proposalVersions: ProposalVersion[];
   /** The proposal's words now, beside the earlier versions; null when there are none. */
   proposalNow: { why: string; aim: string } | null;
-  you: { mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean };
 }
 
 /**
@@ -607,6 +607,9 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     ...(await versionsView(deps, ref, s.isReviewer || s.isFinalCall)),
     roleNames: { followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
     you: {
+      // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
+      // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
+      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && (s.holdsPower || (!!welcomeRole && (await review.liveHoldersOfRole(pool, welcomeRole)).includes(viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
       // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
