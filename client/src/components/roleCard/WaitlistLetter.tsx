@@ -12,6 +12,8 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { roleAnchor } from "@shared/roleWaitlist";
 import { WAITLIST_LETTER_LIMITS } from "@shared/roleWaitlistLetters";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export default function WaitlistLetter({ roleId, roleName, count, total, onDone }: { roleId: string; roleName: string; count: number; total: number; onDone: () => void }) {
   const { t, i18n } = useLingui();
@@ -71,11 +73,11 @@ export default function WaitlistLetter({ roleId, roleName, count, total, onDone 
       </p>
       <label className="grid gap-1">
         <span className={LABEL}>{t({ message: "Subject", context: "waitlist letter: field" })}</span>
-        <input className={FIELD} value={subject} maxLength={WAITLIST_LETTER_LIMITS.subject} disabled={locked || step === "review"} onChange={(e) => setSubject(e.target.value)} />
+        <MicInput className={FIELD} value={subject} maxLength={WAITLIST_LETTER_LIMITS.subject} disabled={locked || step === "review"} onChange={(e) => setSubject(e.target.value)} />
       </label>
       <label className="grid gap-1">
         <span className={LABEL}>{t({ message: "Letter", context: "waitlist letter: field" })}</span>
-        <textarea className={`${FIELD} min-h-48`} value={body} maxLength={WAITLIST_LETTER_LIMITS.body} disabled={locked || step === "review"} onChange={(e) => setBody(e.target.value)} />
+        <GrowingTextField className={`${FIELD} min-h-48`} value={body} maxLength={WAITLIST_LETTER_LIMITS.body} disabled={locked || step === "review"} onChange={(e) => setBody(e.target.value)} />
       </label>
       {problem && (
         <p role="alert" className="text-sm text-destructive">

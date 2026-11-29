@@ -11,9 +11,14 @@
  * The side panel is a SLOT: the shell fills it (Find anything above Scarlet). It is drawn once, so its conversation
  * and draft are one, whether it stands beside the work or rises as a sheet. Nothing is fetched here.
  *
+ * A KitPage inside a KitPage is a pass-through (a place's frame.tsx keeps its own KitPage, and the shell mounts the
+ * outer one): it draws only its children, hands its `saveBar`, `dock` and (when the outer has no rail of its own) `rail`
+ * up to the outer to draw in its slots, takes them back on unmount, and ignores its `panel`, `panelName`, `barLabel`,
+ * `folded` and `onFoldChange`.
+ *
  * The look is kit.css (kit-* classes), which ships only with a page that uses the kit.
  */
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import "./kit.css";
 
@@ -42,6 +47,18 @@ export interface KitPageProps {
   onFoldChange?: (folded: boolean) => void;
   className?: string;
 }
+
+/**
+ * What an outer KitPage gives a KitPage nested inside it: whether it already has a rail, and setters for the slots the
+ * inner one hands up. Null outside a KitPage.
+ */
+export interface KitPageContextValue {
+  outerHasRail: boolean;
+  handRail: (node: ReactNode) => void;
+  handSaveBar: (node: ReactNode) => void;
+  handDock: (node: ReactNode) => void;
+}
+export const KitPageContext = createContext<KitPageContextValue | null>(null);
 
 /** The thumb dock's element on a phone, for a press that belongs there (the slip's). Null outside a KitPage. */
 const DockContext = createContext<HTMLElement | null>(null);
@@ -93,8 +110,39 @@ function useHeight(el: HTMLElement | null): number {
   return h;
 }
 
-export function KitPage({ children, rail, panel, panelName, barLabel, dock, saveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
+export function KitPage(props: KitPageProps) {
+  const outer = useContext(KitPageContext);
+  return outer ? <NestedKitPage outer={outer} rail={props.rail} dock={props.dock} saveBar={props.saveBar}>{props.children}</NestedKitPage> : <OuterKitPage {...props} />;
+}
+
+/** A KitPage inside a KitPage: its children, and its slots handed up to the outer's. */
+function NestedKitPage({ outer, children, rail, dock, saveBar }: { outer: KitPageContextValue; children: ReactNode; rail?: ReactNode; dock?: ReactNode; saveBar?: ReactNode }) {
+  const handedRail = outer.outerHasRail ? null : (rail ?? null);
+  useLayoutEffect(() => outer.handRail(handedRail));
+  useLayoutEffect(() => outer.handSaveBar(saveBar ?? null));
+  useLayoutEffect(() => outer.handDock(dock ?? null));
+  useLayoutEffect(
+    () => () => {
+      outer.handRail(null);
+      outer.handSaveBar(null);
+      outer.handDock(null);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  return <>{children}</>;
+}
+
+function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, className = "" }: KitPageProps) {
   const { t } = useLingui();
+  const [handedRail, setHandedRail] = useState<ReactNode>(null);
+  const [handedSave, setHandedSave] = useState<ReactNode>(null);
+  const [handedDock, setHandedDock] = useState<ReactNode>(null);
+  const rail = ownRail || handedRail;
+  const saveBar = ownSaveBar || handedSave;
+  const dock = ownDock || handedDock;
+  const outerHasRail = Boolean(ownRail);
+  const nested = useMemo<KitPageContextValue>(() => ({ outerHasRail, handRail: setHandedRail, handSaveBar: setHandedSave, handDock: setHandedDock }), [outerHasRail]);
   const [open, setOpen] = useState(false);
   const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
   const sheetId = useId();
@@ -128,6 +176,7 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, save
   const closeLabel = t({ message: `Close ${panelName}`, context: "shared kit, the side panel's sheet on a phone" });
 
   return (
+    <KitPageContext.Provider value={nested}>
     <DockContext.Provider value={dockEl}>
       <div data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} className={`kit-page ${className}`} style={stack}>
         <div data-kit-work="" data-rail={rail ? "" : undefined} className="kit-work">
@@ -204,5 +253,6 @@ export function KitPage({ children, rail, panel, panelName, barLabel, dock, save
         </div>
       </div>
     </DockContext.Provider>
+    </KitPageContext.Provider>
   );
 }

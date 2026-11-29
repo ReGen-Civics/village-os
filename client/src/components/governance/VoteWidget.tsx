@@ -40,6 +40,7 @@ import InfoTip from "@/components/InfoTip";
 import type { Ballot } from "./governanceApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const CHOICES: Array<{ id: VoteChoice; label: string; icon: typeof CircleCheck; meaning: string }> = [
   { id: "yes", label: "Yes", icon: CircleCheck, meaning: "I am for this" },
@@ -251,7 +252,7 @@ export default function VoteWidget({
           <label htmlFor="vote-reason" className="block text-sm font-medium text-foreground">
             {consent ? "Your objection, if you have one" : "Say why, if you want to"}
           </label>
-          <textarea
+          <GrowingTextField
             id="vote-reason"
             rows={3}
             value={reason}

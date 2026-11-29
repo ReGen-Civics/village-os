@@ -791,6 +791,33 @@ describe.skipIf(!configured)("proposed changes, on a real schema", () => {
     expect((await call("POST", "/api/admin/proposals/pc_nope/put-back")).status).toBe(404);
   });
 
+  it("THE HISTORY: the 40 most recent decisions by default, as many as ?decided= asks for up to 500, and never to a reader the page refuses", async () => {
+    const filed = await call("POST", "/api/admin/proposals", { batch: "Many", items: [DIAL] }, AGENT.id);
+    const insert = (n: number) =>
+      q(
+        "INSERT INTO proposed_changes (id, batch_id, position, kind, target_json, target_label, route_method, route_path, summary, body_json, proposed_by, proposed_by_kind, status, decided_by, decided_at, accepted_json) VALUES (?, ?, ?, 'variable', ?, 'Dial', 'PUT', '/api/admin/variables/org.applicant_reply_days', ?, ?, ?, 'agent', 'accepted', ?, DATE_SUB(CURRENT_TIMESTAMP(3), INTERVAL ? MINUTE), ?)",
+        [`pc_old_${n}`, filed.body.batchId, 100 + n, JSON.stringify(DIAL.target), `Decision ${n}`, JSON.stringify(DIAL.body), AGENT.id, ADMIN.id, n, JSON.stringify(DIAL.body)],
+      );
+    for (let n = 1; n <= 520; n++) await insert(n);
+    const count = async (query = "") => (await call("GET", `/api/admin/proposals${query}`)).body.decided.length;
+    // The default is the 40 most recent, as it always was.
+    expect(await count()).toBe(40);
+    expect(await count("?decided=")).toBe(40);
+    expect(await count("?decided=nonsense")).toBe(40);
+    // Find asks for more, and gets exactly what it asked for, newest first.
+    expect(await count("?decided=60")).toBe(60);
+    const deep = (await call("GET", "/api/admin/proposals?decided=200")).body.decided;
+    expect(deep).toHaveLength(200);
+    expect(deep[0].id).toBe("pc_old_1");
+    expect(deep.some((d: any) => d.id === "pc_old_150")).toBe(true);
+    // The most it sends is 500, however many are asked for, and fewer than one is never sent as none.
+    expect(await count("?decided=100000")).toBe(500);
+    expect(await count("?decided=0")).toBe(40);
+    expect(await count("?decided=-5")).toBe(1);
+    // The same reader gate: a stranger is refused whatever count they ask for.
+    expect((await call("GET", "/api/admin/proposals?decided=500", undefined, STRANGER.id)).status).toBe(403);
+  });
+
   // ── Agent powers (the lead, 19 Nov 2026) ──────────────────────────────────
 
   const CONNECTOR = { "x-village-connector": "1" };

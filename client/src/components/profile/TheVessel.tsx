@@ -41,6 +41,7 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { gameFetch, type GameMe, type GameStagePublic } from "@/lib/gameApi";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 /** "2 times" / "1 time", so a multiplier of one does not read as "1 times". */
 const times = (n: number): string => `${n} time${n === 1 ? "" : "s"}`;
@@ -261,7 +262,7 @@ export default function TheVessel({
         <div className="flex flex-col gap-3 sm:flex-row">
           <label className="flex-1">
             <span className="mb-1 block text-sm font-medium text-card-foreground"><Trans context="TheVessel, span">Who to thank</Trans></span>
-            <input
+            <MicInput
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
               required

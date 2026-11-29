@@ -51,7 +51,12 @@ export interface LaunchVote {
   quorumPct: number | null;
   minElectorate: number | null;
   why: string | null;
-  openBallot: { id: string; title: string; closesAt: string; electorateCount: number; voted: number } | null;
+  /**
+   * The vote open now. `silenced` names who on its frozen roll can no longer answer (an account marked an agent's
+   * after it opened), `canStillAnswer` counts the people who can, and `cannotCarry` says the yeses are out of reach.
+   * The three are absent on an older server.
+   */
+  openBallot: { id: string; title: string; closesAt: string; electorateCount: number; voted: number; silenced?: string[]; canStillAnswer?: number; cannotCarry?: boolean } | null;
   /** `held`: the vote carried and was refused at the carry, with the reason the Game did not start. */
   past: Array<{ id: string; status: string; closedAt: string | null; outcomeNote: string | null; held?: string | null }>;
 }
@@ -179,6 +184,7 @@ export default function StartTheGame({
                   ? vote?.tooFew
                   : vote?.why ?? "This opens the village's vote on starting its Game."}
           </p>
+          {running && running.silenced && running.silenced.length > 0 && <SilencedLine running={running} yesNeeded={vote?.yesNeeded ?? null} />}
           {!running && status.readyToLaunch && !shortOfPeople && vote?.onTheRoll != null && (
             <p className="text-xs text-stone-500 mt-1 max-w-md">
               <Trans context="StartTheGame, p">{vote.onTheRoll} people are on its roll today, and the vote carries without waiting for its window to end.</Trans>
@@ -253,6 +259,27 @@ export default function StartTheGame({
  * and the one thing that would change it where there is one. Plain and exact,
  * with no image (lanes\VOICE.md, "The Ledger").
  */
+/** Who on the open vote's roll can no longer answer, and whether the vote can still carry without them. */
+function SilencedLine({ running, yesNeeded }: { running: NonNullable<LaunchVote["openBallot"]>; yesNeeded: number | null }) {
+  const { t } = useLingui();
+  const names = running.silenced ?? [];
+  const who = names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} ${t({ message: "and", context: "StartTheGame, an open vote's roll: between the last two names" })} ${names[names.length - 1]}`;
+  const left = running.canStillAnswer ?? 0;
+  const first = names.length === 1
+    ? t({ message: `${who} is on this vote's roll and the account is now an agent's, so that answer cannot be given.`, context: "StartTheGame, an open vote's roll holds one account that is now an agent's" })
+    : t({ message: `${who} are on this vote's roll and the accounts are now agents', so those answers cannot be given.`, context: "StartTheGame, an open vote's roll holds accounts that are now agents'" });
+  const second = running.cannotCarry
+    ? yesNeeded != null
+      ? t({ message: `${left} can still answer and ${yesNeeded} yeses are needed, so this vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll.`, context: "StartTheGame, an open vote that cannot carry" })
+      : t({ message: "This vote cannot carry. It ends when its window closes, and a founder can open a new one on today's roll.", context: "StartTheGame, an open vote that cannot carry, the number not known" })
+    : t({ message: `${left} can still answer, and the vote can still carry.`, context: "StartTheGame, an open vote that can still carry" });
+  return (
+    <p data-testid="start-silenced" data-cannot-carry={running.cannotCarry ? "yes" : "no"} className="text-xs text-foreground mt-1 max-w-md">
+      {first} {second}
+    </p>
+  );
+}
+
 function NobodyCanOpenLine({ nobody }: { nobody: { waitingOn: string[]; issuing: boolean } }) {
   const { t } = useLingui();
   const names = nobody.waitingOn;

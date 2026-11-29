@@ -181,7 +181,6 @@ export default function EntryCard({
                     id={`${bodyId}-r`}
                     value={editing.reflection}
                     minRows={2}
-                    mic={false}
                     maxLength={JOURNAL_REFLECTION_MAX}
                     onValue={(t) => setEditing({ ...editing, reflection: t })}
                   />

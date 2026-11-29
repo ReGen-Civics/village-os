@@ -18,6 +18,7 @@ import { RECAP_EMPTY, type RecapAnswerRow, type RecapView } from "@shared/comms/
 import { authToken } from "@/lib/gameApi";
 import AttendanceList from "./AttendanceList";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 // The Authorization header is attached HERE, in this declaration, so the auth
 // guard (scripts/check-auth-fetch.mjs) reads it one helper deep.
@@ -167,11 +168,11 @@ export default function HostRecapPanel({
             <div className="space-y-2">
               <label className="block text-xs text-muted-foreground">
                 What happened
-                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} maxLength={20000} className={box} />
+                <GrowingTextField value={body} onChange={(e) => setBody(e.target.value)} rows={6} maxLength={20000} className={box} />
               </label>
               <label className="block text-xs text-muted-foreground">
                 A note for people who missed it (optional)
-                <textarea value={missed} onChange={(e) => setMissed(e.target.value)} rows={2} maxLength={5000} className={box} />
+                <GrowingTextField value={missed} onChange={(e) => setMissed(e.target.value)} rows={2} maxLength={5000} className={box} />
               </label>
               <label className="block text-xs text-muted-foreground">
                 Recording link (optional)

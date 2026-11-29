@@ -33,6 +33,12 @@ vi.mock("@/components/MicButton", () => ({
   },
 }));
 
+/**
+ * The voice button may arrive after the box (the text box standard loads MicButton through LazyMic, so no page's first
+ * view carries it). Speak only once it has drawn, the way a person can only press it once it is there.
+ */
+const micReady = () => waitFor(() => expect(mic.onText).not.toBeNull());
+
 import { GARDEN_GUIDE_URL } from "@shared/gardenArt";
 import { GUIDE_SPEAKING as SERVER_SPEAKING } from "@shared/guideSpeaking";
 import { forgetPageCopy } from "../garden/gardenMemory";
@@ -201,6 +207,7 @@ describe("the talk bar", () => {
     const calls = mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "The Library is under Modules." }) }) });
     dock();
     expect(screen.queryByTestId("guide-you-said")).toBeNull();
+    await micReady();
     act(() => {
       mic.onText?.("put the library");
       mic.onText?.("in preview");
@@ -223,8 +230,9 @@ describe("the talk bar", () => {
     expect(box()).toHaveValue("");
   });
 
-  it("YOU SAID is only for voice: typed words show no such line, and an emptied box forgets what was heard", () => {
+  it("YOU SAID is only for voice: typed words show no such line, and an emptied box forgets what was heard", async () => {
     dock();
+    await micReady();
     fireEvent.change(box(), { target: { value: "typed by hand" } });
     expect(screen.queryByTestId("guide-you-said")).toBeNull();
     act(() => mic.onText?.("and then spoken"));
@@ -272,9 +280,10 @@ describe("the talk bar", () => {
     expect(screen.queryByRole("button", { name: "What needs me today?" })).toBeNull();
   });
 
-  it("keeps a person's words per person: the next person on the same browser never reads them back", () => {
+  it("keeps a person's words per person: the next person on the same browser never reads them back", async () => {
     session.userId = "u-ana";
     const a = dock({ password: "token-of-ana" });
+    await micReady();
     fireEvent.change(box(), { target: { value: "half a private thought" } });
     act(() => mic.onText?.("and a spoken one"));
     a.unmount();
