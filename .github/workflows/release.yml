@@ -81,8 +81,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # For reading ci's verdict on a tagged commit.
+      # For reading ci's verdict on a tagged commit, and for the train's own
+      # run: the pull request's run, its jobs and their logs.
       actions: read
+      # For the train's own run: which pull request the tagged merge merged.
+      pull-requests: read
     outputs:
       publish: ${{ steps.decide.outputs.publish }}
       # true for a version tag, pushed or dispatched. Every job below that
@@ -178,8 +181,8 @@ jobs:
         if: steps.decide.outputs.tag_release == 'true' && steps.decide.outputs.publish == 'true'
         with:
           ref: ${{ steps.decide.outputs.sha }}
-          # The commit and its parents, so the tested-twin fallback below can
-          # compare the tagged tree with its second parent's.
+          # The commit and its parents, so the train's-own-run proof below can
+          # read a merge commit's two parents and its tree from git.
           fetch-depth: 2
 
       - name: The tag, package.json and the platform version agree
@@ -228,10 +231,25 @@ jobs:
           if [ "${green:-0}" -ge 1 ]; then
             exit 0
           fi
-          # The tested-twin fallback that stood here was retired on 26 Nov 2026
-          # with tag-release.yml's (docs/RELEASING.md): a merge commit's own run
-          # on main is never cancelled, and integration branches get no push run.
-          echo "::error::No successful ci run on ${SHA}. Tag a commit that has already gone green on main. The docs bot's commit never has one; tag the merge commit under it."
+          # THE TRAIN'S OWN RUN (the lead, 28 Nov 2026: skip the second full
+          # ci wait on main once it had found nothing, 33 of 33 green). A merge
+          # commit whose push run has not finished passes when its pull
+          # request's latest run went green on all nine jobs, testing a merge
+          # with exactly its parents and its tree. It is the same proof
+          # tag-release.yml's guard accepted, asked through the same function
+          # (scripts/tag-release-check.mjs, whose header says why it is sound),
+          # so the two cannot drift. A push run that finished without success
+          # refuses it. This step only reads the facts and hands them over;
+          # the script decides.
+          # (The tested-twin fallback that stood here was retired on 26 Nov
+          # 2026, docs/RELEASING.md.)
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&per_page=100" > "$RUNNER_TEMP/runs.json"
+          node scripts/tag-release-check.mjs --gather-pr-proof "$SHA" > "$RUNNER_TEMP/pr-proof.json"
+          if node scripts/tag-release-check.mjs --ci-proof-only --sha "$SHA" \
+               --ci-runs "$RUNNER_TEMP/runs.json" --pr-proof "$RUNNER_TEMP/pr-proof.json"; then
+            exit 0
+          fi
+          echo "::error::No successful ci run on ${SHA}, and its pull request's own run does not prove its tree (the reasons are above). Tag a commit that has already gone green, or wait for the push run and dispatch this workflow on the tag again. The docs bot's commit never has a run; tag the merge commit under it."
           exit 1
 
   # -------------------------------------------------------------------------
