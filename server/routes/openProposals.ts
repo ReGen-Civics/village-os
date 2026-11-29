@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -1048,7 +1049,10 @@ export function register(app: Express, deps: Deps): void {
     // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
     // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
-    const hears = hearer.admin || welcomer || guide;
+    // The recordings are a person's to hear, never through the connector: the applicant's consent tick names people,
+    // and the application page's own voice door refuses the connector for that reason (the 14 Nov sweep). The list
+    // itself reads through the connector for a holder; its voice part does not.
+    const hears = !cameThroughAnAgent(req) && (hearer.admin || welcomer || guide);
     const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1165,6 +1169,8 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    // A person's to hear, never through the connector (the applicant's consent names people; see the desk read above).
+    if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
     const welcomer = await welcomesPeopleReading(req);
     // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
     const listens = welcomer || (await readsApplicants(req, deps));

@@ -330,6 +330,11 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       const play = await fetch(`${base}${href}`); // module-review-ok: a test calling its own local server
       expect(play.status).toBe(200);
       expect(Buffer.from(await play.arrayBuffer()).equals(WEBM)).toBe(true);
+      // Through the connector her own agent reads the list, but never the recordings: the applicant's consent names
+      // people, as the application page's own voice door holds.
+      const viaAgent = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+      expect(viaAgent.proposals.find((p: any) => p.id === id)?.voice ?? null).toBeNull();
+      expect((await fetch(`${base}${href}`, { headers: { "x-village-connector": "1" } })).status).toBe(404); // module-review-ok: a test calling its own local server
       // A member without the role, and the agent account seated in it, hear nothing.
       for (const who of [MEMBER, AGENT]) {
         state.viewer = who;
