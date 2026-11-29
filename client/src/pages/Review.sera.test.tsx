@@ -189,6 +189,37 @@ describe("Check again (R3-2)", () => {
   });
 });
 
+describe("whoever sets pay, refused every queue here (Rye, 28 Nov 2026)", () => {
+  const pay = listed({
+    kind: "pay",
+    field: "pay",
+    ours: "none",
+    sera: "stipend|1200",
+    bulkEligible: false,
+    takeable: false,
+    params: { model: "Stipend", monthlyUsd: 1200, standing: "pending" },
+    subject: { name: "Cook", ourId: "r-cook" },
+  });
+  const countFor = (maySetPay: boolean) => [200, { ...COUNT, lastReadAt: LIST.lastReadAt, lastReadWhole: true, reader: { mayRead: false, decides: false, maySetPay } }] as Answer;
+
+  it("SEES SERA'S PAY ROWS IN PLACE OF THE REFUSAL, the list read as the pay route lets them", async () => {
+    serve({ queue: [403, { error: "auth_required" }], count: countFor(true), list: [200, { ...LIST, differences: [pay], heldBatches: [], payOnly: true }] });
+    renderReview();
+    expect(await screen.findByText(pay.words.sentence)).toBeTruthy();
+    expect(screen.queryByText("This queue is not open to you yet")).toBeNull();
+    expect((fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.some((c) => String(c[0]) === "/api/saberra/differences")).toBe(true);
+  });
+
+  it("the control: a reader the pay route refuses is never sent to the list, and the page refuses as before", async () => {
+    serve({ queue: [403, { error: "auth_required" }], count: countFor(false), list: [200, { ...LIST, differences: [pay], heldBatches: [], payOnly: true }] });
+    renderReview();
+    // A member's count, in place of the refusal, as for any member: how many wait and who decides, never a row.
+    expect(await screen.findByText("Ops lead (Rye) and the stewards decide them.")).toBeTruthy();
+    expect(screen.queryByText(pay.words.sentence)).toBeNull();
+    expect((fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.some((c) => String(c[0]) === "/api/saberra/differences")).toBe(false);
+  });
+});
+
 describe("a member the queue refuses", () => {
   it("is shown how many changes wait and who decides them, in place of the refusal", async () => {
     serve({

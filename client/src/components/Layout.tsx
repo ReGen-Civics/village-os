@@ -31,6 +31,7 @@ import { storyPageShown } from "@/lib/brochure";
 import { MachineTranslationNote } from "@/i18n/machineTranslation";
 import { useNewcomerShows } from "@/lib/newcomer";
 import FooterBlurb from "@/components/FooterBlurb";
+import FooterJoin from "@/components/FooterJoin";
 import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
 import MenuRows from "@/components/nav/MenuRows";
@@ -237,6 +238,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [mobileMenuOpen]);
+
+  // The footer's Join column (FooterJoin.tsx): first for a signed-out reader, after Community for a signed-in one.
+  const joinColumn = <FooterJoin storyShown={storyShown} footerName={footerName} commerce={commerceModule} crowdpool={crowdpoolModule && showsHref("/campaigns")} />;
 
   return (
     <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
@@ -655,6 +659,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               <FooterBlurb text={cfg?.project?.footerBlurb} />
             </div>
 
+            {user ? null : joinColumn}
+
             {/* Village: the place and its life. The footer's columns are the menu's groups, each page under its own (the menu's QA, round 2, 27 Nov 2026). */}
             <div>
               <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Village</Trans></h2>
@@ -785,75 +791,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               </ul>
             </div>
 
-            {/* Join: the ways in */}
-            <div>
-              <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Join</Trans></h2>
-              <ul className="space-y-0">
-                {storyShown("/investor") && (
-                  <li>
-                    <Link href="/investor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/investor", "Investor")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/steward") && (
-                  <li>
-                    <Link href="/steward" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/steward", "Village Steward")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/resident") && (
-                  <li>
-                    <Link href="/resident" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/resident", "Resident")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/prosperity") && (
-                  <li>
-                    <Link href="/prosperity" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/prosperity", "Prosperity Creator")}
-                    </Link>
-                  </li>
-                )}
-                {storyShown("/visit") && (
-                  <li>
-                    <Link href="/visit" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/visit", "Plan a Visit")}
-                    </Link>
-                  </li>
-                )}
-                {/* Work with us: the four ways to build, top of /roles, and the partner form (the lead, 23 Nov 2026). */}
-                <li><Link href="/roles#four-ways" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center" data-footer-four-ways="">{footerName("/work-with-us", "Work With Us")}</Link></li>
-                <li><Link href="/partner" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">{t({ message: "Become a partner", context: "four ways to build: a partnership" })}</Link></li>
-                {storyShown("/opportunities") && (
-                  <li>
-                    <Link href="/opportunities" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/opportunities", "Business Opportunities")}
-                    </Link>
-                  </li>
-                )}
-                {commerceModule && (
-                  <li>
-                    <Link href="/contribute" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Contribute</Trans>
-                    </Link>
-                  </li>
-                )}
-                {/* Three module pages that lived behind exactly one menu entry
-                    each. The footer is the second door: it is on every page, it
-                    survives a nav reshuffle, and it costs a fork nothing when
-                    the module is off. */}
-                {crowdpoolModule && showsHref("/campaigns") && (
-                  <li>
-                    <Link href="/campaigns" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      <Trans context="Layout, Link">Crowd pooling</Trans>
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </div>
+            {/* Join: the ways in, here for a signed-in reader (first for a signed-out one, above) */}
+            {user ? joinColumn : null}
 
             {/* Govern: how the village is run; the footer's words match the menu's (the menu's QA, 27 Nov 2026) */}
             <div>

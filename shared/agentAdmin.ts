@@ -51,6 +51,7 @@
  */
 
 import { BREAK_GLASS_SEAT, isBadgeGrantable } from "./capabilities";
+import { namesValueRoute } from "./valueRoutes";
 
 export const AGENT_ADMIN_PATHS_DOC = "agent-admin-paths";
 
@@ -244,7 +245,7 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     key: "erasure",
     mode: "always",
     words: "Erasing or anonymising a member is always a person's act.",
-    test: (m, p) => /anonymi[sz]|erase|erasure|forget/i.test(p) || (m === "DELETE" && /^\/api\/admin\/(players|users|members)\/[^/]+$/.test(p)),
+    test: (m, p) => /anonymi[sz]|erase|erasure|forget/i.test(p) || (m === "DELETE" && /^\/api\/admin\/(players|users|members)\/[^/]+$/i.test(p)),
   },
   {
     key: "powers",
@@ -255,9 +256,13 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
   {
     key: "money",
     mode: "always",
-    words: "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act.",
-    test: (_m, p) =>
-      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p),
+    words: "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act. So is any route that moves value on the ledger.",
+    // THE PATH PATTERN, and every route whose HANDLER can reach a ledger posting whatever its path says
+    // (shared/valueRoutes.ts, read off the handlers and held to them by server/valueRoutes.test.ts). The pattern
+    // alone missed library credits, a stay's nights and a role account's redemption (security fix, 28 Nov 2026).
+    test: (m, p) =>
+      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
+      namesValueRoute(m, p),
   },
   {
     key: "members",
@@ -358,7 +363,9 @@ export function pathMatches(pattern: string, path: string): boolean {
   const want = patternSegments(pattern);
   const got = segmentsOf(path);
   if (!want || !got || want.length !== got.length) return false;
-  return want.every((w, i) => w.startsWith(":") || w === got[i]);
+  // Express matches a route's words without regard to case, so every rule here does too (security fix, 28 Nov 2026:
+  // "/api/admin/LIBRARY/adjust" reached the same handler as the lowercase path while a rule compared it exactly).
+  return want.every((w, i) => w.startsWith(":") || w.toLowerCase() === (got[i] ?? "").toLowerCase());
 }
 
 /** The first always-a-person rule this path falls under, or null. */
@@ -379,7 +386,7 @@ export function alwaysAPerson(
     if (m === "GET" && r.mode === "personal" && opts.applicantDataOpen === true) continue;
     return { key: r.key, words: r.words };
   }
-  if (selfUserId && path.split("/").includes(selfUserId)) {
+  if (selfUserId && path.toLowerCase().split("/").includes(String(selfUserId).toLowerCase())) {
     return { key: "agents", words: "An agent never acts on its own account through the connector." };
   }
   return null;
@@ -447,7 +454,13 @@ export function parseAgentAdminPaths(raw: unknown, opts: { leadApprovedWrites?: 
  */
 export function effectiveAgentAdminPaths(stored: unknown): AgentAdminPathsDoc {
   if (stored === null || stored === undefined) return DEFAULT_AGENT_ADMIN_PATHS;
-  const parsed = parseAgentAdminPaths(stored, { leadApprovedWrites: true });
+  // A path saved before the money rule named it (security fix, 28 Nov 2026) is left out, and the rest of the list keeps
+  // working: one route that moves value never throws away a village's whole list. Every call to it is refused anyway.
+  const r = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : null;
+  const kept = r && Array.isArray(r.paths)
+    ? { ...r, paths: r.paths.filter((e) => !(e && typeof e === "object" && namesValueRoute(String((e as Record<string, unknown>).method ?? ""), String((e as Record<string, unknown>).path ?? "")))) }
+    : stored;
+  const parsed = parseAgentAdminPaths(kept, { leadApprovedWrites: true });
   return parsed.ok ? parsed.value : DEFAULT_AGENT_ADMIN_PATHS;
 }
 
@@ -641,7 +654,7 @@ export const LEAD_APPROVED_WRITES: readonly LeadApprovedEntry[] = [
   // The focus and note on a live seating, which leaves the holder and the term alone.
   { kind: "seat_note", method: "PATCH", path: "/api/admin/org/seatings/:id", lifts: ["powers", "tier_c"] },
   // c. The wording and the non-money switches among the game variables, by name.
-  { kind: "wording_variable", method: "PUT", path: "/api/admin/variables/:key", lifts: ["settings"], when: (s) => AGENT_WORDING_VARIABLES.includes(s[s.length - 1] ?? "") },
+  { kind: "wording_variable", method: "PUT", path: "/api/admin/variables/:key", lifts: ["settings"], when: (s) => AGENT_WORDING_VARIABLES.includes((s[s.length - 1] ?? "").toLowerCase()) },
   // d. A role's power groups, added to and never taken from (the lead, 20 Nov 2026). The body check refuses a group
   // carrying the veto, the break-glass, money or the admin panel, and any group the role carries now left out.
   { kind: "seat_power", method: "PUT", path: "/api/admin/org-roles/:id/power-groups", lifts: ["powers"] },

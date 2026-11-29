@@ -28,6 +28,7 @@ export const ONBOARDING_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
   },
   primary: {
     review: msg({ message: "Go to our review", context: "applicant onboarding: primary.review" }),
+    first_reply: msg({ message: "Send the first reply", context: "applicant onboarding: primary.first_reply" }),
     shortlist: msg({ message: "Shortlist", context: "applicant onboarding: primary.shortlist" }),
     conversation: msg({ message: "Go to the conversation", context: "applicant onboarding: primary.conversation" }),
     ask_references: msg({ message: "Ask for references", context: "applicant onboarding: primary.ask_references" }),
@@ -40,6 +41,7 @@ export const ONBOARDING_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
     welcome: msg({ message: "Welcome them", context: "applicant onboarding: primary.welcome" }),
     none: msg({ message: "Nothing to do", context: "applicant onboarding: primary.none" }),
   },
+  firstReplyTells: msg({ message: "Emails the applicant that the role that welcomes people has their proposal and will write to book a time. The shortlist opens next.", context: "applicant onboarding: firstReplyTells" }),
   notShortlist: msg({ message: "Not shortlisted", context: "applicant onboarding: notShortlist" }),
   shortlisted: msg({ message: "Shortlisted.", context: "applicant onboarding: shortlisted" }),
   notShortlisted: msg({ message: "Not shortlisted. The decision stays with the people who decide: decline with its letter when you are ready.", context: "applicant onboarding: notShortlisted" }),
