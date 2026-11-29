@@ -17,9 +17,6 @@
   }
 }
 
-.agents-head {
-  margin-bottom: 1rem;
-}
 .agents-stack > * + * {
   margin-top: 1.25rem;
 }
@@ -87,6 +84,7 @@
 
 /* The filters, on the rail. */
 .agents-filters {
+  padding: 0 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

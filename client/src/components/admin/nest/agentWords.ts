@@ -98,8 +98,6 @@ export function useAgentWords() {
     didPath: (label: string) => t({ message: `called ${label}`, context: "Agents section, what an agent did through an admin path" }),
     didUnlabelled: t({ message: "called an admin path with no plain words yet", context: "Agents section, what an agent did through a path the list does not name" }),
     didTool: (tool: string) => sera[tool] ?? t({ message: `used ${tool}`, context: "Agents section, a connector tool with no words yet" }),
-    nestName: t({ message: "The Macaw Nest", context: "Agents section, the place's name" }),
-    nestLine: t({ message: "What agents did, and who directed them", context: "Agents section, the line under the place's name" }),
     forPerson: (name: string) => t({ message: `For ${name}, acting only as them.`, context: "Agents section, for whom a person's connector acted" }),
     touched: (name: string) => t({ message: `It touched ${name}.`, context: "Agents section, the member an act touched" }),
     approvedBy: (by: string, note: string) =>
