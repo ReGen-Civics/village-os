@@ -213,6 +213,10 @@ try {
   git(repo, ["config", "user.name", "guard self test"]);
   git(repo, ["config", "commit.gpgsign", "false"]);
   git(repo, ["config", "core.autocrlf", "false"]);
+  // The mode change below is made in the index alone. Without this, Linux sees
+  // the working file's mode differ from the commit and refuses the checkout
+  // that follows (run 46207631448); Windows never looks at the bit at all.
+  git(repo, ["config", "core.fileMode", "false"]);
   const put = (files) => {
     for (const [rel, text] of Object.entries(files)) {
       fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
