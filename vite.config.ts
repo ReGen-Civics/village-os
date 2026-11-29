@@ -1405,7 +1405,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.
-  eagerSet(getModuleInfo, getModuleIds);
+  const eager = eagerSet(getModuleInfo, getModuleIds);
   // What the key routes' pages reach statically joins no group: see KEY_ROUTE_PAGES above.
   if (!keyRouteModules) {
     keyRouteModules = new Set();
@@ -1450,7 +1450,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    * its own file and a whole 4 KB block. Grouped, they ride one file. Only
    * lazy ones: whatever the first page already carries stays where it is.
    */
-  if (PAGE_COPY.test(id) && !eagerModules.has(id) && !key.has(id)) return "page-copy";
+  if (PAGE_COPY.test(id) && !eager.has(id) && !key.has(id)) return "page-copy";
   /*
    * SMALL LAZY PAGES, one chunk (batch 158). A route that is a few
    * hundred lines (the password pages, a short list) was its own 2 to 4
@@ -1459,16 +1459,16 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // A privileged page (Treasury, Admin*, Mint*, Cash*) keeps its own lazy chunk at any size, so its
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
-  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) {
+  if (SMALL_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) {
     const code = getModuleInfo(id)?.code;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
     if (code && code.length < MID_PAGE_BYTES) return "midpages";
-    const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eagerModules, key);
+    const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eager, key);
     if (grouped) return grouped;
   }
-  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) return "rites";
-  return smallGroupOf(id, getModuleInfo, eagerModules, key) ?? undefined;
+  if (RITES_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && mayJoinSharedGroup(id)) return "rites";
+  return smallGroupOf(id, getModuleInfo, eager, key) ?? undefined;
 }
 
 export default defineConfig({
