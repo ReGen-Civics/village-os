@@ -14,7 +14,8 @@ import { hasView, viewAddress } from "@/components/admin/gardenMount/placeKit";
 import { gardenAddressOf } from "./outsideAddress";
 
 /** Where a page's link goes inside the garden: its place's own `page` view where the place has one, else the old address. */
-function insideAddress(place: GardenPlaceKey, href: string): string {
+function insideAddress(place: GardenPlaceKey, href: string, view?: string): string {
+  if (view && hasView(place, view)) return viewAddress(place, view);
   if (!hasView(place, "page")) return gardenAddressOf(href);
   const at = href.indexOf("#");
   return `${viewAddress(place, "page", { page: at < 0 ? href : href.slice(0, at) })}${at < 0 ? "" : href.slice(at)}`;
@@ -32,7 +33,7 @@ export default function OutsideRow({ place, current }: { place: GardenPlaceKey; 
         return (
           <Link
             key={p.path}
-            href={p.door ? p.href! : insideAddress(place, p.href!)}
+            href={p.door ? p.href! : insideAddress(place, p.href!, p.view)}
             aria-current={here ? "page" : undefined}
             data-garden-row={p.door ? "door" : "page"}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}

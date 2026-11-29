@@ -20,9 +20,14 @@ export function gardenAddressOf(href: string): string {
   return `${GARDEN_OUTSIDE_ADDRESS}${encodeURIComponent(page)}${at < 0 ? "" : href.slice(at)}`;
 }
 
-/** The page an Admin address's `page` names (its path and its search, no leading "?"), or null when it names none. */
+/**
+ * The page an old outside address names (`?tab=outside&page=<path and search>`), or null when the address is not one.
+ * Only `tab=outside` makes it one: a place's own view may carry a `page` parameter of its own.
+ */
 export function outsideOf(adminSearch: string): { href: string; path: string; search: string; found: ReturnType<typeof outsidePageAt> } | null {
-  const href = new URLSearchParams(adminSearch).get("page");
+  const address = new URLSearchParams(adminSearch);
+  if (address.get("tab") !== OUTSIDE_TAB) return null;
+  const href = address.get("page");
   if (!href || !href.startsWith("/") || href.startsWith("//")) return null;
   const q = href.indexOf("?");
   const path = q < 0 ? href : href.slice(0, q);

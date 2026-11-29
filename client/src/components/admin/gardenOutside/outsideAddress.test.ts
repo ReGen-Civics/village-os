@@ -37,10 +37,12 @@ describe("an outside page inside the garden", () => {
     expect(outsideOf("?tab=outside&page=https%3A%2F%2Fexample.test")).toBeNull();
     expect(outsideOf("?tab=outside&page=%2F%2Fexample.test")).toBeNull();
     expect(outsideOf("?tab=outside")).toBeNull();
+    // A place's own view may carry a page parameter: it is not an old outside address.
+    expect(outsideOf(`?place=hall&view=page&page=${encodeURIComponent("/governance/work")}`)).toBeNull();
   });
 
   it("places the open page in its place for the shell, and only while one is open", () => {
-    const open = outsideOf(`?page=${encodeURIComponent("/governance/treasury")}`);
+    const open = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/treasury")}`);
     const tabs = withOutsideTab(ADMIN_TABS, open);
     expect(tabs.find((t) => t.key === OUTSIDE_TAB)).toMatchObject({ place: "store", name: "Treasury" });
     expect(withOutsideTab(ADMIN_TABS, null)).toBe(ADMIN_TABS);

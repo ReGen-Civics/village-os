@@ -7746,6 +7746,7 @@ export default function Admin() {
     const place = movesTo.found?.place;
     const to = movesTo.path === "/admin/review"
       ? hallFromReview(movesTo.search ? `?${movesTo.search}` : "")
+      : place && movesTo.found?.page.view && hasView(place as GardenPlaceKey, movesTo.found.page.view) ? `${viewAddress(place as GardenPlaceKey, movesTo.found.page.view)}${window.location.hash}`
       : place && hasView(place as GardenPlaceKey, "page") ? `${viewAddress(place as GardenPlaceKey, "page", { page: movesTo.href })}${window.location.hash}` : null;
     if (!to) return;
     adminNavigate(to, { replace: true });

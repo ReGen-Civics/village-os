@@ -47,6 +47,8 @@ export interface OutsidePage {
   door?: true;
   /** The parity ledger's row for the control this entry homes, where the ledger's section I names one. */
   ledger?: string;
+  /** The place's own view that draws this page whole (its place.ts names it): the page's address lands there. */
+  view?: string;
 }
 
 /** One place and the outside pages that open inside it. */
@@ -69,8 +71,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       // The Hall's own views are the review list (components/admin/hall/place.ts): not listed again here.
       { path: "/admin/review", label: "Review" },
       { path: "/admin/proposals", label: "Proposed changes" },
-      { path: "/governance/work", label: "Approvals", href: "/governance/work" },
-      { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance" },
+      { path: "/governance/work", label: "Approvals", href: "/governance/work", view: "approvals" },
+      { path: "/governance/decisions", label: "Decisions", href: "/governance/decisions", module: "governance", view: "decisions" },
       { path: "/review/structure/:batchId", label: "Structure review" },
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },

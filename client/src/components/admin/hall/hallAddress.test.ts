@@ -14,7 +14,7 @@ describe("the Hall's addresses", () => {
   });
 
   it("is a place with the review list's views, and lands on the review list when the garden is not drawn", () => {
-    expect(PLACE.views?.filter((v) => !v.hidden).map((v) => v.key)).toEqual(["waiting", "held", "decided", "batches"]);
+    expect(PLACE.views?.filter((v) => !v.hidden).map((v) => v.key)).toEqual(["waiting", "held", "decided", "batches", "approvals", "decisions"]);
     expect(PLACE.first).toBe("waiting");
     expect(PLACE.views?.find((v) => v.key === "page")?.hidden).toBe(true);
     expect(viewWhenOff("hall", "held")).toBe("/admin/review?view=held");
