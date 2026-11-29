@@ -26,7 +26,7 @@ const rel = (id: string) => path.relative(ROOT, id).replace(/\\/g, "/");
 const abs = (r: string) => path.resolve(ROOT, r).replace(/\\/g, "/");
 
 interface Exception { reason: string; date: string; todo: string }
-interface ListFile { modules: string[]; through: { from: string; to: string }; exceptions: Record<string, Exception> }
+interface ListFile { modules: string[]; through?: { from: string; to: string }; exceptions: Record<string, Exception> }
 const list = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "admin-on-member.json"), "utf8")) as ListFile;
 const EXCEPTIONS = Object.keys(list.exceptions).sort();
 
@@ -94,45 +94,23 @@ beforeAll(() => {
   roots = new Set(adminRootPages(lazyRoutesFromApp(app)).map((p) => [abs(`client/src/${p}.tsx`), abs(`client/src/${p}.ts`)].find((f) => graph.has(f)) as string));
 }, 120_000);
 
-describe("the admin-on-member list's exceptions are the road's guide and nothing else", () => {
-  it("lists sixteen, each on the list, each with its reason, its date and its exit", () => {
-    expect(EXCEPTIONS).toHaveLength(16);
-    for (const m of EXCEPTIONS) {
-      expect(list.modules, m).toContain(m);
-      const e = list.exceptions[m];
-      expect(e.reason.length, m).toBeGreaterThan(20);
-      expect(e.date, m).toBe("2026-11-28");
-      expect(e.todo, m).toMatch(/^TODO/);
+describe("the admin-on-member list has no exceptions: the road's guide left with the road (29 Nov 2026)", () => {
+  it("the sixteen the road's guide carried are gone with it, from the exceptions and from the list", () => {
+    // The road is at /admin/road now, and /journey-to-launch draws the member's own launch guide, never the dock.
+    expect(EXCEPTIONS).toEqual([]);
+    expect(list.through ?? null).toBeNull();
+    for (const m of ["client/src/components/admin/dock/JourneyGuide.tsx", "client/src/components/admin/dock/GuideDock.tsx", "client/src/components/admin/garden/Garden.tsx"]) {
+      expect(list.modules, m).not.toContain(m);
     }
-    expect(list.through).toEqual({ from: "client/src/pages/JourneyToLaunch.tsx", to: "client/src/components/admin/dock/JourneyGuide.tsx" });
   });
 
-  it("the road really imports its guide, and the guide lazily imports the dock (the edges the reasons name)", () => {
-    expect(graph.get(abs(list.through.from))?.importedIds).toContain(abs(list.through.to));
-    expect(graph.get(abs(list.through.to))?.dynamicallyImportedIds).toContain(abs("client/src/components/admin/dock/GuideDock.tsx"));
+  it("the old launch page and the old setup game import nothing under the admin folder", () => {
+    for (const page of ["client/src/pages/JourneyToLaunch.tsx", "client/src/pages/SetupGame.tsx"]) {
+      const imports = graph.get(abs(page))?.importedIds ?? [];
+      const lazy = graph.get(abs(page))?.dynamicallyImportedIds ?? [];
+      expect([...imports, ...lazy].filter((id) => ADMIN_FOLDER.test(id)).map(rel), page).toEqual([]);
+    }
     expect(roots.size).toBeGreaterThan(0);
-  });
-
-  it("every one of the sixteen is a member's today, and only through the road's import of its guide: cut it and each is admin-only", () => {
-    const today = outOfMembersReach(graph);
-    const without = outOfMembersReach(cut(graph, abs(list.through.from), abs(list.through.to)));
-    // An exception the graph already calls admin-only is one the list no longer needs.
-    expect(EXCEPTIONS.filter((m) => today.has(abs(m))), "admin-only already: drop the exception").toEqual([]);
-    // A second path: a member route that still reaches one of them with the road's import cut.
-    expect(EXCEPTIONS.filter((m) => !without.has(abs(m))), "a member route reaches these by another path").toEqual([]);
-    // A 17th: the road's import also carries another module of the admin folder the list does not name as an exception.
-    const moved = adminFolder(Array.from(without).filter((id) => !today.has(id)));
-    expect(moved.filter((m) => !EXCEPTIONS.includes(m)), "the road's import carries these too").toEqual([]);
-  });
-
-  it("says which of the sixteen every visitor of the road downloads and which only an admin with the dial on does", () => {
-    // Cut the guide's lazy import of the dock instead: what is still a member's rides the road's own file.
-    const without = outOfMembersReach(cut(graph, abs(list.through.to), abs("client/src/components/admin/dock/GuideDock.tsx")));
-    const onTheRoad = EXCEPTIONS.filter((m) => !without.has(abs(m)));
-    for (const m of EXCEPTIONS) {
-      const downloaded = list.exceptions[m].reason.includes("every visitor of /journey-to-launch downloads it");
-      expect(downloaded, `${m}: the reason must say who downloads it`).toBe(onTheRoad.includes(m));
-    }
   });
 });
 

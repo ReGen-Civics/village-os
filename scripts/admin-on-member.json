@@ -23,116 +23,15 @@
     "client/src/components/admin/SeraLinkPanel.tsx",
     "client/src/components/admin/UndoBar.tsx",
     "client/src/components/admin/adminApi.ts",
-    "client/src/components/admin/adminAreas.ts",
-    "client/src/components/admin/adminHelperApi.ts",
-    "client/src/components/admin/adminTabAliases.ts",
     "client/src/components/admin/adminUndo.ts",
-    "client/src/components/admin/adminWords.ts",
     "client/src/components/admin/comms/commsSettingsApi.ts",
-    "client/src/components/admin/dock/DockCards.tsx",
-    "client/src/components/admin/dock/GuideDock.tsx",
-    "client/src/components/admin/dock/JourneyGuide.tsx",
-    "client/src/components/admin/dock/dockState.ts",
-    "client/src/components/admin/dock/dockSuggestions.ts",
-    "client/src/components/admin/dock/dockWords.tsx",
-    "client/src/components/admin/dock/replyLinks.tsx",
-    "client/src/components/admin/garden/Garden.tsx",
-    "client/src/components/admin/garden/gardenMemory.ts",
-    "client/src/components/admin/garden/speaking.tsx",
-    "client/src/components/admin/helperPieces.tsx",
     "client/src/components/admin/moduleDeepLink.ts",
     "client/src/components/admin/moonReview/MoonReviewSettingsPanel.tsx",
     "client/src/components/admin/moonReview/PayersEditor.tsx",
     "client/src/components/admin/moonReview/RhythmEditor.tsx",
     "client/src/components/admin/moonReview/VillageSettingsEditor.tsx",
     "client/src/components/admin/moonReview/useSettingsDocument.ts",
-    "client/src/components/admin/search/adminSearchModel.ts",
     "client/src/components/admin/tokenCatalog.ts"
   ],
-  "through": {
-    "from": "client/src/pages/JourneyToLaunch.tsx",
-    "to": "client/src/components/admin/dock/JourneyGuide.tsx"
-  },
-  "exceptions": {
-    "client/src/components/admin/adminAreas.ts": {
-      "reason": "Reached only through the road's guide: client/src/pages/JourneyToLaunch.tsx imports dock/JourneyGuide statically, so every visitor of /journey-to-launch downloads it. It is drawn and run only for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\"); everyone else gets the page's members' view, returned before the guide is drawn.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/adminHelperApi.ts": {
-      "reason": "Reached only through the road's guide: client/src/pages/JourneyToLaunch.tsx imports dock/JourneyGuide statically, so every visitor of /journey-to-launch downloads it. It is drawn and run only for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\"); everyone else gets the page's members' view, returned before the guide is drawn.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/adminTabAliases.ts": {
-      "reason": "Reached only through the road's guide: client/src/pages/JourneyToLaunch.tsx imports dock/JourneyGuide statically, so every visitor of /journey-to-launch downloads it. It is drawn and run only for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\"); everyone else gets the page's members' view, returned before the guide is drawn.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/adminWords.ts": {
-      "reason": "Reached only through the road's guide: client/src/pages/JourneyToLaunch.tsx imports dock/JourneyGuide statically, so every visitor of /journey-to-launch downloads it. It is drawn and run only for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\"); everyone else gets the page's members' view, returned before the guide is drawn.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/DockCards.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/GuideDock.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/JourneyGuide.tsx": {
-      "reason": "Reached only through the road's guide: client/src/pages/JourneyToLaunch.tsx imports dock/JourneyGuide statically, so every visitor of /journey-to-launch downloads it. It is drawn and run only for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\"); everyone else gets the page's members' view, returned before the guide is drawn.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/dockState.ts": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/dockSuggestions.ts": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/dockWords.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/dock/replyLinks.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/garden/Garden.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/garden/gardenMemory.ts": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/garden/speaking.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/helperPieces.tsx": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    },
-    "client/src/components/admin/search/adminSearchModel.ts": {
-      "reason": "Reached only through the road's guide: dock/JourneyGuide's lazy import of GuideDock on /journey-to-launch. Fetched only when JourneyGuide.tsx's \"const docked = admin && dockOn;\" holds and the guide is opened, that is for an account with admin access (hasAdminAccess: an admin's or a founder's account, or admin access through a live power group; JourneyToLaunch.tsx \"const isAdmin = hasAdminAccess(user);\") with the village's dial platform.admin_guide_dock on. No other signed-in member triggers it.",
-      "date": "2026-11-28",
-      "todo": "TODO: when the road lands at /admin/road and admins are redirected there, the old page stops drawing the dock or stops being a member route; remove this entry in that same stack."
-    }
-  }
+  "exceptions": {}
 }
