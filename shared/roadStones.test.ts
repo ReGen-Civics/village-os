@@ -165,8 +165,16 @@ describe("every wizard step and field has a stone", () => {
 });
 
 describe("one stone each", () => {
-  it("the same id placed twice answers the same stone", () => {
-    for (const r of LAUNCH_REQUIREMENTS) expect(stoneOfLaunchRow(r)).toEqual(stoneOfLaunchRow(r));
+  it("no launch row is claimed by two tables that disagree: an exact entry and a prefix, or two prefixes, name one stone", () => {
+    // That every row answers some stone is the type and the fallback's job; this pins the case they cannot see.
+    const clash: string[] = [];
+    for (const r of LAUNCH_REQUIREMENTS) {
+      const stones = new Set<string>(LAUNCH_ROW_PREFIX_STONES.filter(([p]) => r.id.startsWith(p)).map(([, s]) => s));
+      const exact = LAUNCH_ROW_STONES[r.id];
+      if (exact) stones.add(exact);
+      if (stones.size > 1) clash.push(`${r.id}: ${Array.from(stones).join(", ")}`);
+    }
+    expect(clash).toEqual([]);
     // And every stone a table names is one of the fourteen.
     const named = [
       ...Object.values(LAUNCH_ROW_STONES),

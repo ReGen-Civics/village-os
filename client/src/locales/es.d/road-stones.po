@@ -760,8 +760,8 @@ msgstr "Abrir"
 # needs-native-review: the road to launch, 29 Nov 2026
 #: client/src/components/road/VoteHere.tsx
 msgctxt "road to launch, what opening the launch vote does"
-msgid "Opens the village's vote on starting the Game. It carries the moment enough founders on its roll have said yes, unless one of them has said no, and it cannot be undone once it carries: the season turns, the founders named take the steward role, and the founder role ends."
-msgstr "Abre la votación de la aldea sobre empezar el Juego. Se aprueba en cuanto suficientes personas fundadoras de su lista dicen que sí, salvo que una diga que no, y no se puede deshacer una vez aprobada: cambia la temporada, las personas fundadoras nombradas toman el rol de custodio, y el rol de fundación termina."
+msgid "Opens the village's vote on starting the Game. It carries the moment enough people on its roll have said yes, unless one of them has said no, and it cannot be undone once it carries: the season turns, the founders named take the steward role, and what only a founder could do before the Game began ends."
+msgstr "Abre la votación de la aldea sobre empezar el Juego. Se aprueba en cuanto suficientes personas de su lista dicen que sí, salvo que una diga que no, y no se puede deshacer una vez aprobada: cambia la temporada, las personas fundadoras nombradas toman el rol de custodio, y termina lo que solo una persona fundadora podía hacer antes de que empezara el Juego."
 
 # needs-native-review: the road to launch, 29 Nov 2026
 #: client/src/components/road/VoteHere.tsx

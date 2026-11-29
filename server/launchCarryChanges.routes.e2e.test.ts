@@ -276,7 +276,9 @@ describe.skipIf(!DB_CONFIGURED)("before the vote is opened", () => {
     expect(card?.canOpen).toBe(true);
     // The heading counts what the card lists: the hand-over is still open below, and it does not hold the vote back.
     expect(card?.heading).toBe("Every condition the vote needs is met. A founder can open it. One is still open, and it does not hold the vote back.");
-    expect(card?.conditions.map((c: any) => c.id)).toEqual(["door", "stones", "governance", "roll", "stewards", "season", "handover"]);
+    expect(card?.conditions.map((c: any) => c.id)).toEqual(["door", "opener", "stones", "governance", "roll", "stewards", "season", "handover"]);
+    // Who can open it: the founders present here, by name.
+    expect(condition(card, "opener")).toMatchObject({ met: true, blocks: true });
     // The roll, by name: the three founders, the test account among them.
     expect(condition(card, "roll")).toMatchObject({ met: true, blocks: true });
     expect(condition(card, "roll").proof).toMatch(/^3 on the roll: .*Integration QA.*\. The vote carries on 3 yeses, unless one of them says no\.$/);
