@@ -106,10 +106,10 @@ export interface CompareRole {
   taken: number;
 }
 
+/** A category, by key and label alone: it carries no count of the people applying (R78, P3-6). */
 export interface CompareCategory {
   key: string;
   label: string;
-  count: number;
 }
 
 export interface ComparePayload {
@@ -136,13 +136,11 @@ export const questCategory = (circle: string | null | undefined): string => {
   return c ? `quest:${c}` : NO_CIRCLE;
 };
 
-/** The categories the list holds, in the order they first appear, each with how many it holds. */
+/** The categories the list holds, in the order they first appear. No count of who applies in each (R78, P3-6). */
 export function categoriesOf(items: readonly CompareItem[], labelOf: (key: string) => string): CompareCategory[] {
   const out: CompareCategory[] = [];
   for (const it of items) {
-    const found = out.find((c) => c.key === it.category);
-    if (found) found.count++;
-    else out.push({ key: it.category, label: labelOf(it.category), count: 1 });
+    if (!out.some((c) => c.key === it.category)) out.push({ key: it.category, label: labelOf(it.category) });
   }
   return out;
 }

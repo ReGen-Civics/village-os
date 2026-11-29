@@ -180,10 +180,21 @@ describe("what it lists", () => {
   it("files each under the data's own category: the role's circle, the quest's circle", async () => {
     const { body } = await h.call();
     expect(body.categories).toEqual([
-      { key: "circle:c-kitchen", label: "Kitchen", count: 1 },
-      { key: "circle:c-land", label: "Land", count: 4 },
-      { key: "quest:land", label: "Land", count: 1 },
+      { key: "circle:c-kitchen", label: "Kitchen" },
+      { key: "circle:c-land", label: "Land" },
+      { key: "quest:land", label: "Land" },
     ]);
+  });
+
+  it("carries no count of the people applying in any category (R78, P3-6: the chip read \"Community Life Council (27)\")", async () => {
+    const { body } = await h.call();
+    expect(body.categories.length).toBeGreaterThan(0);
+    for (const c of body.categories) {
+      expect(Object.keys(c).sort(), c.key).toEqual(["key", "label"]);
+      expect(Object.values(c).some((v) => typeof v === "number"), c.key).toBe(false);
+    }
+    // What Compare lists is unchanged: every entry is still there.
+    expect(body.items).toHaveLength(6);
   });
 
   it("carries the commitment, the deliverables, the terms, the dates and the link for each role", async () => {
@@ -436,15 +447,22 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
 
   it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
     stamped.length = 0;
-    for (const who of [MEMBER, AGENT]) {
-      state.viewer = who;
-      expect((await call()).status, who).toBe(401);
-      expect((await call("/split", "POST", split)).status, who).toBe(401);
-      expect((await call("/held/op-0123456789abcdef0123")).status, who).toBe(401);
+    state.viewer = MEMBER;
+    expect((await call()).status).toBe(401);
+    expect((await call("/split", "POST", split)).status).toBe(401);
+    expect((await call("/held/op-0123456789abcdef0123")).status).toBe(401);
+    // The agent account seated in the role is refused at the door (Rye: "Actually 2 is no").
+    state.viewer = AGENT;
+    for (const r of [await call(), await call("/split", "POST", split), await call("/held/op-0123456789abcdef0123")]) {
+      expect(r.status).toBe(403);
+      expect(r.body).toMatchObject({ error: "agent_account" });
     }
     state.viewer = WELCOMER;
     expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(401);
-    expect((await call("/split", "POST", split, { "x-village-connector": "1" })).status).toBe(401);
+    // Her own agent writes nothing about an applicant: the door refuses it before the route is asked.
+    const viaConnector = await call("/split", "POST", split, { "x-village-connector": "1" });
+    expect(viaConnector.status).toBe(403);
+    expect(viaConnector.body).toMatchObject({ error: "person_only" });
     expect(stamped).toEqual([]);
   });
 });

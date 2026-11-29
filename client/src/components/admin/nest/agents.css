@@ -95,8 +95,27 @@
   min-height: 2.75rem;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   font-weight: 600;
   cursor: pointer;
+}
+/* The disclosure marker: a drawn chevron, no icon. It points right when closed and turns down when open. */
+.agents-marker {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.agents-filters[open] > summary .agents-marker {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .agents-marker {
+    transition: none;
+  }
 }
 .agents-chips {
   display: flex;

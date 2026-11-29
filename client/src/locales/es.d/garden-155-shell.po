@@ -1,0 +1,11 @@
+# needs-native-review: the Desk lens names itself in the admin header, 29 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin header, the Desk lens on the garden's home"
+msgid "The Desk"
+msgstr "El Escritorio"
+
+# needs-native-review: the Desk lens names itself in the admin header, 29 Nov 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin header, the Desk lens on the garden's home"
+msgid "Every place as a list. Open one to work there."
+msgstr "Cada lugar como una lista. Abre uno para trabajar allí."

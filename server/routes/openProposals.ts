@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -230,6 +231,8 @@ export { OPEN_UPLOADS_AT_ONCE } from "../../shared/applyLimits";
 export const OPEN_UPLOAD_MAX_BYTES = uploadTotalMax(VOICE_CLIPS_DEFAULT);
 
 export function register(app: Express, deps: Deps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.openProposals], applicantDoorGuard(deps));
   const { getPool, overLimit, clientIp, guardCapability, authedUser, deploymentOrigin, projectName, escapeHtml } = deps;
   const postEmail = deps.postEmail ?? ((email: OutgoingEmail) => post(deps.commsPostOffice, email));
   const governance = deps.governanceLifecycle ?? (() => effectiveLifecycle("governance"));

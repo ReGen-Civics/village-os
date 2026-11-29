@@ -219,6 +219,23 @@ describe("the Macaw Nest as its own place", () => {
     expect(PLACE.first).toBe("did");
   });
 
+  it("its Filter disclosure is open where the Rail is drawn and its summary carries a drawn marker (train 155, item 5)", async () => {
+    server();
+    window.history.replaceState({}, "", "/admin?place=nest&view=did");
+    // Narrow: the Rail used to draw the filters closed below the wide width.
+    const mm = vi.fn((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal("matchMedia", mm);
+    window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
+    const { container } = render(<Rail tab={null} view="did" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await screen.findByRole("button", { name: "Refused" });
+    const filters = container.querySelector("details[data-agents-filters]") as HTMLDetailsElement;
+    expect(filters.open).toBe(true);
+    const summary = filters.querySelector(":scope > summary")!;
+    expect(summary.querySelector(".agents-marker")).toBeTruthy();
+    expect(summary.querySelector(".agents-marker")!.getAttribute("aria-hidden")).toBe("true");
+    vi.unstubAllGlobals();
+  });
+
   it("puts What agents did's filters in its Rail, read from the view's address", async () => {
     server();
     window.history.replaceState({}, "", "/admin?place=nest&view=did&kind=refused");

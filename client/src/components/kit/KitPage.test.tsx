@@ -56,6 +56,22 @@ describe("KitPage", () => {
     expect(document.activeElement).toBe(bar);
   });
 
+  it("lowers the sheet when a press inside it moves the page (live pass 3: Find's result was hidden under it)", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { container } = render(page());
+    const panel = container.querySelector("[data-kit-panel]")!;
+    fireEvent.click(screen.getByRole("button", { name: "Ask Scarlet or find anything" }));
+    expect(panel.hasAttribute("data-open")).toBe(true);
+    // Find's result goes through the router, as the shell's doors do.
+    act(() => navigate("/admin?place=greenhouse&view=dials"));
+    expect(panel.hasAttribute("data-open")).toBe(false);
+    // And Back lowers it too.
+    fireEvent.click(screen.getByRole("button", { name: "Ask Scarlet or find anything" }));
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+    expect(panel.hasAttribute("data-open")).toBe(false);
+    window.history.replaceState({}, "", "/");
+  });
+
   it("folds to a thin strip with one press, and the caller keeps it", () => {
     const onFoldChange = vi.fn();
     const { container, rerender } = render(page({ onFoldChange }));
@@ -105,7 +121,10 @@ describe("KitPage inside the shell", () => {
       expect(root.style.getPropertyValue("--kit-save-h")).toBe("56px");
       expect(container.querySelector("[data-kit-save]")!.textContent).toBe("Save the hours");
       expect(css).toMatch(/\.kit-save \{\s*position: fixed; left: 0; right: 0; bottom: calc\(var\(--tabbar-h, 0px\) \+ var\(--kit-foot-h, 0px\)\); z-index: 41;/);
-      expect(css).toMatch(/padding-bottom: calc\(var\(--kit-foot-h, 7rem\) \+ var\(--kit-save-h, 0px\) \+ 1rem\);/);
+      // The page's room under the work counts the app's tab bar too, which the foot stands on (bottom: var(--tabbar-h)):
+      // at 390 the last "Needs you" card sat 16 px under "Find and the guide" without it (live pass 2, train 155).
+      expect(css).toMatch(/padding-bottom: calc\(var\(--tabbar-h, 0px\) \+ var\(--kit-foot-h, 7rem\) \+ var\(--kit-save-h, 0px\) \+ 1rem\);/);
+      expect(css).toMatch(/\.kit-foot \{\s*position: fixed; left: 0; right: 0; bottom: var\(--tabbar-h, 0px\);/);
     } finally {
       if (was) Object.defineProperty(HTMLElement.prototype, "offsetHeight", was);
     }

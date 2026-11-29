@@ -40,6 +40,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.14 (2026-11-29)
+
+### What changed for your village
+
+- **People who hold a role but are not admins can open Admin** and see only the places their powers cover.
+- **Applicants' data is held to people.** An account marked as an agent's reads no application and acts on none, whatever title it holds, and a change made through a member's own agent connector is refused at every applicant page; that member's own agent may still read for them. Compare no longer counts applicants.
+- **Garden polish from the first live use:** a link to a place opens that place, a card names a page instead of its key, the Greenhouse lists each room once, crashes caused by browser add-ons are no longer counted, and sound labels such as "(music)" never reach an applicant's written words.
+
+### What you must do
+
+Nothing. The Admin Garden still follows each village's own switch ("The garden in Admin" under Dials).
+
+### Does it touch your data
+
+No migration. Going back to 1.4.13 is safe.
+
+---
+
 ## 1.4.13 (2026-11-29)
 
 ### What changed for your village

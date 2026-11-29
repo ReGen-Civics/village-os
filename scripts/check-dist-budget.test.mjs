@@ -353,8 +353,13 @@ check("with the dial off, nothing /admin can fetch holds a garden module, static
   admin.dynamicImports.push("assets/lazy-admin-Admin.js");
   assert.deepStrictEqual(gardenOnDialOffLoad(g).map((x) => x.chunk), ["assets/lazy-admin-Admin.js", "assets/lanterns.js"]);
   admin.dynamicImports.pop();
+  // The member garden, its door: Admin imports it lazily only for a person who holds a place's power, the garden on.
+  g.chunks.push({ file: "assets/member-garden.js", isEntry: false, facade: "client/src/components/admin/gardenMount/MemberGarden.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenMount/MemberGarden.tsx": 2000, [`${GARDEN_DIR}Grounds.tsx`]: 900 } });
+  admin.dynamicImports.push("assets/member-garden.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   // Admin's own address helpers and a place's declarations stay allowed: Admin needs them with the dial off.
   admin.modules["client/src/components/admin/gardenMount/placeKit.ts"] = 900;
+  admin.modules["client/src/components/admin/gardenMount/useMemberGarden.ts"] = 700;
   admin.modules["client/src/components/admin/fire/place.ts"] = 200;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   // The art table reached by a static import (the 816-byte chunk train 151's review found): named, by chunk and page.

@@ -64,6 +64,8 @@ const AdminGardenShell = lazy(() => import("@/components/admin/gardenMount/Admin
 const OutsideInGarden = lazy(() => import("@/components/admin/gardenOutside/OutsideInGarden"));
 const OutsideRow = lazy(() => import("@/components/admin/gardenOutside/OutsideRow"));
 // "Return to the garden" on the old shell, from the garden's own chunk: fetched only for a person who chose the old admin.
+// The garden for a member without an admin sign-in (gardenMount/MemberGarden.tsx): fetched only for that person.
+const MemberGarden = lazy(() => import("@/components/admin/gardenMount/MemberGarden"));
 const GardenReturnRow = lazy(() => import("@/components/admin/gardenMount/AdminGardenShell").then((m) => ({ default: m.ReturnRow })));
 const VoiceTranscriptionPicker = lazy(() => import("@/components/admin/VoiceTranscriptionPicker"));
 const MenuUseTab = lazy(() => import("@/components/admin/MenuUseTab")); // How the menu is used, and below it Compare proposals (the lead, 20 Nov 2026): lazy, the first page never pays for them.
@@ -91,6 +93,9 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
+import { hasAdminAccess } from "@/lib/adminAccess";
+import { authToken } from "@/lib/gameApi";
 import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { hallFromReview, hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
@@ -7325,6 +7330,10 @@ export default function Admin() {
   const personKey = String(user?.id ?? "");
   const gardenNow = useInGarden(password, personKey);
   const garden = gardenNow.inGarden;
+  // A signed-in person without admin access, while no admin sign-in has happened: the village may draw them the garden,
+  // every place closed but those their own keys open (Rye, 28 Nov 2026). Asked only for them; nobody else waits on it.
+  const memberGarden = useMemberGarden(!password && !!user && !hasAdminAccess(user));
+  const [adminSignIn, setAdminSignIn] = useState(false);
   // A page beside Admin inside its place: its address changes from /admin to /admin (a row's link, a redirect, a
   // view's own links), so Admin reads the search through the router and redraws (gardenOutside/outsideAddress.ts).
   const adminSearch = useSearch();
@@ -7419,6 +7428,18 @@ export default function Admin() {
   const left = leftAdminTarget(activeTab);
   if (left) return <Redirect to={left} replace />;
   if (!password) {
+    if (!adminSignIn && memberGarden.phase === "loading") return null;
+    // Only a person with at least one place open to them has a garden: a member with no power, or an agent, has none.
+    if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
+      // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
+      // view's reads keep their own gates. A place not theirs draws the grounds.
+      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : null;
+      return (
+        <Suspense fallback={null}>
+          <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />
+        </Suspense>
+      );
+    }
     return <AdminGate onAuth={setPassword} />;
   }
 

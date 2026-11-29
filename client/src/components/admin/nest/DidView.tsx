@@ -8,7 +8,7 @@
  * says so in one line.
  */
 import { KitList, KitRow } from "@/components/kit/KitPieces";
-import { NestFrame, useWide } from "./frame";
+import { NestFrame } from "./frame";
 import { ACTIONS_READ_LIMIT, isRefused, useActions, useAgentAccounts, useAgentPaths, useApprovals, usePlayers } from "./agentReads";
 import { actorsOf, buildRecord, filterRecord, peopleOf, RECORD_KINDS, type RecordFilter, type RecordRow } from "./record";
 import { useAgentWords, type AgentWords } from "./agentWords";
@@ -41,15 +41,18 @@ function rowFacts(r: RecordRow, w: AgentWords): string | null {
 }
 
 function Filters({ w, filter, agents, people, set }: { w: AgentWords; filter: RecordFilter; agents: ReturnType<typeof actorsOf>; people: ReturnType<typeof peopleOf>; set: (f: RecordFilter) => void }) {
-  const wide = useWide();
   const chip = (on: boolean, label: string, onPress: () => void, key: string) => (
     <button key={key} type="button" className="agents-chip" aria-pressed={on} onClick={onPress}>
       {label}
     </button>
   );
   return (
-    <details className="agents-filters" open={wide || undefined} data-agents-filters="">
-      <summary>{w.filters}</summary>
+    <details className="agents-filters" open data-agents-filters="">
+      {/* Filters only draw in the Rail, so they start open wherever the Rail is drawn (the narrow width closed them, and a summary with no marker read as a lone heading). */}
+      <summary>
+        <span className="agents-marker" aria-hidden="true" data-agents-marker="" />
+        {w.filters}
+      </summary>
       <fieldset className="agents-chips">
         <legend>{w.byAgent}</legend>
         {chip(!filter.agent, w.all, () => set({ ...filter, agent: undefined }), "all")}

@@ -743,11 +743,16 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(JSON.stringify(shown)).not.toContain("six years");
       expect(JSON.stringify(shown)).not.toContain("Ring the bell");
       expect((await viaConnector(href)).status).toBe(404);
-      // An account marked as an agent's is refused the same way, without the header.
+      // An account marked as an agent's is refused at the door, without the header (Rye: "Actually 2 is no").
       await q("UPDATE users SET is_agent = 1 WHERE id = ?", [ANA.id]);
       try {
-        expect((await page(id, ANA.id)).body.proposal.voice).toBeNull();
-        expect((await listen(href, ANA.id)).status).toBe(404);
+        const agentPage = await page(id, ANA.id);
+        expect(agentPage.status).toBe(403);
+        expect(agentPage.body).toMatchObject({ error: "agent_account" });
+        expect(JSON.stringify(agentPage.body)).not.toContain("six years");
+        const agentListen = await listen(href, ANA.id);
+        expect(agentListen.status).toBe(403);
+        expect(await agentListen.json()).toMatchObject({ error: "agent_account" });
       } finally {
         await q("UPDATE users SET is_agent = NULL WHERE id = ?", [ANA.id]);
       }
@@ -838,7 +843,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       };
       expect((await post(MO.id)).status).toBe(404);
       expect((await post(null)).status).toBe(401);
-      expect((await post(FOUNDER.id, { "x-village-connector": "1" })).status).toBe(404);
+      // Her own agent, through the connector, writes nothing about an applicant: refused at the door.
+      const viaConnector = await post(FOUNDER.id, { "x-village-connector": "1" });
+      expect(viaConnector.status).toBe(403);
+      expect(await viaConnector.json()).toMatchObject({ error: "person_only" });
       expect(state.writtenLog).toEqual([]);
       const ok = await post(FOUNDER.id);
       expect(ok.status).toBe(200);
@@ -1774,12 +1782,15 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(mine.attached).not.toBeNull();
       expect(mine.aboutYou).not.toBeNull();
       expect(mine.you).toMatchObject({ holdsThePower: true, mayAdopt: true, mayDecline: true });
-      for (const who of [OUT.id, AGENT.id]) {
-        const other = (await page(id, who)).body.proposal;
-        expect(other.attached, who).toBeNull();
-        expect(other.aboutYou, who).toBeNull();
-        expect(other.you, who).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
-      }
+      const other = (await page(id, OUT.id)).body.proposal;
+      expect(other.attached).toBeNull();
+      expect(other.aboutYou).toBeNull();
+      expect(other.you).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
+      // An agent account seated in the role reads nothing of it: refused at the door (Rye: "Actually 2 is no").
+      const agent = await page(id, AGENT.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body).toMatchObject({ error: "agent_account" });
+      expect(agent.body.proposal).toBeUndefined();
     });
 
     it("accepts and declines: refused for a member without the role and for an agent seated in it; the adoption names the role", async () => {
@@ -1788,6 +1799,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         expect((await call("POST", `/api/governance/open-proposals/${no.id}/decline`, {}, who)).status, who).toBe(403);
         expect((await call("POST", `/api/governance/open-proposals/${no.id}/adopt`, {}, who)).status, who).toBe(403);
       }
+      // The agent's refusal is the door's, before any role is asked.
+      expect((await call("POST", `/api/governance/open-proposals/${no.id}/adopt`, {}, AGENT.id)).body).toMatchObject({ error: "agent_account" });
       expect((await readOpenProposal(pool, no.id))?.status).toBe("confirmed");
       const declined = await call("POST", `/api/governance/open-proposals/${no.id}/decline`, {}, WELCOMER.id);
       expect(declined.status, JSON.stringify(declined.body)).toBe(200);
