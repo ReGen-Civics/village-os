@@ -46,7 +46,7 @@
  */
 import type { Capability } from "./capabilities";
 
-export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act" | "place";
+export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act" | "place" | "person";
 
 export interface AdminSearchEntry {
   /** Stable, and part of the address. Never renamed: a rename breaks every link to it. */
@@ -289,7 +289,7 @@ export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
 /** The one address an entry lands on. */
 export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path">): string {
   // A place of the garden, or one of its views, lands on its own address (`/admin?place=<place>&view=<view>`).
-  if (e.kind === "outside" || e.kind === "place") return e.path ?? "/admin";
+  if (e.kind === "outside" || e.kind === "place" || e.kind === "person") return e.path ?? "/admin";
   // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
   if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";

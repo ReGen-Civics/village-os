@@ -17,6 +17,7 @@ import {
   adminSearchHref,
   type AdminSearchEntry,
 } from "@shared/adminSearch";
+import type { RosterPerson } from "@shared/findAdmin";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import type { NavGroup } from "../adminNavGroups";
 import { tabEntry } from "../adminAreas";
@@ -47,12 +48,37 @@ export function pageEntries(groups: readonly NavGroup[]): AdminSearchEntry[] {
   return out;
 }
 
+/**
+ * The roster as entries an admin can find by name, by handle and by email address. They land on the Players page with
+ * the person's name in its filter (`player=`), where an admin acts on them. Read from the Players page's own route, so
+ * its own door answers and nobody else is handed a name; applicants are not in that read and are never offered here.
+ */
+export function rosterEntries(roster: readonly RosterPerson[], line: string): AdminSearchEntry[] {
+  const out: AdminSearchEntry[] = [];
+  for (const p of roster) {
+    const name = String(p.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!name) continue;
+    out.push({
+      id: `person.${p.id}`,
+      kind: "person",
+      tab: "players",
+      title: name,
+      help: line,
+      synonyms: [...(p.email ? [p.email] : []), ...(p.handle ? [p.handle] : [])],
+      path: `/admin?tab=players&player=${encodeURIComponent(name)}`,
+    });
+  }
+  return out;
+}
+
 /** Everything search can find, with every control on a page this person can open. */
 export function searchEntries(groups: readonly NavGroup[], served: readonly AdminSearchEntry[], places: readonly AdminSearchEntry[] = []): AdminSearchEntry[] {
   const pages = pageEntries(groups);
   const tabs = new Set(pages.map((p) => p.tab));
   const rest = served.filter((e) => {
-    if (e.kind === "outside") return true;
+    // A page beside Admin always; a role or a circle names the Org Chart, and a person the Players page: only when that page is in the menu.
+    if (e.kind === "outside") return !e.tab || tabs.has(e.tab);
+    if (e.kind === "person") return tabs.has(e.tab ?? "");
     // An act on a page beside Admin lands on that page's own path.
     if (e.kind === "act" && !e.tab) return true;
     // A dial lands on Game mechanics, a control or an act on its own page: all only when that page is in the menu.

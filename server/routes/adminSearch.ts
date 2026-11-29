@@ -39,6 +39,23 @@ export function dialSearchEntry(d: { key: string; label: string; description?: s
   return { ...dialEntry(d), ...(dialHome(d.key) ? { path: dialGardenHref(d.key) } : {}) };
 }
 
+/** The Org Chart's address for a circle, and for a role inside it (`readOrgPath`: roles with no circle open under `none`). */
+export const orgChartHref = (circle: string | null | undefined, role?: string): string => {
+  const q = new URLSearchParams({ tab: "org-chart", circle: circle || "none" });
+  if (role) q.set("role", role);
+  return `/admin?${q.toString()}`;
+};
+
+/** A role as an entry: where an admin acts on it, its page in the Org Chart. Words only: never who holds it. */
+export function roleSearchEntry(r: { id: string; name: string; circleId?: string | null; aim?: string | null }): AdminSearchEntry {
+  return { id: `role.${r.id}`, kind: "outside", tab: "org-chart", path: orgChartHref(r.circleId, r.id), title: r.name, help: `Role, in the Org Chart${r.aim ? `: ${String(r.aim).replace(/\s+/g, " ").trim().slice(0, 140)}` : ""}`, synonyms: ["role", "seat"] };
+}
+
+/** A circle as an entry: its page in the Org Chart. */
+export function circleSearchEntry(c: { id: string; name: string; purpose?: string | null; aliases?: readonly string[] }): AdminSearchEntry {
+  return { id: `circle.${c.id}`, kind: "outside", tab: "org-chart", path: orgChartHref(c.id), title: c.name, help: `Circle, in the Org Chart${c.purpose ? `: ${String(c.purpose).replace(/\s+/g, " ").trim().slice(0, 140)}` : ""}`, synonyms: ["circle", ...(c.aliases ?? [])] };
+}
+
 /** The registry's entries this route serves: everything but the tabs (the menu's) and the dials (read live below). */
 export const SERVED_ACT_ENTRIES: readonly AdminSearchEntry[] = ADMIN_ACT_ENTRIES.filter((e) => e.kind !== "page" && e.kind !== "dial");
 
@@ -49,6 +66,10 @@ export interface AdminSearchDeps extends Pick<AppDeps, "isAdmin" | "mayStillSee"
   lifecycle(id: string): string;
   /** Whether this village serves a story page to an admin. Absent: `storyServed` (server/lib/brochurePages.ts), as Find anything reads it. */
   storyServed?(path: string): boolean;
+  /** The roles an admin may find (the listing rule, as an admin reads it). Absent: none are offered. */
+  roles?(): Promise<Array<{ id: string; name: string; circleId?: string | null; aim?: string | null }>>;
+  /** The circles an admin may find. Absent: none are offered. */
+  circles?(): Promise<Array<{ id: string; name: string; purpose?: string | null; aliases?: readonly string[] }>>;
 }
 
 /**
@@ -79,8 +100,12 @@ export async function visibleEntries(
 export function register(app: Express, deps: AdminSearchDeps): void {
   app.get("/api/admin/search-index", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "Sign in as an admin to search Admin." });
+    // Roles and circles land in the Org Chart, where an admin acts on them. A read that fails leaves them out, never the rest.
+    const orgEntries = await Promise.all([deps.roles?.() ?? [], deps.circles?.() ?? []])
+      .then(([roles, circles]) => [...circles.map(circleSearchEntry), ...roles.map(roleSearchEntry)])
+      .catch(() => [] as AdminSearchEntry[]);
     const entries = await visibleEntries(
-      [...SERVED_ACT_ENTRIES, ...deps.dials().map(dialSearchEntry)],
+      [...SERVED_ACT_ENTRIES, ...deps.dials().map(dialSearchEntry), ...orgEntries],
       (cap) => deps.mayStillSee(req, cap),
       deps.lifecycle,
       deps.storyServed ?? ((path) => storyServed(path, true)),

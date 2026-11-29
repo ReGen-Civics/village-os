@@ -87,7 +87,7 @@ export function findEntryOf(e: AdminSearchEntry): FindEntry {
 /** Where the roles, circles, quests and people come from. `searchSources` reads them; a test hands in its own. */
 export interface SearchSources {
   /** The roles this reader may find, already through the listing rule. */
-  roles(viewer: any | null, admin: boolean): Promise<Array<{ id: string; name: string; slug?: string | null; aim?: string | null; whyItMatters?: string | null; path?: string }>>;
+  roles(viewer: any | null, admin: boolean): Promise<Array<{ id: string; name: string; circleId?: string | null; slug?: string | null; aim?: string | null; whyItMatters?: string | null; path?: string }>>;
   /** The circles this reader may find, already through the listing rule. */
   circles(viewer: any | null, admin: boolean): Promise<Array<{ id: string; name: string; purpose?: string | null; aliases?: readonly string[] }>>;
   /** The quest board's quests. */
@@ -139,7 +139,7 @@ export function searchSources(deps: Pick<AppDeps, "getPool" | "lapseContext" | "
     async roles(viewer, admin) {
       const { roles, view } = await listing(viewer, admin);
       const shown = roles.filter((r) => r.active !== false && visibleTo(r, view));
-      return shown.map((r) => ({ id: r.id, name: r.name, slug: (r as { slug?: string | null }).slug ?? null, aim: r.aim, whyItMatters: r.whyItMatters, path: rolePath(r, roles) }));
+      return shown.map((r) => ({ id: r.id, name: r.name, circleId: (r as { circleId?: string | null }).circleId ?? null, slug: (r as { slug?: string | null }).slug ?? null, aim: r.aim, whyItMatters: r.whyItMatters, path: rolePath(r, roles) }));
     },
     async circles(viewer, admin) {
       const { roles, view } = await listing(viewer, admin);
