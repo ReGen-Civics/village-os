@@ -81,7 +81,7 @@ describe("the outside pages", () => {
   });
 
   it("lists in a row only the pages that open on their own", () => {
-    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/admin/review", "/admin/proposals", "/governance/work", "/governance/decisions", "/forum"]);
+    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions", "/forum"]);
     expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
   });
 

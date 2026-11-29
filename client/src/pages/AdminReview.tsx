@@ -70,7 +70,7 @@ const TAG_ON = "inline-flex items-center gap-1 rounded-full border border-notice
 
 /**
  * The review list itself, without the site's shell. `base` is the address it lives at: its own page, or the Hall's
- * place in the garden that draws it. Every view and tag it links to stays
+ * place in the garden (`/admin?place=hall`, components/admin/hall/panel.tsx). Every view and tag it links to stays
  * at that address.
  */
 export function AdminReviewBody({ base = "/admin/review" }: { base?: string }) {
