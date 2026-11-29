@@ -18,11 +18,22 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 import { PLACE_META } from "./placeKit";
 import type { Lanterns } from "./useLanterns";
 
+/** One thing that lights a place: a kind of decision on the review list, or one type of form (`form:<type>`). */
+export type PlaceLight = InboxSource | `form:${string}`;
+
 /** The kinds of decision that light a place: its own place.ts `lights`, or the platform's table. */
-export function lightsOf(place: GardenPlaceKey): readonly (InboxSource | `form:${string}`)[] {
+export function lightsOf(place: GardenPlaceKey): readonly PlaceLight[] {
   const own = PLACE_META[place]?.lights;
   if (own) return own;
   return (Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === place);
+}
+
+/**
+ * The whole review-list kinds that light a place, for a reader keyed by `InboxSource` (the Hall's own count): a
+ * `form:<type>` a place names is left out, since its forms are counted inside "form" already.
+ */
+export function wholeLightsOf(place: GardenPlaceKey): readonly InboxSource[] {
+  return lightsOf(place).filter((s): s is InboxSource => !s.startsWith("form:"));
 }
 
 /** The form types (`form:<type>`) that places other than this one light for themselves. */

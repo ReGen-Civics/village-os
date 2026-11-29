@@ -10,7 +10,7 @@ vi.mock("./placeKit", async (load) => {
   return { ...real, PLACE_META: { stage: { lights: ["form:investor-interest"] } } };
 });
 
-import { gardenNeeds } from "./needs";
+import { gardenNeeds, lightsOf, wholeLightsOf } from "./needs";
 import type { Lanterns } from "./useLanterns";
 
 const read = (bySource: Record<string, number>): Lanterns => ({
@@ -18,6 +18,13 @@ const read = (bySource: Record<string, number>): Lanterns => ({
 });
 
 describe("forms by type", () => {
+  it("a reader keyed by whole kinds gets no form type: the Stage's own light is left out, the Hall keeps \"form\"", () => {
+    expect(lightsOf("stage")).toEqual(["form:investor-interest"]);
+    expect(wholeLightsOf("stage")).toEqual([]);
+    expect(wholeLightsOf("hall")).toContain("form");
+    expect(wholeLightsOf("hall").every((s) => !s.startsWith("form:"))).toBe(true);
+  });
+
   it("a membership request lights the Hall and never the Stage", () => {
     const n = gardenNeeds(read({ form: 1, "form:membership-request": 1 }));
     expect(n.lantern.stage).toBe("dark");

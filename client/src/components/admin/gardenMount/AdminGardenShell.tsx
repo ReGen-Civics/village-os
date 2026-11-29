@@ -343,10 +343,13 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         {find ? (
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage
+          // The rail column takes the work's own gutter (24 px from sm up), whoever draws the rail: the shell's, or a
+          // place's own rail that the kit portals into this slot.
+          className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6"
           panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={{ mayTurnOn: true, href: "/admin?tab=variables&variable=platform.admin_guide_dock" }} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           barLabel={t({ message: "Find and the guide", context: "admin garden, the side panel's bar on a phone" })}
-          rail={Rail && ground ? <div className="pl-4 sm:pl-6" data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
+          rail={Rail && ground ? <div data-garden-rail=""><Rail tab={tab} view={openView?.view ?? null} params={openView?.params ?? {}} onOpenTab={onOpenTab} onOpenView={(v, p) => onOpenView?.(ground, v, p)} /></div> : undefined}
           dock={PlaceDock ? <PlaceDock tab={tab} view={openView?.view ?? null} /> : undefined}
         >
           {work}
