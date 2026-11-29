@@ -11,7 +11,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useAdminRows, useCatalogRead, viewerOf } from "./moduleReads";
 import { moduleInLanguage } from "./moduleNames";
 import type { LibraryViewer } from "@shared/moduleSwitch";
-import Fireflies from "@/components/admin/garden/Fireflies";
+import { Fireflies } from "@/components/admin/garden";
 import { gardenSpriteUrl } from "@shared/gardenArt";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, H2, HINT, LEDE } from "@/components/journey/look";
 import ModuleTile, { type TileModule } from "./ModuleTile";

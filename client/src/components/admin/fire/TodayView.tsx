@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, CHIP_SOFT, EYEBROW, HINT, QUIET, STATEMENT } from "@/components/journey/look";
-import { GARDEN_PLACES } from "@/components/admin/garden/places";
+import { GARDEN_PLACES } from "@/components/admin/garden";
 import DecisionsLine from "@/components/reviewInbox/DecisionsLine";
 import { BlockedChip, BlockedWhy } from "@/components/reviewInbox/InboxRow";
 import { sourceText } from "@/components/reviewInbox/sourceWords";

@@ -7,7 +7,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { useGuideSpeaking } from "@/components/admin/garden/speaking";
+import { useGuideSpeaking } from "@/components/admin/garden";
 import type { BrochurePath } from "@shared/brochure";
 
 /** A story page with a switch of its own: every story page but the board's (shared/brochure.ts SWITCHABLE_PAGES). */

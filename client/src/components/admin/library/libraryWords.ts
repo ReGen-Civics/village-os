@@ -10,7 +10,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { useGuideSpeaking } from "@/components/admin/garden/speaking";
+import { useGuideSpeaking } from "@/components/admin/garden";
 
 export function useLibraryWords() {
   const { t } = useLingui();
