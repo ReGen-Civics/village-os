@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -113,7 +113,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
 
   const profiles = [
     { label: "chromium 1440", engine: "chromium", context: { viewport: { width: 1440, height: 900 } }, ip: "192.0.2.11", voice: toneWav, keyboard: true, workWithUs: true, doors: true },
-    { label: "chromium 390", engine: "chromium", context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, ip: "198.51.100.12", voice: silentWav },
+    { label: "chromium 390", engine: "chromium", context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, ip: "198.51.100.12", voice: silentWav, saveLater: true },
     { label: "webkit iPhone 13", engine: "webkit", context: { ...(pw.devices["iPhone 13"] ?? {}) }, ip: "203.0.113.13", spanish: true, workWithUs: true, doors: true },
     { label: "firefox 1280", engine: "firefox", context: { viewport: { width: 1280, height: 800 } }, ip: "192.0.2.14", optional: true },
   ].filter((p) => !only || only.includes(p.engine));
@@ -333,6 +333,9 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         await esCtx.close().catch(() => {});
       }
 
+      // 7b. Save and finish later: the resume link on the screen and in a letter, opened on a fresh browser.
+      if (p.saveLater) await saveLater(p, n);
+
       // 8. Work with us: the form filled and sent, and what the person sees after.
       if (p.workWithUs) await workWithUs(ctx, p, n);
 
@@ -381,6 +384,49 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         await page.waitForTimeout(1500);
         const clips = await page.locator("[data-voice-clip-take]").count();
         record(p.label, "answer clip", clips > 0 ? "passed" : "failed", `${clips} clip(s) beside the answer after Stop`);
+      }
+    }
+
+    async function saveLater(p, n) {
+      const who = { name: `Test Applicant ${n}s`, email: `test-applicant-${n}s-${stamp}@example.com` };
+      const ctx = await contextFor();
+      try {
+        await enterPortal(ctx, { baseUrl, timeoutMs: STEP_MS, token, entrancePass: null }, `${p.engine}-${n}-save`);
+        const page = await ctx.newPage();
+        await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+        await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
+        await page.locator("[data-stone-next]").first().click();
+        await fillStep(page, who);
+        const button = page.locator("[data-save-later-button]:visible").first();
+        if (!(await button.count())) {
+          record(p.label, "save later", "failed", "About you offers no Save and finish later");
+          return;
+        }
+        await button.click();
+        const saved = await page.locator("[data-save-later-saved]:visible, [data-save-later-problem]:visible").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
+        const problem = (await page.locator("[data-save-later-problem]:visible").first().innerText().catch(() => "")).trim();
+        const url = await page.locator("[data-resume-link]:visible").first().inputValue().catch(() => "");
+        if (!saved || problem || !url) {
+          record(p.label, "save later", "failed", `no resume link: ${problem || "nothing drawn after Save"}`);
+          return;
+        }
+        const panel = (await page.locator("[data-save-later-saved]").first().innerText()).replace(/\s+/g, " ");
+        record(p.label, "save later", "passed", `saved; the panel says: ${panel.slice(0, 200)}`);
+        const letter = await waitForLetter(mail, who.email, (l) => /resume|propose-a-role|draft/i.test(`${l.text ?? ""}${l.html ?? ""}`), 8000);
+        record(p.label, "save later letter", letter ? "passed" : "failed", letter ? `"${letter.subject}"` : "no letter with the resume link reached the address");
+        const fresh = await contextFor();
+        try {
+          const rp = await fresh.newPage();
+          await rp.goto(url.replace(/^https?:\/\/[^/]+/, baseUrl), { waitUntil: "load", timeout: STEP_MS });
+          const up = await rp.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
+          const name = up ? await rp.locator("#propose-name").inputValue().catch(() => "") : "";
+          const d = await whatIsDrawn(rp);
+          record(p.label, "resume on a fresh browser", name === who.name ? "passed" : "failed", up ? `the form stands on ${await stepNow(rp)} with the name ${JSON.stringify(name)}` : `no form: ${JSON.stringify(d)}`);
+        } finally {
+          await fresh.close().catch(() => {});
+        }
+      } finally {
+        await ctx.close().catch(() => {});
       }
     }
 
