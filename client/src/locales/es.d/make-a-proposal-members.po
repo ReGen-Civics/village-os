@@ -1,0 +1,93 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "SeatApplication, p"
+msgid "There is no proposal at this address."
+msgstr "No hay ninguna propuesta en esta dirección."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Sign in to make a proposal for this role"
+msgstr "Inicie sesión para hacer una propuesta para este rol"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Make a proposal for the roles you selected"
+msgstr "Haga una propuesta para los roles que eligió"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Make a proposal with your selection"
+msgstr "Haga una propuesta con su selección"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Already in your proposal: {appliedNames}."
+msgstr "Ya están en su propuesta: {appliedNames}."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Proposal sent. The founding team will be in touch."
+msgstr "Propuesta enviada. El equipo fundador se pondrá en contacto."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "CloseBeat, p"
+msgid "The record keeps fixed words for a role proposal, so it never names the member who applied. Members read the proposal on its own page."
+msgstr "El registro usa palabras fijas para una propuesta a un rol, así que nunca nombra al miembro que la hizo. Los miembros leen la propuesta en su propia página."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Your proposal reaches the founding team, who will be in touch."
+msgstr "Su propuesta llega al equipo fundador, que se pondrá en contacto."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Make a proposal for this role"
+msgstr "Haga una propuesta para este rol"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Send my proposal"
+msgstr "Enviar mi propuesta"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role draft step"
+msgid "Make a proposal"
+msgstr "Hacer una propuesta"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "proposal wizard"
+msgid "Make a proposal for a role"
+msgstr "Haga una propuesta para un rol"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "ProposalWizard, Link"
+msgid "Open the proposal"
+msgstr "Abrir la propuesta"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Make a proposal for this role"
+msgstr "Haga una propuesta para este rol"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Proposals are closed right now. Your selection stays here, and you can make a proposal when they open."
+msgstr "Las propuestas están cerradas ahora. Su selección se queda aquí y puede hacer una propuesta cuando abran."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "role card"
+msgid "Make a proposal for this role: {role}"
+msgstr "Haga una propuesta para este rol: {role}"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "SeatPicksField, p"
+msgid "This village has no roles in its org chart yet, so there is nothing to make a proposal for."
+msgstr "Esta aldea todavía no tiene roles en su organigrama, así que no hay nada para qué hacer una propuesta."
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgid "Make a proposal for these {pickCount} roles"
+msgstr "Haga una propuesta para estos {pickCount} roles"
+
+# needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
+msgctxt "SearchBar, span"
+msgid ", and nobody holds this yet. Make a proposal for this role."
+msgstr ", y nadie tiene este rol todavía. Haga una propuesta para este rol."

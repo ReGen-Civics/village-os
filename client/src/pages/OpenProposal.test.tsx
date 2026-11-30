@@ -179,7 +179,7 @@ describe("the open proposal page", () => {
     expect((card.querySelector('[data-piece="purpose"]') as HTMLElement).textContent).toContain("Who the gate keeps out, and why.");
     // Read-only: nothing to add or remove, and no Apply act on a card read by the people deciding.
     expect(within(review).queryByRole("button", { name: /Remove this suggestion|I'd change this/ })).toBeNull();
-    expect(within(review).queryByRole("link", { name: /Apply for this role/ })).toBeNull();
+    expect(within(review).queryByRole("link", { name: /Make a proposal for this role/ })).toBeNull();
   });
 
   it("COMMITMENT: a decider reads what they propose, what the role pays at it, their ask and the coverage, in plain arithmetic (Rye, 14 Nov 2026)", async () => {
