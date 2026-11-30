@@ -1,0 +1,7 @@
+# Spanish for "Your move" at the Gate in the member garden (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the member garden's Gate count, 30 Nov 2026
+#: client/src/components/admin/gardenMount/MemberGarden.tsx
+msgctxt "member garden, the band's line when proposals wait on this person at the Gate"
+msgid "Your move: {moves} at the Gate."
+msgstr "Te toca: {moves} en el Portal."
