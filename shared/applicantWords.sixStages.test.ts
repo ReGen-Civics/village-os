@@ -45,7 +45,7 @@ describe("the applicant's six stages", () => {
   it("speaks the applicant's language", () => {
     const v = statusView("es", served({ sixStages: six("agreement") }));
     expect(v.stepWords).toBe("Acuerdo");
-    expect(v.move).toMatch(/contraoferta/);
+    expect(v.move).toMatch(/dos días hábiles/);
   });
 
   it("passes the refine form at References and proposal AND at the Final conversation, and its fixed line at Agreement", () => {
@@ -126,8 +126,10 @@ describe("the applicant's six stages", () => {
     // With a counter-offer to answer, the fixed line steps aside.
     expect(countered.refine).toBeNull();
     // Waiting, the circle is named from the village's own circles; none named reads "the circle".
-    expect(statusView("en", served({ sixStages: { ...six("agreement")!, anchorCircle: "Anchor Circle" } })).move).toBe("Your proposal is with the Anchor Circle for review. They'll accept it or send a counter-offer, right here.");
-    expect(statusView("en", served({ sixStages: six("agreement") })).move).toMatch(/^Your proposal is with the circle for review/);
+    expect(statusView("en", served({ sixStages: { ...six("agreement")!, anchorCircle: "Anchor Circle" } })).move).toBe("Your proposal is with the Anchor Circle. Each person in it says whether they consent within two business days; the whole step usually takes up to 7 days.");
+    expect(statusView("en", served({ sixStages: six("agreement") })).move).toMatch(/^Your proposal is with the circle\. /);
+    // The days come from the village's dial.
+    expect(statusView("en", served({ sixStages: { ...six("agreement")!, agreementDays: 12 } })).move).toMatch(/up to 12 days\.$/);
   });
 
   it("QA round 2: 'You are shortlisted' only when it was; invited without a shortlist reads otherwise", () => {

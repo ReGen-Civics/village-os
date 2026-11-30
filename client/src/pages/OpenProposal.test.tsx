@@ -297,7 +297,7 @@ describe("the open proposal page", () => {
     const adopt = (await screen.findByRole("button", { name: DECIDE_WORDS.adoptWhenASeatOpens })) as HTMLButtonElement;
     expect(screen.getByText(seatsWords)).toBeTruthy();
     expect(adopt.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Adopt them for when a place opens" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Accept them for when a place opens" }));
     expect(adopt.disabled).toBe(false);
     fireEvent.click(adopt);
     await waitFor(() => expect(asked).toContain(`POST /api/governance/open-proposals/${ID}/adopt`));
@@ -341,11 +341,12 @@ describe("the open proposal page", () => {
     expect(screen.getAllByRole("button", { name: DECIDE_WORDS.decline })).toHaveLength(1);
   });
 
-  it("once the circle has consented, the same click reads Record the adoption", async () => {
+  it("once the circle has consented, the same click still reads Accept the proposal (the lead, 30 Nov 2026)", async () => {
     answer = () => json({ proposal: served({ you: POWER }, "consented") });
     render(<OpenProposal />);
-    expect(await screen.findByRole("button", { name: CONSENT_WORDS.record })).toBeTruthy();
-    expect(screen.getByText(CONSENT_WORDS.recordLine)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: DECIDE_WORDS.adopt })).toBeTruthy();
+    expect(screen.getByText(DECIDE_WORDS.consentedLine)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: CONSENT_WORDS.record })).toBeNull();
   });
 
   it("declining asks first, then sends the kind no", async () => {
@@ -384,7 +385,7 @@ describe("the open proposal page", () => {
     render(<OpenProposal />);
     await heading();
     expect(screen.getAllByText("Declined on 2 Nov").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Adopted")).toBeNull();
+    expect(screen.queryByText("Accepted")).toBeNull();
     expect(screen.queryByRole("heading", { name: CONSENT_WORDS.heading })).toBeNull();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
   });

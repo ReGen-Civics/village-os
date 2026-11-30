@@ -571,7 +571,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                   />
                 ) : p.you.mayAdopt || p.you.mayDecline ? (
                   <>
-                    <p className="mt-1 text-foreground">{p.you.formerMember ? DW.formerMember : record ? consentWords().recordLine : DW.deciderLine}</p>
+                    <p className="mt-1 text-foreground">{p.you.formerMember ? DW.formerMember : record ? DW.consentedLine : DW.deciderLine}</p>
                     <div className="mt-4" data-applicant-note-field="">
                       <label htmlFor="op-note" className="mb-2 block text-sm font-semibold text-card-foreground">
                         {t`A note for the applicant (they will see this)`}
@@ -599,7 +599,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       <DecideDock
                         float={stage === null || stage === "agreement"}
                         label={DW.deciderHeading}
-                        note={adoptWaits ? t({ message: "Something waits before you can adopt. It is in the card further down.", context: "open proposal: the floating decision row on a phone" }) : undefined}
+                        note={adoptWaits ? t({ message: "Something waits before you can accept the proposal. It is in the card further down.", context: "open proposal: the floating decision row on a phone" }) : undefined}
                       >
                       <div className="flex flex-wrap gap-2">
                         {p.you.mayAdopt && (
@@ -613,7 +613,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
-                            {p.beforeAdopt?.seatsFull.length ? DW.adoptWhenASeatOpens : (record ?? DW.adopt)}
+                            {p.beforeAdopt?.seatsFull.length ? DW.adoptWhenASeatOpens : DW.adopt}
                           </button>
                         )}
                         {p.you.mayDecline && (
@@ -854,7 +854,7 @@ function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal[
           <p className="text-sm text-foreground">{left.seatsWords}</p>
           <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={forASeat} onChange={(e) => onForASeat(e.target.checked)} className="size-5" />
-            {t`Adopt them for when a place opens`}
+            {t`Accept them for when a place opens`}
           </label>
         </div>
       )}

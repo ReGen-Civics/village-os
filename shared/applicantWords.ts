@@ -310,7 +310,7 @@ export interface ApplicantMessages {
         /** Ruling 7: the final is written up; refine, then send the proposal to the anchor circle. */
         toCircle(anchor: string | null): string;
         /** Agreement with the anchor circle's answer still to come (its name from the village's circles). */
-        agreementWaiting(anchor: string | null): string;
+        agreementWaiting(anchor: string | null, days: number): string;
         /** Agreement with a counter-offer to answer, line by line. */
         agreement(anchor: string | null): string;
         start: string;
@@ -689,7 +689,8 @@ const en: ApplicantMessages = {
         referencesInMove: (role) => `Your references are in. ${role ?? "The team"} moves you to your final conversation next.`,
         final: (role) => (role ? `Book your final conversation with ${role}. It's a chance to connect with the source of this village. Bring your proposal as best you can, and keep refining it as you go.` : "Your final conversation opens here soon. It's a chance to connect with the source of this village. Keep refining your proposal as you go."),
         toCircle: (anchor) => `Your final conversation is written up. Refine your proposal, then send it to ${theCircle(anchor)}. It's fixed once you send it.`,
-        agreementWaiting: (anchor) => `Your proposal is with ${theCircle(anchor)} for review. They'll accept it or send a counter-offer, right here.`,
+        // The lead's words, 30 Nov 2026; the days from `org.agreement_step_days`.
+        agreementWaiting: (anchor, days) => `Your proposal is with ${theCircle(anchor)}. Each person in it says whether they consent within two business days; the whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}.`,
         agreement: (anchor) => `${cap(theCircle(anchor))} sent a counter-offer. Answer each change below, and we'll go back and forth until we agree.`,
         start: "Welcome! You start on the terms we agreed. Your tasks show up on your profile.",
       },
@@ -1079,7 +1080,7 @@ const es: ApplicantMessages = {
         referencesInMove: (role) => `Sus referencias ya llegaron. ${role ?? "El equipo"} le pasa ahora a su conversación final.`,
         final: (role) => (role ? `Reserve su conversación final con ${role}. Es una oportunidad para conectar con la fuente de esta aldea. Traiga su propuesta lo mejor que pueda, y siga mejorándola.` : "Su conversación final se abre aquí pronto. Es una oportunidad para conectar con la fuente de esta aldea. Siga mejorando su propuesta."),
         toCircle: (anchor) => `Su conversación final está escrita. Mejore su propuesta y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: ruling 7, 27 Nov 2026
-        agreementWaiting: (anchor) => `Su propuesta está con ${anchor ?? "el círculo"} para su revisión. Aquí verá si la acepta o le envía una contraoferta.`,
+        agreementWaiting: (anchor, days) => `Su propuesta está con ${anchor ? (/^(el|la)\s/i.test(anchor) ? anchor : `el ${anchor}`) : "el círculo"}. Cada persona en él dice si da su consentimiento en un plazo de dos días hábiles; todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}.`, // needs-native-review: the lead's words, 30 Nov 2026
         agreement: (anchor) => `${anchor ?? "El círculo"} le envió una contraoferta. Responda cada cambio abajo, y seguimos hasta llegar a un acuerdo.`,
         start: "¡Le damos la bienvenida! Usted empieza con los términos acordados. Sus tareas aparecen en su perfil.",
       },
@@ -1351,6 +1352,8 @@ export interface StatusServedForView {
     average?: number;
     /** Ruling 7: the final is written up, and the applicant may send the proposal to the anchor circle. */
     toCircle?: boolean;
+    /** How long the Agreement step usually takes, in days (`org.agreement_step_days`). Absent reads 7. */
+    agreementDays?: number;
   } | null;
 }
 
@@ -1522,7 +1525,7 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
               : atFinal
                 ? six.toCircle ? sw.move.toCircle(anchor) : sw.move.final(role)
                 : six.now === "agreement"
-                  ? hasOffer ? sw.move.agreement(anchor) : sw.move.agreementWaiting(anchor)
+                  ? hasOffer ? sw.move.agreement(anchor) : sw.move.agreementWaiting(anchor, six.agreementDays && six.agreementDays > 0 ? Math.round(six.agreementDays) : 7)
                   : sw.move.start;
     const applicantActs = !decided && (!!bookable || refsToDo || ((six.now === "references" || atFinal) && refineOpen) || (six.now === "agreement" && !!s.offer?.mayAnswer) || !!six.toCircle);
     // One button per action (the lead, 27 Nov 2026: "easy to see and click buttons so each stage for them is really

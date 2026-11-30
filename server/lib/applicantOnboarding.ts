@@ -78,7 +78,7 @@ import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
 import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
-import { stringVar } from "./variables";
+import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 
@@ -943,6 +943,8 @@ export async function applicantStagesOf(deps: ReviewDeps, ref: string): Promise<
   average?: number;
   /** The final is written up: the applicant may send the proposal to the anchor circle (ruling 7). */
   toCircle: boolean;
+  /** How long the Agreement step usually takes, in days (`org.agreement_step_days`, the lead, 30 Nov 2026). */
+  agreementDays: number;
 } | null> {
   if (kindOfRef(ref) !== "open") return null;
   const read = await trackFactsOf(deps, ref);
@@ -974,6 +976,7 @@ export async function applicantStagesOf(deps: ReviewDeps, ref: string): Promise<
     ...(await averageFor(deps, now)),
     // Ruling 7: the final is written up and the proposal waits for the applicant to send it to the anchor circle.
     toCircle: !decided && mayGoToCircle(read.facts),
+    agreementDays: numberVar("org.agreement_step_days"),
     refine: {
       open,
       // Fixed once the proposal is sent to the anchor circle (Agreement), never at the final's write-up (ruling 7).

@@ -527,7 +527,7 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         stages,
         now: "agreement",
         who: anchor,
-        next: `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then adopt it. A placer presses accept or counter on the circle's behalf.`,
+        next: `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then accept it. A placer presses accept or counter on the circle's behalf.`,
         primary: "decide",
       };
   }
@@ -571,7 +571,7 @@ export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null =
       : { stages, now: "references", who: placing, next: "Ask the member for references. This is their first long-term role.", primary: "ask_references" };
   }
   if (!followedUp) return { stages, now: "references", who: "The follow-up owners", next: "Each owner follows up with their reference and writes notes.", primary: "follow_up" };
-  return { stages, now: "agreement", who: "The people who adopt this application", next: "Read the follow-up notes, then adopt or decline on this page.", primary: "decide" };
+  return { stages, now: "agreement", who: "The people who accept this proposal", next: "Read the follow-up notes, then accept or decline the proposal on this page.", primary: "decide" };
 }
 
 /** The order of the admin list: by stage, then by the day the application arrived. Never by anything about the person. */
@@ -627,10 +627,10 @@ export const ONBOARDING_WORDS = {
   },
   startNow: {
     button: "Start now",
-    ask: "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this.",
+    ask: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.",
     yes: "Start now",
     keep: "Not now",
-    chosen: "Ops chose to start now: their roles start the day they are adopted.",
+    chosen: "Ops chose to start now: their roles start the day they are accepted.",
   },
   startNowDone: "Start now is already chosen.",
   referencesAsked: "References were asked for. The applicant adds them from their status page.",
@@ -664,7 +664,7 @@ export const ONBOARDING_WORDS = {
   gatheredKicker: "Before the final conversation",
   gatheredShort: (role: string) => `Everything ${role} reads, as written.`,
   gatheredMore: "What this holds",
-  decideBelow: "Adopt or decline below.",
+  decideBelow: "Accept or decline the proposal below.",
   gatheredIntro: (role: string) => `Everything ${role} reads before the final conversation and the decision: each reference's follow-up notes and each conversation's scorecard. Nothing is totalled or ranked.`,
   gatheredHidden: "This view is for the role that makes the final call and the people who decide.",
   scorecardsHidden: "Scorecards open to you once you have added your own.",

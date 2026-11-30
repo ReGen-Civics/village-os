@@ -1031,7 +1031,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
         const id = await throughTheFlow(email);
         if (startNow) expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
         const { message, letter } = await adopt(id);
-        expect(message).toContain("Adopted. Their invitation went to them by email.");
+        expect(message).toContain("Accepted. Their invitation went to them by email.");
         if (startNow) {
           expect(message).toContain("Their roles start when they make their account, because Ops chose to start now.");
           expect(message).not.toContain("Their roles start on");

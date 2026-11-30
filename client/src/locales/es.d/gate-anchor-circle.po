@@ -1,0 +1,172 @@
+# Spanish for the Anchor Circle step's dial and the rename of "Adopt" to "Accept the proposal" (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Agreement step's usual days, 30 Nov 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.agreement_step_days, label"
+msgid "Days the step with the anchor circle usually takes"
+msgstr "Días que suele tomar el paso con el círculo ancla"
+
+# needs-native-review: the Agreement step's usual days, 30 Nov 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.agreement_step_days, description"
+msgid "How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say \"usually takes up to\" this many days. It only sets those words: it moves nothing and closes nothing."
+msgstr "Cuánto suele tomar el paso con el círculo ancla, desde el día en que se le envía una propuesta, incluida cualquier contraoferta. La carta de la persona solicitante y su página dicen \"suele tomar hasta\" esta cantidad de días. Solo fija esas palabras: no mueve nada ni cierra nada."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedEmailed"
+msgid "Accepted. Their invitation went to them by email. It works once and lasts {days} days. If it does not reach them, make a new one from this page."
+msgstr "Aceptada. Su invitación le llegó por correo. Sirve una sola vez y dura {days} días. Si no le llega, cree una nueva desde esta página."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedAccountOn"
+msgid "Accepted. That address already has an account here, so no invitation was needed: their roles start on {day}."
+msgstr "Aceptada. Esa dirección ya tiene una cuenta aquí, así que no hizo falta una invitación: sus roles empiezan el {day}."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedAccountWaits"
+msgid "Accepted for when a place opens. That address already has an account here, so no invitation was needed: their role starts once a place is free."
+msgstr "Aceptada para cuando se abra un lugar. Esa dirección ya tiene una cuenta aquí, así que no hizo falta invitación: su rol empieza en cuanto haya un lugar libre."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedAccount"
+msgid "Accepted. That address already has an account here, so no invitation was needed: their roles start on the season's first day."
+msgstr "Aceptada. Esa dirección ya tiene una cuenta aquí, así que no hizo falta invitación: sus roles empiezan el primer día de la temporada."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: notAPlace"
+msgid "This proposal was accepted, and its roles could not be set up. Nothing was changed. Read the roles on the chart, then try again."
+msgstr "Esta propuesta se aceptó, y sus roles no se pudieron configurar. No se cambió nada. Revise los roles en el organigrama e intente de nuevo."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "applicant onboarding: startNow.chosen"
+msgid "Ops chose to start now: their roles start the day they are accepted."
+msgstr "Ops eligió empezar ya: sus roles empiezan el día en que se acepta."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: noInvitation"
+msgid "There is no invitation to replace: they already made their account, or this proposal was not accepted."
+msgstr "No hay invitación que reemplazar: ya creó su cuenta, o esta propuesta no se aceptó."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal: the floating decision row on a phone"
+msgid "Something waits before you can accept the proposal. It is in the card further down."
+msgstr "Algo está pendiente antes de que pueda aceptar la propuesta. Está en la tarjeta más abajo."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adopt"
+msgid "Accept the proposal"
+msgstr "Aceptar la propuesta"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: decline"
+msgid "Decline the proposal"
+msgstr "Declinar la propuesta"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: seatsFull"
+msgid "Accepting now would promise a role nobody can start. You can accept them for when a place opens: we tell them their role starts then, never sooner."
+msgstr "Aceptar ahora prometería un rol que nadie puede empezar. Puede aceptarla para cuando se abra un lugar: le diremos que su rol empieza entonces, nunca antes."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: fromOutside"
+msgid "Proposed through the village's public page. Accepted, they hold these roles from the season's first day."
+msgstr "Propuesta a través de la página pública de la aldea. Si se acepta, ocupa estos roles desde el primer día de la temporada."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "applicant onboarding: decideBelow"
+msgid "Accept or decline the proposal below."
+msgstr "Acepte o decline la propuesta abajo."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgid "Accept them for when a place opens"
+msgstr "Aceptarla para cuando se abra un lugar"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedNotEmailed"
+msgid "Accepted."
+msgstr "Aceptada."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedAccountNow"
+msgid "Accepted. That address already has an account here, so no invitation was needed: their roles start today, because Ops chose to start now."
+msgstr "Aceptada. Esa dirección ya tiene una cuenta aquí, así que no hizo falta una invitación: sus roles empiezan hoy, porque Ops eligió empezar ya."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: deciderLine"
+msgid "You hold the power to place people in roles. Accept the proposal for the village, or decline it."
+msgstr "Usted tiene el poder de asignar personas a roles. Acepte la propuesta por la aldea, o declínela."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: moonEnded"
+msgid "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so."
+msgstr "La luna para la que se propuso ya terminó. Puede aceptarla para la luna en curso; la carta lo dirá."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: door"
+msgid "It is accepted or declined by a holder of the power to place people in roles."
+msgstr "La acepta o la declina quien tiene el poder de asignar personas a roles."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: formerMember"
+msgid "This address belongs to somebody who left the village. Welcoming a former member back is its own act, so this proposal is not accepted here. You can still decline it."
+msgstr "Esta dirección pertenece a alguien que dejó la aldea. Recibir de vuelta a un exmiembro es un acto aparte, así que esta propuesta no se acepta aquí. Aún puede declinarla."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: door"
+msgid "The village holds the power to place people in roles now, so nobody accepts this proposal on their own. It waits here until the village settles how it accepts one from outside."
+msgstr "La aldea tiene ahora el poder de asignar personas a roles, así que nadie acepta esta propuesta por su cuenta. Espera aquí hasta que la aldea decida cómo acepta una que viene de afuera."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: leftHeading"
+msgid "Before you can accept the proposal"
+msgstr "Antes de poder aceptar la propuesta"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "applicant onboarding: startNow.ask"
+msgid "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this."
+msgstr "¿Empieza el día en que se acepta, y no el primer día de reunión general de la próxima temporada? Esto lo decide Ops."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: status.adopted"
+msgid "Accepted"
+msgstr "Aceptada"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: door"
+msgid "Until the village holds the power to place people in roles, the founders and stewards accept or decline it."
+msgstr "Hasta que la aldea tenga el poder de asignar personas a roles, las personas fundadoras y los stewards la aceptan o la declinan."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptedAccountMoon"
+msgid "Accepted. That address already has an account here, so no invitation was needed: their roles start today, for this moon."
+msgstr "Aceptada. Esa dirección ya tiene una cuenta aquí, así que no hizo falta invitación: sus roles empiezan hoy, para esta luna."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: notAHolder"
+msgid "Accepting or declining a proposal is for a live holder of the power to place people in roles."
+msgstr "Aceptar o declinar una propuesta le corresponde a quien tiene hoy el poder de asignar personas a roles."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: appliedFromOutside"
+msgid "Applied through the village's public page. Accepted, they begin with a first cycle together."
+msgstr "Solicitó a través de la página pública de la aldea. Si se acepta, empieza con un primer ciclo juntos."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "admin gate, what a proposal waiting on the reader asks: adopt"
+msgid "You may accept the proposal, or decline it."
+msgstr "Puede aceptar la propuesta o declinarla."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: adoptWhenASeatOpens"
+msgid "Accept the proposal for when a place opens"
+msgstr "Aceptar la propuesta para cuando se abra un lugar"
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: fromOutsideMoon"
+msgid "Proposed through the village's public page, for this moon. Accepted, they hold these roles from acceptance (never before {from}) to the next new moon, {to}."
+msgstr "Propuesta a través de la página pública de la aldea, para esta luna. Si se acepta, ocupa estos roles desde la aceptación (nunca antes del {from}) hasta la próxima luna nueva, el {to}."
+
+# needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
+msgctxt "open proposal decide: consentedLine"
+msgid "The circle consented. Accept the proposal for the village."
+msgstr "El círculo dio su consentimiento. Acepte la propuesta por la aldea."

@@ -94,8 +94,8 @@ export function whoseMove(status: ApplicationStatus, you: { isCandidate?: boolea
   switch (status) {
     case "awaiting-holder":
       return you?.holdsThePower && !mine
-        ? "Yours: read it, then adopt it or put it to the village."
-        : "A holder of the power to place people in roles: they read it, then adopt it or put it to the village.";
+        ? "Yours: read it, then accept the proposal or put it to the village."
+        : "A holder of the power to place people in roles: they read it, then accept the proposal or put it to the village.";
     case "voting":
       return "The village's: it is voting.";
     case "adopted":

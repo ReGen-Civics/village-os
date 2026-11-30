@@ -29,7 +29,7 @@ import { languageOf } from "./applicantLanguage";
 import { applicantTrackFactsOf } from "./applicantOnboarding";
 import { stepBookingOf } from "./applicationReview";
 import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type TellDeps } from "./applicantUpdates";
-import { stringVar } from "./variables";
+import { numberVar, stringVar } from "./variables";
 import { referencesEditable } from "../repos/applicantOnboarding";
 import { wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { bookingLinksText } from "../../shared/interviewBooking";
@@ -174,6 +174,9 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
       followupRole: await roleWord(deps, stringVar(FOLLOWUP_ROLE_VARIABLE)),
       finalCallRole: await roleWord(deps, stringVar(FINAL_CALL_ROLE_VARIABLE)),
       anchorCircle: await review.anchorCircleName(pool),
+      // The Agreement letter's village and days (the lead, 30 Nov 2026): the brand's name and a dial, never typed here.
+      villageName: deps.projectName?.() ?? null,
+      agreementDays: numberVar("org.agreement_step_days"),
       referencesOpen: read.facts.refsAsked && !read.facts.refsGiven,
       // In already: never asked again (the lead, 27 Nov 2026). Only whether they are in and editable rides along.
       referencesIn: read.facts.refsGiven,
