@@ -221,7 +221,7 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     id: "store.investors",
     place: "store",
     label: "Investors",
-    counts: "How many people hold a key to the investor page. New interest is decided at the Gate and is not counted here.",
+    counts: "How many people hold a key to the investor page, and how many investor answers wait for a decision. New interest is decided where it arrives.",
     door: { place: "store", view: "investors" },
     // The keys decide who holds one; when they cannot be read the answers do, as on the Stage (`FALLBACK_READS`).
     reads: ["investorInterest", "investorKeys"],

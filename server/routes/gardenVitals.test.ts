@@ -266,7 +266,7 @@ describe("the Store's vitals (the command centre, Rye 30 Nov 2026: \"That's an a
   });
   it("investors: an account or a proven address accepted holds a key; an unproven yes, an open ask or another form does not", async () => {
     const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
-    expect(body.vitals["store.investors"].fact).toEqual({ holders: 2, fromKeys: true });
+    expect(body.vitals["store.investors"].fact).toEqual({ holders: 2, fromKeys: true, waiting: 1 });
   });
   it("investors is not an applicant vital: an agent account is refused by the room's own read, not by the vital", async () => {
     const v = GARDEN_VITALS.find((x) => x.id === "store.investors")!;
@@ -279,7 +279,7 @@ describe("investors: the keys decide, the answers when the keys cannot be read (
     override = { investorKeys: { status: 200, body: { keys: [(HAPPY.investorKeys.body as { keys: unknown[] }).keys[0]] } } };
     try {
       const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
-      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 1, fromKeys: true } });
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 1, fromKeys: true, waiting: 1 } });
     } finally {
       override = {};
     }
@@ -298,7 +298,7 @@ describe("investors: the keys decide, the answers when the keys cannot be read (
     override = { investorKeys: keys };
     try {
       const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
-      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 2, fromKeys: false } });
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 2, fromKeys: false, waiting: 1 } });
     } finally {
       override = {};
     }

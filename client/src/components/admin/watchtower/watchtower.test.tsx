@@ -33,7 +33,7 @@ const HAPPY: VitalAnswers = {
   "store.invoices": { state: "known", fact: { count: 2, atLeast: false } },
   "store.outstanding": { state: "known", fact: { tokens: [{ token: "seeds", amount: 40 }], issuesAtLaunch: false } },
   "store.flow": { state: "known", fact: { in: [], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }] } },
-  "store.investors": { state: "known", fact: { holders: 5, fromKeys: true } },
+  "store.investors": { state: "known", fact: { holders: 5, fromKeys: true, waiting: 3 } },
   "tower.mail": { state: "known", fact: { kind: "live" } },
   "tower.troubles": { state: "known", fact: { count: 2, atLeast: false } },
   "tower.waiting": { state: "known", fact: { count: 0, atLeast: false } },
@@ -153,6 +153,8 @@ describe("the Sun Watchtower's page", () => {
     expect(tile("store.invoices").textContent).toContain("2");
     expect(tile("store.flow").textContent).toContain("out");
     expect(tile("store.investors").textContent).toContain("5 hold a key");
+    // New interest is counted here too (the lead, 30 Nov 2026), from the same read.
+    expect(tile("store.investors").textContent).toContain("3 investors wait for an answer.");
     expect(tile("greenhouse.season").textContent).toContain("Dry Season");
     expect(tile("ceiba.road").textContent).toContain("5 of 14 stones walked");
     expect(tile("ceiba.road").textContent).toContain("3 things still hold the vote back.");
