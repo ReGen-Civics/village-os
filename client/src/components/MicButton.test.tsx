@@ -46,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   delete (document as any).featurePolicy;
 });
 
@@ -76,6 +77,8 @@ describe("MicButton", () => {
   });
 
   it("names the connection when speech fails offline", async () => {
+    // Offline for real: online, a `network` refusal means the browser's speech service is missing (MicButton.silentEngine.test.tsx).
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const MicButton = await loadButton();
     render(<MicButton onText={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Speak instead of typing" }));

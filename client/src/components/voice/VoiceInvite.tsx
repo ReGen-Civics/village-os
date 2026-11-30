@@ -30,6 +30,7 @@ import { useVoiceRecorder, voiceSupport, type FinishedTake } from "./useVoiceRec
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { VoiceDrafting } from "./VoiceDrafts";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
+import { useServerWritesDown } from "./voiceWriteDownStore";
 /** The page mounts the clips beside its answers from here too (components/voice/VoiceClips.tsx). */
 export { VoiceClipsProvider } from "./VoiceClips";
 export { useAskBeforeLeaving } from "./useVoiceRecorder";
@@ -152,7 +153,9 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
     const transcript = take.words ? (v.transcript.trim() ? `${v.transcript.trimEnd()}\n\n${take.words}` : take.words) : v.transcript;
     onChange({ ...v, takes: [...v.takes, { blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }], transcript });
   };
-  const recorder = useVoiceRecorder(took);
+  // The server writes the take down: no browser engine on the same microphone while it records.
+  const serverWrites = useServerWritesDown();
+  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS, { words: !serverWrites });
   // The live region speaks at the start, at the near-end warning and at the stop, never the running time (a11y sweep P2-10).
   const wasRecording = useRef(false);
   const [stopped, setStopped] = useState(false);

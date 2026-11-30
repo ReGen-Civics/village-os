@@ -244,7 +244,11 @@ export interface TranscribeAttempt {
 }
 
 export type TranscribeResult =
-  | { ok: true; text: string; by: TranscriptionProviderId }
+  /**
+   * `silent`: the recording held no sound at all (silenceGate, below), so no service was asked and `text` is empty;
+   * `by` is then the service that would have been asked first.
+   */
+  | { ok: true; text: string; by: TranscriptionProviderId; silent?: true }
   | { ok: false; reason: "off" | "refused" | "failed" | "cancelled"; tried?: TranscribeAttempt[] };
 
 /** A code as it may be logged: a short run of letters, digits and `_.:-`, nothing else. */
@@ -478,7 +482,8 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
   try {
     if (!scratch) return failed("files", "scratch");
     const source = path.join(scratch, `in.${input.kind}`);
-    const wav = path.join(scratch, "in.wav");
+    // Never in.wav: a WAV upload is named that, and ffmpeg would overwrite its own input (exit-234).
+    const wav = path.join(scratch, "for-whisper.wav");
     const out = path.join(scratch, "out");
     try {
       if (input.bytes) await fs.promises.writeFile(source, input.bytes);
@@ -510,6 +515,65 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
 }
 
 /**
+ * A RECORDING WITH NO SOUND IN IT IS SAID, NEVER "WRITTEN DOWN" (Rye, 30 Nov 2026: two takes on the voice card each
+ * said "Your words are in the box" and the box held only "you"). Measured locally with the image's own whisper.cpp
+ * and model: a browser take of real speech comes back word for word, and five seconds of digital silence comes back
+ * as exactly "you". Whisper writes a word it never heard when it is handed no sound (hosted Whisper does the same,
+ * often "Thank you."), and the page put that word in the person's box as theirs.
+ *
+ * So before any service is asked, ffmpeg reads the recording's loudest moment (volumedetect). At or below
+ * SILENT_MAX_DB nothing was heard (digital silence reads about -91 dB; a quiet voice peaks far above -60), no service
+ * is asked, and the answer is empty and marked `silent`. Where ffmpeg cannot read the level (absent, slow, an odd
+ * file), the gate stands aside and the recording goes on as before: it may never stop a recording that has sound.
+ */
+export const SILENT_MAX_DB = -60;
+
+/** The loudest moment of a recording in dB, or null when it cannot be read. Never throws. */
+export async function loudestDb(input: TranscribeInput, timeoutMs = 15_000): Promise<number | null> {
+  if (!(await ffmpegAvailable().catch(() => false))) return null;
+  let source: string;
+  try {
+    source = input.bytes ? "pipe:0" : uploadedFilePath(input.path);
+  } catch {
+    return null;
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    let err = "";
+    const finish = (v: number | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(v);
+    };
+    let p: ReturnType<typeof spawn>;
+    try {
+      p = spawn(ffmpegBinary(), ["-nostdin", "-hide_banner", "-nostats", "-i", source, "-vn", "-af", "volumedetect", "-f", "null", "-"], { stdio: [input.bytes ? "pipe" : "ignore", "ignore", "pipe"] });
+    } catch {
+      return finish(null);
+    }
+    const timer = setTimeout(() => {
+      p.kill("SIGKILL");
+      finish(null);
+    }, timeoutMs);
+    p.on("error", () => finish(null));
+    p.stderr?.on("data", (d: Buffer) => {
+      if (err.length < 64_000) err += d.toString("utf8");
+    });
+    p.on("exit", (code) => {
+      if (code !== 0) return finish(null);
+      const m = /max_volume:\s*(-?inf|-?[\d.]+)\s*dB/.exec(err);
+      if (!m) return finish(null);
+      finish(m[1].endsWith("inf") ? -Infinity : Number(m[1]));
+    });
+    if (input.bytes && p.stdin) {
+      p.stdin.on("error", () => undefined);
+      p.stdin.end(input.bytes);
+    }
+  });
+}
+
+/**
  * Write one recording down: ask each provider in order until one answers.
  * Never throws. A refusal (a 4xx: a bad key) and a failure both move on to
  * the next, so a lapsed key falls back to the server's own Whisper under
@@ -518,10 +582,14 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
  */
 export async function transcribeTake(
   input: TranscribeInput,
-  deps: { providers?: readonly ReadyProvider[]; pool?: Pool; fetchImpl?: TranscribeFetch; runLocal?: LocalRun } = {},
+  deps: { providers?: readonly ReadyProvider[]; pool?: Pool; fetchImpl?: TranscribeFetch; runLocal?: LocalRun; level?: (input: TranscribeInput) => Promise<number | null> } = {},
 ): Promise<TranscribeResult> {
   const providers = deps.providers ?? (deps.pool ? await providersNow(deps.pool) : []);
   if (!providers.length) return { ok: false, reason: "off" };
+  // No sound at all: nothing is asked, and the page says so in place of a word nobody said (SILENT_MAX_DB above).
+  const peak = await (deps.level ?? loudestDb)(input).catch(() => null);
+  if (cancelled(input.signal)) return { ok: false, reason: "cancelled" };
+  if (peak !== null && peak <= SILENT_MAX_DB) return { ok: true, text: "", by: providers[0].id, silent: true };
   let reason: "refused" | "failed" = "failed";
   const tried: TranscribeAttempt[] = [];
   for (const p of providers) {

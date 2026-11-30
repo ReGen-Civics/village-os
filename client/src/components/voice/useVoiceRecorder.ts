@@ -30,30 +30,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
+import { VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
   typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
 
-/** The recording types to try, best first: WebM or Ogg where the engine is Chrome's or Firefox's. */
-const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-/**
- * Safari (and every browser on an iPhone, which all run Safari's engine) first
- * tries MP4, its own format: newer Safari also says yes to WebM, and a WebM it
- * records is the one its own player and an older iPhone are least sure to play.
- */
-const APPLE_TYPES = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
-/**
- * Speech needs far less than music: 64 kbit/s keeps a voice clear and makes five
- * minutes about 2.4 MB, well inside VOICE_NOTE_MAX_BYTES and quick to send on a
- * phone. Browsers left to themselves chose 128 kbit/s or more.
- */
-export const VOICE_BITS_PER_SECOND = 64_000;
-
-/** Safari's engine, on a Mac or any iPhone browser: Apple names itself the vendor. */
-export function appleEngine(): boolean {
-  return typeof navigator !== "undefined" && /apple/i.test(navigator.vendor ?? "") && typeof (window as any).chrome === "undefined";
-}
+// The recording format is shared with the voice button's server take (components/form/dictation.ts).
+export { VOICE_BITS_PER_SECOND, appleEngine, pickType } from "@/components/form/dictation";
 
 /** The microphone may be used here: the page's Permissions-Policy, when the browser can say. */
 function policyAllowsMic(): boolean {
@@ -73,18 +57,6 @@ export function voiceSupport(): { record: boolean; words: boolean } {
   return { record, words: !!speechEngine() };
 }
 
-/** The first recording type this browser takes, in the order that suits its engine. */
-export function pickType(): string | undefined {
-  const MR = (window as any).MediaRecorder;
-  if (typeof MR?.isTypeSupported !== "function") return undefined;
-  return (appleEngine() ? APPLE_TYPES : TYPES).find((t) => {
-    try {
-      return MR.isTypeSupported(t);
-    } catch {
-      return false;
-    }
-  });
-}
 
 /** While `when` holds, closing or reloading the page asks first (the browser's own question). */
 export function useAskBeforeLeaving(when: boolean) {
@@ -130,7 +102,11 @@ export function buzz(): void {
   }
 }
 
-export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS) {
+/**
+ * `words: false` records without asking the speech engine at all: the voice button's fallback, used once the engine
+ * is known to be silent on this page, where the server writes the words down instead (components/form/dictation.ts).
+ */
+export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS, { words: askEngine = true }: { words?: boolean } = {}) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [live, setLive] = useState("");
@@ -151,10 +127,15 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const finals = useRef("");
   const interim = useRef("");
   const hearing = useRef(true);
+  /** Engine sessions in a row that ended without ever starting to listen or hearing a word. */
+  const silentEnds = useRef(0);
   const onTakeRef = useRef(onTake);
   onTakeRef.current = onTake;
   const limit = useRef(maxSeconds);
   limit.current = maxSeconds;
+  // Read when each take starts: the page may learn after its first draw that the server writes the words down.
+  const askEngineRef = useRef(askEngine);
+  askEngineRef.current = askEngine;
 
   const release = () => {
     if (timer.current !== null) window.clearInterval(timer.current);
@@ -192,11 +173,22 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const listen = () => {
     const SR = speechEngine();
     if (!SR || !hearing.current || !on.current) return;
+    // Already found silent on this page (another box asked it): the recording carries on, and the card says no words will appear.
+    if (engineSilent()) {
+      hearing.current = false;
+      setNoWords(true);
+      return;
+    }
+    let began = false;
     const r = new SR();
     r.lang = speechLang();
     r.continuous = true;
     r.interimResults = true;
+    r.onstart = r.onaudiostart = () => {
+      began = true;
+    };
     r.onresult = (e: any) => {
+      began = true;
       if (!on.current) return;
       let now = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -212,11 +204,24 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
       const code = String(e?.error ?? "");
       // No speech yet, or our own stop: nothing to say. Anything else means it cannot write down this take.
       if (code === "no-speech" || code === "aborted") return;
+      if (serviceMissing(code)) markEngineSilent();
       hearing.current = false;
       if (on.current) setNoWords(true);
     };
     // The engine ends itself on a pause in some browsers: start it again while the recording lasts.
     r.onend = () => {
+      // An engine with no service behind it (Opera, a Chromium without Google's) ends at once without a word or an
+      // error. Restarted every 150ms it would spin for the whole take: twice in a row and it is let go, and every box on
+      // the page knows (components/form/dictation.ts).
+      if (!began && on.current && hearing.current) {
+        silentEnds.current += 1;
+        if (silentEnds.current >= 2) {
+          markEngineSilent();
+          hearing.current = false;
+          setNoWords(true);
+          return;
+        }
+      } else if (began) silentEnds.current = 0;
       // Words still unsettled when a session ends are kept, never dropped when the next one starts.
       if (interim.current) {
         finals.current = finals.current ? `${finals.current} ${interim.current}` : interim.current;
@@ -258,7 +263,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     setLive("");
     finals.current = "";
     interim.current = "";
-    hearing.current = true;
+    hearing.current = askEngineRef.current;
+    silentEnds.current = 0;
     asked.current = null;
     warnedRef.current = false;
     setWarned(false);
@@ -357,8 +363,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
       stopFor("limit");
     }, limit.current * 1000);
     // No speech engine at all (Firefox): the recording runs, and the person is told the words will not appear.
-    if (!speechEngine()) setNoWords(true);
-    listen();
+    if (!speechEngine() && askEngineRef.current) setNoWords(true);
+    if (askEngineRef.current) listen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
