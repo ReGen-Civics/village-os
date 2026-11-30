@@ -28,6 +28,7 @@ import {
   providerOrder,
   resetLocalWhisperCheck,
   transcribeLocally,
+  whisperArgs,
   transcribeTake,
   transcribeWithHttp,
   triedField,
@@ -158,10 +159,19 @@ describe("falling back", () => {
   });
 });
 
+describe("the server's own Whisper is never told the page's language", () => {
+  it("runs with -l auto whatever the page's language, so English on a Spanish page is written in English", () => {
+    const args = whisperArgs({ bin: "/w", model: "/m.bin", threads: 3 }, "/in.wav", "/out");
+    expect(args.slice(args.indexOf("-l"), args.indexOf("-l") + 2)).toEqual(["-l", "auto"]);
+    expect(args).not.toContain("es");
+    expect(args).not.toContain("en");
+  });
+});
+
 describe("the form each provider reads", () => {
   const formOf = async (init: { headers: Record<string, string>; body: Uint8Array }) => new Response(init.body, { headers: { "content-type": init.headers["Content-Type"] } }).formData();
 
-  it("Groq: Whisper large-v3-turbo, the page's language, JSON back, and the one recording; nothing else", async () => {
+  it("Groq: Whisper large-v3-turbo, JSON back, and the one recording; nothing else, and never a forced language", async () => {
     const seen: any[] = [];
     const got = await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm", lang: "es-CR" }, { def: HTTP_PROVIDERS.groq, key: "gsk-test-not-real" }, (async (url: string, init: any) => {
       seen.push({ url, init });
@@ -171,9 +181,10 @@ describe("the form each provider reads", () => {
     expect(seen[0].url).toBe("https://api.groq.com/openai/v1/audio/transcriptions");
     expect(seen[0].init.headers.Authorization).toBe("Bearer gsk-test-not-real");
     const form = await formOf(seen[0].init);
-    expect(Array.from(form.keys()).sort()).toEqual(["file", "language", "model", "response_format"]);
+    // The page is Spanish; the speaker may not be. Whisper detects it (30 Nov 2026: English forced to Spanish was garbled).
+    expect(Array.from(form.keys()).sort()).toEqual(["file", "model", "response_format"]);
     expect(form.get("model")).toBe("whisper-large-v3-turbo");
-    expect(form.get("language")).toBe("es");
+    expect(form.get("language")).toBeNull();
     expect(Buffer.from(await (form.get("file") as File).arrayBuffer()).equals(TINY_WEBM_OPUS)).toBe(true);
   });
 
