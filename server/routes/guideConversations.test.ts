@@ -412,9 +412,11 @@ describe("the guide's golden conversations", () => {
     expect(MONEY_MODULE, "a module that carries money").toBeTruthy();
   });
 
-  it("reads only through a reader the tool layer allows, and names the two it has", async () => {
+  it("reads only through a reader the tool layer allows, and names the three it has", async () => {
     const c = await hold(GOLDEN[0]);
-    expect(c.sent[0].tools.map((t: any) => t.name).sort()).toEqual(["admin_find", "org_chart"]);
+    // The third, on purpose: Rye, 30 Nov 2026 (Q2), "the can have the number and information so they can tell me if I
+    // ask for it and help me process the MANY applications" (server/lib/guideApplications.ts, read as the asker).
+    expect(c.sent[0].tools.map((t: any) => t.name).sort()).toEqual(["admin_find", "applications", "org_chart"]);
   });
 });
 
