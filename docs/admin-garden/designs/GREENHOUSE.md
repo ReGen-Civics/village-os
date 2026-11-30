@@ -1,6 +1,6 @@
 # The Greenhouse: every game control, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-whole` (read only; its checkout is `wt/garden-whole-2` at `6c8205da`, one merge past the `b23072f3` the Hall was read at), against `docs/DESIGN_RULE.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md` and `WEAVE.csv`, `lanes\frame-scarlet\WALK-LIST.md` and `ROUTE-HOMES.md`, `lanes\PARITY-LEDGER-195.md`, the end-test baseline (`end-test\FINDINGS.md`) and the mounted garden's findings (`end-test\FINDINGS-garden-a79324b.md`). It follows `design\HALL.md` in shape and in its rules.
+Design only. Written 28 Nov 2026 against main at `6c8205da`.
 
 Rules this design keeps: no permission changes and no new server gates; no dial changes its key or its stored value; every write goes through the route it goes through today, as the person; a change that binds the village says so before the press; nothing is scored, ranked or counted about a person; with `platform.admin_garden` off, nothing anyone sees changes.
 
@@ -723,7 +723,7 @@ Read against the four gates. Approved to build in the order of 5.3, with the rul
 | Q15 | Keep both. | |
 | Q16 | Not now. Nothing on `/modules/:id` is retired. | Listed. |
 | Q17 | Neither is enough alone, and "one more press on a first visit" is not accepted: it is the same cost that makes three of the end test's tasks one press longer in the garden. The cure is the frame's: each place's plaque shows its rooms as a quick row on hover and on keyboard focus, so any room is one press from the Grounds on a desktop, as the old rail was. On a phone the old shell already takes two. The Desk lens rows and the remembered return stay as well. Sent to the frame and garden lanes as a requirement for every place. | |
-| Q18 | Transcript correction: yes, in its room, with what it changes said above. The library sweep and library credits both move value (both are among the six value routes named in the agent money finding), so they are the Store's: each is a slip that says what moves, from where to where, and asks once, pressed by a person only. Remapping a season's goal links: after a read of its handler, in the Season step. | Listed: two value controls that had no page, built in the Store. |
+| Q18 | Transcript correction: yes, in its room, with what it changes said above. The library sweep and library credits both move value (both are value routes; since 28 Nov an agent can never call them), so they are the Store's: each is a slip that says what moves, from where to where, and asks once, pressed by a person only. Remapping a season's goal links: after a read of its handler, in the Season step. | Listed: two value controls that had no page, built in the Store. |
 | Q19 | Confirmed: the Store's, with a door from the Season view. | |
 
 ### What the builder does first
@@ -744,7 +744,7 @@ Steps 1 to 5 of 5.3: the door opens the Greenhouse and stays in the garden; the 
 
 He saw the first mock-up of the shelf, whose tiles had no pictures, beside today's Module Library. His words: "I want the module cards from before to carry over with their images and summary text on the card."
 
-So 2.3's tiles are today's module cards: each module shows its picture, its name and its one or two line summary, with its state in words on the card. The four rows, the Next card and the count line stand. Where a module has no painting today, its coloured card with a glyph stays. The page follows the skeleton in `showing\PASS-2.md`: the work takes two thirds and the side panel (Find anything and Scarlet) the other third. The builder has this.
+So 2.3's tiles are today's module cards: each module shows its picture, its name and its one or two line summary, with its state in words on the card. The four rows, the Next card and the count line stand. Where a module has no painting today, its coloured card with a glyph stays. The page follows the layout skeleton: the work takes two thirds and the side panel (Find anything and Scarlet) the other third. The builder has this.
 
 ---
 

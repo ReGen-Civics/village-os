@@ -91,7 +91,7 @@ afterAll(async () => {
 });
 
 async function vitalsAs(who: string, headers: Record<string, string> = {}, query = ""): Promise<{ status: number; body: any }> {
-  const r = await fetch(`${base}/api/admin/garden/vitals${query}`, { headers: { ...(who ? { authorization: `Bearer ${who}` } : {}), ...headers } });
+  const r = await fetch(`${base}/api/admin/garden/vitals${query}`, { headers: { ...(who ? { authorization: `Bearer ${who}` } : {}), ...headers } }); // module-review-ok: a test calling its own local server, never an outside host
   return { status: r.status, body: await r.json() };
 }
 
