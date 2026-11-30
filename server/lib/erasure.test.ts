@@ -492,6 +492,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "wallet-challenges",
       "concierge-queries",
       "contact-requests",
+      "investor-access",
       "intents",
       "module-records",
       "member-agent",

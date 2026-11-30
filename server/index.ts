@@ -7782,10 +7782,14 @@ async function startServer() {
     // and used to DELETE the whole table: a raised hand arriving in the gap
     // was erased and both requests answered 200 (store-db.ts, 0123). The 404
     // now comes from the delete itself, so the cache cannot disagree with it.
+    // An investor answer takes the key its acceptance opened with it (server/routes/investorAccess.ts). Closed
+    // first, so a failure leaves the answer on the desk and the door shut, never a key with no answer behind it.
+    const gone = (submissionsRepo.all() as any[]).find((s) => s.id === String(req.params.id)) ?? null;
+    const keyClosed = gone ? await investorAccess.answerDeleted(gone) : false;
     if (!(await submissionsRepo.remove([String(req.params.id)]))) {
       return res.status(404).json({ error: "Not found" });
     }
-    res.json({ success: true });
+    res.json({ success: true, ...(keyClosed ? { keyClosed } : {}) });
   });
 
   // Admin: move a submission along its pipeline. Accepting a proposal folds it
@@ -17889,7 +17893,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   // Who may read the investor page: an interest form for everybody else, accepted on the submissions desk (server/routes/investorAccess.ts).
-  const investorAccess = registerInvestorAccess(app, { getPool, gateOn: () => boolVar("investors.gate"), secret: AUTH_TOKEN_SECRET, authedUser, isAdmin, clientIp, overLimit, submissions: submissionsRepo, alert: (entry) => { commsSink.fire(formSubmittedTrigger(entry.type, entry.id, entry.data)); const to = recipientsForType(entry.type); if (to.length) void sendResendEmail({ to, origin: "forms.team_alert", subject: `[${notifyDeps.projectName()}] New ${entry.type} submission from ${greetingName(entry.data)}`, html: buildSubmissionEmailHtml(entry.type, entry.data, `${notifyDeps.origin()}/admin`) }).catch(() => null); } });
+  const investorAccess = registerInvestorAccess(app, { getPool, gateOn: () => boolVar("investors.gate"), secret: AUTH_TOKEN_SECRET, authedUser, isAdmin, clientIp, overLimit, submissions: submissionsRepo, mayModerate: (req, res) => guardCapability(req, res, "intake.moderate"), nameOf: async (id) => { const m = await members.byId(id); return m ? String((m as any).name ?? "") || null : null; }, alert: (entry) => { commsSink.fire(formSubmittedTrigger(entry.type, entry.id, entry.data)); const to = recipientsForType(entry.type); if (to.length) void sendResendEmail({ to, origin: "forms.team_alert", subject: `[${notifyDeps.projectName()}] New ${entry.type} submission from ${greetingName(entry.data)}`, html: buildSubmissionEmailHtml(entry.type, entry.data, `${notifyDeps.origin()}/admin`) }).catch(() => null); } });
 
   // Public: gated investor doc request
   app.post("/api/investor-docs/request", async (req, res) => {

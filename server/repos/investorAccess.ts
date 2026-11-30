@@ -37,3 +37,51 @@ export async function revokeAccess(db: Pool, h: AccessHolder): Promise<boolean> 
   const [r] = await db.query("DELETE FROM investor_access WHERE access_key = ?", [accessKeyOf(h)]);
   return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
 }
+
+/** One key to the investor page, as the Stage reads it. */
+export interface AccessKey {
+  /** `user:<id>` or `visitor:<sha256>`: the key the close act names. */
+  key: string;
+  kind: "account" | "visitor";
+  userId: string | null;
+  /** The proven address, for a visitor's key. */
+  emailKey: string | null;
+  /** The answer whose acceptance opened it. */
+  submissionId: string | null;
+  grantedAt: string;
+}
+
+/** Every key, oldest first: the people the team let in. */
+export async function listAccess(db: Pool): Promise<AccessKey[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT access_key, user_id, email_key, submission_id, granted_at FROM investor_access ORDER BY granted_at, access_key",
+  );
+  return rows.map((r) => ({
+    key: String(r.access_key),
+    kind: r.user_id != null ? "account" : "visitor",
+    userId: r.user_id == null ? null : String(r.user_id),
+    emailKey: r.email_key == null ? null : String(r.email_key),
+    submissionId: r.submission_id == null ? null : String(r.submission_id),
+    grantedAt: r.granted_at instanceof Date ? r.granted_at.toISOString() : String(r.granted_at),
+  }));
+}
+
+/** Close one key by its name, from the Stage. True when there was a key to close. */
+export async function revokeAccessByKey(db: Pool, key: string): Promise<boolean> {
+  const [r] = await db.query("DELETE FROM investor_access WHERE access_key = ?", [key]);
+  return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
+}
+
+/** Close the key one answer's acceptance opened, when that answer is deleted. A key another answer opened stays. */
+export async function revokeAccessOpenedBy(db: Pool, submissionId: string): Promise<boolean> {
+  const [r] = await db.query("DELETE FROM investor_access WHERE submission_id = ?", [submissionId]);
+  return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
+}
+
+/** Close a member's keys when they leave: the one on their account and the one on their proven address. */
+export async function revokeAccessOfMember(db: Pool, userId: string, emailKey: string): Promise<void> {
+  const holders: AccessHolder[] = [{ kind: "account", userId }];
+  if (emailKey) holders.push({ kind: "visitor", emailKey });
+  const keys = holders.map(accessKeyOf);
+  await db.query(`DELETE FROM investor_access WHERE access_key IN (${keys.map(() => "?").join(",")}) OR user_id = ?`, [...keys, userId]);
+}

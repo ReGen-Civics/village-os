@@ -42,7 +42,8 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cookieValue, readEntry } from "../lib/entrance";
 import { entryLook } from "../repos/portalEntries";
 import { latestVerifiedEntry } from "../repos/portalVisitors";
-import { grantAccess, hasAccess, revokeAccess, type AccessHolder } from "../repos/investorAccess";
+import { grantAccess, hasAccess, listAccess, revokeAccess, revokeAccessByKey, revokeAccessOpenedBy, type AccessHolder } from "../repos/investorAccess";
+import { recordEvent } from "../lib/events";
 
 export interface InvestorAccessDeps {
   getPool(): Pool;
@@ -59,6 +60,10 @@ export interface InvestorAccessDeps {
   submissions: { insert(entry: any): Promise<unknown>; all(): any[] };
   /** The team's alert for a new answer, the one every investor form already sends. Never rejects. */
   alert(entry: any): void;
+  /** The holder door for closing a key: `intake.moderate`, the same holder as letting in. Answers the refusal itself. */
+  mayModerate(req: Request, res: any): Promise<boolean>;
+  /** A member's name, for a key on an account. Null when there is nobody by that id. */
+  nameOf(userId: string): Promise<string | null>;
 }
 
 /** The refusal a reader without access gets from the summary and the packet. */
@@ -74,6 +79,8 @@ export interface InvestorAccess {
   allowed(req: Request): Promise<boolean>;
   /** Access after a status change on the desk: true let in, false taken back, null nothing to do or nobody to let in. */
   decided(row: any, status: string, actorId: string | null): Promise<{ letIn: boolean | null; holder: InvestorIdentity | null } | null>;
+  /** An answer was deleted on the desk: the key its acceptance opened closes with it. True when one closed. */
+  answerDeleted(row: any): Promise<boolean>;
 }
 
 export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess {
@@ -213,5 +220,42 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
     return { letIn: null, holder: named };
   }
 
-  return { allowed, decided };
+  /*
+   * WHO HOLDS A KEY, READ FROM THE KEYS (Rye, 30 Nov 2026). The Stage used to read the holders off the accepted answers,
+   * which cannot see a key whose answer is gone. Admin-only, as the answers it sits beside are.
+   */
+  app.get("/api/admin/investor-access", async (req, res) => {
+    noSharedCache(res);
+    if (!(await deps.isAdmin(req).catch(() => false))) return res.status(401).json({ error: "auth_required" });
+    const keys = await listAccess(pool());
+    const named = await Promise.all(keys.map(async (k) => ({ ...k, name: k.userId ? await deps.nameOf(k.userId).catch(() => null) : null })));
+    res.json({ keys: named });
+  });
+
+  /*
+   * CLOSE ONE KEY, by its name. The holder of letting in (`intake.moderate`) holds closing too. Nothing is sent to the
+   * person: they find the page closed on their next visit, as when the desk moves their answer to no.
+   */
+  app.delete("/api/admin/investor-access/:key", async (req, res) => {
+    if (!(await deps.mayModerate(req, res))) return;
+    const key = String(req.params.key ?? "");
+    if (!(await revokeAccessByKey(pool(), key))) return res.status(404).json({ error: "not_found", message: "Nobody holds that key now." });
+    const actor = await deps.authedUser(req).catch(() => null);
+    void recordEvent(pool(), {
+      kind: "audit",
+      text: `investor:key-closed:${key}`,
+      actorUserId: actor?.id ? String(actor.id) : null,
+      entityType: "investor_access",
+      entityRef: key,
+      audience: "admin",
+    });
+    res.json({ ok: true, closed: key });
+  });
+
+  async function answerDeleted(row: any): Promise<boolean> {
+    if (!row || row.type !== INVESTOR_INTEREST_FORM) return false;
+    return revokeAccessOpenedBy(pool(), String(row.id));
+  }
+
+  return { allowed, decided, answerDeleted };
 }
