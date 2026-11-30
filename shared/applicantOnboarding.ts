@@ -437,8 +437,14 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         primary: "conversation",
       };
     case "references":
-      if (readyForFinalOf(f))
-        return { stages, now, who: deciders, next: "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.", primary: "add_final" };
+      if (readyForFinalOf(f)) {
+        const ready = "The references are followed up and the conversations written up. When the applicant is ready, move the application to the final conversation. They keep refining their proposal.";
+        // The move needs a role for the final call, unless the role's own list already holds a final (the door's own
+        // rule, server/lib/applicantOnboarding.ts `addFinalConversation`). Without one nobody may press it, so the page
+        // says why here, before anyone presses, instead of a dead end that names no reason.
+        const blocked = !roles.finalCall && !finals.some((i) => i.state === "waiting");
+        return { stages, now, who: deciders, next: blocked ? `${ready} ${ONBOARDING_WORDS.finalNoRole}` : ready, primary: "add_final" };
+      }
       if (!f.refsAsked) return { stages, now, who: PLACING_POWER_WORDS, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
       if (!f.refsGiven) return { stages, now, who: "The applicant", next: "The applicant adds their references, refines their proposal and books the next conversation, from their status page.", primary: "wait_applicant" };
       return {
