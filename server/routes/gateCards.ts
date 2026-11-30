@@ -110,10 +110,11 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   });
 
   app.post(`${BASE}/:ref/vote`, async (req, res) => {
-    const vote = parseVote(req.body?.vote);
-    if (!vote) return res.status(400).json({ error: "vote", message: GATE_CARD_WORDS.vote });
+    // Who is asking comes first: a person who may not see the cards is told so, never told how to word a vote.
     const w = await writable(req, res, "vote");
     if (!w) return;
+    const vote = parseVote(req.body?.vote);
+    if (!vote) return res.status(400).json({ error: "vote", message: GATE_CARD_WORDS.vote });
     // ONE PERSON, ONE VOTE: the unique key on (application, person) replaces a second vote; "none" removes it.
     await repo.setVote(deps.getPool(), { ref: w.ref, userId: w.userId, vote: voteValue(vote), at: now() });
     res.json({ success: true, vote });
@@ -133,10 +134,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   });
 
   app.post(`${BASE}/:ref/comments`, async (req, res) => {
-    const body = cleanComment(req.body?.body);
-    if (!body) return res.status(400).json({ error: "comment", message: GATE_CARD_WORDS.comment });
     const w = await writable(req, res, "comment");
     if (!w) return;
+    const body = cleanComment(req.body?.body);
+    if (!body) return res.status(400).json({ error: "comment", message: GATE_CARD_WORDS.comment });
     // A person's note for the people who see the cards. It is never sent to the applicant: nothing here posts mail.
     const id = await repo.addComment(deps.getPool(), { ref: w.ref, userId: w.userId, body, at: now() });
     res.json({ success: true, id });
