@@ -34,26 +34,8 @@ const EntranceCode = lazy(() => import("@/pages/EntranceCode"));
 /** The entrance's status, asked once per page load (lib/entranceStatus.ts, shared with the front door's reads). */
 const readStatus = readEntranceStatus;
 
-/**
- * An invited guest's link (`/events?pass=`, server/lib/comms/gatheringVars.ts): the pass is traded
- * for a cookie that opens that one gathering, and the page loads again without it in the address.
- * Answers true while that is under way.
- */
-function takeEventPass(): boolean {
-  const params = new URLSearchParams(window.location.search);
-  const pass = params.get(EVENT_PASS_PARAM);
-  if (!pass) return false;
-  params.delete(EVENT_PASS_PARAM);
-  const rest = params.toString();
-  const clean = window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash;
-  // Whatever the answer, the page loads again: a pass that held opens the gathering, and one that
-  // ran out leaves the guest at the entrance, where the status says so.
-  void fetch("/api/entrance/event-pass", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass }) })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => window.location.replace(clean));
-  return true;
-}
+/** The two links that pass the entrance by a token of their own (lib/entrancePasses.ts), loaded only when one is in the address. */
+const passes = () => import("@/lib/entrancePasses");
 
 let lastNoted = "";
 
@@ -90,9 +72,16 @@ export default function EntranceGate({ children, waiting }: { children: ReactNod
 
   useEffect(() => {
     if (!ask || status !== undefined) return;
-    if (location.startsWith("/events") && takeEventPass()) return;
+    if (location.startsWith("/events") && new URLSearchParams(window.location.search).get(EVENT_PASS_PARAM)) {
+      void passes().then((m) => m.takeEventPass());
+      return;
+    }
     let live = true;
-    void readStatus().then((s) => live && setStatus(s));
+    void readStatus().then(async (s) => {
+      // Outside, holding a resume link: trade it for an entry first, and draw nothing while the page loads again.
+      if (s?.required && !s.entered && window.location.hash.startsWith("#resume=") && (await (await passes()).takeResumePass())) return;
+      if (live) setStatus(s);
+    });
     return () => {
       live = false;
     };

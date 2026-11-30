@@ -38,6 +38,8 @@ export interface TileWords {
   nothingMoved: string;
   investorsValue: (n: number) => string;
   investorsLine: string;
+  /** The line when investor answers wait for a decision: how many. */
+  investorsWaiting: (n: number) => string;
   andMore: (first: string, more: number) => string;
 }
 
@@ -100,7 +102,7 @@ export function tileOf<K extends StoreTileId>(id: K, v: ClientVital<K>, w: TileW
     }
     case "store.investors": {
       const f = fact as VitalFacts["store.investors"];
-      return { state: "known", value: w.investorsValue(f.holders), line: w.investorsLine, fresh };
+      return { state: "known", value: w.investorsValue(f.holders), line: f.waiting > 0 ? w.investorsWaiting(f.waiting) : w.investorsLine, fresh };
     }
   }
   return { state: "unknown", value: w.notKnown };

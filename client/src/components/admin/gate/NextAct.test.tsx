@@ -88,7 +88,7 @@ describe("the Next act panel", () => {
     noteLetterAnswer("op-p1", { success: true, letter: { state: "sent" } });
     rerender(<NextAct appId="op-p1" version={1} />);
     await screen.findByRole("heading", { name: "Shortlist" });
-    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("opens the next conversation to book");
+    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("goes by email with its booking link");
     expect(container.querySelector("[data-kit-tells]")?.textContent).not.toContain("Community Steward");
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Maya has been told by email: “We've picked up your proposal”. Next: Shortlist this application, or say it is not shortlisted."));
     expect(container.querySelector("[data-gate-live]")?.getAttribute("aria-live")).toBe("polite");
@@ -122,7 +122,7 @@ describe("the Next act panel", () => {
     answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application." }, { mayFirstReply: false, mayShortlist: true });
     const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
     await screen.findByRole("heading", { name: "Shortlist" });
-    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("Until then the application stays at Our review and no letter goes.");
+    expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("Lets the applicant book: the conversation open to them goes by email with its booking link, now.");
     answers["applications/op-p1/walkthrough"] = walk({ now: "review", primary: "ask_references", next: "Book the first conversation." }, { mayShortlist: false, mayAskReferences: true });
     noteLetterAnswer("op-p1", { success: true, letter: { state: "none" } });
     rerender(<NextAct appId="op-p1" version={1} />);

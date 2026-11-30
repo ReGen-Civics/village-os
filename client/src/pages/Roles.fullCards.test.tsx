@@ -259,7 +259,7 @@ describe("open ventures: what a venture is, the pitch, and the ones open now fir
       "Become a partnerPartner with us, thrive together.",
       "Propose a questA one-off piece of work, rewarded.",
     ]);
-    expect(doors.map((a) => a.getAttribute("href"))).toEqual(["/investor", "#open-ventures", "/partner", "/propose-quest"]);
+    expect(doors.map((a) => a.getAttribute("href"))).toEqual(["/investor", "#open-ventures", "/work-with-us?kind=partner", "/propose-quest"]);
     // Both anchors are real sections on the page, each with a heading that takes focus.
     const team = document.getElementById("founding-team") as HTMLElement;
     expect(team.querySelector("[data-section-focus]")?.textContent).toBe("Join the founding team");

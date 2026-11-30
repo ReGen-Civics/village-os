@@ -18,6 +18,7 @@
  *     a number of votes. The rule is one line, `VOTE_TOTALS_FOR`.
  *   - Comments are people's notes. They are never sent to the applicant.
  */
+import type { CalendarFlag } from "./calendarBooking";
 
 /**
  * WHO SEES HOW MANY VOTES A CARD HAS (Rye, 30 Nov 2026): only the onboarding team, the people who take an application
@@ -86,6 +87,8 @@ export interface GateCardsRead {
   cards: Record<string, CardVotes>;
   /** Per application ref, when its review last took a step (ISO); absent when it has taken none. For the waiting filter only. */
   lastStep?: Record<string, string>;
+  /** Per proposal ref, why a booking from the village's calendar was flagged (shared/calendarBooking.ts); absent when none was. */
+  calendarFlags?: Record<string, CalendarFlag[]>;
 }
 
 /** The waiting filter's choices of days, and the one it starts at. */

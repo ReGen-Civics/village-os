@@ -36,6 +36,13 @@ export const GATE_ACTS = inPlace("gate", [
     help: "Push the visitors who asked to keep in touch to the village's mailing list now.",
     synonyms: ["sync", "mailing list", "brevo", "keep in touch"],
     route: POST("/api/admin/entrance/sync"),
+    // No email goes out. Visitors' contact details go to the outside mailing list service (`syncToBrevo`, server/lib/portalSync.ts).
+    personPresses: true, because: "sending",
+    tells: {
+      notices: [], leaves: ["contacts"],
+      line: "Nobody gets a notice and no email goes out. The email address and name of up to 200 visitors who asked for updates go to the village's mailing list service, with their interest and their WhatsApp number where they gave one.",
+    },
+    moves: { sources: [] },
   },
   {
     id: "gate.invitations.promote", tab: "portal-visitors", power: "member.superVouch",

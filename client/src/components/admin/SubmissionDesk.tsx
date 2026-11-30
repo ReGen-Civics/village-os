@@ -112,7 +112,7 @@ export default function SubmissionDesk({
           if (!removed.ok) throw new Error("The reason was kept, and that request is still here.");
         } else {
           const status = mode === "done" ? "accepted" : "in-conversation";
-          const moved = await putSubmissionStatus(password, row.id, status, row.type);
+          const moved = await putSubmissionStatus(password, row.id, status, row.type, {}, row as any);
           if (!moved) throw new Error("The reason was kept, and that request is still here.");
         }
         done += 1;

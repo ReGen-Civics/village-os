@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { MemberPlaceViews } from "./MemberGarden";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
-const draw = (place: "gate" | "spring", view: string) => render(<I18nProvider i18n={i18n}><MemberPlaceViews view={{ place, view, params: {} } as any} /></I18nProvider>);
+const draw = (place: "gate" | "spring" | "hall", view: string) => render(<I18nProvider i18n={i18n}><MemberPlaceViews view={{ place, view, params: {} } as any} /></I18nProvider>);
 
 describe("the member garden's row of a place's own pages", () => {
   it("draws the Gate's board beside Coming in, marks the page open, and never the hidden one-application view", () => {
@@ -21,5 +21,12 @@ describe("the member garden's row of a place's own pages", () => {
     expect(links[0].getAttribute("href")).toBe("/admin?place=gate&view=board");
     expect(links[1].getAttribute("aria-current")).toBe("page");
     expect(links[0].getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps the Hall's review views as buttons for a holder who cannot open the Fire yet, and never the hidden page view (6B step 4)", () => {
+    draw("hall", "held");
+    const links = screen.getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("data-place-view"))).toEqual(["waiting", "held", "decided", "batches", "approvals", "decisions"]);
+    expect(links[1].getAttribute("aria-current")).toBe("page");
   });
 });

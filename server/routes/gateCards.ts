@@ -25,6 +25,7 @@ import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
 import { timelineFor } from "../lib/applicantTimeline";
+import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -99,7 +100,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const totals = seesVoteTotals(onTeam);
-    const [tallies, mine, comments, steps] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool)]);
+    const [tallies, mine, comments, steps, flagged] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
     const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
     const cards: Record<string, CardVotes> = {};
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
@@ -108,7 +109,12 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const lastStep: Record<string, string> = {};
     for (const [ref, at] of Array.from(steps)) lastStep[ref] = at.toISOString();
-    const body: GateCardsRead = { totals, cards, lastStep };
+    const calendarFlags: Record<string, CalendarFlag[]> = {};
+    for (const [ref, list] of Array.from(flagged)) {
+      const known = list.filter((f): f is CalendarFlag => (CALENDAR_FLAGS as readonly string[]).includes(f));
+      if (known.length) calendarFlags[ref] = known;
+    }
+    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags };
     res.set("Cache-Control", "private, no-store").json(body);
   });
 

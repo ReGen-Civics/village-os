@@ -132,6 +132,48 @@ describe("the entrance gate", () => {
     expect(await screen.findByTestId("entrance")).toBeInTheDocument();
   });
 
+  it("a saved application's resume link trades its token for an entry, once per token in a tab (the lead, 30 Nov 2026)", async () => {
+    const token = "a".repeat(43);
+    const passes: string[] = [];
+    let passOk = false;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/entrance/resume-pass") {
+        passes.push(JSON.parse(String(init?.body)).token);
+        return { ok: passOk, json: async () => ({}) } as Response;
+      }
+      return { ok: true, json: async () => status } as Response;
+    }));
+    window.sessionStorage.clear();
+    window.history.replaceState({}, "", `/propose-a-role#resume=${token}`);
+    // A token that does not hold: the visitor meets the entrance, and the tab does not ask again for that token.
+    at("/propose-a-role");
+    expect(await screen.findByTestId("entrance")).toBeInTheDocument();
+    expect(passes).toEqual([token]);
+    cleanup();
+    forgetEntranceStatus();
+    at("/propose-a-role");
+    expect(await screen.findByTestId("entrance")).toBeInTheDocument();
+    expect(passes).toEqual([token]);
+    // A token that holds: nothing is drawn but the wait while the page loads again with the entry.
+    cleanup();
+    forgetEntranceStatus();
+    window.sessionStorage.clear();
+    passOk = true;
+    at("/propose-a-role");
+    await waitFor(() => expect(passes).toEqual([token, token]));
+    expect(screen.getByTestId("waiting")).toBeInTheDocument();
+    expect(screen.queryByTestId("entrance")).toBeNull();
+    // CONTROL: the same fragment on another page is not a resume link.
+    cleanup();
+    forgetEntranceStatus();
+    window.sessionStorage.clear();
+    window.history.replaceState({}, "", `/roles#resume=${token}`);
+    at("/roles");
+    expect(await screen.findByTestId("entrance")).toBeInTheDocument();
+    expect(passes).toHaveLength(2);
+    window.history.replaceState({}, "", "/");
+  });
+
   it("hands the Turnstile site key to the screen when the village has one", async () => {
     status = { required: true, entered: false, siteKey: "0x4AAA" };
     at("/circles");
