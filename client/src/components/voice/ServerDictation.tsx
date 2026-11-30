@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
-import { DICTATION_MAX_SECONDS, PERSON_WORDS_PATH, VOICE_BITS_PER_SECOND, fileEndingOf, pickType, serverSaidOf, type ServerSaid } from "@/components/form/dictation";
+import { DICTATION_MAX_SECONDS, PERSON_WORDS_PATH, VOICE_BITS_PER_SECOND, fileEndingOf, pickType, serverSaidOf, startLiveWords, watchForStarvation, type LiveFail, type ServerSaid } from "@/components/form/dictation";
 
 export interface ServerDictationState {
   /** A take is being recorded. */
@@ -23,7 +23,11 @@ export interface ServerDictationState {
   /** What the button says, in the reader's language; null for nothing. */
   said: string | null;
   /** Why it says it, for the page and its tests. */
-  why: "writing" | "server" | "blocked" | "noMic" | "empty" | null;
+  why: "writing" | "server" | "blocked" | "noMic" | "empty" | "keptLive" | null;
+  /** While it records: the browser engine's words so far (the lead, 30 Nov 2026), replaced by the server's when it stops. */
+  live?: string;
+  /** While it records, when no live words come: why, in plain words. The take goes on either way. */
+  liveNote?: string | null;
 }
 
 export interface ServerDictationProps {
@@ -73,6 +77,13 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   const live = useRef({ onText, onState, onRecording, path, link, token });
   live.current = { onText, onState, onRecording, path, link, token };
   const rec = useRef<{ recorder: any; stream: MediaStream; began: number; cut: number } | null>(null);
+  // LIVE WORDS BESIDE THE TAKE (the lead, 30 Nov 2026): the browser engine's words while it records, never in the
+  // recording's way. `liveWords` holds them for the stop, where the server's text replaces them.
+  const [liveText, setLiveText] = useState("");
+  const [liveFail, setLiveFail] = useState<LiveFail | "starved" | null>(null);
+  const liveWords = useRef("");
+  const liveCtl = useRef<{ stop: () => void } | null>(null);
+  const unwatch = useRef<(() => void) | null>(null);
   const sending = useRef<AbortController | null>(null);
 
   /** The server's sentences, in the reader's language. */
@@ -97,7 +108,15 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     }
   };
 
+  const stopLive = () => {
+    liveCtl.current?.stop();
+    liveCtl.current = null;
+    unwatch.current?.();
+    unwatch.current = null;
+  };
+
   const release = () => {
+    stopLive();
     const r = rec.current;
     rec.current = null;
     if (!r) return;
@@ -105,7 +124,7 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     r.stream.getTracks().forEach((tr) => tr.stop());
   };
 
-  const send = (blob: Blob, seconds: number) => {
+  const send = (blob: Blob, seconds: number, heard: string) => {
     sending.current?.abort();
     const stop = new AbortController();
     sending.current = stop;
@@ -115,14 +134,22 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
       if (sending.current === stop) sending.current = null;
       setWriting(false);
       if (!got) return;
-      if ("error" in got) setSaid({ words: words(serverSaidOf(got.error)), why: "server" });
-      else live.current.onText(got.text);
+      if (!("error" in got)) return live.current.onText(got.text);
+      // The server could not write it down, or heard no sound: the live words, where there are any, are kept and said.
+      if (heard.trim()) {
+        live.current.onText(heard.trim());
+        return setSaid({ words: t({ message: "We couldn't write this recording down, so we kept the words your browser heard. Check them.", context: "mic button, live words kept" }), why: "keptLive" });
+      }
+      setSaid({ words: words(serverSaidOf(got.error)), why: "server" });
     });
   };
 
   const start = async () => {
     if (rec.current) return;
     setSaid(null);
+    setLiveText("");
+    setLiveFail(null);
+    liveWords.current = "";
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -157,8 +184,10 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
       setRecording(false);
       const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
       const seconds = Math.max(1, Math.min(DICTATION_MAX_SECONDS, Math.round((Date.now() - began) / 1000)));
+      const heard = liveWords.current;
+      setLiveText("");
       if (blob.size === 0) return setSaid({ words: t({ message: "Nothing was recorded. Try again, or type what you said.", context: "mic button, an empty recording" }), why: "empty" });
-      send(blob, seconds);
+      send(blob, seconds, heard);
     };
     recorder.onerror = () => {
       try {
@@ -175,6 +204,23 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     recorder.start(1000);
     setRecording(true);
     live.current.onRecording?.();
+    // Live words where the browser manages them; a failure ends them alone, never the take.
+    liveCtl.current = startLiveWords({
+      lang: speechLang(),
+      onWords: (settled, hearing) => {
+        liveWords.current = `${settled}${hearing ? ` ${hearing}` : ""}`.trim();
+        setLiveText(liveWords.current);
+      },
+      onFail: (why) => setLiveFail(why),
+    });
+    // THE TAKE COMES FIRST: a recording that reads as digital silence while live words run stops the live words.
+    if (liveCtl.current) {
+      unwatch.current = watchForStarvation(stream, 2000, () => {
+        liveCtl.current?.stop();
+        liveCtl.current = null;
+        setLiveFail("starved");
+      });
+    }
   };
 
   // Each `go` once, even where effects run twice.
@@ -219,10 +265,17 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     live.current.onState(
       writing
         ? { recording, said: t({ message: "Writing your words down.", context: "mic button, while the village's server writes a recording down" }), why: "writing" }
-        : { recording, said: said?.words ?? null, why: said?.why ?? null },
+        : { recording, said: said?.words ?? null, why: said?.why ?? null, live: recording ? liveText : "", liveNote: recording ? liveNoteOf(liveFail) : null },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recording, writing, said]);
+  }, [recording, writing, said, liveText, liveFail]);
+
+  /** Why no live words come, said plainly; the take goes on and the server writes it down at the stop. */
+  function liveNoteOf(why: LiveFail | "starved" | null): string | null {
+    if (!why) return null;
+    if (why === "starved") return t({ message: "Live words stopped so your recording comes through clearly. Your words appear when you stop.", context: "mic button, live words" });
+    return t({ message: "Live words aren't available here. Keep talking: your words appear when you stop.", context: "mic button, live words" });
+  }
 
   return null;
 }

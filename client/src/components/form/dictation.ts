@@ -172,6 +172,170 @@ export function serviceMissing(code: string): boolean {
   return code === "service-not-allowed" || code === "language-not-supported";
 }
 
+/* ── Live words while a server take records (the lead, 30 Nov 2026: "show live words as you talk where the browser
+ * manages it, then replace them with the server's text when you stop") ── */
+
+/** The browser's speech engine, read when it is needed (so a test can stand one in). */
+export function speechEngineOf(): any {
+  return typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
+}
+
+/** Why live words stopped or never started: no engine or a silent one, the microphone refused it, or anything else. */
+export type LiveFail = "none" | "silent" | "blocked" | "other";
+
+/**
+ * The browser engine's words, live, beside a recording the server will write down. It never touches the recording: a
+ * failure ends the live words alone. `onWords` gets the settled words and the words still being heard. An engine that
+ * ends without listening twice, or refuses for want of its service, is remembered as silent for the page.
+ */
+export function startLiveWords(opts: { lang: string; onWords: (settled: string, hearing: string) => void; onFail: (why: LiveFail) => void }): { stop: () => void } | null {
+  const SR = speechEngineOf();
+  if (!SR) {
+    opts.onFail("none");
+    return null;
+  }
+  if (engineSilent()) {
+    opts.onFail("silent");
+    return null;
+  }
+  let on = true;
+  let settled = "";
+  let silentEnds = 0;
+  let current: any = null;
+  const fail = (why: LiveFail) => {
+    if (!on) return;
+    on = false;
+    try {
+      current?.abort?.();
+    } catch {
+      /* already stopped */
+    }
+    opts.onFail(why);
+  };
+  const listen = () => {
+    if (!on) return;
+    let began = false;
+    let r: any;
+    try {
+      r = new SR();
+    } catch {
+      return fail("other");
+    }
+    r.lang = opts.lang;
+    r.continuous = true;
+    r.interimResults = true;
+    r.onstart = r.onaudiostart = () => {
+      began = true;
+    };
+    r.onresult = (e: any) => {
+      began = true;
+      let hearing = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const said = String(e.results[i]?.[0]?.transcript ?? "").trim();
+        if (!said) continue;
+        if (e.results[i].isFinal) settled = settled ? `${settled} ${said}` : said;
+        else hearing = hearing ? `${hearing} ${said}` : said;
+      }
+      if (on) opts.onWords(settled, hearing);
+    };
+    r.onerror = (e: any) => {
+      const code = String(e?.error ?? "");
+      if (code === "no-speech" || code === "aborted") return;
+      if (serviceMissing(code)) {
+        markEngineSilent();
+        return fail("silent");
+      }
+      fail(code === "not-allowed" || code === "audio-capture" ? "blocked" : "other");
+    };
+    // The engine ends itself on a pause in some browsers: started again while the take lasts.
+    r.onend = () => {
+      if (!on) return;
+      if (!began) {
+        silentEnds += 1;
+        if (silentEnds >= 2) {
+          markEngineSilent();
+          return fail("silent");
+        }
+      } else silentEnds = 0;
+      window.setTimeout(listen, 150);
+    };
+    current = r;
+    try {
+      r.start();
+    } catch {
+      fail("other");
+    }
+  };
+  listen();
+  return {
+    stop: () => {
+      on = false;
+      try {
+        current?.stop?.();
+      } catch {
+        /* already stopped */
+      }
+    },
+  };
+}
+
+/**
+ * THE TAKE COMES FIRST. A browser engine and a recording on one microphone can starve the recording: takes reached
+ * the server as digital silence and came back as "you" (30 Nov 2026). While live words run, this watches the
+ * recording's own sound; when it reads as digital silence (every sample under DIGITAL_SILENCE) for `ms`, `onStarved`
+ * runs once, and the caller stops the live words so the recording gets the microphone. A real microphone always
+ * carries some noise, so a quiet room never trips it. Where the level cannot be read (no audio context, or one the
+ * browser holds suspended), it watches nothing: it may only ever stop live words, never the take.
+ */
+export const DIGITAL_SILENCE = 1e-5;
+export function watchForStarvation(stream: MediaStream, ms: number, onStarved: () => void): () => void {
+  const AC = typeof window !== "undefined" ? ((window as any).AudioContext ?? (window as any).webkitAudioContext) : undefined;
+  if (!AC) return () => undefined;
+  let ctx: any;
+  let src: any;
+  let analyser: any;
+  try {
+    ctx = new AC();
+    src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+  } catch {
+    try {
+      ctx?.close?.();
+    } catch {
+      /* nothing to close */
+    }
+    return () => undefined;
+  }
+  const buf = new Float32Array(analyser.fftSize);
+  let quietSince = Date.now();
+  let fired = false;
+  const tick = window.setInterval(() => {
+    if (fired || ctx.state !== "running") {
+      quietSince = Date.now();
+      return;
+    }
+    analyser.getFloatTimeDomainData(buf);
+    let peak = 0;
+    for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i]));
+    if (peak > DIGITAL_SILENCE) quietSince = Date.now();
+    else if (Date.now() - quietSince >= ms) {
+      fired = true;
+      onStarved();
+    }
+  }, 250);
+  return () => {
+    window.clearInterval(tick);
+    try {
+      src.disconnect();
+      ctx.close();
+    } catch {
+      /* already closed */
+    }
+  };
+}
+
 /** For a test: the engine answers again, and the doors are asked again. */
 export function forgetEngineSilent(): void {
   silent = false;

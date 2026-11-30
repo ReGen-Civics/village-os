@@ -24,7 +24,7 @@ import { Mic, Square, Trash2 } from "lucide-react";
 import GrowingField from "@/components/form/GrowingField";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import { VOICE_NOTES_MAX, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
-import { voiceWord } from "@/components/fireflyPath/applyWordsT";
+import { noWordsLine, voiceWord } from "@/components/fireflyPath/applyWordsT";
 import { JSON_BODY_MAX_BYTES } from "@shared/applyLimits";
 import { useVoiceRecorder, voiceSupport, type FinishedTake } from "./useVoiceRecorder";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
@@ -153,9 +153,11 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
     const transcript = take.words ? (v.transcript.trim() ? `${v.transcript.trimEnd()}\n\n${take.words}` : take.words) : v.transcript;
     onChange({ ...v, takes: [...v.takes, { blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }], transcript });
   };
-  // The server writes the take down: no browser engine on the same microphone while it records.
+  // The lead, 30 Nov 2026: "show live words as you talk where the browser manages it, then replace them with the
+  // server's text when you stop". The live engine runs beside every take, the recorder stops it if the take starves,
+  // and where the server writes the take down its words replace the live ones (VoiceStepMore.tsx).
   const serverWrites = useServerWritesDown();
-  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS, { words: !serverWrites });
+  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS);
   // The live region speaks at the start, at the near-end warning and at the stop, never the running time (a11y sweep P2-10).
   const wasRecording = useRef(false);
   const [stopped, setStopped] = useState(false);
@@ -264,7 +266,7 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
                 : ""}
           </p>
           {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground" data-voice-live="">{recorder.live}</p>}
-          {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words="">{recorder.engine ? voiceWord("noTranscribe") : voiceWord("noEngine")}</p>}
+          {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words={recorder.starved ? "starved" : ""}>{noWordsLine(recorder, serverWrites)}</p>}
           {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-problem={recorder.problem ?? ""}>{problem}</p>}
         </div>
       )}

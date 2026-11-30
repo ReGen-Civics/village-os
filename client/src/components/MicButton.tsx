@@ -387,6 +387,12 @@ export default function MicButton({
             <span className="sr-only">{t({ message: "Listening. Press stop or Escape when you are done.", context: "mic button, while recording" })}</span>
             <span aria-hidden="true">{clockOf(seconds)}</span>
           </span>
+          {/* Live words while a server take records, replaced by the server's text at the stop (the lead, 30 Nov 2026). */}
+          {recording && (server.live || server.liveNote) ? (
+            <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm" data-mic-live={server.live ? "words" : "note"} aria-live="polite">
+              {server.live ? (server.live.length > 160 ? `…${server.live.slice(-160)}` : server.live) : server.liveNote}
+            </span>
+          ) : null}
           {(recording ? serverTold : firstUse) ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
         </span>
       )}

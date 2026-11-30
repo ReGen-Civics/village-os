@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop."
+msgstr "Las palabras en vivo no están disponibles en este navegador. Siga hablando: el servidor de la aldea escribe sus palabras cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "Live words stopped so your recording comes through clearly. Keep talking: your words appear when you stop."
+msgstr "Las palabras en vivo se detuvieron para que su grabación llegue con claridad. Siga hablando: sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "Live words stopped so your recording comes through clearly. Your words appear when you stop."
+msgstr "Las palabras en vivo se detuvieron para que su grabación llegue con claridad. Sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "Live words aren't available here. Keep talking: your words appear when you stop."
+msgstr "Las palabras en vivo no están disponibles aquí. Siga hablando: sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words kept"
+msgid "We couldn't write this recording down, so we kept the words your browser heard. Check them."
+msgstr "No pudimos escribir esta grabación, así que conservamos las palabras que oyó su navegador. Revíselas."

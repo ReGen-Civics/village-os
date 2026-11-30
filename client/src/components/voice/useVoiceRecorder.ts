@@ -30,7 +30,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
-import { VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing } from "@/components/form/dictation";
+import { VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing, watchForStarvation } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
@@ -111,6 +111,9 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [elapsed, setElapsed] = useState(0);
   const [live, setLive] = useState("");
   const [noWords, setNoWords] = useState(false);
+  /** The live engine was stopped because the recording read as digital silence while it ran: the take came first. */
+  const [starved, setStarved] = useState(false);
+  const unwatch = useRef<(() => void) | null>(null);
   const [problem, setProblem] = useState<RecorderProblem>(null);
   const [warned, setWarned] = useState(false);
   const warnedRef = useRef(false);
@@ -138,6 +141,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   askEngineRef.current = askEngine;
 
   const release = () => {
+    unwatch.current?.();
+    unwatch.current = null;
     if (timer.current !== null) window.clearInterval(timer.current);
     timer.current = null;
     if (cutoff.current !== null) window.clearTimeout(cutoff.current);
@@ -260,6 +265,7 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     if (on.current) return;
     setProblem(null);
     setNoWords(false);
+    setStarved(false);
     setLive("");
     finals.current = "";
     interim.current = "";
@@ -365,6 +371,22 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     // No speech engine at all (Firefox): the recording runs, and the person is told the words will not appear.
     if (!speechEngine() && askEngineRef.current) setNoWords(true);
     if (askEngineRef.current) listen();
+    // THE TAKE COMES FIRST (components/form/dictation.ts): if the recording reads as digital silence while the live engine
+    // runs, the engine is stopped and the recording keeps the microphone.
+    if (askEngineRef.current && speechEngine()) {
+      unwatch.current = watchForStarvation(media, 2000, () => {
+        if (!on.current || !hearing.current) return;
+        hearing.current = false;
+        try {
+          engine.current?.abort?.();
+        } catch {
+          /* already stopped */
+        }
+        engine.current = null;
+        setStarved(true);
+        setNoWords(true);
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -372,5 +394,5 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [hasEngine] = useState(() => !!speechEngine());
   /** The seconds left in this take, whole, for the timer the page shows while it records. */
   const left = Math.max(0, Math.ceil(maxSeconds - elapsed));
-  return { recording, elapsed, left, warned: recording && warned, live, noWords, problem, engine: hasEngine, start, stop };
+  return { recording, elapsed, left, warned: recording && warned, live, noWords, starved, problem, engine: hasEngine, start, stop };
 }
