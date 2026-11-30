@@ -85,11 +85,11 @@ export async function fillStep(page, who) {
     if (meta.type === "radio") {
       const group = meta.name ? scope.locator(`input[type=radio][name="${meta.name}"]:checked`) : null;
       if (group && (await group.count()) > 0) continue;
-      // A choice drawn as a pill: press its words (the label), as a person taps it; WebKit does not take a forced
-      // check on a visually hidden box.
-      const pill = f.locator("xpath=ancestor::label[1]");
-      const pressed = (await pill.count()) ? await pill.click({ timeout: 3000 }).then(() => true, () => false) : false;
-      if (!pressed) await f.check({ timeout: 3000, force: true }).catch(() => {});
+      // A choice drawn as a pill keeps its real box visually hidden. WebKit takes no forced check on it, and pressing
+      // the label's middle can land on a link inside it, so the box itself is clicked: that checks it and fires the
+      // change in every engine, the way a tap on its words does.
+      await f.check({ timeout: 3000, force: true }).catch(() => {});
+      if (!(await f.isChecked().catch(() => false))) await f.evaluate((el) => el.click()).catch(() => {});
       touched++;
       continue;
     }
@@ -134,7 +134,7 @@ export async function pressNext(page) {
         const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}.${String(el.className).slice(0, 80)}` : "nothing");
         return `button at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the button itself" : name(top)}; focus on ${name(document.activeElement)}`;
       })
-      .catch(() => "the button could not be read");
+      .catch(async () => `there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
     const log = String(e?.message ?? e).split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
     throw new Error(`Continue could not be pressed: ${where}. Playwright: ${log}`);
   }
