@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * BECOME A PARTNER (the lead, 23 Nov 2026): no account needed, the submissions pipeline as `partner`, its honeypot,
+ * THE PARTNER FORM, inside the one intake page (the lead, 23 Nov 2026): no account needed, the submissions pipeline as `partner`, its honeypot,
  * and the other ways to build once it is sent.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ vi.mock("@/lib/proposals", () => ({
   },
 }));
 
-import Partner from "./Partner";
+import Partner from "./PartnerForm";
 
 beforeEach(() => {
   sent.length = 0;
@@ -38,11 +38,9 @@ const fill = () => {
 };
 
 describe("the partner form", () => {
-  it("says what a partner brings and gets back, and promises no reply before it is sent (the lead, 24 Nov 2026)", () => {
+  it("needs no account, and promises no reply before it is sent (the lead, 24 Nov 2026)", () => {
     render(<Partner />);
-    expect(screen.getByRole("heading", { level: 1, name: "Become a partner" })).toBeTruthy();
     expect(screen.getByText("No account needed.")).toBeTruthy();
-    expect(screen.getByText("Local nonprofits can partner with the village too, including to share in its profits.")).toBeTruthy();
     expect(document.querySelector("[data-route-promise]")).toBeNull();
   });
 

@@ -1,5 +1,5 @@
 import { useThanksInView } from "@/lib/thanksInView";
-import { BTN_PRIMARY, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, CARD, HINT, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
 import { useEffect, useState } from "react";
 import { fetchConfigCached } from "@/lib/gameApi";
@@ -27,9 +27,10 @@ import VoiceArea from "@/components/voice/VoiceArea";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { I18n, MessageDescriptor } from "@lingui/core";
-import { useReplyPromise } from "@/components/ContributorRoutes";
-import { useSearch } from "wouter";
-import { isVentureQuery, VENTURE_KIND } from "@shared/contributorRoutes";
+import { Link, useSearch } from "wouter";
+import { PARTNER_INTAKE_HREF, VENTURE_QUERY, VENTURE_KIND, intakeKindFromQuery } from "@shared/contributorRoutes";
+import PartnerForm from "@/components/work/PartnerForm";
+import ContributorRoutes, { useReplyPromise, useRouteWords } from "@/components/ContributorRoutes";
 import Sprout from "@/components/motion/Sprout";
 import MicInput from "@/components/form/MicInput";
 
@@ -141,8 +142,11 @@ export default function WorkWithUs() {
   const { t, i18n } = useLingui();
   // When they will hear back, said once they have sent (the lead, 24 Nov 2026).
   const replyPromise = useReplyPromise();
-  // Arrived from Start a venture: the page opens set up for a venture. Without the query it is the page it always was.
-  const venture = isVentureQuery(useSearch());
+  // Which of the three kinds the page is set up for: ?kind=venture, ?kind=partner, or none for a general offer.
+  const kind = intakeKindFromQuery(useSearch());
+  const venture = kind === VENTURE_KIND;
+  const partner = kind === "partner";
+  const words = useRouteWords();
   /*
    * A generic stand-in until /api/game/config answers, and on a village that
    * has not named itself yet. This read "Amora" on every instance, so the
@@ -245,9 +249,11 @@ export default function WorkWithUs() {
             <span className="text-notice font-medium text-sm tracking-widest uppercase"><Trans context="WorkWithUs, span">Work With Us</Trans></span>
           </div>
           <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl mb-4" data-venture-heading={venture ? "" : undefined}>
-            {venture ? t({ message: "Start a venture", context: "four ways to build: a venture" }) : `Build and grow alongside ${projectName}`}
+            {venture ? t({ message: "Start a venture", context: "four ways to build: a venture" }) : partner ? t({ message: "Become a partner", context: "four ways to build: a partnership" }) : `Build and grow alongside ${projectName}`}
           </h1>
-          {venture ? (
+          {partner ? (
+            <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed" data-partner-line="">{words.partner.line}</p>
+          ) : venture ? (
             <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed" data-venture-line="">
               {t({ message: `A venture is your own business on the land. You run it and keep its upside; ${projectName} shares in it through a lease or profit share.`, context: "work with us, set up for a venture: what a venture is, under the heading" })}
             </p>
@@ -257,10 +263,25 @@ export default function WorkWithUs() {
               `Propose an idea, an offering, or a venture: a garden, a piece of infrastructure, a service, a craft, a program, or something we haven't imagined yet. ${projectNameSentenceStart} grows through the people who bring their gifts to it.`}
           </p>
           )}
+          {kind ? (
+            <dl className="mt-5 grid max-w-2xl gap-2 text-sm sm:grid-cols-2" data-kind-gives="">
+              <div>
+                <dt className="font-semibold text-foreground">{t({ message: "You bring", context: "four ways to build: the label before what you bring" })}</dt>
+                <dd className="text-muted-foreground">{words[kind].bring}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">{t({ message: "You get back", context: "four ways to build: the label before what you get back" })}</dt>
+                <dd className="text-muted-foreground">{words[kind].back}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <KindChooser kind={kind} />
+          <NextSteps signedIn={!!user} />
         </div>
       </section>
 
       {/* Mode toggle */}
+      {!partner && (
       <div className="border-y border-border">
         <div className="container max-w-3xl mx-auto px-4 flex gap-2 py-3">
           {aiAvailable && guideReady && (
@@ -283,11 +304,12 @@ export default function WorkWithUs() {
           </Trans></button>
         </div>
       </div>
+      )}
 
       <section className="py-12">
         <div className="container max-w-3xl mx-auto px-4">
-          <NameYourGuide guide={guide} audience={audience} ready={guideReady && !!aiAvailable} />
-          {mode === "ai" && aiAvailable ? (
+          {!partner && <NameYourGuide guide={guide} audience={audience} ready={guideReady && !!aiAvailable} />}
+          {partner ? <PartnerForm /> : mode === "ai" && aiAvailable ? (
             !guideReady ? null : <GuideChat
               kind="work-with-us"
               venture={venture}
@@ -312,6 +334,81 @@ export default function WorkWithUs() {
       </Trans></p>
     </div>
     </Layout>
+  );
+}
+
+// ── What are you proposing, and what happens next ────────────────────────────
+
+/**
+ * THE THREE KINDS, as one choice at the top of the one intake (Rye, 30 Nov 2026). Each is a link to this same page with
+ * its `?kind=`, so a bookmark, the back button and every other page's link all land on the kind they mean. The general
+ * offer has no query.
+ */
+function KindChooser({ kind }: { kind: "venture" | "partner" | null }) {
+  const { t } = useLingui();
+  const words = useRouteWords();
+  const choices: { key: "venture" | "partner" | "offer"; href: string; verb: string; line: string }[] = [
+    { key: "venture", href: `/work-with-us?${VENTURE_QUERY}`, verb: words.venture.verb, line: words.venture.short },
+    { key: "partner", href: PARTNER_INTAKE_HREF, verb: words.partner.verb, line: words.partner.short },
+    {
+      key: "offer",
+      href: "/work-with-us",
+      verb: t({ message: "Offer work or an idea", context: "work with us: the kind of proposal, a general offer" }),
+      line: t({ message: "A garden, a service, a craft, a program, or something we haven't imagined.", context: "work with us: the kind of proposal, a general offer, in a few words" }),
+    },
+  ];
+  const current = kind ?? "offer";
+  return (
+    <div className="mt-8" data-kind-chooser="">
+      <h2 className="font-display text-xl text-foreground mb-3">{t({ message: "What are you proposing?", context: "work with us: the question above the three kinds" })}</h2>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {choices.map((c) => {
+          const on = c.key === current;
+          return (
+            <li key={c.key}>
+              <Link
+                href={c.href}
+                replace
+                aria-current={on ? "page" : undefined}
+                data-kind={c.key}
+                className={`m-touch flex h-full min-h-11 flex-col gap-1 rounded-xl border p-4 focus-visible:outline-2 focus-visible:outline-ring ${on ? "border-notice bg-notice/10" : "border-border bg-card hover:border-notice"}`}
+              >
+                <span className="font-semibold text-foreground">{c.verb}</span>
+                <span className="text-sm text-muted-foreground">{c.line}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <ContributorRoutes
+        variant="links"
+        except={["venture", "partner"]}
+        heading={t({ message: "Looking for something else?", context: "work with us: the other two of the four ways to build" })}
+        headingAs="p"
+        className="mt-4"
+      />
+    </div>
+  );
+}
+
+/**
+ * WHAT HAPPENS NEXT, before anybody sends. Each line says only what is so: the proposal is read by people, no software
+ * ranks or scores it, and nothing is agreed by sending. No reply time is promised here; it is said once the proposal has
+ * gone (useReplyPromise), as the village decided on 24 Nov 2026.
+ */
+function NextSteps({ signedIn }: { signedIn: boolean }) {
+  const { t } = useLingui();
+  return (
+    <div className={`${CARD} mt-8`} data-next-steps="">
+      <h2 className="font-display text-xl text-foreground mb-3">{t({ message: "What happens next", context: "work with us: the heading over the steps" })}</h2>
+      <ol className="grid gap-2 text-sm text-foreground list-decimal pl-5">
+        <li>{t({ message: "You send your proposal. A person in the village reads it.", context: "work with us: what happens next, first step" })}</li>
+        <li>{t({ message: "No software ranks or scores it.", context: "work with us: what happens next, second step" })}</li>
+        <li>{t({ message: "They may write to the email you give, with questions or a next step.", context: "work with us: what happens next, third step" })}</li>
+        <li>{t({ message: "Nothing is agreed until you and the village both say so.", context: "work with us: what happens next, fourth step" })}</li>
+      </ol>
+      {signedIn ? <p className={`${HINT} mt-3`}>{t({ message: "You are signed in, so your name and email are filled in for you.", context: "work with us: said to a signed-in reader" })}</p> : <p className={`${HINT} mt-3`}>{t({ message: "No account needed.", context: "partner form" })}</p>}
+    </div>
   );
 }
 
