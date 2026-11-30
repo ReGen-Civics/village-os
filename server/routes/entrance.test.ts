@@ -149,7 +149,7 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     expect(((await (await call("/api/entrance", { headers: { Cookie: cookie } })).json()) as { entered: boolean }).entered).toBe(true);
     // The gated read the apply form makes is open to that device now.
     expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
-    const [rows] = await pool.query<any[]>("SELECT name, email, human FROM portal_entries WHERE email_key = ?", ["resumer@example.org"]);
+    const [rows] = await pool.query<any[]>("SELECT name, email, human FROM portal_entries WHERE email_key = ?", ["resumer@example.org"]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     expect(rows.map((r) => [r.name, r.email, r.human])).toEqual([["Test Applicant Resume", "resumer@example.org", "resume_link"]]);
     // CONTROLS: a token that is no draft's, and a draft with no address, open nothing and say the same thing.
     const stranger = await post("/api/entrance/resume-pass", { token: "x".repeat(43) });
