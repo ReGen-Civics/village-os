@@ -297,6 +297,15 @@ export const VOICE_WORDS = {
   consent: "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them.",
   kept: "Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.",
   notKept: "Without the tick, your recordings are not sent. They stay on this page until you close it.",
+  /** Where the village's server writes the take down (#2044): no browser speech service is used while recording. */
+  heardHintServer: "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong.",
+  /**
+   * Before the tick comes off (Rye, 30 Nov 2026: "This should be checked automatically and give a warning if they try
+   * to uncheck it. With it off we don't get anything especially if dictation isn't working.").
+   */
+  keepWarn: "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty.",
+  keepThem: "Keep them",
+  uncheckAnyway: "Uncheck anyway",
   // Clips beside answers.
   clipRecord: "Record this answer",
   clipStop: "Stop",

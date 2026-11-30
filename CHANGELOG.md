@@ -40,6 +40,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.27 (2026-11-30)
+
+### What changed for your village
+
+- **Voice recordings are kept with an application unless the applicant says no.** The box "Keep my voice recordings with my application" now starts checked. Unchecking it first shows what is lost (the people deciding hear nothing, and if the words did not come through the application may arrive empty), with Keep them and Uncheck anyway. Retention is unchanged: recordings go with the application, and at the latest 90 days after the decision.
+- **The line about who writes the words down is true for each path:** the server where the village transcribes, the browser's own engine elsewhere.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.26 is safe.
+
+---
+
 ## 1.4.26 (2026-11-30)
 
 ### What changed for your village
