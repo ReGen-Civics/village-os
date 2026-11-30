@@ -72,8 +72,8 @@ const copy = (text: string) => {
   );
 };
 
-/** The clip beside one answer, when they recorded one. */
-const clipOf = (p: DeskProposal, field: string): ServedClip | undefined => p.voice?.clips?.find((c) => c.field === field);
+/** Every clip beside one answer, in the order sent: an answer may carry several (the lead, 28 Nov 2026). */
+const clipsOf = (p: DeskProposal, field: string): ServedClip[] => (p.voice?.clips ?? []).filter((c) => c.field === field);
 /** The clips beside answers this panel does not show (everything but why and aim), listed under their voice. */
 const otherClips = (p: DeskProposal): ServedClip[] => (p.voice?.clips ?? []).filter((c) => c.field !== "why" && c.field !== "aim");
 
@@ -334,11 +334,19 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
                   ))}
                 </ul>
                 <p className="whitespace-pre-line break-words text-gray-800">{p.why}</p>
-                {clipOf(p, "why") && <PlayVoice href={clipOf(p, "why")!.href} seconds={clipOf(p, "why")!.seconds} label={clipOf(p, "why")!.label} fetcher={hear} />}
-                {clipOf(p, "why") && <StoredWordsSlot href={clipOf(p, "why")!.href} written={p.voice?.written?.[clipOf(p, "why")!.id]} on={!!desk.transcribeOn} poster={() => writeDown(p.id, clipOf(p, "why")!.id)} />}
+                {clipsOf(p, "why").map((c) => (
+                  <div key={c.id} className="grid gap-1" data-admin-voice-clip="why">
+                    <PlayVoice href={c.href} seconds={c.seconds} label={c.label} fetcher={hear} />
+                    <StoredWordsSlot href={c.href} written={p.voice?.written?.[c.id]} on={!!desk.transcribeOn} poster={() => writeDown(p.id, c.id)} />
+                  </div>
+                ))}
                 {p.aim && <p className="break-words text-gray-600"><Trans context="OpenProposalsPanel, p">Aim: {p.aim}</Trans></p>}
-                {clipOf(p, "aim") && <PlayVoice href={clipOf(p, "aim")!.href} seconds={clipOf(p, "aim")!.seconds} label={clipOf(p, "aim")!.label} fetcher={hear} />}
-                {clipOf(p, "aim") && <StoredWordsSlot href={clipOf(p, "aim")!.href} written={p.voice?.written?.[clipOf(p, "aim")!.id]} on={!!desk.transcribeOn} poster={() => writeDown(p.id, clipOf(p, "aim")!.id)} />}
+                {clipsOf(p, "aim").map((c) => (
+                  <div key={c.id} className="grid gap-1" data-admin-voice-clip="aim">
+                    <PlayVoice href={c.href} seconds={c.seconds} label={c.label} fetcher={hear} />
+                    <StoredWordsSlot href={c.href} written={p.voice?.written?.[c.id]} on={!!desk.transcribeOn} poster={() => writeDown(p.id, c.id)} />
+                  </div>
+                ))}
                 {p.voice && (p.voice.notes.length > 0 || otherClips(p).length > 0) && (
                   <div className="grid gap-2 rounded-lg border border-border p-3" data-admin-voice="">
                     <p className="font-semibold text-foreground">{t({ message: "Their voice", context: "admin open proposals" })}</p>

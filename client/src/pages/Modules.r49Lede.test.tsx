@@ -9,6 +9,9 @@
  * a founder before launch, and a live holder of `module.switch` after it. That is the answer that also draws the
  * page's own Turn on, so the sentence and the button cannot disagree.
  *
+ * The founder's second ruling of 28 Nov 2026: for a reader who can turn modules on, the lede is those two sentences and
+ * nothing after them. Everyone else reads the first sentence and the rest of the lede, which says what a village does.
+ *
  * Each viewer is made by `libraryViewer` itself, so these cases follow the server's rule if it changes. Each
  * reader who is not told is checked against the whole lede word for word, with the first sentence in it, so a page
  * that drew nothing cannot pass.
@@ -82,7 +85,8 @@ describe("the Module Library lede (R49)", () => {
   it.each(TOLD)("tells %s to turn on what the village wants", async (_who, facts) => {
     const viewer = libraryViewer(facts);
     expect(viewer.canSwitch).toBe(true);
-    expect(await drawn(viewer)).toBe(`${HOLDS} ${ACT} ${REST}`);
+    // His two sentences and nothing after them (the founder, 28 Nov 2026): no old clause, so no echo.
+    expect(await drawn(viewer)).toBe(`${HOLDS} ${ACT}`);
   });
 
   it.each(NOT_TOLD)("says what the page holds to %s, and does not tell them to turn anything on", async (_who, facts) => {

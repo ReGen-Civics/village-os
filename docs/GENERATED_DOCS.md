@@ -61,8 +61,9 @@ each time, for hours. The documents were the most common reason a pull request w
 5. **A generator fails, or a check fails on the regenerated tree.** The job goes red, nothing reaches
    main (main stays green with stale docs), and ONE issue titled "Generated docs failed on main" is
    opened or updated naming what failed. A tree held back by a failed check is pushed to the branch
-   `bot/generated-docs`, overwritten each time, so a lane can check it out and reproduce. Close the
-   issue when a run is green.
+   `bot/generated-docs`, overwritten each time, so a lane can check it out and reproduce. The next
+   green run closes the issue itself, with a comment naming the run and the commit that reached
+   main (since 30 Nov 2026; a run that finds main moved and pushes nothing leaves it open).
 6. **The bot's commit gets no ci run** (the lead, 26 Nov 2026), because step 4 already judged it. `ci.yml`'s push `paths-ignore` lists
    `BOT_COMMIT_PATHS` (`scripts/lib/generatedDocs.mjs`): the generated files and
    `client/src/locales/es.d/**`, whose fragments the fold deletes. GitHub starts no run only when every

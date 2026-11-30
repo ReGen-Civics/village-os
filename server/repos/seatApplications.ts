@@ -140,7 +140,8 @@ function applicationStampsOf(raw: unknown): Pick<StoredApplication, "overLimit" 
 export async function setTogether(db: Db, ids: readonly string[]): Promise<void> {
   if (ids.length < 2) return;
   await db.query(
-    `UPDATE seat_applications SET answers = JSON_SET(COALESCE(answers, JSON_OBJECT()), '$.together', CAST(? AS JSON)) WHERE id IN (${ids.map(() => "?").join(",")})`,
+    // JSON_EXTRACT(?, '$') makes the list a JSON value on MySQL and MariaDB alike (MariaDB has no CAST AS JSON).
+    `UPDATE seat_applications SET answers = JSON_SET(COALESCE(answers, JSON_OBJECT()), '$.together', JSON_EXTRACT(?, '$')) WHERE id IN (${ids.map(() => "?").join(",")})`,
     [JSON.stringify(ids), ...ids],
   );
 }
@@ -721,7 +722,8 @@ export async function alwaysCheckedAmong(db: Db, roleIds: readonly string[]): Pr
  */
 export async function setApplicationCounterOffer(db: Db, id: string, counterOffer: unknown): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE seat_applications SET answers = JSON_SET(COALESCE(answers, JSON_OBJECT()), '$.counterOffer', CAST(? AS JSON)) WHERE id = ? AND status = 'awaiting-holder'",
+    // JSON_EXTRACT(?, '$') makes the offer a JSON value on MySQL and MariaDB alike (MariaDB has no CAST AS JSON).
+    "UPDATE seat_applications SET answers = JSON_SET(COALESCE(answers, JSON_OBJECT()), '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ? AND status = 'awaiting-holder'",
     [JSON.stringify(counterOffer), id],
   );
   return Number(result.affectedRows ?? 0) === 1;

@@ -29,6 +29,8 @@ export default function AdminHeader({
   villageName,
   siteUrl,
   tab,
+  grounds = false,
+  title,
   userName = "",
   night,
   onNight,
@@ -37,14 +39,20 @@ export default function AdminHeader({
   defaultLocale = null,
   onHelper,
   search,
+  inline,
 }: {
   villageName: string;
   siteUrl: string;
   /** The open admin tab, whose name and purpose the header carries. */
   tab: string;
+  /** True on the garden's grounds, where no page is open: the header names the grounds, never the last page opened. */
+  grounds?: boolean;
+  /** Inside a place that draws its own views: the place's name and what it holds, in place of the open tab's. */
+  title?: { name: string; help: string } | null;
   userName?: string;
   night: boolean;
-  onNight: (next: boolean) => void;
+  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   extra?: ReactNode;
   /** The village default language, for the selector's ordering (dial `village.default_locale`). */
@@ -53,10 +61,18 @@ export default function AdminHeader({
   onHelper?: () => void;
   /** The Admin search (search/AdminSearch.tsx), shown at every width. */
   search?: ReactNode;
+  /** The garden's band, folded into this row on a short window so the map keeps its height. */
+  inline?: ReactNode;
 }) {
   const { t } = useLingui();
   const host = siteUrl.replace(/^https?:\/\//, "");
-  const page = whatIsThis(tab);
+  // A title the garden hands in wins (a place, or the Desk lens on the grounds); else the grounds, else the tab.
+  const page = title ?? (grounds
+    ? {
+        name: t({ message: "The grounds", context: "admin header, on the garden's grounds" }),
+        help: t({ message: "Every admin page lives in a place here. Open one to work there.", context: "admin header, on the garden's grounds" }),
+      }
+    : whatIsThis(tab));
   const village = villageName.trim();
   const eyebrow = village
     ? t({ message: `${village} admin`, context: "admin header" })
@@ -65,7 +81,8 @@ export default function AdminHeader({
   return (
     <header id={ADMIN_HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-card text-card-foreground">
       <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="min-w-0">
+        {/* With the band folded in beside it, the title gives the band the room (the help line is whole on hover). */}
+        <div className={inline ? "min-w-0 lg:max-w-xs" : "min-w-0"}>
           <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {eyebrow}
             {host && (
@@ -77,8 +94,8 @@ export default function AdminHeader({
           </p>
           <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <p className="min-w-0 max-w-full truncate text-muted-foreground">{page.help}</p>
-            {tabHasFilters(tab) && (
+            <p className="min-w-0 max-w-full truncate text-muted-foreground" title={page.help}>{page.help}</p>
+            {!grounds && !title && tabHasFilters(tab) && (
               <a
                 href={`#${ADMIN_FILTERS_ID}`}
                 onClick={(e) => {
@@ -91,6 +108,7 @@ export default function AdminHeader({
             )}
           </div>
         </div>
+        {inline ? <div className="hidden min-w-0 flex-1 justify-center lg:flex" data-header-inline="">{inline}</div> : null}
         <div className="flex shrink-0 items-center gap-2">
           {search}
           <div className="hidden sm:contents">{extra}</div>
@@ -136,7 +154,8 @@ function YouMenu({
 }: {
   userName: string;
   night: boolean;
-  onNight: (next: boolean) => void;
+  /** Left out where the look is not the person's to switch: the garden, which is drawn at night until its light look is built. */
+  onNight?: (next: boolean) => void;
   onSignOut: () => void;
   onHelper?: () => void;
 }) {
@@ -218,6 +237,9 @@ function YouMenu({
             </div>
           )}
           <div className="border-t border-border px-3 py-3">
+            {!onNight ? (
+              <p className="text-xs text-muted-foreground" data-night-fixed=""><Trans context="admin header, the garden has no light look yet">The garden is night only for now. For the light look, see the old admin dashboard.</Trans></p>
+            ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p id={`${panelId}-night`} className="text-sm font-medium text-foreground"><Trans context="admin header, per-device dark colours">Night look</Trans></p>
@@ -234,6 +256,7 @@ function YouMenu({
                 <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${night ? "translate-x-6" : "translate-x-1"}`} />
               </button>
             </div>
+            )}
             <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
               <Trans>Handled today on this device: {handled}</Trans>
             </p>

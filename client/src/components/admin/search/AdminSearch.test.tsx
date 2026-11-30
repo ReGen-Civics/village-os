@@ -90,7 +90,7 @@ describe("Admin search", () => {
     await userEvent.type(within(dialog).getByRole("combobox"), "pause email");
     await waitFor(() => expect(within(dialog).getAllByRole("option").length).toBeGreaterThan(0));
     await userEvent.keyboard("{Enter}");
-    expect(calls.every((c) => c.method === "GET" && c.url.endsWith("/admin/search-index"))).toBe(true);
+    expect(calls.every((c) => c.method === "GET" && /\/admin\/(search-index|players)$/.test(c.url))).toBe(true);
     expect(window.location.search).toBe("?tab=comms-settings&setting=comms.pause-all");
   });
 
@@ -99,7 +99,7 @@ describe("Admin search", () => {
     render(<AdminSearch password="pw" groups={GROUPS} />);
     const dialog = await open();
     await userEvent.type(within(dialog).getByRole("combobox"), "test email");
-    await waitFor(() => expect(calls.length).toBe(1));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith("/admin/search-index")).length).toBe(1));
     expect(within(dialog).queryByText("Send me a test email")).toBeNull();
     await userEvent.clear(within(dialog).getByRole("combobox"));
     await userEvent.type(within(dialog).getByRole("combobox"), "mint");
@@ -111,7 +111,7 @@ describe("Admin search", () => {
     render(<AdminSearch password="pw" groups={noComms} />);
     const dialog = await open();
     await userEvent.type(within(dialog).getByRole("combobox"), "send me a test");
-    await waitFor(() => expect(calls.length).toBe(1));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith("/admin/search-index")).length).toBe(1));
     expect(within(dialog).queryByText("Send me a test email")).toBeNull();
   });
 
@@ -139,5 +139,64 @@ describe("Admin search", () => {
     expect(within(dialog).getByRole("status").textContent).toContain("Nothing in Admin matches");
     await userEvent.click(within(dialog).getByRole("option", { name: /Ask your guide about/ }));
     expect(onHelper).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("Admin search finds people, roles and circles (QA pass 8, P8-1)", () => {
+  const ROSTER = [
+    { id: "u1", name: "Wren Welcomer", email: "wren@village.test", handle: "wren" },
+    { id: "u2", name: "Omar Okafor", email: null, handle: null },
+  ];
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: any, init?: any) => {
+        calls.push({ url: String(url), method: String(init?.method ?? "GET") });
+        if (String(url).endsWith("/admin/players")) return { ok: true, status: 200, json: async () => ROSTER };
+        return { ok: true, status: 200, json: async () => ({ entries: served }) };
+      }),
+    );
+  });
+
+  it("a member's name lands on the Players page, filtered to that person", async () => {
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("combobox"), "Wren Welcomer");
+    await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Wren Welcomer"));
+    expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Person");
+    await userEvent.keyboard("{Enter}");
+    expect(window.location.pathname + window.location.search).toBe("/admin?tab=players&player=Wren%20Welcomer");
+  });
+
+  it("a person is found by email address and by handle too", async () => {
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("combobox"), "wren@village.test");
+    await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Wren Welcomer"));
+  });
+
+  it("a roster the door refuses leaves no people, and the rest of search stands", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: any) => (String(url).endsWith("/admin/players") ? { ok: false, status: 401, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ entries: served }) })));
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("combobox"), "Wren");
+    await waitFor(() => expect(within(dialog).getByRole("status").textContent).toContain("Nothing in Admin matches"));
+    await userEvent.clear(within(dialog).getByRole("combobox"));
+    await userEvent.type(within(dialog).getByRole("combobox"), "mail settings");
+    await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Mail settings"));
+  });
+
+  it("a role and a circle land in the Org Chart, where an admin acts on them", async () => {
+    served = [
+      { id: "circle.c1", kind: "outside", tab: "org-chart", path: "/admin?tab=org-chart&circle=c1", title: "Stewardship Circle", help: "Circle, in the Org Chart", synonyms: ["circle"] },
+      { id: "role.r1", kind: "outside", tab: "org-chart", path: "/admin?tab=org-chart&circle=c1&role=r1", title: "Treasurer", help: "Role, in the Org Chart", synonyms: ["role"] },
+    ];
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const dialog = await open();
+    await userEvent.type(within(dialog).getByRole("combobox"), "Treasurer");
+    await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Treasurer"));
+    await userEvent.keyboard("{Enter}");
+    expect(window.location.search).toBe("?tab=org-chart&circle=c1&role=r1");
   });
 });

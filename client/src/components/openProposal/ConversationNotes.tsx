@@ -21,6 +21,7 @@ import type { GuideView } from "@shared/conversationGuide";
 import BookedIt, { bookedLine } from "@/components/openProposal/BookedIt";
 import { GuideLine, useGuideQuestion } from "@/components/openProposal/ConversationGuide";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 type FileKind = Exclude<ConversationNoteKind, "text">;
 const FILE_KINDS: readonly FileKind[] = ["transcript", "recording", "file"];
@@ -180,7 +181,7 @@ function Conversation({ base, c, onSaved }: { base: string; c: ConversationNotes
             <label htmlFor={textId} className={LABEL}>
               {t({ message: "Write a note", context: "conversation notes: the note box" })}
             </label>
-            <textarea id={textId} className={`min-h-24 w-full min-w-0 ${FIELD}`} maxLength={CONVERSATION_NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)} data-note-field="" />
+            <GrowingTextField id={textId} className={`min-h-24 w-full min-w-0 ${FIELD}`} maxLength={CONVERSATION_NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)} data-note-field="" />
             <button type="button" className={`justify-self-start ${BTN_SECONDARY}`} disabled={busy || !text.trim()} onClick={() => void saveText()}>
               {t({ message: "Save the note", context: "conversation notes: save a written note" })}
             </button>

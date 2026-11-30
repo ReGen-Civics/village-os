@@ -37,6 +37,8 @@ import { register, tidyOpenProposals } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
+import { scorecardHref } from "../lib/applicationReview";
+import { walkthroughHref } from "../lib/applicantOnboarding";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -243,6 +245,37 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(w.body.walkthrough.track.now).toBe("review");
       expect(w.body.walkthrough.track.primary).toBe("decide");
       expect(state.sent.filter((m) => m.idempotencyKey.includes(id) && m.idempotencyKey.includes("declined"))).toEqual([]);
+    });
+  });
+
+  describe("the first reply (D1, the Gate's overseer, 28 Nov 2026)", () => {
+    it("on the default path the walkthrough offers it to whoever its route lets through, and its stamp opens the shortlist", async () => {
+      const id = await confirmed("firstreply@example.test");
+      // The placer: the stage's act is the first reply, and it is offered.
+      const placer = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(placer.track).toMatchObject({ now: "review", primary: "first_reply" });
+      expect(placer.you.mayFirstReply).toBe(true);
+      // CONTROL: an interviewer holding neither the welcoming role nor the power is not offered it, and the route refuses them too.
+      const interviewer = (await walk(id, IA.id)).body.walkthrough;
+      expect(interviewer.track.primary).toBe("first_reply");
+      expect(interviewer.you.mayFirstReply).toBe(false);
+      expect((await call("POST", `${app(id)}/first-reply`, {}, IA.id)).status).toBe(403);
+      // Name the Channel Role as the role that welcomes people: its holder is offered it now, and the route agrees.
+      await variable("org.onboarding_role", roleA);
+      try {
+        expect((await walk(id, IA.id)).body.walkthrough.you.mayFirstReply).toBe(true);
+        const sent = await call("POST", `${app(id)}/first-reply`, {}, IA.id);
+        expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+        expect(sent.body.stamped).toBe(true);
+      } finally {
+        await variable("org.onboarding_role", "");
+      }
+      // Who is told: the applicant, by the first reply letter, once.
+      expect(state.sent.filter((m) => m.idempotencyKey === `open-proposal:${id}:update:first_reply`)).toHaveLength(1);
+      // The shortlist is the act now, and the first reply is offered no more.
+      const after = (await walk(id, FOUNDER.id)).body.walkthrough;
+      expect(after.track.primary).toBe("shortlist");
+      expect(after.you).toMatchObject({ mayFirstReply: false, mayShortlist: true });
     });
   });
 
@@ -523,6 +556,14 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect((await call("POST", `${app(id)}/final-conversation`, {}, FOUNDER.id)).status).toBe(404);
     });
 
+    it("D2: a member application's notice links land on its page's walkthrough, never on scorecards it does not draw", async () => {
+      const id = "sa-firstrole-0002";
+      expect(scorecardHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      expect(walkthroughHref(id)).toBe(`/role-applications/${id}#walkthrough`);
+      // CONTROL: an open proposal's page draws the scorecards, and its links still land there.
+      expect(scorecardHref("op-0123456789abcdef0123")).toBe("/open-proposals/op-0123456789abcdef0123#scorecards");
+    });
+
     it("CONTROL: a member who already holds a role is not asked, and their application has no walkthrough", async () => {
       const id = await memberApplication("sa-heldrole-0001", IA.id);
       expect((await walk(id, FOUNDER.id)).status).toBe(404);
@@ -625,6 +666,77 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect((await notesOf(id)).map((n: any) => n.author_user_id)).toEqual([FOUNDER.id]);
       await clearReviewOf(pool, [id], new Date());
       expect(await notesOf(id)).toEqual([]);
+    });
+  });
+
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE MOVES AN APPLICATION THROUGH (Rye, 29 Nov 2026: "full ability to move roles through
+   * the process, send replies"). Three people: a person holding the onboarding role (passes), a member without it
+   * (OUTSIDER, refused), and an agent account seated in the role (refused). Kept last: the role named here stays out
+   * of every test above.
+   */
+  describe("the role that welcomes people (Rye, 29 Nov 2026)", () => {
+    const WELCOMER = person("u-ob-welcomer", "Dee Gatewell");
+    const AGENT = person("u-ob-welcome-agent", "Oro Connector");
+    let welcome = "";
+
+    beforeAll(async () => {
+      for (const p of [WELCOMER, AGENT]) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      // A circle of its own: its holders are never asked to consent, so what they may do they do as the role.
+      await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-ob-welcome', 'Welcome Circle', '[]', 0)");
+      welcome = await createOrgRole(pool, { id: "ob-role-welcome", name: "Welcome Keeper", seats: 4, circleId: "c-ob-welcome", aim: "Welcome the people who apply." });
+      const until = new Date("2036-12-01T00:00:00Z");
+      expect(await seatHolder(pool, welcome, { userId: WELCOMER.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      // An agent account cannot be seated: seated as a person, then marked an agent's, is the case to refuse.
+      expect(await seatHolder(pool, welcome, { userId: AGENT.id, seasonId: "s-now", termEndsAt: until })).toMatchObject({ ok: true });
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
+      await variable("org.onboarding_role", welcome);
+    });
+
+    afterAll(async () => {
+      await variable("org.onboarding_role", "");
+    });
+
+    it("reads the walkthrough as a placer: the holder of the role yes, a member without it and an agent seated in it no", async () => {
+      const id = await confirmed("welcome-walk@example.test");
+      const mine = await walk(id, WELCOMER.id);
+      expect(mine.status, JSON.stringify(mine.body)).toBe(200);
+      expect(mine.body.walkthrough.you).toMatchObject({ holdsPower: true, mayFirstReply: true, mayShortlist: true });
+      expect((await walk(id, OUTSIDER.id)).status).toBe(404);
+      // An agent account is refused at the door, whatever role it sits in (Rye: "Actually 2 is no").
+      const agent = await walk(id, AGENT.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body).toMatchObject({ error: "agent_account" });
+    });
+
+    it("sends the first reply; never a member without the role, an agent seated in it, or her own account through the connector", async () => {
+      const id = await confirmed("welcome-reply@example.test");
+      for (const who of [OUTSIDER.id, AGENT.id]) expect((await call("POST", `${app(id)}/first-reply`, {}, who)).status, who).toBe(403);
+      state.viewer = WELCOMER.id;
+      try {
+        const viaConnector = await fetch(`${base}${app(id)}/first-reply`, { method: "POST", headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(viaConnector.status).toBe(403);
+      } finally {
+        state.viewer = null;
+      }
+      const sent = await call("POST", `${app(id)}/first-reply`, {}, WELCOMER.id);
+      expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+      expect(sent.body.stamped).toBe(true);
+    });
+
+    it("moves it a stage: the shortlist, the references letter and start-now; refused for a member without the role and an agent seated in it", async () => {
+      const id = await confirmed("welcome-move@example.test");
+      for (const who of [OUTSIDER.id, AGENT.id]) {
+        expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, who)).status, who).toBe(403);
+        expect((await call("POST", `${app(id)}/start-now`, {}, who)).status, who).toBe(403);
+      }
+      const short = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, WELCOMER.id);
+      expect(short.status, JSON.stringify(short.body)).toBe(200);
+      for (const who of [OUTSIDER.id, AGENT.id]) expect((await call("POST", `${app(id)}/references/ask`, {}, who)).status, who).toBe(403);
+      const asked = await call("POST", `${app(id)}/references/ask`, {}, WELCOMER.id);
+      expect(asked.status, JSON.stringify(asked.body)).toBe(200);
+      const now = await call("POST", `${app(id)}/start-now`, {}, WELCOMER.id);
+      expect(now.status, JSON.stringify(now.body)).toBe(200);
     });
   });
 });

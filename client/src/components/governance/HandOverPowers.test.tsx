@@ -104,3 +104,23 @@ describe("the hand-over control", () => {
     await waitFor(() => expect(posts).toEqual([{ capabilities: ["story.tell"], confirm: true }]));
   });
 });
+
+describe("the hand-over control, when its read FAILS (QA P9-B2)", () => {
+  it("P9-B2: a 500 says the powers didn't load, with Try again, and the card comes back on the press; a 403 still draws nothing", async () => {
+    let status = 500;
+    vi.stubGlobal("fetch", vi.fn(async () => (status === 200
+      ? { ok: true, status, json: async () => ({ gameStarted: false, mayAct: true, powers: POWERS, selected: [] }) }
+      : { ok: false, status, json: async () => ({ error: "no" }) })));
+    const { container, unmount } = render(<HandOverPowers />);
+    expect((await screen.findByRole("alert")).textContent).toContain("The powers to hand to the village didn't load.");
+    status = 200;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Who sits in which role")).toBeTruthy();
+    expect(container.querySelector("[data-read-failed]")).toBeNull();
+    unmount();
+    status = 403;
+    const refused = render(<HandOverPowers />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(refused.container.textContent).toBe("");
+  });
+});

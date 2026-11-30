@@ -139,7 +139,8 @@ strings in `client/src/components/journey/look.ts`. The rule, with "use X, not Y
 **Main owns `docs/GOVERNANCE.md`, `docs/knowledge/governance-lineage.md`, `docs/TOKENS.md`,
 `docs/VARIABLES.md`, `docs/MODULES.md`, `docs/CAPABILITIES.md`, the `generated:` regions of
 `docs/ECONOMICS.md`, and `client/src/locales/en.po`** (Rye, 2026-11-09), **and `client/src/locales/es.po`**
-(the lead, 2026-11-24: a pull request adds its Spanish as `client/src/locales/es.d/<name>.po`, which main folds in). A pull request does not
+(the lead, 2026-11-24: a pull request adds its Spanish as `client/src/locales/es.d/<name>.po`, which main folds in), **and the
+system registry's folder, docs/registry/** (the coordinator, 2026-11-28; see "Register what you add" below). A pull request does not
 run their generators and does not commit them; `.github/workflows/generated-docs.yml` regenerates
 them after every merge as one bot commit. Committing them is what made every landing conflict every
 open pull request. **The bot's commit gets no ci run** (the lead, 2026-11-26): the bot runs the strict
@@ -195,12 +196,17 @@ The composed tree is not an obstacle, because a composed tree can be pushed to a
 will read it there. The one case with no ref to push is a pair-merge scratch, and even there run
 only the suites the two branches share.
 
-**`ci.yml` is four job definitions that run as NINE jobs, and a green is all nine** (Rye, 2026-10-21: "split the tests"; `browser-smoke` added 2026-11-19; six shards since 2026-11-25):
+**`ci.yml` is five job definitions that run as TEN jobs, and a pull request's green is every check
+on it: 12, or 13 when `compose` runs** (Rye, 2026-10-21: "split the tests"; `browser-smoke` added
+2026-11-19; six shards since 2026-11-25; `build` in front of them all since build-once, #1944,
+2026-11-28):
 
-- `verify`: install, both typechecks, every guard, the build and the two budgets. No tests.
+- `build`: `pnpm build`, ONCE per run, uploaded as the dist artifact every job below downloads
+  (none builds for itself). A red `build` turns the other nine red.
+- `verify`: install, both typechecks, every guard, and the budgets measured on `build`'s bundle. No tests.
 - `test (1/6)` to `test (6/6)`: one matrix job, each shard handed its files by recorded time
   (`scripts/plan-shards.mjs`, `scripts/test-timings.json`), each on its own
-  runner with its own MySQL service, its own `pnpm build`, its own provisioning receipt. A shard is
+  runner with its own MySQL service, `build`'s bundle, its own provisioning receipt. A shard is
   a WHOLE run to the hollow-run rule, so each one fails alone with no `TEST_DATABASE_URL` or with
   zero schemas provisioned (`runIsFiltered` in `server/db/provisioningReport.ts`, pinned by its
   test against the exact argv the workflow passes).
@@ -210,12 +216,19 @@ only the suites the two branches share.
 - `browser-smoke`: boots the built server on a scratch schema, draws every key signed-out page in
   Chromium and in an iPhone-profile WebKit, and sends one TEST application through the apply flow
   (`scripts/browser-smoke-local.mjs`). It exists because 1.3.27 shipped a page that crashed iOS
-  Safari while every job above was green. It is part of a green: a run with the other eight passing
+  Safari while every job above was green. It is part of a green: a run with the other nine passing
   and this one red or missing is not a green.
 
-The nine are `verify`, `test (1/6)` through `test (6/6)`, `tests-ran-once` and `browser-smoke`.
-The FLOOR when you assert a job count is 9. To change the shard count, edit the matrix list AND
-`--shards` in tests-ran-once; a mismatch fails tests-ran-once by name.
+The ten are `build`, `verify`, `test (1/6)` through `test (6/6)`, `tests-ran-once` and
+`browser-smoke`; `REQUIRED_CI_JOBS` in `scripts/tag-release-check.mjs` holds the same list, and
+`server/tagRelease.test.ts` fails when ci.yml's jobs and that list differ. Two more workflows
+check every pull request: `codeql.yml`'s `analyze javascript-typescript`, and the `CodeQL` result
+it uploads. So **a pull request's green is 12 checks**, and **13 when it touches a path in
+`selfhost-smoke.yml`'s `paths:` list**, which adds `compose` (the Docker image smoke). Every
+train touches one, because its version bump edits `START_HERE.md` and `docker-compose.yml`
+(measured on 29 Nov: train #1997 carried 13, #1802 carried 12). The FLOOR when you assert ci.yml's
+job count is 10. To change the shard count, edit the matrix list AND `--shards` in
+tests-ran-once; a mismatch fails tests-ran-once by name.
 
 Two things that stop this producing a false green, both paid for on 2026-09-04. Read WHICH JOBS
 RAN and WHICH step in each, never one number: the billing outage produced runs that died in 2 to 3
@@ -421,6 +434,22 @@ constant comes back.
    last4, admin-typed value beats the env var. Sealed at rest (AES-256-GCM under
    `VILLAGE_SECRETS_KEY`, via `server/lib/sealedBox.ts`) since 2026-08-30; with no key a
    write refuses rather than storing plaintext.
+
+## Register what you add: the system registry
+
+**Every new function, module, route, setting, power, page or admin act is registered in the same change** (the
+lead, 2026-11-28). The guide, Sera and connector agents learn the whole system from one generated registry
+(design: docs/SYSTEM_REGISTRY.md), and CI holds it. Most of it is read from the code, so a new admin act, dial,
+module, power, notice or connector tool is registered by its own catalog. What no catalog says (what a route, page,
+job, vote subject or `app_config` document is for) is one line in `scripts/registry/words/<kind>.json`, and the check
+names exactly what is missing:
+
+```
+npx tsx scripts/registry/build.ts --check
+```
+
+Never commit docs/registry/: main writes it. `scripts/registry/debt.json` only shrinks; when a name on it gets words,
+run the same command with `--prune`.
 
 ## The spines
 

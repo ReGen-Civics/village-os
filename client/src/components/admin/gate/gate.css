@@ -1,0 +1,53 @@
+/*
+ * THE GATE'S OWN LOOK. Plain classes named for the place, imported by the Gate's own files, so this ships only in the
+ * Gate's chunk. Never a Tailwind utility here or in a Gate file: Tailwind compiles every utility it finds in any source
+ * file into the one stylesheet every member page loads (RELEASE-1, rule 5). No new colours: the garden's own tokens,
+ * then the app's semantic ones.
+ */
+.gate-coming { display: grid; gap: 1.5rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+.gate-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.5rem; line-height: 1.2; }
+.gate-lede { margin: 0.25rem 0 0; max-width: 40rem; font-size: 1rem; line-height: 1.6; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-band { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
+.gate-role { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.gate-stage { display: grid; gap: 0.5rem; }
+.gate-stage-name { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-note { margin: 0; padding: 0.75rem 1rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); }
+.gate-open { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); color: inherit; font-weight: 500; text-decoration: none; }
+.gate-open:hover { background-color: var(--garden-raised, var(--color-muted)); }
+.gate-open:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
+.gate-retry { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.5rem; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+
+/* One application's path (step 2): the way back, then the page's own body. */
+.gate-path { display: grid; gap: 0.75rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+
+/* The Next act panel above one application's path (step 3). */
+.gate-next { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
+.gate-eyebrow { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-small { margin: 0; }
+.gate-live { margin: 0; min-height: 1.25rem; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-next h4:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; }
+
+/* The board (Rye, 29 Nov 2026): one column per step, scrolled sideways on a wide screen; on a phone the columns stand
+   one under another, so each is read whole. A column a card may drop on is edged in gold while it is dragged over. */
+.gate-total { font-family: inherit; font-size: 1rem; font-weight: 500; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.gate-filter select { min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+.gate-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 48rem) {
+  .gate-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(13rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; }
+}
+.gate-col { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.75rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
+.gate-col[data-over] { border-color: var(--garden-gold, var(--color-notice)); }
+.gate-col-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.gate-col-count { min-width: 1.75rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); text-align: center; font-weight: 500; }
+.gate-cards { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.gate-card { display: grid; gap: 0.25rem; min-width: 0; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-raised, var(--color-muted)); }
+.gate-card[draggable="true"] { cursor: grab; }
+.gate-card-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.gate-card-line { margin: 0; font-size: 0.875rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+.gate-card-acts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.25rem; }
+.gate-move { display: grid; gap: 0.25rem; }
+.gate-move > summary { cursor: pointer; list-style: none; }
+.gate-move > summary::-webkit-details-marker { display: none; }
+.gate-move > button { background: transparent; font: inherit; cursor: pointer; }
+.gate-go { border-color: var(--garden-gold, var(--color-notice)); }

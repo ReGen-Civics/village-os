@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decisionCounts, decisionsByDoor, doorPath, fromForms, LISTED_NOT_COUNTED } from "./reviewInbox";
-import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus } from "./reviewInbox";
+import { findInInbox, fromAgentWaiting, fromApprovals, fromClaims, fromConnector, fromOrgDrafts, fromReviewQueue, fromSeraDifferences, INBOX_PAGE, INBOX_ROWS_MAX, mergeSections, orderInbox, pageInbox, rowsAsked, searchedCode, SERA_ROW_KEY, stateOfStatus, unlistedFromFeedback, unlistedFromReviewQueue } from "./reviewInbox";
 import type { InboxItem } from "./reviewInbox";
 
 const connector = {
@@ -250,6 +250,46 @@ describe("one list", () => {
     expect(pageInbox(many(INBOX_ROWS_MAX + 5)).sections[0]).toEqual({ source: "quest", state: "ok", count: INBOX_ROWS_MAX + 5, atLeast: INBOX_ROWS_MAX + 5, blocked: 0, more: true });
   });
 
+  it("A QUEUE WHOSE OWN READ STOPPED AT ITS LIMIT counts what it holds, not what it sent (polish after train 148: 612 ideas counted 500)", () => {
+    const sent = Array.from({ length: 500 }, (_, k) => row(`quest:q${k}`));
+    const cut = [{ source: "quest" as const, state: "ok" as const, items: sent, unlisted: 112 }];
+    // The number is the queue's true one; the rows that can ever be listed are the ones sent.
+    const first = pageInbox(cut);
+    expect(first.sections[0]).toEqual({ source: "quest", state: "ok", count: 612, atLeast: 500, blocked: 0, more: true });
+    expect(first.waiting).toBe(612);
+    expect(first.counts.decisions).toBe(612);
+    // Asking for every row brings the 500 there are, and then the page is told the list stops: no Show more that does nothing.
+    const all = pageInbox(cut, rowsAsked("quest:612"));
+    expect(all.items).toHaveLength(500);
+    expect(all.sections[0]).toMatchObject({ count: 612, atLeast: 500, more: false, capped: true });
+    // Without the rows left out, the same queue is what it always was.
+    expect(pageInbox([{ source: "quest", state: "ok", items: sent }]).sections[0]).toEqual({ source: "quest", state: "ok", count: 500, atLeast: 500, blocked: 0, more: true });
+    // A queue that did not load has no number at all, whatever it was told it left out.
+    expect(pageInbox([{ source: "quest", state: "failed", items: [], unlisted: 112 }]).sections[0]).toMatchObject({ count: null, atLeast: 0 });
+    // The one count adds the rows left out, for a queue that is counted and for one that is listed and never counted.
+    expect(decisionCounts(sent, cut)).toEqual({ decisions: 612, applications: 0, blocked: 0, unknown: [] });
+    const apps = [row("application:a1")];
+    expect(decisionCounts(apps, [{ source: "application", state: "ok", unlisted: 4 }])).toEqual({ decisions: 0, applications: 5, blocked: 0, unknown: [] });
+    expect(decisionCounts(sent, [{ source: "quest", state: "failed", unlisted: 112 }]).decisions).toBe(500);
+  });
+
+  it("the review queue says how many it holds beyond the rows it sent, and an older answer says nothing is left out", () => {
+    const body = (totals: unknown) => ({
+      batches: [{ batchId: "eb_1", items: [{ id: "ep_1", kind: "role.proposed", payload: { name: "Water Steward" }, receivedAt: "2026-11-19T00:00:00.000Z" }] }],
+      quests: [{ id: "qp_1", prose: { title: "Seed library" } }, { id: "qp_2", prose: { title: "Compost" } }],
+      ...(totals === undefined ? {} : { totals }),
+    });
+    expect(unlistedFromReviewQueue(body({ proposals: 1, quests: 2 }))).toEqual({ intake: 0, quest: 0 });
+    expect(unlistedFromReviewQueue(body({ proposals: 501, quests: 612 }))).toEqual({ intake: 500, quest: 610 });
+    // A total below what was sent (a row decided between the two reads), a missing one and a nonsense one say nothing.
+    expect(unlistedFromReviewQueue(body({ proposals: 0, quests: 1 }))).toEqual({ intake: 0, quest: 0 });
+    for (const bad of [undefined, null, "x", { quests: "many" }, {}]) expect(unlistedFromReviewQueue(body(bad))).toEqual({ intake: 0, quest: 0 });
+    for (const bad of [null, 5, "x"]) expect(unlistedFromReviewQueue(bad)).toEqual({ intake: 0, quest: 0 });
+    // The route that feeds both queues names how to read it.
+    const read = INBOX_READS.find((r) => r.path === "/api/review/queue");
+    expect(read?.unlisted).toBe(unlistedFromReviewQueue);
+  });
+
   it("Sera's one row is still found by the id of a batch her differences came in on", () => {
     const d = (key: string, batchId: string | null) => ({ key, lane: "decision", state: "theirsAhead", words: { sentence: `Sera says ${key}.` }, source: { editedAt: null }, batchId });
     const [sera] = fromSeraDifferences({ differences: [d("a", "eb_batch_one_long_id"), d("b", "eb_batch_one_long_id"), d("c", "eb_batch_two_long_id"), d("e", null)] });
@@ -387,6 +427,10 @@ describe("every queue a person decides from", () => {
       ...fromCycles({ due: [{ id: "cy1", label: "Moon of November" }], pool: { size: 100 } }),
     ];
     expect(keys(items)).toEqual(["cash:co1", "owed:k1", "mint:mr1", "cycle:cy1"]);
+    // Each opens where it is decided: the grant at the Treasury's mint desk (the second signature asks token.mint),
+    // the cycle on Cycle close. `/admin/mint` holds no grant and bare `/admin` opens Home.
+    expect(items.find((i) => i.key === "mint:mr1")?.decideAt).toBe("/governance/treasury#mint");
+    expect(items.find((i) => i.key === "cycle:cy1")?.decideAt).toBe("/admin?tab=cycles");
     const words = JSON.stringify(items);
     for (const amount of ["50000", "1000", "\"units\""]) expect(words).not.toContain(amount);
   });
@@ -425,6 +469,34 @@ describe("every Open door leads somewhere", () => {
       { id: "a", href: "https://elsewhere.test/x" }, { id: "b", href: "//elsewhere.test" }, { id: "c", href: "/role-applications/c" },
     ] });
     expect(handed.map((i) => i.decideAt)).toEqual(["/role-applications/a", "/role-applications/b", "/role-applications/c"]);
+  });
+});
+
+describe("no row opens bare /admin (polish after train 148, D2)", () => {
+  it("the five kinds that did now open the page that decides them, and a suggested edit says no page does", async () => {
+    const { ADMIN_TABS } = await import("./adminTabs");
+    const tab = (door: string) => new URLSearchParams(door.split("?")[1] ?? "").get("tab");
+    const cycles = fromCycles({ due: [{ id: "c1", label: "Moon 4" }] });
+    const letters = fromLetters({ letters: [{ id: "l1", subject: "A letter", createdAt: "2026-11-20T00:00:00.000Z" }] });
+    const drafts = fromAssistantDrafts({ drafts: [{ id: "d1", kind: "page", rationale: "A draft", proposedAt: "2026-11-20T00:00:00.000Z" }] });
+    const feedback = fromFeedback({ items: [{ id: 1, kind: "idea", title: "An idea", status: "new", created_at: "2026-11-20T00:00:00.000Z" }] });
+    const suggestions = fromSuggestions({ suggestions: [{ id: "g1", control: "budget_lines", controlLabel: "Budget lines", status: "open", suggestedAt: "2026-11-20T00:00:00.000Z" }] });
+    expect([cycles, letters, drafts, feedback].map((r) => r.map((i) => i.decideAt))).toEqual([["/admin?tab=cycles"], ["/admin?tab=players"], ["/admin?tab=drafts"], ["/admin?tab=feedback"]]);
+    // Each tab is a real Admin tab, so the door lands on a page that has something to press.
+    for (const door of [...cycles, ...letters, ...drafts, ...feedback].map((i) => i.decideAt)) expect(ADMIN_TABS.some((t) => t.key === tab(door)), door).toBe(true);
+    // A suggested edit has no deciding page yet: its row is on the list, with no door, and says nothing leads anywhere.
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0]).toMatchObject({ noDoor: true, decideAt: "/admin/review" });
+    // Every other row that a reader writes keeps no door-less flag.
+    for (const i of [...cycles, ...letters, ...drafts, ...feedback]) expect(i.noDoor, i.key).toBeUndefined();
+  });
+
+  it("no door a reader writes is the bare /admin, which lands on Home with nothing to press", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("shared/reviewInbox.ts", "utf8");
+    const doors = [...src.matchAll(/decideAt: (?:inApp\([^)]*\) \?\? )?[`"]([^`"]+)[`"]/g)].map((m) => m[1]);
+    expect(doors.length).toBeGreaterThan(20);
+    expect(doors.filter((d) => /^\/admin\/?$/.test(d))).toEqual([]);
   });
 });
 
@@ -484,5 +556,43 @@ describe("org chart drafts (lane 4c: the lead could not find where to publish)",
       ["structure:d1", "structure", "Add a Seed Keeper role", "/governance/decisions/drafts/d1"],
       ["structure:d2", "structure", "An org chart draft with 2 changes", "/governance/decisions/drafts/d2"],
     ]);
+  });
+});
+
+describe("the feedback queue's rows beyond the 300 its list sends", () => {
+  const item = (id: string, status: string) => ({ id, kind: "bug", title: `Report ${id}`, status, created_at: "2026-11-27T00:00:00.000Z" });
+  const body = (totals: unknown, items = [item("a", "new"), item("b", "seen")]) => ({ items, ...(totals === undefined ? {} : { totals }) });
+
+  it("says how many unread wait beyond the unread rows it sent", () => {
+    // Two sent, one of them unread; the table holds 611 unread, so 610 are not in the list.
+    expect(unlistedFromFeedback(body({ all: 1204, waiting: 611 }))).toEqual({ feedback: 610 });
+    expect(unlistedFromFeedback(body({ all: 2, waiting: 1 }))).toEqual({ feedback: 0 });
+  });
+
+  it("says nothing is left out for a total below what was sent, a missing one and a nonsense one", () => {
+    expect(unlistedFromFeedback(body({ all: 2, waiting: 0 }))).toEqual({ feedback: 0 });
+    for (const bad of [undefined, null, "x", {}, { waiting: "many" }, { waiting: Number.NaN }]) expect(unlistedFromFeedback(body(bad))).toEqual({ feedback: 0 });
+    for (const bad of [null, 5, "x"]) expect(unlistedFromFeedback(bad)).toEqual({ feedback: 0 });
+  });
+
+  it("the feedback read names how to count it", () => {
+    expect(unlistedFromFeedback).toBeTypeOf("function");
+    expect(INBOX_READS.find((r) => r.path === "/api/admin/feedback")?.unlisted).toBe(unlistedFromFeedback);
+  });
+});
+
+describe("the Gate's lantern (QA P4-1): lit only by a row that waits on the person", () => {
+  it("P4-1: an admin who may SEE the desk, with nothing in waiting-on-me, lights nothing; a desk row waiting-on-me also lists lights the Gate", async () => {
+    const { fromOpenProposalDesk, fromWaitingOnMe } = await import("./reviewInbox");
+    const { listedSources } = await import("./gardenInboxPlaces");
+    const desk = fromOpenProposalDesk({ proposals: [{ id: "p1", roles: ["Ops"], confirmedAt: "2026-11-20T00:00:00Z" }] });
+    const seenOnly = mergeSections([
+      { source: "open", state: "ok", items: [...fromWaitingOnMe({ openProposals: [] }), ...desk] },
+    ]);
+    expect(listedSources(seenOnly)).toEqual([]);
+    // The same proposal from both reads, in either order, waits on the person.
+    for (const items of [[...desk, ...fromWaitingOnMe({ openProposals: [{ id: "p1" }] })], [...fromWaitingOnMe({ openProposals: [{ id: "p1" }] }), ...desk]]) {
+      expect(listedSources(mergeSections([{ source: "open", state: "ok", items }]))).toEqual(["open"]);
+    }
   });
 });

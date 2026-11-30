@@ -15,6 +15,9 @@ import { ADMIN_TABS, type AdminPlace, type AdminTabEntry } from "../adminTabs";
 import { VARIABLES, type VariableDef, type VariableType } from "../gameVariables";
 import { SEEDS, type GuildSeed } from "../guilds";
 import { MENU_SECTION } from "../menuDoc";
+import { MODULES_BY_ID, modulesOwning } from "../modules";
+import { moduleCardHref, settingFragment } from "../moduleSetupLink";
+import { dialLink } from "../comms/memberView";
 import { CONTROL_PARITY, DIAL_PARITY, KEY_ALSO, KEY_PARITY, MINT_DIAL_CATEGORY, MINT_DIAL_PARITY, OUTSIDE_PARITY, TAB_PAGE_ALSO, TAB_PARITY, tabParity } from "./parity";
 import { POST, PUT, secret, text, type ActField, type ActFieldKind, type ActPower, type ActRoute, type AdminAct } from "./types";
 
@@ -70,10 +73,27 @@ export function dialField(def: VariableDef): ActField {
 /** The door every dial is written through (server/lib/dialWrite.ts asks the one gate for `dial.set`). */
 export const DIAL_ROUTE = "/api/admin/variables/:key";
 
+/**
+ * WHERE A DIAL IS DRAWN, when that is not Game Mechanics (the Admin Garden overseer's Greenhouse design, D4,
+ * 28 Nov 2026). Game Mechanics lists only the dials no module owns (client/src/components/admin/VariablesTab.tsx);
+ * a module's dial is edited on its card, `/modules/<id>#setting-<key>`, which focuses it on arrival. A core module's
+ * card draws no settings (ModuleStewardPanel returns nothing for one), so a dial owned only by core modules is found
+ * where the village proposes it: the dials of How we work together, opened at that dial (`dialLink`). Undefined
+ * means no module owns it, and the act keeps Game Mechanics.
+ */
+export function dialHome(key: string): string | undefined {
+  const owners = modulesOwning(key);
+  if (owners.length === 0) return undefined;
+  const card = owners.find((id) => !MODULES_BY_ID[id]?.core);
+  return card ? `${moduleCardHref(card)}${settingFragment(key)}` : dialLink(key);
+}
+
 /** A dial as an act. Its search face is admin search's own `dialEntry`, so both read the same words. */
 export function dialAct(def: VariableDef): AdminAct {
+  const home = dialHome(def.key);
   return {
     ...dialEntry(def),
+    ...(home ? { path: home } : {}),
     place: "greenhouse",
     power: "dial.set",
     route: PUT(DIAL_ROUTE, { key: def.key }),

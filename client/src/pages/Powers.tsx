@@ -37,6 +37,7 @@
  * `powersCopy.ts` so they are testable without a browser (this repo's client
  * tests are pure logic; there is no jsdom).
  */
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
@@ -48,7 +49,7 @@ import { CARD, EYEBROW, H1, H2, HINT, LEDE, NOTE, TILE, WORLD } from "@/componen
 import { holderSentence, inFamilies, suggestionSentence, visitorHolderSentence, type PowerRow } from "@/lib/powersCopy";
 import HandsForPower, { type HandRow } from "@/components/power/HandsForPower";
 
-export default function Powers() {
+function Powers() {
   const { user } = useAuth();
   // The word only. Reaching past a power the village holds is still the same
   // act by the same people, and it still writes the same line on the feed.
@@ -211,3 +212,7 @@ export default function Powers() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Powers);

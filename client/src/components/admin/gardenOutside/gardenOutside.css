@@ -1,0 +1,34 @@
+/*
+ * An outside page inside its garden place (OutsidePlace.tsx). The page draws the site's own shell around itself
+ * (components/Layout.tsx) and is not rewritten for the garden, so inside a place that shell's menus give way to
+ * the place's: its header, its footer, the member's trail and breadcrumbs, the phone's tab bar and corner button.
+ * Its <main> and everything in it stay exactly as drawn. This sheet travels with the garden's lazy chunk only.
+ */
+[data-garden-outside] {
+  --tabbar-h: 0px;
+}
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen {
+  min-height: 0;
+}
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > header,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > footer,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > .contents,
+[data-garden-outside] [data-garden-outside-page] > .flex.flex-col.min-h-screen > [aria-hidden="true"],
+/* The phone's tab bar is drawn into <body> (a portal), outside the page: it is found from the body. */
+body:has([data-garden-outside]) [data-mobile-tabbar],
+body:has([data-garden-outside]) [data-mobile-fab],
+[data-garden-outside] [data-garden-outside-page] main#main > nav[aria-label]:first-child {
+  display: none !important;
+}
+/*
+ * The governance pages' own row of views (components/governance/now/GovernanceTabs.tsx): inside a place it was a
+ * second navigation beside the place's row, and two of its doors left the garden. The place's row holds the same
+ * pages that belong to the place. Matched by its classes, so no member file gains a hook for the garden.
+ */
+[data-garden-outside] [data-garden-outside-page] nav.-mx-1.flex.gap-1.overflow-x-auto.border-b {
+  display: none !important;
+}
+[data-garden-outside] [data-garden-outside-page] main#main {
+  min-height: 0;
+  padding-bottom: 0;
+}

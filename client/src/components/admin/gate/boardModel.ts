@@ -1,0 +1,83 @@
+/**
+ * THE GATE'S BOARD AS DATA (Rye, 29 Nov 2026: "Also show a total number of applicants and their progress (where'
+ * they're at in the process) and an easy way to move applicants (a kanban board for all the applicants) into the gate.").
+ *
+ * Pure: it lays out what "Coming in" already reads (comingInModel.ts, from the desk, waiting-on-me and the members'
+ * applications) as one column per step of the applicant process, in the process's own order (`TRACK`), one card per
+ * application.
+ *
+ * THE ONE PLACE AN APPLICANT IS COUNTED. Until 29 Nov 2026 the garden counted no applicant anywhere (R78). Rye's ruling
+ * above shows the total at the Gate, so this file, and only this file, makes a total and a number per column, and only
+ * the Gate's board draws them (`APPLICANT_COUNT_HOME`). Everywhere else stays as it was: Coming in counts nobody
+ * (comingInModel.test.ts), the lanterns are by name only (server/routes/reviewInbox.ts), Compare carries no count
+ * (shared/proposalCompare.ts). boardModel.test.ts holds that no other client file makes an applicant total. Whether the
+ * total also stands on the map's plaque or the Fire's pointer row is Rye's to say; until he does, it is the Gate's alone.
+ *
+ * What it never does: order a column by anything but the day each application arrived, read a score, a level or a gut
+ * answer (the reads carry none), or mark anyone as first, top or best.
+ */
+import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { byArrival, type Chip, type ComingIn, type MemberChip } from "./comingInModel";
+
+/** The one view that may show a count of applicants (Rye, 29 Nov 2026). Named so a guard can find it. */
+export const APPLICANT_COUNT_HOME = "gate.board" as const;
+
+export interface Board {
+  /** One column per step, in the process's own order; each column's cards in the order they arrived. */
+  columns: Array<{ stage: TrackStage; cards: Chip[] }>;
+  /** Members' open applications for a seat: their path has no column of these six, so they stand in a row of their own. */
+  members: MemberChip[];
+  /** Every application on the board, of either kind: the total Rye asked for. */
+  total: number;
+  /** The roles anyone applied for, by name, in the order the first application to each arrived: the filter's choices. */
+  roles: string[];
+}
+
+/** Every outside application once (an application for two roles stands in two bands), in arrival order. */
+function outsideOnce(m: ComingIn): Chip[] {
+  const seen = new Map<string, Chip>();
+  for (const band of m.bands) for (const stage of TRACK) for (const c of band.byStage[stage]) if (!seen.has(c.id)) seen.set(c.id, c);
+  for (const c of m.withoutRole) if (!seen.has(c.id)) seen.set(c.id, c);
+  return Array.from(seen.values()).sort(byArrival);
+}
+
+function membersOnce(m: ComingIn): MemberChip[] {
+  const seen = new Map<string, MemberChip>();
+  for (const band of m.bands) for (const c of band.members) if (!seen.has(c.id)) seen.set(c.id, c);
+  for (const c of m.membersWithoutRole) if (!seen.has(c.id)) seen.set(c.id, c);
+  return Array.from(seen.values()).sort(byArrival);
+}
+
+/** The board, narrowed to one role's applicants when `role` names one. PURE. */
+export function boardOf(m: ComingIn, role: string | null = null): Board {
+  const allOutside = outsideOnce(m);
+  const allMembers = membersOnce(m);
+  const roles: string[] = [];
+  for (const c of [...allOutside, ...allMembers].sort(byArrival)) for (const r of c.roles) if (!roles.includes(r)) roles.push(r);
+  const keep = <T extends { roles: string[] }>(c: T) => role === null || c.roles.includes(role);
+  const outside = allOutside.filter(keep);
+  const members = allMembers.filter(keep);
+  return {
+    columns: TRACK.map((stage) => ({ stage, cards: outside.filter((c) => c.stage === stage) })),
+    members,
+    total: outside.length + members.length,
+    roles,
+  };
+}
+
+/** The step after this one, or null at the last. */
+export function nextStage(stage: TrackStage): TrackStage | null {
+  const i = TRACK.indexOf(stage);
+  return i >= 0 && i < TRACK.length - 1 ? TRACK[i + 1] : null;
+}
+
+/**
+ * Whether a card may be dropped on a column: only an application from outside, only on the very next step, and never
+ * on the last step. Start is not a drag (Rye's process: before the hand-off the onboarding role decides; once the
+ * village holds the placing power the ballot decides), so that move opens the application's own page. PURE.
+ */
+export function mayDropOn(card: Pick<Chip, "kind" | "stage">, stage: TrackStage): boolean {
+  if (card.kind !== "outside") return false;
+  const next = nextStage(card.stage);
+  return next !== null && next === stage && stage !== "start";
+}

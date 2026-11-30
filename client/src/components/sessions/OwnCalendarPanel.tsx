@@ -29,6 +29,7 @@ import { CALENDAR_LIMITS, OWN_CALENDAR_COPY, ownCalendarUrl, type OwnCalendarVie
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_DANGER, BTN_DANGER_QUIET, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT, LABEL, LABEL_CAPS, PANEL, UNDER_BOX } from "./roomUi";
 import { rhythmWords, useRhythmWords } from "@/components/sessions/rhythmWords";
+import MicInput from "@/components/form/MicInput";
 
 type Sent = { ok: true; body: { read?: boolean } } | { ok: false; error: string };
 
@@ -204,7 +205,7 @@ export default function OwnCalendarPanel({
                     <label htmlFor={`own-calendar-filter-${c.id}`} className={LABEL}>
                       {t`Only events whose title holds`}
                     </label>
-                    <input
+                    <MicInput
                       id={`own-calendar-filter-${c.id}`}
                       type="text"
                       autoFocus
@@ -282,7 +283,7 @@ export default function OwnCalendarPanel({
             <label htmlFor="own-calendar-filter" className={LABEL}>
               {t`Only events whose title holds`}
             </label>
-            <input
+            <MicInput
               id="own-calendar-filter"
               type="text"
               className={`mt-1 ${INPUT}`}

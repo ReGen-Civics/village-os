@@ -3,7 +3,7 @@
  * THE GARDEN'S PIECES, RENDERED: each one's accessible name and its states.
  *
  * What these hold, piece by piece: a place says the whole of itself to a screen
- * reader ("The Hall, 3 waiting") and its lantern follows what waits; the
+ * reader ("The Hall, needs you") and its lantern follows what waits; the
  * stepping stones are an ordered list with exactly one current step; fireflies
  * are decoration, around one child, and only where the caller asks; the circle
  * keeps the caller's order; the seed says its count in words and never as a
@@ -42,7 +42,6 @@ import {
   useGardenDock,
   useGardenGround,
   useGardenLens,
-  ViewSwitch,
   type GardenDockState,
   type GardenPlaceState,
   type Stone,
@@ -116,19 +115,38 @@ describe("StatusBand", () => {
 describe("Place and its lantern", () => {
   it("is a link whose name says the place and what waits, with its lantern lit", () => {
     show(<Place place="hall" waiting={3} href="/admin/review" />);
-    const link = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const link = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(link.getAttribute("href")).toBe("/admin/review");
     expect(link.getAttribute("data-lit")).toBe("true");
     expect(link.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
     expect(link.querySelector(".gd-lantern")?.getAttribute("aria-hidden")).toBe("true");
-    expect(within(link).getByText("3 waiting")).toBeTruthy();
+    expect(within(link).getByText("Needs you")).toBeTruthy();
+    // A lit plaque says "Needs you", never a number (the two-state lantern ruling).
+    expect(link.textContent).not.toMatch(/\d/);
     expect(link.querySelector("img")?.getAttribute("src")).toBe(gardenSpriteUrl("hall"));
     expect(link.querySelector("img")?.getAttribute("alt")).toBe("");
   });
 
-  it("says one thing waiting as plainly as many", () => {
+  it("says one thing waiting the same as many: needs you", () => {
     show(<Place place="gate" waiting={1} href="/x" />);
-    expect(screen.getByRole("link", { name: "The Gate, 1 waiting" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "The Gate, needs you" })).toBeTruthy();
+  });
+
+  it("takes the lantern's three states from the shell, and the state wins over a count", () => {
+    const lit = show(<Place place="hall" lantern="lit" href="/x" />);
+    expect(screen.getByRole("link", { name: "The Hall, needs you" }).getAttribute("data-lantern")).toBe("lit");
+    lit.unmount();
+    const dark = show(<Place place="hall" lantern="dark" waiting={5} href="/x" />);
+    const quiet = screen.getByRole("link", { name: "The Hall" });
+    expect(quiet.getAttribute("data-lit")).toBe("false");
+    expect(quiet).toHaveAccessibleDescription(expect.stringContaining("Nothing waiting."));
+    dark.unmount();
+    show(<Place place="hall" lantern="unknown" href="/x" />);
+    const unread = screen.getByRole("link", { name: "The Hall" });
+    expect(unread.getAttribute("data-lit")).toBe("false");
+    expect(unread.getAttribute("data-lantern")).toBe("unknown");
+    expect(unread).toHaveAccessibleDescription(expect.stringContaining("What waits here is not known right now."));
+    expect(unread).not.toHaveAccessibleDescription(expect.stringContaining("Nothing waiting."));
   });
 
   it("is dark when nothing waits, and says what the place holds", () => {
@@ -159,7 +177,7 @@ describe("Place and its lantern", () => {
   it("is a button when it opens something in place, and the same component is the Desk's row", () => {
     const onOpen = vi.fn();
     show(<Place place="fire" lens="desk" waiting={2} note="Three steps for you" onOpen={onOpen} current />);
-    const button = screen.getByRole("button", { name: "The Fire, 2 waiting" });
+    const button = screen.getByRole("button", { name: "The Fire, needs you" });
     expect(button.getAttribute("data-lens")).toBe("desk");
     expect(button.getAttribute("aria-current")).toBe("page");
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("Three steps for you");
@@ -358,7 +376,7 @@ describe("Grounds", () => {
     show(<Grounds places={ALL} />);
     const map = screen.getByRole("navigation", { name: "The grounds" });
     const items = within(map).getAllByRole("listitem");
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const li of items) {
       const place = li.querySelector(".gd-place")?.getAttribute("data-place") as keyof typeof GARDEN_PLACES;
       expect(li.style.getPropertyValue("--gd-x")).toBe(String(GARDEN_PLACES[place].x));
@@ -367,7 +385,7 @@ describe("Grounds", () => {
       // Nothing is sized in pixels inline, so the map can never be wider than the room it is given.
       expect(li.getAttribute("style")).not.toMatch(/\d+px/);
     }
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     expect(within(map).getByRole("link", { name: "The Stage, not built yet" })).toBeTruthy();
     expect(within(map).getAllByRole("link").every((a) => a.getAttribute("data-lens") === "grounds")).toBe(true);
   });
@@ -398,7 +416,7 @@ describe("Grounds", () => {
     const { container } = show(<Grounds places={ALL} />);
     const paths = container.querySelector(".gd-paths")!;
     expect(paths.getAttribute("aria-hidden")).toBe("true");
-    expect(paths.querySelectorAll("path")).toHaveLength(9);
+    expect(paths.querySelectorAll("path")).toHaveLength(GARDEN_PLACE_KEYS.length - 1);
     expect(groundsPaths(["hall", "gate"])).toEqual([]);
     for (const d of groundsPaths([...GARDEN_PLACE_KEYS])) {
       for (const n of d.match(/-?\d+(?:\.\d+)?/g) ?? []) {
@@ -421,20 +439,20 @@ describe("Grounds", () => {
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(map.getAttribute("data-compact")).toBe("true");
     const items = within(map).getAllByRole("listitem");
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const li of items) {
       const place = li.querySelector(".gd-place")?.getAttribute("data-place") as keyof typeof GARDEN_PLACES;
       expect(li.style.getPropertyValue("--gd-x")).toBe(String(GARDEN_PLACES[place].x));
       expect(li.style.getPropertyValue("--gd-y")).toBe(String(GARDEN_PLACES[place].y));
     }
     // The plaque shows less, and the place still says all of it: what waits, and that a place is not built yet.
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     const unbuilt = within(map).getByRole("link", { name: "The Stage, not built yet" });
     expect(unbuilt.getAttribute("data-scaffolding")).toBe("true");
     expect(unbuilt.querySelector("img")?.getAttribute("src")).toBe(gardenSpriteUrl("stage", true));
     expect(unbuilt.querySelector(".gd-lantern")).toBeNull();
     // A lit place keeps its lantern, which is all the compact plaque shows beside the name.
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" }).querySelector('.gd-lantern[data-lit="true"]')).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" }).querySelector('.gd-lantern[data-lit="true"]')).toBeTruthy();
   });
 
   it("COMPACT: inside the frame with the dock expanded, the Grounds needs no prop: the frame's own state asks", () => {
@@ -456,10 +474,10 @@ describe("Desk", () => {
     show(<Desk places={ALL} current="hall" />);
     const desk = screen.getByRole("navigation", { name: "Places" });
     const rows = within(desk).getAllByRole("link");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(GARDEN_PLACE_KEYS.length);
     expect(rows.every((a) => a.getAttribute("data-lens") === "desk")).toBe(true);
     expect(rows.map((a) => a.getAttribute("data-place"))).toEqual([...GARDEN_PLACE_KEYS]);
-    expect(within(desk).getByRole("link", { name: "The Hall, 3 waiting" }).getAttribute("aria-current")).toBe("page");
+    expect(within(desk).getByRole("link", { name: "The Hall, needs you" }).getAttribute("aria-current")).toBe("page");
     expect(rows.filter((a) => a.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
 });
@@ -839,7 +857,7 @@ describe("a place always says what it holds", () => {
 
   it("keeps what it holds as the description when the count takes the plaque's one line", () => {
     show(<Place place="hall" waiting={3} href="/admin?tab=review" />);
-    const hall = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const hall = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(described(hall)).toBe(i18n._(GARDEN_PLACES.hall.holds));
     // Said to a screen reader, not drawn a second time on the plaque.
     expect(document.getElementById(hall.getAttribute("aria-describedby")!)?.className).toContain("sr-only");
@@ -850,7 +868,7 @@ describe("a place always says what it holds", () => {
     expect(described(screen.getByRole("link", { name: "The Stage, not built yet" }))).toBe(i18n._(GARDEN_PLACES.stage.holds));
   });
 
-  it("shows it in sight on a quiet place, and on the Desk beside the count", () => {
+  it("shows its plaque word in sight on a quiet place, says the whole line, and shows it on the Desk beside the count", () => {
     show(
       <>
         <Place place="library" href="/a" />
@@ -858,122 +876,53 @@ describe("a place always says what it holds", () => {
       </>,
     );
     const library = screen.getByRole("link", { name: "The Library" });
-    // What it holds is the first thing its description points at, and it is drawn.
+    // What it holds is the first thing its description points at, in full; the plaque shows its short word (the
+    // overseer, 28 Nov 2026: nothing on a plaque is ever cut).
     const [holds] = describedBy(library);
     expect(holds.textContent).toBe(i18n._(GARDEN_PLACES.library.holds));
-    expect(holds.className).not.toContain("sr-only");
-    expect(holds.hidden).toBe(false);
-    const gate = screen.getByRole("link", { name: "The Gate, 2 waiting" });
+    expect(library.querySelector(".gd-place-line")?.textContent).toBe(i18n._(GARDEN_PLACES.library.short));
+    const gate = screen.getByRole("link", { name: "The Gate, needs you" });
     expect(document.getElementById(gate.getAttribute("aria-describedby")!)?.className ?? "").not.toContain("sr-only");
     expect(described(gate)).toBe(i18n._(GARDEN_PLACES.gate.holds));
   });
 });
 
 /**
- * THE BAND'S TWO SWITCHES (the founder, on the first photographs: "I don't see the toggle to switch from AI first to
- * the other dashboard"). One labelled, two-sided control for which leads the page, beside the lens toggle, in the
- * band in every dock state.
+ * THE BAND'S SWITCH: the lens alone. The band once carried a "Guide first" / "Dashboard" switch beside it; the founder,
+ * 29 Nov 2026: "currently seems like nothing much and we should get rid of it". Where the guide stands is moved from
+ * her own dock (its corner arrows set the same `useGardenDock` value), so nothing the switch reached is lost.
  */
-describe("the band's two switches: what leads the page, and the lens", () => {
+describe("the band's switch: the lens, and nothing that moves the guide", () => {
   function Page({ firstEvening = false, bare = false }: { firstEvening?: boolean; bare?: boolean }) {
     const dock = useGardenDock({ firstEvening });
     const lens = useGardenLens();
-    const switches = (
-      <>
-        <ViewSwitch dock={dock} />
-        <LensToggle lens={lens.lens} onChange={lens.setLens} />
-      </>
-    );
+    const switches = <LensToggle lens={lens.lens} onChange={lens.setLens} />;
     return (
       <GardenFrame band={<StatusBand label="The Game is running" switches={bare ? undefined : switches} />} dock={<p>the conversation</p>} dockState={dock.state}>
-        <button type="button" onClick={() => dock.setState("closed")}>
-          close her
-        </button>
         {bare ? <LensToggle lens={lens.lens} onChange={lens.setLens} /> : null}
       </GardenFrame>
     );
   }
   const band = () => screen.getByRole("region", { name: "Where the village stands" });
-  const view = () => screen.getByRole("group", { name: "What leads this page" });
-  const side = (name: string) => within(view()).getByRole("button", { name });
-  const pressed = () => ({ guide: side("Guide first").getAttribute("aria-pressed"), dashboard: side("Dashboard").getAttribute("aria-pressed") });
   const frameState = () => document.querySelector(".gd-frame")?.getAttribute("data-dock");
 
-  it("is one named group of two real buttons, each a finger tall, with the side you are on marked", () => {
-    show(<Page />);
-    expect(within(view()).getAllByRole("button").map((b) => b.textContent)).toEqual(["Guide first", "Dashboard"]);
-    for (const b of within(view()).getAllByRole("button")) {
-      expect(b.className.split(/\s+/)).toContain("min-h-11");
-      expect(b.hasAttribute("aria-pressed")).toBe(true);
-    }
-    // The lens toggle's own look, so the two read as a pair.
-    expect(view().className.split(/\s+/)).toEqual(expect.arrayContaining(["gd-lens", "gd-view"]));
-  });
-
-  it("marks the current side in each of the three dock states: docked, expanded and closed", () => {
-    const docked = show(<Page />);
-    expect(frameState()).toBe("docked");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-    docked.unmount();
-    localStorage.clear();
-    forgetPageCopy();
-
-    show(<Page firstEvening />);
-    expect(frameState()).toBe("expanded");
-    expect(pressed()).toEqual({ guide: "true", dashboard: "false" });
-
-    // Closed: the dashboard has the whole page, so Dashboard is the marked side.
-    fireEvent.click(screen.getByRole("button", { name: "close her" }));
-    expect(frameState()).toBe("closed");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-  });
-
-  it("moves the dock's state and the frame with it when a side is pressed, and the side you are on changes nothing", () => {
-    show(<Page />);
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-    expect(pressed()).toEqual({ guide: "true", dashboard: "false" });
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("docked");
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("docked");
-
-    // With her closed, Dashboard is where you already are: it does not open her again. Guide first does.
-    fireEvent.click(screen.getByRole("button", { name: "close her" }));
-    fireEvent.click(side("Dashboard"));
-    expect(frameState()).toBe("closed");
-    fireEvent.click(side("Guide first"));
-    expect(frameState()).toBe("expanded");
-  });
-
-  it("sets the one value the dock's own buttons set, so the two never disagree", () => {
+  it("draws the lens toggle in the band, and no \"Guide first\" or \"Dashboard\", in the docked and in the expanded state", () => {
     show(
       <>
         <Page />
         <DockProbe />
       </>,
     );
-    fireEvent.click(side("Guide first"));
-    expect(screen.getByTestId("dock-state").textContent).toBe("expanded");
-    // And the other way: the dock's own contract button moves the switch.
-    fireEvent.click(screen.getByRole("button", { name: "close" }));
-    expect(pressed()).toEqual({ guide: "false", dashboard: "true" });
-  });
-
-  it("draws both switches in the band, side by side, in the docked and in the expanded state", () => {
-    show(<Page />);
     for (const state of ["docked", "expanded"]) {
-      if (state === "expanded") fireEvent.click(side("Guide first"));
+      if (state === "expanded") fireEvent.click(screen.getByRole("button", { name: "expand" }));
       expect(frameState()).toBe(state);
-      expect(within(band()).getByRole("group", { name: "What leads this page" })).toBeTruthy();
       expect(within(band()).getByRole("group", { name: "How you see the garden" })).toBeTruthy();
+      expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Guide first" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Dashboard" })).toBeNull();
       // Each is the band's own item: one that steps back on a narrow screen leaves no gap behind it.
       expect(screen.getByTestId("garden-band-switches").className).toBe("contents");
-      expect(Array.from(screen.getByTestId("garden-band-switches").children).map((c) => c.getAttribute("aria-label"))).toEqual(["What leads this page", "How you see the garden"]);
+      expect(Array.from(screen.getByTestId("garden-band-switches").children).map((c) => c.getAttribute("aria-label"))).toEqual(["How you see the garden"]);
     }
     // The lens toggle is drawn once, in the band and nowhere else.
     expect(screen.getAllByRole("group", { name: "How you see the garden" })).toHaveLength(1);
@@ -983,7 +932,6 @@ describe("the band's two switches: what leads the page, and the lens", () => {
     show(<Page bare />);
     expect(screen.queryByTestId("garden-band-switches")).toBeNull();
     expect(within(band()).queryByRole("group")).toBeNull();
-    expect(screen.queryByRole("group", { name: "What leads this page" })).toBeNull();
     const lens = screen.getByRole("group", { name: "How you see the garden" });
     expect(lens.closest(".gd-frame-main")).toBeTruthy();
     expect(lens.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "w-fit", "lg:flex"]));
@@ -1153,9 +1101,9 @@ function StatusBandReader() {
   return <StatusBand label={words.band({ village: "North Wind", needing: 4 })} />;
 }
 
-/** garden.css as its innermost rules, comments gone: each one's selector and its declarations. */
+/** The garden's look (gardenScope.css, then garden.css) as its innermost rules, comments gone: each one's selector and its declarations. */
 const GARDEN_RULES = Array.from(
-  readFileSync(path.resolve(__dirname, "garden.css"), "utf8")
+  ["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .matchAll(/([^{}]+)\{([^{}]*)\}/g),
   (m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2] }),
@@ -1168,6 +1116,13 @@ const GROUND_NAMES: Record<GardenGroundKey, string> = { forest: "Forest", valley
 const groundPicker = () => screen.getByRole("group", { name: "The ground behind your garden" });
 const groundChoice = (ground: GardenGroundKey) => within(groundPicker()).getByRole("button", { name: GROUND_NAMES[ground] });
 const theLand = () => document.querySelector(".gd-land") as HTMLElement;
+/** The map's one control for its ground (Rye, 28 Nov 2026): the Scenery button. */
+const scenery = () => screen.getByRole("button", { name: "Scenery" });
+/** Pick a ground the way a person does on the map: open Scenery, press the choice. */
+const pickScenery = (ground: GardenGroundKey) => {
+  if (scenery().getAttribute("aria-expanded") !== "true") fireEvent.click(scenery());
+  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: GROUND_NAMES[ground] }));
+};
 
 function GroundProbe() {
   const { ground, setGround } = useGardenGround();
@@ -1304,26 +1259,28 @@ describe("the land: the village's own art, then the person's pick, and only one 
   /** How many times the document names a painted ground, anywhere: an attribute, a style, a picture. */
   const groundsNamed = () => document.documentElement.outerHTML.split("/images/garden/ground-").length - 1;
 
-  it("draws the person's pick behind the places, with the picker above the land", () => {
+  it("draws the person's pick behind the places, with the Scenery button above the land", () => {
     show(<Grounds places={ALL} />);
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(map.getAttribute("data-picker")).toBe("true");
-    // The picker is the Grounds' own, above the land in the document, so it is met before the places.
-    expect(groundPicker().closest(".gd-grounds")).toBe(map);
-    expect(groundPicker().compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(groundChoice("beach"));
+    // Scenery is the Grounds' own, above the land in the document, so it is met before the places.
+    expect(scenery().closest(".gd-grounds")).toBe(map);
+    expect(scenery().compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    pickScenery("beach");
     expect(theLand().getAttribute("data-land")).toBe("ground");
     expect(theLand().getAttribute("data-ground")).toBe("beach");
     expect(theLand().style.getPropertyValue("--gd-land-image")).toBe('url("/images/garden/ground-beach.webp")');
-    expect(groundChoice("beach").getAttribute("aria-pressed")).toBe("true");
-    // All ten places are still there, each a link, after the ground changes.
-    expect(within(map).getAllByRole("link")).toHaveLength(10);
+    fireEvent.click(scenery());
+    expect(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: "Beachside" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(scenery());
+    // All the places are still there, each a link, after the ground changes.
+    expect(within(map).getAllByRole("link")).toHaveLength(GARDEN_PLACE_KEYS.length);
   });
 
   it("names ONLY the picked ground in the whole document: the other three are never asked for", () => {
     show(<Grounds places={ALL} />);
     for (const ground of [...GARDEN_GROUND_KEYS].reverse()) {
-      fireEvent.click(groundChoice(ground));
+      pickScenery(ground);
       const html = document.documentElement.outerHTML;
       expect(html, ground).toContain(gardenGroundUrl(ground));
       for (const other of GARDEN_GROUND_KEYS.filter((g) => g !== ground)) expect(html, `${other} while ${ground} shows`).not.toContain(gardenGroundUrl(other));
@@ -1340,7 +1297,7 @@ describe("the land: the village's own art, then the person's pick, and only one 
     expect(theLand().getAttribute("data-land")).toBe("own");
     expect(theLand().hasAttribute("data-ground")).toBe(false);
     expect(theLand().style.getPropertyValue("--gd-land-image")).toBe('url("/uploads/land/our-land.webp")');
-    expect(screen.queryByRole("group", { name: "The ground behind your garden" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Scenery" })).toBeNull();
     expect(map.querySelector(".gd-ground-picker")).toBeNull();
     expect(map.hasAttribute("data-picker")).toBe(false);
     // No stock ground is named at all under a village's own land.
@@ -1353,16 +1310,16 @@ describe("the land: the village's own art, then the person's pick, and only one 
     show(<Grounds places={ALL} landImageUrl="   " />);
     expect(theLand().getAttribute("data-land")).toBe("ground");
     expect(theLand().getAttribute("data-ground")).toBe("forest");
-    expect(groundPicker()).toBeTruthy();
+    expect(scenery()).toBeTruthy();
   });
 
-  it("shares one row with the page's own heading, so the picker stands at the end of the row the heading starts", () => {
+  it("shares one row with the page's own heading, so Scenery stands at the end of the row the heading starts", () => {
     show(<Grounds places={ALL} heading={<h2>The grounds tonight</h2>} />);
     const head = document.querySelector(".gd-grounds-head")!;
     expect(within(head as HTMLElement).getByRole("heading", { name: "The grounds tonight" })).toBeTruthy();
-    expect(groundPicker().closest(".gd-grounds-head")).toBe(head);
-    // The heading first, the picker after it, and both before the land.
-    expect(screen.getByRole("heading", { name: "The grounds tonight" }).compareDocumentPosition(groundPicker()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scenery().closest(".gd-grounds-head")).toBe(head);
+    // The heading first, Scenery after it, and both before the land.
+    expect(screen.getByRole("heading", { name: "The grounds tonight" }).compareDocumentPosition(scenery()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(head.compareDocumentPosition(theLand()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1386,7 +1343,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     const map = screen.getByRole("navigation", { name: "The grounds" });
     expect(document.querySelectorAll("img")).toHaveLength(0);
 
-    // All ten places, each still a link with its name in sight on its plaque and its lantern beside it.
+    // All the places, each still a link with its name in sight on its plaque and its lantern beside it.
     const places = within(map).getAllByRole("link");
     expect(places.map((p) => p.getAttribute("data-place"))).toEqual([...GARDEN_PLACE_KEYS]);
     for (const place of places) {
@@ -1396,7 +1353,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
       expect(plaque.querySelectorAll(".gd-lantern"), key).toHaveLength(1);
     }
     expect(places.filter((p) => p.querySelector('.gd-lantern[data-lit="true"]')).map((p) => p.getAttribute("data-place"))).toEqual(["fire", "hall"]);
-    expect(within(map).getByRole("link", { name: "The Hall, 3 waiting" })).toBeTruthy();
+    expect(within(map).getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
     expect(within(map).getByRole("link", { name: "The Library", description: "Words and agreements Nothing waiting." })).toBeTruthy();
 
     // THE LAND ITSELF. Its picture is a layer in the stylesheet, which has no error to raise here, so what holds
@@ -1426,10 +1383,10 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     return land;
   }
 
-  it("with every image failing, all ten places still show their names and their lanterns, and the land still has its painted colours", () => {
+  it("with every image failing, all the places still show their names and their lanterns, and the land still has its painted colours", () => {
     show(<Grounds places={BUILT} />);
     const images = Array.from(document.querySelectorAll("img"));
-    expect(images).toHaveLength(10);
+    expect(images).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const img of images) fireEvent.error(img);
     const land = expectTheLandStands();
     // The ground is still named, so it is drawn the moment it can be: nothing was given up.
@@ -1439,7 +1396,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
   it("holds for every ground a person may pick, and for a village's own land art", () => {
     for (const ground of GARDEN_GROUND_KEYS) {
       const page = show(<Grounds places={BUILT} />);
-      fireEvent.click(groundChoice(ground));
+      pickScenery(ground);
       for (const img of Array.from(document.querySelectorAll("img"))) fireEvent.error(img);
       expectTheLandStands();
       page.unmount();
@@ -1457,7 +1414,7 @@ describe("the land is never blank, whatever happens to the pictures", () => {
     show(<Desk places={BUILT} />);
     for (const img of Array.from(document.querySelectorAll("img"))) fireEvent.error(img);
     const rows = within(screen.getByRole("navigation", { name: "Places" })).getAllByRole("link");
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const row of rows) {
       expect(row.querySelector(".gd-place-name")?.textContent).toBeTruthy();
       expect(row.querySelectorAll(".gd-lantern")).toHaveLength(1);
@@ -1475,7 +1432,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
     show(<Grounds places={BUILT} />);
     const land = theLand();
     const lanterns = Array.from(land.querySelectorAll(".gd-lantern"));
-    expect(lanterns).toHaveLength(10);
+    expect(lanterns).toHaveLength(GARDEN_PLACE_KEYS.length);
     for (const lantern of lanterns) {
       const plaque = lantern.closest(".gd-plaque");
       expect(plaque).toBeTruthy();
@@ -1488,7 +1445,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
     expect(land.querySelectorAll(".gd-lantern")).toHaveLength(land.querySelectorAll(".gd-plaque .gd-lantern").length);
     for (const el of [land, ...Array.from(land.querySelectorAll(".gd-paths, .gd-sprite, .gd-places, li"))]) expect(el.classList.contains("gd-lantern")).toBe(false);
     // And the picker above the land names grounds; it lights nothing.
-    expect(document.querySelectorAll(".gd-lantern")).toHaveLength(10);
+    expect(document.querySelectorAll(".gd-lantern")).toHaveLength(GARDEN_PLACE_KEYS.length);
   });
 
   it("stands on its plaque's own wood, which no ground shows through", () => {
@@ -1537,7 +1494,7 @@ describe("a real lantern is never mistaken for a painted one", () => {
       </>,
     );
     // Lit: the name says what waits.
-    const lit = screen.getByRole("link", { name: "The Hall, 3 waiting" });
+    const lit = screen.getByRole("link", { name: "The Hall, needs you" });
     expect(lit.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
     expect(lit).toHaveAccessibleDescription(i18n._(GARDEN_PLACES.hall.holds));
 
@@ -1652,14 +1609,8 @@ describe("the way to the old admin dashboard, and back", () => {
 
   it("stands in the band's own slot: after the switches and the band's own door, last in the band", () => {
     function Band() {
-      const dock = useGardenDock();
       const lens = useGardenLens();
-      const switches = (
-        <>
-          <ViewSwitch dock={dock} />
-          <LensToggle lens={lens.lens} onChange={lens.setLens} />
-        </>
-      );
+      const switches = <LensToggle lens={lens.lens} onChange={lens.setLens} />;
       return <StatusBand label="The Game is running" switches={switches} action={{ label: "See the road to launch", href: "/admin?tab=launch" }} exit={<SeeOldAdmin onPress={nothing} />} />;
     }
     show(<Band />);
@@ -1668,13 +1619,13 @@ describe("the way to the old admin dashboard, and back", () => {
     const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
     // The far end: the last thing in the band, in the document as on the page.
     expect(band.lastElementChild).toBe(slot);
-    for (const earlier of [screen.getByRole("group", { name: "What leads this page" }), screen.getByRole("group", { name: "How you see the garden" }), within(band).getByRole("link", { name: "See the road to launch" })]) {
+    for (const earlier of [screen.getByRole("group", { name: "How you see the garden" }), within(band).getByRole("link", { name: "See the road to launch" })]) {
       expect(earlier.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    // So Tab meets it after both switches and the band's door.
+    // So Tab meets it after the lens toggle and the band's door.
     const stops = Array.from(band.querySelectorAll("a[href], button")).map((el) => el.textContent);
     expect(stops[stops.length - 1]).toBe("See the old admin dashboard");
-    expect(stops).toEqual(["Guide first", "Dashboard", "The Grounds", "The Desk", "See the road to launch", "See the old admin dashboard"]);
+    expect(stops).toEqual(["The Grounds", "The Desk", "See the road to launch", "See the old admin dashboard"]);
   });
 
   it("is drawn at every width, a phone's too: nothing steps it back, and it wraps under the switches when the band is narrow", () => {
@@ -1684,9 +1635,8 @@ describe("the way to the old admin dashboard, and back", () => {
     const button = within(slot).getByRole("button", { name: "See the old admin dashboard" });
     for (const el of [slot, button]) {
       const classes = el.className.split(/\s+/);
-      // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`, the view switch with `gd-view`.
+      // No class that hides it, at any width: the lens toggle steps back with `hidden lg:flex`.
       expect(classes).not.toContain("hidden");
-      expect(classes).not.toContain("gd-view");
       expect(classes.filter((c) => /^(?:sm|md|lg|xl|2xl|max-[a-z0-9]+):/.test(c))).toEqual([]);
       expect(classes.filter((c) => c.startsWith("gd-"))).toEqual([]);
       expect(el.hasAttribute("hidden")).toBe(false);
@@ -1735,5 +1685,288 @@ describe("the way to the old admin dashboard, and back", () => {
     // With nobody named it speaks warm and plain.
     onTheOldPage(<ReturnToGarden onPress={nothing} />);
     expect(exitButton("Return to the garden")).toBeTruthy();
+  });
+});
+
+/**
+ * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026). The garden opens for people who hold some powers, and a place they hold
+ * no power in is closed to them: the painting stays, it is no door, it never shows a lantern, and it says who holds it.
+ */
+describe("a place closed to you", () => {
+  const byName = { roles: [{ role: "Treasurer", people: ["Rick"] }], byDefaultOnly: false };
+  const byDefault = { roles: [{ role: "Steward", people: ["Rye"] }], byDefaultOnly: true };
+  const closedPlace = () => screen.getByRole("group", { name: "The Store, closed to you" });
+  const heldLine = (el: HTMLElement) => el.querySelector<HTMLElement>(".gd-held");
+
+  it("is named and closed to you, and is no link, no button and no door", () => {
+    show(<Place place="store" closed href="/admin/cash" onOpen={() => {}} waiting={4} holders={byName} />);
+    const place = closedPlace();
+    expect(place.tagName).toBe("DIV");
+    expect(place.getAttribute("href")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(place.getAttribute("data-closed")).toBe("true");
+    // A plain item in the tab order, so its holders line can be reached; never a door.
+    expect(place.tabIndex).toBe(0);
+    expect(within(place).getByText("Closed to you")).toBeTruthy();
+  });
+
+  it("never shows a lantern, whatever waits there", () => {
+    show(<Place place="store" closed waiting={4} holders={byName} />);
+    const place = closedPlace();
+    expect(place.querySelector(".gd-lantern")).toBeNull();
+    expect(place.getAttribute("data-lit")).toBe("false");
+    expect(place.textContent).not.toContain("waiting");
+    // Its mark is a drawn latch, hidden from a screen reader: the words say it.
+    expect(place.querySelector("svg.gd-latch")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the full painting: the same building, never a silhouette", () => {
+    show(<Place place="store" closed holders={byName} />);
+    const img = closedPlace().querySelector("img");
+    expect(img?.getAttribute("src")).toBe(gardenSpriteUrl("store"));
+    expect(img?.getAttribute("alt")).toBe("");
+  });
+
+  it("names the roles with their people in brackets, heard as its description and shown on focus", () => {
+    show(<Place place="store" closed holders={{ roles: [{ role: "Treasurer", people: ["Rick"] }, { role: "Archivist", people: ["Jess", "Sam"] }], byDefaultOnly: false }} />);
+    const place = closedPlace();
+    const line = heldLine(place)!;
+    expect(line.textContent).toBe("Held by Treasurer (Rick) and Archivist (Jess and Sam).");
+    expect(describedBy(place)).toEqual([line]);
+    expect(line.hidden).toBe(true);
+    fireEvent.focus(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.blur(place);
+    expect(line.hidden).toBe(true);
+  });
+
+  it("shows the line on hover and on a tap, and Escape hides it", () => {
+    show(<Place place="store" closed holders={byName} />);
+    const place = closedPlace();
+    const line = heldLine(place)!;
+    fireEvent.mouseEnter(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.mouseLeave(place);
+    expect(line.hidden).toBe(true);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(false);
+    expect(place.getAttribute("data-open")).toBe("true");
+    fireEvent.keyDown(place, { key: "Escape" });
+    expect(line.hidden).toBe(true);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(false);
+    fireEvent.click(place);
+    expect(line.hidden).toBe(true);
+  });
+
+  it("says the gap where only founders or stewards hold it by default", () => {
+    show(<Place place="store" closed holders={byDefault} />);
+    expect(heldLine(closedPlace())?.textContent).toBe("Held by default: Steward (Rye). Nobody holds this place by name yet.");
+  });
+
+  it("says nobody plainly, and never invents a name", () => {
+    show(
+      <>
+        <Place place="store" closed holders={{ roles: [], byDefaultOnly: false }} />
+        <Place place="hall" closed holders={{ roles: [{ role: "  ", people: ["Ghost"] }, { role: "Clerk", people: [" "] }], byDefaultOnly: false }} />
+      </>,
+    );
+    expect(heldLine(closedPlace())?.textContent).toBe("Nobody holds this place yet.");
+    // A role with no name is dropped with its people; a role with nobody in it is said alone.
+    expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Held by Clerk.");
+  });
+
+  it("speaks briefly when the person asked for brief and quiet", () => {
+    localStorage.setItem(GARDEN_SPEAKING_KEY, "quiet");
+    show(
+      <>
+        <Place place="store" closed holders={byDefault} onAsk={() => {}} />
+        <Place place="hall" closed holders={byName} />
+      </>,
+    );
+    const store = closedPlace();
+    expect(within(store).getByText("Closed")).toBeTruthy();
+    expect(heldLine(store)?.textContent).toBe("By default: Steward (Rye). Nobody by name yet.");
+    expect(within(store).getByRole("button", { name: "Ask to hold" })).toBeTruthy();
+    expect(heldLine(screen.getByRole("group", { name: "The Hall, closed to you" }))?.textContent).toBe("Holders: Treasurer (Rick).");
+  });
+
+  it("carries the Ask button only when the shell passes onAsk, and pressing it neither opens nor hides the line", () => {
+    const onAsk = vi.fn();
+    const { rerender } = show(<Place place="store" closed holders={byName} />);
+    expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <Garden>
+          <Place place="store" closed holders={byName} onAsk={onAsk} />
+        </Garden>
+      </I18nProvider>,
+    );
+    const ask = screen.getByRole("button", { name: "Ask to hold this" });
+    fireEvent.click(ask);
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    expect(heldLine(closedPlace())?.hidden).toBe(true);
+    // Focus moving from the place onto its own button keeps the line showing.
+    fireEvent.focus(closedPlace());
+    fireEvent.blur(closedPlace(), { relatedTarget: ask });
+    expect(heldLine(closedPlace())?.hidden).toBe(false);
+  });
+
+  it("never carries the Ask button on an open place", () => {
+    show(<Place place="store" href="/admin/cash" onAsk={() => {}} holders={byName} />);
+    expect(screen.getByRole("link", { name: "The Store" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ask to hold this" })).toBeNull();
+    expect(document.querySelector(".gd-held")).toBeNull();
+  });
+
+  it("leaves an open place exactly as it was", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" />);
+    const link = screen.getByRole("link", { name: "The Hall, needs you" });
+    expect(link.getAttribute("data-closed")).toBeNull();
+    expect(link.classList.contains("gd-closed")).toBe(false);
+    expect(link.querySelector(".gd-lantern")?.getAttribute("data-lit")).toBe("true");
+  });
+
+  it("is drawn by the Grounds and the Desk from the place state the shell passes", () => {
+    const places: GardenPlaceState[] = [
+      { place: "hall", waiting: 2, href: "/admin/review" },
+      { place: "store", closed: true, holders: byName, onAsk: () => {}, href: "/admin/cash" },
+    ];
+    show(<Grounds places={places} />);
+    expect(screen.getByRole("link", { name: "The Hall, needs you" })).toBeTruthy();
+    expect(closedPlace()).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /The Store/ })).toBeNull();
+    cleanup();
+    show(<Desk places={places} current="store" />);
+    expect(closedPlace().getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "Ask to hold this" })).toBeTruthy();
+  });
+
+  it("stays still under reduced motion: it reads no motion setting and starts nothing", () => {
+    const matchMedia = vi.fn((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const { container } = show(<Place place="store" closed holders={byName} onAsk={() => {}} />);
+    fireEvent.mouseEnter(closedPlace());
+    fireEvent.click(closedPlace());
+    expect(matchMedia).not.toHaveBeenCalled();
+    expect(container.querySelector("[style*='animation'], [style*='transition']")).toBeNull();
+  });
+});
+
+/**
+ * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026): on the old rail any admin tab is one press, and no task in the
+ * garden may take more. On hover and on keyboard focus a place on the map shows its rooms, each one press away.
+ */
+describe("the quick row", () => {
+  const hallRooms = [
+    { key: "apps", label: "Applications", href: "/admin/apps" },
+    { key: "props", label: "Proposals", href: "/admin/proposals" },
+    { key: "minutes", label: "Minutes", onOpen: vi.fn() },
+  ];
+  const hall = () => screen.getByRole("link", { name: "The Hall, needs you" });
+  const wrap = () => hall().parentElement as HTMLElement;
+  const row = () => screen.getByRole("list", { name: "Rooms in The Hall" });
+
+  it("is drawn only where the shell passes rooms: a place without them is exactly as it was", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" />);
+    expect(hall().parentElement?.classList.contains("gd-place-wrap")).toBe(false);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("lists the rooms after the place, each a link or a button, named in the shell's words", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    // The place first, then its rooms as a list: the order a screen reader hears them.
+    expect(wrap().firstElementChild).toBe(hall());
+    expect(wrap().lastElementChild).toBe(row());
+    const links = within(row()).getAllByRole("link");
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Applications", "/admin/apps"],
+      ["Proposals", "/admin/proposals"],
+    ]);
+    fireEvent.click(within(row()).getByRole("button", { name: "Minutes" }));
+    expect(hallRooms[2].onOpen).toHaveBeenCalledTimes(1);
+    // Out of the tab order: Tab goes on to the next place, the arrows walk the row.
+    for (const room of Array.from(row().querySelectorAll<HTMLElement>(".gd-room"))) expect(room.tabIndex).toBe(-1);
+  });
+
+  it("opens on hover and on keyboard focus, and folds when the pointer and the focus leave", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    fireEvent.mouseEnter(wrap());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    fireEvent.mouseLeave(wrap());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    act(() => hall().focus());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    act(() => hall().blur());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+  });
+
+  it("walks the rooms with the arrow keys, Home and End, and Escape puts focus back on the place", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    act(() => hall().focus());
+    const rooms = Array.from(row().querySelectorAll<HTMLElement>(".gd-room"));
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    fireEvent.keyDown(rooms[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rooms[1]);
+    fireEvent.keyDown(rooms[1], { key: "End" });
+    expect(document.activeElement).toBe(rooms[2]);
+    fireEvent.keyDown(rooms[2], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    fireEvent.keyDown(rooms[0], { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(hall());
+    fireEvent.keyDown(hall(), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rooms[2]);
+    fireEvent.keyDown(rooms[2], { key: "Home" });
+    expect(document.activeElement).toBe(rooms[0]);
+    // Focus stays inside the place, so the row stays open while the arrows walk it.
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+    fireEvent.keyDown(rooms[0], { key: "Escape" });
+    expect(document.activeElement).toBe(hall());
+    expect(wrap().getAttribute("data-rooms-open")).toBe("false");
+    // An arrow brings it back.
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rooms[0]);
+    expect(wrap().getAttribute("data-rooms-open")).toBe("true");
+  });
+
+  it("opens a room with Enter, as the link it is", () => {
+    show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    act(() => hall().focus());
+    fireEvent.keyDown(hall(), { key: "ArrowRight" });
+    const first = document.activeElement as HTMLElement;
+    // A real link with its own address: Enter on a focused link follows it, with no handler of ours in the way.
+    expect(first.tagName).toBe("A");
+    expect(first.getAttribute("href")).toBe("/admin/apps");
+    const enter = fireEvent.keyDown(first, { key: "Enter" });
+    expect(enter).toBe(true); // not prevented
+  });
+
+  it("is never drawn on a closed place, nor on the Desk", () => {
+    show(
+      <>
+        <Place place="store" closed rooms={hallRooms} holders={{ roles: [], byDefaultOnly: true }} />
+        <Desk places={[{ place: "hall", waiting: 3, href: "/admin/review", rooms: hallRooms }]} />
+      </>,
+    );
+    expect(screen.queryByRole("list", { name: /Rooms/ })).toBeNull();
+    expect(document.querySelector(".gd-rooms, .gd-place-wrap")).toBeNull();
+  });
+
+  it("comes through the Grounds from the place state, and says its name briefly in brief and quiet", () => {
+    localStorage.setItem(GARDEN_SPEAKING_KEY, "quiet");
+    show(<Grounds places={[{ place: "hall", waiting: 3, href: "/admin/review", rooms: hallRooms }]} />);
+    expect(screen.getByRole("list", { name: "Rooms" })).toBeTruthy();
+  });
+
+  it("stays still under reduced motion: it reads no motion setting and starts nothing", () => {
+    const matchMedia = vi.fn((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const { container } = show(<Place place="hall" waiting={3} href="/admin/review" rooms={hallRooms} />);
+    fireEvent.mouseEnter(wrap());
+    expect(matchMedia).not.toHaveBeenCalled();
+    expect(container.querySelector("[style*='animation'], [style*='transition']")).toBeNull();
   });
 });

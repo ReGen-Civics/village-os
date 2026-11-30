@@ -54,6 +54,7 @@ import {
 import SeatSettingsFields from "./SeatSettingsFields";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { presetWords } from "@/components/governance/seatPresetWords";
+import { settingsProblemText } from "./settingsChecks";
 
 export const EDITOR_WORDS = {
   wholeLead: "Start from a whole role",
@@ -263,6 +264,7 @@ export default function SeatSettingsEditor({
 }) {
   const lookedUp = useOpsPartner();
   const who = partner ?? lookedUp;
+  const { i18n } = useLingui();
   const settings = asSettings(value);
   const parsed = parseSeatSettings(value);
 
@@ -278,7 +280,7 @@ export default function SeatSettingsEditor({
   const problemsFor = (group: SettingsGroup): string[] =>
     [...parsed.problems, ...parsed.flags]
       .filter((p) => p.path === group || p.path.startsWith(`${group}.`))
-      .map((p) => p.message);
+      .map((p) => settingsProblemText(p, i18n));
   const loose = parsed.problems.filter((p) => !SETTINGS_GROUPS.some((g) => p.path === g || p.path.startsWith(`${g}.`)));
 
   return (
@@ -308,7 +310,7 @@ export default function SeatSettingsEditor({
         <ul role="alert" className="space-y-1">
           {loose.map((p, i) => (
             <li key={i} className="text-sm font-medium text-destructive">
-              {p.message}
+              {settingsProblemText(p, i18n)}
             </li>
           ))}
         </ul>

@@ -1,7 +1,7 @@
 /**
- * What one application post carries, added up before it is sent (the ops request of 19 Nov 2026): an eight-minute
- * take at the largest phone rate, and three at the largest size a take may be, both fit; nothing past a cap is dropped, it is
- * named.
+ * What one application post carries, added up before it is sent (the ops request of 19 Nov 2026): a whole take
+ * (5 minutes since the lead's ruling of 28 Nov 2026) at the largest phone rate, and three at the largest size a take may
+ * be, both fit; nothing past a cap is dropped, it is named.
  */
 import { describe, expect, it } from "vitest";
 import { CLIP_MAX_BYTES, CLIPS_DEFAULT, FILE_MAX_BYTES, FILES_MAX, TAKES_MAX, RECORDING_BYTES_PER_SECOND, TAKE_MAX_BYTES, TAKE_MAX_SECONDS, uploadTotalMax } from "@shared/applyLimits";
@@ -11,13 +11,14 @@ const blob = (size: number) => ({ size });
 const voice = (takes: number[], clips: number[] = [], consent = true) => ({
   consent,
   takes: takes.map((n) => ({ blob: blob(n) })),
-  clips: Object.fromEntries(clips.map((n, i) => [`value-${i + 1}-title`, { blob: blob(n) }])),
+  clips: clips.map((n) => ({ blob: blob(n) })),
 });
 
 describe("an application's uploads, added up", () => {
-  it("a seven-minute take at the largest phone rate fits, and so do three takes at their cap with three full files", () => {
-    const seven = 7 * 60 * RECORDING_BYTES_PER_SECOND;
-    expect(uploadProblem([], voice([seven]), 12)).toBeNull();
+  it("a whole 5-minute take at the largest phone rate fits, and so do three takes at their cap with three full files", () => {
+    expect(TAKE_MAX_SECONDS).toBe(5 * 60);
+    const whole = TAKE_MAX_SECONDS * RECORDING_BYTES_PER_SECOND;
+    expect(uploadProblem([], voice([whole]), 12)).toBeNull();
     // A real Blob of the computed size, as the recorder hands it over.
     const take = new Blob([new Uint8Array(TAKE_MAX_BYTES)], { type: "audio/webm" });
     expect(take.size).toBe(TAKE_MAX_BYTES);

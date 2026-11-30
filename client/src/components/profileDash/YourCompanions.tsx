@@ -31,6 +31,7 @@ import { BTN_GOLD, BTN_LINE, H2, KICKER, LINK, PANEL, RAISED } from "./dashUi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
+import MicInput from "@/components/form/MicInput";
 
 const API = "/api/me/companions";
 
@@ -293,7 +294,7 @@ function QuestionRow({ it, n, of, name, onChanged }: { it: CompanionItemView; n:
             <label htmlFor={inputId} className="text-[13px] text-foreground/80">
               <Trans context="YourCompanions, label">Your answer
             </Trans></label>
-            <input id={inputId} type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={1000} className={INPUT} />
+            <MicInput id={inputId} type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={1000} className={INPUT} />
           </div>
           <button type="button" disabled={busy || !answer.trim()} onClick={() => act("answer", { answer })} className={`${BTN_GOLD} max-sm:flex-1`}>
             <Trans context="YourCompanions, button">Answer
@@ -379,7 +380,7 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
           {it.editable.map((k) => (
             <label key={k} className="flex flex-col gap-1.5 text-[13px] text-foreground/80">
               {FIELD_LABEL[k] ?? k}
-              <input
+              <MicInput
                 type={NUMERIC.has(k) ? "number" : "text"}
                 step={NUMERIC.has(k) ? 1 : undefined}
                 min={NUMERIC.has(k) ? 1 : undefined}
@@ -592,7 +593,7 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
           <label htmlFor={`look-name-${c.id}`} className="text-[13px] text-foreground/80">
             <Trans context="YourCompanions, label">Name
           </Trans></label>
-          <input
+          <MicInput
             id={`look-name-${c.id}`}
             type="text"
             value={name}

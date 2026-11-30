@@ -75,7 +75,7 @@ export default function ConnectorWaiting({ desk, title, count, found }: { desk: 
               {s.change.batchCode ? (
                 <p className={HINT} data-testid={`batch-of-${s.change.id}`}>
                   <BatchOf code={s.change.batchCode} />{" "}
-                  <Link href={`/admin/review?view=batches&find=${encodeURIComponent(s.change.batchCode)}`} className={LINK}>
+                  <Link href={`/admin/review?view=batches&find=${encodeURIComponent(s.change.batchCode)}`} className={`${LINK} inline-flex min-h-11 items-center`} data-testid={`whole-batch-${s.change.id}`}>
                     <Trans context="review inbox: a change's batch">See the whole batch</Trans>
                   </Link>
                 </p>

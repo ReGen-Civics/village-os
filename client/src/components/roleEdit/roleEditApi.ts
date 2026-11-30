@@ -53,7 +53,7 @@ export interface EditorState {
 
 export interface EditorOpen {
   state: EditorState;
-  door: "power" | "admin";
+  door: "power" | "admin" | "card";
   /** What the card lacks to be listed as it stands now: a coming soon or future venture card needs only its aim and domain. */
   lacksToList: string[];
   /** What the card lacks to be listed as an OPEN role (absent from an older server, which sent only `lacksToList`). */
@@ -121,7 +121,7 @@ export interface SaveBody {
   circleId?: string;
 }
 
-export const readAccess = () => send<{ door: "power" | "admin" | null }>("GET", "/access");
+export const readAccess = () => send<{ door: "power" | "admin" | "card" | null }>("GET", "/access");
 export const openEditor = (id: string) => send<EditorOpen>("GET", `/${encodeURIComponent(id)}`);
 export const saveEditor = (id: string, body: SaveBody) => send<{ success: true; changed: string[]; state: EditorState }>("POST", `/${encodeURIComponent(id)}`, body);
 /** The open org drafts that change this role, for the card's "a change is waiting" link (deciders only). */

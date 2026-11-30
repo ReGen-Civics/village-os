@@ -24,7 +24,7 @@ export const WAITING_URL = "/api/admin/review/inbox";
 const KEEP_MS = 120_000;
 const FOCUS_AFTER_MS = 60_000;
 
-let kept: { who: string; at: number; n: number | null } | null = null;
+let kept: { who: string; at: number; n: number | null; unknown: number } | null = null;
 let asking: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -54,12 +54,26 @@ export function waitingOf(v: unknown): number | null {
   return items.filter((i) => typeof (i as { decideAt?: unknown })?.decideAt === "string" && DECIDED_ON_WORK.test((i as { decideAt: string }).decideAt)).length;
 }
 
+/**
+ * How many queues did not load, from the same reply (`counts.unknown`, the one count's own list). With any, the number
+ * above is a floor: a queue that did not answer may hold one more, and the dot says "at least" rather than a number it
+ * does not have (polish after train 148, P2). Zero for a reply that says nothing about it, as every older server does.
+ */
+export function unknownOf(v: unknown): number {
+  const u = (v as { counts?: { unknown?: unknown } } | null)?.counts?.unknown;
+  return Array.isArray(u) ? u.length : 0;
+}
+
 function ask(who: string): Promise<void> {
   asking ??= gameFetch(WAITING_URL, { cache: "no-store" })
-    .then(async (res) => (res.ok ? waitingOf(await res.json().catch(() => null)) : null))
-    .catch(() => null)
-    .then((n) => {
-      kept = { who, at: Date.now(), n };
+    .then(async (res) => {
+      if (!res.ok) return { n: null, unknown: 0 };
+      const body = await res.json().catch(() => null);
+      return { n: waitingOf(body), unknown: unknownOf(body) };
+    })
+    .catch(() => ({ n: null, unknown: 0 }))
+    .then(({ n, unknown }) => {
+      kept = { who, at: Date.now(), n, unknown };
       asking = null;
       listeners.forEach((l) => l());
     });
@@ -72,8 +86,8 @@ export function forgetWaiting(): void {
   asking = null;
 }
 
-/** How many things wait on this member, or null while unknown. */
-export function useWaiting(who: string): number | null {
+/** How many things wait on this member (null while unknown), and whether that number is a floor because a queue did not load. */
+export function useWaitingRead(who: string): { n: number | null; floor: boolean } {
   const [, bump] = useState(0);
   useEffect(() => {
     if (!authToken()) return;
@@ -89,7 +103,12 @@ export function useWaiting(who: string): number | null {
       window.removeEventListener("focus", onFocus);
     };
   }, [who]);
-  return kept && kept.who === who ? kept.n : null;
+  return kept && kept.who === who ? { n: kept.n, floor: kept.unknown > 0 } : { n: null, floor: false };
+}
+
+/** How many things wait on this member, or null while unknown. */
+export function useWaiting(who: string): number | null {
+  return useWaitingRead(who).n;
 }
 
 /**
@@ -100,22 +119,26 @@ export function useWaiting(who: string): number | null {
 /** `bare`: on a row already named "Waiting on you", read just the number, so the name is not said twice. */
 export default function WaitingCount({ who, variant = "badge", at = "-right-1.5 -top-1", bare = false }: { who: string | number; variant?: "badge" | "dot"; at?: string; bare?: boolean }) {
   const { t } = useLingui();
-  const n = useWaiting(String(who));
+  const { n, floor } = useWaitingRead(String(who));
   if (!n || n <= 0) return null;
-  const words = t({ message: `${n} waiting on you`, context: "the menu: how many things wait on the reader, read aloud" });
+  // With a queue that did not load the number is a floor: the dot says "at least", and shows the number with a plus.
+  const words = floor
+    ? t({ message: `At least ${n} waiting on you`, context: "the menu: at least this many things wait on the reader, read aloud, while a queue did not load" })
+    : t({ message: `${n} waiting on you`, context: "the menu: how many things wait on the reader, read aloud" });
+  const bareWords = floor ? t({ message: `At least ${n}`, context: "the menu: at least this many, read aloud beside a row that already says waiting on you" }) : String(n);
   return variant === "dot" ? (
     <>
       <span aria-hidden="true" data-waiting-dot="" className={`absolute ${at} inline-flex min-w-4 h-4 items-center justify-center rounded-full border border-border bg-card px-1 text-xs font-bold leading-none text-foreground`}>
-        {n > 9 ? "9+" : n}
+        {n > 9 ? "9+" : floor ? `${n}+` : n}
       </span>
       <span className="sr-only">, {words}</span>
     </>
   ) : (
     <>
       <span aria-hidden="true" data-waiting-count="" className="ml-2 inline-flex min-w-5 h-5 items-center justify-center rounded-full border border-border bg-muted px-1.5 text-xs font-bold leading-none text-foreground align-middle">
-        {n > 99 ? "99+" : n}
+        {n > 99 ? "99+" : floor ? `${n}+` : n}
       </span>
-      <span className="sr-only">, {bare ? n : words}</span>
+      <span className="sr-only">, {bare ? bareWords : words}</span>
     </>
   );
 }
