@@ -12,18 +12,19 @@
  *   - A VOTE SORTS AND DOES NOTHING ELSE. It moves nobody, sends nothing, opens or closes no conversation.
  *   - The order is people's: the net of their votes, ties in arrival order. No software votes, scores, ranks or
  *     suggests a vote (Rye's rule: no AI selects, ranks or judges applicants). No model reads these tables.
- *   - WHO SEES THE TOTALS is one switch, `VOTE_TOTALS_FOR`, while Rye's answer to "may a member who is not on the
- *     onboarding team see the vote totals, or only the order?" is open. Everyone else who sees the cards sees only
- *     the order (a `rank` that says ahead, level or behind, never a number of votes).
+ *   - WHO SEES THE TOTALS: the onboarding team only. Rye's answer, 30 Nov 2026 (relayed by the coordinator): a member
+ *     who is not on the onboarding team sees ONLY the order; the onboarding team (whoever may open the applicant
+ *     process) sees the totals. Everyone else who sees the cards gets a `rank` that says ahead, level or behind, never
+ *     a number of votes. The rule is one line, `VOTE_TOTALS_FOR`.
  *   - Comments are people's notes. They are never sent to the applicant.
  */
 
 /**
- * WHO SEES HOW MANY VOTES A CARD HAS. The question to Rye is open; until he answers, only the onboarding team (the
- * people who take an application through its steps: the placers and the onboarding role's holders,
- * `applicationDeciders` in server/lib/onboardingRole.ts) sees totals. His answer is this one line:
- *   "onboarding_team"   only the team sees totals; everyone else who sees cards sees the order alone;
- *   "card_readers"      everyone who sees the cards sees totals.
+ * WHO SEES HOW MANY VOTES A CARD HAS (Rye, 30 Nov 2026): only the onboarding team, the people who take an application
+ * through its steps (the placers and the onboarding role's holders, `applicationDeciders` in
+ * server/lib/onboardingRole.ts). Everyone else who sees the cards sees the order alone.
+ *   "onboarding_team"   his ruling;
+ *   "card_readers"      everyone who sees the cards sees totals (not his ruling; kept so a change is one line).
  */
 export const VOTE_TOTALS_FOR: "onboarding_team" | "card_readers" = "onboarding_team";
 

@@ -7,8 +7,8 @@
  *
  *   - THE TAG names the card's step, in the words the path itself uses (`useTrackStageWords`, from `TRACK`).
  *   - THE VOTE is the reader's own: up, down, or pressed again to take it back. It sorts the ranked view and does
- *     nothing else. The totals are drawn only when the server served them (the onboarding team, while Rye's question
- *     is open); everyone else sees the order alone.
+ *     nothing else. The totals are drawn only when the server served them (the onboarding team, Rye's ruling of 30 Nov
+ *     2026); everyone else sees the order alone.
  *   - THE COMMENTS are people's notes, in the house growing text box with its voice button, never sent to the applicant.
  */
 import "./gate.css";

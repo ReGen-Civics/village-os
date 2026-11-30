@@ -6,7 +6,7 @@
  *     connector is refused (voting and writing about an applicant is a person's act)
  *   - a vote changes the order and NOTHING else: no stage, no letter, no conversation, no notice
  *   - one person's second vote replaces their first (one row), and "none" takes it away
- *   - only the onboarding team sees totals while Rye's question is open; another card reader sees the order alone
+ *   - only the onboarding team sees totals (Rye, 30 Nov 2026); another card reader sees the order alone
  *   - comments are people's notes: kept, signed with a first name, removed only by their writer, and never emailed
  *   - both go with the application's review and with an erased member
  */
