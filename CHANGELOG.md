@@ -51,6 +51,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **The Store opens on its command centre.** Six tiles (left this moon, payouts waiting, invoices waiting, outstanding, this moon in and out, investors) from the same read the Sun Watchtower uses, each a door to its room; currencies are never added together. Below them: what needs you here, the picture of money in, the purse and money out, and the payouts waiting as cards that open the cash desk. Nothing on the page moves value. A new Investors room lists who holds a key, read from the keys themselves like the Stage (a closed key drops out of the list and the count), and says what an investor may see; capital plans are never among it.
 - **The Admin Garden's views get one home table** for the regroup, so an old address keeps landing on a view after it moves. Nothing a person sees changes yet.
 - **Scarlet can tell you about the applications you may open,** and help you work through them: how many, how many at each step, and each one's details, exactly as the Gate shows them to you. She never hears an applicant's voice or reads any score, rank or vote, and she does not judge or rank anyone. The connector's inbox now refuses every queue the connector could not read directly.
+- **A stop that holds for an agent account.** On the agent's card in the Nest, a stop takes a reason and one confirm; a stopped agent gets no key and cannot sign in, and everything Sign out everywhere ends ends with it. Only Lift the stop lifts it.
 
 ### What you must do
 
@@ -58,7 +59,7 @@ Nothing.
 
 ### Does it touch your data
 
-Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). Going back to 1.4.25 is safe: the older release does not read them.
+Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). `0448_agent_stop.sql` adds three nullable columns to `users` (`agent_stopped_at`, `agent_stopped_by`, `agent_stop_reason`). Going back to 1.4.25 is safe: the older release does not read them.
 
 ---
 
