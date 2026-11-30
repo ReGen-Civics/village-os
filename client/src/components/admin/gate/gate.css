@@ -90,6 +90,7 @@
 .gate-card-row::before { content: ""; order: -1; flex-basis: 100%; height: 0; }
 .gate-card-row .gate-vote, .gate-card-row .gate-open { padding: 0 0.625rem; font-size: 0.875rem; }
 .gate-card-row [data-gate-vote-totals] { font-size: 0.75rem; }
+.gate-card-row .gate-move:not([open]) { display: block; }
 .gate-card-row details[open] { order: 10; flex-basis: 100%; }
 .gate-card-row .gate-live:empty { display: none; }
 .gate-card-row .gate-live:not(:empty) { order: 11; flex-basis: 100%; }
@@ -98,3 +99,8 @@
 .gate-explain > summary { cursor: pointer; list-style: none; }
 .gate-explain > summary::-webkit-details-marker { display: none; }
 .gate-explain[open] > .gate-lede { margin-top: 0.5rem; }
+/* On a phone the row wraps to two lines, never three: a little less padding and type, the 44px height kept. */
+@media (max-width: 30rem) {
+  .gate-card-row { gap: 0.25rem; }
+  .gate-card-row .gate-vote, .gate-card-row .gate-open { padding: 0 0.5rem; font-size: 0.8125rem; }
+}
