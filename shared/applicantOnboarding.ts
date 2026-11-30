@@ -101,6 +101,19 @@ export function mayBookOf(steps: ReadonlyArray<{ kind: string; detail?: unknown 
   return review === "invited";
 }
 
+/** How long an adopted person's first week runs, in days, from the day they start. */
+export const FIRST_WEEK_DAYS = 7;
+
+/**
+ * STILL STARTING (the lead, 30 Nov 2026: "adopted people stay in Start until their first week is done"). An adopted
+ * proposal stays on the Gate's board, in Start, until the first week after its start day is over. The start day is the
+ * one its letter gave (`startPlanOf`); when that cannot be read, the adoption itself. PURE.
+ */
+export function inFirstWeek(startsAt: Date | null, adoptedAt: Date, now: Date): boolean {
+  const from = startsAt ?? adoptedAt;
+  return now.getTime() < from.getTime() + FIRST_WEEK_DAYS * 86_400_000;
+}
+
 // ── The references ──────────────────────────────────────────────────────────
 
 export const ONBOARDING_REFERENCES_MAX = APPLY_COUNTS.statusReferences;
