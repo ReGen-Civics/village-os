@@ -32,7 +32,7 @@ const DIST = path.resolve(process.cwd(), "dist/index.js");
 // Its window is checked by scripts/check-e2e-ports.mjs, not claimed here: the
 // hand-written claims this replaces had gone stale and were describing a tree
 // that had moved on.
-const PORT = 19902 + (process.pid % 900);
+const PORT = 19902 + (process.pid % 400); // 400 wide since 30 Nov 2026: 20302-20801 went to applicationsAdmin.e2e.test.ts
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "map-promise-admin";
 
