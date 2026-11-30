@@ -402,7 +402,12 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
-      await form.locator(".grid button[type=button]").first().click().catch(() => {});
+      // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
+      const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
+      await choice.click().catch(() => {});
+      // Since #2073 each choice says whether it is pressed; before it, a screen reader heard nothing.
+      const pressed = await choice.getAttribute("aria-pressed").catch(() => null);
+      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}`);
       await form.locator("button[type=submit]").first().click();
       await wp.waitForTimeout(2500);
       const still = (await wp.locator("#work-name").count()) > 0;
