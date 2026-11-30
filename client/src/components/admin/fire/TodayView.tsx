@@ -170,9 +170,18 @@ function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlac
   }
   if (lit.length === 0) {
     return (
-      <p className={STATEMENT} data-fire-sentence="clear">
-        <Trans context="the Fire, the all clear">The village is quiet. Nothing needs you.</Trans>
-      </p>
+      <>
+        <p className={STATEMENT} data-fire-sentence="clear">
+          <Trans context="the Fire, the all clear">The village is quiet. Nothing needs you.</Trans>
+        </p>
+        {/* The lead, 30 Nov 2026: anyone opens the Fire, and with nothing for them "there could be a 'apply for admin or
+            other powers if you want more to do here'". The raised-hand path on /powers is the existing way to ask. */}
+        <p className="fire-ask" data-fire-ask="">
+          <a href="/powers">
+            <Trans context="the Fire, the door to ask for a power or a role when nothing waits">Want more to do here? Ask for a power or a role</Trans>
+          </a>
+        </p>
+      </>
     );
   }
   return (

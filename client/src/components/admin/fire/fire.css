@@ -33,3 +33,20 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+/* The door to ask for a power or a role, under the all clear (the lead, 30 Nov 2026). */
+.fire-ask {
+  margin: 0.25rem 0 0;
+}
+.fire-ask a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--garden-gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fire-ask a:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 2px;
+}
