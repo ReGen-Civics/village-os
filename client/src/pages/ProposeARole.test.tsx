@@ -21,7 +21,7 @@ import { OPEN_AI_DRAFTS, OPEN_WORDS } from "@shared/openProposals";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
 import { draftKey } from "@/components/fireflyPath/applyDraft";
 
-import { SETUP, fillValue, paneNow, pressNext, pressOnce, sendNow, stoneNow, walk } from "@/test/proposeStones";
+import { SETUP, answerPlace, fillValue, paneNow, pressNext, pressOnce, sendNow, stoneNow, walk } from "@/test/proposeStones";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
@@ -595,6 +595,7 @@ describe("the six steps", () => {
     fireEvent.keyDown(nameBox, { key: "ArrowLeft" });
     expect(stoneNow()).toBe("about");
     fillAbout();
+    answerPlace();
     fireEvent.keyDown(screen.getByLabelText(OPEN_WORDS.whyLabel), { key: "Enter" });
     expect(stoneNow()).toBe("about");
     // About you walks its three panes first (M7), then moves on.

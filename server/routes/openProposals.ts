@@ -115,6 +115,7 @@ import { registerProposalCompare } from "./proposalCompare";
 import { registerAgentProposals } from "./agentRoleProposals";
 import { registerApplicationReview } from "./applicationReview";
 import { registerGateCards } from "./gateCards";
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
@@ -1063,7 +1064,10 @@ export function register(app: Express, deps: Deps): void {
         aim: p.body.aim,
         term: p.body.term ?? null,
         createdAt: p.createdAt,
-        confirmedAt: p.confirmedAt,
+confirmedAt: p.confirmedAt,
+        // The three questions (shared/proposalPlace.ts), for the people reviewing only: null is "not asked". Nothing
+        // orders, filters or hides a proposal on them (the lead, 30 Nov 2026).
+        ...placeAnswersOf(p.body.about),
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): flagged, never hidden.
         addressUnconfirmed: p.addressUnconfirmed ? OPEN_WORDS.addressUnconfirmed : null,
         // Their voice (Rye, 14 Nov 2026: "I want to be able to hear the applicants voice"), played here through the admin door below.

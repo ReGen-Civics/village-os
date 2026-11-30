@@ -53,6 +53,7 @@
  * account it makes finishes the adoption at the welcome step
  * (server/lib/inviteDoor.ts).
  */
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
@@ -651,6 +652,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         invitation,
         attached,
         aboutYou: agent ? null : aboutYou,
+        // The three questions (shared/proposalPlace.ts), to the people deciding only, as aboutYou is: null is "not asked".
+        // Shown, never used to order, filter or hide anyone (the lead, 30 Nov 2026).
+        ...(aboutYou && !agent ? placeAnswersOf(p.body.about) : {}),
         founding,
         pieceSuggestions,
         voice,

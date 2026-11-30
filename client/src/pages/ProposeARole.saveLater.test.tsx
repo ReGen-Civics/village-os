@@ -115,7 +115,7 @@ describe("save and finish later", () => {
     expect(screen.getByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") })).toBeTruthy();
     expect(stoneNow()).toBe("about");
     expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("Kept on the server.");
-    expect((screen.getByLabelText(/Where you are based/) as HTMLInputElement).value).toBe("San José");
+    expect((screen.getByLabelText(/Your city and country/) as HTMLInputElement).value).toBe("San José");
     expect((screen.getByLabelText("Reference 1: name") as HTMLInputElement).value).toBe("Sol Rivers");
     expect(document.querySelector("[data-file-row]")?.textContent).toContain("cv.pdf");
     // The token went in a POST body, never in an address the server sees.

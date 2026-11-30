@@ -368,7 +368,7 @@ async function checkApply(context, opts, engine) {
       // A role a plain application can take: no minimum commitment to answer, open now.
       const role = roles.find((r) => r && r.commitmentMin == null && !r.opensLater) ?? roles[0];
       if (!form.open || !role) return { status: "skipped", detail: form.open ? "the village offers no role to apply for" : "the apply form is closed" };
-      const body = { name: "Release Smoke", email, roles: [{ roleId: role.id, note: "A release smoke test. Never a real application." }], why, aim: "Every page loads for every visitor, on every phone.", hp: "", locale: "en" };
+      const body = { name: "Release Smoke", email, roles: [{ roleId: role.id, note: "A release smoke test. Never a real application." }], why, aim: "Every page loads for every visitor, on every phone.", hp: "", locale: "en", about: { location: "nearby", experienceYears: 3, wouldLive: "later" } };
       const res = await fetch("/api/open-proposals", { method: "POST", headers: { "content-type": "application/json", [header]: token }, body: JSON.stringify(body) });
       const answer = await res.json().catch(() => ({}));
       if (!res.ok) return { status: "failed", detail: `the application was refused (${res.status}${answer.field ? `, ${answer.field}` : ""}): ${String(answer.error ?? "").slice(0, 300)}` };

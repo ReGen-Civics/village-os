@@ -100,7 +100,7 @@ async function whatIsDrawn(page) {
     .catch((e) => ({ entrance: false, h1: "", lang: "", text: `(could not read the page: ${String(e?.message ?? e).slice(0, 120)})` }));
 }
 
-export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log = console.log, only = null }) {
+export async function applicantJourney({ pw, baseUrl, mail, token, roleId, adminToken = null, log = console.log, only = null }) {
   const results = [];
   const record = (profile, check, status, detail) => {
     results.push({ profile, check, status, detail });
@@ -241,6 +241,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           return;
         }
         const statusHref = await cp.locator("[data-status-link]").first().getAttribute("href").catch(() => null);
+        // The three questions reach the reviewers' desk read (the Gate's card reads it), as the walker answered them.
+        if (adminToken) {
+          const desk = await fetch(`${baseUrl}/api/admin/open-proposals`, { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json()).catch(() => null);
+          const row = (desk?.proposals ?? []).find((x) => x && x.name === who.name);
+          const ok = !!row && row.location?.choice === "nearby" && typeof row.experienceYears === "number" && row.wouldLive === "yes";
+          record(p.label, "desk shows the three answers", ok ? "passed" : "failed", row ? `location ${JSON.stringify(row.location)}, years ${row.experienceYears}, would live ${row.wouldLive}` : "the proposal is not on the desk");
+        }
         record(p.label, "confirm", "passed", `"${drawn.h1}"; a status link ${statusHref ? "is" : "is NOT"} on the screen`);
         // The same link opened again, as a person does from their mail a day later to find where things stand.
         {

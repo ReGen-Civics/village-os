@@ -1,0 +1,115 @@
+/**
+ * THE THREE QUESTIONS ON EVERY PROPOSAL (the lead, 30 Nov 2026; the shape, the words and the guardrail are
+ * shared/proposalPlace.ts): where you live, your years in this kind of work, and whether you'd want to live here.
+ *
+ *   - Where you live: three choices you tap, real radio buttons (arrow keys move between them, Space chooses). The city
+ *     and country box under it is the about block's own `based` (components/openProposal/AboutYou.tsx).
+ *   - Years: a slider from 0 to 20 or more, a native range so every keyboard key a slider takes works, with its value
+ *     said in words to a screen reader (`aria-valuetext`) and beside it. It stays unanswered until it is moved or a key
+ *     is pressed on it: a slider always shows a value, and a value nobody chose would be a guess.
+ *   - Live here: three choices, the village named from the brand.
+ *
+ * These answers are only shown to the people reviewing. The platform never filters, ranks or hides anyone on them.
+ */
+import { useLingui } from "@lingui/react/macro";
+import { useVillageName } from "@/hooks/useVillageName";
+import { EXPERIENCE_MAX, type LocationChoice, type WouldLive } from "@shared/proposalPlace";
+
+const LABEL = "mb-2 block text-sm font-semibold text-card-foreground";
+const PILL =
+  "flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-card px-4 py-2 text-sm text-foreground transition-colors peer-checked:border-notice peer-checked:bg-notice/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-ring";
+
+export interface PlaceValue {
+  location: LocationChoice | "";
+  experienceYears: number | null;
+  wouldLive: WouldLive | "";
+}
+
+function Choices<K extends string>({ name, legend, choices, value, onPick, id }: { name: string; legend: string; choices: ReadonlyArray<{ key: K; words: string }>; value: K | ""; onPick: (k: K) => void; id: string }) {
+  return (
+    <fieldset id={id} tabIndex={-1} className="scroll-mt-24 outline-none" data-place-question={name}>
+      <legend className={LABEL}>{legend}</legend>
+      <div className="flex flex-wrap gap-2" role="presentation">
+        {choices.map((c) => (
+          <label key={c.key} className="relative">
+            <input type="radio" name={`${id}-choice`} value={c.key} checked={value === c.key} onChange={() => onPick(c.key)} className="peer sr-only" data-place-choice={c.key} />
+            <span className={PILL}>{c.words}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export default function PlaceQuestions<V extends PlaceValue>({ value, onChange, idPrefix }: { value: V; onChange: (next: V) => void; idPrefix: string }) {
+  const { t } = useLingui();
+  const village = useVillageName();
+  const years = value.experienceYears;
+  const yearsSaid = (n: number) =>
+    n >= EXPERIENCE_MAX
+      ? t({ message: `${EXPERIENCE_MAX} or more years`, context: "proposal form, years of experience, the slider's top" })
+      : n === 0
+        ? t({ message: "Under a year", context: "proposal form, years of experience, zero" })
+        : n === 1
+          ? t({ message: "1 year", context: "proposal form, years of experience, one" })
+          : t({ message: `${n} years`, context: "proposal form, years of experience, several" });
+  const notYet = t({ message: "Not answered yet: move the slider", context: "proposal form, years of experience, before it is moved" });
+  const setYears = (raw: string) => {
+    const n = Math.max(0, Math.min(EXPERIENCE_MAX, Math.round(Number(raw))));
+    if (Number.isFinite(n) && n !== value.experienceYears) onChange({ ...value, experienceYears: n });
+  };
+  return (
+    <div className="grid gap-5" data-place-questions="">
+      <Choices
+        id={`${idPrefix}-location`}
+        name="location"
+        legend={t({ message: "Where do you live?", context: "proposal form, the location question" })}
+        value={value.location}
+        onPick={(location) => onChange({ ...value, location })}
+        choices={[
+          { key: "nearby", words: t({ message: "I live nearby", context: "proposal form, the location question, a choice" }) },
+          { key: "moving", words: t({ message: "I'm planning to move nearby", context: "proposal form, the location question, a choice" }) },
+          { key: "not_nearby", words: t({ message: "I don't plan to live nearby", context: "proposal form, the location question, a choice" }) },
+        ]}
+      />
+      <div data-place-question="experienceYears">
+        <label htmlFor={`${idPrefix}-experience`} className={LABEL}>
+          {t({ message: "Years of experience in this kind of work", context: "proposal form, the experience question" })}
+        </label>
+        <div className="flex items-center gap-4">
+          <input
+            id={`${idPrefix}-experience`}
+            type="range"
+            min={0}
+            max={EXPERIENCE_MAX}
+            step={1}
+            value={years ?? 0}
+            aria-valuetext={years == null ? notYet : yearsSaid(years)}
+            onChange={(e) => setYears(e.target.value)}
+            // A key or a press that leaves the value where it stood still answers (0 is an answer too).
+            onKeyUp={(e) => years == null && setYears(e.currentTarget.value)}
+            onPointerUp={(e) => years == null && setYears(e.currentTarget.value)}
+            className="min-h-11 w-full scroll-mt-24 accent-notice"
+            data-answered={years == null ? "false" : "true"}
+          />
+          <output htmlFor={`${idPrefix}-experience`} className="w-32 shrink-0 text-sm font-semibold text-foreground" data-place-years="">
+            {years == null ? t({ message: "Not yet", context: "proposal form, years of experience, before it is moved, beside the slider" }) : yearsSaid(years)}
+          </output>
+        </div>
+      </div>
+      <Choices
+        id={`${idPrefix}-would-live`}
+        name="wouldLive"
+        legend={t({ message: `Would you want to live at ${village} yourself?`, context: "proposal form, the live here question, the village's name from the brand" })}
+        value={value.wouldLive}
+        onPick={(wouldLive) => onChange({ ...value, wouldLive })}
+        choices={[
+          { key: "yes", words: t({ message: "Yes, I'd love to", context: "proposal form, the live here question, a choice" }) },
+          { key: "later", words: t({ message: "Maybe later", context: "proposal form, the live here question, a choice" }) },
+          // voice-ok: the lead's own words for this choice, 30 Nov 2026
+          { key: "no", words: t({ message: "No, I want to help but not live there", context: "proposal form, the live here question, a choice" }) },
+        ]}
+      />
+    </div>
+  );
+}

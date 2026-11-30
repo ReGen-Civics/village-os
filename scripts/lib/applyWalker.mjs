@@ -65,17 +65,27 @@ export async function fillStep(page, who) {
       })
       .catch(() => null);
     if (!meta || meta.disabled || meta.readOnly || meta.hp) continue;
-    if (meta.type === "hidden" || meta.type === "file" || meta.type === "submit" || meta.type === "button" || meta.type === "range") continue;
+    if (meta.type === "hidden" || meta.type === "file" || meta.type === "submit" || meta.type === "button") continue;
+    // A slider always shows a value, so the form marks one nobody has moved (data-answered="false", the years question
+    // on About you): a person answers it with a key, as the keyboard alone would.
+    if (meta.type === "range") {
+      if ((await f.getAttribute("data-answered").catch(() => null)) === "false") {
+        await f.focus().catch(() => {});
+        await page.keyboard.press("ArrowRight").then(() => touched++, () => {});
+      }
+      continue;
+    }
     if (meta.type === "checkbox") {
       if (!meta.checked) {
-        await f.check({ timeout: 3000 }).then(() => touched++, () => {});
+        // force: a choice drawn as a tappable pill keeps its real box visually hidden under its words.
+        await f.check({ timeout: 3000, force: true }).then(() => touched++, () => {});
       }
       continue;
     }
     if (meta.type === "radio") {
       const group = meta.name ? scope.locator(`input[type=radio][name="${meta.name}"]:checked`) : null;
       if (group && (await group.count()) > 0) continue;
-      await f.check({ timeout: 3000 }).then(() => touched++, () => {});
+      await f.check({ timeout: 3000, force: true }).then(() => touched++, () => {});
       continue;
     }
     if (meta.tag === "select") {
