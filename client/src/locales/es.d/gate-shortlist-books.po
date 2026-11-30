@@ -1,0 +1,13 @@
+# Spanish for what a shortlist does now that it lets the applicant book (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: what shortlisting does, 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what shortlisting does"
+msgid "Lets the applicant book: the conversation open to them goes by email with its booking link, now. Once the first conversation is written up, References and proposal begins and its letter goes."
+msgstr "Permite que la persona reserve: la conversación abierta para ella le llega por correo con su enlace de reserva, ahora. Cuando la primera conversación queda escrita, empiezan Referencias y propuesta y sale su carta."
+
+# needs-native-review: who is told after a shortlist, 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told after a shortlist: the applicant, by email, with the booking link (the lead, 30 Nov 2026)"
+msgid "{first}, by email: the link to book the conversation open to them"
+msgstr "{first}, por correo: el enlace para reservar su conversación abierta"
