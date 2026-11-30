@@ -5,7 +5,8 @@
  *   - a read that failed is said as "unknown", never a number;
  *   - a person the room is closed to (the route refuses them) gets "refused", never the number;
  *   - the reader's own sign-in is what each route is read with (visibility delegated, never re-decided).
- * And: an agent account, an agent token and the connector get no applicant number, while a person does.
+ * And: an agent account (its sign-in or its token) gets no applicant number; a person's own agent through the connector
+ * gets it once the village has approved AI agents, and not before (Rye, 30 Nov 2026).
  */
 import http from "node:http";
 import express from "express";
@@ -37,6 +38,7 @@ const routeOfPath = Object.fromEntries((Object.keys(VITAL_ROUTES) as VitalRoute[
 let override: Partial<Record<VitalRoute, Answer>> = {};
 const seen: Array<{ who: string; path: string }> = [];
 const agents = new Set(["agent-account"]);
+let aiApproved = false;
 
 let rooms: http.Server;
 let app: http.Server;
@@ -58,6 +60,11 @@ beforeAll(async () => {
   const roomsPort = (rooms.address() as { port: number }).port;
 
   const vitals = express();
+  // An agent token, as resolveAgent in server/index.ts stamps one on the request.
+  vitals.use((req: any, _res, next) => {
+    if (req.headers["x-test-agent-token"]) req.agentToken = { id: "vat1", prefix: "vat_" };
+    next();
+  });
   register(vitals, {
     authedUser: async (req: any) => {
       const who = String(req.headers.authorization ?? "").replace("Bearer ", "");
@@ -70,6 +77,7 @@ beforeAll(async () => {
       if (id === "flag-unreadable") throw new Error("db down");
       return agents.has(id);
     },
+    applicantDataOpen: async () => aiApproved,
   } as any);
   app = await new Promise<http.Server>((ok) => {
     const s = vitals.listen(0, () => ok(s));
@@ -172,7 +180,7 @@ describe("the one vitals read", () => {
   });
 });
 
-describe("an applicant number is never an agent's", () => {
+describe("an applicant number is never an agent account's, and a person's own agent reads it once AI agents are approved", () => {
   const applicant = SERVER_VITALS.filter((v) => v.applicant).map((v) => v.id);
   const others = SERVER_VITALS.filter((v) => !v.applicant).map((v) => v.id);
 
@@ -181,19 +189,30 @@ describe("an applicant number is never an agent's", () => {
   });
 
   it.each([
-    ["an agent account", "agent-account", {}],
-    ["the connector", "steward", { "x-village-connector": "1" }],
-  ])("refuses %s every applicant vital, without reading the applicant routes, and still answers the rest", async (_n, who, headers) => {
+    ["an agent account, approval or not", "agent-account", {}, true],
+    ["an agent token, approval or not", "steward", { "x-test-agent-token": "1", "x-village-connector": "1" }, true],
+    ["the connector before the village approves AI agents", "steward", { "x-village-connector": "1" }, false],
+  ])("refuses %s every applicant vital, without reading the applicant routes, and still answers the rest", async (_n, who, headers, approved) => {
     override = {};
+    aiApproved = approved;
     seen.length = 0;
     const { body } = await vitalsAs(who, headers);
     for (const id of applicant) expect(body.vitals[id], id).toEqual({ state: "refused" });
     for (const id of others) expect(body.vitals[id].state, id).toBe("known");
     expect(seen.map((s) => s.path)).not.toContain(pathOf("desk"));
     expect(seen.map((s) => s.path)).not.toContain(pathOf("waiting"));
+    aiApproved = false;
   });
 
-  it("gives a person the applicant numbers (the control for the refusal above)", async () => {
+  it("gives a person's own agent, through the connector, the applicant numbers once AI agents are approved (Rye: \"the can have the number\")", async () => {
+    override = {};
+    aiApproved = true;
+    const { body } = await vitalsAs("steward", { "x-village-connector": "1" });
+    for (const id of applicant) expect(body.vitals[id].state, id).toBe("known");
+    aiApproved = false;
+  });
+
+  it("gives a person the applicant numbers, approval or not", async () => {
     override = {};
     const { body } = await vitalsAs("steward");
     for (const id of applicant) expect(body.vitals[id].state, id).toBe("known");
