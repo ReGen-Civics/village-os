@@ -1,0 +1,207 @@
+/**
+ * THE GARDEN'S ONE VITALS READ, held against a fake village whose routes answer per person (the review inbox's harness).
+ *
+ * For EVERY vital the one read answers:
+ *   - a read that failed is said as "unknown", never a number;
+ *   - a person the room is closed to (the route refuses them) gets "refused", never the number;
+ *   - the reader's own sign-in is what each route is read with (visibility delegated, never re-decided).
+ * And: an agent account, an agent token and the connector get no applicant number, while a person does.
+ */
+import http from "node:http";
+import express from "express";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { register } from "./gardenVitals";
+import { GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
+
+type Answer = { status: number; body: unknown };
+const REFUSED: Answer = { status: 403, body: { error: "forbidden" } };
+const BROKEN: Answer = { status: 500, body: { error: "boom" } };
+
+/** Every route answered well: the steward who may open every room. */
+const HAPPY: Record<VitalRoute, Answer> = {
+  inbox: { status: 200, body: { counts: { decisions: 3, applications: 2, blocked: 1, unknown: [], waiting: 6 }, byPlace: { hall: 2, store: 1, gate: 1 }, failedSources: [], towerWaits: 2 } },
+  waiting: { status: 200, body: { applications: [{ id: "a1", seats: ["Cook"], circles: [], applicant: "Ana", appliedOn: "2026-11-21", href: "/x" }], drafts: [], openProposals: [{ id: "o1", roles: ["Gardener"], circles: [], proposer: "Bo", ask: "adopt", closesOn: null, confirmedOn: "2026-11-20", href: "/y" }] } },
+  desk: { status: 200, body: { proposals: [{ id: "op1", stage: { key: "review" } }, { id: "op2", stage: { key: "received" } }, { id: "op3", stage: null }] } },
+  memberApplications: { status: 200, body: { applications: [{ id: "sa1", status: "voting" }, { id: "sa2", status: "withdrawn" }] } },
+  budgets: { status: 200, body: { figure: { plannedMinor: 50000, committedMinor: 12000, leftMinor: 38000, currency: "USD" } } },
+  seasons: { status: 200, body: { seasons: [{ id: "s1", name: "Dry Season", endsOn: "2027-01-31" }], currentId: "s1" } },
+  road: { status: 200, body: { walked: 5, total: 14, blocking: 3, vote: { carried: false } } },
+  comms: { status: 200, body: { checklist: [], settings: { paused: false }, lifecycle: "members", sender: { line: "V <v@example.org>" }, testEmail: null } },
+  agentActs: { status: 200, body: { actions: [{ state: "done" }, { state: "refused" }, { state: "done" }] } },
+};
+
+const pathOf = (r: VitalRoute) => VITAL_ROUTES[r].split("?")[0];
+const routeOfPath = Object.fromEntries((Object.keys(VITAL_ROUTES) as VitalRoute[]).map((r) => [pathOf(r), r])) as Record<string, VitalRoute>;
+
+/** Who answers what: a person name in the bearer token, and per test an override of one route. */
+let override: Partial<Record<VitalRoute, Answer>> = {};
+const seen: Array<{ who: string; path: string }> = [];
+const agents = new Set(["agent-account"]);
+
+let rooms: http.Server;
+let app: http.Server;
+let base = "";
+
+beforeAll(async () => {
+  const fake = express();
+  fake.use((req, res) => {
+    const who = String(req.headers.authorization ?? "").replace("Bearer ", "");
+    seen.push({ who, path: req.path });
+    const r = routeOfPath[req.path];
+    // "closed" is a person every room refuses; the applicant doors refuse an agent account themselves too.
+    const a = !r ? REFUSED : who === "closed" ? REFUSED : (override[r] ?? HAPPY[r]);
+    res.status(a.status).json(a.body);
+  });
+  rooms = await new Promise<http.Server>((ok) => {
+    const s = fake.listen(0, () => ok(s));
+  });
+  const roomsPort = (rooms.address() as { port: number }).port;
+
+  const vitals = express();
+  register(vitals, {
+    authedUser: async (req: any) => {
+      const who = String(req.headers.authorization ?? "").replace("Bearer ", "");
+      return who ? { id: who } : null;
+    },
+    overLimit: async () => false,
+    clientIp: () => null,
+    port: () => roomsPort,
+    isAgent: async (id: string) => {
+      if (id === "flag-unreadable") throw new Error("db down");
+      return agents.has(id);
+    },
+  } as any);
+  app = await new Promise<http.Server>((ok) => {
+    const s = vitals.listen(0, () => ok(s));
+  });
+  base = `http://127.0.0.1:${(app.address() as { port: number }).port}`;
+});
+
+afterAll(async () => {
+  await new Promise((ok) => rooms.close(ok));
+  await new Promise((ok) => app.close(ok));
+});
+
+async function vitalsAs(who: string, headers: Record<string, string> = {}, query = ""): Promise<{ status: number; body: any }> {
+  const r = await fetch(`${base}/api/admin/garden/vitals${query}`, { headers: { ...(who ? { authorization: `Bearer ${who}` } : {}), ...headers } });
+  return { status: r.status, body: await r.json() };
+}
+
+const SERVER_VITALS = GARDEN_VITALS.filter((v) => v.answeredBy === "server");
+
+describe("the one vitals read", () => {
+  it("asks who is reading first", async () => {
+    expect((await vitalsAs("")).status).toBe(401);
+  });
+
+  it("answers every declared vital with a number or a state, each from its room's own route, read as the reader", async () => {
+    override = {};
+    seen.length = 0;
+    const { status, body } = await vitalsAs("steward");
+    expect(status).toBe(200);
+    expect(typeof body.at).toBe("string");
+    expect(Object.keys(body.vitals).sort()).toEqual(SERVER_VITALS.map((v) => v.id).sort());
+    for (const v of SERVER_VITALS) expect(body.vitals[v.id].state, v.id).toBe("known");
+    expect(body.vitals["fire.needs"].fact).toMatchObject({ decisions: 3, blocked: 1, applications: 2 });
+    expect(body.vitals["hall.waiting"].fact).toEqual({ count: 2, atLeast: false });
+    expect(body.vitals["fire.waiting"].fact).toEqual({ count: 0, atLeast: false });
+    // The Gate board's total: two desk applications at a step, one member application open; the stage-less row and the withdrawn one are not in the process.
+    expect(body.vitals["gate.applicants"].fact).toEqual({ count: 3, atLeast: false });
+    expect(body.vitals["gate.yourMove"].fact).toEqual({ waits: true, count: 2, oldestOn: "2026-11-20" });
+    expect(body.vitals["store.purse"].fact).toEqual({ moon: true, leftMinor: 38000, plannedMinor: 50000, currency: "USD" });
+    expect(body.vitals["tower.mail"].fact).toEqual({ kind: "live" });
+    expect(body.vitals["tower.troubles"].fact).toEqual({ count: 2, atLeast: false });
+    expect(body.vitals["greenhouse.season"].fact).toEqual({ running: true, name: "Dry Season", endsOn: "2027-01-31" });
+    expect(body.vitals["ceiba.road"].fact).toEqual({ walked: 5, total: 14, blocking: 3, carried: false });
+    expect(body.vitals["nest.agents"].fact).toEqual({ acts: 3, refused: 1 });
+    // Each route read once, as the steward, however many vitals share it.
+    const paths = seen.map((s) => s.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(seen.every((s) => s.who === "steward")).toBe(true);
+  });
+
+  it("reads only the vitals named, and only their routes", async () => {
+    override = {};
+    seen.length = 0;
+    const { body } = await vitalsAs("steward", {}, "?ids=ceiba.road,store.purse,not.a.vital");
+    expect(Object.keys(body.vitals).sort()).toEqual(["ceiba.road", "store.purse"]);
+    expect(seen.map((s) => s.path).sort()).toEqual([pathOf("budgets"), pathOf("road")].sort());
+  });
+
+  describe.each(SERVER_VITALS.map((v) => [v.id, v] as const))("%s", (id, v) => {
+    it("says a failed read as unknown, never a number", async () => {
+      for (const r of v.reads) {
+        override = { [r]: BROKEN };
+        const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
+        expect(body.vitals[id as ServerVitalId], `${id} with ${r} failing`).toEqual({ state: "unknown" });
+      }
+    });
+
+    it("says an answer out of shape as unknown", async () => {
+      for (const r of v.reads) {
+        override = { [r]: { status: 200, body: "not the shape" } };
+        const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
+        expect(body.vitals[id as ServerVitalId], `${id} with ${r} out of shape`).toEqual({ state: "unknown" });
+      }
+    });
+
+    it("gives a person the room is closed to no number", async () => {
+      override = {};
+      const { body } = await vitalsAs("closed", {}, `?ids=${id}`);
+      expect(body.vitals[id as ServerVitalId]).toEqual({ state: "refused" });
+    });
+  });
+
+  it("says mail with the messages module off as off, the Tower's own state", async () => {
+    override = { comms: { status: 404, body: { error: "module_disabled" } } };
+    const { body } = await vitalsAs("steward", {}, "?ids=tower.mail");
+    expect(body.vitals["tower.mail"]).toEqual({ state: "known", fact: { kind: "module-off" } });
+  });
+
+  it("marks a lantern a floor when one of its place's queues did not load", async () => {
+    override = { inbox: { status: 200, body: { ...(HAPPY.inbox.body as object), failedSources: ["cash"] } } };
+    const { body } = await vitalsAs("steward", {}, "?ids=store.waiting,hall.waiting");
+    expect(body.vitals["store.waiting"].fact).toEqual({ count: 1, atLeast: true });
+    expect(body.vitals["hall.waiting"].fact).toEqual({ count: 2, atLeast: false });
+  });
+
+  it("says mail troubles as closed to a person who may not look at the mail (towerWaits null)", async () => {
+    override = { inbox: { status: 200, body: { ...(HAPPY.inbox.body as object), towerWaits: null } } };
+    const { body } = await vitalsAs("steward", {}, "?ids=tower.troubles");
+    expect(body.vitals["tower.troubles"]).toEqual({ state: "refused" });
+  });
+});
+
+describe("an applicant number is never an agent's", () => {
+  const applicant = SERVER_VITALS.filter((v) => v.applicant).map((v) => v.id);
+  const others = SERVER_VITALS.filter((v) => !v.applicant).map((v) => v.id);
+
+  it("declares the applicant vitals: the board's total, your move and the Gate's lantern", () => {
+    expect(applicant.sort()).toEqual(["gate.applicants", "gate.waiting", "gate.yourMove"]);
+  });
+
+  it.each([
+    ["an agent account", "agent-account", {}],
+    ["the connector", "steward", { "x-village-connector": "1" }],
+  ])("refuses %s every applicant vital, without reading the applicant routes, and still answers the rest", async (_n, who, headers) => {
+    override = {};
+    seen.length = 0;
+    const { body } = await vitalsAs(who, headers);
+    for (const id of applicant) expect(body.vitals[id], id).toEqual({ state: "refused" });
+    for (const id of others) expect(body.vitals[id].state, id).toBe("known");
+    expect(seen.map((s) => s.path)).not.toContain(pathOf("desk"));
+    expect(seen.map((s) => s.path)).not.toContain(pathOf("waiting"));
+  });
+
+  it("gives a person the applicant numbers (the control for the refusal above)", async () => {
+    override = {};
+    const { body } = await vitalsAs("steward");
+    for (const id of applicant) expect(body.vitals[id].state, id).toBe("known");
+  });
+
+  it("steps aside when the agent flag cannot be read, as the applicant doors' guard does (Rye: \"Let it through\")", async () => {
+    override = {};
+    const { body } = await vitalsAs("flag-unreadable", {}, "?ids=gate.applicants");
+    expect(body.vitals["gate.applicants"].state).toBe("known");
+  });
+});
