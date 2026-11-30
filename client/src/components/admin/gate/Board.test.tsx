@@ -384,6 +384,36 @@ describe("people's votes, comments and the step's tag", () => {
     await waitFor(() => expect(details.querySelector('[data-gate-comment="7"]')?.textContent).toContain("Mara, at Our review"));
   });
 
+  it("THE COMPACT CARD (the lead, 30 Nov 2026): every action of a card stands in its one row", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]')!;
+    const rows = card.querySelectorAll(".gate-card-row");
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    for (const part of ["[data-gate-vote=up]", "[data-gate-vote=down]", "[data-gate-comments-open]", "[data-gate-write]", "[data-gate-story]"]) expect(row.querySelector(part), part).not.toBeNull();
+    expect(row.querySelector(".gate-open[aria-label^='Open ']")).not.toBeNull();
+  });
+
+  it("the board's explanation is open on the first read and folded after it, in this browser only", async () => {
+    window.localStorage.removeItem("gate-board-explained");
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const first = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const box = first.container.querySelector("[data-gate-explain]") as HTMLDetailsElement;
+    expect(box.open).toBe(true);
+    await act(async () => {
+      box.open = false;
+      fireEvent(box, new Event("toggle"));
+    });
+    first.unmount();
+    const again = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect((again.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
+    window.localStorage.removeItem("gate-board-explained");
+  });
+
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");

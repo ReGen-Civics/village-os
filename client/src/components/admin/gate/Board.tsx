@@ -59,6 +59,16 @@ type Move =
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
 
+/** This browser has read the board's explanation once: it opens folded from then on. A per-viewer convenience only. */
+const EXPLAINED_KEY = "gate-board-explained";
+function readExplained(): boolean {
+  try {
+    return window.localStorage.getItem(EXPLAINED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 async function readJson(path: string): Promise<any | null> {
   try {
     const res = await gameFetch(path, { method: "GET", cache: "no-store" });
@@ -89,6 +99,15 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  const [explained, setExplained] = useState<boolean>(() => readExplained());
+  const markExplained = () => {
+    setExplained(true);
+    try {
+      window.localStorage.setItem(EXPLAINED_KEY, "1");
+    } catch {
+      /* A browser with no storage opens the explanation each time, which is harmless. */
+    }
+  };
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
@@ -269,8 +288,13 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
           <Trans context="admin gate board, the title">Everyone applying</Trans>{" "}
           <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
         </h3>
+        {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
+            folded under its summary; the choice is this browser's alone, and a page with no storage simply opens it. */}
+        <details className="gate-explain" open={!explained} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) markExplained(); }} data-gate-explain="">
+          <summary className="gate-open"><Trans context="admin gate board, the folded explanation's summary">How the board works</Trans></summary>
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
+        </details>
       </div>
 
       {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.
@@ -424,10 +448,12 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
           <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>
         </p>
       ) : null}
-      <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
-      <WriteLetter cardRef={chip.ref} first={first} />
-      <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
-      <div className="gate-card-acts">
+      {/* THE COMPACT CARD (the lead, 30 Nov 2026): every action in one row, which wraps to two on a phone; an opened box
+          takes the full width below it (gate.css). */}
+      <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
+        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <WriteLetter cardRef={chip.ref} first={first} />
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
         {movable ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
@@ -451,9 +477,11 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
     <li className="gate-card" data-gate-card={chip.ref}>
       <p className="gate-card-name">{chip.name}</p>
       {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
-      <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
-      <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
-      <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+      <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
+        <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+      </div>
     </li>
   );
 }
