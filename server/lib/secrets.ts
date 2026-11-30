@@ -507,16 +507,26 @@ const DOC_UPSERT =
   "INSERT INTO app_config (config_key, value) VALUES ('integration-secrets', ?) " +
   "ON DUPLICATE KEY UPDATE value = VALUES(value)";
 
-export async function loadSecrets(pool: Pool, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function loadSecrets(pool: Pool, env: NodeJS.ProcessEnv = process.env, opts: { readOnly?: boolean } = {}): Promise<void> {
   const [[row]] = await pool.query<any[]>(DOC_SELECT);
   cache = row ? (typeof row.value === "string" ? JSON.parse(row.value) : row.value) : {};
   warnedUnreadable.clear();
+  // An operator's tool read only: none of boot's repairs below, which write.
+  if (opts.readOnly) return;
   await resealPlaintextSecrets(pool, env);
   // Needs the variables cache, which boot loads before this store.
   await moveVariableSecrets(pool, env);
   // Copies of a key an older release left in two records (credentialScrub.ts
   // says why that runs here, at boot, and not as a numbered migration).
   await scrubCredentialCopies(pool);
+}
+
+/**
+ * The stored slots read and NOTHING written: no reseal, no move, no scrub. For an operator's tool run against a
+ * village (scripts/voice-providers-compare.ts), never for boot, which must still run `loadSecrets` and its repairs.
+ */
+export function readSecretsOnly(pool: Pool): Promise<void> {
+  return loadSecrets(pool, process.env, { readOnly: true });
 }
 
 function mustCache(): SecretsDoc {
