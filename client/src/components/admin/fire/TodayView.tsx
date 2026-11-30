@@ -268,7 +268,7 @@ export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => v
         <section aria-labelledby="fire-applications" className="space-y-3" data-fire-applications="">
           <div>
             <h3 id="fire-applications" className="font-display text-xl text-foreground">
-              <Trans context="the Fire, applications listed apart">Applications</Trans>
+              <Trans context="the Fire, applications listed apart">Proposals</Trans>
             </h3>
             <p className={HINT}>
               <Trans context="the Fire, the applications' lede">Listed in the order they arrived. Nobody here is scored, ranked or counted. Each opens on its own page.</Trans>

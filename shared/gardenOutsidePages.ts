@@ -87,9 +87,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     place: "gate",
     pages: [
       { path: "/admin/role-progress", label: "Role progress", href: "/admin/role-progress" },
-      { path: "/open-proposals/:id", label: "An application" },
-      { path: "/open-proposals/:id/references", label: "An application's references" },
-      { path: "/role-applications/:id", label: "A role application" },
+      { path: "/open-proposals/:id", label: "A proposal" },
+      { path: "/open-proposals/:id/references", label: "A proposal's references" },
+      { path: "/role-applications/:id", label: "A role proposal" },
       { path: "/powers", label: "Powers", href: "/powers" },
       { path: "/roles", label: "Roles and waiting lists", href: "/roles", door: true, ledger: "I9" },
       { path: "/season", label: "Role renewals", href: "/season#plan", door: true, ledger: "I10" },

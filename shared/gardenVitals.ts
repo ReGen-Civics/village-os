@@ -155,7 +155,7 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
   {
     id: "gate.yourMove",
     place: "gate",
-    label: "Applications",
+    label: "Proposals",
     counts: "The applications whose next act is this person's, once each, and the day the oldest arrived.",
     door: { place: "gate", view: "coming-in" },
     reads: ["waiting"],

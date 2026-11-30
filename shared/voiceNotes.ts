@@ -345,7 +345,7 @@ export const VOICE_WORDS = {
   clipWordsTooLong: `Keep the words with each clip under ${VOICE_CLIP_WORDS_MAX} characters.`,
   // The deciders' page.
   heardHeading: "Their voice",
-  heardNote: "Only the people who decide this application and the village's admins hear it. It is deleted with the application, and at the latest 90 days after the decision.",
+  heardNote: "Only the people who decide this proposal and the village's admins hear it. It is deleted with the proposal, and at the latest 90 days after the decision.",
   listen: "Listen",
   transcriptFold: "What the browser heard (their words, not checked)",
   unplayable: "This recording didn't play. Try again in a moment.",
