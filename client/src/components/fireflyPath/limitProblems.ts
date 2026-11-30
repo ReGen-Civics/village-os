@@ -98,7 +98,7 @@ export function limitProblems(f: LimitInput, i18n: I18n = appI18n): LimitProblem
     found.push({ field: "voice", message: i18n._(msg({ message: "One recording is larger than we can take. Remove it and record that part again in a shorter take.", context: "founding application check, uploads" })), target: null });
   } else if (up?.kind === "tooBigTogether") {
     const size = fileSizeWords(up.over);
-    found.push({ field: "files", message: i18n._(msg({ message: `Your files and recordings are ${size} more than one application can carry. Remove a file or a recording to send.`, context: "founding application check, uploads" })) });
+    found.push({ field: "files", message: i18n._(msg({ message: `Your files and recordings are ${size} more than one proposal can carry. Remove a file or a recording to send.`, context: "founding application check, uploads" })) });
   }
   return found;
 }

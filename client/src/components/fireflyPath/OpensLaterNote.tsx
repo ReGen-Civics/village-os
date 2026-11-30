@@ -11,7 +11,7 @@ export function OpensLaterNote({ show }: { show: boolean | undefined }) {
   if (!show) return null;
   return (
     <p className={`mt-4 ${TILE} text-sm text-foreground`} data-opens-later="">
-      {t({ message: "This role opens after the founding team. You are welcome to apply now. We are filling the founding team first, so it may be a while before we reply.", context: "founding application, later role note" })}
+      {t({ message: "This role opens after the founding team. You are welcome to make a proposal now. We are filling the founding team first, so it may be a while before we reply.", context: "founding application, later role note" })}
     </p>
   );
 }

@@ -45,7 +45,7 @@ const open = async () => {
   window.history.pushState({}, "", "/propose-a-role?role=r-gate");
   serve();
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
 };
 const whyBox = () => screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement;
 const whySigns = () => whyBox().closest("div")?.parentElement?.querySelector("[data-limit-signs]") as HTMLElement | null;
@@ -58,7 +58,7 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-describe("the application's limits, on the page", () => {
+describe("the proposal's limits, on the page", () => {
   it("says once near the top how the limits work", async () => {
     await open();
     const top = document.querySelector("[data-limits-at-top]");

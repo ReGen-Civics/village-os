@@ -522,27 +522,27 @@ export const APPLY_EMAIL_WORDS: Record<ApplicantLanguage, {
   profileLine(url: string): string;
 }> = {
   en: {
-    subject: (v) => `Confirm your application to ${v}`,
-    applied: (roles, v, when) => `You applied for ${roles} in ${v}${when ? ` for ${when}` : ""}.`,
-    ask: "Confirm it's you, and your application reaches us:",
-    keptAsk: "We already have your application. Our first email to you didn't go out, so please confirm this address is yours:",
-    keptValidFor: (h) => `The link works for ${h} hours. If you didn't apply, you can ignore this email.`,
-    statusSubject: "Where your application is",
-    statusText: (link, promise) => `Your application is in. Thank you! Follow it here any time, and see who acts next:\n\n${link}\n\n${promise} Keep this link to yourself. It's how we know it's you.`,
+    subject: (v) => `Confirm your proposal to ${v}`,
+    applied: (roles, v, when) => `You made a proposal for ${roles} in ${v}${when ? ` for ${when}` : ""}.`,
+    ask: "Confirm it's you, and your proposal reaches us:",
+    keptAsk: "We already have your proposal. Our first email to you didn't go out, so please confirm this address is yours:",
+    keptValidFor: (h) => `The link works for ${h} hours. If you didn't make a proposal, you can ignore this email.`,
+    statusSubject: "Where your proposal is",
+    statusText: (link, promise) => `Your proposal is in. Thank you! Follow it here any time, and see who acts next:\n\n${link}\n\n${promise} Keep this link to yourself. It's how we know it's you.`,
     confirmButton: "Confirm it's me",
-    statusButton: "Follow your application",
+    statusButton: "Follow your proposal",
     profileLine: (url) => `Signed in, your profile shows it too: ${url}`,
   },
   es: {
-    subject: (v) => `Confirme su solicitud a ${v}`,
-    applied: (roles, v, when) => `Usted se postuló a ${roles} en ${v}${when ? ` para ${when}` : ""}.`,
-    ask: "Confirme que es usted, y su solicitud nos llega:",
-    keptAsk: "Ya tenemos su solicitud. Nuestro primer correo no salió, así que confirme que esta dirección es suya:", // check: "correo" for email
-    keptValidFor: (h) => `El enlace funciona durante ${h} horas. Si no se postuló, puede ignorar este correo.`,
-    statusSubject: "Dónde está su solicitud",
-    statusText: (link, promise) => `Su solicitud llegó. ¡Gracias! Sígala aquí cuando quiera, y vea quién actúa ahora:\n\n${link}\n\n${promise} Guarde este enlace para usted. Así sabemos que es usted.`, // needs-native-review: the voice pass, 27 Nov 2026
+    subject: (v) => `Confirme su propuesta a ${v}`,
+    applied: (roles, v, when) => `Usted hizo una propuesta para ${roles} en ${v}${when ? ` para ${when}` : ""}.`,
+    ask: "Confirme que es usted, y su propuesta nos llega:",
+    keptAsk: "Ya tenemos su propuesta. Nuestro primer correo no salió, así que confirme que esta dirección es suya:", // check: "correo" for email
+    keptValidFor: (h) => `El enlace funciona durante ${h} horas. Si no hizo una propuesta, puede ignorar este correo.`,
+    statusSubject: "Dónde está su propuesta",
+    statusText: (link, promise) => `Su propuesta llegó. ¡Gracias! Sígala aquí cuando quiera, y vea quién actúa ahora:\n\n${link}\n\n${promise} Guarde este enlace para usted. Así sabemos que es usted.`, // needs-native-review: the voice pass, 27 Nov 2026
     confirmButton: "Confirmar que soy yo", // needs-native-review
-    statusButton: "Seguir su solicitud", // needs-native-review
+    statusButton: "Seguir su propuesta", // needs-native-review
     profileLine: (url) => `Con su sesión iniciada, su perfil también la muestra: ${url}`, // needs-native-review: account holders, 27 Nov 2026
   },
 };
@@ -581,7 +581,7 @@ export function stepsAsLines(steps: readonly StepAfterSubmit[]): string {
  * `replyMoons` (the lead, 24 Nov 2026: "within 1 moon cycle"): when given, the letter says when we reply, in the
  * village's own moon cycles (`effectiveReplyMoons`; null: the founding team comes first, said in words). Never a typed number.
  */
-export function confirmLetter(i: { firstName: string | null; village: string; roleNames: readonly string[]; link: string; when?: string; lang?: ApplicantLanguage; kind?: "application" | "proposal"; kept?: boolean; replyMoons?: number | null }): { subject: string; text: string } {
+export function confirmLetter(i: { firstName: string | null; village: string; roleNames: readonly string[]; link: string; when?: string; lang?: ApplicantLanguage; kind?: "proposal" | "application"; kept?: boolean; replyMoons?: number | null }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
   const a = i.kind === "application" ? APPLY_EMAIL_WORDS[isApplicantLanguage(i.lang) ? i.lang : "en"] : null;
   const roles = w.list(i.roleNames) || w.aRole;
@@ -606,7 +606,7 @@ export function confirmLetter(i: { firstName: string | null; village: string; ro
 
 export const OPEN_WORDS = {
   // The page (the founding-team application since Phase A, 11 Nov 2026).
-  heading: (roleName: string) => `Apply: ${roleName}`,
+  heading: (roleName: string) => `Make a proposal: ${roleName}`,
   chooseHeading: "Join the founding team",
   lede: (season: string) => `Pick up to ${OPEN_PROPOSAL_MAX_ROLES} roles for ${season}, say what you bring, and send it. You don't need an account.`,
   noSeason: "The village hasn't set its next season yet, so there's nothing to propose for right now. Check back soon.",
@@ -620,26 +620,26 @@ export const OPEN_WORDS = {
   aimLabel: "Your aim in this role, in a line",
   nameLabel: "Your name",
   emailLabel: "Your email",
-  emailNote: "We'll only write to you about this application.",
+  emailNote: "We'll only write to you about this proposal.",
   /** The retention, in one plain line on the form (sheet 19i). */
   keptFor: `If you don't confirm within ${OPEN_CONFIRM_HOURS} hours, we delete what you sent. If the village says no, or says yes and you never make your account, we remove your name and email ${OPEN_ANONYMISE_DAYS} days later.`,
-  send: "Send my application",
-  sent: (email: string) => `Check ${email}. We sent a link to confirm it's you. Your application reaches us once you open it.`,
-  confirmed: "Confirmed. Your application is with us now, and you'll hear back by email.",
-  confirmGone: "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within 48 hours.",
+  send: "Send my proposal",
+  sent: (email: string) => `Check ${email}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`,
+  confirmed: "Confirmed. Your proposal is with us now, and you'll hear back by email.",
+  confirmGone: "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",
   /** An address was typed, and it is not one (applicant journey QA, 15 Nov 2026). */
   badEmail: "That doesn't look like an email address. Check it, like name@example.com, and try again.",
-  needRole: "Choose the role you are applying for.",
-  tooManyRoles: `One application takes up to ${OPEN_PROPOSAL_MAX_ROLES} roles. Remove one, and apply for it separately.`,
+  needRole: "Choose the role you are proposing for.",
+  tooManyRoles: `One proposal takes up to ${OPEN_PROPOSAL_MAX_ROLES} roles. Remove one, and make a separate proposal for it.`,
   /** A role added after the first, sent without its own commitment. */
   needRoleCommitment: "Choose your commitment for each role you added.",
   unknownRole: "One of those roles isn't open any more. Reload the page and pick again.",
   conversationFirst: "This began as a conversation, so it has no terms yet. Invite them to complete the full proposal first.",
-  roleNotOpen: "This role isn't open yet, so it takes no applications. Join its waitlist on the roles page to hear when it opens.",
-  addedRoleNotOpen: "A role you added isn't open yet, so it can't be part of this application. Remove it, and join its waitlist on the roles page.",
+  roleNotOpen: "This role isn't open yet, so it takes no proposals. Join its waitlist on the roles page to hear when it opens.",
+  addedRoleNotOpen: "A role you added isn't open yet, so it can't be part of this proposal. Remove it, and join its waitlist on the roles page.",
   sameRoleTwice: "You picked the same role twice.",
   needWhy: "Say why you, and why now.",
   needAim: "Say your aim in this role, in a line.",
@@ -649,15 +649,15 @@ export const OPEN_WORDS = {
    * The confirmation email did not go, and the application is kept anyway (Rye, 14 Nov 2026:
    * "we still get the application even if the email is broken"). Said to the applicant, as a success.
    */
-  keptNotSent: (email: string) => `We have your application. Our confirmation email didn't go out, so we'll write to you at ${email} soon.`,
+  keptNotSent: (email: string) => `We have your proposal. Our confirmation email didn't go out, so we'll write to you at ${email} soon.`,
   /** Beside a kept application, for the people who review it and the desk. */
   addressUnconfirmed: "Email address not confirmed. Our confirmation email to it failed, so we don't know yet that the address is theirs.",
   /** A kept application's address matches an account here: nobody is placed on that account until the address answers. */
   addressUnconfirmedAccount: "This address belongs to an account here and isn't confirmed yet, because our confirmation email to it failed. It can be adopted onto that account once the address is confirmed.",
   /** In the bell, to the admins, when an application is kept because its confirmation email failed. */
-  keptAlertTitle: "An application came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.",
+  keptAlertTitle: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.",
   /** A kept application's address opened the link sent later. */
-  addressConfirmed: "Thanks, your email address is confirmed. We already had your application.",
+  addressConfirmed: "Thanks, your email address is confirmed. We already had your proposal.",
   /** The sending connection already had its five accepted proposals this hour. Refused tries never count toward it. */
   tooMany: "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection.",
   /** Many tries in a short while, valid or not: the generous outer bucket. */

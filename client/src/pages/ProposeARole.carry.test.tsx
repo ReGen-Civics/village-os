@@ -56,7 +56,7 @@ const applyFor = async (id: string, form: unknown = FORM) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(form);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
 };
 const value = (label: string | RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
@@ -88,7 +88,7 @@ async function sendFirst(form: unknown = FORM, { remember = true }: { remember?:
 
 /** What the second application must start with, and what it must not. */
 async function expectCarried() {
-  expect((await screen.findByText(/earlier application/)).closest("[data-carried-over]")?.textContent).toMatch(/Change anything you like/);
+  expect((await screen.findByText(/earlier proposal/)).closest("[data-carried-over]")?.textContent).toMatch(/Change anything you like/);
   expect(document.querySelector("[data-draft-restored]")).toBeNull();
   expect(stoneNow()).toBe("know");
   expect(value(OPEN_WORDS.nameLabel)).toBe("Rowan");
@@ -113,9 +113,9 @@ afterEach(() => {
 describe("a second application", () => {
   it("from the sent screen: a door to another role, which opens with their own words and this role's answers blank", async () => {
     await sendFirst();
-    fireEvent.click(screen.getByRole("button", { name: "Apply for another role too" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for another role too" }));
     expect(await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Apply: Welcome Host/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Welcome Host/ }));
     await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
     await expectCarried();
   });
@@ -159,8 +159,8 @@ describe("a second application", () => {
   it("without the tick, nothing is kept on this device, and the door to another role still carries their words in the page", async () => {
     await sendFirst(FORM, { remember: false });
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Apply for another role too" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Apply: Welcome Host/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for another role too" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Make a proposal: Welcome Host/ }));
     await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
     await expectCarried();
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith("apply-"))).toEqual([]);
@@ -185,7 +185,7 @@ describe("a second application", () => {
 
   it("with only one role on offer, the sent screen has no door to another", async () => {
     await sendFirst({ ...FORM, roles: [FORM.roles[0]] });
-    expect(screen.queryByRole("button", { name: "Apply for another role too" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make a proposal for another role too" })).toBeNull();
   });
 
   it("/reset keeps the carried words, as it keeps every draft", () => {

@@ -103,7 +103,7 @@ export default function MoreRoles({
           {t({ message: "More than one role", context: "founding application, roles added to one application" })}
         </h3>
         <p className={HINT}>
-          {t({ message: `Up to ${max} roles in one application, in any circle, each with its own commitment, compensation and agreement. The amounts add up: two roles at 50% are compensated like one whole role.`, context: "founding application, roles added to one application" })}
+          {t({ message: `Up to ${max} roles in one proposal, in any circle, each with its own commitment, compensation and agreement. The amounts add up: two roles at 50% are compensated like one whole role.`, context: "founding application, roles added to one application" })}
         </p>
       </div>
       {extras.map((x, i) => {
@@ -123,7 +123,7 @@ export default function MoreRoles({
             </div>
             {role.comingSoon && (
               <p className="border-l-4 border-notice pl-3 text-sm text-foreground" data-more-role-early="">
-                {t({ message: "An early application. This role isn't open yet: we may not get back to you, and the card details may change.", context: "founding application, a coming-soon role added early" })}
+                {t({ message: "An early proposal. This role isn't open yet: we may not get back to you, and the card details may change.", context: "founding application, a coming-soon role added early" })}
               </p>
             )}
             <CommitmentFor idPrefix={`more-role-${i + 1}`} role={role} value={x.terms} onChange={(next) => set(i, next)} named />

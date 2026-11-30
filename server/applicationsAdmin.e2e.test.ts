@@ -203,7 +203,7 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
       const from = { "X-Forwarded-For": `198.51.100.${i}` };
       const card = { roles: [{ roleId: S.gateRole, moves: [{ text: "One clear outcome", target: "daily" }], firstMoon: [{ quest: "Walk the gate", doneWhen: "walked" }] }], serves: [{ goalId: S.goalId, how: "By keeping pages." }], commitmentPct: 10, agreed: { loveLetter: true, nda: true }, terms: { choice: "accept", note: "" } };
       await ok(`apply ${i}`, call("POST", "/api/open-proposals", { name: `Test Applicant ${i}`, email, roles: [{ roleId: S.gateRole, note: "A TEST application." }], why: "A TEST application.", aim: "A TEST aim.", hp: "", card }, "", from));
-      const confirm = mailTo(email, /^Confirm your application/).pop();
+      const confirm = mailTo(email, /^Confirm your proposal/).pop();
       expect(confirm, `the confirmation for applicant ${i}`).toBeTruthy();
       await ok(`confirm ${i}`, call("POST", "/api/open-proposals/confirm", { token: tokenIn(confirm!.body.text, "/propose-a-role/confirm") }, "", from));
       S.outside.push({ id: "", email });
