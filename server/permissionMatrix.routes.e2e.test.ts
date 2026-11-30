@@ -218,6 +218,11 @@ const IN_SCOPE: ReadonlyArray<{ name: string; why: string; holds: (routePath: st
     holds: (p) => p === "/api/governance/powers/hand-to-village" || p.startsWith("/api/governance/powers/hand-to-village/"),
   },
   { name: "test run", why: "the test run a village reads before it votes its Game on (server/routes/dryRun.ts)", holds: (p) => p === "/api/dry-run" },
+  {
+    name: "stewards",
+    why: "making a steward with the powers they hold from that moment, a founder's act before launch (server/routes/stewardTitles.ts)",
+    holds: (p) => p === "/api/governance/stewards",
+  },
 ];
 
 /** A floor on what was read. Reading no routes would find nothing to compare and pass. 517 were read on 2026-11-27. */
@@ -328,6 +333,12 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  * stands on. A body the gate itself depends on stays in "what it cannot see".
  */
 const PROBE_WITH: Readonly<Record<string, { url?: string; body?: unknown; why: string }>> = {
+  "PUT /api/admin/org/roles/:id": {
+    body: { cashMinor: 100 },
+    why:
+      "role pay has one door (docs/POWER_SOURCES.md, Q29): a save carrying a pay field asks the pay route's door for role.pay before anything " +
+      "else, so the probe carries one to read that door; the placeholder role is then not found, so nothing is written",
+  },
   "POST /api/admin/call-tasks/:id/:action": {
     url: `/api/admin/call-tasks/${PLACEHOLDER}/accept`,
     why: "an action that is neither accept nor dismiss falls through to the catch-all 404 before the gate is asked",
