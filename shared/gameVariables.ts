@@ -3365,7 +3365,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Governance",
     label: "Consent between meetings runs as a trial",
     description:
-      "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, outcomes) and every page and record says nothing binds yet. Off, the outcomes are the circle's decisions. Switch it off when the circle is ready.",
+      "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, results) and every page and record says nothing binds yet. Off, the results are the circle's decisions. Switch it off when the circle is ready.",
     type: "boolean",
     default: "true",
   },
