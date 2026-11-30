@@ -48,4 +48,16 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The standard questions for a reference's follow-up", context: "game variable org.reference_questions, label" }),
     description: msg({ message: "The questions that open in the notes box of whoever follows a reference up, the same for everyone, one per line. The notes stay with the team; the applicant only ever sees whether each reference was reached.", context: "game variable org.reference_questions, description" }),
   },
+  "consent.trial": {
+    label: msg({ message: "Consent between meetings runs as a trial", context: "game variable consent.trial, label" }),
+    description: msg({ message: "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, outcomes) and every page and record says nothing binds yet. Off, the outcomes are the circle's decisions. Switch it off when the circle is ready.", context: "game variable consent.trial, description" }),
+  },
+  "consent.window_hours": {
+    label: msg({ message: "Hours the anchor circle has to answer a proposal", context: "game variable consent.window_hours, label" }),
+    description: msg({ message: "How long a proposal sent for consent stays open. Asking for a call pauses it; an amendment starts it again. Silence counts as consent only for a person the message reached, and never on a proposal tagged as needing a clear yes.", context: "game variable consent.window_hours, description" }),
+  },
+  "consent.daily_digest": {
+    label: msg({ message: "A daily notice of the proposals waiting on a member's answer", context: "game variable consent.daily_digest, label" }),
+    description: msg({ message: "On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.", context: "game variable consent.daily_digest, description" }),
+  },
 };
