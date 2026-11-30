@@ -166,12 +166,13 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
   );
 }
 
-/** The rooms, in the order the work goes: pay, then what is held and owed, then the mint, then the record. */
-export const ROOMS: ReadonlyArray<{ key: "pay" | "books" | "mint" | "record"; view?: string; tab?: string }> = [
+/** The rooms, in the order the work goes: pay, then what is held and owed, the mint, the record, and the capital plans. */
+export const ROOMS: ReadonlyArray<{ key: "pay" | "books" | "mint" | "record" | "plans"; view?: string; tab?: string }> = [
   { key: "pay", tab: "cash-payouts" },
   { key: "books", view: "books" },
   { key: "mint", tab: "tokens" },
   { key: "record", view: "record" },
+  { key: "plans", view: "plans" },
 ];
 
 function FlowPicture({

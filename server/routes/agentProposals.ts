@@ -24,6 +24,10 @@ import type { AppDeps } from "../lib/appDeps";
 import { addChange, createDraft, listDrafts, openDraftCap } from "../lib/orgDrafts";
 import { recordEvent } from "../lib/events";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
+import { isAgentAccount } from "../repos/agentAccounts";
+import { APPLICANT_DOOR_WORDS } from "../lib/applicantDoorGuard";
+import { mayNameApplication } from "../lib/letterApplicationReader";
+import type { CapabilityCtx } from "../../shared/capabilities";
 import { addProposal, conversationsWaitingOn, listWaiting, liveRoleById, proposalById, resolveProposal, seatingAlreadyWaiting, waitingCount } from "../repos/agentProposals";
 import {
   AI_APPROVAL_DOC, AI_APPROVAL_WORDS, LETTER_WORDS, approvalProblem, parseAiApproval, letterTitle, parseLetter, parseRoleChange, parseSeating, roleChangeReason,
@@ -31,7 +35,12 @@ import {
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
+  /** The one capability gate's context, for the Gate desk's reader rule on a letter's application. */
+  capabilityCtx: (user: any) => Promise<CapabilityCtx>;
 };
+
+/** The answer for a letter naming an application the person does not deal with, the same as for one that is not there. */
+export const LETTER_APPLICATION_WORDS = "Name an application you deal with at the Gate: one waiting at the desk you read, never your own.";
 
 const ORG_DECIDE = "org.decide";
 const ORG_SEAT = "org.seat";
@@ -42,7 +51,18 @@ const firstName = (name: unknown) => String(name ?? "").trim().split(/\s+/)[0] |
 const isMissingTable = (e: unknown) => (e as { errno?: number })?.errno === 1146 || (e as { code?: string })?.code === "ER_NO_SUCH_TABLE";
 
 export function register(app: Express, deps: Deps): void {
-  const { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf } = deps;
+  const { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx } = deps;
+
+  /*
+   * AN AGENT ACCOUNT READS NO APPLICATION (Rye: "Actually 2 is no"), on its own sign-in or its own token, at the three
+   * doors here that carry applicants: the conversations waiting, a letter about an application, and the queue of them. A person's own
+   * connector keeps both, and a person still sends every letter. Answered 403 after the answer to 401.
+   */
+  async function refuseAgentAccount(res: any, user: any): Promise<boolean> {
+    if (!(await isAgentAccount(getPool(), String(user.id)))) return false;
+    res.status(403).json({ error: "agent_account", message: APPLICANT_DOOR_WORDS.agentAccount });
+    return true;
+  }
 
   /** The signed-in member, or null after answering 401. */
   async function signedIn(req: any, res: any): Promise<any | null> {
@@ -166,10 +186,15 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/agent-proposals/letters", async (req, res) => {
     const user = await signedIn(req, res);
     if (!user) return;
+    if (await refuseAgentAccount(res, user)) return;
     if (!(await approved())) return closed(res);
     if (await overLimit(`agent-proposal:${String(user.id)}`, 30, LIMIT_WINDOW_MS)) return res.status(429).json({ error: "too_many" });
     const parsed = parseLetter((req.body ?? {}) as Record<string, unknown>);
     if (!parsed.ok) return res.status(400).json({ error: "bad_request", message: parsed.error });
+    // Only an application this person deals with, by the Gate desk's reader rule (server/lib/letterApplicationReader.ts).
+    if (!(await mayNameApplication({ getPool, capabilityCtx, members }, user, parsed.value.applicationRef))) {
+      return res.status(404).json({ error: "no_such_application", message: LETTER_APPLICATION_WORDS });
+    }
     const pool = getPool();
     if ((await waitingCount(pool, String(user.id), "letter")) >= WAITING_PER_HOLDER) return res.status(409).json({ error: "too_many_waiting", message: "Several letters from you are still waiting. Send or dismiss some first." });
     const l = parsed.value;
@@ -180,6 +205,8 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/agent-proposals/letters", async (req, res) => {
     const user = await signedIn(req, res);
     if (!user) return;
+    // The holder's own queue carries letters about applicants: "An agent ACCOUNT reads no application" (Rye, rule 3).
+    if (await refuseAgentAccount(res, user)) return;
     if (!(await approved())) return closed(res);
     res.set("Cache-Control", "no-store").json({ letters: await listWaiting(getPool(), "letter", { proposedBy: String(user.id) }) });
   });
@@ -189,6 +216,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/agent-proposals/conversations", async (req, res) => {
     const user = await signedIn(req, res);
     if (!user) return;
+    if (await refuseAgentAccount(res, user)) return;
     if (!(await approved())) return closed(res);
     if (await overLimit(`agent-conversations:${String(user.id)}`, 60, LIMIT_WINDOW_MS)) return res.status(429).json({ error: "too_many" });
     const pool = getPool();

@@ -477,11 +477,22 @@ async function checkEntranceDoor(context, opts) {
   }
 }
 
+/** shared/gardenArt.ts's text, or null when this checkout does not carry it. */
+function readGardenArt() {
+  try {
+    return fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8");
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The garden's places, read from shared/gardenArt.ts's own GARDEN_PLACE_KEYS so the count follows the list
  * (twelve on 30 Nov 2026, the Watchtower the newest). The smoke runs as plain node and cannot import the .ts.
  */
-export function gardenPlaceKeys(src = fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8")) {
+export function gardenPlaceKeys(src = readGardenArt()) {
+  // A checkout that carries only the scripts (a village's deploy runs the smoke from one) has no shared/: no list, no count.
+  if (src === null) return null;
   const m = /GARDEN_PLACE_KEYS\s*=\s*\[([^\]]*)\]/.exec(src);
   if (!m) throw new Error("browser-smoke: GARDEN_PLACE_KEYS was not found in shared/gardenArt.ts");
   return [...m[1].matchAll(/"([a-z][a-z0-9_-]*)"/g)].map((k) => k[1]);
@@ -491,6 +502,27 @@ export function gardenPlaceKeys(src = fs.readFileSync(new URL("../shared/gardenA
 export function gardenCount(drawn, expected) {
   const have = new Set(drawn);
   return { missing: expected.filter((k) => !have.has(k)), unknown: [...have].filter((k) => !expected.includes(k)) };
+}
+
+/**
+ * WHERE A PRESS LANDED, ONCE THE PLACE HAS FINISHED GOING THERE (30 Nov 2026). A place may land on its bare
+ * address and then send itself on (the Greenhouse goes to ?place=greenhouse, then to &view=shelf). Read as soon
+ * as the address left the grounds, the door is recorded half-way, and the next goto back to the grounds is cut
+ * off by the place's own redirect: WebKit at 1280, "Navigation to /admin is interrupted by another navigation to
+ * /admin?place=greenhouse&view=shelf" (#2039's first run). So the address is read again until it has stood still
+ * for `quietMs` and the network is quiet, within `capMs`.
+ */
+export async function settledAddress(page, { quietMs = 750, capMs = 10000 } = {}) {
+  const here = () => page.evaluate(() => window.location.pathname + window.location.search);
+  const until = Date.now() + capMs;
+  let last = await here().catch(() => null);
+  for (;;) {
+    await page.waitForLoadState("networkidle", { timeout: Math.max(1, until - Date.now()) }).catch(() => {});
+    await page.waitForTimeout(quietMs);
+    const now = await here().catch(() => null);
+    if ((now !== null && now === last) || Date.now() >= until) return now ?? last;
+    last = now;
+  }
 }
 
 /** The two window sizes the garden's painted places are laid out at on a desk. */
@@ -508,10 +540,12 @@ export const GARDEN_WIDTHS = [
  *
  * Returns { status, detail, rows: [{ width, place, ok, to | why }] }.
  */
-export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium", expected = gardenPlaceKeys()) {
+export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium", expected = undefined) {
   if (!opts.gardenAdmin) {
     return { status: opts.requireGarden ? "failed" : "skipped", detail: "no admin was given (SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD), so there is no garden to sign in to", rows: [] };
   }
+  // Read the list only once a garden will really be walked, and walk without the count when this checkout has no list.
+  if (expected === undefined) expected = gardenPlaceKeys();
   const rows = [];
   for (const vp of GARDEN_WIDTHS) {
     const context = await browser.newContext(profileFor(vp));
@@ -539,7 +573,7 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
       const grounds = await here();
       const keys = await page.evaluate(() => [...document.querySelectorAll(".gd-place[data-place]")].map((el) => ({ key: el.getAttribute("data-place"), closed: el.classList.contains("gd-closed") })));
       // Every place the list names is drawn, open or closed, and nothing else: a place that went missing is never pressed.
-      const count = gardenCount(keys.map((k) => k.key), expected);
+      const count = expected ? gardenCount(keys.map((k) => k.key), expected) : { missing: [], unknown: [] };
       for (const k of count.missing) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew no place "${k}", and shared/gardenArt.ts names ${expected.length}` });
       for (const k of count.unknown) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew a place "${k}" that GARDEN_PLACE_KEYS does not name` });
       const seen = new Set();
@@ -574,7 +608,8 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
         await page.mouse.up();
         const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
         if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
-        else rows.push({ width: vp.width, place: key, ok: true, to: await here() });
+        // Recorded where the place finished going, so the next goto never races its redirect (settledAddress).
+        else rows.push({ width: vp.width, place: key, ok: true, to: await settledAddress(page) });
       }
     } catch (e) {
       rows.push({ width: vp.width, place: "(page)", ok: false, why: String(e?.message ?? e).split("\n")[0].slice(0, 300) });
@@ -588,7 +623,7 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
     status: bad.length ? "failed" : "passed",
     detail: bad.length
       ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ")
-      : `all ${expected.length} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
+      : `${expected ? `all ${expected.length}` : "every"} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
     rows,
   };
 }

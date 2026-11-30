@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+msgctxt "PlayerCard, a power group held below its stage floor through an org chart role"
+msgid "Holds {group} through an org chart role, below the {stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or end that role."
+msgstr "Tiene {group} por un rol del organigrama, por debajo de la etapa {stage} que pide. Nada cambia por sí solo: una persona decide si sube su etapa o termina ese rol."
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+msgctxt "PlayerCard, a power group held below its stage floor"
+msgid "Holds {group} below the {stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or take them out of the group."
+msgstr "Tiene {group} por debajo de la etapa {stage} que pide. Nada cambia por sí solo: una persona decide si sube su etapa o la saca del grupo."
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+msgctxt "GameRolesTab, a holder below the group's stage floor"
+msgid "below the floor"
+msgstr "por debajo del mínimo"
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+msgctxt "GameRolesTab, why a holder through an org chart role is below the floor"
+msgid "At {at}, below this group's {floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides."
+msgstr "En {at}, por debajo del mínimo {floor} de este grupo, y lo tiene por un rol del organigrama. Nada cambia por sí solo: una persona decide."
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+msgctxt "GameRolesTab, why a holder is below the floor"
+msgid "At {at}, below this group's {floor} floor. Nothing changes by itself: a person decides."
+msgstr "En {at}, por debajo del mínimo {floor} de este grupo. Nada cambia por sí solo: una persona decide."

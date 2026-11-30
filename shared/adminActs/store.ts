@@ -294,4 +294,14 @@ export const STORE_ACTS = inPlace("store", [
     help: "The village's economics in one view: what comes in, what goes out and what is held.",
     synonyms: ["economics", "village economics", "money in and out"],
   },
+  // ── Capital plans (Rye, 30 Nov 2026: admins and the role pay holder change them; never seen by investors) ──
+  {
+    // Its ledger row is the village's economics (C5): the plans are the village's own picture of what comes in and goes out.
+    id: "store.plans.save", parity: ["C5"], path: "/admin?place=store&view=plans", power: "admin", holder: "role.pay",
+    title: "Change the capital plans",
+    help: "Add, change or take out a link to one of the village's own planning documents, and say who may see it.",
+    synonyms: ["capital plan", "capital plans", "budget document", "planning documents", "carrying costs", "permit tracker"],
+    route: PUT("/api/admin/store/capital-plans"),
+    fields: [list("plans", "Plans")],
+  },
 ]);

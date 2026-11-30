@@ -17,6 +17,7 @@ import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { forgetAgentForMember } from "../repos/memberAgent";
+import { insertOpenProposal } from "../repos/openProposals";
 import { register } from "./agentProposals";
 
 const configured = testDbConfigured();
@@ -33,7 +34,7 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
   let server: http.Server;
   let base = "";
   let role = "";
-  const state = { viewer: null as string | null, deciders: [] as string[], seaters: [] as string[] };
+  const state = { viewer: null as string | null, deciders: [] as string[], seaters: [] as string[], desk: [] as string[], connector: false };
 
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
 
@@ -55,6 +56,8 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
       overLimit: async () => false,
       members: usersRepo(pool),
       liveHoldersOf: async (cap: string) => (cap === "org.decide" ? state.deciders : cap === "org.seat" ? state.seaters : []),
+      // The Gate desk's readers hold intake.moderate here: the one gate answers from this context.
+      capabilityCtx: async (user: any) => ({ stageIndex: 99, stageIndexOf: () => 0, roleCapabilities: state.desk.includes(String(user?.id)) ? ["intake.moderate"] : [] }),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -73,6 +76,9 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     state.viewer = null;
     state.deciders = [];
     state.seaters = [];
+    state.desk = [];
+    state.connector = false;
+    await q("UPDATE users SET is_agent = NULL");
     await q("DELETE FROM agent_proposals");
     await q("DELETE FROM org_draft_changes");
     await q("DELETE FROM org_drafts");
@@ -85,13 +91,21 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     try {
       const res = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
         method,
-        headers: body === undefined ? {} : { "content-type": "application/json" },
+        headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(state.connector ? { "x-village-connector": "1" } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       return { status: res.status, body: (await res.json()) as any };
     } finally {
       state.viewer = before;
     }
+  };
+
+  /** An outside application in the store, confirmed and waiting at the desk unless a status is given. */
+  const application = async (status = "confirmed"): Promise<string> => {
+    const id = `op-${Math.random().toString(16).slice(2).padEnd(20, "0").slice(0, 20)}`;
+    await insertOpenProposal(pool, { id, name: "Rowan Field", email: "rowan@example.test", emailKey: "rowan@example.test", targetSeasonId: null, body: { roles: [], why: "To tend the water.", aim: "Keep the springs clear." } as any, confirmHash: `h-${id}`, linkId: null, now: new Date() });
+    await q("UPDATE open_role_proposals SET status = ? WHERE id = ?", [status, id]);
+    return id;
   };
 
   const approve = () => call("PUT", "/api/admin/ai-agents-approval", { approved: true, note: "Anchor thread, 10 Nov" }, ADMIN.id);
@@ -154,7 +168,8 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
   });
 
   it("applicant data stays closed until the Anchor records its approval, with who and when", async () => {
-    const letter = { applicationRef: "ref-1234", kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." };
+    state.desk = [ANA.id];
+    const letter = { applicationRef: await application(), kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." };
     for (const [m, p, b] of [["POST", "/api/agent-proposals/letters", letter], ["GET", "/api/agent-proposals/letters", undefined], ["GET", "/api/agent-proposals/conversations", undefined]] as const) {
       const r = await call(m, p, b, ANA.id);
       expect(r.status).toBe(403);
@@ -194,5 +209,63 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(1);
     await forgetAgentForMember(pool, CAL.id);
     expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(0);
+  });
+
+  describe("the two applicant doors (30 Nov 2026)", () => {
+    const letterFor = (applicationRef: string) => ({ applicationRef, kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." });
+
+    it("refuse an agent account at all three, whatever it may read, by name", async () => {
+      await approve();
+      state.desk = [CAL.id];
+      const ref = await application();
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [CAL.id]);
+      const letter = await call("POST", "/api/agent-proposals/letters", letterFor(ref), CAL.id);
+      expect(letter.status).toBe(403);
+      expect(letter.body.error).toBe("agent_account");
+      const talks = await call("GET", "/api/agent-proposals/conversations", undefined, CAL.id);
+      expect(talks.status).toBe(403);
+      expect(talks.body.error).toBe("agent_account");
+      const queue = await call("GET", "/api/agent-proposals/letters", undefined, CAL.id);
+      expect(queue.status).toBe(403);
+      expect(queue.body.error).toBe("agent_account");
+      expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(0);
+      // Control: the same account as a person drafts the same letter.
+      await q("UPDATE users SET is_agent = NULL WHERE id = ?", [CAL.id]);
+      expect((await call("POST", "/api/agent-proposals/letters", letterFor(ref), CAL.id)).status).toBe(200);
+      expect((await call("GET", "/api/agent-proposals/letters", undefined, CAL.id)).body.letters).toHaveLength(1);
+    });
+
+    it("keep both for a person's own connector: the person still sends every letter", async () => {
+      await approve();
+      state.desk = [ANA.id];
+      state.connector = true;
+      const ref = await application();
+      const letter = await call("POST", "/api/agent-proposals/letters", letterFor(ref), ANA.id);
+      expect(letter.status).toBe(200);
+      expect(letter.body.sent).toBe(false);
+      expect((await call("GET", "/api/agent-proposals/conversations", undefined, ANA.id)).body.error).not.toBe("agent_account");
+    });
+
+    it("a letter names only an application the person reads at the Gate's desk, live, with one answer for unknown and not yours", async () => {
+      await approve();
+      const live = await application();
+      // Not a desk reader: refused, the same answer as for an application that is not there.
+      const notMine = await call("POST", "/api/agent-proposals/letters", letterFor(live), BEN.id);
+      expect(notMine.status).toBe(404);
+      expect(notMine.body.error).toBe("no_such_application");
+      state.desk = [BEN.id];
+      const unknown = await call("POST", "/api/agent-proposals/letters", letterFor("op-00000000000000000000"), BEN.id);
+      expect(unknown.status).toBe(404);
+      expect(unknown.body).toEqual(notMine.body);
+      expect((await call("POST", "/api/agent-proposals/letters", letterFor("ref-1234"), BEN.id)).status).toBe(404);
+      // Not waiting at the desk any more: refused.
+      const closed = await application("declined");
+      expect((await call("POST", "/api/agent-proposals/letters", letterFor(closed), BEN.id)).status).toBe(404);
+      expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(0);
+      // Control: a desk reader on a live application drafts it.
+      const ok = await call("POST", "/api/agent-proposals/letters", letterFor(live), BEN.id);
+      expect(ok.status).toBe(200);
+      expect((await q("SELECT application_ref FROM agent_proposals WHERE id = ?", [ok.body.id]))[0].application_ref).toBe(live);
+    });
   });
 });
