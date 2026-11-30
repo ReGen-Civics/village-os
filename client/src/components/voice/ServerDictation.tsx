@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
+import { PIECE_MAX_SECONDS, startPieces, type Pieces } from "@/components/form/dictationPieces";
 import { DICTATION_MAX_SECONDS, PERSON_WORDS_PATH, writingEstimateSeconds, VOICE_BITS_PER_SECOND, fileEndingOf, pickType, serverSaidOf, startLiveWords, watchForStarvation, type LiveFail, type ServerSaid } from "@/components/form/dictation";
 
 export interface ServerDictationState {
@@ -87,6 +88,8 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   const liveCtl = useRef<{ stop: () => void } | null>(null);
   const unwatch = useRef<(() => void) | null>(null);
   const sending = useRef<AbortController | null>(null);
+  // The take in pieces, written down while it records (components/form/dictationPieces.ts).
+  const pieces = useRef<Pieces | null>(null);
 
   /** The server's sentences, in the reader's language. */
   const words = (what: ServerSaid): string => {
@@ -128,14 +131,20 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     r.stream.getTracks().forEach((tr) => tr.stop());
   };
 
-  const send = (blob: Blob, seconds: number, heard: string) => {
-    setWritingSeconds(seconds);
+  const send = (blob: Blob, seconds: number, heard: string, inPieces?: Promise<{ text: string } | { error: string; refused?: boolean } | null>) => {
+    // In pieces, only the last one is left to write down when the take stops.
+    setWritingSeconds(inPieces ? Math.min(seconds, PIECE_MAX_SECONDS) : seconds);
     sending.current?.abort();
     const stop = new AbortController();
     sending.current = stop;
     setWriting(true);
     const door = live.current;
-    void writeDownSpoken({ blob, seconds }, { path: door.path, link: door.link, token: door.token }, stop.signal).then((got) => {
+    const whole = () => writeDownSpoken({ blob, seconds }, { path: door.path, link: door.link, token: door.token }, stop.signal);
+    // Pieces the service could not write down: the whole take once, as before pieces. A refusal stands.
+    const asked = inPieces
+      ? inPieces.then((got) => (stop.signal.aborted ? null : got && "refused" in got && got.refused === false ? (setWritingSeconds(seconds), whole()) : got))
+      : whole();
+    void asked.then((got) => {
       if (sending.current === stop) sending.current = null;
       setWriting(false);
       if (!got) return;
@@ -185,6 +194,9 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     };
     const began = Date.now();
     recorder.onstop = () => {
+      // The last piece ends before the microphone is let go, so it keeps its last words.
+      const written = pieces.current?.finish();
+      pieces.current = null;
       release();
       setRecording(false);
       const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
@@ -192,7 +204,7 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
       const heard = liveWords.current;
       setLiveText("");
       if (blob.size === 0) return setSaid({ words: t({ message: "Nothing was recorded. Try again, or type what you said.", context: "mic button, an empty recording" }), why: "empty" });
-      send(blob, seconds, heard);
+      send(blob, seconds, heard, written);
     };
     recorder.onerror = () => {
       try {
@@ -207,6 +219,7 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
     const cut = window.setTimeout(() => recorder.state !== "inactive" && recorder.stop(), DICTATION_MAX_SECONDS * 1000);
     rec.current = { recorder, stream, began, cut };
     recorder.start(1000);
+    pieces.current = startPieces(stream, { path: live.current.path, link: live.current.link, token: live.current.token, person: live.current.path === PERSON_WORDS_PATH, kind: "clip", lang: speechLang() });
     setRecording(true);
     live.current.onRecording?.();
     // Live words where the browser manages them; a failure ends them alone, never the take.
@@ -257,6 +270,8 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   useEffect(
     () => () => {
       sending.current?.abort();
+      pieces.current?.cancel();
+      pieces.current = null;
       const r = rec.current;
       if (r) {
         r.recorder.onstop = null;

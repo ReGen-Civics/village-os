@@ -19,15 +19,15 @@ import { wordsIn, type ApplicantLanguage } from "./applicantWords";
 
 export const AGAIN_WORDS: Record<ApplicantLanguage, { subject: string; body(roles: string): string }> = {
   en: {
-    subject: "We already have your application",
+    subject: "We already have your proposal",
     body: (roles) =>
-      `We already have your application for ${roles}, and it's waiting for the village. You don't need to send it again. ` +
+      `We already have your proposal for ${roles}, and it's waiting for the village. You don't need to send it again. ` +
       "The email we sent when it came in has the link to see where it is. If you didn't send it again, you can ignore this email.",
   },
   es: {
-    subject: "Ya tenemos su solicitud",
+    subject: "Ya tenemos su propuesta",
     body: (roles) =>
-      `Ya tenemos su solicitud para ${roles}, y está esperando a la aldea. No necesita enviarla otra vez. ` +
+      `Ya tenemos su propuesta para ${roles}, y está esperando a la aldea. No necesita enviarla otra vez. ` +
       "El correo que le enviamos cuando llegó tiene el enlace para ver dónde está. Si no la envió otra vez, puede ignorar este correo.",
   },
 };

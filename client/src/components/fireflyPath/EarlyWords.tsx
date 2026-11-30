@@ -7,5 +7,5 @@ import { useLingui } from "@lingui/react/macro";
 
 export function EarlyWords() {
   const { t } = useLingui();
-  return <>{t({ message: "You can apply early if you feel you're a particularly strong fit. We may not get back to you, and the card details may change, but if you're feeling inspired, go ahead.", context: "coming-soon role: the early application" })}</>;
+  return <>{t({ message: "You can make an early proposal if you feel you're a particularly strong fit. We may not get back to you, and the card details may change, but if you're feeling inspired, go ahead.", context: "coming-soon role: the early application" })}</>;
 }

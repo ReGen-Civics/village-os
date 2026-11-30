@@ -25,6 +25,9 @@ import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
 import { timelineFor } from "../lib/applicantTimeline";
+import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
+import { stageFactsOf } from "../repos/applicationReview";
+import { stageAt } from "../../shared/applicationStageTiming";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -99,7 +102,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const totals = seesVoteTotals(onTeam);
-    const [tallies, mine, comments, steps] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool)]);
+    const [tallies, mine, comments, steps, flagged] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
     const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
     const cards: Record<string, CardVotes> = {};
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
@@ -108,7 +111,12 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const lastStep: Record<string, string> = {};
     for (const [ref, at] of Array.from(steps)) lastStep[ref] = at.toISOString();
-    const body: GateCardsRead = { totals, cards, lastStep };
+    const calendarFlags: Record<string, CalendarFlag[]> = {};
+    for (const [ref, list] of Array.from(flagged)) {
+      const known = list.filter((f): f is CalendarFlag => (CALENDAR_FLAGS as readonly string[]).includes(f));
+      if (known.length) calendarFlags[ref] = known;
+    }
+    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags };
     res.set("Cache-Control", "private, no-store").json(body);
   });
 
@@ -149,7 +157,9 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const stored = await repo.commentsOf(pool, ref);
     const first = new Map<string, string>();
     for (const id of Array.from(new Set(stored.map((c) => c.authorUserId)))) first.set(id, String((await deps.nameOf(id)) ?? "").trim().split(/\s+/)[0] ?? "");
-    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id }));
+    // The step each note was written at ("at Our review", 4b), read from the stamps already kept: no column, no guess.
+    const facts = await stageFactsOf(pool, ref).catch(() => null);
+    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id, stage: facts ? stageAt(facts, c.createdAt.getTime()) : null }));
     res.set("Cache-Control", "private, no-store").json({ comments });
   });
 

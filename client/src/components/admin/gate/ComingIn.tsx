@@ -172,7 +172,7 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
   const askLine = mine?.kind === "waiting"
     ? mine.ask === "consent"
       ? t({ message: "Your circle asks you to consent or object.", context: "admin gate, what a proposal waiting on the reader asks: consent" })
-      : t({ message: "You may adopt it, or decline it.", context: "admin gate, what a proposal waiting on the reader asks: adopt" })
+      : t({ message: "You may accept the proposal, or decline it.", context: "admin gate, what a proposal waiting on the reader asks: adopt" })
     : (mine?.next ?? "");
 
   return (

@@ -11,12 +11,14 @@
  * story's last entry. Its foot carries the common acts, one press each: open the application, move it on (the card's
  * own Move to, beside it), note (the card's comment box, beside it) and decide (the application's decide panel).
  */
+import type { SkippableStep } from "@shared/openProposalDecide";
 import "./gate.css";
 import { useCallback, useState, type MouseEvent } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
+import type { CalendarFlag } from "@shared/calendarBooking";
 
 type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
 
@@ -46,6 +48,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
   const name = (read && typeof read === "object" && read.first) || first || t({ message: "the applicant", context: "admin gate story, the applicant when their name is not known or was taken off" });
 
   const LETTER: Record<LetterKind, string> = {
+    personal: t({ message: "a letter in the team's own words", context: "admin gate story, the name of a letter to the applicant" }),
     confirm: t({ message: "confirm your address", context: "admin gate story, the name of a letter to the applicant" }),
     again: t({ message: "you applied again", context: "admin gate story, the name of a letter to the applicant" }),
     status: t({ message: "where your application is", context: "admin gate story, the name of a letter to the applicant" }),
@@ -70,6 +73,21 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
     const by = e.by ?? t({ message: "Someone", context: "admin gate story, a person the record does not name" });
     const n = e.n ?? 0;
     const role = e.role ?? "";
+    // A booking from the calendar that was flagged, never silently taken: why, in a sentence after it.
+    const FLAG: Record<CalendarFlag, () => string> = {
+      not_shortlisted: () => t({ message: "It came before a shortlist, so nothing was set: the team decides.", context: "admin gate story, a calendar booking flagged" }),
+      email_mismatch: () => t({ message: "It was booked with another address, so nothing was set: the team checks it.", context: "admin gate story, a calendar booking flagged" }),
+      no_conversation: () => t({ message: "No conversation was open for it, so nothing was set: the team decides.", context: "admin gate story, a calendar booking flagged" }),
+      decided: () => t({ message: "The proposal was already decided, so nothing was set.", context: "admin gate story, a calendar booking flagged" }),
+    };
+    const flagSaid = () => (e.flag ? ` ${FLAG[e.flag]()}` : "");
+    // Accepted before every step (the lead, 30 Nov 2026): which were skipped, in a sentence after it.
+    const SKIP: Record<SkippableStep, string> = {
+      review: t({ message: "our review", context: "admin gate story, a step an acceptance skipped" }),
+      conversations: t({ message: "the conversations", context: "admin gate story, a step an acceptance skipped" }),
+      anchor_circle: t({ message: "the anchor circle", context: "admin gate story, a step an acceptance skipped" }),
+    };
+    const skippedSaid = () => (e.skipped?.length ? ` ${t({ message: `Accepted before ${e.skipped.map((s) => SKIP[s]).join(", ")}.`, context: "admin gate story, the steps an acceptance skipped" })}` : "");
     const SAY: Record<TimelineEvent, () => string> = {
       submitted: () => t({ message: `${name} applied.`, context: "admin gate story" }),
       confirmed: () => t({ message: `${name} confirmed their address.`, context: "admin gate story" }),
@@ -77,6 +95,10 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       invited: () => t({ message: `${by} invited ${name} to the conversations.`, context: "admin gate story" }),
       not_invited: () => t({ message: `${by} answered our review: not invited.`, context: "admin gate story" }),
       conversation_opened: () => (role ? t({ message: `Conversation ${n} opened, with ${role}.`, context: "admin gate story" }) : t({ message: `Conversation ${n} opened.`, context: "admin gate story" })),
+      wrote_letter: () => t({ message: `${by} wrote to ${name}.`, context: "admin gate story, a person's own letter to the applicant" }),
+      calendar_booked: () => (e.when ? t({ message: `${name} booked a time on the calendar, for ${fmt(e.when)}.`, context: "admin gate story, a booking from the village's calendar" }) : t({ message: `${name} booked a time on the calendar.`, context: "admin gate story, a booking from the village's calendar" })) + flagSaid(),
+      calendar_rescheduled: () => (e.when ? t({ message: `${name} moved their booking on the calendar, to ${fmt(e.when)}.`, context: "admin gate story, a booking moved on the village's calendar" }) : t({ message: `${name} moved their booking on the calendar.`, context: "admin gate story, a booking moved on the village's calendar" })) + flagSaid(),
+      calendar_cancelled: () => t({ message: `${name} cancelled their booking on the calendar.`, context: "admin gate story, a booking cancelled on the village's calendar" }) + flagSaid(),
       conversation_booked: () => {
         const when = e.when ? fmt(e.when) : "";
         if (e.actor === "applicant") return t({ message: `${name} booked conversation ${n} for ${when}.`, context: "admin gate story" });
@@ -91,6 +113,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       conversation_note: () => (n ? t({ message: `${by} added a note to conversation ${n}.`, context: "admin gate story" }) : t({ message: `${by} added a conversation note.`, context: "admin gate story" })),
       shortlisted: () => t({ message: `${by} shortlisted ${name}.`, context: "admin gate story" }),
       not_shortlisted: () => t({ message: `${by} answered the shortlist: not shortlisted.`, context: "admin gate story" }),
+      shortlist_reopened: () => t({ message: `${by} reopened the shortlist. It waits for its answer again.`, context: "admin gate story" }),
       references_asked: () => t({ message: `${by} asked for references.`, context: "admin gate story" }),
       references_given: () => {
         const count = e.count ?? 0;
@@ -107,7 +130,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       terms_offered: () => t({ message: `${by} offered changed terms (version ${n}).`, context: "admin gate story" }),
       terms_answered: () => t({ message: `${name} answered the terms.`, context: "admin gate story" }),
       start_now: () => t({ message: `${by} chose to start now.`, context: "admin gate story" }),
-      adopted: () => (e.by ? t({ message: `${by} accepted ${name}.`, context: "admin gate story" }) : t({ message: `${name} was accepted.`, context: "admin gate story" })),
+      adopted: () => (e.by ? t({ message: `${by} accepted ${name}.`, context: "admin gate story" }) : t({ message: `${name} was accepted.`, context: "admin gate story" })) + skippedSaid(),
       declined: () => (e.by ? t({ message: `${by} declined the application.`, context: "admin gate story" }) : t({ message: "The application was declined.", context: "admin gate story" })),
       withdrawn: () => (e.actor === "applicant" ? t({ message: `${name} withdrew.`, context: "admin gate story" }) : t({ message: "The application was withdrawn.", context: "admin gate story" })),
       closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),

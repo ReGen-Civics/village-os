@@ -528,7 +528,7 @@ export default function ProposeARole() {
       const sentTo = email.trim();
       const kept = data?.kept === true; // Kept though our confirmation email failed (server/lib/openProposalKept.ts): said honestly.
       setSent({
-        message: kept ? t({ message: `We have your application. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" }) : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your application reaches us once you open it.`, context: "founding application sent" }),
+        message: kept ? t({ message: `We have your proposal. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" }) : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`, context: "founding application sent" }),
         to: sentTo,
         at: new Date(),
         replyMoons: typeof data?.replyMoons === "number" ? data.replyMoons : null, afterFounding: data?.afterFounding === true,
@@ -594,7 +594,7 @@ export default function ProposeARole() {
   if (form.kind === "loading" || later.opening) {
     return (
       <Shell>
-        <BreathingLoader label={t({ message: "Opening the application", context: "founding application" })} showLabel />
+        <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />
       </Shell>
     );
   }
@@ -646,7 +646,7 @@ export default function ProposeARole() {
   };
 
   // "START A CONVERSATION" (the lead, 20 Nov 2026): the short way in, through the same door; the sent page follows as for any application.
-  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the application", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={() => setTalk(false)} /></Suspense></Shell>;
+  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={() => setTalk(false)} /></Suspense></Shell>;
 
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
@@ -657,7 +657,7 @@ export default function ProposeARole() {
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">{t({ message: "Join the founding team", context: "founding application choose" })}</h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {form.season
-            ? t({ message: "Choose the role you are applying for. Each application is for one role.", context: "founding application choose" })
+            ? t({ message: "Choose the role you are proposing for. Each proposal is for one role.", context: "founding application choose" })
             : t`The village hasn't set its next season yet, so there's nothing to propose for right now. Check back soon.`}
         </p>
         {gone && (
@@ -747,7 +747,7 @@ export default function ProposeARole() {
       <header className="mb-8 max-w-3xl">
         {backDoor}
         <p className={EYEBROW}>{role.circle}</p>
-        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{t({ message: `Apply: ${role.name}`, context: "founding application title" })}</h1>
+        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{t({ message: `Make a proposal: ${role.name}`, context: "founding application title" })}</h1>
         {/* The real count, from the steps themselves, and the time (idea 7); with the notes below, said once, on the first step. */}
         {stone === 0 && <p className="mt-4 text-base leading-relaxed text-muted-foreground" data-apply-lede="">{t({ message: `${stepCount} steps. About ${APPLY_MINUTES} minutes. You can answer by voice.`, context: "founding application lede" })} {me ? t({ message: "Your name and email come from your account.", context: "founding application lede" }) : t({ message: "No account needed.", context: "founding application lede" })}</p>}
         {/* The cycle's dates are not named here (QA2-05): a founding role's first cycle is one paid month from
@@ -838,7 +838,7 @@ export default function ProposeARole() {
                   <Beside id="propose-problem-email" message={problemOn("email")} />
                 </div>
               </div>
-              <p className={`-mt-4 ${HINT}`}>{t({ message: "We'll only write to you about this application.", context: "founding application" })}</p>
+              <p className={`-mt-4 ${HINT}`}>{t({ message: "We'll only write to you about this proposal.", context: "founding application" })}</p>
               <div className="grid gap-3">
                 <label htmlFor="propose-why" className={LABEL}>
                   {t`Why you, and why now`}

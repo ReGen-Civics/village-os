@@ -108,8 +108,8 @@ export default function StartConversation({
       onSent(
         {
           message: kept
-            ? t({ message: `We have your application. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" })
-            : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your application reaches us once you open it.`, context: "founding application sent" }),
+            ? t({ message: `We have your proposal. Our confirmation email didn't go out, so we'll write to you at ${sentTo} soon.`, context: "founding application kept" })
+            : t({ message: `Check ${sentTo}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`, context: "founding application sent" }),
           to: sentTo,
           at: new Date(),
           replyMoons: typeof data?.replyMoons === "number" ? data.replyMoons : null,
@@ -183,7 +183,7 @@ export default function StartConversation({
                 {/* A role not open yet is said as such (applicant QA, 20 Nov 2026), as the full form says it. */}
                 {r.comingSoon && (
                   <span className="block text-sm text-muted-foreground" data-talk-role-soon={r.id}>
-                    {t({ message: "Not open yet. Choosing it makes this an early application.", context: "start a conversation: a coming-soon role" })}
+                    {t({ message: "Not open yet. Choosing it makes this an early proposal.", context: "start a conversation: a coming-soon role" })}
                   </span>
                 )}
               </span>
@@ -205,7 +205,7 @@ export default function StartConversation({
             {sending ? t({ message: "Sending", context: "start a conversation" }) : t({ message: "Send", context: "start a conversation: the button" })}
           </button>
           <button type="button" onClick={onFull} className={`${LINK} inline-flex min-h-11 items-center text-sm`} data-talk-full="">
-            {t({ message: "Fill in the full application instead", context: "start a conversation" })}
+            {t({ message: "Fill in the full proposal instead", context: "start a conversation" })}
           </button>
         </div>
         <p className={HINT}>{t({ message: "We send a link to confirm your email. Nothing reaches us until you open it.", context: "start a conversation" })}</p>

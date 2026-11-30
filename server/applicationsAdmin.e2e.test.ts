@@ -203,7 +203,7 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
       const from = { "X-Forwarded-For": `198.51.100.${i}` };
       const card = { roles: [{ roleId: S.gateRole, moves: [{ text: "One clear outcome", target: "daily" }], firstMoon: [{ quest: "Walk the gate", doneWhen: "walked" }] }], serves: [{ goalId: S.goalId, how: "By keeping pages." }], commitmentPct: 10, agreed: { loveLetter: true, nda: true }, terms: { choice: "accept", note: "" } };
       await ok(`apply ${i}`, call("POST", "/api/open-proposals", { name: `Test Applicant ${i}`, email, roles: [{ roleId: S.gateRole, note: "A TEST application." }], why: "A TEST application.", aim: "A TEST aim.", hp: "", card }, "", from));
-      const confirm = mailTo(email, /^Confirm your application/).pop();
+      const confirm = mailTo(email, /^Confirm your proposal/).pop();
       expect(confirm, `the confirmation for applicant ${i}`).toBeTruthy();
       await ok(`confirm ${i}`, call("POST", "/api/open-proposals/confirm", { token: tokenIn(confirm!.body.text, "/propose-a-role/confirm") }, "", from));
       S.outside.push({ id: "", email });
@@ -232,6 +232,14 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     // An admin who holds no seat sees the same total; nothing waits on them.
     expect((await vitals(P.admin.token))["gate.applicants"]).toMatchObject({ state: "known", fact: { count: 5 } });
     expect((await vitals(P.admin.token))["gate.yourMove"]).toMatchObject({ state: "known", fact: { waits: false } });
+    // What needs you lists the desk for them to read, and says none of it waits on them (QA #7): the words follow.
+    const adminInbox = (await ok("admin inbox", call("GET", "/api/admin/review/inbox", undefined, P.admin.token))).json.counts;
+    expect(adminInbox.applications).toBeGreaterThan(0);
+    expect(adminInbox.applicationsYours).toBe(0);
+    for (const who of ["founder", "host"] as const) {
+      const c = (await call("GET", "/api/admin/review/inbox", undefined, P[who].token)).json.counts;
+      expect(c.applicationsYours, who).toBe((await vitals(P[who].token))["gate.yourMove"].fact.count);
+    }
     // A plain member and an agent account get no count of applicants at all.
     expect((await vitals(P.member.token))["gate.applicants"].state).toBe("refused");
     expect((await vitals(P.agent.token))["gate.applicants"].state).toBe("refused");
@@ -421,12 +429,15 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     const interest = ((await call("GET", "/api/admin/submissions?type=investor-interest", undefined, P.founder.token)).json as any[]).find((s) => String(s.userId) === P.member.id);
     expect(interest, "the member's interest is on the desk").toBeTruthy();
     expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access).toBe(false);
+    // New investor interest is counted for the Store and the Watchtower (the lead, 30 Nov 2026), never for an agent.
+    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { waiting: 1 } });
+    expect((await vitals(P.agent.token))["store.investors"].state).toBe("refused");
     const letIn = await ok("accept", call("PUT", `/api/admin/submissions/${interest.id}/status`, { status: "accepted" }, P.founder.token));
     expect(letIn.json.investor).toMatchObject({ letIn: true, holder: "account" });
     expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access).toBe(true);
     const keys = (await ok("keys", call("GET", "/api/admin/investor-access", undefined, P.founder.token))).json.keys as any[];
     expect(keys).toHaveLength(1);
-    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { holders: 1 } });
+    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { holders: 1, waiting: 0 } });
     // The agent account, admin title and all, reads no investor's answer or key and closes none.
     for (const r of ["/api/admin/submissions?type=investor-interest", "/api/admin/submissions?type=resident", "/api/admin/submissions?type=work-with-us", "/api/admin/investor-access"]) {
       expect((await call("GET", r, undefined, P.agent.token)).json?.error, `agent GET ${r}`).toBe("agent_account");

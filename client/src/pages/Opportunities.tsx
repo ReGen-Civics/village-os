@@ -246,6 +246,14 @@ export default function Opportunities() {
                   Join Community Call
                 </Trans></a>
               )}
+              {!pageOff("/work-with-us") && (
+                <Link
+                  href="/work-with-us"
+                  className="px-8 py-4 bg-teal-deep text-white rounded-lg font-semibold hover:bg-teal-deep-dark transition"
+                >
+                  <Trans context="Opportunities, Link: the door to the one intake for business proposals">Propose business with us</Trans>
+                </Link>
+              )}
               {!pageOff("/prosperity") && (
                 <Link
                   href="/prosperity"

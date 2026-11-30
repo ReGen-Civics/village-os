@@ -85,8 +85,9 @@ import type { ApplicantLanguage } from "../../shared/applicantWords";
 import { ALL_HANDS_VARIABLES } from "../../shared/startDay";
 import { sectionsForMany } from "./roleCardSections";
 import { roleBookingFor, type BookingLink, type StepBooking } from "../../shared/interviewBooking";
+import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
-import { FINAL_CALL_ROLE_VARIABLE } from "../../shared/applicantOnboarding";
+import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
 
 /** The people holding the role the village names for the final call (`org.final_call_role`), or none when it names none. */
 export async function finalCallHolders(db: Db): Promise<string[]> {
@@ -238,9 +239,18 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string): Promis
   // RULING 17 (the lead, 27 Nov 2026): with a role's application deadline, nothing is booked before its review window
   // opens (QA pass 2: an Ops link stood open beside "we review 1 to 2 weeks after"). The step is named, with no link.
   if (!repo.reviewWindowOpen(await repo.applicationDeadline(db, ref).catch(() => null), new Date())) return roleBookingFor(label, [], null);
+  // A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026; `mayBookOf`): before a person's yes the step is named,
+  // with no link, in every letter, reminder and page that asks here. A member's own application has no shortlist.
+  if (kindOfRef(ref) === "open" && !mayBookOf(await repo.stepsOf(db, ref))) return roleBookingFor(label, [], null);
   // By the role only (the lead, 27 Nov 2026: "Just the Role - Ops, Community, Visionary"): its short label, and the
   // role's own link before any holder's (shared/interviewBooking.ts `roleBookingFor`).
-  return roleBookingFor(label, people, roleUrl);
+  const step = roleBookingFor(label, people, roleUrl);
+  if (kindOfRef(ref) !== "open" || !step.links.length) return step;
+  // FILLED IN FOR THEM (the lead, 30 Nov 2026): the calendar's form takes their name and address from the link, and
+  // its delivery hands the proposal's ref back (shared/calendarBooking.ts, server/routes/calendarBookings.ts).
+  const p = await proposals.readOpenProposal(db as Pool, ref).catch(() => null);
+  if (!p) return step;
+  return { ...step, links: step.links.map((l) => ({ ...l, url: withBookingPrefill(l.url, { name: p.name, email: p.email, ref }) })) };
 }
 
 export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean } = {}): Promise<void> {
@@ -423,6 +433,25 @@ export async function openAfterShortlist(deps: ReviewDeps, ref: string): Promise
   if (!opened) return;
   const name = kindOfRef(ref) === "open" ? ((await proposals.readOpenProposal(pool, ref))?.name ?? null) : null;
   await tellInterviewers(deps, ref, opened.position, opened.roleId, opened.minutes, firstName(name));
+}
+
+/**
+ * THE BOOKING LETTER A SHORTLIST YES SENDS (the lead, 30 Nov 2026: "applicants should only be exposed a booking link
+ * when they are shortlisted"). On the default track the first conversation opens as the address confirms, and its link
+ * is held back until the yes (`mayBookOf`); no stage letter goes at that moment, because the shortlist keeps the
+ * application in Our review. So the yes sends the open conversation's own letter with its link, once (a stable part).
+ * The review-first track does not need it: `openAfterShortlist` opens the next conversation and its letter carries the
+ * link. Nothing goes when there is no link to give.
+ */
+export async function tellBookingAfterShortlist(deps: Pick<ReviewDeps, "getPool" | "tellApplicant">, ref: string): Promise<boolean> {
+  if (kindOfRef(ref) !== "open" || !deps.tellApplicant) return false;
+  const pool = deps.getPool();
+  const open = (await repo.interviewsOf(pool, ref)).filter((i) => !i.final).find((i) => i.state === "open");
+  if (!open) return false;
+  const step = await stepBookingOf(pool, ref, open.roleId);
+  if (!step.links.length) return false;
+  await deps.tellApplicant(ref, "conversation", { part: `shortlisted-${open.position}`, withRole: step.label, minutes: open.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
+  return true;
 }
 
 const firstName = (full: string | null): string | null => (full ? (full.trim().split(/\s+/)[0] ?? null) : null);
@@ -738,20 +767,20 @@ export async function answerNotInvited(deps: Pick<ReviewDeps, "getPool" | "now">
 // ── Steps the doors stamp ───────────────────────────────────────────────────
 
 /** A person sent the first reply. Stamped once. */
-export async function stampFirstReply(deps: ReviewDeps, ref: string, actorId: string): Promise<boolean> {
+export async function stampFirstReply(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, actorId: string): Promise<boolean> {
   const pool = deps.getPool();
   if (!(await confirmedDetail(pool, ref))) return false;
   return repo.stampStep(pool, { ref, kind: "first_reply", at: deps.now(), actorUserId: actorId });
 }
 
 /** The decision landed (adopted, declined or withdrawn). Stamped once; a ref with no review is left alone. */
-export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn", extra: { by?: string | null; byApplicant?: true } = {}): Promise<void> {
+export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn", extra: { by?: string | null; byApplicant?: true; skipped?: readonly string[] } = {}): Promise<void> {
   try {
     const pool = deps.getPool();
     if (!(await repo.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) return;
     // WHO DECIDED (the lead, 30 Nov 2026: "track every point of interaction"): the person who pressed, as the step's
     // actor only, never in its detail, so `clearReviewOf` takes it off with every other step's actor.
-    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), actorUserId: extra.by ?? null, detail: { how, ...(extra.byApplicant ? { byApplicant: true } : {}) } });
+    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), actorUserId: extra.by ?? null, detail: { how, ...(extra.byApplicant ? { byApplicant: true } : {}), ...(extra.skipped?.length ? { skipped: [...extra.skipped] } : {}) } });
   } catch (e) {
     // The decision stands; a step that did not stamp is not the decider's problem.
     console.warn(`[application-review] the decided step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);

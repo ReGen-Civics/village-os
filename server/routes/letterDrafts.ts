@@ -31,6 +31,7 @@ import { SEND_WORDS, letterTitle, parseLetterEdit, splitLetterTitle } from "../.
 import { kindOfRef } from "../../shared/applicationReview";
 import { welcomesPeople } from "../lib/onboardingRole";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
+import { stampFirstReply } from "../lib/applicationReview";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   postEmail: (email: OutgoingEmail) => Promise<PostResult>;
@@ -126,7 +127,7 @@ export function register(app: Express, deps: Deps): void {
     if (!to) return res.status(409).json({ error: "no_address", message: SEND_WORDS.noAddress });
     // The suppression list is asked here, for every kind of address, because the letter goes out as a reply to the applicant.
     if (await isSuppressed(pool, to.email)) return res.status(409).json({ error: "suppressed", message: SEND_WORDS.suppressed });
-    const { subject } = splitLetterTitle(p.title);
+    const { kind, subject } = splitLetterTitle(p.title);
     const text = p.body ?? "";
     const firstName = to.name ? to.name.trim().split(/\s+/)[0] : "";
     const sent = await postEmail({
@@ -140,6 +141,11 @@ export function register(app: Express, deps: Deps): void {
     });
     if (!WENT.has(sent.status)) return res.status(503).json({ error: "not_sent", message: SEND_WORDS.notSent });
     await resolveProposal(pool, p.id, "sent", String(user.id));
+    // A FIRST REPLY SENT FROM LETTERS IS THE FIRST REPLY (the lead, 30 Nov 2026): the review records it, with the person
+    // who sent it, so the path stops asking for a reply that already went. Its own letter is this one: nothing more goes.
+    if (kind === "first_reply" && kindOfRef(p.applicationRef) === "open") {
+      await stampFirstReply({ getPool, now: () => new Date() }, p.applicationRef, String(user.id)).catch((e) => console.warn("[letters] the first reply was sent and not recorded for %s", p.applicationRef, e));
+    }
     await recordEvent(pool, {
       kind: "letter_sent",
       text: "A drafted letter to an applicant was sent by a person.",

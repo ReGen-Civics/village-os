@@ -85,6 +85,21 @@ export async function lastStepTimes(db: Db): Promise<Map<string, Date>> {
   return new Map(rows.map((r) => [String(r.application_ref), new Date(r.at)]));
 }
 
+/** Each proposal's flagged calendar bookings (server/lib/calendarBookings.ts): the flags only, never a time or an address. */
+export async function calendarFlags(db: Db): Promise<Map<string, string[]>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT application_ref, JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.flag')) AS flag FROM application_steps WHERE kind IN ('booked', 'unbooked') AND JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.via')) = 'calendar' AND JSON_EXTRACT(detail_json, '$.flag') IS NOT NULL",
+  );
+  const out = new Map<string, string[]>();
+  for (const r of rows) {
+    const ref = String(r.application_ref);
+    const list = out.get(ref) ?? [];
+    if (r.flag && !list.includes(String(r.flag))) list.push(String(r.flag));
+    out.set(ref, list);
+  }
+  return out;
+}
+
 export interface StoredComment {
   id: number;
   authorUserId: string;

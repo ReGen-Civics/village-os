@@ -49,7 +49,7 @@ describe("the four cards", () => {
     expect(screen.getByRole("link", { name: "Join the Core Team" }).getAttribute("href")).toBe("/roles#founding-team");
     // Start a venture lands on the proposal form set up for a venture (the lead, 24 Nov 2026).
     expect(screen.getByRole("link", { name: "Start a venture" }).getAttribute("href")).toBe("/work-with-us?kind=venture");
-    expect(screen.getByRole("link", { name: "Become a partner" }).getAttribute("href")).toBe("/partner");
+    expect(screen.getByRole("link", { name: "Become a partner" }).getAttribute("href")).toBe("/work-with-us?kind=partner");
     expect(screen.getByRole("link", { name: "Propose a quest" }).getAttribute("href")).toBe("/propose-quest");
     expect(screen.getByText("A partnership shaped together, with no role on the team and no lease.")).toBeTruthy();
   });

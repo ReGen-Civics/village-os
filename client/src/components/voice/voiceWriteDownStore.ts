@@ -26,6 +26,18 @@ let autoOn: boolean | null = null;
 const listeners = new Set<() => void>();
 /** Sends in flight, by the recording they carry: turning the switch off aborts them all. */
 export const running = new Map<Blob, AbortController>();
+/**
+ * TAKES WRITTEN DOWN IN PIECES WHILE THEY RECORDED (components/form/dictationPieces.ts): by the recording they made, the
+ * pieces' answer and a way to drop it. The write-down asks here before sending the whole recording again.
+ */
+export interface PiecesWritten {
+  done: Promise<import("@/components/form/dictationPieces").PiecesResult>;
+  cancel: () => void;
+}
+export const piecesWritten = new WeakMap<Blob, PiecesWritten>();
+/** Pieces being recorded and sent now: turning the switch off drops them all. */
+export const piecesRecording = new Set<() => void>();
+
 /** Recordings already sent by themselves once, so a redraw never sends one twice. */
 let tried = new WeakSet<Blob>();
 
@@ -67,6 +79,8 @@ export function setAutoWriteDown(on: boolean): void {
   if (!on) {
     running.forEach((c) => c.abort());
     running.clear();
+    piecesRecording.forEach((cancel) => cancel());
+    piecesRecording.clear();
   }
   listeners.forEach((l) => l());
 }

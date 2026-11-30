@@ -24,7 +24,7 @@ describe("the recordings on Review & submit (applicant QA, 20 Nov 2026)", () => 
     expect(recordingsReview(i18n, { step: 1, recordings: 1, consent: false })[0].line).toBe("1 recording, not sent. Tick the box under it to send it.");
   });
   it("says ticked recordings go, and says nothing when there are none (control)", () => {
-    expect(recordingsReview(i18n, { step: 1, recordings: 3, consent: true })[0].line).toBe("3 recordings, sent with your application");
+    expect(recordingsReview(i18n, { step: 1, recordings: 3, consent: true })[0].line).toBe("3 recordings, sent with your proposal");
     expect(recordingsReview(i18n, { step: 1, recordings: 0, consent: false })).toEqual([]);
   });
 });

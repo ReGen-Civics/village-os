@@ -26,11 +26,11 @@ const KEYS = [
 ];
 let keys: unknown[] | null = KEYS;
 let rowsStatus = 200;
-let vitalState: unknown = { state: "known", fact: { holders: 2, fromKeys: true } };
+let vitalState: unknown = { state: "known", fact: { holders: 2, fromKeys: true, waiting: 1 } };
 beforeEach(() => {
   rowsStatus = 200;
   keys = KEYS;
-  vitalState = { state: "known", fact: { holders: 2, fromKeys: true } };
+  vitalState = { state: "known", fact: { holders: 2, fromKeys: true, waiting: 1 } };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -73,14 +73,17 @@ describe("who holds a key", () => {
     expect(await screen.findByText("The investor answers are closed to you.")).toBeTruthy();
     await waitFor(() => expect(document.querySelector('[data-vital="store.investors"]')?.getAttribute("data-state")).toBe("refused"));
     expect(document.querySelector('[data-vital="store.investors"] [data-vital-value]')!.textContent).not.toMatch(/\d/);
+    // Refused the answers, so no count of new interest either.
+    expect(document.querySelector('[data-vital="store.investor-interest"]')?.getAttribute("data-state")).toBe("refused");
+    expect(document.querySelector('[data-vital="store.investor-interest"] [data-vital-value]')!.textContent).not.toMatch(/\d/);
   });
 });
 
 describe("what the room never does", () => {
-  it("counts no new interest and offers no act", async () => {
+  it("counts new interest from the vital and offers no act", async () => {
     render(<InvestorsRoom token="tok" />);
     await waitFor(() => expect(document.querySelector('[data-store-keys="ready"]')).toBeTruthy());
-    expect(document.querySelector('[data-vital="store.investor-interest"] [data-vital-value]')!.textContent).toBe("Not counted here");
+    await waitFor(() => expect(document.querySelector('[data-vital="store.investor-interest"] [data-vital-value]')!.textContent).toBe("1 waits"));
     expect(screen.queryByRole("button", { name: /let .* in|close|accept|decline/i })).toBeNull();
     expect(document.body.textContent).not.toContain("Paz Stone");
   });

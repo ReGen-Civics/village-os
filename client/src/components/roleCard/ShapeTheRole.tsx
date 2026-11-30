@@ -100,7 +100,7 @@ function PieceBar({ roleId, piece, value, onChange }: { roleId: string; piece: P
               {t({ message: "Cancel", context: "shape the role" })}
             </button>
             <button type="button" onClick={add} disabled={!draft.trim() || draft.trim().length > SUGGESTION_LIMITS.text} className="min-h-11 rounded-lg border border-notice bg-notice px-4 text-sm font-semibold text-background disabled:opacity-40">
-              {t({ message: "Add to my application", context: "shape the role" })}
+              {t({ message: "Add to my proposal", context: "shape the role" })}
             </button>
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function ShapeTheRole({ roleId, value, onChange, pct = null }: { 
         {t({ message: "Shape the role (optional)", context: "shape the role heading" })}
       </h3>
       <p className="mt-1 max-w-prose text-muted-foreground">
-        {t({ message: "Read the role piece by piece. On any piece, say what you'd change, what's missing, or how you'd deliver it. It travels with your application.", context: "shape the role lede" })}
+        {t({ message: "Read the role piece by piece. On any piece, say what you'd change, what's missing, or how you'd deliver it. It travels with your proposal.", context: "shape the role lede" })}
       </p>
       <button
         type="button"
@@ -143,8 +143,8 @@ export default function ShapeTheRole({ roleId, value, onChange, pct = null }: { 
       {count > 0 && (
         <p className="mt-2 text-sm text-notice" role="status">
           {count === 1
-            ? t({ message: "1 suggestion travels with your application.", context: "shape the role count, one" })
-            : t({ message: `${count} suggestions travel with your application.`, context: "shape the role count, several" })}
+            ? t({ message: "1 suggestion travels with your proposal.", context: "shape the role count, one" })
+            : t({ message: `${count} suggestions travel with your proposal.`, context: "shape the role count, several" })}
         </p>
       )}
       {open && (
@@ -154,7 +154,7 @@ export default function ShapeTheRole({ roleId, value, onChange, pct = null }: { 
               <FullRoleCard seat={found.seat} circleName={found.circleName} register="founding" noAct commitmentChosen={pct} marks={(piece) => value.filter((s) => s.roleId === roleId && s.piece === piece).length} after={(piece) => <PieceBar roleId={roleId} piece={piece as PieceKey} value={value} onChange={onChange} />} />
             </Suspense>
           ) : found === "missing" ? (
-            <p className="text-muted-foreground">{t({ message: "The role card couldn't open just now. You can still send your application.", context: "shape the role" })}</p>
+            <p className="text-muted-foreground">{t({ message: "The role card couldn't open just now. You can still send your proposal.", context: "shape the role" })}</p>
           ) : (
             <p className="text-muted-foreground" role="status">{t({ message: "Opening the role card…", context: "shape the role" })}</p>
           )}

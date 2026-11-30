@@ -61,7 +61,7 @@ const open = async (list: Answer[]) => {
   window.history.pushState({}, "", "/propose-a-role?role=r-gate");
   serve(list);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
 };
 
 const completeAll = async () => {
@@ -76,7 +76,7 @@ const completeAll = async () => {
   fireEvent.click(screen.getByLabelText(/confidentiality agreement before I see/));
 };
 
-const net = () => screen.findByText(/Something went wrong sending your application/);
+const net = () => screen.findByText(/Something went wrong sending your proposal/);
 
 /** The file the download hands the browser, read back as text. */
 let saved: Blob[] = [];
@@ -114,13 +114,13 @@ describe("the safety net", () => {
     expect(words).toContain("email the file to hello@village.test so nothing is lost.");
     expect(words).toContain("You can also try again.");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Download my application" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download my proposal" })).toBeTruthy();
     const mail = screen.getByRole("link", { name: "Email it to us" }).getAttribute("href") ?? "";
     expect(mail.startsWith("mailto:hello@village.test?subject=")).toBe(true);
     const subject = decodeURIComponent(/subject=([^&]*)/.exec(mail)?.[1] ?? "");
-    expect(subject).toBe("Role application backup - Gate Keeper");
+    expect(subject).toBe("Role proposal backup - Gate Keeper");
     expect(subject).not.toMatch(/[–—]/);
-    expect(decodeURIComponent(/body=([^&]*)/.exec(mail)?.[1] ?? "")).toMatch(/attach the application file I downloaded[\s\S]*CV/);
+    expect(decodeURIComponent(/body=([^&]*)/.exec(mail)?.[1] ?? "")).toMatch(/attach the proposal file I downloaded[\s\S]*CV/);
   });
 
   it("a network failure: the same way out, and Try again sends once more and can succeed", async () => {
@@ -143,7 +143,7 @@ describe("the safety net", () => {
     expect(words).not.toMatch(/email the file/);
     expect(screen.queryByRole("link", { name: "Email it to us" })).toBeNull();
     expect(document.querySelector("[data-safety-mail]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Download my application" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download my proposal" })).toBeTruthy();
   });
 
   it("the download holds the village, the role, every answer, the time, the page and the raw draft", async () => {
@@ -152,7 +152,7 @@ describe("the safety net", () => {
     fireEvent.change(screen.getByLabelText(/Your Human Design, Gene Keys, or other ways of working/), { target: { value: "Projector 2/4" } });
     sendNow();
     await net();
-    fireEvent.click(screen.getByRole("button", { name: "Download my application" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download my proposal" }));
     expect(saved).toHaveLength(1);
     const html = await saved[0].text();
     for (const s of ["Test Village", "Gate Keeper", "Rowan", "rowan@example.test", "The gate is always shut.", "The gate opens at dawn.", "Projector 2/4", "50%", "/propose-a-role?role=r-gate"]) expect(html).toContain(s);

@@ -40,6 +40,10 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Days before the team is reminded of a step that waits", context: "game variable org.nudge_step_days, label" }),
     description: msg({ message: "A conversation not yet written up, or a reference not yet followed up, this many days on gives the role up next one heads-up on the bell. Once per step. It never moves the application.", context: "game variable org.nudge_step_days, description" }),
   },
+  "org.agreement_step_days": {
+    label: msg({ message: "Days the step with the anchor circle usually takes", context: "game variable org.agreement_step_days, label" }),
+    description: msg({ message: "How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say \"usually takes up to\" this many days. It only sets those words: it moves nothing and closes nothing.", context: "game variable org.agreement_step_days, description" }),
+  },
   "org.close_warning_days": {
     label: msg({ message: "Days after arrival when the team is warned an application will close", context: "game variable org.close_warning_days, label" }),
     description: msg({ message: "An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.", context: "game variable org.close_warning_days, description" }),
