@@ -543,4 +543,53 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(await q("SELECT id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([]);
     expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
   });
+
+  it("THE INBOUND TABS (the lead, 30 Nov 2026): forms by tab with the same tools; Investors for admins and founders only", async () => {
+    const add = (id: string, type: string, status: string, userId: string | null, name: string) =>
+      q("INSERT INTO submissions (id, type, status, data, user_id, user_name, submitted_at) VALUES (?, ?, ?, ?, ?, ?, '2026-11-20 10:00:00')", [id, type, status, JSON.stringify({ name, email: `${id}@example.test` }), userId, null]);
+    await add("1764000000001-qaaaa", "contact", "new", OUTSIDER.id, "Quinn Ask");
+    await add("1764000000002-qbbbb", "visit-inquiry", "declined", null, "Gone Away");
+    await add("1764000000003-jcccc", "membership-508", "in-conversation", OUTSIDER.id, "Jo Join");
+    await add("1764000000004-idddd", "investor-interest", "reviewing", null, "Ivy Invest");
+    await q("UPDATE users SET role = 'founder' WHERE id = ?", [FOUNDER.id]);
+    try {
+      // The board's reader who is not an admin: Questions and Joining, never Investors.
+      const mod = await call("GET", "/api/admin/gate-cards/inbound", undefined, MOD.id);
+      expect(mod.status).toBe(200);
+      expect(Object.keys(mod.body.tabs).sort()).toEqual(["joining", "questions"]);
+      // A declined form has left the board; a card carries no contact details.
+      expect(mod.body.tabs.questions).toEqual([{ ref: "sub-1764000000001-qaaaa", id: "1764000000001-qaaaa", type: "contact", name: "Quinn Ask", arrived: "2026-11-20T10:00:00.000Z", status: "new", member: true, next: "reviewing", toldOnNext: true }]);
+      expect(JSON.stringify(mod.body)).not.toContain("@example.test");
+      // Accepting a membership letter admits a member: never a move from the board.
+      expect(mod.body.tabs.joining[0]).toMatchObject({ ref: "sub-1764000000003-jcccc", next: null, toldOnNext: false });
+      // A founder (a person) reads Investors too; an agent reads none.
+      const founder = await call("GET", "/api/admin/gate-cards/inbound", undefined, FOUNDER.id);
+      expect(founder.body.tabs.investors.map((c: any) => c.ref)).toEqual(["sub-1764000000004-idddd"]);
+      expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, AGENT.id)).status).toBe(403);
+      expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, OUTSIDER.id)).status).toBe(403);
+
+      // The same tools: a vote, a comment and the story on a form's card.
+      expect((await vote("sub-1764000000001-qaaaa", "up", MOD.id)).status).toBe(200);
+      expect((await comment("sub-1764000000001-qaaaa", "Worth a call.", MOD.id)).status).toBe(200);
+      expect((await cards(MOD.id)).body.cards["sub-1764000000001-qaaaa"]).toMatchObject({ rank: 1, comments: 1 });
+      const story = await call("GET", "/api/admin/gate-cards/sub-1764000000001-qaaaa/timeline", undefined, FOUNDER.id);
+      expect(story.status).toBe(200);
+      expect(story.body.timeline.first).toBe("Quinn");
+      expect(story.body.timeline.entries.map((e: any) => e.event)).toEqual(["submitted", "voted", "commented"]);
+      // Nobody votes on a form they sent themselves; a form that is not there is not a card.
+      expect((await vote("sub-1764000000003-jcccc", "up", OUTSIDER.id)).status).toBe(403);
+      expect((await vote("sub-1764000000009-zzzzz", "up", MOD.id)).status).toBe(404);
+
+      // An investor's card is nobody's but the admins' and founders': no vote, comment, story or rank for anyone else.
+      expect((await vote("sub-1764000000004-idddd", "up", FOUNDER.id)).status).toBe(200);
+      expect((await vote("sub-1764000000004-idddd", "up", MOD.id)).status).toBe(404);
+      expect((await comment("sub-1764000000004-idddd", "A note.", MOD.id)).status).toBe(404);
+      expect((await call("GET", "/api/admin/gate-cards/sub-1764000000004-idddd/comments", undefined, MOD.id)).status).toBe(404);
+      expect((await call("GET", "/api/admin/gate-cards/sub-1764000000004-idddd/timeline", undefined, MOD.id)).status).toBe(404);
+      expect((await cards(MOD.id)).body.cards["sub-1764000000004-idddd"]).toBeUndefined();
+      expect((await cards(FOUNDER.id)).body.cards["sub-1764000000004-idddd"]).toMatchObject({ rank: 1 });
+    } finally {
+      await q("UPDATE users SET role = 'member' WHERE id = ?", [FOUNDER.id]);
+    }
+  });
 });
