@@ -39,6 +39,23 @@ expect("reads twelve places from GARDEN_PLACE_KEYS, the Fire first and the Watch
 const short = gardenCount(places.filter((k) => k !== "watchtower").concat("well"), places);
 expect("names a place the grounds did not draw and one the list does not name", short.missing.join() === "watchtower" && short.unknown.join() === "well", JSON.stringify(short));
 expect("a full grounds has nothing missing and nothing unknown", JSON.stringify(gardenCount(places, places)) === JSON.stringify({ missing: [], unknown: [] }));
+// A village's deploy runs the smoke from a checkout that carries only scripts/ (no shared/). Train 164's garden step read
+// shared/gardenArt.ts even with no garden admin given, and the deploy's staging smoke crashed on ENOENT. The step reads
+// the list only when it really walks a garden, and walks without the count when the list is not there.
+{
+  const fsm = await import("node:fs");
+  const os = await import("node:os");
+  const lone = fsm.mkdtempSync(path.join(os.tmpdir(), "smoke-lone-"));
+  fsm.mkdirSync(path.join(lone, "scripts"));
+  fsm.copyFileSync(SMOKE, path.join(lone, "scripts", "browser-smoke.mjs"));
+  const m = await import(path.join(lone, "scripts", "browser-smoke.mjs"));
+  expect("without shared/ the place list is null, never a crash", m.gardenPlaceKeys() === null);
+  const untouchable = { newContext: () => { throw new Error("the browser must not be used without a garden admin"); } };
+  let r;
+  try { r = await m.checkGardenDoors(untouchable, { gardenAdmin: null, requireGarden: false, timeoutMs: 1000 }); } catch (e) { r = { status: "threw", detail: String(e?.message ?? e) }; }
+  expect("without shared/ and without a garden admin the garden step is skipped, not crashed", r.status === "skipped", JSON.stringify(r));
+  fsm.rmSync(lone, { recursive: true, force: true });
+}
 const a = longAnswer(7500);
 expect("the long answer is exactly as long as asked and reads like a person", a.length === 7500 && /María/.test(a) && a.split(". ").length > 40);
 
