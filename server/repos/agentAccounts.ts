@@ -240,3 +240,64 @@ export async function orgRoleForFullAccess(db: Db, orgRoleId: string): Promise<{
   const r = rows[0];
   return r ? { id: String(r.id), name: String(r.name ?? r.id), usable: !Number(r.is_example) && Number(r.active) === 1 } : null;
 }
+
+// ── A STOP THAT HOLDS (Rye, 28 Nov 2026, item 22: "Let's go with yes") ───────────────────────────────────────────────
+//
+// A stopped agent account gets no new key, cannot sign in, and no key of its resolves, until a person lifts the stop.
+// The record is three columns on `users` (migration 0448_agent_stop.sql): when, by whom, and the reason a person gave.
+
+/** A stop on one account, as the record keeps it. */
+export interface AgentStop {
+  userId: string;
+  at: string;
+  by: string | null;
+  reason: string | null;
+}
+
+const STOPPED_TTL_MS = 5_000;
+let stoppedCache: { at: number; ids: Set<string> } | null = null;
+
+/**
+ * The accounts stopped now, read at most every few seconds for the session check every request makes. A stop or a
+ * lift in this process forgets the cache at once (`setAgentStop`), and a stop also ends the account's sessions and
+ * keys, so the window never lets a stopped account back in. When the read fails, the last answer stands.
+ */
+export async function stoppedAccountIds(db: Db, now = Date.now()): Promise<Set<string>> {
+  if (stoppedCache && now - stoppedCache.at < STOPPED_TTL_MS) return stoppedCache.ids;
+  try {
+    const [rows] = await db.query<RowDataPacket[]>("SELECT `id` FROM `users` WHERE `agent_stopped_at` IS NOT NULL");
+    stoppedCache = { at: now, ids: new Set(rows.map((r) => String(r.id))) };
+  } catch (e) {
+    console.error("[agent-stop] the stopped accounts could not be read; the last answer stands", e);
+    if (!stoppedCache) return new Set();
+  }
+  return stoppedCache!.ids;
+}
+
+/** Whether this account is stopped now, read fresh. */
+export async function isAgentStopped(db: Db, userId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `agent_stopped_at` FROM `users` WHERE `id` = ? LIMIT 1", [userId]);
+  return rows[0]?.agent_stopped_at != null;
+}
+
+/** Stop an account, or lift its stop. Answers false when there is no such account. */
+export async function setAgentStop(db: Db, userId: string, stop: { by: string; reason: string | null } | null): Promise<boolean> {
+  const [res] = stop
+    ? await db.query("UPDATE `users` SET `agent_stopped_at` = UTC_TIMESTAMP(), `agent_stopped_by` = ?, `agent_stop_reason` = ? WHERE `id` = ?", [stop.by, stop.reason, userId])
+    : await db.query("UPDATE `users` SET `agent_stopped_at` = NULL, `agent_stopped_by` = NULL, `agent_stop_reason` = NULL WHERE `id` = ?", [userId]);
+  stoppedCache = null;
+  return Number((res as { affectedRows?: number }).affectedRows ?? 0) > 0;
+}
+
+/** Every stop standing now, newest first. */
+export async function agentStops(db: Db): Promise<AgentStop[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `agent_stopped_at`, `agent_stopped_by`, `agent_stop_reason` FROM `users` WHERE `agent_stopped_at` IS NOT NULL ORDER BY `agent_stopped_at` DESC",
+  );
+  return rows.map((r) => ({
+    userId: String(r.id),
+    at: r.agent_stopped_at instanceof Date ? r.agent_stopped_at.toISOString() : String(r.agent_stopped_at),
+    by: r.agent_stopped_by == null ? null : String(r.agent_stopped_by),
+    reason: r.agent_stop_reason == null ? null : String(r.agent_stop_reason),
+  }));
+}

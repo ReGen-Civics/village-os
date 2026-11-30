@@ -157,23 +157,29 @@ export function useAgentWords() {
     allItDid: t({ message: "All it did", context: "Agents section, a button: the record filtered to this agent" }),
     stopDoes: (name: string) =>
       t({
-        message: `Ends every session of ${name} and every agent key, inbox, own model key and calendar address it holds. The account itself stays, and nothing it already did is undone.`,
+        message: `Ends every session of ${name} and every agent key, inbox, own model key and calendar address it holds, and holds: until a person lifts the stop it gets no new key and cannot sign in. The account itself stays, and nothing it already did is undone.`,
         context: "Agents section, what Stop it does",
       }),
-    stopTold: t({ message: "Nobody is told. The act is kept in the admin record.", context: "Agents section, who is told when an agent is stopped" }),
-    stopNotHeld: t({
-      message: "Today it can make a new key again at once. A stop that holds until a person lifts it is not built yet.",
-      context: "Agents section, the stop does not hold",
-    }),
+    stopTold: t({ message: "Nobody is told. The act and its reason are kept in the admin record.", context: "Agents section, who is told when an agent is stopped" }),
     stopPress: (name: string) => t({ message: `Stop ${name}`, context: "Agents section, a button" }),
+    stopReason: t({ message: "Why, in a line (kept in the record)", context: "Agents section, the reason box before Stop it" }),
     stopAsk: (name: string) =>
-      t({ message: `Stop ${name} now? Its sessions and keys end. The account stays, and it can make a new key again at once.`, context: "Agents section, the one ask before Stop it" }),
+      t({ message: `Stop ${name} now? Its sessions and keys end, and it cannot sign in or make a key until a person lifts the stop.`, context: "Agents section, the one ask before Stop it" }),
     stopYes: t({ message: "Yes, stop it", context: "Agents section, a button: confirm the stop" }),
     notYet: t({ message: "Not yet", context: "Agents section, a button: cancel" }),
     stopped: (name: string, n: number) =>
-      t({ message: `${name} is stopped. ${plural(n, { one: "# agent key ended.", other: "# agent keys ended." })} It can make a new key again at once.`, context: "Agents section, after Stop it" }),
+      t({ message: `${name} is stopped. ${plural(n, { one: "# agent key ended.", other: "# agent keys ended." })} It gets no new key and cannot sign in until a person lifts the stop.`, context: "Agents section, after Stop it" }),
     stopFailed: (said: string) =>
       t({ message: `The stop did not go through. ${said || "Reload to try again."}`, context: "Agents section, Stop it failed" }),
+    heldStop: (by: string, on: string, reason: string | null) =>
+      reason
+        ? t({ message: `Stopped by ${by} on ${on}: "${reason}". It gets no new key and cannot sign in until a person lifts the stop.`, context: "Agents section, a held stop with its reason" })
+        : t({ message: `Stopped by ${by} on ${on}. It gets no new key and cannot sign in until a person lifts the stop.`, context: "Agents section, a held stop" }),
+    liftPress: t({ message: "Lift the stop", context: "Agents section, a button" }),
+    liftAsk: (name: string) => t({ message: `Lift the stop on ${name}? It can make a key and sign in again at once.`, context: "Agents section, the one ask before lifting a stop" }),
+    liftYes: t({ message: "Yes, lift it", context: "Agents section, a button: confirm lifting the stop" }),
+    lifted: (name: string) => t({ message: `The stop on ${name} is lifted. It can make a key and sign in again.`, context: "Agents section, after Lift the stop" }),
+    liftFailed: (said: string) => t({ message: `The stop was not lifted. ${said || "Reload to try again."}`, context: "Agents section, Lift the stop failed" }),
     fullTitle: t({ message: "Full access", context: "Agents section, the full-access card's heading" }),
     fullOff: t({ message: "Full access is off. No role's agent has it.", context: "Agents section, full access off" }),
     fullOn: (role: string) =>

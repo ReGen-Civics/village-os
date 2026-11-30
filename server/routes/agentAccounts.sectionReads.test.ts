@@ -83,7 +83,7 @@ describe("the Agents section's reads", () => {
     it("answers a person who is an admin", async () => {
       expect((await get("/api/admin/agent-approvals", PERSON)).status).toBe(200);
       expect((await get("/api/admin/agent-actions", PERSON)).body).toEqual({ actions: [] });
-      expect((await get("/api/admin/agent-accounts", PERSON)).body).toEqual({ agents: [AGENT] });
+      expect((await get("/api/admin/agent-accounts", PERSON)).body).toEqual({ agents: [AGENT], stops: [] });
     });
   });
 });
