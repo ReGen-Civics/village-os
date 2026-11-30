@@ -343,6 +343,36 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     }
   });
 
+  it("THE FINAL IS THE FIRST (applications drive, 30 Nov 2026): a role with no conversations before the final still sends the final's letter when the team opens it", async () => {
+    // A role that names no conversations: nothing opens at the address, and the final conversation is the first on the
+    // list. Its letter was held back as if it were the first conversation, which the Received letter covers; nothing
+    // else ever told the applicant to book it.
+    const solo = await createOrgRole(pool, { id: "sl-role-solo", name: "Solo Keeper", seats: 3, circleId: "c-sl", aim: "Keep one thing." });
+    const r = await call("POST", "/api/open-proposals", { name: "Sol Field", email: "solo@example.test", locale: "en", roles: [{ roleId: solo, note: "One thing." }], why: "I keep one thing well.", aim: "It stays kept." });
+    expect(r.status, r.text).toBe(200);
+    const mail = state.fresh.find((m) => m.to.email === "solo@example.test")!;
+    const id = mail.idempotencyKey.split(":")[1];
+    expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) })).status).toBe(200);
+    expect(await ivs(id)).toEqual([]);
+    expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+    expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
+    const given = await call("POST", `/api/application-status/${id}/references?token=${statusToken(id)}`, {
+      references: [
+        { name: "Ana Example", email: "ana@example.test", whatsapp: "+506 8888 1234", how: "We kept a farm's books.", ally: "" },
+        { name: "Ben Example", email: "ben@example.test", whatsapp: "+506 8888 1234", how: "He hired me twice.", ally: "" },
+      ],
+    });
+    expect(given.status, given.text).toBe(200);
+    await q("UPDATE application_references SET followed_up_at = NOW(3), notes = ? WHERE application_ref = ?", [FOLLOWUP, id]);
+
+    state.fresh.length = 0;
+    expect((await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id)).status).toBe(200);
+    const [final] = await ivs(id);
+    expect({ position: Number(final.position), isFinal: Number(final.is_final) }).toEqual({ position: 1, isFinal: 1 });
+    expect(stageMails("final_interview").map((m) => m.to.email)).toEqual(["solo@example.test"]);
+    expect(stageMails("final_interview")[0].text).toContain(`Book your final conversation with Visionary: ${LINK.final}`);
+  });
+
   it("the booking button names the role only, and the role's own link wins over a person's", async () => {
     const id = await confirmed("button@example.test");
     const [first] = await ivs(id);

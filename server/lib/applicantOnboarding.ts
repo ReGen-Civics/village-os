@@ -401,7 +401,7 @@ export async function addFinalConversation(deps: ReviewDeps, ref: string, viewer
   const o = opened as { position: number; roleId: string; minutes: number } | null;
   if (o) {
     const name = kindOfRef(ref) === "open" ? ((await proposals.readOpenProposal(pool, ref))?.name ?? null) : null;
-    await tellInterviewers(deps, ref, o.position, o.roleId, o.minutes, name ? (name.trim().split(/\s+/)[0] ?? null) : null);
+    await tellInterviewers(deps, ref, o.position, o.roleId, o.minutes, name ? (name.trim().split(/\s+/)[0] ?? null) : null, { final: true });
   }
   return { ok: true, opened: !!o };
 }
