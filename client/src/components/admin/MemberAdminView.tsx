@@ -17,7 +17,8 @@
  * the page says so in one line.
  *
  * NIGHT, LIKE THE REST OF ADMIN (the lead, 30 Nov 2026: "night wins", rule 14 of docs/admin-garden/README.md). The
- * page draws inside the garden's scope (`GARDEN`, gardenScope.css), so the semantic tokens below are the night ones.
+ * page sets the semantic tokens to the night palette itself (`NIGHT`, the same mapping gardenScope.css makes), so it is
+ * night whatever the site's day or night setting, and /admin loads no garden code with the dial off.
  * The 2026-09-04 light-only ruling no longer holds here.
  */
 import { useEffect, useState } from "react";
@@ -25,8 +26,18 @@ import { Eye } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
 import { capabilityLabel } from "@shared/capabilities";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
-import { GARDEN } from "@/components/admin/garden/Garden";
 import { Trans, useLingui } from "@lingui/react/macro";
+
+/** The night palette on the semantic tokens, as the garden's scope maps them (gardenScope.css), the village's own first. */
+const NIGHT = [
+  "[--background:var(--night-ground,var(--pal-night-ground))]",
+  "[--foreground:var(--night-ink,var(--pal-night-ink))]",
+  "[--card:var(--night-panel,var(--pal-night-panel))]",
+  "[--card-foreground:var(--night-ink,var(--pal-night-ink))]",
+  "[--muted:var(--night-panel-raised,var(--pal-night-panel-raised))]",
+  "[--muted-foreground:var(--night-ink-dim,var(--pal-night-ink-dim))]",
+  "[--border:var(--night-edge,var(--pal-night-edge))]",
+].join(" ");
 
 interface HoldingPayload {
   powers: Array<{ capability: string; title: string; consequence: string; heldBy: { roleName: string | null; roleId: string } | null }>;
@@ -79,7 +90,7 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
   const refusedEverywhere = holding.state === "refused" && expiring.state === "refused";
 
   return (
-    <div className={`${GARDEN} min-h-screen bg-background text-foreground`}>
+    <div className={`${NIGHT} min-h-screen bg-background text-foreground`} data-member-admin-night="">
       <header className="border-b border-border bg-muted text-foreground">
         <div className="mx-auto flex max-w-4xl items-start justify-between gap-3 px-4 py-6">
           <div className="min-w-0">
