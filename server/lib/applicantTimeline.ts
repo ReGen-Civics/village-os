@@ -150,6 +150,9 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
         break;
       }
+      case "ref_claimed":
+        push({ at, event: "reference_claimed", actor: by.actor, by: null }, by.id);
+        break;
       case "reissued":
         push({ at, event: "invitation_remade", actor: by.actor, by: null }, by.id);
         break;

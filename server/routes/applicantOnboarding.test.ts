@@ -444,6 +444,9 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       // Unclaimed, nobody writes its notes.
       expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, IA.id)).status).toBe(403);
       expect((await call("POST", `${app(id)}/references/${ana.id}/claim`, {}, IA.id)).status).toBe(200);
+      // When it was claimed and by whom is kept, once, naming the reference by its id only (the lead, 30 Nov 2026).
+      expect((await call("POST", `${app(id)}/references/${ana.id}/claim`, {}, IA.id)).status).toBe(200);
+      expect(await q("SELECT subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'ref_claimed'", [id])).toEqual([{ subject: String(ana.id), actor_user_id: IA.id, detail_json: null }]);
       expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, FOUNDER.id)).status).toBe(403);
       const saved = await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her. Warm, and keen to swap seeds with the village.", followedUp: true }, IA.id);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);

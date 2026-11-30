@@ -333,6 +333,12 @@ export async function claimReference(deps: ReviewDeps, ref: string, viewerId: st
   if (r.ownerUserId && r.ownerUserId !== viewerId) return refuse(409, "taken", ONBOARDING_WORDS.claimTaken);
   // One statement decides it, so two people claiming at once never both win: the second finds it taken.
   if (!(await repo.claimOwner(pool, ref, referenceId, viewerId))) return refuse(409, "taken", ONBOARDING_WORDS.claimTaken);
+  // When it was claimed, and by whom, for the applicant's story (the lead, 30 Nov 2026): once per reference. Never fails the claim.
+  try {
+    await review.stampStep(pool, { ref, kind: "ref_claimed", subject: String(referenceId), at: deps.now(), actorUserId: viewerId });
+  } catch (e) {
+    console.warn(`[applicant-onboarding] the ref_claimed step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);
+  }
   return { ok: true };
 }
 

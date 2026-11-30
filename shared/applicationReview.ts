@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "reissued"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "reissued", "ref_claimed"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -97,6 +97,8 @@ export const STEP_WORDS: Record<StepKind, string> = {
   booked: "Booked",
   // An invitation made again by a holder (subject "<n>"): the invitation row keeps only the latest maker.
   reissued: "Invitation made again",
+  // A member claimed a reference to follow up (subject: the reference's id; actor: who). Its name and contact never ride here.
+  ref_claimed: "Reference claimed",
 };
 
 /** The setting that puts our review before the conversations. Read at confirm and kept on the application. */

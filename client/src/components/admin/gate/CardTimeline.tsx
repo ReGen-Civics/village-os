@@ -94,6 +94,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
         const count = e.count ?? 0;
         return count ? t({ message: `${name} gave ${count} references.`, context: "admin gate story" }) : t({ message: `${name} gave their references.`, context: "admin gate story" });
       },
+      reference_claimed: () => t({ message: `${by} took a reference to follow up.`, context: "admin gate story" }),
       reference_followed_up: () => t({ message: `${by} followed up a reference.`, context: "admin gate story" }),
       refined: () => t({ message: `${name} refined their proposal.`, context: "admin gate story" }),
       sent_to_circle: () => (e.actor === "applicant" ? t({ message: `${name} sent the proposal to the circle.`, context: "admin gate story" }) : t({ message: `${by} sent the proposal to the circle.`, context: "admin gate story" })),
