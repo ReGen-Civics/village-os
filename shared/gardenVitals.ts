@@ -132,7 +132,7 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     id: "gate.applicants",
     place: "gate",
     label: "Everyone applying",
-    counts: "Every application in the process, once each: the desk's applications at a step of the process and members' open applications for a seat. The Gate board's total.",
+    counts: "Every application in the process, once each: the desk's applications at a step of the process and members' open applications for a role. The Gate board's total.",
     door: { place: "gate", view: "board" },
     reads: ["desk", "memberApplications"],
     sees: `${APPLICANT_ROOM} The whole desk must be open to them, as the board asks.`,
