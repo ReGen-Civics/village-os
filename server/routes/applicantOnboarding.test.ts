@@ -279,6 +279,46 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     });
   });
 
+  describe("QA P4-3: each act's answer says what really became of the applicant's letter", () => {
+    const NO_MAIL: PostResult = { status: "skipped", messageId: "m-skip", reason: "no_api_key" };
+
+    it("the first reply answers not sent, and why, when no mail is connected; and sent when it is", async () => {
+      const quiet = await confirmed("p43-quiet@example.test");
+      state.answer = NO_MAIL;
+      try {
+        const r = await call("POST", `${app(quiet)}/first-reply`, {}, FOUNDER.id);
+        expect(r.status, JSON.stringify(r.body)).toBe(200);
+        // The existing fields stay as they were; `letter` is added.
+        expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "not_sent", why: "not_set_up" } });
+      } finally {
+        state.answer = { status: "sent", messageId: "m-1" };
+      }
+      const heard = await confirmed("p43-heard@example.test");
+      const r = await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id);
+      expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "sent" } });
+      // A retry stamps nothing and sends nothing: none.
+      expect((await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id)).body).toMatchObject({ stamped: false, letter: { state: "none" } });
+    });
+
+    it("a shortlist that opens nothing yet answers none, and a refusal carries no letter", async () => {
+      const id = await confirmed("p43-short@example.test");
+      expect((await call("POST", `${app(id)}/first-reply`, {}, FOUNDER.id)).status).toBe(200);
+      const refused = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, OUTSIDER.id);
+      expect(refused.status).toBe(403);
+      expect(refused.body.letter).toBeUndefined();
+      const before = state.sent.length;
+      const ok = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      expect(ok.body).toMatchObject({ success: true, answer: "yes", letter: { state: "none" } });
+      // The answer matches the mail door: nothing went to the applicant.
+      expect(state.sent.slice(before).filter((m) => m.to.email === "p43-short@example.test")).toEqual([]);
+    });
+
+    it("the walkthrough says whether mail can go; this suite's post office cannot say, so it is unknown", async () => {
+      const id = await confirmed("p43-walk@example.test");
+      expect((await walk(id, FOUNDER.id)).body.mail).toBe("unknown");
+    });
+  });
+
   describe("asking for references", () => {
     it("waits for the shortlist, then sends one letter in the applicant's language with their status link", async () => {
       const id = await confirmed("ask@example.test", "es");

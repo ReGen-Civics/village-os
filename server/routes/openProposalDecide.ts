@@ -58,6 +58,7 @@ import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
+import { letterAnswered, watchedPost } from "../lib/letterWatch";
 import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
@@ -150,6 +151,8 @@ export type DecideRouteDeps = Pick<
   lapse(): LapseContext;
   /** The one mail door, as part A's module holds it. */
   postEmail(email: OutgoingEmail): Promise<PostResult>;
+  /** Whether this village can send email at all (a provider key and a sender), said before a press (P4-3). Absent: not known. */
+  mailReady?: () => boolean;
   /** Whether Live Sessions is on, so an objection has a circle backlog to go to. Defaults to the live lifecycle. */
   sessionsOn?: () => boolean;
   now?: () => Date;
@@ -178,7 +181,9 @@ const STATUS_WORDS = DECIDE_WORDS.status satisfies Record<Exclude<OpenProposalSt
 export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps): void {
   // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
   app.use([...APPLICANT_DOOR_PREFIXES.openProposalDecide], applicantDoorGuard(deps));
-  const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName, postEmail } = deps;
+  const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName } = deps;
+  // Each applicant letter posted here is noted for the route that asked for it, which then says whether it went (P4-3).
+  const postEmail = watchedPost(deps.postEmail);
   const now = () => (deps.now ? deps.now() : new Date());
   const tz = () => deps.seatCalendar().timezone || "UTC";
   const site = () => deploymentOrigin().replace(/\/+$/, "");
@@ -840,7 +845,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ url: `${site()}/propose-a-role/${encodeURIComponent(token)}${role ? `?role=${encodeURIComponent(role)}` : ""}` });
   });
 
-  app.post(`${BASE}/:id/adopt`, async (req, res) => {
+  app.post(`${BASE}/:id/adopt`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
@@ -1077,7 +1082,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   // ── Decline ───────────────────────────────────────────────────────────────
 
-  app.post(`${BASE}/:id/decline`, async (req, res) => {
+  app.post(`${BASE}/:id/decline`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
@@ -1179,7 +1184,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     return { p, actorId };
   }
 
-  app.post(`${BASE}/:id/invite`, async (req, res) => {
+  app.post(`${BASE}/:id/invite`, letterAnswered, async (req, res) => {
     const who = await reviewer(req, res);
     if (!who) return;
     const { p, actorId } = who;
@@ -1207,7 +1212,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ success: true, stage: "invited", emailed: why === null, message: why === null ? DECIDE_WORDS.review.invitedEmailed : DECIDE_WORDS.review.invitedNotEmailed(why) });
   });
 
-  app.post(`${BASE}/:id/not-invited`, async (req, res) => {
+  app.post(`${BASE}/:id/not-invited`, letterAnswered, async (req, res) => {
     const who = await reviewer(req, res);
     if (!who) return;
     const { p, actorId } = who;
@@ -1240,7 +1245,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.review.notInvitedEmailed : DECIDE_WORDS.review.notInvitedNotEmailed(why) });
   });
 
-  app.post(`${BASE}/:id/invitation`, async (req, res) => {
+  app.post(`${BASE}/:id/invitation`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);

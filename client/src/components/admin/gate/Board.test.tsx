@@ -38,10 +38,13 @@ const PROPOSAL = { proposal: { proposer: "Cy", roles: [{ name: "Operations Stewa
 
 let answers: Record<string, (init?: RequestInit) => Response | Promise<Response>>;
 let posts: Array<{ url: string; body: unknown }>;
+/** What a move's route answers (QA P4-3: the line after the move reads its `letter`). */
+let postAnswer: unknown;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
   posts = [];
+  postAnswer = { success: true, letter: { state: "sent" } };
   answers = {
     "/api/admin/open-proposals": () => json(DESK),
     "/api/governance/waiting-on-me": () => json({ openProposals: [{ id: "op-p3" }], applications: [] }),
@@ -54,7 +57,7 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "POST") {
         posts.push({ url, body: init.body ? JSON.parse(String(init.body)) : null });
-        return json({ ok: true });
+        return json(postAnswer);
       }
       return answers[url] ? answers[url](init) : json({}, 404);
     }),
@@ -184,6 +187,7 @@ describe("the board", () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Ana Early");
     fireEvent.click(container.querySelector('[data-gate-card="op-p1"] [data-gate-move-to="references"]') as HTMLElement);
+    postAnswer = { success: true, answer: "yes", letter: { state: "none" } };
     const panel = await waitFor(() => {
       const p = container.querySelector('[data-gate-move-panel="confirm"]');
       expect(p).toBeTruthy();
@@ -196,8 +200,54 @@ describe("the board", () => {
       fireEvent.click(within(panel).getByRole("button", { name: "Shortlist Ana" }));
     });
     await waitFor(() => expect(posts).toEqual([{ url: "/api/governance/applications/op-p1/shortlist", body: { answer: "yes" } }]));
-    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Ana is shortlisted, and hears by email once References and proposal starts"));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Ana is shortlisted. No letter went yet. Ana hears by email once References and proposal starts"));
     expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("has been told");
+  });
+
+  // ── QA P4-3: the line after a move says the route's answer, never the act's promise ──
+
+  const confirmFirstReply = async (container: HTMLElement) => {
+    fireEvent.click(container.querySelector('[data-gate-card="op-p3"] [data-gate-move-to="review"]') as HTMLElement);
+    return waitFor(() => {
+      const p = container.querySelector('[data-gate-move-panel="confirm"]');
+      expect(p).toBeTruthy();
+      return p as HTMLElement;
+    });
+  };
+
+  it("after a move whose letter did not go, says no email went and why (QA P4-3)", async () => {
+    postAnswer = { success: true, stamped: true, letter: { state: "not_sent", why: "not_set_up" } };
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const panel = await confirmFirstReply(container);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Move Cy on and send the letter" }));
+    });
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No email went to Cy: this village's email is not connected yet, so tell them yourself."));
+    expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("told by email");
+  });
+
+  it("after a move whose answer carries no letter, says it is not known, never 'told'", async () => {
+    postAnswer = { success: true, stamped: true };
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const panel = await confirmFirstReply(container);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Move Cy on and send the letter" }));
+    });
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Whether a letter went to Cy could not be read here."));
+  });
+
+  it("before the move, with the village's email not connected, promises no letter (QA P4-3)", async () => {
+    answers["/api/governance/applications/op-p3/walkthrough"] = () => json({ ...WALK("first_reply", { mayFirstReply: true }), mail: "not_connected" });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const panel = await confirmFirstReply(container);
+    expect(panel.textContent).toContain("Cy: no email can go, because this village's email is not connected. Tell them yourself.");
+    expect(panel.textContent).not.toContain("by email: “");
+    expect(panel.textContent).not.toContain("send the letter");
+    expect(within(panel).getByRole("button", { name: "Move Cy on" })).toBeTruthy();
+    expect(posts).toEqual([]);
   });
 
   it("sends nothing when the move is someone else's", async () => {
