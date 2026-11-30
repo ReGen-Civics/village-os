@@ -314,6 +314,35 @@ describe.skipIf(!DB_CONFIGURED)("harm metric 1: a power moves, and the holder ac
     const refused = await call("PUT", `/api/admin/submissions/${id}/status`, { status: "declined" }, ottoToken);
     expect(refused.status).toBe(401);
   });
+
+  it("keeps the power on the group while it looks after it for the village, and says which vote frees it", async () => {
+    const roles = await call("GET", "/api/roles", undefined, "");
+    const caps: string[] = (roles.json ?? []).find((r: any) => r.id === "steward-circle").capabilities ?? [];
+    expect(caps).toContain("intake.moderate");
+    const without = caps.filter((c) => c !== "intake.moderate");
+
+    const refused = await call("PUT", "/api/admin/roles/steward-circle/capabilities", { capabilities: without });
+    expect(refused.status, refused.text).toBe(409);
+    expect(refused.json.villageHolds).toEqual(["intake.moderate"]);
+    expect(String(refused.json.error)).toContain("Steward Circle looks after this for the village");
+    expect(String(refused.json.error)).toContain("power_return");
+
+    const after = await call("GET", "/api/roles", undefined, "");
+    expect((after.json ?? []).find((r: any) => r.id === "steward-circle").capabilities, "nothing was written")
+      .toContain("intake.moderate");
+    // And the member who holds it still works the queue.
+    const queue = await call("GET", "/api/admin/submissions");
+    const id = String((queue.json?.[0] ?? queue.json?.submissions?.[0])?.id ?? "");
+    expect((await call("PUT", `/api/admin/submissions/${id}/status`, { status: "reviewing" }, kiraToken)).status).toBe(200);
+  });
+
+  it("control: an edit that removes nothing the group holds for the village still saves", async () => {
+    const roles = await call("GET", "/api/roles", undefined, "");
+    const caps: string[] = (roles.json ?? []).find((r: any) => r.id === "steward-circle").capabilities ?? [];
+    const same = await call("PUT", "/api/admin/roles/steward-circle/capabilities", { capabilities: caps });
+    expect(same.status, same.text).toBe(200);
+    expect(same.json.removed).toEqual([]);
+  });
 });
 
 describe.skipIf(!DB_CONFIGURED)("harm metric 2: a founder seated as a steward reaching past it leaves a record the village can read", () => {
@@ -388,6 +417,20 @@ describe.skipIf(!DB_CONFIGURED)("harm metric 2: a founder seated as a steward re
     const queue = await call("GET", "/api/admin/submissions");
     const id = String((queue.json?.[0] ?? queue.json?.submissions?.[0])?.id ?? "");
     expect((await call("PUT", `/api/admin/submissions/${id}/status`, { status: "accepted" })).status).toBe(200);
+  });
+
+  it("control: once the holding went back, the group's list may drop the key, and may carry it again", async () => {
+    const roles = await call("GET", "/api/roles", undefined, "");
+    const caps: string[] = (roles.json ?? []).find((r: any) => r.id === "steward-circle").capabilities ?? [];
+    const dropped = await call("PUT", "/api/admin/roles/steward-circle/capabilities", {
+      capabilities: caps.filter((c) => c !== "intake.moderate"),
+    });
+    expect(dropped.status, dropped.text).toBe(200);
+    expect(dropped.json.removed).toEqual(["intake.moderate"]);
+    const back = await call("PUT", "/api/admin/roles/steward-circle/capabilities", {
+      capabilities: caps, grantedEscalations: ["intake.moderate"],
+    });
+    expect(back.status, back.text).toBe(200);
   });
 });
 

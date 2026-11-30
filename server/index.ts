@@ -59,6 +59,7 @@ import { doorNotice } from "../shared/doorsOpened";
 import {
   assertCapabilityHoldingInvariants,
   capabilityHoldings,
+  groupKeepsHoldingsRefusal, holdingsARemovalWouldStrand,
   moveCapabilityToVillage,
   MOVE_NEEDS_A_VOTE, RETURN_NEEDS_A_VOTE,
   reservedRoleIdRefusal,
@@ -10199,6 +10200,23 @@ async function startServer() {
     const before = ((all[idx] as any).capabilities ?? []) as string[];
     const notHeld = giveOnlyWhatYouHold(may, granted.filter((c) => !before.includes(c)));
     if (notHeld) return res.status(403).json(notHeld);
+    // A key this group holds for the village stays on it until a vote moves
+    // or returns the holding (capabilityHolding.ts). A failed read refuses the
+    // removal: a stranded holding costs more than a retry.
+    const dropping = before.filter((c) => !(granted as string[]).includes(c));
+    if (dropping.length) {
+      let stranded: string[];
+      try {
+        stranded = holdingsARemovalWouldStrand(req.params.id, dropping, await capabilityHoldings(getPool()));
+      } catch (e) {
+        console.error("[roles:capabilities] could not read the village's holdings", e);
+        return res.status(503).json({ error: "Could not check what this group holds for the village. Nothing has changed. Try again in a moment." });
+      }
+      if (stranded.length) {
+        const name = String((all[idx] as any).name ?? req.params.id);
+        return res.status(409).json(groupKeepsHoldingsRefusal(name, stranded, (c) => CAPABILITY_CONSEQUENCE[c as Capability] ?? c));
+      }
+    }
     all[idx] = { ...all[idx], capabilities: granted } as any;
     await rolesRepo.replaceAll(all);
 
