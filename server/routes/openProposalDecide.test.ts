@@ -2047,14 +2047,15 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         expect([403, 404], who).toContain((await fetchAs(fileHref, who)).status);
         expect([403, 404], who).toContain((await fetchAs(voiceHref, who)).status);
       }
-      // An application's page is not one of the doors opened to the connector (the lead, 30 Nov 2026: the desk's list and
-      // Compare): the key gives it no substance,
-      // no file and no voice.
+      // Her own agent through the connector reads the substance and the file, as she may (the lead, 30 Nov 2026: "yes"
+      // to "every person's own agent reads what that person may read"); never the voice, here or at its own door.
       const res = await fetchAs(`/api/governance/open-proposals/${id}`, GUIDE.id, { "x-village-connector": "1" });
-      const body = (await res.json().catch(() => ({}))) as any;
-      expect(JSON.stringify(body)).not.toContain("six years");
-      expect(body.proposal?.attached ?? null).toBeNull();
-      expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).not.toBe(200);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.proposal.attached.files).toHaveLength(1);
+      expect(body.proposal.voice).toBeNull();
+      expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(200);
+      expect((await fetchAs(voiceHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(404);
     });
 
     it("reads the applications desk and plays its recordings; an agent account with the badge and a member without it are refused", async () => {

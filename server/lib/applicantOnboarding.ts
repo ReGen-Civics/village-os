@@ -844,7 +844,7 @@ export async function removeConversationNote(deps: ReviewDeps, ref: string, view
 }
 
 /** One note's file for a reader who may read its conversation, or null for anybody else (the same 404 as a stranger). */
-export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<{ fileName: string; originalName: string } | null> {
+export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<{ fileName: string; originalName: string; kind: string } | null> {
   const pool = deps.getPool();
   const note = await notesRepo.conversationNoteById(pool, ref, id);
   if (!note || !note.fileName) return null;
@@ -856,7 +856,7 @@ export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerI
   // The welcome guide (`applicants.read`, asked by the route) reads every file, never on their own application.
   const guide = !!opts.guide && !s.isApplicant && !s.recused;
   if (!guide && !readsConversation(s, interview.roleId) && !mayHearReflection({ isApplicant: s.isApplicant, recused: s.recused, holdsLaterConversationRole: later }, note.kind)) return null;
-  return { fileName: note.fileName, originalName: note.originalName ?? "file" };
+  return { fileName: note.fileName, originalName: note.originalName ?? "file", kind: String(note.kind) };
 }
 
 /**

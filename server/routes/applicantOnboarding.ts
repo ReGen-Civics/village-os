@@ -48,6 +48,7 @@ import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversatio
 import { letterAnswered, letterSoFar } from "../lib/letterWatch";
 import type { MailReadiness } from "../../shared/letterAnswer";
 import { readsApplicants, writesAsInterviewer, type ApplicantReaderDeps } from "../lib/applicantReaders";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 
 const TOKEN_MAX = 300;
 const MINUTE = 60_000;
@@ -318,6 +319,9 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id, { guide: await guideOf(req) }) : null;
     const where = file ? noteFilePath(file.fileName) : null;
     if (!file || !where || !fs.existsSync(where)) return res.status(404).json(NOT_HERE);
+    // A recording is a person's to hear, never through the connector (the lead, 30 Nov 2026: a person's own agent reads
+    // what they may read; recordings and voice stay off it). The same answer as a file that is not there.
+    if (file.kind === "recording" && cameThroughAnAgent(req)) return res.status(404).json(NOT_HERE);
     const safeName = path.basename(file.originalName).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";
     res.set("Cache-Control", "private, no-store");
     res.set("X-Content-Type-Options", "nosniff");

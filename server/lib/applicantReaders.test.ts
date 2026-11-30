@@ -75,15 +75,14 @@ describe.skipIf(!configured)("readsApplicants, on a real schema", () => {
     expect(await asks(null)).toBe(false);
   });
 
-  it("a read through the holder's own connector counts only where the door opens it (the lead, 30 Nov 2026: the desk and Compare); a write never does", async () => {
+  it("a read through the holder's own connector counts (the lead, 30 Nov 2026: \"yes\" to \"every person's own agent reads what that person may read\"), unless a door says not; a write never does", async () => {
     const viaConnector = { headers: { "x-village-connector": "1" } };
     const viaToken = { headers: {}, agentToken: { id: "t" } };
-    expect(await asks(GUIDE, viaConnector)).toBe(false);
-    expect(await asks(GUIDE, viaToken)).toBe(false);
+    expect(await asks(GUIDE, viaConnector)).toBe(true);
+    expect(await asks(GUIDE, viaToken)).toBe(true);
     viewer = GUIDE;
     const opened = badgeGate(() => pool, () => viewer);
-    expect(await readsApplicants(viaConnector, deps(opened), { connector: true })).toBe(true);
-    expect(await readsApplicants(viaToken, deps(opened), { connector: true })).toBe(true);
+    expect(await readsApplicants(viaConnector, deps(opened), { connector: false })).toBe(false);
     viewer = GUIDE;
     const gate = badgeGate(() => pool, () => viewer);
     expect(await writesAsInterviewer({ headers: {} }, deps(gate))).toBe(true);

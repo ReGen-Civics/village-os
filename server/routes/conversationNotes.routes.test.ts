@@ -511,12 +511,13 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect((await q("SELECT booked_at FROM application_interviews WHERE id = ?", [iv]))[0].booked_at).toBeNull();
     });
 
-    it("through the connector she reads and writes nothing; an agent account with the badge writes and reads nothing", async () => {
+    it("through the connector her own agent reads the walkthrough and writes nothing; an agent account with the badge writes and reads nothing", async () => {
       const id = await confirmed("guide-connector@example.test");
       const iv = await interviewOf(id);
       const criteria = await criteriaOf(id, GUIDE.id);
-      // The walkthrough is not one of the doors opened to the connector (the lead, 30 Nov 2026: the desk's list and Compare).
-      expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(404);
+      // Her own agent reads the walkthrough as far as she may (the lead, 30 Nov 2026: "yes" to "every person's own agent
+      // reads what that person may read") ...
+      expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(200);
       // Every write through it is refused: a note, and a scorecard.
       // main's applicant door refuses a write through the connector before the route (person_only).
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { body: "From my agent." }, GUIDE.id)).status).toBe(403);
@@ -565,8 +566,16 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
         expect(theirs.body.scorecards.mayRead, who).toBe(false);
         expect(theirs.body.scorecards.interviews[0].entries, who).toBeNull();
       }
-      // A conversation's file is not one of the doors opened to the connector (the desk's list and Compare are).
-      expect((await viaConnector("GET", href, undefined, GUIDE.id)).status).toBe(404);
+      // Her own agent through the connector reads a conversation's file as she may (the lead, 30 Nov 2026) ...
+      const viaAgent = await viaConnector("GET", href, undefined, GUIDE.id);
+      expect(viaAgent.status).toBe(200);
+      expect(viaAgent.text).toBe("Every word Iva heard.");
+      // ... but never a recording: recordings and voice stay off the connector. She hears it herself.
+      expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "recording", "ia-call.webm", "RIFFwebm", IA.id)).status).toBe(200);
+      const rec = (await call("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).body.walkthrough.conversations.find((c: any) => c.interviewId === iv).notes.find((n: any) => n.fileName === "ia-call.webm");
+      expect(rec?.fileHref, "the recording is listed to her").toBeTruthy();
+      expect((await call("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
+      expect((await viaConnector("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(404);
     });
   });
 });

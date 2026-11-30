@@ -29,7 +29,7 @@ import { editWaitingLetter, listAllWaitingLetters, proposalById, resolveProposal
 import { plainLetterHtml } from "../lib/letterHtml";
 import { SEND_WORDS, letterTitle, parseLetterEdit, splitLetterTitle } from "../../shared/agentProposals";
 import { kindOfRef } from "../../shared/applicationReview";
-import { welcomesPeople } from "../lib/onboardingRole";
+import { welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
@@ -51,10 +51,14 @@ export function register(app: Express, deps: Deps): void {
    * The admin, or a person holding the welcoming role (`all: false`, applicants' letters only), or null after
    * answering 401.
    */
-  async function admin(req: any, res: any): Promise<{ user: any; all: boolean } | null> {
+  async function admin(req: any, res: any, read = false): Promise<{ user: any; all: boolean } | null> {
     const all = await isAdmin(req);
     const user = await authedUser(req);
-    if (!user || (!all && !(await welcomesPeople(req, getPool(), user)))) {
+    // A read admits the holder's own agent through the connector (the lead, 30 Nov 2026: "yes" to "every person's own
+    // agent reads what that person may read"); an edit, a send or a discard never does, and an agent ACCOUNT is refused
+    // before this by the applicant door (applicantDoorGuard).
+    const welcomes = read ? welcomesPeopleToRead(getPool(), user) : welcomesPeople(req, getPool(), user);
+    if (!user || (!all && !(await welcomes))) {
       res.status(401).json({ error: "auth_required" });
       return null;
     }
@@ -78,7 +82,7 @@ export function register(app: Express, deps: Deps): void {
   };
 
   app.get("/api/admin/letter-drafts", async (req, res) => {
-    const who = await admin(req, res);
+    const who = await admin(req, res, true);
     if (!who) return;
     const pool = getPool();
     const all = await listAllWaitingLetters(pool);

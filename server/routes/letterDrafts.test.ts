@@ -232,7 +232,7 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
     }
   });
 
-    it("reads, edits, sends and discards a letter to an applicant; never a member without the role, an agent seated in it, or the connector", async () => {
+    it("reads, edits, sends and discards a letter to an applicant; never a member without the role or an agent seated in it; her own agent reads and changes nothing", async () => {
       const id = await draft(REF);
       const other = await draft(REF, "decision");
       const doors = (letter: string) =>
@@ -245,8 +245,14 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
         expect(agent.body, `${AGENT.id} ${m} ${p}`).toMatchObject({ error: "agent_account" });
       }
       state.viewer = WELCOMER.id;
+      // Her own agent through the connector reads the letters, as she may (the lead, 30 Nov 2026: "yes" to "every person's
+      // own agent reads what that person may read"), and changes none of them: the applicant door refuses a write first.
       const viaConnector = await fetch(`${base}/api/admin/letter-drafts`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-      expect(viaConnector.status).toBe(401);
+      expect(viaConnector.status).toBe(200);
+      const editViaConnector = await fetch(`${base}/api/admin/letter-drafts/${id}`, { method: "PUT", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ subject: "x", body: BODY }) }); // module-review-ok: a test calling its own local server, never an outside host
+      expect(editViaConnector.status).toBe(403);
+      const sendViaConnector = await fetch(`${base}/api/admin/letter-drafts/${id}/send`, { method: "POST", headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
+      expect(sendViaConnector.status).toBe(403);
       expect(state.sent).toEqual([]);
 
       const list = await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id);
