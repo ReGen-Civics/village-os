@@ -104,6 +104,28 @@ export async function gapsShown(page) {
 }
 
 /**
+ * What a step that will not let the walk on is holding, read off the page: each box on the step and whether it is
+ * ticked, each field that is still empty or marked invalid, and the Continue button's own state. Words, for the trace.
+ */
+export async function heldWhy(page) {
+  const step = await stepNow(page);
+  const scope = step ? page.locator(`[data-stone="${step}"]`) : page.locator("[data-open-proposal]");
+  const read = await scope
+    .first()
+    .evaluate((root) => {
+      const label = (el) => ((el.labels && el.labels[0] ? el.labels[0].innerText : "") || el.getAttribute("aria-label") || el.name || el.id || el.tagName).replace(/\s+/g, " ").trim().slice(0, 60);
+      const boxes = Array.from(root.querySelectorAll("input[type=checkbox], input[type=radio]")).map((b) => `${label(b)}=${b.checked ? "on" : "off"}${b.disabled ? " (disabled)" : ""}`);
+      const empty = Array.from(root.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), textarea, select"))
+        .filter((f) => !f.value || f.getAttribute("aria-invalid") === "true")
+        .map((f) => `${label(f)}${f.getAttribute("aria-invalid") === "true" ? " (invalid)" : " (empty)"}`);
+      const next = document.querySelector("[data-stone-next]");
+      return { boxes, empty, next: next ? `${next.disabled || next.getAttribute("aria-disabled") === "true" ? "disabled" : "enabled"} "${next.innerText.replace(/\s+/g, " ").trim().slice(0, 40)}"` : "absent", alerts: Array.from(document.querySelectorAll("[role=alert]")).map((a) => a.innerText.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3) };
+    })
+    .catch((e) => ({ boxes: [], empty: [], next: `unread (${String(e?.message ?? e).split("\n")[0].slice(0, 80)})`, alerts: [] }));
+  return [`held on ${step}: boxes ${read.boxes.join(", ") || "none"}; empty or invalid ${read.empty.join(", ") || "none"}; Continue ${read.next}; alerts ${read.alerts.join(" | ") || "none"}`];
+}
+
+/**
  * Walk to Review & submit, filling as it goes, then Send. `onStep` is called on each step before Continue (a check
  * can look at the step there). Returns the steps walked and how it ended: "sent" (the page's Check your email or
  * Confirmed screen), "held" (a step kept a complete applicant back, with the gaps it listed), or "error".
@@ -112,11 +134,16 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
   const walked = [];
   let followed = 0;
   const held = [];
+  // What each press did, in order, so a walk that ends held says where and why (#2150, main at 531d84f0f: Firefox
+  // ended "held after about, value, terms, first, review" with nothing listed, and nothing else to go on).
+  const trace = [];
+  const pane = () => page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "");
   for (let press = 0; press < maxPresses; press++) {
     const step = await stepNow(page);
     if (!step) break;
     if (!walked.includes(step)) walked.push(step);
-    await fillStep(page, who);
+    const filled = await fillStep(page, who);
+    trace.push(`${step}${(await pane()) ? `/${await pane()}` : ""}: filled ${filled}`);
     if (onStep) await onStep(step);
     if (step === "review") {
       if (!send) return { ended: "review", walked, gaps: [] };
@@ -128,29 +155,36 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
         .first()
         .waitFor({ state: "visible", timeout: 30000 })
         .then(() => true, () => false);
-      if (done) return { ended: "sent", walked, gaps: [], heldAtReview: held };
+      if (done) return { ended: "sent", walked, gaps: [], heldAtReview: held, trace };
       const gaps = await gapsShown(page);
       // Review lists what is missing, each line a link to its step and field, as a person would press it. Follow the
       // first one, fill that step, and walk on again; give up after a few, and report what the page still listed.
       const link = page.locator("[data-problems]:visible a, [data-problems]:visible button").first();
+      trace.push(`review: Send held, listing ${JSON.stringify(gaps.slice(0, 4))}`);
       if (followed < 3 && (await link.count())) {
         followed++;
         held.push(...gaps.slice(1));
+        const said = (await link.innerText().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 80);
+        const to = (await link.getAttribute("href").catch(() => null)) ?? (await link.getAttribute("data-problem-step").catch(() => null)) ?? "";
         await link.click();
         await page.waitForTimeout(300);
+        trace.push(`followed "${said}"${to ? ` (${to})` : ""} to ${await stepNow(page)}${(await pane()) ? `/${await pane()}` : ""}`);
         continue;
       }
-      return { ended: "held", walked, gaps };
+      return { ended: "held", walked, gaps, trace };
     }
-    const before = `${step}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
+    const before = `${step}:${await pane()}`;
     await page.locator("[data-stone-next]").first().click();
     await page.waitForTimeout(250);
-    const after = `${await stepNow(page)}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
+    const after = `${await stepNow(page)}:${await pane()}`;
+    trace.push(`Continue: ${before} to ${after}`);
     if (after === before) {
       // One more fill in case Continue revealed a field (a follow-up question), then give up on this step.
       const more = await fillStep(page, who);
-      if (!more) return { ended: "held", walked, gaps: await gapsShown(page) };
+      const gaps = await gapsShown(page);
+      trace.push(`stayed on ${before}; filled ${more} more; the page listed ${JSON.stringify(gaps.slice(0, 4))}`);
+      if (!more) return { ended: "held", walked, gaps, trace: [...trace, ...(await heldWhy(page))] };
     }
   }
-  return { ended: "error", walked, gaps: await gapsShown(page) };
+  return { ended: "error", walked, gaps: await gapsShown(page), trace };
 }

@@ -236,7 +236,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         },
       });
       if (walked.ended !== "sent") {
-        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
+        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; the walk: ${(walked.trace ?? []).slice(-12).join(" > ")}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
         return;
       }
       if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
