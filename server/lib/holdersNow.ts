@@ -69,7 +69,7 @@ export interface HolderReads {
    */
   agentIds(): Promise<readonly string[]>;
   /**
-   * Every live title and direct grant (`power_grants`, 9999_power_sources). Required for
+   * Every live title and direct grant (`power_grants`, 0446_titles_and_direct_grants). Required for
    * the reason `agentIds` is: a count that left these out would say nobody holds a power
    * a steward holds by title.
    */

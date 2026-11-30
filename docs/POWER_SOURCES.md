@@ -152,7 +152,7 @@ What becomes of today's four meanings under A: the title is the steward; the `st
 an org seat called "... Steward" is a role like any other; a founder is a founder, a title of its
 own.
 
-**The tables, sketched** (one expand-only migration, `9999_power_sources`, written later and
+**The tables, sketched** (one expand-only migration, `0446_titles_and_direct_grants`, written later and
 renumbered by the integrator; new tables only, so the previous release reads and writes as before):
 
 ```
@@ -367,7 +367,7 @@ the order of building; each step names what it changes and what its proof shows.
 1. **The agent mask on the holder count** (#1934). Changes nobody's power. The proof: no gained
    or lost power; the only differences are agent accounts' `counted` flags and the holder-door
    standing that reads them.
-2. **The new tables, read by every reader at once** (`9999_power_sources`). Create
+2. **The new tables, read by every reader at once** (`0446_titles_and_direct_grants`). Create
    `person_titles`, `power_grants` and `power_events`, and add the live grant rows to the gate's
    context (the role plane, `capabilityCtx`), to the holder count (`liveHoldersNow`,
    `leftEmptyByRemovalNow`) and to the snapshot, all through one rule

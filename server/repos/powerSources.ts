@@ -1,5 +1,5 @@
 /**
- * `person_titles` and `power_grants` (9999_power_sources): the reads.
+ * `person_titles` and `power_grants` (0446_titles_and_direct_grants): the reads.
  *
  * A power reaches a person through a title's grant or a direct grant here, and
  * `server/lib/powerSources.ts` decides which rows count (docs/POWER_SOURCES.md

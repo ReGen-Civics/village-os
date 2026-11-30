@@ -3,7 +3,7 @@
  * 2.1 to 2.3; the lead, 28 Nov 2026: "if someone gets a badge or title they keep
  * that power until taken away").
  *
- * The rows live in `power_grants` (9999_power_sources, read by
+ * The rows live in `power_grants` (0446_titles_and_direct_grants, read by
  * server/repos/powerSources.ts). Every reader that answers "who holds a power"
  * asks THIS function about them, so the gate, the holder count and the proof
  * snapshot cannot disagree about a grant:

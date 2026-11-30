@@ -1,5 +1,5 @@
 /**
- * TITLE AND DIRECT GRANTS, against the real tables (9999_power_sources;
+ * TITLE AND DIRECT GRANTS, against the real tables (0446_titles_and_direct_grants;
  * docs/POWER_SOURCES.md 2.3).
  *
  * Nothing in the product writes these tables yet, so every row here is a
