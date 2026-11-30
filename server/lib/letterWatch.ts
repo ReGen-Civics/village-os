@@ -53,6 +53,15 @@ export async function withLetterWatch<T>(fn: () => Promise<T>) {
 }
 
 /**
+ * What became of the applicant letters this request has posted SO FAR, for a handler whose own words depend on it (a
+ * message that says a letter went must not be said when none did). Null outside a watch.
+ */
+export function letterSoFar(): ReturnType<typeof letterAnswerOf> | null {
+  const notes = watch.getStore();
+  return notes ? letterAnswerOf(notes) : null;
+}
+
+/**
  * The middleware: the handler after it runs inside a watch, and a successful JSON object answer gains `letter`.
  * Put it before the handler: `app.post(path, letterAnswered, handler)`.
  */

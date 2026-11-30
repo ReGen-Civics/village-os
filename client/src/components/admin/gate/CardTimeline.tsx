@@ -1,0 +1,186 @@
+/**
+ * ONE APPLICANT'S STORY, ON THEIR CARD (the lead, 30 Nov 2026: "make sure we can see, track, interact, and engage with
+ * applications and applicants in an easy way and track every point of interaction in this process").
+ *
+ * One press opens it. It reads `GET /api/admin/gate-cards/:ref/timeline` (server/lib/applicantTimeline.ts): every point
+ * the platform recorded, in order, with who did it and when, and what became of each letter. Its readers are the card's
+ * own; the server refuses an agent account before this is drawn. It holds no score, level, reason or note's words, and
+ * nothing here ranks or judges anyone.
+ *
+ * Its head says who the application waits on and since when, in plain words, from the card's own "whose move" and the
+ * story's last entry. Its foot carries the common acts, one press each: open the application, move it on (the card's
+ * own Move to, beside it), note (the card's comment box, beside it) and decide (the application's decide panel).
+ */
+import "./gate.css";
+import { useCallback, useState, type MouseEvent } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { gameFetch } from "@/lib/gameApi";
+import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
+
+type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
+
+const DAY = 86_400_000;
+
+/**
+ * On a card every part is drawn. On the one-application page (ApplicationPath) the page itself is the application and its
+ * Next act panel already says whose move it is, so `waitingOn` and the doors are left out and only the story is drawn.
+ */
+export default function CardTimeline({ cardRef, first, waitingOn, yours = false, door, decide }: { cardRef: string; first: string; waitingOn?: string; yours?: boolean; door?: Door; decide?: Door }) {
+  const { t } = useLingui();
+  const [open, setOpen] = useState(false);
+  const [read, setRead] = useState<ApplicantTimeline | null | "failed" | "refused">(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await gameFetch(`/api/admin/gate-cards/${encodeURIComponent(cardRef)}/timeline`, { method: "GET", cache: "no-store" });
+      if (res.status === 401 || res.status === 403) return setRead("refused");
+      const body = res.ok ? await res.json() : null;
+      setRead(body?.timeline && Array.isArray(body.timeline.entries) ? (body.timeline as ApplicantTimeline) : "failed");
+    } catch {
+      setRead("failed");
+    }
+  }, [cardRef]);
+
+  const fmt = (iso: string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const name = (read && typeof read === "object" && read.first) || first || t({ message: "the applicant", context: "admin gate story, the applicant when their name is not known or was taken off" });
+
+  const LETTER: Record<LetterKind, string> = {
+    confirm: t({ message: "confirm your address", context: "admin gate story, the name of a letter to the applicant" }),
+    again: t({ message: "you applied again", context: "admin gate story, the name of a letter to the applicant" }),
+    status: t({ message: "where your application is", context: "admin gate story, the name of a letter to the applicant" }),
+    first_reply: t({ message: "the first reply", context: "admin gate story, the name of a letter to the applicant" }),
+    conversation: t({ message: "a conversation to book", context: "admin gate story, the name of a letter to the applicant" }),
+    consent: t({ message: "the circle is asked", context: "admin gate story, the name of a letter to the applicant" }),
+    terms: t({ message: "changed terms", context: "admin gate story, the name of a letter to the applicant" }),
+    references: t({ message: "references", context: "admin gate story, the name of a letter to the applicant" }),
+    stage: t({ message: "the next step", context: "admin gate story, the name of a letter to the applicant" }),
+    nudge: t({ message: "a reminder to book", context: "admin gate story, the name of a letter to the applicant" }),
+    to_circle_ready: t({ message: "ready to send it on", context: "admin gate story, the name of a letter to the applicant" }),
+    invited: t({ message: "an invitation to talk", context: "admin gate story, the name of a letter to the applicant" }),
+    not_invited: t({ message: "not invited", context: "admin gate story, the name of a letter to the applicant" }),
+    declined: t({ message: "a kind no", context: "admin gate story, the name of a letter to the applicant" }),
+    adopted: t({ message: "accepted", context: "admin gate story, the name of a letter to the applicant" }),
+    closed: t({ message: "closed", context: "admin gate story, the name of a letter to the applicant" }),
+    other: t({ message: "a letter", context: "admin gate story, the name of a letter to the applicant" }),
+  };
+
+  /** One entry in words. Keyed by the event union, so an event the server adds cannot draw an empty line. */
+  const say = (e: TimelineEntry): string => {
+    const by = e.by ?? t({ message: "Someone", context: "admin gate story, a person the record does not name" });
+    const n = e.n ?? 0;
+    const role = e.role ?? "";
+    const SAY: Record<TimelineEvent, () => string> = {
+      submitted: () => t({ message: `${name} applied.`, context: "admin gate story" }),
+      confirmed: () => t({ message: `${name} confirmed their address.`, context: "admin gate story" }),
+      first_reply: () => t({ message: `${by} sent the first reply.`, context: "admin gate story" }),
+      invited: () => t({ message: `${by} invited ${name} to the conversations.`, context: "admin gate story" }),
+      not_invited: () => t({ message: `${by} answered our review: not invited.`, context: "admin gate story" }),
+      conversation_opened: () => (role ? t({ message: `Conversation ${n} opened, with ${role}.`, context: "admin gate story" }) : t({ message: `Conversation ${n} opened.`, context: "admin gate story" })),
+      conversation_booked: () => {
+        const when = e.when ? fmt(e.when) : "";
+        if (e.actor === "applicant") return t({ message: `${name} booked conversation ${n} for ${when}.`, context: "admin gate story" });
+        if (e.actor === "person") return t({ message: `${by} set conversation ${n} for ${when}.`, context: "admin gate story" });
+        return t({ message: `Conversation ${n} is booked for ${when}.`, context: "admin gate story" });
+      },
+      conversation_written: () => t({ message: `${by} wrote up conversation ${n}.`, context: "admin gate story" }),
+      conversation_skipped: () => t({ message: `Conversation ${n} was skipped: everyone who holds its role stepped out.`, context: "admin gate story" }),
+      conversations_done: () => t({ message: "Every conversation is written up.", context: "admin gate story" }),
+      stepped_out: () => t({ message: `${by} stepped out of this review.`, context: "admin gate story" }),
+      conversation_note: () => (n ? t({ message: `${by} added a note to conversation ${n}.`, context: "admin gate story" }) : t({ message: `${by} added a conversation note.`, context: "admin gate story" })),
+      shortlisted: () => t({ message: `${by} shortlisted ${name}.`, context: "admin gate story" }),
+      not_shortlisted: () => t({ message: `${by} answered the shortlist: not shortlisted.`, context: "admin gate story" }),
+      references_asked: () => t({ message: `${by} asked for references.`, context: "admin gate story" }),
+      references_given: () => {
+        const count = e.count ?? 0;
+        return count ? t({ message: `${name} gave ${count} references.`, context: "admin gate story" }) : t({ message: `${name} gave their references.`, context: "admin gate story" });
+      },
+      reference_followed_up: () => t({ message: `${by} followed up a reference.`, context: "admin gate story" }),
+      refined: () => t({ message: `${name} refined their proposal.`, context: "admin gate story" }),
+      sent_to_circle: () => (e.actor === "applicant" ? t({ message: `${name} sent the proposal to the circle.`, context: "admin gate story" }) : t({ message: `${by} sent the proposal to the circle.`, context: "admin gate story" })),
+      consent_asked: () => t({ message: "The circle was asked to consent.", context: "admin gate story" }),
+      consented: () => t({ message: `${by} consented.`, context: "admin gate story" }),
+      objected: () => t({ message: `${by} objected.`, context: "admin gate story" }),
+      terms_offered: () => t({ message: `${by} offered changed terms (version ${n}).`, context: "admin gate story" }),
+      terms_answered: () => t({ message: `${name} answered the terms.`, context: "admin gate story" }),
+      start_now: () => t({ message: `${by} chose to start now.`, context: "admin gate story" }),
+      adopted: () => (e.by ? t({ message: `${by} accepted ${name}.`, context: "admin gate story" }) : t({ message: `${name} was accepted.`, context: "admin gate story" })),
+      declined: () => (e.by ? t({ message: `${by} declined the application.`, context: "admin gate story" }) : t({ message: "The application was declined.", context: "admin gate story" })),
+      withdrawn: () => (e.actor === "applicant" ? t({ message: `${name} withdrew.`, context: "admin gate story" }) : t({ message: "The application was withdrawn.", context: "admin gate story" })),
+      closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),
+      invitation_made: () => t({ message: `${by} made ${name}'s invitation.`, context: "admin gate story" }),
+      invitation_remade: () => t({ message: `${by} made ${name}'s invitation again.`, context: "admin gate story" }),
+      invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),
+      letter: () => {
+        const kind = LETTER[e.letter ?? "other"];
+        if (e.letterState === "sent") return t({ message: `Letter to ${name} (${kind}): sent.`, context: "admin gate story, a letter the post office took" });
+        if (e.letterState === "queued") return t({ message: `Letter to ${name} (${kind}): waiting to be sent.`, context: "admin gate story, a letter waiting in the outbox" });
+        if (e.letterWhy === "not_set_up") return t({ message: `Letter to ${name} (${kind}): not sent, because email is not connected.`, context: "admin gate story, a letter that did not go" });
+        return t({ message: `Letter to ${name} (${kind}): not sent.`, context: "admin gate story, a letter that did not go" });
+      },
+      voted: () => (e.vote === "down" ? t({ message: `${by} voted down.`, context: "admin gate story" }) : t({ message: `${by} voted up.`, context: "admin gate story" })),
+      commented: () => t({ message: `${by} commented on the card.`, context: "admin gate story" }),
+      cleared: () => t({ message: "The review's notes and scorecards were cleared, as the village keeps them only so long.", context: "admin gate story" }),
+    };
+    return SAY[e.event]();
+  };
+
+  // Who it waits on, and since the last thing that happened.
+  const entries = read && typeof read === "object" ? read.entries : [];
+  const last = entries.length ? entries[entries.length - 1] : null;
+  const days = last ? Math.max(0, Math.floor((Date.now() - Date.parse(last.at)) / DAY)) : 0;
+  const since = last ? fmt(last.at) : "";
+
+  return (
+    <details
+      className="gate-comments gate-story"
+      data-gate-story={cardRef}
+      onToggle={(ev) => {
+        const isOpen = (ev.currentTarget as HTMLDetailsElement).open;
+        setOpen(isOpen);
+        if (isOpen && read === null) void load();
+      }}
+    >
+      <summary className="gate-open" data-gate-story-open="">
+        <Trans context="admin gate card, open the applicant's whole story">Story</Trans>
+      </summary>
+      {open ? (
+        <div className="gate-comments-body">
+          {read === null ? (
+            <p className="gate-note" role="status"><Trans context="admin gate story, loading">Loading…</Trans></p>
+          ) : read === "refused" ? (
+            <p className="gate-note"><Trans context="admin gate story, not for this reader">This story is for the people who see the cards.</Trans></p>
+          ) : read === "failed" ? (
+            <p className="gate-note" role="alert"><Trans context="admin gate story, did not load">The story did not load.</Trans></p>
+          ) : (
+            <>
+              {waitingOn !== undefined ? (
+              <p className="gate-card-line" data-gate-story-waiting="">
+                {yours
+                  ? days
+                    ? t({ message: `It waits on you, ${days} days since the last step (${since}).`, context: "admin gate story, who the application waits on and for how long" })
+                    : t({ message: `It waits on you, since today (${since}).`, context: "admin gate story, who the application waits on, today" })
+                  : days
+                  ? t({ message: `It waits on ${waitingOn}, ${days} days since the last step (${since}).`, context: "admin gate story, who the application waits on and for how long" })
+                  : t({ message: `It waits on ${waitingOn}, since today (${since}).`, context: "admin gate story, who the application waits on, today" })}
+              </p>
+              ) : null}
+              <ol className="gate-story-list" data-gate-story-list="">
+                {entries.map((e, i) => (
+                  <li key={`${e.event}-${e.at}-${i}`} className="gate-story-item" data-gate-story-event={e.event}>
+                    <span className="gate-card-line">{fmt(e.at)}</span> <span>{say(e)}</span>
+                  </li>
+                ))}
+              </ol>
+              {door && decide ? (
+              <p className="gate-card-acts" data-gate-story-acts="">
+                <a className="gate-open" {...door} data-gate-story-act="open"><Trans context="admin gate story, open the application, one press">Open the application</Trans></a>
+                <a className="gate-open" {...decide} data-gate-story-act="decide"><Trans context="admin gate story, go to the decision, one press">Decide</Trans></a>
+              </p>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+    </details>
+  );
+}

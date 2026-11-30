@@ -39,6 +39,7 @@ import { boardOf, mayDropOn, nextStage } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, type GateCardsRead } from "@shared/gateCards";
 import CardVotes from "./CardVotes";
+import CardTimeline from "./CardTimeline";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
@@ -351,6 +352,9 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   );
 }
 
+/** The application's own decide panel: its page, at the panel that holds the decision (one press from the story). */
+const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-panel`, onClick: () => undefined });
+
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
 type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void };
 
@@ -383,6 +387,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
       </p>
       <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+      <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
       <div className="gate-card-acts">
         {movable ? (
           <details className="gate-move" data-gate-move="">
@@ -408,6 +413,7 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
       <p className="gate-card-name">{chip.name}</p>
       {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
       <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+      <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
       <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
     </li>
   );
