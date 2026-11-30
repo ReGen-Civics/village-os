@@ -18,7 +18,7 @@ This page gives the steps. It holds no host address: each village keeps its own 
 | Image | `ghcr.io/speaches-ai/speaches:0.8.3-cpu` |
 | Pinned by digest | `ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8` (the multi-platform index for `0.8.3-cpu`, built 19 Sep 2025; amd64 and arm64) |
 | Port | 8000 (`UVICORN_PORT`) |
-| Volume | `/home/ubuntu/.cache/huggingface`: the downloaded models. Without it, every restart downloads them again. |
+| Volume | `/home/ubuntu/.cache/huggingface`: the downloaded models. Without it, every restart downloads them again. | <!-- public-tree-ok: the speech server image's own model cache inside its container (its HOME), not anybody's machine -->
 | CPU | 4 cores. The server uses as many as `WHISPER__CPU_THREADS` says. |
 | Memory | 2 GB for `Systran/faster-whisper-small`, 1 GB for `Systran/faster-whisper-base`. These are estimates, not measurements: watch the first days and lower or raise. |
 | Public address | **https, on a public name** (the host's own domain for the service). |
