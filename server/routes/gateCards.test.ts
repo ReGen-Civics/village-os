@@ -287,6 +287,33 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(JSON.parse(step.detail_json)).toEqual({ how: "declined" });
   });
 
+  it("who decided, who booked and who made an invitation again leave with an erased member, and all of them when the review is cleared", async () => {
+    const id = await confirmed("gc-story-forget@example.test");
+    const at = new Date();
+    // The three kinds of step this change records, each naming a person as its actor.
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'decided', '', ?, ?, ?), (?, 'booked', '1:1', ?, ?, ?), (?, 'reissued', '1', ?, ?, NULL)", [
+      id, at, FOUNDER.id, JSON.stringify({ how: "declined" }),
+      id, at, MOD.id, JSON.stringify({ position: 1, at: at.toISOString(), by: "team" }),
+      id, at, MOD.id,
+    ]);
+    const actors = async () => (await q("SELECT kind, actor_user_id FROM application_steps WHERE application_ref = ? AND kind IN ('decided', 'booked', 'reissued') ORDER BY kind", [id])).map((r: any) => [r.kind, r.actor_user_id]);
+    // An erased member: their name leaves the steps they took; nobody else's does.
+    await forgetMemberReview(pool, MOD.id, new Date());
+    expect(await actors()).toEqual([["booked", null], ["decided", FOUNDER.id], ["reissued", null]]);
+    // No id rides in a detail either.
+    const details = (await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind IN ('decided', 'booked')", [id])).map((r: any) => String(r.detail_json));
+    for (const d of details) {
+      expect(d).not.toContain(FOUNDER.id);
+      expect(d).not.toContain(MOD.id);
+    }
+    // The review cleared: every actor goes.
+    await clearReviewOf(pool, [id], new Date());
+    expect(await actors()).toEqual([["booked", null], ["decided", null], ["reissued", null]]);
+    // And the story then names nobody for them.
+    const entries = (await timeline(id, FOUNDER.id)).body.timeline.entries as any[];
+    for (const ev of ["declined", "conversation_booked", "invitation_remade"]) expect(entries.find((e) => e.event === ev)).toMatchObject({ by: null });
+  });
+
   it("the timeline answers only the card's readers: an agent account, a plain member and a stranger get nothing", async () => {
     const id = await confirmed("gc-story-who@example.test");
     expect((await timeline(id, AGENT.id)).status).toBe(403);
