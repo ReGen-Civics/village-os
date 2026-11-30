@@ -40,6 +40,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.32 (2026-11-30)
+
+### What changed for your village
+
+- **A booking link reaches an applicant only after a shortlist.** Every letter, reminder, the status page and "I've booked it" now ask one rule: a booking link appears only once the proposal is shortlisted (on the review-first track, once the team invites), never after a no and never once decided.
+- **Long dictations are written in pieces as you speak.** A recording is sent to the server every 30 seconds, so a five-minute take is written seconds after you stop, where it used to take most of a minute. Limits count the take once, and nothing is kept.
+- **Your own agent can draft letters** for a live proposal you deal with at the Gate, through the connector, without waiting on the village's AI approval. Agent accounts still cannot.
+- **Your own agent can read the forms queue** through the connector. Every write there stays a person's.
+- **Publishing an organisation draft is a person's press.** An agent or the connector is refused at every door that publishes a chart draft.
+- **Contacts name roles, never people,** in two places in the platform's own docs and tests.
+- **Dependencies:** lucide-react, unpdf and viem updated; three GitHub Actions updated; a test library updated.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.31 is safe.
+
+---
+
 ## 1.4.31 (2026-11-30)
 
 ### What changed for your village
