@@ -25,7 +25,7 @@ beforeEach(() => {
   });
 });
 
-const unproven = { id: "a", data: { email: "x@example.org" } };
+const unproven = { id: "a", data: { identity: "unverified" } };
 const proven = { id: "b", data: { identity: "visitor", provenEmail: "x@example.org" } };
 const account = { id: "c", userId: "u1", data: {} };
 

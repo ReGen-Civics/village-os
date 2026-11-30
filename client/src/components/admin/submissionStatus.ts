@@ -15,8 +15,10 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { JOIN_ANSWER_WORDS, JOIN_REQUEST_TYPE } from "@shared/joinAnswers";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { INVESTOR_INTEREST_FORM } from "@shared/investorInterest";
-import { namesAHolder, type InterestRow } from "@/components/admin/stage/investorList";
+import { INVESTOR_INTEREST_FORM, namesAHolder } from "@shared/investorInterest";
+
+/** The parts of a stored answer the warning reads. */
+export type InterestRow = { userId?: string | null; data?: { identity?: unknown; provenEmail?: unknown } | null };
 
 /**
  * THE WARNING BEFORE AN INVESTOR FORM IS ACCEPTED THAT LETS NOBODY IN (the lead, 30 Nov 2026: "warn before accepting an
