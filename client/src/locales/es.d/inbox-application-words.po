@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+# needs-native-review: the one count's line, proposals none of which wait on the reader, 2026-11-30
+msgctxt "the one count: proposals this reader may read are listed, and none waits on them"
+msgid "{applications, plural, one {# proposal is listed for you to read; it does not wait on you.} other {# proposals are listed for you to read; none waits on you.}}"
+msgstr "{applications, plural, one {# propuesta está en la lista para que la leas; no espera de ti.} other {# propuestas están en la lista para que las leas; ninguna espera de ti.}}"
+
+# needs-native-review: the one count's line, proposals some of which wait on the reader, 2026-11-30
+msgctxt "the one count: proposals are listed and never counted, some of them waiting on this reader"
+msgid "{applications, plural, one {# proposal is listed, and is not counted.} other {# proposals are listed, and are not counted.}}"
+msgstr "{applications, plural, one {# propuesta está en la lista, y no se cuenta.} other {# propuestas están en la lista, y no se cuentan.}}"
+
+# needs-native-review: the one count's line, how many listed proposals wait on the reader, 2026-11-30
+msgctxt "the one count: how many of the listed proposals wait on this reader"
+msgid "{yours, plural, one {# of them waits on you.} other {# of them wait on you.}}"
+msgstr "{yours, plural, one {# de ellas espera de ti.} other {# de ellas esperan de ti.}}"

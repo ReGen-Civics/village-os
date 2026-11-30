@@ -105,7 +105,7 @@ describe("the queues that sat on pages of their own, read as each person behind 
     // Forum and message reports are one queue of two.
     expect(body.sections.find((s: any) => s.source === "report")).toMatchObject({ count: 2, more: false });
     // Each is one decision in the one count. The settled departure is not waiting.
-    expect(body.counts).toEqual({ decisions: 4, applications: 0, blocked: 0, unknown: [], waiting: 4 });
+    expect(body.counts).toEqual({ decisions: 4, applications: 0, applicationsYours: 0, blocked: 0, unknown: [], waiting: 4 });
     // Every one of the five routes was read as the admin, and as nobody else.
     const five = ["/api/admin/forum/reports", "/api/admin/messages/reports", "/api/places/reports", "/api/admin/exits", "/api/admin/visitors/invitations"];
     for (const path of five) expect(asked.filter((a) => a.path === path).map((a) => a.who), path).toEqual(["admin"]);
