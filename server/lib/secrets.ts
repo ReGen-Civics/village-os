@@ -144,6 +144,9 @@ const BASE_SECRET_KEYS = [
   // The same, for Groq's speech-to-text, which has a free tier and is the
   // first one "auto" asks (the lead, 17 Nov 2026: "preferably free").
   "voice_transcription_groq_key",
+  // The village's own speech server's key (the lead, 30 Nov 2026: self-hosted), when the server asks for one; its
+  // address is typed beside the choice under Integrations. No host variable: an admin sets it, sealed.
+  "voice_transcription_selfhosted_key",
   // The portal entrance's human check (the lead, 24 Nov 2026): Cloudflare Turnstile's secret,
   // typed under Admin, Integrations. Its site key is public by design and lives in the dial
   // `entrance.turnstile_site_key`. No host variable: an admin sets it, sealed.
@@ -209,6 +212,7 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   dns_zone_token: null,
   voice_transcription_key: null,
   voice_transcription_groq_key: null,
+  voice_transcription_selfhosted_key: null,
   turnstile_secret_key: null,
   brevo_api_key: null,
   entrance_pass_token: null,

@@ -442,6 +442,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "key.assistant_api_key",
   "key.voice_transcription_key",
   "key.voice_transcription_groq_key",
+  "key.voice_transcription_selfhosted_key",
   "key.turnstile_secret_key",
   "key.entrance_pass_token",
   "key.brevo_api_key",
