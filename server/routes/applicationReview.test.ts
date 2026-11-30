@@ -553,7 +553,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         expect(JSON.stringify(await status())).not.toContain("unsure");
         // Shortlisted, the next conversation's link rides on the References letter, which waits for the ask (QA round 5).
         expect((await call("POST", `/api/governance/applications/${id}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
-        const letter = state.sent.slice(sentBefore).find((m) => m.text.includes(IB_LINK));
+        const letter = state.sent.slice(sentBefore).find((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`);
         expect(letter?.text).toContain(`Data Role: ${IB_LINK}`);
         expect(letter?.text).not.toContain(IB.email);
         expect(letter?.text).not.toContain("Ivo");
