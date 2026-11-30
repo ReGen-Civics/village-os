@@ -110,6 +110,8 @@ export async function gapsShown(page) {
  */
 export async function walkAndSend(page, who, { onStep, send = true, maxPresses = 20 } = {}) {
   const walked = [];
+  let followed = 0;
+  const held = [];
   for (let press = 0; press < maxPresses; press++) {
     const step = await stepNow(page);
     if (!step) break;
@@ -126,8 +128,19 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
         .first()
         .waitFor({ state: "visible", timeout: 30000 })
         .then(() => true, () => false);
-      if (done) return { ended: "sent", walked, gaps: [] };
-      return { ended: "held", walked, gaps: await gapsShown(page) };
+      if (done) return { ended: "sent", walked, gaps: [], heldAtReview: held };
+      const gaps = await gapsShown(page);
+      // Review lists what is missing, each line a link to its step and field, as a person would press it. Follow the
+      // first one, fill that step, and walk on again; give up after a few, and report what the page still listed.
+      const link = page.locator("[data-problems]:visible a, [data-problems]:visible button").first();
+      if (followed < 3 && (await link.count())) {
+        followed++;
+        held.push(...gaps.slice(1));
+        await link.click();
+        await page.waitForTimeout(300);
+        continue;
+      }
+      return { ended: "held", walked, gaps };
     }
     const before = `${step}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
     await page.locator("[data-stone-next]").first().click();

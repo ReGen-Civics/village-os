@@ -208,6 +208,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
         return;
       }
+      if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
       const sentText = await page.locator("[data-threshold]").first().innerText();
       record(p.label, "apply", sentText.includes(who.email) ? "passed" : "failed", `sent after ${walked.walked.join(" > ")}; the screen says: ${sentText.replace(/\s+/g, " ").slice(0, 160)}`);
       await page.close();
@@ -233,6 +234,18 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         }
         const statusHref = await cp.locator("[data-status-link]").first().getAttribute("href").catch(() => null);
         record(p.label, "confirm", "passed", `"${drawn.h1}"; a status link ${statusHref ? "is" : "is NOT"} on the screen`);
+        // The same link opened again, as a person does from their mail a day later to find where things stand.
+        {
+          const again = await fresh.newPage();
+          await again.goto(confirmUrl, { waitUntil: "load", timeout: STEP_MS });
+          await again.waitForTimeout(2500);
+          const d = await whatIsDrawn(again);
+          // Since #2060 the words say the application may already be in; before it they only said to send again.
+          const saysIn = /already with us|ya est[aá] con nosotros/i.test(d.text);
+          const sendsOnly = !saysIn && /send your application again|env[ií]e su solicitud de nuevo/i.test(d.text);
+          record(p.label, "confirm link twice", saysIn ? "passed" : sendsOnly ? "known" : "failed", `the second open says: "${d.h1}": ${d.text.slice(0, 260)}`);
+          await again.close();
+        }
 
         // 5. The status letter, and the applicant's own page from it, on a fresh browser too.
         const statusLetter = await waitForLetter(mail, who.email, (l) => !!linkIn(l, "/application-status/"));
@@ -252,6 +265,15 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
             return;
           }
           record(p.label, "status page", "passed", `"${sDrawn.h1}": ${sDrawn.text.slice(0, 160)}`);
+          // A status link with its token cut short (a mail client that wraps the line): a plain word, never a crash.
+          {
+            const bad = await fresh2.newPage();
+            await bad.goto(statusUrl.replace(/token=([^&]{6})[^&]*/, "token=$1"), { waitUntil: "load", timeout: STEP_MS });
+            await bad.waitForTimeout(2500);
+            const d = await whatIsDrawn(bad);
+            record(p.label, "status link cut short", d.text.trim().length > 20 ? "passed" : "failed", `draws: "${d.h1}": ${d.text.slice(0, 200)}`);
+            await bad.close();
+          }
 
           // 6. Withdrawing, from the applicant's own page: asked once, then done, and still done after a reload.
           const open = sp.locator("[data-withdraw-open]").first();
