@@ -137,6 +137,14 @@ describe("the Ventures tab (the lead, 30 Nov 2026)", () => {
     expect(Array.from(container.querySelectorAll("[data-gate-board-view]")).map((b) => b.getAttribute("data-gate-board-view"))).toEqual(["ranked", "kanban"]);
   });
 
+  it("an empty tab says nothing waits there, and a tab with cards does not", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-tab-empty]")).toBeNull();
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector("[data-gate-tab-empty]")?.textContent).toBe("Nothing waits here now.");
+  });
+
   it("opens each tab on Ranked with every filter off", async () => {
     withVenture();
     const { container } = render(<Board token="t" />);

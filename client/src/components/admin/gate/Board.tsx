@@ -467,6 +467,11 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 
+      {/* An empty tab says so (drawn in a browser, 30 Nov 2026: an empty Roles tab drew nothing under its filters). */}
+      {whole.total === 0 ? (
+        <p className="gate-note" data-gate-tab-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
+      ) : null}
+
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
       {view === "ranked" && tab !== "roles" ? (
