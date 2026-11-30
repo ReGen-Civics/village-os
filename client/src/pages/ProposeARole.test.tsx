@@ -245,9 +245,9 @@ describe("one role per application", () => {
     expect((shape.querySelector('[data-piece="purpose"]') as HTMLElement).hidden).toBe(false);
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "Who keeps the key when I am away." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     expect(within(bar).getByText("Who keeps the key when I am away.")).toBeTruthy();
-    expect(within(shape).getByText("1 suggestion travels with your application.")).toBeTruthy();
+    expect(within(shape).getByText("1 suggestion travels with your proposal.")).toBeTruthy();
     // The piece's chip on the rail carries a dot, and the words wait in the draft on this device (they ticked to remember).
     // The tab that holds the piece carries it (five tabs, the lead, 20 Nov 2026): Purpose sits in The role.
     expect(shape.querySelector('[data-piece-tab="role"] [data-piece-marked]')).toBeTruthy();
@@ -296,7 +296,7 @@ describe("a role that can be shared (Rye, 14 Nov 2026)", () => {
     });
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "A legal review each quarter." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     fireEvent.click(document.querySelector("[data-adjust-price]") as HTMLElement);
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Propose my own compensation"));
@@ -682,7 +682,7 @@ describe("the six steps", () => {
     });
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "A legal review each quarter." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     walk();
     const review = document.querySelector("[data-review]") as HTMLElement;
     const price = review.querySelector('[data-review-row^="x3"]') as HTMLElement;
