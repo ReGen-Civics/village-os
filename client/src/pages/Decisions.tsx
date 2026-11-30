@@ -33,10 +33,10 @@
  * trail is one list now and it marks the reader's rows; see `WeightRecord`.
  */
 import { gardenGate } from "@/lib/gardenGate";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import ConsentSection from "@/components/consent/ConsentSection";
-import { Link } from "wouter";
+import { Link, useRoute } from "wouter";
 import { PenLine, Scale } from "lucide-react";
 import Layout from "@/components/Layout";
 import ModuleGate, { SignInDoors } from "@/components/modules/ModuleGate";
@@ -71,6 +71,25 @@ import { authToken } from "@/lib/gameApi";
  * because this page is the thing that decides when to ask for more of it.
  */
 const RECORD_PAGE = 100;
+
+/**
+ * CONSENT BETWEEN MEETINGS lives under Decisions (docs/CIRCLE_CONSENT_DESIGN.md): /governance/consent/:id is routed
+ * to this page, which loads the consent page from its own chunk. Giving it a lazy page of its own in App.tsx put its
+ * import into the first view of every front door, and "/ (story pages off)" sits at its budget.
+ */
+const ConsentPage = lazy(() => import("./ConsentProposal"));
+
+function DecisionsOrConsent() {
+  const [consent] = useRoute("/governance/consent/:id");
+  if (consent) {
+    return (
+      <Suspense fallback={<Layout><div className={WORLD} /></Layout>}>
+        <ConsentPage />
+      </Suspense>
+    );
+  }
+  return <Decisions />;
+}
 
 function Decisions() {
   const { user } = useAuth();
@@ -473,4 +492,4 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
 
 // THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
 // (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
-export default gardenGate(Decisions);
+export default gardenGate(DecisionsOrConsent);
