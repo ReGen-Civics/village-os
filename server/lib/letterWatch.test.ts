@@ -35,14 +35,15 @@ describe("letterAnswered, over real HTTP", () => {
     app.use(express.json());
     const post = watchedPost(async (e: OutgoingEmail) => {
       const which = String((e as any).__answer ?? "sent");
-      await sleep(Number((e as any).__delay ?? 0));
+      // A fixed pause, never a length the request names (CodeQL: no timer of a user-controlled duration).
+      await sleep((e as any).__slow === true ? 60 : 5);
       return ANSWERS[which];
     });
     // The route posts what the request asks for, the way an act's route posts its letters, then answers.
     app.post("/act", letterAnswered, async (req, res) => {
       if (req.body?.refuse) return res.status(403).json({ error: "not_allowed" });
-      for (const l of (req.body?.letters ?? []) as Array<{ answer: string; origin?: string; delay?: number }>) {
-        await post({ ...email(l.origin ?? "open_proposal.update"), __answer: l.answer, __delay: l.delay ?? 0 } as any);
+      for (const l of (req.body?.letters ?? []) as Array<{ answer: string; origin?: string; slow?: boolean }>) {
+        await post({ ...email(l.origin ?? "open_proposal.update"), __answer: l.answer, __slow: l.slow === true } as any);
       }
       res.json({ success: true, stamped: true, message: "Done." });
     });
@@ -99,7 +100,7 @@ describe("letterAnswered, over real HTTP", () => {
   });
 
   it("keeps two requests at once apart: each reads only its own letter", async () => {
-    const [slow, fast] = await Promise.all([act({ letters: [{ answer: "nomail", delay: 60 }] }), act({ letters: [{ answer: "sent", delay: 5 }] })]);
+    const [slow, fast] = await Promise.all([act({ letters: [{ answer: "nomail", slow: true }] }), act({ letters: [{ answer: "sent" }] })]);
     expect(slow.body.letter).toEqual({ state: "not_sent", why: "not_set_up" });
     expect(fast.body.letter).toEqual({ state: "sent" });
   });
