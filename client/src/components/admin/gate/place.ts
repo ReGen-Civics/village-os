@@ -10,11 +10,26 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  * application" is the path a person walks one application along (step 2); it is HIDDEN: it has no button in the row and
  * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`.
  *
- * The lantern is the shell's: the kinds that light it come from shared/gardenInboxPlaces.ts (intake, application,
- * invite, hand and erasure waiting on a person), so this file declares none of its own (`lights` is left out).
+ * The lantern: every kind the platform's table puts at the Gate (shared/gardenLanternOf.ts), read from that table so the
+ * two cannot drift, and quest ideas sent as a form (`form:quest-proposal`), which the table cannot name.
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+import type { InboxSource } from "@shared/reviewInboxSources";
+import { LANTERN_OF } from "@shared/gardenLanternOf";
+
+/**
+ * The form type a quest idea is sent under (shared/questIdeas.ts QUEST_IDEA_FORM, held equal by gate/gateLights.test.ts;
+ * written out so this small file does not carry that one's code). A quest idea sent as a form is a proposal too, and
+ * lights the Gate (the lead, 30 Nov 2026: every proposal waits at the Gate, a member's as much as anyone's).
+ */
+export const QUEST_IDEA_FORM_LIGHT = "form:quest-proposal" as const;
+
+/** What lights the Gate: every kind the platform's table puts here, and quest ideas sent as a form. */
+const GATE_LIGHTS: readonly (InboxSource | `form:${string}`)[] = [
+  ...(Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === "gate"),
+  QUEST_IDEA_FORM_LIGHT,
+];
 
 export const PLACE: PlaceMeta = {
   views: [
@@ -25,5 +40,6 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
+  lights: GATE_LIGHTS,
   subtitle: msg({ message: "People applying for a role, and who holds what", context: "admin gate, the plaque's line" }),
 };
