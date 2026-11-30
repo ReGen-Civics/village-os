@@ -157,13 +157,15 @@ export interface ComingIn {
 const NO_NAME = "Someone";
 
 /**
- * A chip's "Waiting on": the role's own short name, or the power's holders in a few words. The walkthrough's phrase for the
- * placing power is a whole sentence, and a sentence that ends in "Nobody. The decision is made." is no name at all.
+ * A chip's "Waiting on": the role's own short name, never "the placing power's holders" (the lead, 30 Nov 2026). The
+ * walkthrough's phrase for a power no role carries is a whole sentence, and a sentence that ends in "Nobody. The decision is
+ * made." is no name at all.
  */
 export function shortWho(who: string): string {
   const w = who.trim();
   if (!w) return "";
-  if (w === PLACING_POWER_WORDS) return "the placing power's holders";
+  // The server names the roles now (`placingRolesWords`); this phrase arrives only where no role carries the power.
+  if (w === PLACING_POWER_WORDS) return "no role named yet";
   if (w.toLowerCase().startsWith("nobody")) return "nobody";
   const first = w.split(/[.;]/)[0].trim();
   return first.length > 32 ? `${first.slice(0, 30).trimEnd()}…` : first;

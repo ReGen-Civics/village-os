@@ -9,6 +9,7 @@
  * doors' guard). One more rule here: a vote is shown with its direction only to a reader who sees vote totals (Rye,
  * 30 Nov 2026: a member who is not on the onboarding team sees only the order).
  */
+import { SKIPPABLE_STEPS, type SkippableStep } from "../../shared/openProposalDecide";
 import type { Pool } from "mysql2/promise";
 import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 import { inOrder, LETTER_KINDS, letterKindOf, type ApplicantTimeline, type TimelineActor, type TimelineEntry } from "../../shared/applicantTimeline";
@@ -159,7 +160,11 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         // Who decided: the step's actor, recorded from 30 Nov 2026 on; older steps name nobody.
         const decider = by;
         if (how === "withdrawn") push({ at, event: d.quiet ? "closed_quietly" : "withdrawn", actor: d.quiet ? "system" : d.byApplicant ? "applicant" : decider.actor, by: null }, d.quiet || d.byApplicant ? undefined : decider.id);
-        else if (how === "adopted" || how === "declined") push({ at, event: how, actor: decider.actor, by: null }, decider.id);
+        else if (how === "adopted" || how === "declined") {
+          // Accepted before every step (the lead, 30 Nov 2026): which were skipped, named in the story.
+          const skipped = Array.isArray(d.skipped) ? (d.skipped as unknown[]).filter((x): x is SkippableStep => (SKIPPABLE_STEPS as readonly unknown[]).includes(x)) : [];
+          push({ at, event: how, actor: decider.actor, by: null, ...(how === "adopted" && skipped.length ? { skipped } : {}) }, decider.id);
+        }
         break;
       }
       case "cleared":

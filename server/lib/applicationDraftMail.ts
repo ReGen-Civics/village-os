@@ -12,18 +12,18 @@ import { safeGreeting } from "../../shared/openProposals";
 
 const WORDS: Record<ApplicantLanguage, { subject: (role: string) => string; hello: (name: string | null) => string; body: (role: string, village: string) => string; link: string; days: (n: number) => string; private: string }> = {
   en: {
-    subject: (role) => (role ? `Your saved application: ${role}` : "Your saved application"),
+    subject: (role) => (role ? `Your saved proposal: ${role}` : "Your saved proposal"),
     hello: (name) => (name ? `Hello ${name},` : "Hello,"),
-    body: (role, village) => `Your application${role ? ` for ${role}` : ""}${village ? ` at ${village}` : ""} is saved. Open this link to pick up where you left off, with your answers and files as you left them:`,
-    link: "Finish your application",
+    body: (role, village) => `Your proposal${role ? ` for ${role}` : ""}${village ? ` at ${village}` : ""} is saved. Open this link to pick up where you left off, with your answers and files as you left them:`,
+    link: "Finish your proposal",
     days: (n) => `We keep it for ${n} days after your last save. Nothing reaches the team until you send it.`,
     private: "Keep this link to yourself: anyone with it can open your saved answers.",
   },
   es: {
-    subject: (role) => (role ? `Su solicitud guardada: ${role}` : "Su solicitud guardada"),
+    subject: (role) => (role ? `Su propuesta guardada: ${role}` : "Su propuesta guardada"),
     hello: (name) => (name ? `Hola ${name}:` : "Hola:"),
-    body: (role, village) => `Su solicitud${role ? ` para ${role}` : ""}${village ? ` en ${village}` : ""} está guardada. Abra este enlace para seguir donde lo dejó, con sus respuestas y archivos tal como estaban:`,
-    link: "Termine su solicitud",
+    body: (role, village) => `Su propuesta${role ? ` para ${role}` : ""}${village ? ` en ${village}` : ""} está guardada. Abra este enlace para seguir donde lo dejó, con sus respuestas y archivos tal como estaban:`,
+    link: "Termine su propuesta",
     days: (n) => `La guardamos ${n} días después de la última vez que guarde. Nada llega al equipo hasta que la envíe.`,
     private: "Guarde este enlace solo para usted: quien lo tenga puede abrir sus respuestas guardadas.",
   },

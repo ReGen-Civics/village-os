@@ -27,6 +27,9 @@ export const STAGE_LETTER_STAGES = ["references", "final_interview", "agreement"
 export type StageLetterStage = (typeof STAGE_LETTER_STAGES)[number];
 export type StageLetterKind = StageLetterStage | "refined";
 
+/** The Agreement step's usual length when the village sets none (`org.agreement_step_days`, the lead, 30 Nov 2026). */
+export const AGREEMENT_DAYS_DEFAULT = 7;
+
 /** One letter per application and stage, whatever sends it again (the post office drops a repeated key). */
 export const stageLetterKey = (ref: string, kind: StageLetterKind): string => `open-proposal:${ref}:stage:${kind}`;
 
@@ -42,6 +45,10 @@ export interface StageLetterInput {
   finalCallRole: string | null;
   /** The village's anchor circle, by name, which reviews the proposal at Agreement; null says "the circle". */
   anchorCircle?: string | null;
+  /** The village's own name, from the brand, for the Agreement letter's "holds <village>'s foundations". Null says "the village". */
+  villageName?: string | null;
+  /** How long the Agreement step usually takes, in days (`org.agreement_step_days`). Absent reads 7. */
+  agreementDays?: number;
   /** The references form is open on the applicant's page now. */
   referencesOpen: boolean;
   /** The references are in already: we never ask again (the lead, 27 Nov 2026). */
@@ -72,7 +79,8 @@ interface StageWords {
     who(followup: string | null): string;
   };
   final: { where: string; why(circle: string): string; book(role: string, link: string): string; write(role: string | null): string; who(role: string | null): string };
-  agreement: { where(circle: string): string; next(circle: string): string; who(circle: string): string };
+  /** The lead's words, 30 Nov 2026: where it is, what the circle is and how long it takes, then the three blocks. */
+  agreement: { where(circle: string): string; about(circle: string, village: string | null, days: number): string; next(circle: string): string; hearHeading: string; hear: string; who(circle: string): string };
   refined: { thanks: string; again(circle: string): string };
   nextStep: string;
   whoActs: string;
@@ -112,8 +120,12 @@ const EN: StageWords = {
     who: (role) => (role ? `You book the time. Then ${role} meets with you.` : "You book the time. Then the team meets with you."),
   },
   agreement: {
-    where: (circle) => `Your proposal is now with ${circle} for review. It's fixed from here.`,
-    next: (circle) => `${cap(circle)} accepts your proposal or sends a counter-offer. If they counter, you answer each change on your page, and we go back and forth until we agree. Then you get an email with your start date.`,
+    where: (circle) => `Your proposal is with ${circle}.`,
+    about: (circle, village, days) =>
+      `${cap(circle)} is the small group that holds ${village ? `${village}'s` : "the village's"} foundations. Each person in it reads your proposal and says whether they consent, within two business days. Your proposal is fixed from here, so everyone reads the version you sent. The whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}, including any counter-offer.`,
+    next: (circle) => `${cap(circle)} accepts your proposal as it is, or sends you a counter-offer. A counter-offer lists the changes they ask for. You answer each change on your page, and we go back and forth until we agree.`,
+    hearHeading: "What you'll hear from us:",
+    hear: "An email either way: a counter-offer to answer on your page, or the news that your proposal is accepted, with your start date.",
     who: (circle) => `${cap(circle)}.`,
   },
   refined: {
@@ -153,9 +165,14 @@ const ES: StageWords = {
     write: (role) => (role ? `Le escribiremos con horarios para su conversación final con ${role}.` : "Le escribiremos con horarios para su conversación final."),
     who: (role) => (role ? `Usted reserva el horario. Luego ${role} se reúne con usted.` : "Usted reserva el horario. Luego el equipo se reúne con usted."),
   },
+  // needs-native-review: the Agreement letter in the lead's words, 30 Nov 2026
   agreement: {
-    where: (circle) => `Su propuesta ahora está con ${circle} para su revisión. Desde aquí queda fija.`,
-    next: (circle) => `${cap(circle)} acepta su propuesta o le envía una contraoferta. Si hay contraoferta, usted responde cada cambio en su página, y seguimos hasta llegar a un acuerdo. Luego le llega un correo con su fecha de inicio.`,
+    where: (circle) => `Su propuesta está con ${circle}.`,
+    about: (circle, village, days) =>
+      `${cap(circle)} es el pequeño grupo que sostiene los cimientos de ${village ?? "la aldea"}. Cada persona en él lee su propuesta y dice si da su consentimiento, en un plazo de dos días hábiles. Desde aquí su propuesta queda fija, así que todas las personas leen la versión que usted envió. Todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}, incluida cualquier contraoferta.`,
+    next: (circle) => `${cap(circle)} acepta su propuesta tal como está, o le envía una contraoferta. Una contraoferta enumera los cambios que se piden. Usted responde cada cambio en su página, y seguimos hasta llegar a un acuerdo.`,
+    hearHeading: "Lo que sabrá de nosotros:",
+    hear: "Un correo en cualquier caso: una contraoferta para responder en su página, o la noticia de que su propuesta fue aceptada, con su fecha de inicio.",
     who: (circle) => `${cap(circle)}.`,
   },
   refined: {
@@ -242,7 +259,20 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
       break;
     }
     case "agreement":
-      lines = [s.agreement.where(circle), "", s.nextStep, s.agreement.next(circle), "", s.whoActs, s.agreement.who(circle)];
+      lines = [
+        s.agreement.where(circle),
+        "",
+        s.agreement.about(circle, i.villageName?.trim() || null, i.agreementDays && i.agreementDays > 0 ? Math.round(i.agreementDays) : AGREEMENT_DAYS_DEFAULT),
+        "",
+        s.nextStep,
+        s.agreement.next(circle),
+        "",
+        s.agreement.hearHeading,
+        s.agreement.hear,
+        "",
+        s.whoActs,
+        s.agreement.who(circle),
+      ];
       break;
     case "refined":
       lines = [s.refined.thanks, ...(i.refineOpen ? [s.refined.again(circle)] : [])];

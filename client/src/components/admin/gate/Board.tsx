@@ -38,14 +38,41 @@ import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
+import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
+import BoardFilters from "./BoardFilters";
+import CardFace, { type CardFaceFacts } from "./CardFace";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts> };
+
+/** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
+type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
+const oneOf = <T extends string>(choices: readonly T[], v: unknown): T | null => (typeof v === "string" && (choices as readonly string[]).includes(v) ? (v as T) : null);
+function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
+  const out = new Map<string, DeskFacts>();
+  for (const r of rows) {
+    const row = (r ?? {}) as Record<string, any>;
+    if (typeof row.id !== "string") continue;
+    const roles = Array.isArray(row.roles) ? (row.roles as Array<Record<string, unknown>>) : [];
+    out.set(row.id, {
+      circles: roles.map((x) => x?.circle).filter((c): c is string => typeof c === "string" && !!c),
+      hasVoice: typeof row.hasVoice === "boolean" ? row.hasVoice : null,
+      language: typeof row.language === "string" ? row.language : null,
+      referencesGiven: typeof row.referencesGiven === "boolean" ? row.referencesGiven : null,
+      booked: typeof row.booked === "boolean" ? row.booked : null,
+      location: oneOf(LOCATION_CHOICES, row.location?.choice),
+      place: typeof row.location?.place === "string" ? row.location.place : "",
+      experienceYears: typeof row.experienceYears === "number" ? row.experienceYears : null,
+      wouldLive: oneOf(WOULD_LIVE_CHOICES, row.wouldLive),
+    });
+  }
+  return out;
+}
 
 /** The two views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and where they're at in the process". */
 type View = "ranked" | "kanban";
@@ -58,6 +85,16 @@ type Move =
   | { chip: Chip; to: TrackStage; phase: "not-here"; why: "not-yours" | "not-a-press" | "failed"; who: string; next: string };
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
+
+/** This browser has read the board's explanation once: it opens folded from then on. A per-viewer convenience only. */
+const EXPLAINED_KEY = "gate-board-explained";
+function readExplained(): boolean {
+  try {
+    return window.localStorage.getItem(EXPLAINED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 async function readJson(path: string): Promise<any | null> {
   try {
@@ -89,6 +126,23 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  const [explained, setExplained] = useState<boolean>(() => readExplained());
+  const markExplained = () => {
+    setExplained(true);
+    try {
+      window.localStorage.setItem(EXPLAINED_KEY, "1");
+    } catch {
+      /* A browser with no storage opens the explanation each time, which is harmless. */
+    }
+  };
+  /** The reviewer's own filters (the lead, 30 Nov 2026): every one OFF until this person chooses it (shared/gateFilters.ts). */
+  const [filters, setFilters] = useState<GateFilters>(NO_FILTERS);
+  const setFilter = <K extends keyof GateFilters>(k: K, v: GateFilters[K] | "") => setFilters((f) => {
+    const next = { ...f };
+    if (v === "" || v === undefined) delete next[k];
+    else next[k] = v as GateFilters[K];
+    return next;
+  });
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
@@ -122,6 +176,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       membersOk,
       votes: votes.phase === "ready" ? (votes.data as GateCardsRead) : null,
       model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), null),
+      desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
     });
   }, [token]);
   useEffect(() => {
@@ -237,12 +292,34 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const whole = boardOf(read.model, role);
   // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
   const stamped = read.votes?.lastStep ?? {};
-  const keep = (c: Chip | MemberChip) => waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, Date.now());
-  const board = waiting === null ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
+  const nowMs = Date.now();
+  const factsOf = (c: Chip | MemberChip): GateCardFacts => {
+    const d = read.desk.get(c.ref);
+    const served = read.votes?.cards[c.ref];
+    return {
+      circles: d?.circles ?? [], hasVoice: d?.hasVoice ?? null, language: d?.language ?? null, referencesGiven: d?.referencesGiven ?? null, booked: d?.booked ?? null,
+      location: d?.location ?? null, experienceYears: d?.experienceYears ?? null, wouldLive: d?.wouldLive ?? null,
+      stage: c.kind === "outside" ? c.stage : null, arrived: c.arrived, votedByMe: !!served && served.mine !== "none", comments: served?.comments ?? 0,
+    };
+  };
+  const on = filtersOn(filters);
+  const filtering = waiting !== null || on > 0;
+  const keep = (c: Chip | MemberChip) => (waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, nowMs)) && (on === 0 || keepsCard(factsOf(c), filters, nowMs));
+  const board = !filtering ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
   const shown = waiting === null ? null : board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
+  const filteredShown = on === 0 ? null : board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
+  const deskRows = Array.from(read.desk.values());
+  const circleChoices = Array.from(new Set(deskRows.flatMap((d) => d.circles))).sort();
+  const languageChoices = Array.from(new Set(deskRows.map((d) => d.language).filter((l): l is string => !!l))).sort();
+  // The three answers the applicant lane adds: drawn only once any proposal carries them (older ones were never asked).
+  const askedPlace = deskRows.some((d) => d.location !== null || d.experienceYears !== null || d.wouldLive !== null);
   const total = board.total;
   const pending = move;
   const votes = read.votes;
+  const faceOf = (ref: string): CardFaceFacts | null => {
+    const d = read.desk.get(ref);
+    return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive } : null;
+  };
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
@@ -269,8 +346,13 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
           <Trans context="admin gate board, the title">Everyone applying</Trans>{" "}
           <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
         </h3>
+        {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
+            folded under its summary; the choice is this browser's alone, and a page with no storage simply opens it. */}
+        <details className="gate-explain" open={!explained} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) markExplained(); }} data-gate-explain="">
+          <summary className="gate-open"><Trans context="admin gate board, the folded explanation's summary">How the board works</Trans></summary>
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
+        </details>
       </div>
 
       {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.
@@ -322,6 +404,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </p>
       ) : null}
 
+      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} />
+
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
@@ -330,7 +414,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {ranked.map((c) =>
             c.kind === "outside" ? (
-              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} still />
+              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
             ) : (
               <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
             ),
@@ -349,7 +433,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} />
                   ))}
                 </ul>
               </li>
@@ -391,7 +475,7 @@ const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
 type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void; /** A booking from the calendar was flagged (shared/calendarBooking.ts). */ calendarFlagged?: boolean };
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; still?: boolean }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -419,15 +503,19 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         {chip.arrived ? " · " : null}
         {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
       </p>
+      {/* Where they live, their years, whether they'd live here (the lead, 30 Nov 2026), for the people reviewing only. */}
+      <CardFace face={face} />
       {votes.calendarFlagged ? (
         <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
           <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>
         </p>
       ) : null}
-      <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
-      <WriteLetter cardRef={chip.ref} first={first} />
-      <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
-      <div className="gate-card-acts">
+      {/* THE COMPACT CARD (the lead, 30 Nov 2026): every action in one row, which wraps to two on a phone; an opened box
+          takes the full width below it (gate.css). */}
+      <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
+        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <WriteLetter cardRef={chip.ref} first={first} />
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
         {movable ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
@@ -451,9 +539,11 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
     <li className="gate-card" data-gate-card={chip.ref}>
       <p className="gate-card-name">{chip.name}</p>
       {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
-      <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
-      <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
-      <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+      <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
+        <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+      </div>
     </li>
   );
 }

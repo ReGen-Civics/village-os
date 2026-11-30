@@ -588,6 +588,55 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
   });
 
   describe("the admin list", () => {
+    it("ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026)", async () => {
+      const adopt = async (email: string, daysAgo: number, startNow: boolean) => {
+        const id = await confirmed(email);
+        const at = new Date(Date.now() - daysAgo * 86_400_000);
+        await q("UPDATE open_role_proposals SET status = 'adopted', decided_at = ?, target_season_id = 's-now' WHERE id = ?", [at, id]);
+        await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'decided', '', ?, ?)", [id, at, JSON.stringify({ how: "adopted" })]);
+        // Started on the day of adoption; without it the start rule gives the next season's first day (2037 here).
+        if (startNow) await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES (?, 'start_now', '', ?)", [id, at]);
+        return id;
+      };
+      const fresh = await adopt("start-fresh@example.test", 2, true);
+      const done = await adopt("start-done@example.test", 400, true);
+      const later = await adopt("start-later@example.test", 400, false);
+      const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);
+      expect(desk.status).toBe(200);
+      const ids = desk.body.proposals.map((p: any) => p.id);
+      expect(desk.body.proposals.find((p: any) => p.id === fresh)?.stage).toMatchObject({ key: "start" });
+      // The first week is over: it leaves the list.
+      expect(ids).not.toContain(done);
+      // Adopted long ago, but the start day the letter gave has not come: still in Start.
+      expect(desk.body.proposals.find((p: any) => p.id === later)?.stage).toMatchObject({ key: "start" });
+    });
+
+    it("THE BOARD'S FILTERS READ FACTS ONLY (the lead, 30 Nov 2026): language, a voice, references in, a booking, each role's circle", async () => {
+      const id = await confirmed("filters@example.test");
+      const read = async () => (await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id)).body.proposals.find((p: any) => p.id === id);
+      const before = await read();
+      expect(before).toMatchObject({ language: "en", hasVoice: false, referencesGiven: false, booked: false });
+      expect(typeof before.roles[0].circle).toBe("string");
+      await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES (?, 'refs_given', '', NOW(3))", [id]);
+      await q("UPDATE application_interviews SET booked_at = NOW(3) WHERE application_ref = ? LIMIT 1", [id]);
+      const after = await read();
+      expect(after).toMatchObject({ referencesGiven: true, booked: true });
+    });
+
+    it("THE WAITS LINE NAMES THE ROLE that places people, never their holders in general (the lead, 30 Nov 2026)", async () => {
+      // module-review-ok: a test fixture, one permission group carrying the power to place people.
+      await q("INSERT INTO roles (id, name, description, capabilities, sort_order) VALUES (?,?,?,?,?)", ["grp-placing", "Stewards Group", "", JSON.stringify(["org.seat"]), 99]);
+      try {
+        const id = await confirmed("names-role@example.test");
+        const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);
+        const row = desk.body.proposals.find((p: any) => p.id === id);
+        expect(row.stage.who).toContain("Stewards Group");
+        expect(row.stage.who).not.toMatch(/holders of the power/);
+      } finally {
+        await q("DELETE FROM roles WHERE id = ?", ["grp-placing"]);
+      }
+    });
+
     it("carries each application's stage and who acts next, by role", async () => {
       const { id } = await withReferences("desk@example.test");
       const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);

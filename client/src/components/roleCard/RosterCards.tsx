@@ -83,7 +83,7 @@ function RosterCard({ entry, team, variant }: { entry: RosterEntry; team: string
               <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${variant === "formation" ? "justify-center" : ""}`} data-more-welcome={r.id}>
                 <span className="text-xs font-medium text-open">{t({ message: "More players welcome", context: "a held role that is still recruiting" })}</span>
                 <Link href={applyHrefForRole(r.id)} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-notice underline underline-offset-2 hover:text-foreground" data-apply-role={r.id}>
-                  {t({ message: "Apply", context: "a held role that is still recruiting: apply to join it" })}
+                  {t({ message: "Make a proposal", context: "a held role that is still recruiting: make a proposal to join it" })}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </span>

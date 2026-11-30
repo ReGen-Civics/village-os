@@ -314,13 +314,21 @@ export async function proposalSeasons(db: Db): Promise<Array<{ userId: string; s
 /**
  * The live member holders of the roles in these circles, each with the
  * circles they hold in and the role's title. One read; examples and
- * documented holders left out.
+ * documented holders left out, and so every seat-plane agent (documented,
+ * with no account).
+ *
+ * NEVER AN AGENT ACCOUNT. Consent is a human act (D31), and these are the
+ * people a circle's consent asks go to. An agent account cannot be seated and
+ * a seated account cannot be marked as an agent's (server/lib/orgChart.ts,
+ * server/routes/agentAccounts.ts), so this only ever drops a seating written
+ * before those refusals or by hand. The same filter as the conversation
+ * readers' (server/repos/applicationReview.ts).
  */
 export async function holdersInCircles(db: Db, circleIds: readonly string[]): Promise<Array<{ userId: string; circleId: string; roleId: string; roleName: string }>> {
   if (!circleIds.length) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT a.user_id, r.circle_id, a.org_role_id, r.name FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id " +
-      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND r.is_example = 0 AND r.active = 1 AND r.circle_id IN (?) " +
+    "SELECT a.user_id, r.circle_id, a.org_role_id, r.name FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id LEFT JOIN users u ON u.id = a.user_id " +
+      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND (u.is_agent IS NULL OR u.is_agent <> 1) AND r.is_example = 0 AND r.active = 1 AND r.circle_id IN (?) " +
       "ORDER BY a.started_at, a.id",
     [[...circleIds]],
   );

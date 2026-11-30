@@ -42,6 +42,30 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.34 (2026-11-30)
+
+### What changed for your village
+
+- **Accept a proposal at any step.** "Adopt" is now "Accept the proposal" (and "Decline the proposal"). Accepting before the conversations, the review or the Anchor Circle asks once, naming each step skipped, and the story records what was skipped. A member's status reads "Accepted".
+- **The Anchor Circle letter** says what the circle does: each person in it says whether they consent within two business days, and the whole step usually takes up to 7 days (a dial). The village's name comes from its brand.
+- **The Gate's cards** show where the person is, their years of experience and whether they would live here (older proposals say "not asked"), sit in one compact row of actions (about five to a laptop screen), and can be filtered by the reviewer: circle, step, arrived, language, references, conversation booked, not voted by me, comments, voice. Filters only hide; the order is still people's votes.
+- **Notes on a card** show the step they were written at, and the same notes are on the proposal's own page.
+- **Accepted people stay in Start** until a week after their start day. The waits line names the role that acts.
+- **No booking link on the public role card.** It comes after a shortlist.
+- **Powers moved from the Gate to the Hall.** The Gate's line reads "Everyone proposing to join or work with the village".
+- **"Make a proposal" in place of "Apply"** on the role pages, the proposal form, the status page and the letters, with a tip: "As a contractor you're making a proposal for the work you want to bring."
+- **A circle's consent asks go to people, never an agent account.** The member's "How the village is run" page draws in the night look.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.33 is safe; the new story steps sit in the existing steps table and the older release passes over them.
+
+---
+
 ## 1.4.33 (2026-11-30)
 
 ### What changed for your village

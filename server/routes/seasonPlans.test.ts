@@ -302,7 +302,7 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
       ["sa-00000000000000a1", "voting", "/role-applications/sa-00000000000000a1"],
     ]);
     expect((byId.get("u-ana") as any).waiting).toBe(true);
-    expect((byId.get("u-mo") as any).applications.map((a: any) => a.statusWords)).toEqual(["Adopted"]);
+    expect((byId.get("u-mo") as any).applications.map((a: any) => a.statusWords)).toEqual(["Accepted"]);
     expect((byId.get("u-mo") as any).waiting).toBe(false);
     expect((byId.get("u-zed") as any).applications).toEqual([]);
     expect((byId.get("u-zed") as any).seats).toEqual([{ id: "seat-kitchen", name: "Kitchen keeper" }]);

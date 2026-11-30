@@ -231,13 +231,30 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await comment(id, "   ", MOD.id)).status).toBe(400);
     expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
     const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
-    expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false }]);
+    expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false, stage: "review" }]);
     expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);
     // Only the writer removes it.
     expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, FOUNDER.id)).status).toBe(404);
     expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, MOD.id)).status).toBe(200);
     expect(state.sent).toEqual([]);
     expect(state.notices).toEqual([]);
+  });
+
+  it("4b: each note says the step it was written at, read from the stamps already kept (the lead, 30 Nov 2026)", async () => {
+    const id = await confirmed("gc-stage@example.test");
+    const early = await comment(id, "Read it twice. Strong on the land.", MOD.id);
+    const later = await comment(id, "References look warm.", MOD.id);
+    // A test placing the notes and one stamp on a timeline, so each falls in a known step.
+    const [[c]] = (await pool.query("SELECT stamped_at AS at FROM application_steps WHERE application_ref = ? AND kind = 'confirmed'", [id])) as any; // module-review-ok: a test reading its own fixture's stamp
+    const at = (s: number) => new Date(new Date(c.at).getTime() + s * 1000);
+    await q("UPDATE gate_card_comments SET created_at = ? WHERE id = ?", [at(10), early.body.id]);
+    // The shortlist said yes at +20s: with no conversation before the final, References and proposal begins there.
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', 'yes-1', ?, ?, ?)", [id, at(20), MOD.id, JSON.stringify({ answer: "yes" })]);
+    await q("UPDATE gate_card_comments SET created_at = ? WHERE id = ?", [at(30), later.body.id]);
+    const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
+    const stageOf = new Map((read.body.comments as any[]).map((x) => [x.id, x.stage]));
+    expect(stageOf.get(early.body.id)).toBe("review");
+    expect(stageOf.get(later.body.id)).toBe("references");
   });
 
   // ── One applicant's timeline (the lead, 30 Nov 2026: "track every point of interaction in this process") ──

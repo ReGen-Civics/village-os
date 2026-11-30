@@ -81,7 +81,12 @@ describe("the outside pages", () => {
   });
 
   it("lists in a row only the pages that open on their own", () => {
-    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions", "/forum"]);
+    // Who holds what is the Hall's (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!").
+    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions", "/forum", "/powers", "/map/circles"]);
+    expect(outsideRow("gate").map((p) => p.href)).not.toContain("/powers");
+    expect(outsideRow("gate").map((p) => p.href)).not.toContain("/map/circles");
+    // The page's own garden address still lands: it names the path, and the path now answers with the Hall.
+    expect(outsidePageAt("/powers")?.place).toBe("hall");
     expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
   });
 

@@ -45,6 +45,8 @@ interface DeskProposal {
   addressUnconfirmed?: string | null;
   /** Their voice, kept with their tick (shared/voiceNotes.ts): the main recordings and the clips beside answers, played here. */
   voice?: ServedVoice | null;
+  /** Accepted and in its first week: shown under Start, and never counted as waiting (the transcribe run reads open ones only). */
+  adopted?: boolean;
 }
 
 interface Desk {
@@ -58,9 +60,9 @@ interface Desk {
   transcribeOn?: boolean;
 }
 
-/** Recordings and clips on the desk with no AI transcript yet. */
+/** Recordings and clips on the desk with no AI transcript yet, on proposals still waiting for a decision (the run's own list). */
 export function waitingCount(proposals: readonly DeskProposal[]): number {
-  return proposals.reduce((n, p) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r) => !p.voice?.written?.[r.id]).length, 0);
+  return proposals.filter((p) => !p.adopted).reduce((n, p) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r) => !p.voice?.written?.[r.id]).length, 0);
 }
 
 const BUTTON = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep/40";

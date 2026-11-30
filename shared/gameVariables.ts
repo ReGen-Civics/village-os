@@ -3104,6 +3104,17 @@ export const VARIABLES: VariableDef[] = [
     unit: "days",
   },
   {
+    key: "org.agreement_step_days",
+    category: "The village's people",
+    label: "Days the step with the anchor circle usually takes",
+    description: "How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say \"usually takes up to\" this many days. It only sets those words: it moves nothing and closes nothing.",
+    type: "integer",
+    default: "7",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
     key: "org.close_warning_days",
     category: "The village's people",
     label: "Days after arrival when the team is warned a proposal will close",

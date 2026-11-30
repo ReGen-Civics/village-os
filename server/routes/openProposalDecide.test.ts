@@ -1671,7 +1671,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
     it("the language chosen on the site is kept and the confirmation comes in it", async () => {
       const p = await proposeIn("es-chosen@example.test", { locale: "es", acceptLanguage: "en" });
       expect(p.locale).toBe("es");
-      expect(p.mail.subject).toBe("Confirme su solicitud a Test Village");
+      expect(p.mail.subject).toBe("Confirme su propuesta a Test Village");
       expect(p.mail.text).toContain("Hola Rowan,");
     });
 
@@ -1694,7 +1694,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const p = await proposeIn("ana-es@example.test", { locale: "es" });
       const statusPath = await confirmIt(p.token);
       const statusMail = state.sent.find((m) => m.origin === "open_proposal.status");
-      expect(statusMail?.subject).toBe("Dónde está su solicitud");
+      expect(statusMail?.subject).toBe("Dónde está su propuesta");
       const note = "Gracias <b>de verdad</b> & hasta pronto";
       const r = await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note }, FOUNDER.id);
       expect(r.status).toBe(200);
