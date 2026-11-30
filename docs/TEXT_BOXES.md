@@ -91,7 +91,18 @@ Measured from the code on 28 Nov 2026.
 - **Recordings are a different path** and the standard does not use it: the application's voice takes and clips
   (`client/src/components/voice/`) are kept on the device and reach the village only with the applicant's tick, and
   `server/lib/voiceTranscription.ts` writes those down with the service an admin chose (Groq, OpenAI, or the server's
-  own Whisper). Nothing in this standard sends audio to the server.
+  own Whisper). Outside the application, nothing in this standard sends audio to the server.
+- **When the browser's speech service is silent** (30 Nov 2026, `client/src/components/form/dictation.ts`). Opera, and
+  Chromium builds without Google's speech service, ship the API with nothing behind it: the engine ends at once with no
+  error. The button notices (an end it did not ask for, with no start and no word, or a `network`,
+  `service-not-allowed` or `language-not-supported` refusal while the device is online) and remembers it for the page.
+  Outside the application, every button then says "Your browser's speech service didn't answer, so spoken words can't
+  be written down in this box. Type here, or try another browser." Inside the application (`VoiceClipsProvider`), and
+  only while the server writes recordings down and the applicant's "Write down my words automatically" switch is on,
+  the box records instead and sends the take to `POST /api/open-proposals/voice-transcribe` as a clip: the same door,
+  caps and switch as a clip beside an answer (`client/src/components/voice/ServerDictation.tsx`). The first such
+  recording on a page says so: "This box records you. When you press stop, the village's server has an AI service
+  write your words down, and the sound is not kept. Your words wait in the box until you send them."
 
 ## Where voice is left out, and why
 

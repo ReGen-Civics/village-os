@@ -311,7 +311,7 @@ export default function MicButton({
 
   // What the browser does with the sound, said truthfully on the first recording (docs/TEXT_BOXES.md, "Privacy").
   const firstLine = recording ? t({
-    message: "This box records you, and when you press stop the village's server has an AI service write your words down. The sound is never kept, and nothing is sent until you send it.",
+    message: "This box records you. When you press stop, the village's server has an AI service write your words down, and the sound is not kept. Your words wait in the box until you send them.",
     context: "mic button, the first recording the village's server writes down",
   }) : t({
     message: "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything.",
