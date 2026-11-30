@@ -62,6 +62,7 @@ import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, wit
 import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
 import path from "node:path";
+import { letterAnswered } from "../lib/letterWatch";
 
 /** A status token: the first email's random one is 32 characters, a signed link's is about 130. */
 const TOKEN_MAX = 300;
@@ -163,7 +164,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
   });
 
-  app.post("/api/governance/applications/:ref/to-circle", async (req, res) => {
+  app.post("/api/governance/applications/:ref/to-circle", letterAnswered, async (req, res) => {
     const viewer = await authedUser(req);
     if (!viewer) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`application-to-circle:${String(viewer.id)}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
@@ -345,7 +346,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
 
   // ── The first reply ───────────────────────────────────────────────────────
 
-  app.post("/api/governance/applications/:ref/first-reply", async (req, res) => {
+  app.post("/api/governance/applications/:ref/first-reply", letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const userId = String(viewer.id);
@@ -398,7 +399,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   // ── Shortlist, references, follow-ups and the final call (server/routes/applicantOnboarding.ts) ──
   // The conversations' files (0444) sit beside the proposals' private files, outside the public uploads volume.
   const noteFilesDir = deps.proposalFileDir ? path.join(path.dirname(deps.proposalFileDir), "private-conversation-notes") : undefined;
-  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir });
+  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir, mailReady: deps.mailReady });
 
   // ── The clock: reminders only ─────────────────────────────────────────────
   registerJob(REVIEW_CLOCK_JOB, CLOCK_EVERY_MS, async () => {

@@ -5,6 +5,7 @@
  * the copy loader's top-level await, and it is evaluated before VoiceStepMore
  * is imported: nothing here can be read before it exists.
  */
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
 
 export const AUTO_KEY = "voice-write-down-automatically";
@@ -75,4 +76,25 @@ export function subscribeAutoWriteDown(l: () => void): () => void {
   return () => {
     listeners.delete(l);
   };
+}
+
+/**
+ * Whether the village's server will write this page's recordings down: the service is on and the applicant left the
+ * switch on. While it does, a recording runs no speech engine of the browser's (useVoiceRecorder `words: false`): the
+ * engine on the same microphone is the likeliest reason takes reached the server silent and came back as "you"
+ * (Rye, 30 Nov 2026; components/form/dictation.ts).
+ */
+export function useServerWritesDown(): boolean {
+  const auto = useSyncExternalStore(subscribeAutoWriteDown, autoWriteDown, () => true);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    transcriptionOn().then((v) => {
+      if (live) setOn(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return on && auto;
 }

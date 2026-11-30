@@ -24,6 +24,7 @@ import { anchorCircleId } from "../../shared/circlePicker";
 import type { StageTimingFacts } from "../../shared/applicationStageTiming";
 import { deleteReferencesOf, forgetMemberReferences } from "./applicantOnboarding";
 import { deleteGuideNotesOf, forgetGuideNotesBy } from "./applicationGuide";
+import { deleteGateCardsOf, forgetGateCardsBy } from "./gateCards";
 import { deleteConversationNotesOf, forgetConversationNotesBy } from "./applicationConversationNotes";
 
 type Db = Pool | PoolConnection;
@@ -281,6 +282,8 @@ export async function clearReviewOf(db: Db, refs: readonly string[], at: Date): 
   await deleteReferencesOf(db, refs);
   // The reviewers' conversation notes (0417) go with the scores: words about a person, kept only as long as the review.
   await deleteGuideNotesOf(db, refs);
+  // People's votes and comments on the Gate's cards (0447) go with them: notes about a person, kept only as long as the review.
+  await deleteGateCardsOf(db, refs);
   // Each conversation's private notes and files (0444) go with them, files off the disk too.
   await deleteConversationNotesOf(db, refs);
   await db.query("UPDATE application_recusals SET reason = NULL WHERE application_ref IN (?)", [[...refs]]);
@@ -322,6 +325,8 @@ export async function refsDueForClearing(db: Db, before: Date): Promise<string[]
 export async function forgetMemberReview(db: Db, userId: string, at: Date): Promise<number> {
   await db.query("DELETE FROM application_scores WHERE scorer_user_id = ?", [userId]);
   await forgetGuideNotesBy(db, userId);
+  // The votes and comments they made on the Gate's cards.
+  await forgetGateCardsBy(db, userId);
   // The conversation notes and files they added (0444).
   await forgetConversationNotesBy(db, userId);
   await db.query("DELETE FROM application_recusals WHERE user_id = ?", [userId]);

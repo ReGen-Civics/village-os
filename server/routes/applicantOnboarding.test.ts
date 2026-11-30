@@ -39,6 +39,7 @@ import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
 import { scorecardHref } from "../lib/applicationReview";
 import { walkthroughHref } from "../lib/applicantOnboarding";
+import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicantOnboarding] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -78,6 +79,8 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     powerHolders: [FOUNDER.id] as string[],
     sent: [] as OutgoingEmail[],
     answer: { status: "sent", messageId: "m-1" } as PostResult,
+    /** Whether the fake post office has a provider key (QA P4-3: the walkthrough says it before a press). */
+    mailKey: true,
     notices: [] as Array<{ userId: string; type: string; title: string; dedupeKey: string; link?: string | null }>,
   };
 
@@ -128,7 +131,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
         return false;
       },
       authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
-      commsPostOffice: { getPool: () => pool },
+      commsPostOffice: { getPool: () => pool, hasApiKey: () => state.mailKey, sender: () => "Test Village <hello@village.example.test>" },
       deploymentOrigin: () => ORIGIN,
       projectName: () => "Test Village",
       escapeHtml,
@@ -279,6 +282,86 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     });
   });
 
+  describe("QA P4-3: each act's answer says what really became of the applicant's letter", () => {
+    const NO_MAIL: PostResult = { status: "skipped", messageId: "m-skip", reason: "no_api_key" };
+
+    it("the first reply answers not sent, and why, when no mail is connected; and sent when it is", async () => {
+      const quiet = await confirmed("p43-quiet@example.test");
+      state.answer = NO_MAIL;
+      try {
+        const r = await call("POST", `${app(quiet)}/first-reply`, {}, FOUNDER.id);
+        expect(r.status, JSON.stringify(r.body)).toBe(200);
+        // The existing fields stay as they were; `letter` is added.
+        expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "not_sent", why: "not_set_up" } });
+      } finally {
+        state.answer = { status: "sent", messageId: "m-1" };
+      }
+      const heard = await confirmed("p43-heard@example.test");
+      const r = await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id);
+      expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "sent" } });
+      // A retry stamps nothing and sends nothing: none.
+      expect((await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id)).body).toMatchObject({ stamped: false, letter: { state: "none" } });
+    });
+
+    it("a shortlist that opens nothing yet answers none, and a refusal carries no letter", async () => {
+      const id = await confirmed("p43-short@example.test");
+      expect((await call("POST", `${app(id)}/first-reply`, {}, FOUNDER.id)).status).toBe(200);
+      const refused = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, OUTSIDER.id);
+      expect(refused.status).toBe(403);
+      expect(refused.body.letter).toBeUndefined();
+      const before = state.sent.length;
+      const ok = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      expect(ok.body).toMatchObject({ success: true, answer: "yes", letter: { state: "none" } });
+      // The answer matches the mail door: nothing went to the applicant.
+      expect(state.sent.slice(before).filter((m) => m.to.email === "p43-short@example.test")).toEqual([]);
+    });
+
+    it("asking for references says the letter went only when it did (applications drive, 30 Nov 2026)", async () => {
+      const scoreFirst = async (id: string) => {
+        const [first] = await interviews(id);
+        const card = await call("GET", `${app(id)}/scorecards`, undefined, IA.id);
+        const criteria = card.body.scorecards.criteria as Array<{ id: string }>;
+        const scored = await call("POST", `${app(id)}/interviews/${first.id}/score`, { entries: criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })), gut: { answer: "yes", note: "" } }, IA.id);
+        expect(scored.status, JSON.stringify(scored.body)).toBe(200);
+      };
+      // Asked before the first conversation is written up: the stage's one letter waits for it, so nothing went.
+      const early = await confirmed("p43-refs-early@example.test");
+      await call("POST", `${app(early)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      const waiting = await call("POST", `${app(early)}/references/ask`, {}, FOUNDER.id);
+      expect(waiting.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, letter: { state: "none" } });
+
+      // Mail not connected: the ask stands, nothing went, and the answer never says it did.
+      const quiet = await confirmed("p43-refs-quiet@example.test");
+      await call("POST", `${app(quiet)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      await scoreFirst(quiet);
+      state.answer = NO_MAIL;
+      try {
+        const r = await call("POST", `${app(quiet)}/references/ask`, {}, FOUNDER.id);
+        expect(r.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAsked, letter: { state: "not_sent", why: "not_set_up" } });
+      } finally {
+        state.answer = { status: "sent", messageId: "m-1" };
+      }
+
+      // CONTROL: the letter goes, and the answer says so.
+      const heard = await confirmed("p43-refs-heard@example.test");
+      await call("POST", `${app(heard)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      await scoreFirst(heard);
+      const went = await call("POST", `${app(heard)}/references/ask`, {}, FOUNDER.id);
+      expect(went.body).toMatchObject({ success: true, message: ONBOARDING_WORDS.referencesAskedNow, letter: { state: "sent" } });
+    });
+
+    it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {
+      const id = await confirmed("p43-walk@example.test");
+      expect((await walk(id, FOUNDER.id)).body.mail).toBe("ready");
+      state.mailKey = false;
+      try {
+        expect((await walk(id, FOUNDER.id)).body.mail).toBe("not_connected");
+      } finally {
+        state.mailKey = true;
+      }
+    });
+  });
+
   describe("asking for references", () => {
     it("waits for the shortlist, then sends one letter in the applicant's language with their status link", async () => {
       const id = await confirmed("ask@example.test", "es");
@@ -396,6 +479,9 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       // Unclaimed, nobody writes its notes.
       expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, IA.id)).status).toBe(403);
       expect((await call("POST", `${app(id)}/references/${ana.id}/claim`, {}, IA.id)).status).toBe(200);
+      // When it was claimed and by whom is kept, once, naming the reference by its id only (the lead, 30 Nov 2026).
+      expect((await call("POST", `${app(id)}/references/${ana.id}/claim`, {}, IA.id)).status).toBe(200);
+      expect(await q("SELECT subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'ref_claimed'", [id])).toEqual([{ subject: String(ana.id), actor_user_id: IA.id, detail_json: null }]);
       expect((await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her.", followedUp: true }, FOUNDER.id)).status).toBe(403);
       const saved = await call("POST", `${app(id)}/references/${ana.id}/notes`, { notes: "Called her. Warm, and keen to swap seeds with the village.", followedUp: true }, IA.id);
       expect(saved.status, JSON.stringify(saved.body)).toBe(200);

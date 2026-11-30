@@ -58,6 +58,7 @@ import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
+import { letterAnswered, watchedPost } from "../lib/letterWatch";
 import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
@@ -111,7 +112,7 @@ import { anchorCircleName } from "../repos/applicationReview";
 import { waitsForSend } from "../lib/applicantOnboarding";
 /** Adopt and terms before the send (ruling 23). */
 const SEND_FIRST = "Send it to the Anchor Circle first.";
-import { stepsOf } from "../repos/applicationReview";
+import { stampStep, stepsOf } from "../repos/applicationReview";
 import { activeClock } from "../lib/gratitude-cycles";
 import { createInviteOn, inviteById, reissueInviteOn, revokeInvite } from "../repos/memberInvites";
 import crypto from "node:crypto";
@@ -150,6 +151,8 @@ export type DecideRouteDeps = Pick<
   lapse(): LapseContext;
   /** The one mail door, as part A's module holds it. */
   postEmail(email: OutgoingEmail): Promise<PostResult>;
+  /** Whether this village can send email at all (a provider key and a sender), said before a press (P4-3). Absent: not known. */
+  mailReady?: () => boolean;
   /** Whether Live Sessions is on, so an objection has a circle backlog to go to. Defaults to the live lifecycle. */
   sessionsOn?: () => boolean;
   now?: () => Date;
@@ -178,7 +181,9 @@ const STATUS_WORDS = DECIDE_WORDS.status satisfies Record<Exclude<OpenProposalSt
 export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps): void {
   // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
   app.use([...APPLICANT_DOOR_PREFIXES.openProposalDecide], applicantDoorGuard(deps));
-  const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName, postEmail } = deps;
+  const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName } = deps;
+  // Each applicant letter posted here is noted for the route that asked for it, which then says whether it went (P4-3).
+  const postEmail = watchedPost(deps.postEmail);
   const now = () => (deps.now ? deps.now() : new Date());
   const tz = () => deps.seatCalendar().timezone || "UTC";
   const site = () => deploymentOrigin().replace(/\/+$/, "");
@@ -840,7 +845,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ url: `${site()}/propose-a-role/${encodeURIComponent(token)}${role ? `?role=${encodeURIComponent(role)}` : ""}` });
   });
 
-  app.post(`${BASE}/:id/adopt`, async (req, res) => {
+  app.post(`${BASE}/:id/adopt`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
@@ -967,7 +972,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         await store.undoAdoption(pool, p.id);
         return res.status(409).json({ error: seated.error });
       }
-      await stampDecided(work, p.id, "adopted");
+      await stampDecided(work, p.id, "adopted", { by: actorId });
       await keepBuddy();
       await deps.notify({
         userId: agent.keeperUserId,
@@ -986,7 +991,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       // Somebody who left the village: welcoming them back is its own act. Nothing is granted, seated or sent.
       if (await isFormerMemberAccount(work, may.own)) return res.status(409).json({ error: "former_member", message: DECIDE_WORDS.formerMember });
       if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-      await stampDecided(work, p.id, "adopted");
+      await stampDecided(work, p.id, "adopted", { by: actorId });
       let placed: Awaited<ReturnType<typeof placeOnRoles>>;
       try {
         placed = await placeOnRoles(work, { account: may.own, proposal: p, adopterId: actorId, authority: decision.authority });
@@ -1046,7 +1051,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       throw e;
     }
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
-    await stampDecided(work, p.id, "adopted");
+    await stampDecided(work, p.id, "adopted", { by: actorId });
     await keepBuddy();
 
     const link = `${site()}${invitePath(token)}`;
@@ -1077,7 +1082,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   // ── Decline ───────────────────────────────────────────────────────────────
 
-  app.post(`${BASE}/:id/decline`, async (req, res) => {
+  app.post(`${BASE}/:id/decline`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
@@ -1095,7 +1100,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const note = cleanNote(req.body?.note);
     // decided_at is set here, so the tidy job takes the name and address off after 90 days.
     if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-    await stampDecided(work, p.id, "declined");
+    await stampDecided(work, p.id, "declined", { by: actorId });
     if (p.body.agent) {
       // An agent's proposal has no address: its keeper hears it in the bell.
       await deps.notify({
@@ -1179,7 +1184,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     return { p, actorId };
   }
 
-  app.post(`${BASE}/:id/invite`, async (req, res) => {
+  app.post(`${BASE}/:id/invite`, letterAnswered, async (req, res) => {
     const who = await reviewer(req, res);
     if (!who) return;
     const { p, actorId } = who;
@@ -1207,7 +1212,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ success: true, stage: "invited", emailed: why === null, message: why === null ? DECIDE_WORDS.review.invitedEmailed : DECIDE_WORDS.review.invitedNotEmailed(why) });
   });
 
-  app.post(`${BASE}/:id/not-invited`, async (req, res) => {
+  app.post(`${BASE}/:id/not-invited`, letterAnswered, async (req, res) => {
     const who = await reviewer(req, res);
     if (!who) return;
     const { p, actorId } = who;
@@ -1219,7 +1224,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const decided = notInvitedWords(shortDay(at, tz()));
     // decided_at is set here, so the tidy job takes the name and address off after 90 days, as for any no.
     if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-    await stampDecided(work, p.id, "declined");
+    await stampDecided(work, p.id, "declined", { by: actorId });
     const firstName = greetingName(p.name);
     const why = await sent(
       p.email
@@ -1240,7 +1245,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.json({ success: true, status: "declined", stage: "not_invited", decided, emailed: why === null, message: why === null ? DECIDE_WORDS.review.notInvitedEmailed : DECIDE_WORDS.review.notInvitedNotEmailed(why) });
   });
 
-  app.post(`${BASE}/:id/invitation`, async (req, res) => {
+  app.post(`${BASE}/:id/invitation`, letterAnswered, async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
@@ -1262,6 +1267,14 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const held = await whileSessionHolds(pool, actorId, Number(viewer.tokenVersion ?? 0), (conn) => reissueInviteOn(conn, input));
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
     if (!held.value) return res.status(409).json({ error: DECIDE_WORDS.noInvitation });
+    // Each new invitation is kept in the applicant's story (the invitation row keeps only the latest maker), with its
+    // maker as the step's actor, which clearing the review takes off. Never fails the reissue.
+    try {
+      const made = (await stepsOf(pool, p.id)).filter((x) => x.kind === "reissued").length;
+      await stampStep(pool, { ref: p.id, kind: "reissued", subject: String(made + 1), at: now(), actorUserId: actorId });
+    } catch (e) {
+      console.warn(`[open-proposals] the reissued step for ${p.id} was not stamped: ${String((e as Error)?.message ?? e)}`);
+    }
     const link = `${site()}${invitePath(token)}`;
     const firstName = greetingName(p.name);
     const resendStart = await startOfLetter(p, p.decidedAt ?? now());

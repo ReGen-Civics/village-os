@@ -32,14 +32,30 @@ export const APPLICANT_DOOR_PREFIXES = {
   // the composed review of train 155 found an agent account seated in a role with org.seat reading it.
   seatApplications: ["/api/governance/role-applications", "/api/governance/waiting-on-me"],
   applicationCard: ["/api/governance/role-applications"],
+  // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): an agent account gets none of them.
+  gateCards: ["/api/admin/gate-cards"],
+  // Every form a person sends, a signed Love Letter and an investor's interest among them (server/index.ts, mounted once
+  // ahead of every submissions route, server/routes/submissionHandling.ts's included), and who may read the investor page.
+  submissions: ["/api/admin/submissions"],
+  investorAccess: ["/api/admin/investor-access"],
 } as const;
 
 export const APPLICANT_DOOR_WORDS = {
   agentAccount: "An agent account reads no application and acts on none.",
   personOnly: "Deciding or writing about an applicant is a person's act, never their agent's.",
+  notTheTeam: "Applications are read by the people who welcome newcomers, the admins and the founders.",
 } as const;
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * The refusal a door gives a SIGNED-IN person it does not let read applications: 403 with a sentence. The capability
+ * gate's own default is 401 auth_required, which tells somebody who is signed in to sign in (applications drive,
+ * 30 Nov 2026). Nobody signed in still gets that 401. Who may read is unchanged.
+ */
+export function notTheTeam(signedIn: boolean): { status: number; body: Record<string, unknown> } | undefined {
+  return signedIn ? { status: 403, body: { error: "not_the_team", message: APPLICANT_DOOR_WORDS.notTheTeam } } : undefined;
+}
 
 /**
  * The guard as Express middleware. When the agent flag cannot be read (the database unreachable), it steps aside and

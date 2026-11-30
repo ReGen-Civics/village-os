@@ -118,7 +118,11 @@ describe("every field in the Work With Us spec reaches the page", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Select any that fit\./)).toBeTruthy();
     fillRequired();
-    fireEvent.click(screen.getByRole("button", { name: /Barter/ }));
+    // Each form of reciprocity is a toggle a screen reader hears as pressed or not (applicant journey QA, 30 Nov 2026).
+    const barter = screen.getByRole("button", { name: /Barter/ });
+    expect(barter.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(barter);
+    expect(barter.getAttribute("aria-pressed")).toBe("true");
     send();
     expect(await screen.findByRole("heading", { level: 1, name: "Your proposal is with us" })).toBeTruthy();
     // When they hear back, said once it is sent (the lead, 24 Nov 2026).

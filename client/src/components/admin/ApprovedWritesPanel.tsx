@@ -20,6 +20,8 @@ export interface ApprovedWrite {
   what: string;
   target: string | null;
   approvedBy: string | null;
+  /** The holder pressed Yes in the app for this write (shared/agentWriteConfirm.ts). Absent on an older server. */
+  confirmedInApp?: boolean;
   approvalNote: string | null;
   text: string;
   memory: Memory;
@@ -88,8 +90,10 @@ export default function ApprovedWritesPanel({ password }: { password: string }) 
                 )}
                 {w.approvedBy && (
                   <p className="text-xs text-muted-foreground">
-                    {/* The agent typed this name itself; nobody confirmed it in the app (audit, 15 Nov 2026). */}
-                    <Trans context="approved writes">The agent says {w.approvedBy} approved it. No person confirmed it in the app.</Trans>
+                    {/* The agent typed this name itself (audit, 15 Nov 2026); whether its holder pressed Yes in the app is a fact the record carries. */}
+                    {w.confirmedInApp
+                      ? <Trans context="approved writes">The agent says {w.approvedBy} approved it. The person who holds the agent confirmed it in the app.</Trans>
+                      : <Trans context="approved writes">The agent says {w.approvedBy} approved it. No person confirmed it in the app.</Trans>}
                   </p>
                 )}
                 {w.approvalNote && <blockquote className="break-words border-l-2 border-border pl-2 text-xs text-foreground">{w.approvalNote}</blockquote>}

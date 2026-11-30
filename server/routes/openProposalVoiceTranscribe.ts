@@ -58,9 +58,15 @@ import {
   VOICE_TRANSCRIBE_PER_CONNECTION_DAY,
   VOICE_TRANSCRIBE_PER_DAY,
   VOICE_TRANSCRIBE_PER_HOUR,
+  VOICE_DICTATE_PATH,
+  VOICE_DICTATE_PER_DAY,
+  VOICE_DICTATE_PER_HOUR,
+  VOICE_DICTATE_PER_PERSON_DAY,
 } from "../../shared/voiceTranscribe";
 import { uploadWindowMs } from "../../shared/applyLimits";
 import { liftRequestTimeout } from "../lib/uploadWindow";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { voiceSmokeStubFor, voiceSmokeTranscribe } from "../lib/voiceSmokeStub";
 import { errorCodeOf, transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -86,6 +92,18 @@ export interface VoiceTranscribeDeps {
   countHits?: (key: string, windowMs: number) => Promise<number | null>;
   /** Where each refusal's one line goes; absent, the server log's warnings. */
   log?: (line: string) => void;
+  /**
+   * The member door's counts now: an hour and a day per person, and the village's day (gameVariables
+   * org.voice_dictation_*). Absent, the shared defaults. 0 means zero: the door says it is off.
+   */
+  dictateCaps?: () => { perHour: number; perPersonDay: number; perDay: number };
+  /**
+   * The browser smoke's stand-in (server/lib/voiceSmokeStub.ts): asked only for a request that holds all three of its
+   * locks, which no village's boot or visitor does. Absent, the module's own; a suite hands in its own.
+   */
+  smokeStub?: { forRequest: (req: Request) => boolean; transcribe: (input: TranscribeInput) => Promise<TranscribeResult> };
+  /** Whether an account is an agent's (users.is_agent). Absent, the dictation door refuses everybody: it fails closed. */
+  isAgent?: (userId: string) => Promise<boolean>;
 }
 
 /** A cap as the log names it: who it counts and over what window. Never its key, which holds the address or the account. */
@@ -106,6 +124,9 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
     storage: streamToDisk(deps.incoming ? path.join(deps.incoming, "takes") : path.join(incomingDir(), "takes")),
     limits: { fileSize: VOICE_NOTE_MAX_BYTES, files: 1, fields: 6, fieldSize: 4096, parts: 8 },
   }).single("voice");
+  const smoke = deps.smokeStub ?? { forRequest: (req: Request) => voiceSmokeStubFor(req), transcribe: voiceSmokeTranscribe };
+  /** On for this request: the village's service, or the smoke's stand-in for the smoke's own request. */
+  const onFor = async (req: Request) => smoke.forRequest(req) || (await isOn());
   let reading = 0;
   const log = deps.log ?? ((line: string) => console.warn(line));
   const notWritten = (fields: string) => {
@@ -118,14 +139,13 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
 
   app.get(VOICE_TRANSCRIBE_PATH, async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ on: await isOn() });
+    res.json({ on: await onFor(_req) });
   });
 
-  app.post(
-    VOICE_TRANSCRIBE_PATH,
-    async (req: Request, res: Response, next: NextFunction) => {
+  /** The take, streamed to disk behind the busy and size checks. */
+  const receive = async (req: Request, res: Response, next: NextFunction) => {
       res.setHeader("Cache-Control", "no-store");
-      if (!(await isOn())) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
+      if (!(await onFor(req))) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
       const length = Number(req.headers["content-length"]);
       if (!Number.isFinite(length) || length > VOICE_NOTE_MAX_BYTES + ENVELOPE_BYTES) {
         return void res.status(Number.isFinite(length) ? 413 : 411).json({ error: VOICE_WORDS.tooBig });
@@ -150,13 +170,49 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         if (err) return void res.status(err?.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err?.code === "LIMIT_FILE_SIZE" ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType });
         next();
       });
-    },
-    async (req: Request, res: Response) => {
+  };
+
+  /**
+   * A signed-in person, never an agent's account and never the connector or an agent token (shared/voiceTranscribe.ts
+   * VOICE_DICTATE_PATH). Asked before the take
+   * is read, so nobody else can stream a file here. Fails closed: no way to tell a person from an agent, no door.
+   */
+  const dictateCaps = () => {
+    const raw = deps.dictateCaps ? deps.dictateCaps() : { perHour: VOICE_DICTATE_PER_HOUR, perPersonDay: VOICE_DICTATE_PER_PERSON_DAY, perDay: VOICE_DICTATE_PER_DAY };
+    // A count that cannot be read is zero, never unlimited.
+    const whole = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+    return { perHour: whole(raw.perHour), perPersonDay: whole(raw.perPersonDay), perDay: whole(raw.perDay) };
+  };
+  const dictateOpen = () => {
+    const c = dictateCaps();
+    return c.perHour > 0 && c.perPersonDay > 0 && c.perDay > 0;
+  };
+  const personOf = async (req: Request): Promise<string | null> => {
+    // The connector (x-village-connector) or an agent token is an agent's hand, whatever account it acts for.
+    if (cameThroughAnAgent(req)) return null;
+    const me = deps.authedUser ? await deps.authedUser(req).catch(() => null) : null;
+    if (me?.id === undefined || me?.id === null) return null;
+    const uid = String(me.id);
+    if (!deps.isAgent) return null;
+    const agent = await deps.isAgent(uid).catch(() => true);
+    return agent ? null : uid;
+  };
+  const personOnly = async (req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!(await personOf(req))) return void res.status(401).json({ error: TRANSCRIBE_WORDS.signIn });
+    // Turned off for members (a count of 0): said before the take is read.
+    if (!dictateOpen()) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
+    next();
+  };
+
+  const writeDown = (mode: "application" | "person") => async (req: Request, res: Response) => {
       // What the log line says this was: a take or a clip, and the length the page gave, once they are read.
       let said = "kind=unknown";
       try {
         const body = (req.body ?? {}) as Record<string, unknown>;
-        if (!(await deps.door(body.link)).open) return res.status(403).json({ error: TRANSCRIBE_WORDS.closed });
+        const person = mode === "person" ? await personOf(req) : null;
+        if (mode === "person" && !person) return res.status(401).json({ error: TRANSCRIBE_WORDS.signIn });
+        if (mode === "application" && !(await deps.door(body.link)).open) return res.status(403).json({ error: TRANSCRIBE_WORDS.closed });
         const file = (req as Request & { file?: DiskFile }).file;
         const kind = file?.size ? voiceNoteKind(new Uint8Array(await headOf({ originalname: file.originalname, path: file.path, size: file.size }, 16))) : null;
         if (!file || !kind) return res.status(400).json({ error: VOICE_WORDS.wrongType });
@@ -164,14 +220,21 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         if (!Number.isFinite(seconds) || seconds <= 0 || seconds > VOICE_TRANSCRIBE_MAX_SECONDS) return res.status(400).json({ error: TRANSCRIBE_WORDS.tooLong });
 
         const bucket = deps.ipBucket(deps.clientIp(req));
-        const me = deps.authedUser ? await deps.authedUser(req).catch(() => null) : null;
+        const me = person ? { id: person } : deps.authedUser ? await deps.authedUser(req).catch(() => null) : null;
         const uid = me?.id !== undefined && me?.id !== null ? String(me.id) : null;
         const who = uid ? `user:${uid}` : `ip:${bucket}`;
         // A clip beside an answer has its own count, apart from the takes (shared/voiceTranscribe.ts).
         const clip = body.kind === "clip";
-        said = `kind=${clip ? "clip" : "take"} seconds=${Math.round(seconds)}`;
+        said = mode === "person" ? `kind=dictation seconds=${Math.round(seconds)}` : `kind=${clip ? "clip" : "take"} seconds=${Math.round(seconds)}`;
         const mine = uid ? "person" : "connection";
-        const caps: Array<[string, number, number, 429 | 503, CapName]> = clip
+        // A member's dictation in any box has its own counts, so it never uses up an applicant's clips or takes.
+        const caps: Array<[string, number, number, 429 | 503, CapName]> = mode === "person"
+          ? [
+              [`voice-dictate:${who}`, dictateCaps().perHour, HOUR_MS, 429, "person-hour"],
+              [`voice-dictate:daily-${who}`, dictateCaps().perPersonDay, 24 * HOUR_MS, 429, "person-day"],
+              ["voice-dictate:day", dictateCaps().perDay, 24 * HOUR_MS, 503, "village-day"],
+            ]
+          : clip
           ? [
               [`open-proposal:voice-transcribe:clips-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_HOUR, HOUR_MS, 429, `${mine}-hour`],
               [`open-proposal:voice-transcribe:clips-daily-${who}`, VOICE_TRANSCRIBE_CLIPS_PER_CONNECTION_DAY, 24 * HOUR_MS, 429, `${mine}-day`],
@@ -181,7 +244,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
               [`open-proposal:voice-transcribe:daily-${who}`, VOICE_TRANSCRIBE_PER_CONNECTION_DAY, 24 * HOUR_MS, 429, `${mine}-day`],
             ];
         // The village's day, also counted apart: 60 takes, 200 clips.
-        caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503, "village-day"] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503, "village-day"]);
+        if (mode === "application") caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503, "village-day"] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503, "village-day"]);
         for (const [key, max, windowMs, status, cap] of caps) {
           const got = await deps.limitState(key, max, windowMs);
           if (got === "unavailable") {
@@ -191,7 +254,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
           if (got === "over") {
             const count = deps.countHits ? await deps.countHits(key, windowMs).catch(() => null) : null;
             notWritten(`${said} why=cap-over cap=${cap} count=${count ?? "unknown"} max=${max} status=${status}`);
-            return res.status(status).json({ error: status === 429 ? TRANSCRIBE_WORDS.tooMany : TRANSCRIBE_WORDS.unavailable });
+            return res.status(status).json({ error: status === 429 ? (mode === "person" ? TRANSCRIBE_WORDS.tooManyPerson : TRANSCRIBE_WORDS.tooMany) : TRANSCRIBE_WORDS.unavailable });
           }
         }
 
@@ -201,12 +264,18 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         res.on("close", () => {
           if (!res.writableEnded) stop.abort();
         });
-        const got = await transcribe({ path: file.path, kind, lang, signal: stop.signal });
+        const input = { path: file.path, kind, lang, signal: stop.signal };
+        const got = smoke.forRequest(req) ? await smoke.transcribe(input) : await transcribe(input);
         if (!got.ok && got.reason === "cancelled") return res.status(499).end();
         if (!got.ok && got.reason === "off") return res.status(404).json({ error: TRANSCRIBE_WORDS.off });
         if (!got.ok) {
           notWritten(`${said} why=provider reason=${got.reason} tried=${triedField(got.tried)}`);
           return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+        }
+        // No sound at all: said as such, never as a word nobody said (server/lib/voiceTranscription.ts SILENT_MAX_DB).
+        if (got.silent) {
+          notWritten(`${said} why=no-sound`);
+          return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.noSound });
         }
         if (!got.text) return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.heardNothing });
         return res.json({ text: got.text });
@@ -214,6 +283,16 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         notWritten(`${said} why=error error=${errorCodeOf(e)}`);
         return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
       }
-    },
-  );
+  };
+
+  app.post(VOICE_TRANSCRIBE_PATH, receive, writeDown("application"));
+
+  // DICTATION IN ANY BOX, FOR A SIGNED-IN PERSON (Rye, 29 Nov 2026: "all comment boxes should have the ability to voice
+  // dictate"; 30 Nov: the browser's own speech service is silent in Opera). The same upload, service and log as the
+  // application's door; a person, never an agent's account; counts of its own.
+  app.get(VOICE_DICTATE_PATH, async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ on: dictateOpen() && (await onFor(req)) && !!(await personOf(req)) });
+  });
+  app.post(VOICE_DICTATE_PATH, personOnly, receive, writeDown("person"));
 }

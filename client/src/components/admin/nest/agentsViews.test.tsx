@@ -36,7 +36,7 @@ function server(over: Record<string, Answer> = {}) {
     "/api/admin/players": { body: PLAYERS },
     "/api/admin/audit": { body: [{ id: 1, at: "2026-11-03T08:00:00Z", actorUserId: "rye", action: "marked an account as an agent's, ending 0 agent tokens", targetType: "user", targetId: "ops" }] },
     "/api/agent/tokens": { body: { tokens: [{ id: "t-own", name: "My laptop", prefix: "abcd", scopes: ["admin"], createdAt: "2026-11-01T00:00:00Z", lastUsedAt: null, expiresAt: "2027-01-01T00:00:00Z", revokedAt: null, live: true }] } },
-    "/api/admin/users/ops/revoke-sessions": { body: { success: true, agentTokensRevoked: 2 } },
+    "/api/admin/agent-accounts/ops/stop": { body: { userId: "ops", stopped: true, tokensEnded: 2 } },
     ...over,
   };
   const calls: Array<{ url: string; method: string }> = [];
@@ -137,9 +137,8 @@ describe("Each agent", () => {
     expect(within(card).getByText(/^No person is named\. Every agent account will name the one person it answers to/)).toBeTruthy();
     expect(within(card).getByText(/^Not shown to an admin today/)).toBeTruthy();
     expect(within(card).getByText(/The record shows it acting with 1 key\./)).toBeTruthy();
-    // True of every agent, so said once above the cards.
-    expect(screen.getAllByText(/^Today it can make a new key again at once\. A stop that holds/)).toHaveLength(1);
-    expect(within(card).queryByText(/^Today it can make a new key again at once/)).toBeNull();
+    // The stop holds now (shared/agentStop.ts), so the line saying it did not is gone.
+    expect(screen.queryByText(/A stop that holds until a person lifts it is not built yet/)).toBeNull();
     expect(screen.getByText("Full access is off. No role's agent has it.")).toBeTruthy();
     // Your own connector: its name and the start of its key, as Your agent shows it.
     expect(screen.getByText("My laptop")).toBeTruthy();
@@ -147,7 +146,7 @@ describe("Each agent", () => {
     expect(calls.every((c) => c.method === "GET" && (SECTION_READS as readonly string[]).includes(c.url))).toBe(true);
   });
 
-  it("asks once in the page before Stop it, and calls the existing route only on the yes", async () => {
+  it("asks for a reason and once in the page before Stop it, and calls the held stop only on the yes", async () => {
     const calls = server();
     draw("agents");
     const card = await screen.findByRole("article", { name: "Ops agent" });
@@ -155,14 +154,32 @@ describe("Each agent", () => {
     expect(within(card).queryByText(/The account itself stays/)).toBeNull();
     fireEvent.click(within(card).getByRole("button", { name: "Stop Ops agent" }));
     expect(within(card).getByText(/The account itself stays/)).toBeTruthy();
-    expect(within(card).getByText(/^Stop Ops agent now\? Its sessions and keys end\. The account stays/)).toBeTruthy();
+    expect(within(card).getByText(/^Stop Ops agent now\? Its sessions and keys end, and it cannot sign in or make a key until a person lifts the stop\./)).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Not yet" }));
-    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    expect(calls.some((c) => c.method !== "GET")).toBe(false);
     fireEvent.click(within(card).getByRole("button", { name: "Stop Ops agent" }));
+    fireEvent.change(within(card).getByLabelText("Why, in a line (kept in the record)"), { target: { value: "it kept retrying a refused path" } });
     fireEvent.click(within(card).getByRole("button", { name: "Yes, stop it" }));
-    expect(await within(card).findByText("Ops agent is stopped. 2 agent keys ended. It can make a new key again at once.")).toBeTruthy();
-    const posts = calls.filter((c) => c.method === "POST");
-    expect(posts).toEqual([{ url: "/api/admin/users/ops/revoke-sessions", method: "POST" }]);
+    expect(await within(card).findByText(/^Ops agent is stopped\. 2 agent keys ended\. It gets no new key and cannot sign in until a person lifts the stop\./)).toBeTruthy();
+    const writes = calls.filter((c) => c.method !== "GET");
+    expect(writes).toEqual([{ url: "/api/admin/agent-accounts/ops/stop", method: "PUT" }]);
+  });
+
+  it("a stopped agent's card says who stopped it, when and why, and lifts it only on the yes", async () => {
+    const calls = server({
+      "/api/admin/agent-accounts": { body: { agents: ["ops"], stops: [{ userId: "ops", at: "2026-11-28T21:04:00Z", by: "rye", reason: "it kept retrying a refused path" }] } },
+    });
+    draw("agents");
+    const card = await screen.findByRole("article", { name: "Ops agent" });
+    expect(await within(card).findByText(/^Stopped by Rye on .+: "it kept retrying a refused path"\. It gets no new key and cannot sign in until a person lifts the stop\./)).toBeTruthy();
+    expect(within(card).queryByRole("button", { name: "Stop Ops agent" })).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Lift the stop" }));
+    expect(within(card).getByText("Lift the stop on Ops agent? It can make a key and sign in again at once.")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Not yet" }));
+    expect(calls.some((c) => c.method !== "GET")).toBe(false);
+    fireEvent.click(within(card).getByRole("button", { name: "Lift the stop" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Yes, lift it" }));
+    await waitFor(() => expect(calls.filter((c) => c.method !== "GET")).toEqual([{ url: "/api/admin/agent-accounts/ops/stop", method: "PUT" }]));
   });
 
   it("draws the Block line for an account the agent list refuses", async () => {
@@ -195,7 +212,7 @@ describe("What agents may do", () => {
     expect(await screen.findByRole("heading", { name: "A person's alone" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "62 routes that can move value, left as they are" })).toBeTruthy();
     // Every number in the first line is computed: refused to a listed agent on the shipped list, reached under full access.
-    expect(screen.getByText("The founder left these 62 routes as they are. Today the connector refuses an agent on the agents' list 62 of the 62, and the full-access role's agent reaches 2.")).toBeTruthy();
+    expect(screen.getByText("The founder left these 62 routes as they are. Today the connector refuses an agent on the agents' list 62 of the 62, and the full-access role's agent reaches 1.")).toBeTruthy();
     // The route lists fold to one line each; the first shelf's rules stay open.
     const folds = Array.from(document.querySelectorAll("details.agents-fold")) as HTMLDetailsElement[];
     expect(folds.length).toBeGreaterThan(10);

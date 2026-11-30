@@ -1,6 +1,6 @@
 # The Library: the village's words, documents, pictures and what its guide is told, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-built` at `f48d5b26` (read only), against `docs/DESIGN_RULE.md`, `docs/I18N.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md` and `WEAVE.csv`, `lanes\PARITY-LEDGER-195.md`, `lanes\frame-scarlet\WALK-LIST.md`, `ROUTE-HOMES.md` and `ROUTE-FAMILIES.csv`, `lanes\R49-copy-key-brief.md`, the end-test baseline (`end-test\FINDINGS.md`), and the designs already ruled: `HALL.md`, `GATE.md`, `GREENHOUSE.md`, `TOWER.md`, `STORE.md`.
+Design only. Written 28 Nov 2026 against main at `f48d5b26`.
 
 Rules this design keeps: no permission changes and no new server gates; every save runs through the route it runs through today, as the person; nothing a member has agreed to changes without the page saying so before the press; no person is scored, ranked or counted (the aligned register keeps its rule of no count, `shared/alignedRegister.ts:56`); with `platform.admin_garden` off, nothing anyone sees changes.
 
@@ -681,7 +681,7 @@ Read against the four gates. Approved to build in the order of its build notes, 
 | Q18 | Rye's. Nothing is retired. | Asks: retire the brand preview routes? |
 | Q19 | Yes, small, its own commit: the address does nothing unless the kind is named. | |
 
-The five new parity rows (L1 to L5) are accepted. The builder appends them to `lanes\PARITY-LEDGER-195.md` as they stand in 4.6, so the ledger and the design never disagree.
+The five new parity rows (L1 to L5) are accepted. The builder appends them to the parity ledger as they stand in 4.6, so the ledger and the design never disagree.
 
 ### What goes to other lanes
 

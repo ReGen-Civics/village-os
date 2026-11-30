@@ -193,7 +193,7 @@ export function ConfirmProposal() {
   const { t } = useLingui();
   const whatComesNext = useWhatComesNext();
   const locale = useLocale();
-  const gone = t({ message: `That link has run out or was already used. Send your application again, and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
+  const gone = t({ message: `That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
   const [said, setSaid] = useState<{ ok: boolean; message: string; statusPath?: string | null; replyMoons?: number | null; steps?: StepAfterSubmit[] } | null>(null);
   const [met, setMet] = useState(false);
   useEffect(() => {

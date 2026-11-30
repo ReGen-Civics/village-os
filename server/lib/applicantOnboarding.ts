@@ -333,6 +333,12 @@ export async function claimReference(deps: ReviewDeps, ref: string, viewerId: st
   if (r.ownerUserId && r.ownerUserId !== viewerId) return refuse(409, "taken", ONBOARDING_WORDS.claimTaken);
   // One statement decides it, so two people claiming at once never both win: the second finds it taken.
   if (!(await repo.claimOwner(pool, ref, referenceId, viewerId))) return refuse(409, "taken", ONBOARDING_WORDS.claimTaken);
+  // When it was claimed, and by whom, for the applicant's story (the lead, 30 Nov 2026): once per reference. Never fails the claim.
+  try {
+    await review.stampStep(pool, { ref, kind: "ref_claimed", subject: String(referenceId), at: deps.now(), actorUserId: viewerId });
+  } catch (e) {
+    console.warn(`[applicant-onboarding] the ref_claimed step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);
+  }
   return { ok: true };
 }
 
@@ -401,7 +407,7 @@ export async function addFinalConversation(deps: ReviewDeps, ref: string, viewer
   const o = opened as { position: number; roleId: string; minutes: number } | null;
   if (o) {
     const name = kindOfRef(ref) === "open" ? ((await proposals.readOpenProposal(pool, ref))?.name ?? null) : null;
-    await tellInterviewers(deps, ref, o.position, o.roleId, o.minutes, name ? (name.trim().split(/\s+/)[0] ?? null) : null);
+    await tellInterviewers(deps, ref, o.position, o.roleId, o.minutes, name ? (name.trim().split(/\s+/)[0] ?? null) : null, { final: true });
   }
   return { ok: true, opened: !!o };
 }
@@ -958,6 +964,21 @@ export async function withdrawApplication(deps: ReviewDeps, ref: string): Promis
  * already proved they are the applicant (status token or account). A time past or too far ahead is refused here,
  * whatever the page sent.
  */
+/**
+ * EACH TIME A CONVERSATION'S TIME IS SAID, KEPT (the lead, 30 Nov 2026: "track every point of interaction"). The
+ * interviews row keeps only the latest time; this step keeps who said it (the applicant: no actor) and when, under
+ * subject "<position>:<n>", so a correction is a second step and never overwrites the first. Never fails the booking.
+ */
+async function stampBooked(deps: ReviewDeps, ref: string, position: number, callAt: Date, viewerId: string | null): Promise<void> {
+  try {
+    const pool = deps.getPool();
+    const before = (await review.stepsOf(pool, ref)).filter((x) => x.kind === "booked" && x.subject.startsWith(`${position}:`)).length;
+    await review.stampStep(pool, { ref, kind: "booked", subject: `${position}:${before + 1}`, at: deps.now(), actorUserId: viewerId, detail: { position, at: callAt.toISOString(), by: viewerId ? "team" : "applicant" } });
+  } catch (e) {
+    console.warn(`[applicant-onboarding] the booked step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);
+  }
+}
+
 export async function bookedByApplicant(deps: ReviewDeps, ref: string, raw: unknown): Promise<{ ok: true; at: string } | { ok: false; status: number; error: string }> {
   const pool = deps.getPool();
   // A decided application takes no booked date (QA round 5).
@@ -971,6 +992,7 @@ export async function bookedByApplicant(deps: ReviewDeps, ref: string, raw: unkn
   const read = readBookedAt(raw, deps.now());
   if (!read.ok) return { ok: false, status: 400, error: read.error };
   if (!(await review.markBooked(pool, open.id, read.at))) return { ok: false, status: 409, error: "closed" };
+  await stampBooked(deps, ref, open.position, read.at, null);
   return { ok: true, at: read.at.toISOString() };
 }
 
@@ -983,6 +1005,7 @@ export async function bookedByTeam(deps: ReviewDeps, ref: string, viewerId: stri
   const read = readBookedAt(raw, deps.now());
   if (!read.ok) return refuse(400, read.error, w[read.error]);
   if (!(await review.markBooked(deps.getPool(), interviewId, read.at))) return refuse(409, "closed", w.closed);
+  await stampBooked(deps, ref, at.interview.position, read.at, viewerId);
   return { ok: true, at: read.at.toISOString() };
 }
 

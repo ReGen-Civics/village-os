@@ -32,6 +32,7 @@ import { msg } from "@lingui/core/macro";
 import { SeedGlint } from "@/components/sacred/living";
 import { BTN_SECONDARY, HINT } from "@/components/journey/look";
 import { speechLang } from "@/lib/speechLang";
+import { writingEstimateSeconds } from "@/components/form/dictation";
 import { VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
 import { TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
 import { autoWriteDown, markTried, running, setAutoWriteDown, subscribeAutoWriteDown, transcriptionOn, triedBefore } from "./voiceWriteDownStore";
@@ -114,6 +115,7 @@ function refusalWords(said: string, i18n: I18n): string {
     [TRANSCRIBE_WORDS.busy, msg({ message: "A few recordings are being written down already. Try again in a moment.", context: "voice transcription refusal" })],
     [TRANSCRIBE_WORDS.tooLong, msg({ message: `Only takes up to ${takeMinutes} minutes can be written down.`, context: "voice transcription refusal" })],
     [TRANSCRIBE_WORDS.heardNothing, msg({ message: "The service heard no words in this recording. Type what you said, or record again.", context: "voice transcription refusal" })],
+    [TRANSCRIBE_WORDS.noSound, msg({ message: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again.", context: "voice transcription refusal" })],
     [VOICE_WORDS.tooBig, msg({ message: "One recording is too large. Record a shorter one.", context: "voice transcription refusal" })],
     [VOICE_WORDS.wrongType, msg({ message: "We couldn't read one of your recordings. Record it again.", context: "voice transcription refusal" })],
   ];
@@ -139,7 +141,8 @@ export async function sendForWords(blob: Blob, seconds: number, link?: string, w
     if (stop.signal.aborted) return null;
     if (!res.ok) return { error: typeof data?.error === "string" ? data.error : TRANSCRIBE_WORDS.unavailable };
     const text = typeof data?.text === "string" ? data.text.trim() : "";
-    return text ? { text } : { error: TRANSCRIBE_WORDS.heardNothing };
+    // An empty answer carries its reason: no words heard, or no sound in the recording at all.
+    return text ? { text } : { error: typeof data?.note === "string" ? data.note : TRANSCRIBE_WORDS.heardNothing };
   } catch {
     return stop.signal.aborted ? null : { error: TRANSCRIBE_WORDS.unavailable };
   } finally {
@@ -188,9 +191,12 @@ function useWriteDown(blob: Blob | undefined, seconds: number, written: boolean,
     if (!auto) setPhase((p) => (p.kind === "busy" ? { kind: "stopped" } : p));
   }, [auto]);
 
+  const upTo = writingEstimateSeconds(seconds);
   const status =
     phase.kind === "busy"
-      ? t({ message: "Writing down your words. A long take can take a few minutes.", context: "voice transcription" })
+      ? upTo
+        ? t({ message: `Writing down your words. This can take up to about ${upTo} seconds.`, context: "voice transcription" })
+        : t({ message: "Writing down your words.", context: "voice transcription" })
       : phase.kind === "done"
         ? t({ message: "Your words are in the box. Read them and fix anything we got wrong.", context: "voice transcription" })
         : phase.kind === "stopped"

@@ -163,7 +163,15 @@ export interface OwnConnector {
 
 export const useActions = (token: string) => useRead<{ actions: AgentAction[] }>(`${API_BASE}/admin/agent-actions?limit=${ACTIONS_READ_LIMIT}`, token);
 export const useApprovals = (token: string) => useRead<{ writes: ApprovedWrite[] }>(`${API_BASE}/admin/agent-approvals`, token);
-export const useAgentAccounts = (token: string) => useRead<{ agents: string[] }>(`${API_BASE}/admin/agent-accounts`, token);
+/** A held stop on one agent account (shared/agentStop.ts): when, by whom, and the reason a person gave. */
+export interface AgentStopRow {
+  userId: string;
+  at: string;
+  by: string | null;
+  reason: string | null;
+}
+
+export const useAgentAccounts = (token: string) => useRead<{ agents: string[]; stops?: AgentStopRow[] }>(`${API_BASE}/admin/agent-accounts`, token);
 export const useFullAccess = (token: string) => useRead<FullAccess>(`${API_BASE}/admin/agent-accounts/full-access`, token);
 export const useAgentPaths = (token: string) => useRead<AgentPaths>(`${API_BASE}/admin/agent-admin-paths`, token);
 export const usePlayers = (token: string) => useRead<PlayerRow[]>(`${API_BASE}/admin/players`, token);
@@ -174,16 +182,27 @@ export const useOwnConnectors = (token: string) => useRead<{ tokens: OwnConnecto
 export const isRefused = (r: Read<unknown>): boolean => r.phase === "failed" && (r.status === 401 || r.status === 403);
 
 /**
- * "Stop it": the route Players' "Sign out everywhere" calls (POST /api/admin/users/:id/revoke-sessions). It ends the
- * account's sessions and every agent key, inbox, own model key and calendar address. It holds nothing: the account
- * can make a new key at once.
+ * "Stop it": A STOP THAT HOLDS (shared/agentStop.ts; PUT /api/admin/agent-accounts/:id/stop). It ends everything
+ * "Sign out everywhere" ends (every session, agent key, inbox, own model key and calendar address), and until a person
+ * lifts it the account gets no new key and cannot sign in.
  */
-export async function stopAgent(token: string, userId: string): Promise<{ ok: true; keysEnded: number } | { ok: false; said: string }> {
+export async function stopAgent(token: string, userId: string, reason: string): Promise<{ ok: true; keysEnded: number } | { ok: false; said: string }> {
   try {
-    const res = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/revoke-sessions`, { method: "POST", headers: authHeaders(token) });
-    const data = (await res.json().catch(() => ({}))) as { agentTokensRevoked?: unknown };
+    const res = await fetch(`${API_BASE}/admin/agent-accounts/${encodeURIComponent(userId)}/stop`, { method: "PUT", headers: { ...authHeaders(token), "Content-Type": "application/json" }, body: JSON.stringify({ stop: true, reason }) });
+    const data = (await res.json().catch(() => ({}))) as { tokensEnded?: unknown };
     if (!res.ok) return { ok: false, said: refusal(data, "") };
-    return { ok: true, keysEnded: Number(data.agentTokensRevoked ?? 0) || 0 };
+    return { ok: true, keysEnded: Number(data.tokensEnded ?? 0) || 0 };
+  } catch {
+    return { ok: false, said: "" };
+  }
+}
+
+/** "Lift the stop": the same route, `stop: false`. The account may make a key and sign in again at once. */
+export async function liftStop(token: string, userId: string): Promise<{ ok: true } | { ok: false; said: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/admin/agent-accounts/${encodeURIComponent(userId)}/stop`, { method: "PUT", headers: { ...authHeaders(token), "Content-Type": "application/json" }, body: JSON.stringify({ stop: false }) });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return res.ok ? { ok: true } : { ok: false, said: refusal(data, "") };
   } catch {
     return { ok: false, said: "" };
   }

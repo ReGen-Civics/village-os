@@ -44,6 +44,7 @@
  *
  * SQL lives in server/repos/commsLetters.ts.
  */
+import { agentHolderNow, withAgentMark } from "./agentSent";
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import type { PostResult } from "../../../shared/comms/contracts";
@@ -450,7 +451,15 @@ export interface DispatchCounts {
  * skipped with its reason; a row it could not even record stays pending, for
  * the job to try again.
  */
-async function dispatch(deps: LettersDeps, letter: LetterRow): Promise<DispatchCounts> {
+/**
+ * A letter an agent confirmed through the connector posts inside the agent's mark wherever it is posted from, so the
+ * job that sends a scheduled one, or resumes one that stopped, carries the small print too (server/lib/comms/agentSent.ts).
+ */
+function dispatch(deps: LettersDeps, letter: LetterRow): Promise<DispatchCounts> {
+  return letter.agentHolder && !agentHolderNow() ? withAgentMark(letter.agentHolder, () => dispatchNow(deps, letter)) : dispatchNow(deps, letter);
+}
+
+async function dispatchNow(deps: LettersDeps, letter: LetterRow): Promise<DispatchCounts> {
   const pool = deps.getPool();
   const village = await loadEmailVillage(pool, deps.postOffice.origin());
   const pending = await recipientsOf(pool, letter.id, "pending");
@@ -549,7 +558,7 @@ export async function sendLetter(
   if (when !== null) {
     const problem = scheduleProblem(when, nowMs(deps));
     if (problem) return refuse(400, problem);
-    const claim = await claimLetter(pool, id, { from: EDITABLE_LETTER_STATES, to: "scheduled", sendKey: key, bodyHash: hash, count: verdict.n, scheduledFor: Math.floor(when / 1000) });
+    const claim = await claimLetter(pool, id, { from: EDITABLE_LETTER_STATES, to: "scheduled", sendKey: key, bodyHash: hash, count: verdict.n, scheduledFor: Math.floor(when / 1000), agentHolder: agentHolderNow() });
     if (claim !== "claimed") return afterLostClaim(pool, id, claim);
     return { ok: true, state: "scheduled", duplicate: false, counts: null, scheduledFor: Math.floor(when / 1000) };
   }
@@ -563,7 +572,7 @@ export async function sendLetter(
     if (now && now.sendKey === key && !(EDITABLE_LETTER_STATES as readonly LetterState[]).includes(now.state)) return duplicateOf(now);
     return refuse(409, cap);
   }
-  const claim = await claimLetter(pool, id, { from: EDITABLE_LETTER_STATES, to: "sending", sendKey: key, bodyHash: hash, count: verdict.n });
+  const claim = await claimLetter(pool, id, { from: EDITABLE_LETTER_STATES, to: "sending", sendKey: key, bodyHash: hash, count: verdict.n, agentHolder: agentHolderNow() });
   if (claim !== "claimed") return afterLostClaim(pool, id, claim);
   const claimed = (await letterById(pool, id)) as LetterRow;
   const counts = await dispatch(deps, claimed);

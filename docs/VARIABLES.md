@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 307 open and 81 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 310 open and 81 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 361 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-388 dials in 41 categories. 190 carry a minimum and a maximum. By type: 151 integer, 21 decimal, 19 percentage, 57 boolean, 41 choice, 86 text, 13 longtext.
+391 dials in 41 categories. 193 carry a minimum and a maximum. By type: 154 integer, 21 decimal, 19 percentage, 57 boolean, 41 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 361 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 46 | 34 | 12 |
+| The village's people | 49 | 37 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -337,6 +337,9 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The role that answers partner proposals | `org.partnerships_role` | The village's people | text | blank | the whole village |
 | Voice clips an applicant may record beside their answers | `org.voice_clips_max` | The village's people | integer | `24` | the whole village |
 | Longest voice clip outside the role application | `org.voice_clip_seconds` | The village's people | integer | `180` | the whole village |
+| Spoken recordings one member may have written down in an hour | `org.voice_dictation_per_hour` | The village's people | integer | `20` | the whole village |
+| Spoken recordings one member may have written down in a day | `org.voice_dictation_per_person_day` | The village's people | integer | `40` | the whole village |
+| Spoken recordings written down for all members in a day | `org.voice_dictation_per_day` | The village's people | integer | `200` | the whole village |
 | Review each application before the conversations | `org.review_before_conversations` | The village's people | boolean | `false` | the whole village |
 | The team that signs letters to applicants | `org.letter_team` | The village's people | text | blank | the whole village |
 | The way to stay close, named in the not-invited letter | `org.stay_close_name` | The village's people | text | blank | the whole village |
@@ -4064,7 +4067,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-46 dials. 34 for the whole village, 12 for the founder or an admin.
+49 dials. 37 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4504,6 +4507,51 @@ How long one voice clip may run on a page other than the public role application
 | Default | `180` |
 | Range | 10 to 180 |
 | Counted in | seconds |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Spoken recordings one member may have written down in an hour
+
+Every text box has a voice button. Where the village writes recordings down (Integrations, voice transcription), a signed-in member's recording goes to the transcription service and the words come back to the box; nothing is kept. This is how many recordings one member may have written down in an hour. 0 turns the service off for members, and the voice button uses the browser's own speech service instead.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.voice_dictation_per_hour` |
+| Type | integer, a whole number |
+| Default | `20` |
+| Range | 0 to 200 |
+| Counted in | recordings |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Spoken recordings one member may have written down in a day
+
+The same as the hourly count, over a day. Each recording is at most 5 minutes. 0 turns the service off for members.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.voice_dictation_per_person_day` |
+| Type | integer, a whole number |
+| Default | `40` |
+| Range | 0 to 1000 |
+| Counted in | recordings |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Spoken recordings written down for all members in a day
+
+A ceiling for the whole village in a day, counted apart from applicants' recordings, so members' dictation never uses up an application's. With the server's own transcription this costs nothing per use; with a paid service it caps the bill. 0 turns the service off for members.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.voice_dictation_per_day` |
+| Type | integer, a whole number |
+| Default | `200` |
+| Range | 0 to 5000 |
+| Counted in | recordings |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |

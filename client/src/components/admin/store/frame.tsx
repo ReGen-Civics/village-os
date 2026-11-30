@@ -13,7 +13,8 @@ import { KitPage } from "@/components/kit/KitPage";
 import { Rail } from "./panel";
 import "./store.css";
 
-export function StoreFrame({ rail, dock, children }: { rail?: ReactNode; dock?: ReactNode; children: ReactNode }) {
+/** `rail` left out draws the Store's rail; `null` draws none (the command centre). */
+export function StoreFrame({ rail, dock, children }: { rail?: ReactNode | null; dock?: ReactNode; children: ReactNode }) {
   const { t } = useLingui();
   return (
     // "garden" is the garden's night scope (garden/Garden.tsx GARDEN), written out: importing it from the garden's
@@ -23,7 +24,7 @@ export function StoreFrame({ rail, dock, children }: { rail?: ReactNode; dock?: 
         panel={null}
         panelName={t({ message: "Scarlet and Find anything", context: "the Store, the shared side panel's name" })}
         barLabel={t({ message: "Ask Scarlet or find anything", context: "the Store, the shared side panel's bar on a phone" })}
-        rail={rail ?? <Rail />}
+        rail={rail === undefined ? <Rail /> : rail}
         dock={dock}
       >
         {children}

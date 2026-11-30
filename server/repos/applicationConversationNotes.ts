@@ -11,6 +11,7 @@
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { ConversationNoteKind } from "../../shared/conversationNotes";
 import { removeNoteFiles } from "../lib/conversationNoteFiles";
+import { recordRemoval } from "./gateCards";
 
 type Db = Pool | PoolConnection;
 
@@ -73,6 +74,8 @@ export async function removeConversationNote(db: Db, ref: string, id: number, au
   const [out]: any = await db.query("DELETE FROM application_conversation_notes WHERE application_ref = ? AND id = ? AND author_user_id = ?", [ref, id, authorUserId]);
   if (Number(out.affectedRows) > 0) {
     await removeNoteFiles(note.fileName ? [note.fileName] : []);
+    // That it was taken off, by whom and when, for the applicant's story (0451). Never its words or file.
+    await recordRemoval(db, { ref, kind: "note", by: authorUserId, at: new Date() });
     return true;
   }
   return false;

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_SECONDARY, HINT } from "@/components/journey/look";
 
-export default function SendToCircle({ url, words, onDone }: { url: string; words: { button: string; ask: string; yes: string; keep: string; failed: string }; onDone: () => void }) {
+export default function SendToCircle({ url, words, onDone }: { url: string; words: { button: string; ask: string; yes: string; keep: string; failed: string }; onDone: (answer?: unknown) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -16,7 +16,8 @@ export default function SendToCircle({ url, words, onDone }: { url: string; word
     setFailed(false);
     const res = await gameFetch(url, { method: "POST", body: "{}", cache: "no-store" }).catch(() => null);
     setBusy(false);
-    if (res?.ok) onDone();
+    // The route's answer goes to the caller, which may read what became of the letter (QA P4-3).
+    if (res?.ok) onDone(await res.json().catch(() => null));
     else setFailed(true);
   };
   return (

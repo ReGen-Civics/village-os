@@ -1,7 +1,8 @@
 /**
  * WHAT THE STORE HANDS THE SHELL (gardenMount/placeKit.ts, RELEASE-1 "Release 2"), loaded only when the Store opens:
  *
- *   View   draws one of the Store's own pages (place.ts names them): Now
+ *   View   draws one of the Store's own pages (place.ts names them): the command centre (no rail), Held, owed,
+ *          promised, The record, Capital plans
  *   Rail   This moon and Needs you, on the work's left (design/STORE.md 2.3, 2.5)
  *
  * The Store has no `Dock` yet: Now moves nothing, so it has no main act for the thumb. Today `frame.tsx` hands the
@@ -15,10 +16,13 @@ import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
 import { StoreFrame } from "./frame";
+import CapitalPlansView from "./CapitalPlansView";
+import CommandCentre from "./CommandCentre";
+import InvestorsRoom from "./InvestorsRoom";
 import NowView from "./NowView";
 import PayView from "./PayView";
 import PersonView from "./PersonView";
-import RecordView, { type RosterRead } from "./RecordView";
+import RecordView, { peopleToFind, type RosterRead } from "./RecordView";
 import StoreNeeds, { storeNeedRows } from "./StoreNeeds";
 import { storeView } from "./place";
 import { moonCashFigures, type BudgetRead } from "./picture";
@@ -27,11 +31,13 @@ import { openAddress } from "./openAddress";
 import { useStoreWords } from "./storeWords";
 
 /** One of the Store's own pages. */
-export function View({ view, token, params, onOpenView }: PlaceViewProps) {
+export function View({ view, token, params, onOpenView, onOpenTab }: PlaceViewProps) {
   const v = storeView(view);
+  // The command centre carries its own Needs you and the moon's purse as a vital, so it has no rail.
+  if (v === "now") return <StoreFrame rail={null}><CommandCentre token={token} onOpenView={onOpenView} onOpenTab={onOpenTab} /></StoreFrame>;
   return (
     <StoreFrame rail={<Rail onOpenView={onOpenView} />}>
-      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : <NowView token={token} onOpenView={onOpenView} />}
+      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "investors" ? <InvestorsRoom token={token} /> : v === "plans" ? <CapitalPlansView token={token} /> : <NowView token={token} onOpenView={onOpenView} />}
     </StoreFrame>
   );
 }
@@ -52,12 +58,12 @@ export function Rail({ onOpenView }: { onOpenView?: (view: string, params?: Read
   const over = overFig ? overFig.amounts.map(words.amount).join(", ") : null;
   return (
     <div className="space-y-4" data-store-rail="">
-      {roster.phase === "ready" && (roster.body.members ?? []).length ? (
+      {roster.phase === "ready" && peopleToFind(roster.body).length ? (
         <label className={`${TILE} block space-y-2`} data-store-find="">
           <span className={EYEBROW}>{words.findPerson}</span>
           <select className={FIELD} value="" onChange={(e) => e.target.value && openPerson(e.target.value)}>
             <option value="">{words.pickPerson}</option>
-            {(roster.body.members ?? []).map((m) => (
+            {peopleToFind(roster.body).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>

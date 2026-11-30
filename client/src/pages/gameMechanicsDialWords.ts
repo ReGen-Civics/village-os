@@ -132,6 +132,7 @@ export const DIAL_UNIT_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "reports": msg({ message: "reports", context: "game variable unit" }),
   "moons": msg({ message: "moons", context: "game variable unit" }),
   "clips": msg({ message: "clips", context: "game variable unit" }),
+  "recordings": msg({ message: "recordings", context: "game variable unit" }),
   "seconds": msg({ message: "seconds", context: "game variable unit" }),
   "questions": msg({ message: "questions", context: "game variable unit" }),
   "people": msg({ message: "people", context: "game variable unit" }),

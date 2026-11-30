@@ -208,6 +208,7 @@ import { forgetMemberInDrafts } from "./orgDrafts";
 import { forgetPortraitsForMember, portraitFilesForMember } from "../repos/characterPortraits";
 import { forgetCharactersForMember } from "../repos/playerCharacters";
 import { forgetAgentForMember } from "../repos/memberAgent";
+import { forgetTitlesAndGrantsOf } from "../repos/powerSources";
 import { forgetCompanionsForMember } from "../repos/companions";
 import { forgetOnboardingForMember } from "../repos/onboarding";
 import { forgetSeraActor } from "../repos/seraSettled";
@@ -239,6 +240,7 @@ import { forgetSeatJournalNames, SEAT_JOURNAL_ROWS_SQL } from "../repos/orgSeatE
 import { leaveEveryCrewOf } from "../repos/questCrewErasure";
 import { releaseOpenClaimsOf } from "../repos/questClaimErasure";
 import { deleteStepSubmissionsOfMember, stepSubmissionsOfMember } from "../repos/questStepSubmissions";
+import { revokeAccessOfMember } from "../repos/investorAccess";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
 import { feedbackShotsDir } from "./feedback";
 import { forgetReportReasonsOf } from "../repos/placePhotos";
@@ -693,6 +695,14 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       },
     },
     {
+      // A title and its powers, and every direct grant, end the way a role holding does, and the words on
+      // their rows and history go; when a power was given and taken away stays (docs/POWER_SOURCES.md 2.10).
+      name: "titles-and-grants",
+      run: async () => {
+        await forgetTitlesAndGrantsOf(pool, target.id, "member left the village");
+      },
+    },
+    {
       // The step above ends PERMISSION holdings. The org chart is the other
       // plane called "role" (ARCHITECTURE 3.15) and shares nothing with it, so
       // it went on holding a departed member's seat under their real user id
@@ -813,6 +823,15 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
           "UPDATE contact_requests SET message = '[removed with the member]' WHERE from_user_id = ?",
           [target.id],
         );
+      },
+    },
+    {
+      // A key to the investor page closes with the member who held it: the one on their account and the one on the
+      // address the entrance proved for them (server/repos/investorAccess.ts). Before the tombstone, while the
+      // address is still theirs. A delete keyed on them, so a resume deletes nothing twice.
+      name: "investor-access",
+      run: async () => {
+        await revokeAccessOfMember(pool, target.id, realEmailKey(target));
       },
     },
     {

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ONBOARDING_WORDS,
   asksReferences,
   byStageThenDate,
   memberTrackOf,
@@ -163,6 +164,18 @@ describe("the stage track (six stages, the lead's order, 27 Nov 2026)", () => {
     expect(trackOf(facts({ shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: false }], interviews: [{ state: "scored", final: false }, { state: "scored", final: false }] }), roles).now).toBe("references");
     // And with the references done and the community conversation still open, it waits for that too.
     expect(trackOf(facts({ shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: true }], interviews: [{ state: "scored", final: false }, { state: "open", final: false }] }), roles).now).toBe("references");
+  });
+
+  it("says why the move to the final conversation cannot be pressed while no role is named for the final call (applications drive, 30 Nov 2026)", () => {
+    const gathered = facts({ shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: true }], interviews: [{ state: "scored", final: false }] });
+    const unnamed = { ...roles, finalCall: null };
+    const t = trackOf(gathered, unnamed);
+    expect(t).toMatchObject({ now: "references", primary: "add_final" });
+    expect(t.next).toContain(ONBOARDING_WORDS.finalNoRole);
+    // CONTROL: with the role named, the line is the move alone.
+    expect(trackOf(gathered, roles).next).not.toContain(ONBOARDING_WORDS.finalNoRole);
+    // And a final the role's own list named, waiting, needs no final-call role (the door opens it), so nothing is said.
+    expect(trackOf({ ...gathered, interviews: [...gathered.interviews, { state: "waiting", final: true }] }, unnamed).next).not.toContain(ONBOARDING_WORDS.finalNoRole);
   });
 
   it("waits for the team to move it to the final conversation, held by the final-call role, then the agreement", () => {

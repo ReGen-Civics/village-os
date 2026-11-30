@@ -40,6 +40,185 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.31 (2026-11-30)
+
+### What changed for your village
+
+- **The applicant's story reads right in every case.** When a role sets no conversation, it says the review went straight on. Letters sent in the same second read in the order they were sent. A member's application opened at the Gate shows its own story, with a link back to the open proposal. The empty row between a card's comments and its story is gone.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.30 is safe.
+
+---
+
+## 1.4.30 (2026-11-30)
+
+### What changed for your village
+
+- **A clearer refusal at the Gate.** A signed-in person who is not on the onboarding team is told so, with one sentence, in place of being asked to sign in. Who may read the Gate is unchanged.
+- **Work with us reads well with a screen reader:** the reciprocity choices say which are chosen, and their hint is in Spanish on a Spanish page.
+- **Steadier checks:** a lasting test of the applicant's whole journey (every way in, desktop and phone, Chromium and WebKit) runs inside the existing browser smoke, and the smoke can now check a silent dictation take.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.29 is safe.
+
+---
+
+## 1.4.29 (2026-11-30)
+
+### What changed for your village
+
+- **The applicant's story tracks every point.** It now shows when a reference was claimed and by whom, when a role actually began after a later start, a member's own application with the same steps as an outside one, and one person's story across both doors (an outside application and the member application that followed it, linked each way). Vote history (cast, changed, withdrawn) and who removed a comment or a note, and when, are kept; the words of a removed comment are never kept. Vote events show only to the onboarding team, as totals do.
+- **"Waits on me" on the Gate's board:** a filter for cards waiting on you more than 3, 7, 14 or 30 days. It hides cards and never reorders them: the order is still people's votes.
+- **Live words while you dictate.** Where the browser's speech engine works, your words show as you talk, and the server's text replaces them when you stop. The server now works out which language you are speaking, so English on a Spanish page comes back in English. A long recording says about how long it will take. When the live engine is missing or silent, or the microphone gives no sound, the page says so while you can still fix it, and the recording goes on.
+- **Clearer Gate words:** the shortlist says when the references letter really goes, and an agent account is told it reads no application.
+- **The Store:** its person pickers offer people, never an agent account, and on a phone the Store's own page comes before its side cards.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, by adding only. `0451_a_card_keeps_its_votes_and_removals.sql` adds two tables (`gate_card_vote_history`, `application_removals`); review clearing and member erasure remove their rows. Going back to 1.4.28 is safe: the older release does not read them.
+
+---
+
+## 1.4.28 (2026-11-30)
+
+### What changed for your village
+
+- **Every applicant's whole story is on their card.** One press on any Gate card shows everything the platform records about that application, in order and in plain words: submitted, confirmed, each reply and review, conversations opened, booked and written up, references, refinements, the circle's answers, terms, the decision and the invitation, and every letter with whether it was sent, is waiting, or did not go and why. It says who acted and when, who it waits on and for how many days, and opens or decides in one press. It never shows a score, a reason or a note's words, and it answers only to the people who can already open the card. The same story is on the one-application page.
+- **The story keeps what used to be lost:** who decided, each booking (a correction no longer overwrites the first), each new invitation, and a withdraw made from the visitor profile.
+- **Agent accounts are refused at every applicant door,** including the forms desk and the investor keys.
+- **The final conversation can always be written up,** even when a role names no interviewers. When the final conversation is also the first, its letter now goes. When it cannot open yet, the Next act says why.
+- **Asking for references says the letter went only when it did.**
+- **A holder of the onboarding role who is not an admin reaches every page of the Gate,** the board included, from the place itself.
+- **Clearer words for applicants:** a confirm link opened twice says the application may already be in, and a restored draft names everything it never keeps.
+- **Steadier checks:** a lasting test of the admin side of applications, run in the existing CI.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.27 is safe: the new records (who decided, each booking, each new invitation) sit in the existing steps table, and the older release passes over the two new kinds of step.
+
+---
+
+## 1.4.27 (2026-11-30)
+
+### What changed for your village
+
+- **Voice recordings are kept with an application unless the applicant says no.** The box "Keep my voice recordings with my application" now starts checked. Unchecking it first shows what is lost (the people deciding hear nothing, and if the words did not come through the application may arrive empty), with Keep them and Uncheck anyway. Retention is unchanged: recordings go with the application, and at the latest 90 days after the decision.
+- **The line about who writes the words down is true for each path:** the server where the village transcribes, the browser's own engine elsewhere.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.26 is safe.
+
+---
+
+## 1.4.26 (2026-11-30)
+
+### What changed for your village
+
+- **Votes, comments and tags on the Gate's cards, and a kanban.** Anyone who sees the Gate's cards can vote a card up or down, and the cards are ordered by people's votes. A vote only sorts: it moves nobody and sends nothing, and no software scores or ranks anyone. The onboarding team sees the totals; everyone else sees only the order. Each card takes notes the applicant never sees, carries its step's name, and the Kanban view shows every card by step.
+- **Investor keys can be closed from a page.** The Stage's Investors view reads who holds a key from the keys themselves and closes one with a press, sending nothing to the person. Deleting an answer closes the key it opened unless another accepted answer still lets that person in, and erasing a member closes their keys.
+- **The platform sees when a release does not reach a village.** After each release, a check asks every village it is told to watch which version it serves, and opens an issue naming any village still behind after 45 minutes. A village's address stays in a repository setting, never in the code or the logs. Every script the image ships is now tested running on its own.
+- **Dictation works in every box that shows the microphone.** Wherever the village writes recordings down, the button records and the server writes the words, for signed-in people through a new door with the village's own limits (20 an hour and 40 a day per person, 200 a day for the village, each a dial; 0 turns it off and the browser's own engine takes over). A silent recording is never written down as words: the page says no sound was heard and asks to check the microphone. No audio is kept, and agent accounts cannot use the door.
+- **The Store opens on its command centre.** Six tiles (left this moon, payouts waiting, invoices waiting, outstanding, this moon in and out, investors) from the same read the Sun Watchtower uses, each a door to its room; currencies are never added together. Below them: what needs you here, the picture of money in, the purse and money out, and the payouts waiting as cards that open the cash desk. Nothing on the page moves value. A new Investors room lists who holds a key, read from the keys themselves like the Stage (a closed key drops out of the list and the count), and says what an investor may see; capital plans are never among it.
+- **The Admin Garden's views get one home table** for the regroup, so an old address keeps landing on a view after it moves. Nothing a person sees changes yet.
+- **Scarlet can tell you about the applications you may open,** and help you work through them: how many, how many at each step, and each one's details, exactly as the Gate shows them to you. She never hears an applicant's voice or reads any score, rank or vote, and she does not judge or rank anyone. The connector's inbox now refuses every queue the connector could not read directly.
+- **A stop that holds for an agent account.** On the agent's card in the Nest, a stop takes a reason and one confirm; a stopped agent gets no key and cannot sign in, and everything Sign out everywhere ends ends with it. Only Lift the stop lifts it.
+- **An agent's approved write waits for its holder's yes in the app.** When an agent says a person approved a write, the write waits in that person's Your work until they press yes; a yes is good for an hour. The full-access panel and the approved-writes list say per row whether a person confirmed it in the app.
+- **Mail an agent sends through the connector says so at its foot,** in the recipient's language when it is known (English with Spanish beneath when it is not). A scheduled letter keeps the line, and a retry sends exactly what was first written.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). `0448_agent_stop.sql` adds three nullable columns to `users` (`agent_stopped_at`, `agent_stopped_by`, `agent_stop_reason`). `0449_agent_write_confirmations.sql` adds one table (`agent_write_confirmations`). `0450_letter_agent_mark.sql` adds one nullable column to `comms_letters` (`agent_holder`). Going back to 1.4.25 is safe: the older release does not read them.
+
+---
+
+## 1.4.25 (2026-11-30)
+
+### What changed for your village
+
+- **The Sun Watchtower holds every total.** Every number the Admin Garden knows comes from one read, and the Watchtower shows them all, grouped by building, each opening the place where you act on it. A failed read says so; nothing shows 0 when it is not known.
+- **A group's powers keep the village's holdings.** Removing a power from a group that holds it for the village is refused, with a sentence naming the vote that moves it instead.
+- **The stage floor is shown.** Where someone holds a power group without the stage it asks, their card and the powers view say so. Nothing new is refused.
+- **Agent records say who said yes.** An approval an agent records is written as the agent's statement, never as a fact.
+- **A planter is never asked to co-sign their own key.**
+- **The Store reads this moon's money in and out,** per currency, and keeps a short list of the village's capital plans, seen by everyone the Store opens for and never by investors.
+- **Steadier checks:** the browser smoke waits for a place's own redirect before it moves on.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.24 is safe.
+
+---
+
+## 1.4.24 (2026-11-30)
+
+### What changed for your village
+
+- **Powers have clear sources.** A village can make a steward with exactly the powers that title holds, record a power given directly to one person, and see where every power someone holds comes from. Setting a role's pay goes through one door, the holder of the role pay power; founders hold it by name.
+- **Letters say what really happened.** After a press at the Gate, the page says whether the letter was sent, queued or not sent, and before the press it says when no email can go because mail is not connected.
+- **Agents stay out of applicants and admissions.** An agent account can never change a form's status (which can admit a member or pay a reward), and it cannot read or draft letters about applicants. A person's own agent through the connector keeps what its person may do.
+- **The onboarding role sees who is asking to come in.** Holders of the onboarding role can read the entrance's list; acting on an entry still asks its own power.
+- **A steadier check:** a canvas test that could fail under load is fixed at its cause.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one migration on the way up: **0446** adds three new tables (titles people hold, powers given directly, and the record of both). Nothing is removed or changed, so going back to 1.4.23 still works; the older release simply does not read the new tables.
+
+---
+
+## 1.4.23 (2026-11-30)
+
+### What changed for your village
+
+- **Steadier checks behind every release.** A test that could fail on a timing coincidence is fixed, and the report of flaky tests no longer counts a skipped run as a pass.
+- **Every garden place is pressed before a release.** The browser smoke check now opens the Admin Garden and presses each of its twelve places.
+- **The Admin Garden's design notes are tidied** for the next builders.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.22 is safe.
+
+---
+
 ## 1.4.22 (2026-11-30)
 
 ### What changed for your village
