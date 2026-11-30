@@ -4,6 +4,7 @@
   "modulesLeftOff": ["hidden-map"],
   "routes": {
     "GET /api/admin/agent-accounts": [401, 401, 401, 200, 200, 200],
+    "PUT /api/admin/agent-accounts/:id/stop": [401, 401, 401, 400, 400, 400],
     "GET /api/admin/agent-accounts/full-access": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/agent-accounts/full-access": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/agent-accounts/full-access/reads-open": [401, 401, 401, 400, 400, 400],
