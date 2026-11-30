@@ -2047,6 +2047,13 @@ const KNOWN_DIALS = [
   // (a paid product, a consented quest). It builds no staged ruling here; it
   // is a member-door check, voted like any structural dial.
   "roles.prerequisites",
+  // 30 Nov 2026, the circle consent lane: the anchor circle consents between
+  // meetings (shared/circleConsent.ts). Trial on by default, the window's hours
+  // and a daily digest. They build no staged ruling here; an outcome is a
+  // record a person acts on.
+  "consent.trial",
+  "consent.window_hours",
+  "consent.daily_digest",
 ];
 
 export function dialCoverageProblem(keys, known = KNOWN_DIALS) {

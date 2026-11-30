@@ -207,6 +207,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "brevo-api-key": "connect",
   "governance-hub-secret": "connect",
   "hypha-voice-webhook-secret": "connect",
+  "consent-hub-read-key": "connect",
   "basescan-api-key": "connect",
   "base-rpc-url": "connect",
   "satellite-imagery-key": "connect",

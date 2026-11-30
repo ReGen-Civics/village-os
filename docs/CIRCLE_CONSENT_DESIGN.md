@@ -147,9 +147,14 @@ We do not write to Notion. We queue one record per (proposal, round, outcome).
   `cp:<proposalId>:<round>:<outcome>` (the table's unique key on
   `(feedback_id, kind)` makes it idempotent). The existing drain pushes it to Sera
   as a governance document, as `decision_record` does today.
-- Pull route for the Hub's backend: `GET /api/consent/outcomes?since=<cursor>`,
-  bearer-authenticated with the same Sera credential the bridge already holds,
-  returning the same records in order, so the Hub can read rather than receive.
+- Pull route for the Hub's backend: `GET /api/consent/hub/outcomes?after=<cursor>`,
+  bearer-authenticated with a key of its own (sealed slot `consent_hub_read_key`,
+  separate from the Sera bridge's credential, so each can be turned off alone;
+  the coordinator, 30 Nov 2026). It returns `{ records: [...], next }`, oldest
+  first, each record carrying its `cursor`. The records are the timeline's
+  `outcome` lines, which are never deleted, so a Hub that was offline for a
+  month still reads everything (the outbox deletes sent rows after its
+  retention period).
 
 Record shape (version 1):
 
@@ -243,11 +248,11 @@ proposals' circle is read). Answering needs an ask row. No new capability.
    Spanish fragment.
 3. Connector tools and the digest.
 
-## 14. Questions for the coordinator
+## 14. Answered by the coordinator (30 Nov 2026)
 
-1. A migration number.
-2. Silence from everyone, with no human yes, on an untagged proposal: does it
-   consent? Role proposals require at least one consent. This design follows
-   that (at least one human yes) unless told otherwise.
-3. The pull route's credential: reuse the Sera bridge's existing credential, or a
-   key of its own?
+1. Migration 0452.
+2. Silence from everyone with no human yes does not consent: at least one
+   person's yes is needed, kept as the named constant `NEEDS_ONE_HUMAN_YES` so
+   it can become a dial, and the page says "Needs at least one person's yes."
+   Put to the lead as a question.
+3. The Hub's pull route has a key of its own, in the write-only secrets store.

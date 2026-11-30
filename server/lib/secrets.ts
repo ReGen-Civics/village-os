@@ -154,6 +154,10 @@ const BASE_SECRET_KEYS = [
   // The portal entrance's pass for the village's own automation (the lead, 24 Nov 2026: "I don't
   // want to stop our own sessions from accessing it"). Carried in X-Entrance-Pass. No host variable.
   "entrance_pass_token",
+  // The Hub's own key to read consent outcomes (GET /api/consent/hub/outcomes, docs/CIRCLE_CONSENT_DESIGN.md):
+  // separate from the Sera bridge's credential, so each can be turned off alone (the coordinator, 30 Nov 2026).
+  // Typed under Admin, Integrations; no host variable.
+  "consent_hub_read_key",
 ] as const;
 export type BaseSecretKey = (typeof BASE_SECRET_KEYS)[number];
 
@@ -212,6 +216,7 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   turnstile_secret_key: null,
   brevo_api_key: null,
   entrance_pass_token: null,
+  consent_hub_read_key: null,
 };
 
 /**

@@ -2292,3 +2292,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## Seeing that a release reached a village (2026-11-30)
 
 - No env var on the server, no migration. One optional repository VARIABLE on the platform repository, `RELEASE_WATCH` (`label=https://address` per village, commas or new lines), read by `.github/workflows/release-landed.yml`, which waits up to 45 minutes for each listed village's public `/api/platform/info` to serve a new release and opens one issue when one does not. Unset, it watches nobody and stays green. A village's address lives only in that variable, never in a repository. docs/RELEASING.md has the exact step.
+
+## A circle consents between meetings (2026-11-30)
+
+- Migration 0452 (three new tables), no env var. Three dials under Governance: `consent.trial` (on by default; nothing binds while on), `consent.window_hours` (48) and `consent.daily_digest` (off). The circle asked is the one the org chart marks as anchor. One optional sealed slot, `consent_hub_read_key` (Admin, Integrations, **Consent outcomes, read by the Hub**, no host variable, at least 24 characters): the Hub's backend sends it as a bearer key to `GET /api/consent/hub/outcomes`. Unset, that read answers 401. Design: docs/CIRCLE_CONSENT_DESIGN.md.

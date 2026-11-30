@@ -3359,6 +3359,37 @@ export const VARIABLES: VariableDef[] = [
     type: "text",
     default: "",
   },
+  // A circle consents between meetings (shared/circleConsent.ts, docs/CIRCLE_CONSENT_DESIGN.md).
+  {
+    key: "consent.trial",
+    category: "Governance",
+    label: "Consent between meetings runs as a trial",
+    description:
+      "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, outcomes) and every page and record says nothing binds yet. Off, the outcomes are the circle's decisions. Switch it off when the circle is ready.",
+    type: "boolean",
+    default: "true",
+  },
+  {
+    key: "consent.window_hours",
+    category: "Governance",
+    label: "Hours the anchor circle has to answer a proposal",
+    description:
+      "How long a proposal sent for consent stays open. Asking for a call pauses it; an amendment starts it again. Silence counts as consent only for a person the message reached, and never on a proposal tagged as needing a clear yes.",
+    type: "integer",
+    default: "48",
+    unit: "hours",
+    min: 1,
+    max: 336,
+  },
+  {
+    key: "consent.daily_digest",
+    category: "Governance",
+    label: "A daily notice of the proposals waiting on a member's answer",
+    description:
+      "On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.",
+    type: "boolean",
+    default: "false",
+  },
   {
     key: "org.ccos_terms",
     category: "The village's people",
