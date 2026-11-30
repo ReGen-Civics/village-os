@@ -23,7 +23,7 @@
 # The build job's first step, scripts/version-only-fast-path.mjs, compares a
 # pull_request push with the PR's previous head. When only the version-bump
 # files differ, each in its permitted way, and the previous head's run is
-# green on all nine jobs on the same base, every job runs one step that says
+# green on the nine jobs after `build` on the same base, every job runs one step that says
 # so and passes under its own name; nothing is built or tested. Every other
 # step carries `env.VERSION_ONLY != 'true'`, and the script's self-test fails
 # on a step that does not. Main pushes, and everything else, run in full.
@@ -242,7 +242,7 @@ jobs:
         # pass straight away". On a pull_request push whose head differs from
         # the previous head ONLY in the version-bump files, each in its
         # permitted way, and whose previous head has a completed run green on
-        # all nine jobs that tested it on the same base, every job below passes
+        # the nine jobs after `build` that tested it on the same base, every job below passes
         # at once under its own name and nothing is built or tested. Anything
         # else, every main push, any error: the full run. The rule, the
         # refusals and the self-test are in scripts/version-only-fast-path.mjs

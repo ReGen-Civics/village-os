@@ -76,7 +76,7 @@ describe("parseSeatSettings refuses payment details (economics ruling 23)", () =
     for (const note of ["Account 12345678", "Card 4111 1111 1111 1111", "Routing 021000021", "ref 1234-5678"]) {
       const r = ok(inNote(note));
       expect(r.ok, note).toBe(false);
-      expect(r.problems[0], note).toEqual({ path: "pay.note", message: PAYMENT_DETAIL_MESSAGE });
+      expect(r.problems[0], note).toEqual({ path: "pay.note", message: PAYMENT_DETAIL_MESSAGE, code: "paymentDetails", values: [] });
     }
     // Control: seven digits, a date and a time are words, not account numbers.
     for (const note of ["Paid on 2026-10-09 at 10:30", "Up to 1234567 in the year", "Three moons, then review"]) {

@@ -216,6 +216,38 @@ jobs:
             exit 0
           fi
           git push origin HEAD:refs/heads/main
+          echo "pushed=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Close the issue, main's docs are current again
+        # The step below opens "Generated docs failed on main" on a red run and
+        # asks a person to close it "when a run is green". Nobody did: #1990,
+        # opened on a real hold-back at cf369c0 (train 154, 29 Nov 2026), stayed
+        # open about 14 hours across five green runs. So the green run closes
+        # it. Green here is the whole job: every generator ran, the second run
+        # wrote the same bytes, the gate passed on this tree, and the commit
+        # either reached main or was not needed. A run that found main moved
+        # pushed nothing and proves nothing, so it leaves the issue to the newer
+        # run. Held by scripts/check-generated-docs-untouched.test.mjs.
+        if: success() && steps.commit.outputs.moved != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSHED: ${{ steps.commit.outputs.pushed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Generated docs failed on main"
+          n="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -z "$n" ]; then
+            echo "No open \"${title}\" issue. Nothing to close."
+            exit 0
+          fi
+          if [ -n "$PUSHED" ]; then
+            what="its commit ${PUSHED} reached main"
+          else
+            what="the generated files already matched main"
+          fi
+          gh issue close "$n" --reason completed --comment "Green again: every generator ran, the gate passed on the regenerated tree, and ${what}. Run: ${RUN_URL}
+
+          Closed by this workflow on its first green run after the failure."
 
       - name: Open or update the issue
         if: failure()
@@ -237,7 +269,7 @@ jobs:
 
           Nothing reached main, so main stays green and its docs are stale. Run: ${RUN_URL}
 
-          Fix the generator, the catalog or the code it reads. Close this issue when a run is green."
+          Fix the generator, the catalog or the code it reads. The next green run of this workflow closes this issue itself."
           n="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"
