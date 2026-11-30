@@ -251,7 +251,7 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
             confirmToken: token,
             expiresAt,
             personYes: { id: asked.id, status: asked.status, where: AGENT_CONFIRM_HREF, expiresAt: asked.expiresAt },
-            message: `Nothing was ${action === "accept" ? "accepted" : "put aside"}. Show the person every change listed here, by code and summary. ${ACCEPT_PROPOSAL_WORDS.note} ${AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)}`,
+            message: `Nothing was ${action === "accept" ? "accepted" : "put aside"}. Show the person every change listed here, by code and summary. ${ACCEPT_PROPOSAL_WORDS.note} ${asked.status === "confirmed" ? AGENT_CONFIRM_WORDS.pressed : AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)}`,
           },
         };
       }

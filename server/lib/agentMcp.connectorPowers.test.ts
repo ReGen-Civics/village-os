@@ -111,6 +111,21 @@ describe("a full-access write waits for the holder's yes in the app", () => {
     expect(h.calls).toHaveLength(1);
   });
 
+  it("after the press, a fresh ask is bound to the same yes and writes once, so the holder is not held to the token's ten minutes", async () => {
+    const h = holder(routes, { full: true, pressed: "waiting" });
+    out(await ask("admin_request", args, ["admin"], h.ctx));
+    const id = h.yes.rows[0]!.id;
+    h.yes.press(id, true);
+    // The first token is treated as lapsed: the agent asks again and is told the yes is in.
+    const fresh = out(await ask("admin_request", args, ["admin"], h.ctx));
+    expect(fresh.personYes).toMatchObject({ id, status: "confirmed" });
+    expect(fresh.message).toContain("has pressed Yes for exactly this");
+    expect(h.yes.rows).toHaveLength(1);
+    const second = out(await ask("admin_request", { ...args, confirmToken: fresh.confirmToken }, ["admin"], h.ctx));
+    expect(second.written).toBe(true);
+    expect(h.calls).toHaveLength(1);
+  });
+
   it("refuses when the holder pressed No, and writes nothing", async () => {
     const h = holder(routes, { full: true, pressed: "no" });
     const first = out(await ask("admin_request", args, ["admin"], h.ctx));

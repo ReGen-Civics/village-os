@@ -4,7 +4,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
-import { CONFIRM_KINDS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
+import { CONFIRM_KINDS, YES_GOOD_FOR_MS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 
 type Db = Pool | PoolConnection;
 
@@ -115,17 +115,20 @@ export async function waitingConfirmations(db: Db, holderUserId: string): Promis
   return rows.map(rowOf);
 }
 
-/** The holder presses Yes or No on a waiting, unlapsed row of theirs. True when this press decided it. */
-export async function decideConfirmation(db: Db, id: string, holderUserId: string, decision: "confirmed" | "declined"): Promise<boolean> {
+/**
+ * The holder presses Yes or No on a waiting, unlapsed row of theirs. True when this press decided it. A Yes stays good
+ * for `goodForMs` from the press (`YES_GOOD_FOR_MS`), however long the row waited for it.
+ */
+export async function decideConfirmation(db: Db, id: string, holderUserId: string, decision: "confirmed" | "declined", goodForMs: number = YES_GOOD_FOR_MS): Promise<boolean> {
   const [res] = await db.query(
-    "UPDATE `agent_write_confirmations` SET `status` = ?, `decided_by_user_id` = ?, `decided_at` = UTC_TIMESTAMP() WHERE `id` = ? AND `holder_user_id` = ? AND `status` = 'waiting' AND `expires_at` > UTC_TIMESTAMP()",
-    [decision, holderUserId, id, holderUserId],
+    "UPDATE `agent_write_confirmations` SET `status` = ?, `decided_by_user_id` = ?, `decided_at` = UTC_TIMESTAMP(), `expires_at` = DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND) WHERE `id` = ? AND `holder_user_id` = ? AND `status` = 'waiting' AND `expires_at` > UTC_TIMESTAMP()",
+    [decision, holderUserId, Math.max(1, Math.round(goodForMs / 1000)), id, holderUserId],
   );
   return Number((res as { affectedRows?: number }).affectedRows ?? 0) === 1;
 }
 
-/** The write spends the holder's yes, once. True only for the spend that moved it. */
+/** The write spends the holder's yes, once, while it is still good. True only for the spend that moved it. */
 export async function spendConfirmation(db: Db, id: string): Promise<boolean> {
-  const [res] = await db.query("UPDATE `agent_write_confirmations` SET `status` = 'spent' WHERE `id` = ? AND `status` = 'confirmed'", [id]);
+  const [res] = await db.query("UPDATE `agent_write_confirmations` SET `status` = 'spent' WHERE `id` = ? AND `status` = 'confirmed' AND `expires_at` > UTC_TIMESTAMP()", [id]);
   return Number((res as { affectedRows?: number }).affectedRows ?? 0) === 1;
 }

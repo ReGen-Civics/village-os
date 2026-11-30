@@ -976,7 +976,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             confirmToken: token,
             expiresAt,
             ...(asked ? { personYes: { id: asked.id, status: asked.status, where: AGENT_CONFIRM_HREF, expiresAt: asked.expiresAt } } : {}),
-            message: `${summary}${platformSays ? ` The platform describes it as: ${platformSays}.` : ""} ${asked ? AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF) : "Nothing was written. Call admin_request again with the same arguments and this confirmToken to make it."}`,
+            message: `${summary}${platformSays ? ` The platform describes it as: ${platformSays}.` : ""} ${asked ? (asked.status === "confirmed" ? AGENT_CONFIRM_WORDS.pressed : AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)) : "Nothing was written. Call admin_request again with the same arguments and this confirmToken to make it."}`,
           },
         };
       }

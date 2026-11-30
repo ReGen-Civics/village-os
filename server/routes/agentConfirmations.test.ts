@@ -118,6 +118,29 @@ describe.skipIf(!configured)("a person's yes, on a real schema", () => {
     expect(await spendConfirmation(pool, two.id)).toBe(false);
   });
 
+  it("a Yes stays good for an hour from the press, however long it waited, and the agent's fresh ask finds the same yes", async () => {
+    const { row } = await ask();
+    // It waited fifty minutes for the press: still pressable, and good for an hour from the press, not from the ask.
+    await pool.query("UPDATE agent_write_confirmations SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 50 MINUTE), expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE) WHERE id = ?", [row.id]); // module-review-ok: the clock, never a status change
+    expect((await call("POST", `/api/agent/confirmations/${row.id}/confirm`, ANA.id)).status).toBe(200);
+    const [left] = await pool.query<any[]>("SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), expires_at) AS m FROM agent_write_confirmations WHERE id = ?", [row.id]); // module-review-ok: reading the scratch schema this suite provisioned
+    expect(Number(left[0].m)).toBeGreaterThanOrEqual(58);
+    // The agent's token has lapsed by now; asking again for the same write finds the same, pressed yes to bind a fresh one to.
+    const again = await ask();
+    expect(again).toMatchObject({ fresh: false, row: { id: row.id, status: "confirmed" } });
+    expect(await spendConfirmation(pool, row.id)).toBe(true);
+  });
+
+  it("a pressed Yes past its hour is gone: not found, never spent", async () => {
+    const { row } = await ask();
+    expect((await call("POST", `/api/agent/confirmations/${row.id}/confirm`, ANA.id)).status).toBe(200);
+    await pool.query("UPDATE agent_write_confirmations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE) WHERE id = ?", [row.id]); // module-review-ok: the clock, never a status change
+    expect(await liveConfirmation(pool, ANA.id, "admin_request", "a".repeat(64), ["waiting", "confirmed", "declined"])).toBeNull();
+    expect(await spendConfirmation(pool, row.id)).toBe(false);
+    // The agent asks again: a new yes, waiting.
+    expect(await ask()).toMatchObject({ fresh: true, row: { status: "waiting" } });
+  });
+
   it("a lapsed yes cannot be pressed, and is no longer listed", async () => {
     const { row } = await ask();
     await pool.query("UPDATE agent_write_confirmations SET expires_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE) WHERE id = ?", [row.id]); // module-review-ok: the clock, never a status change

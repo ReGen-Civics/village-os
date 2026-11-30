@@ -52,8 +52,7 @@ import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrit
 import { asPlainMemberHeaders } from "../lib/readAsMember";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
-import { AGENT_CONFIRM_HREF } from "../../shared/agentWriteConfirm";
-import { CONFIRM_TTL_MS } from "../lib/agentTokens";
+import { AGENT_CONFIRM_HREF, YES_GOOD_FOR_MS } from "../../shared/agentWriteConfirm";
 
 export const MCP_PATH = "/api/agent/v1/mcp";
 
@@ -229,7 +228,7 @@ export function register(app: Express, deps: Deps): void {
         // A person's yes, pressed in the app (shared/agentWriteConfirm.ts): asked of this token's holder, and only them.
         personYes: {
           ask: async (a) => {
-            const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: CONFIRM_TTL_MS });
+            const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: YES_GOOD_FOR_MS });
             if (asked.fresh && notify) {
               // The bell names no change: the holder reads it in Your work, where only they can.
               await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}` }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
