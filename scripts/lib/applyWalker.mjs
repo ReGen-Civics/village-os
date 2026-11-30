@@ -88,20 +88,15 @@ export async function fillStep(page, who) {
     }
     if (meta.type === "checkbox") {
       if (!meta.checked) {
-        // force: a choice drawn as a tappable pill keeps its real box visually hidden under its words.
-        await f.check({ timeout: 3000, force: true }).then(() => touched++, () => {});
+        await tick(page, f, `checkbox ${meta.name || meta.id || "?"}`);
+        touched++;
       }
       continue;
     }
     if (meta.type === "radio") {
       const group = meta.name ? scope.locator(`input[type=radio][name="${meta.name}"]:checked`) : null;
       if (group && (await group.count()) > 0) continue;
-      // A choice drawn as a pill keeps its real box visually hidden. WebKit takes no forced check on it, and pressing
-      // the label's middle can land on a link inside it, so the box itself is clicked: that checks it and fires the
-      // change in every engine, the way a tap on its words does.
-      await f.check({ timeout: 3000, force: true }).catch(() => {});
-      if (!(await f.isChecked().catch(() => false))) await f.evaluate((el) => el.click()).catch(() => {});
-      trail(page, `radio ${meta.name || "?"}`);
+      await tick(page, f, `radio ${meta.name || "?"}`);
       touched++;
       continue;
     }
@@ -128,6 +123,19 @@ export async function gapsShown(page) {
   if (!(await box.count())) return [];
   const text = await box.innerText().catch(() => "");
   return text.split("\n").map((l) => l.trim()).filter(Boolean);
+}
+
+/**
+ * Tick a box or a choice. A plain check first, as a person's press. A choice drawn as a pill keeps its real box
+ * visually hidden, and the plain check refuses it, so then the box itself is clicked: that checks it and fires the
+ * change in every engine. Never a FORCED press: it lands at the box's coordinates whatever is on top, and a hidden
+ * box with no positioned parent sits under the page's top corner, where the village's home link is (on the iPhone
+ * WebKit profile that press left the form for the home page).
+ */
+async function tick(page, f, what) {
+  const plain = await f.check({ timeout: 3000 }).then(() => true, () => false);
+  if (!plain && !(await f.isChecked().catch(() => false))) await f.evaluate((el) => el.click()).catch(() => {});
+  trail(page, `${what}${plain ? "" : " (box clicked)"}`);
 }
 
 /**
@@ -162,7 +170,7 @@ export async function pressNext(page) {
         return `button at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the button itself" : name(top)}; focus on ${name(document.activeElement)}`;
       })
       .catch(async () => `there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
-    const log = String(e?.message ?? e).split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
+    const log = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
     throw new Error(`Continue could not be pressed: ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${log}`);
   }
 }
