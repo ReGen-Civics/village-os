@@ -1,5 +1,5 @@
 /**
- * `gate_card_votes` and `gate_card_comments` (9999, renumbered on landing): people's votes and notes on the Gate's
+ * `gate_card_votes` and `gate_card_comments` (0447): people's votes and notes on the Gate's
  * cards. Every statement the two tables run lives here. The rules are shared/gateCards.ts; the door is
  * server/routes/gateCards.ts. Raw SQL only.
  *

@@ -1,4 +1,4 @@
--- 9999 (the coordinator renumbers): people's votes and comments on the Gate's cards (Rye, 29 Nov 2026: "Anyone who
+-- 0447: people's votes and comments on the Gate's cards (Rye, 29 Nov 2026: "Anyone who
 -- can see those cards can give an up or down vote on it to help prioritize how we go through them. This is simply a
 -- sorting mechanism where cards are ranked by vote. and I should be able to add a comment directly on the card").
 --

@@ -282,7 +282,7 @@ export async function clearReviewOf(db: Db, refs: readonly string[], at: Date): 
   await deleteReferencesOf(db, refs);
   // The reviewers' conversation notes (0417) go with the scores: words about a person, kept only as long as the review.
   await deleteGuideNotesOf(db, refs);
-  // People's votes and comments on the Gate's cards (9999) go with them: notes about a person, kept only as long as the review.
+  // People's votes and comments on the Gate's cards (0447) go with them: notes about a person, kept only as long as the review.
   await deleteGateCardsOf(db, refs);
   // Each conversation's private notes and files (0444) go with them, files off the disk too.
   await deleteConversationNotesOf(db, refs);
