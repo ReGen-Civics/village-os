@@ -244,7 +244,7 @@ export async function orgRoleForFullAccess(db: Db, orgRoleId: string): Promise<{
 // ── A STOP THAT HOLDS (Rye, 28 Nov 2026, item 22: "Let's go with yes") ───────────────────────────────────────────────
 //
 // A stopped agent account gets no new key, cannot sign in, and no key of its resolves, until a person lifts the stop.
-// The record is three columns on `users` (migration 9999_agent_stop.sql): when, by whom, and the reason a person gave.
+// The record is three columns on `users` (migration 0448_agent_stop.sql): when, by whom, and the reason a person gave.
 
 /** A stop on one account, as the record keeps it. */
 export interface AgentStop {
