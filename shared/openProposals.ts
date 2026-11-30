@@ -626,7 +626,7 @@ export const OPEN_WORDS = {
   send: "Send my application",
   sent: (email: string) => `Check ${email}. We sent a link to confirm it's you. Your application reaches us once you open it.`,
   confirmed: "Confirmed. Your application is with us now, and you'll hear back by email.",
-  confirmGone: "That link has run out or was already used. Send your application again, and open the new link within 48 hours.",
+  confirmGone: "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within 48 hours.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",
