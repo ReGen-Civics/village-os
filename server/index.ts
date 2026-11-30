@@ -25773,6 +25773,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerPlayersRoutes(app, {
     isAdmin, authedUser, members, claimsRepo, computeStage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext,
     adminGroupsFor: (id: string) => adminGroupsOf(id, loadRoles() as any, loadPowerHoldings(), new Date(), holdingHasLapsed).map((g) => g.name),
+    powerFloors: () => ({ groups: loadRoles() as any, holdings: loadPowerHoldings().filter((h) => !holdingHasLapsed(h as any, new Date())) as any }), // the stage floor read, shared/stageFloor.ts
     trainingCompletions: (ids: readonly string[]) => completionsForMany(getPool(), ids),
     paidByVillage: (ids: readonly string[]) => paidByVillageMany(getPool(), ids, contributionTokens()),
   });
