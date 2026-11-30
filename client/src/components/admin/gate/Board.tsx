@@ -225,7 +225,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     return (
       <section className="gate-coming" data-gate-view="board" data-gate-board-refused="">
         <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone applying</Trans></h3>
-        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone applying is for admins, founders and the people who welcome newcomers. What waits on you is under Coming in.</Trans></p>
+        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in.</Trans></p>
       </section>
     );
   }

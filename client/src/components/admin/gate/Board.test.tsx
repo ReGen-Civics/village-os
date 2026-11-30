@@ -205,7 +205,7 @@ describe("the board", () => {
       fireEvent.click(within(panel).getByRole("button", { name: "Shortlist Ana" }));
     });
     await waitFor(() => expect(posts).toEqual([{ url: "/api/governance/applications/op-p1/shortlist", body: { answer: "yes" } }]));
-    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Ana is shortlisted. No letter went yet. Ana hears by email once References and proposal starts"));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Done. Ana is shortlisted. No letter went yet. Ana hears by email once the references are asked for and any first conversation is written up"));
     expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("has been told");
   });
 

@@ -126,7 +126,7 @@ describe("the Next act panel", () => {
     answers["applications/op-p1/walkthrough"] = walk({ now: "review", primary: "ask_references", next: "Book the first conversation." }, { mayShortlist: false, mayAskReferences: true });
     noteLetterAnswer("op-p1", { success: true, letter: { state: "none" } });
     rerender(<NextAct appId="op-p1" version={1} />);
-    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No letter went yet. Maya hears by email once References and proposal starts: “Next up: your references and your proposal”. Next: Book the first conversation."));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No letter went yet. Maya hears by email once the references are asked for and any first conversation is written up: “Next up: your references and your proposal”. Next: Book the first conversation."));
   });
 
   it("and once it reached References and proposal, says the letter went", async () => {
