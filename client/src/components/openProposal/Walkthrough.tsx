@@ -34,6 +34,7 @@ import type { ConversationNotesView } from "@shared/conversationNotes";
 import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** A conversation's state in the review panel's own words. */
 const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
@@ -177,6 +178,8 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
     setBusy(true);
     setSaid(null);
     const a = await call(`${base}${path}`, "POST", body);
+    // What really became of the letter, for the Gate's Next act (QA P4-3).
+    if (a.ok) noteLetterAnswer(applicationRef, a.data);
     setBusy(false);
     setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : "That did not go through. Try again.")) });
     await load();
@@ -213,7 +216,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       case "send_to_circle":
         // Ruling 7: the applicant sends it, or Ops or the Visionary from here; it asks once, the proposal is fixed after.
         return w.you.maySendToCircle ? (
-          <SendToCircle url={`${base}/to-circle`} words={{ button: namedCircle(label, w.roleNames.anchorCircle), ask: namedCircle(OW.sendToCircle.ask, w.roleNames.anchorCircle), yes: OW.sendToCircle.yes, keep: OW.sendToCircle.keep, failed: OW.sendToCircle.failed }} onDone={() => void load()} />
+          <SendToCircle url={`${base}/to-circle`} words={{ button: namedCircle(label, w.roleNames.anchorCircle), ask: namedCircle(OW.sendToCircle.ask, w.roleNames.anchorCircle), yes: OW.sendToCircle.yes, keep: OW.sendToCircle.keep, failed: OW.sendToCircle.failed }} onDone={(answer) => { noteLetterAnswer(applicationRef, answer); void load().then(() => onChanged?.()); }} />
         ) : (
           <p className={HINT}>{OW.primary.wait_applicant}</p>
         );

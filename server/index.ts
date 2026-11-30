@@ -1,6 +1,7 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
+import { applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
@@ -58,6 +59,7 @@ import { doorNotice } from "../shared/doorsOpened";
 import {
   assertCapabilityHoldingInvariants,
   capabilityHoldings,
+  groupKeepsHoldingsRefusal, holdingsARemovalWouldStrand,
   moveCapabilityToVillage,
   MOVE_NEEDS_A_VOTE, RETURN_NEEDS_A_VOTE,
   reservedRoleIdRefusal,
@@ -230,6 +232,8 @@ import { raisedHandTerm } from "./lib/raisedHandTerm";
 import { resolveSeatTerm, type SeatCalendar } from "../shared/seatTerms";
 import { decideRoleCapabilities, liveHolderCount, rolesCarryingCapability, stewardSeatRefusal } from "./lib/roleGrants";
 import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
+import { accountTitlePowers, namedGrantCapabilitiesFor } from "./lib/powerSources";
+import { liveGrantRows } from "./repos/powerSources";
 import { OG_HEIGHT, OG_WIDTH, register as registerQuestRoutes } from "./routes/quests";
 import { bellQuestClaimed, makeQuestNextStep } from "./lib/questNextStep";
 import { claimRefusalFor } from "./lib/questClaimGate";
@@ -240,6 +244,7 @@ import { countInWindow, limitState, recordHit as recordRateHit, type LimitState 
 import { assistantDayCapPeek, assistantDayCapState, assistantDayRefusal } from "./lib/assistantDayCap";
 import { register as registerHousingRoutes } from "./routes/housing";
 import { register as registerJourneyRoutes } from "./routes/journey";
+import { register as registerStoreCapitalPlansRoutes } from "./routes/storeCapitalPlans";
 import { keepFirstPlanIfUsed } from "./lib/commandCentrePlanDefault";
 import { keepVillagePathWords } from "./lib/pathWordsKept";
 import { keepGovernanceWords } from "./lib/governanceWordsKept";
@@ -266,6 +271,8 @@ import { register as registerApplicationCardRoutes, orgRoleExtras } from "./rout
 import { register as registerRoleProposalRoutes } from "./routes/roleProposals";
 import { register as registerOpenProposalRoutes } from "./routes/openProposals";
 import { adminDoorRefusal, register as registerStewardHandoverRoutes } from "./routes/stewardHandover";
+import { register as registerStewardTitleRoutes } from "./routes/stewardTitles";
+import { makeSteward } from "./lib/stewardTitle";
 import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from "./lib/launchHandover";
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
@@ -278,6 +285,7 @@ import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox"
 import { registerApprovalLapseNotice } from "./lib/approvalLapseNotice";
 import { register as registerProposedChangesRoutes } from "./routes/proposedChanges";
 import { register as registerReviewInboxRoutes } from "./routes/reviewInbox";
+import { register as registerGardenVitalsRoutes } from "./routes/gardenVitals";
 import { post as postToOffice } from "./lib/comms/postOffice";
 import { register as registerAgentAccountRoutes } from "./routes/agentAccounts";
 import { register as registerAgentOAuthRoutes } from "./routes/agentOAuth";
@@ -328,6 +336,7 @@ import { register as registerRedemptionRoutes } from "./routes/redemption";
 import { register as registerOrgRedemptionRoutes } from "./routes/orgRedemptions";
 import { register as registerPayRoutes } from "./routes/pay";
 import { register as registerCashOwedRoutes } from "./routes/cashOwed";
+import { register as registerStoreMoonFlowRoutes } from "./routes/storeMoonFlow";
 import { register as registerMemberTimeZoneRoutes } from "./routes/memberTimeZone"; // role journey L6
 import { register as registerMyCardRoutes } from "./routes/myCard"; // today's card for yourself (profile overhaul)
 import { publicPrefs } from "./lib/publicPrefs";
@@ -731,7 +740,7 @@ import {
   treasuryStock,
   upsertSettings,
 } from "./lib/exchange";
-import { hasAnyRealUser, usersRepo } from "./repos/users";
+import { catalystUserIds, hasAnyRealUser, usersRepo } from "./repos/users";
 import { distributionsForMember, gratitudeCyclesRepo, gratitudeDistributionsRepo, gratitudeLogRepo } from "./repos/gratitude";
 import { grantsForMember, portraitsForMember } from "./repos/characterPortraits";
 import { charactersForMember } from "./repos/playerCharacters";
@@ -3259,6 +3268,9 @@ const holderReads: HolderReads = {
   roleHolders: loadPowerHoldings,
   roles: loadRoles,
   villageHeld: () => villageHeldCapabilities(getPool()),
+  agentIds: () => agentAccountIds(getPool()), // an agent is never counted as a holder (docs/POWER_SOURCES.md, 2.9)
+  grantRows: () => liveGrantRows(getPool()), // a title's or a direct grant's powers count like a role's (docs/POWER_SOURCES.md 2.3)
+  founderIds: () => catalystUserIds(getPool()), // a founder holds role.pay by name (docs/POWER_SOURCES.md, Q29)
 };
 const liveHoldersOf = (capability: string): Promise<string[]> => liveHoldersNow(holderReads, capability);
 const powerAssignGate = makePowerAssignGate({ authedUser, capabilityCtx, liveHoldersOf });
@@ -3293,10 +3305,12 @@ async function capabilityCtx(user: any) {
     badgeVoteCapabilities = grants.voteCapabilities;
     badgeDenies = grants.denies;
   }
+  const held = await villageHeldCapabilities(getPool());
   return {
     stageIndex: stageIndex(await stageOf(user)),
     stageIndexOf: stageIndex,
-    roleCapabilities: agent ? [] : roleCapabilitiesFor(user.id),
+    // A title's or a direct grant's powers join the role plane, judged by the same step (docs/POWER_SOURCES.md 2.3).
+    roleCapabilities: agent ? [] : [...roleCapabilitiesFor(user.id), ...(await namedGrantCapabilitiesFor(getPool(), String(user.id), { villageHeld: held, agent })), ...accountTitlePowers(user.role, { villageHeld: held, agent })],
     badgeCapabilities: agent ? [] : badgeCapabilities,
     // R157: on a key the village holds, only an award a vote made counts.
     badgeVoteCapabilities: agent ? [] : badgeVoteCapabilities,
@@ -3312,9 +3326,7 @@ async function capabilityCtx(user: any) {
     // eleven: a cached permission that a hand-written UPDATE can desync
     // between processes is not a permission. Empty on every deployment that
     // has not acted, and empty means the gate behaves exactly as it did.
-    villageHeld: agent
-      ? Array.from(new Set([...(await villageHeldCapabilities(getPool())), ...AGENT_NEVER_KEYS]))
-      : await villageHeldCapabilities(getPool()),
+    villageHeld: agent ? Array.from(new Set([...held, ...AGENT_NEVER_KEYS])) : held,
     // L7: `records.confidential` reaches nobody without the confidentiality agreement as it reads now (cached a minute).
     alignedConfidentiality: !agent && (await holdsConfidentiality(String(user.id))),
   };
@@ -7047,7 +7059,7 @@ async function startServer() {
 
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
-    registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
+    registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
       authedUser, getPool, overLimit, clientIp,
@@ -7791,7 +7803,10 @@ async function startServer() {
   // Admin: move a submission along its pipeline. Accepting a proposal folds it
   // into the game for a matching member (contribution + Gratitude + pulse).
   const SUBMISSION_STATUSES = ["new", "reviewing", "in-conversation", "accepted", "declined"];
-  app.put("/api/admin/submissions/:id/status", async (req, res) => {
+  // A PERSON'S ACT, ALWAYS (30 Nov 2026): accepting here can admit a member and can pay for accepted work, so an agent
+  // account (its own sign-in or token) never moves a submission and no write through the connector does, whatever
+  // title, power or full-access switch it carries. The one guard of the applicant doors holds it (server/lib/applicantDoorGuard.ts).
+  app.put("/api/admin/submissions/:id/status", applicantDoorGuard({ getPool, authedUser }), async (req, res) => {
     // 0098: `intake.moderate`. The path stays under /api/admin for continuity;
     // the gate is what changed, which is the frame `health.regen` already
     // wrote into this codebase.
@@ -10187,6 +10202,23 @@ async function startServer() {
     const before = ((all[idx] as any).capabilities ?? []) as string[];
     const notHeld = giveOnlyWhatYouHold(may, granted.filter((c) => !before.includes(c)));
     if (notHeld) return res.status(403).json(notHeld);
+    // A key this group holds for the village stays on it until a vote moves
+    // or returns the holding (capabilityHolding.ts). A failed read refuses the
+    // removal: a stranded holding costs more than a retry.
+    const dropping = before.filter((c) => !(granted as string[]).includes(c));
+    if (dropping.length) {
+      let stranded: string[];
+      try {
+        stranded = holdingsARemovalWouldStrand(req.params.id, dropping, await capabilityHoldings(getPool()));
+      } catch (e) {
+        console.error("[roles:capabilities] could not read the village's holdings", e);
+        return res.status(503).json({ error: "Could not check what this group holds for the village. Nothing has changed. Try again in a moment." });
+      }
+      if (stranded.length) {
+        const name = String((all[idx] as any).name ?? req.params.id);
+        return res.status(409).json(groupKeepsHoldingsRefusal(name, stranded, (c) => CAPABILITY_CONSEQUENCE[c as Capability] ?? c));
+      }
+    }
     all[idx] = { ...all[idx], capabilities: granted } as any;
     await rolesRepo.replaceAll(all);
 
@@ -11040,6 +11072,7 @@ async function startServer() {
   registerApprovalLapseNotice({ getPool, members, liveHoldersOf, notify }); // a word on the bell a day before an agent's proposal lapses (server/lib/approvalLapseNotice.ts)
   registerProposedChangesRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, contentRepo, faqsRepo, seasonState, capabilityCtx, liveHoldersOf, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // proposed changes, reviewed on /admin/proposals (server/routes/proposedChanges.ts)
   registerReviewInboxRoutes(app, { authedUser, overLimit, isAdmin, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10), isMember: async (u) => stageIndex(await stageOf(u)) >= stageIndex("member") && !(await leftTheVillage(getPool(), u)) }); // the deciders' one list and the members' governance reads, each read as the person (server/routes/reviewInbox.ts)
+  registerGardenVitalsRoutes(app, { authedUser, overLimit, clientIp, port: () => parseInt(String(process.env.PORT || 3000), 10) }); // the garden's one vitals read, each vital read from its building's own route as the person (server/routes/gardenVitals.ts)
   registerLetterDraftsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, escapeHtml, postEmail: (email) => postToOffice(commsPostOffice, email) }); // role journey L13: a person reads, edits and sends a drafted letter (server/routes/letterDrafts.ts)
   registerCommsEventRoutes(app, { authedUser, overLimit, clientIp, isAdmin, guardCapability, mayStillSee, capabilityCtx, getPool, commsPostOffice, members, deploymentOrigin, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET), notify });
 
@@ -16916,6 +16949,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Journey to Launch: the founding team's own tracker, read and written
   // through the admin gate. Registered at exactly the point it used to sit.
   registerJourneyRoutes(app, { isAdmin, journeyRepo });
+  registerStoreCapitalPlansRoutes(app, { authedUser, getPool, isAdmin, mayAct, capabilityCtx, overLimit }); // the Store's capital plans: links to the village's own planning documents (server/routes/storeCapitalPlans.ts)
 
   // â”€â”€ Email Config (Resend) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€─
 
@@ -18154,6 +18188,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerMemberTimeZoneRoutes(app, { authedUser, getPool, overLimit });
   registerMyCardRoutes(app, { authedUser, getPool, overLimit, members, villageName: () => mergedConfig().project.name, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerCashOwedRoutes(app, { authedUser, getPool, guardCapability, members, notify, overLimit, cashKeyHolders: () => liveHoldersOf("cash.pay"), rolesCarrying, roleHolders: loadRoleHolders });
+  registerStoreMoonFlowRoutes(app, { authedUser, getPool, isAdmin, mayAct, overLimit }); // the Store's money in and out this moon, read-only, admin or cash.pay (server/routes/storeMoonFlow.ts)
   registerBudgetRoutes(app, { authedUser, capabilityCtx, getPool, overLimit, seasonState, guardCapability, liveHoldersOf, projectCurrency: () => String(mergedConfig().project.fiatCurrency ?? ""), commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), rolesCarrying, roleHolders: loadRoleHolders, revisionSecret: AUTH_TOKEN_SECRET }); // the cash budget (0360): every write through one door, role.pay (server/routes/budgets.ts)
   registerValuationRoutes(app, { authedUser, getPool, guardCapability, capabilityCtx, overLimit, liveHoldersOf, projectCurrency: () => mergedConfig().project.fiatCurrency, eeMeaningWritten: earnedEquityMeaningWritten, tokenName: (s: string) => tokenDef(s)?.name ?? s, quests: questsRepo, claims: claimsRepo }); // 0336, 0342
   const invoiceRails = invoiceRailsDeps({ getPool, postOffice: commsPostOffice, projectName: () => mergedConfig().project.name, memberById: async (id) => (await members.byId(id)) as unknown as { walletAddress?: string | null; walletVerifiedAt?: string | null } | null, boolVar, stringVar }); // the invoice rails and the treasury sync (server/routes/invoiceRails.ts)
@@ -21941,6 +21976,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * village holds elsewhere), and the village reads that it did.
        */
       if (seatedRowId && role.id === STEWARD_ROLE_ID) {
+        // The vote that seats a steward makes them one: the title, with every power a steward may hold (Q21).
+        const titled = await makeSteward(getPool(), { userId: member.id, givenBy: null, ballotId: b.id, reason: "voted into the Steward role", villageHeld: await villageHeldCapabilities(getPool()) });
+        if (!titled.ok && titled.code !== "already") console.warn(`[steward title] ${member.id} seated by ${b.id} was not made a steward: ${titled.error}`);
         const crossed = await crossOwedLaunchSelection(getPool(), b.id);
         if (crossed && crossed.moved.length > 0) {
           out.applied = crossed.moved;
@@ -24594,6 +24632,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerRoleProposalRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, overLimit, notify, members, isPresent: notifyDeps.isPresent, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
+  registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });
   registerAlignmentRoutes(app, { authedUser, guardCapability, getPool, notify, notifyAdmins, overLimit, members, confirmIdentity, googleAvailable: () => googleSignInAvailability().available, authSecret: AUTH_TOKEN_SECRET, seatCalendar, capabilityCtx, liveHoldersOf });
   registerMembershipLetterRoutes(app, { letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()) });
@@ -25738,6 +25777,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerPlayersRoutes(app, {
     isAdmin, authedUser, members, claimsRepo, computeStage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext,
     adminGroupsFor: (id: string) => adminGroupsOf(id, loadRoles() as any, loadPowerHoldings(), new Date(), holdingHasLapsed).map((g) => g.name),
+    powerFloors: () => ({ groups: loadRoles() as any, holdings: loadPowerHoldings().filter((h) => !holdingHasLapsed(h as any, new Date())) as any }), // the stage floor read, shared/stageFloor.ts
     trainingCompletions: (ids: readonly string[]) => completionsForMany(getPool(), ids),
     paidByVillage: (ids: readonly string[]) => paidByVillageMany(getPool(), ids, contributionTokens()),
   });

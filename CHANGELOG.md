@@ -40,6 +40,48 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.25 (2026-11-30)
+
+### What changed for your village
+
+- **The Sun Watchtower holds every total.** Every number the Admin Garden knows comes from one read, and the Watchtower shows them all, grouped by building, each opening the place where you act on it. A failed read says so; nothing shows 0 when it is not known.
+- **A group's powers keep the village's holdings.** Removing a power from a group that holds it for the village is refused, with a sentence naming the vote that moves it instead.
+- **The stage floor is shown.** Where someone holds a power group without the stage it asks, their card and the powers view say so. Nothing new is refused.
+- **Agent records say who said yes.** An approval an agent records is written as the agent's statement, never as a fact.
+- **A planter is never asked to co-sign their own key.**
+- **The Store reads this moon's money in and out,** per currency, and keeps a short list of the village's capital plans, seen by everyone the Store opens for and never by investors.
+- **Steadier checks:** the browser smoke waits for a place's own redirect before it moves on.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.24 is safe.
+
+---
+
+## 1.4.24 (2026-11-30)
+
+### What changed for your village
+
+- **Powers have clear sources.** A village can make a steward with exactly the powers that title holds, record a power given directly to one person, and see where every power someone holds comes from. Setting a role's pay goes through one door, the holder of the role pay power; founders hold it by name.
+- **Letters say what really happened.** After a press at the Gate, the page says whether the letter was sent, queued or not sent, and before the press it says when no email can go because mail is not connected.
+- **Agents stay out of applicants and admissions.** An agent account can never change a form's status (which can admit a member or pay a reward), and it cannot read or draft letters about applicants. A person's own agent through the connector keeps what its person may do.
+- **The onboarding role sees who is asking to come in.** Holders of the onboarding role can read the entrance's list; acting on an entry still asks its own power.
+- **A steadier check:** a canvas test that could fail under load is fixed at its cause.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one migration on the way up: **0446** adds three new tables (titles people hold, powers given directly, and the record of both). Nothing is removed or changed, so going back to 1.4.23 still works; the older release simply does not read the new tables.
+
+---
+
 ## 1.4.23 (2026-11-30)
 
 ### What changed for your village
