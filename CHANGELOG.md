@@ -40,6 +40,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.30 (2026-11-30)
+
+### What changed for your village
+
+- **A clearer refusal at the Gate.** A signed-in person who is not on the onboarding team is told so, with one sentence, in place of being asked to sign in. Who may read the Gate is unchanged.
+- **Work with us reads well with a screen reader:** the reciprocity choices say which are chosen, and their hint is in Spanish on a Spanish page.
+- **Steadier checks:** a lasting test of the applicant's whole journey (every way in, desktop and phone, Chromium and WebKit) runs inside the existing browser smoke, and the smoke can now check a silent dictation take.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.29 is safe.
+
+---
+
 ## 1.4.29 (2026-11-30)
 
 ### What changed for your village
