@@ -121,10 +121,6 @@ const ALLOWED = {
    */
   "POST /api/admin/suggestions":
     "Suggest-to-edit, server slice. The admin panel's \"Suggest this change\" button is the next slice. Delete this line when it lands.",
-  "POST /api/admin/suggestions/:id/accept": "Suggest-to-edit review queue, next slice. Delete this line when the queue screen lands.",
-  "POST /api/admin/suggestions/:id/decline": "Suggest-to-edit review queue, next slice. Delete this line when the queue screen lands.",
-  "POST /api/admin/suggestions/:id/send-to-vote": "Suggest-to-edit review queue, next slice. Delete this line when the queue screen lands.",
-  "POST /api/admin/suggestions/:id/raise": "Suggest-to-edit, the suggester's own list, next slice. Delete this line when it lands.",
   /*
    * THE CASH BUDGET (budgets spec v0.2), server slice first, the way
    * suggest-to-edit shipped above: PR 1a is the store, the one write path, the
@@ -199,9 +195,6 @@ const STANDING_ORPHANS = {
     "An operator command for a stuck settlement. The scheduler runs it hourly and this is the manual override, so it may well belong in ALLOWED. Decide, then move it.",
   "POST /api/admin/library/sweep": "Scheduler-owned, with a by-hand override. Same decision as the reconcile above.",
   "POST /api/admin/library/adjust": "A ledger correction from the runbook. Same decision.",
-  "PUT /api/admin/recordings/:id/transcript": "The by-hand repair path for a pasted transcript. Same decision.",
-  "POST /api/admin/users/:id/send-password-link":
-    "Verified orphan: the only mentions anywhere are the handler and a curl line in FORK_RUNBOOK.md. Sending a member their set-password link is an ordinary support act and belongs on the player row.",
 };
 
 const WAIVED = { ...ALLOWED, ...STANDING_ORPHANS };

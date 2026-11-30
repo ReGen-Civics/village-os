@@ -12,6 +12,7 @@ import { HANDOFF_LIMITS } from "@shared/roleTaskHandoff";
 import { NOTE_MAX, REDIRECT_CHOICES, REMOVE_CHOICES, SCREEN_REASON_WORDS, type ScreenReason } from "@shared/memberTaskFeedback";
 import { BTN_PRIMARY, BTN_QUIET, HINT, LABEL_CAPS } from "@/components/sessions/roomUi";
 import { readTargets } from "./yourListApi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface ReasonPick {
   reason: ScreenReason;
@@ -105,7 +106,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
       {mode === "redirect" && to.startsWith("r:") && (
         <label className="mt-2 block">
           <span className={LABEL_CAPS}>{t({ message: `A note for the role (optional)`, context: "task handed to a role" })}</span>
-          <textarea className={`${FIELD} min-h-20 py-2`} maxLength={HANDOFF_LIMITS.note} value={handoffNote} onChange={(e) => setHandoffNote(e.target.value)} />
+          <GrowingTextField className={`${FIELD} min-h-20 py-2`} maxLength={HANDOFF_LIMITS.note} value={handoffNote} onChange={(e) => setHandoffNote(e.target.value)} />
         </label>
       )}
       {mode === "redirect" && to.startsWith("r:") && (
@@ -117,7 +118,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
       )}
       <label className="mt-2 block">
         <span className={LABEL_CAPS}><Trans context="ReasonSheet, span">A note (optional)</Trans></span>
-        <textarea className={`${FIELD} min-h-20 py-2`} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
+        <GrowingTextField className={`${FIELD} min-h-20 py-2`} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <p className={`${HINT} mt-1`}>
         <Trans context="ReasonSheet, p">Your reason helps Organisational Memory learn what to send you. A note stays in the village until notes are released, and

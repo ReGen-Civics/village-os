@@ -56,6 +56,7 @@ import {
 import { parseCanvasProposal } from "@shared/canvasFrames";
 import { authToken } from "@/lib/gameApi";
 import { refusalText } from "@/lib/canvasFramesCopy";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const PracticeVote = lazy(() => import("@/components/governance/PracticeVote"));
 
@@ -201,13 +202,13 @@ export function ClosingSuggestDoor({ closing }: { closing: ClosingSectionForRead
         <span className="font-medium text-foreground">
           <Trans>The words you suggest, whole, as members would read them</Trans>
         </span>
-        <textarea className={`${field} min-h-[120px]`} value={statement} onChange={(e) => setStatement(e.target.value)} />
+        <GrowingTextField className={`${field} min-h-[120px]`} value={statement} onChange={(e) => setStatement(e.target.value)} />
       </label>
       <label className="block text-sm">
         <span className="font-medium text-foreground">
           <Trans>Why this change, in a sentence or more</Trans>
         </span>
-        <textarea className={`${field} min-h-[88px]`} value={why} onChange={(e) => setWhy(e.target.value)} />
+        <GrowingTextField className={`${field} min-h-[88px]`} value={why} onChange={(e) => setWhy(e.target.value)} />
       </label>
       <p className="text-xs text-muted-foreground">
         <Trans>Everyone in the village can read what you write here.</Trans>

@@ -28,6 +28,8 @@ import { Celebration, scrollBehavior, useReducedMotion } from "@/components/natu
 import Leaf from "@/components/journey/Leaf";
 import { useAppWords } from "@/hooks/useAppWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * S2 brochure lane, 2026-08-30: this page used to state, nine times, that
@@ -543,7 +545,7 @@ export default function LoveLetter() {
                   <label htmlFor="letter-name" className="block text-sm font-medium text-foreground mb-2">
                     <Trans context="LoveLetter, label">Full Name <span className="text-destructive">*</span></Trans>
                   </label>
-                  <input
+                  <MicInput
                     id="letter-name"
                     type="text"
                     autoComplete="name"
@@ -650,6 +652,7 @@ export default function LoveLetter() {
                 {form.contribution === "custom" && (
                   <input
                     type="text"
+                    inputMode="decimal"
                     aria-label={t({ message: "Your custom monthly contribution", context: "LoveLetter, aria-label" })}
                     placeholder={contribution.fields.customPlaceholder}
                     value={form.customAmount}
@@ -664,7 +667,7 @@ export default function LoveLetter() {
                 <label htmlFor="letter-why" className="block text-sm font-medium text-foreground mb-2">
                   <Trans context="LoveLetter, label">What called you to {villageName}? <span className="text-destructive">*</span></Trans>
                 </label>
-                <textarea
+                <GrowingTextField
                   id="letter-why"
                   required
                   value={form.why}

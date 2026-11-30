@@ -15,6 +15,7 @@ import PhotoPicker, { type SafePhoto } from "./PhotoPicker";
 import Thumb from "./Thumb";
 import { PRECISION_WORDS } from "./CaptureForm";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, H2, HINT, LABEL, NOTE } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 export const STAGE_WORDS: Record<Stage, MessageDescriptor> = {
   seed: msg({ message: `Seed`, context: "hidden map, one place's details" }),
@@ -217,7 +218,7 @@ export default function PinPanel({ id, me, owner, onQueueVisit, onChanged, onClo
           {photos.length > 0 && <p className={HINT}>{t`${plural(photos.length, { one: "# photo ready.", other: "# photos ready." })}`}</p>}
           <label className="block">
             <span className={LABEL}><Trans context="hidden map, one place's details">A note</Trans></span>
-            <textarea className={`${FIELD} mt-1`} rows={2} maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} />
+            <GrowingTextField className={`${FIELD} mt-1`} rows={2} maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={busy || photos.length === 0} onClick={() => void sendVisit()}><Trans context="hidden map, one place's details">Save the visit</Trans></button>

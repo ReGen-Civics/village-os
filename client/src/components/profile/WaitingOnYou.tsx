@@ -62,6 +62,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { WaitingHandoff } from "@shared/roleTaskHandoff";
 import HandoffRespondRow from "@/components/profile/HandoffRespondRow";
 import { readWaitingHandoffsNow } from "@/components/yourList/handoffApi";
+import MicInput from "@/components/form/MicInput";
 
 const ROW =
   "group block rounded-2xl border border-border bg-muted px-4 py-3.5 text-foreground hover:border-notice/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -142,7 +143,7 @@ export function AcceptRow({ task, onAccepted }: { task: WaitingAcceptance; onAcc
             <label htmlFor={noteId} className={LABEL}>
               {WAITING_COPY.acceptNote}
             </label>
-            <input
+            <MicInput
               id={noteId}
               type="text"
               value={note}

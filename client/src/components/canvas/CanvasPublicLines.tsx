@@ -38,6 +38,7 @@ import {
   type CanvasPublicBlock,
 } from "@shared/canvasPublicLines";
 import BreathingLoader from "@/components/natural/BreathingLoader";
+import MicInput from "@/components/form/MicInput";
 
 type LinesById = Partial<Record<CanvasBlockId, CanvasPublicBlock>>;
 type AnswersById = Partial<Record<CanvasBlockId, CanvasMemberAnswer[]>>;
@@ -121,7 +122,7 @@ function LineForm({
           empty and save to take the line down.
         </Trans>
       </p>
-      <input
+      <MicInput
         id={inputId}
         type="text"
         value={text}

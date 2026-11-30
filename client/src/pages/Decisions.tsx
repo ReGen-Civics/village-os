@@ -32,6 +32,7 @@
  * which holds those same rows, and the headings were four words apart. The
  * trail is one list now and it marks the reader's rows; see `WeightRecord`.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { Link } from "wouter";
@@ -70,7 +71,7 @@ import { authToken } from "@/lib/gameApi";
  */
 const RECORD_PAGE = 100;
 
-export default function Decisions() {
+function Decisions() {
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -94,6 +95,8 @@ export default function Decisions() {
   // load as the rest of the rail instead of hiding behind an admin door.
   const [record, setRecord] = useState<WeightRecordData | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Try again reads the list again in place (QA P9-B1): a failed read is said, with a way back, and never a blank list.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (!governance || !user) return;
@@ -116,7 +119,7 @@ export default function Decisions() {
     return () => {
       alive = false;
     };
-  }, [governance, user]);
+  }, [governance, user, round]);
 
   /**
    * The next page of the record, when a member asks for it.
@@ -209,6 +212,11 @@ export default function Decisions() {
             <div className="mt-5">
               <SignInDoors next="/governance/decisions" />
             </div>
+          </div>
+        ) : ballots === null && problem ? (
+          <div role="alert" className="space-y-3 rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive" data-decisions-failed="">
+            <p><Trans context="Decisions, the list of votes did not load">The village's decisions didn't load.</Trans></p>
+            <button type="button" className="underline underline-offset-4" onClick={() => { setProblem(null); setRound((n) => n + 1); }}><Trans context="Decisions, read the list of votes again">Try again</Trans></button>
           </div>
         ) : ballots === null ? (
           <div className="flex justify-center py-16">
@@ -459,3 +467,7 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
     </div>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decisions);

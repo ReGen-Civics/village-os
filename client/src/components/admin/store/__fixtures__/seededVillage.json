@@ -1,0 +1,167 @@
+{
+ "note": "Captured 2026-11-28 from the seeded money village (scripts/qa/store-village.mjs), read as the first founder; trimmed to the fields the picture reads.",
+ "ledger": {
+  "invariants": {
+   "ok": true
+  },
+  "tokens": [
+   {
+    "tokenType": "credits",
+    "heldByMembers": 7500,
+    "name": "Village Credits"
+   }
+  ],
+  "systemAccounts": [
+   {
+    "id": "sys:mint",
+    "faucet": true,
+    "tokenType": "credits",
+    "issuedToDate": 10500
+   },
+   {
+    "id": "sys:org-redemption-hold",
+    "faucet": false,
+    "tokenType": "credits",
+    "issuedToDate": null
+   },
+   {
+    "id": "sys:redemption-hold",
+    "faucet": false,
+    "tokenType": "credits",
+    "issuedToDate": null
+   }
+  ]
+ },
+ "tokens": {
+  "tokens": [
+   {
+    "slug": "credits",
+    "name": "Village Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "earned-equity",
+    "name": "Earned Equity",
+    "decimals": 0
+   },
+   {
+    "slug": "equity",
+    "name": "Village Equity",
+    "decimals": 0
+   },
+   {
+    "slug": "ex-credits",
+    "name": "Example Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "ex-workshop",
+    "name": "Example Workshop Passes",
+    "decimals": 2
+   },
+   {
+    "slug": "gratitude",
+    "name": "Gratitude",
+    "decimals": 0
+   },
+   {
+    "slug": "library-credit",
+    "name": "Library Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "stay-credit",
+    "name": "Stay Credits",
+    "decimals": 2
+   },
+   {
+    "slug": "village-voice",
+    "name": "Village Voice",
+    "decimals": 2
+   },
+   {
+    "slug": "voice",
+    "name": "Voice",
+    "decimals": 0
+   }
+  ]
+ },
+ "budget": {
+  "moon": {
+   "id": "lunar-000332",
+   "startsOn": "2026-11-09",
+   "endsOn": "2026-12-08",
+   "days": 30
+  },
+  "figure": {
+   "plannedMinor": 120000,
+   "committedMinor": 214533,
+   "leftMinor": 0,
+   "currency": "USD"
+  },
+  "villageCurrency": "USD"
+ },
+ "cash": {
+  "unpaid": [
+   {
+    "id": "cash-1795909671441-fo9c04",
+    "userId": "user-1795909664888-d879d2e2",
+    "workKind": "role",
+    "amountMinor": 214533,
+    "currency": "USD",
+    "state": "claimed"
+   }
+  ]
+ },
+ "moon": {
+  "rows": [
+   {
+    "recapId": "mr-1d2010b9e1352d84",
+    "userId": "user-1795909664888-d879d2e2",
+    "name": "Gus Keeper",
+    "invoice": {
+     "id": "mv-46fe63d1e8b6610f",
+     "status": "approved",
+     "totalMinor": 214533,
+     "currency": "USD",
+     "lines": [
+      {
+       "cashOwedId": "cash-1795909671441-fo9c04"
+      }
+     ]
+    }
+   },
+   {
+    "recapId": "mr-c6211ab4aed6a78d",
+    "userId": "user-1795909664470-47078198",
+    "name": "Eli Keeper",
+    "invoice": {
+     "id": "mv-0f881569e15e3dc7",
+     "status": "waiting",
+     "totalMinor": 214533,
+     "currency": "USD",
+     "lines": [
+      {
+       "cashOwedId": null
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "board": {
+  "launched": true,
+  "members": [
+   {
+    "tokenTotals": [
+     {
+      "token": "credits",
+      "waiting": 238,
+      "approved": 0,
+      "issued": 0
+     }
+    ]
+   }
+  ]
+ }
+}

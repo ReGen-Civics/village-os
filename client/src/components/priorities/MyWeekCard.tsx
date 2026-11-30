@@ -16,6 +16,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LINK } from "@/components/journey/look";
 import { ServesPicker } from "@/components/sessions/ServesPicker";
 import { dayWords, refusalOf } from "./priorityWords";
+import MicInput from "@/components/form/MicInput";
 
 export default function MyWeekCard() {
   const { t } = useLingui();
@@ -110,7 +111,7 @@ export default function MyWeekCard() {
           <label htmlFor={fieldId} className={LABEL}>
             {t({ message: "Your top priority", context: "profile, label for your top priority this week" })}
           </label>
-          <input
+          <MicInput
             id={fieldId}
             className={FIELD}
             value={text}

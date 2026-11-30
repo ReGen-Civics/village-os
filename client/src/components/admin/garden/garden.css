@@ -1,110 +1,8 @@
 /*
- * THE ADMIN GARDEN'S LOOK (Rye, 27 Nov 2026): night first and by default, a
- * place you stand in. Imported by the garden's own components, so it ships in
- * the admin chunk that imports them and never in the first page.
- *
- * ONE SCOPE. Everything here hangs on `.garden`, the class the <Garden>
- * wrapper puts on its own element. Put it on an element of its own, inside
- * the admin root: a nearer ancestor wins for its subtree, so the garden keeps
- * its night whichever mode or look the page around it is in.
- *
- * NO NEW HUES. Every token below reads the night palette the rest of the site
- * already measures (`--pal-night-*` in client/src/index.css), through the
- * village's own night-* tokens where it has set them. A village that re-tints
- * its night re-tints the garden with it. gardenTokens.test.ts resolves each
- * one and measures every pair the garden draws.
- *
- * LIGHT COMES LAST. It is not built. When it is, it is a second block that
- * sets these same names; no component changes.
- *
- * Only two forms are used for a token's value, `var(--name, fallback)` and
- * `color-mix(in srgb, A n%, B)`, because those are the forms the test resolves.
+ * THE ADMIN GARDEN'S PIECES. The scope they draw in, `.garden` and its tokens, with the name plaque and the circle,
+ * is gardenScope.css (Garden.tsx imports it). This file is imported by the pieces themselves, so it ships only
+ * with the chunks that draw them.
  */
-.garden {
-  /* The land and what stands on it. */
-  --garden-ground: var(--night-ground, var(--pal-night-ground));               /* the ground */
-  --garden-band: var(--night-band, var(--pal-night-band));                     /* the deeper ground: the status band, the land's own night */
-  --garden-surface: var(--night-panel, var(--pal-night-panel));                /* a panel */
-  --garden-raised: var(--night-panel-raised, var(--pal-night-panel-raised));   /* a tile on a panel */
-  --garden-ink: var(--night-ink, var(--pal-night-ink));                        /* text */
-  --garden-ink-soft: var(--night-ink-dim, var(--pal-night-ink-dim));           /* quiet text */
-  --garden-line: var(--night-edge, var(--pal-night-edge));                     /* edges, fields, the focus of a quiet thing */
-
-  /* The one gold, in shadow, plain and lit. */
-  --garden-gold: var(--night-accent, var(--pal-night-accent));
-  --garden-gold-lit: var(--night-accent-highlight, var(--pal-night-accent-highlight));
-  --garden-gold-deep: var(--night-accent-shadow, var(--pal-night-accent-shadow));
-  --garden-living: var(--night-living, var(--pal-night-living));
-  --garden-warn: var(--night-warn, var(--pal-night-warn));
-
-  /* A name plaque: the gold in shadow, taken down to dark wood. Words on the land always sit on one. */
-  --garden-wood: color-mix(in srgb, var(--garden-gold-deep) 22%, black);
-  /* The place you are in, or the stone you stand on: wood warmed by the gold. */
-  --garden-warm: color-mix(in srgb, var(--garden-gold) 10%, var(--garden-wood));
-
-  /* Lanterns: lit when something waits at a place, dark when it is quiet. */
-  --garden-lantern-lit: var(--garden-gold-lit);
-  --garden-lantern-dark: var(--garden-line);
-
-  /* Stepping stones: a walked stone is a gold ring, the stone you stand on is gold, a stone ahead waits. */
-  --garden-stone-walked: var(--garden-gold);
-  --garden-stone-current: var(--garden-gold);
-  --garden-stone-ahead: var(--garden-line);
-
-  /* Firefly light, around the one next step and nowhere else. */
-  --garden-firefly: var(--garden-gold-lit);
-
-  /* The page's own tokens, read off the garden's, so `bg-card`, `text-muted-foreground`, `text-notice`
-     and the class strings in components/journey/look.ts draw in the garden's night with no other edit. */
-  --background: var(--garden-ground);
-  --foreground: var(--garden-ink);
-  --card: var(--garden-surface);
-  --card-foreground: var(--garden-ink);
-  --popover: var(--garden-surface);
-  --popover-foreground: var(--garden-ink);
-  --muted: var(--garden-raised);
-  --muted-foreground: var(--garden-ink-soft);
-  --border: var(--garden-line);
-  --input: var(--garden-line);
-  --ring: var(--garden-gold);
-  --sheet-notice: var(--garden-gold);
-  --sheet-open: var(--garden-living);
-  --destructive: var(--garden-warn);
-  --destructive-foreground: var(--garden-ground);
-  --font-display: var(--sheet-font-display, var(--village-display));
-
-  /* Its own ground, always: the ink is the night's, so on a host page that is still light it would be cream on white. */
-  background-color: var(--garden-ground);
-  color: var(--garden-ink);
-  color-scheme: dark;
-  /* Firefly light reaches a little past the act it gathers around. Near the edge of the garden it is cut there,
-     so a decoration can never give the page a sideways scroll. `clip` makes no scroll container. */
-  overflow-x: clip;
-}
-
-/* The nature kit's lights and circles take the garden's gold. */
-.garden .nk {
-  --nk-firefly: var(--garden-firefly);
-  --nk-gold: var(--garden-stone-current);
-}
-
-/*
- * THE DAY WORLD STAYS OUT. Under a light-mode sheet, index.css dresses three things by class: h1 and h2 take the
- * day's heading ink, a panel takes a soft rule across its top, and `shadow-sm` takes the day's shadow. A garden
- * inside such a page (the admin root in its Night look, for a visitor in light mode) names those classes too,
- * through components/journey/look.ts, so each is answered here, one step more specific.
- */
-:root[data-mode="light"] .sheet-night .garden :is(h1, h2):is(.text-foreground, .text-card-foreground) {
-  color: var(--garden-ink);
-}
-:root[data-mode="light"] .sheet-night .garden .rounded-2xl.border.bg-card:not(.border-2) {
-  border-top: 1px solid var(--border);
-}
-/* Depth, which the night ground eats: the same deepening `.sheet-night .shadow-sm` gives. */
-.garden .shadow-sm,
-:root[data-mode="light"] .sheet-night .garden .shadow-sm {
-  box-shadow: var(--pal-night-shadow);
-}
 
 /* ---------- Surfaces ---------- */
 .gd-panel {
@@ -116,18 +14,18 @@
   background-color: var(--garden-raised);
   border: 1px solid color-mix(in srgb, var(--garden-line) 55%, var(--garden-raised));
 }
-.gd-plaque {
-  background-color: var(--garden-wood);
-  border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--garden-gold-lit) 25%, transparent),
-    0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
-}
 
 /* ---------- The status band ---------- */
 .gd-band {
   background-color: var(--garden-band);
   border-bottom: 1px solid color-mix(in srgb, var(--garden-gold) 35%, var(--garden-band));
+}
+/* The band's short line: one row, never wrapped; the whole of it is read aloud and shown on hover. */
+.gd-band-short {
+  flex: 1 1 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- Lanterns ---------- */
@@ -172,7 +70,8 @@
   width: 3.5rem;
   height: 3rem;
   object-fit: contain;
-  filter: drop-shadow(0 4px 4px color-mix(in srgb, black 50%, transparent));
+  /* `--gd-sprite-dim` is empty on an open place; a closed one names its dimming there (below). */
+  filter: var(--gd-sprite-dim, ) drop-shadow(0 4px 4px color-mix(in srgb, black 50%, transparent));
 }
 .gd-place[data-scaffolding="true"] .gd-sprite {
   opacity: 0.92;
@@ -212,6 +111,107 @@
   border-color: var(--garden-gold);
 }
 
+/*
+ * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026): the whole painting stays, its windows dark and its colour dull. It reads
+ * as closed in grey-scale as well as in colour: the building is darker, the plaque's edge is dashed, and the plaque
+ * says "Closed to you" beside a drawn latch where an open place has its lantern. The closed place re-points three of
+ * the garden's own names for everything inside it, so every rule above (the map's, the rows', the small map's)
+ * draws it with no rule of its own: the wood is the cold wood, the name's gold is the quiet ink.
+ */
+.gd-closed {
+  --garden-wood: var(--garden-closed-wood);
+  --garden-gold-lit: var(--garden-closed-ink);
+  --gd-sprite-dim: grayscale(0.7) brightness(0.5);
+  flex-wrap: wrap;
+  border-style: dashed;
+  cursor: default;
+}
+.gd-closed .gd-plaque {
+  border-style: dashed;
+}
+.gd-latch {
+  flex: none;
+  color: var(--garden-closed-ink);
+}
+/* Who holds it: one line on the plaque's wood, shown on hover, on focus and on a tap. */
+.gd-held {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 0.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
+  border-radius: 0.5rem;
+  background-color: var(--garden-wood);
+  color: var(--garden-ink);
+  line-height: 1.35;
+  text-align: left;
+}
+.gd-held[hidden] {
+  display: none;
+}
+/* Ask to hold this: a real button, its edge the garden's gold. On the map it can stand on the brightest part of a
+   painting (the beach's sand), so a ring of the plaque's wood runs round its edge: the gold always meets the wood. */
+.gd-ask {
+  flex: none;
+  border: 1px solid var(--garden-gold);
+  background-color: var(--garden-wood);
+  box-shadow: 0 0 0 3px var(--garden-wood);
+  color: var(--garden-gold);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+/* Focus: a second gold ring, drawn on the wood ring, so it too always meets the wood. */
+.gd-ask:focus-visible {
+  outline: 2px solid var(--garden-gold);
+  outline-offset: 1px;
+}
+/* The place whose line is showing stands over its neighbours on the map. */
+.gd-places > li:has(> .gd-closed[data-open="true"]) {
+  z-index: 2;
+}
+
+/*
+ * THE QUICK ROW: a place's rooms, one press from the map. Drawn only on the map (the container rule below), on hover
+ * and on keyboard focus, over the place's own building and inside its own column, so it never covers a neighbouring
+ * place's door. Where the places are rows (a phone) it is never drawn: a tap on the place, then a room, is the old
+ * shell's two presses. The wrapper is there only when the shell passes rooms.
+ */
+.gd-place-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gd-rooms {
+  display: none;
+}
+.gd-room {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: var(--garden-gold-lit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gd-room:hover {
+  border-color: var(--garden-gold);
+}
+.gd-room:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 1px;
+}
+.gd-places > li:has(> .gd-place-wrap[data-rooms-open="true"]) {
+  z-index: 2;
+}
+
 /* ---------- The Grounds ---------- */
 .gd-grounds {
   container-type: inline-size;
@@ -219,15 +219,23 @@
    * THE WHOLE MAP ON ONE SCREEN, where the window allows. The land keeps its shape, so it is the WIDTH that is
    * bound: by the height the window has left under what stands above the map (`--gd-grounds-above`; by default
    * the band and a heading). The pictures and the plaques are sized off this width, so the whole map scales
-   * together and nothing crowds. Never narrower than the map's own least width, and centred in its room.
+   * together and nothing crowds. Never narrower than the width the map is drawn at (38rem, the container rule below; under it the places are rows), and centred in its room.
    */
-  max-width: max(44rem, calc((100dvh - var(--gd-grounds-above, 10rem)) * 10 / 9));
+  max-width: max(38rem, calc((100dvh - var(--gd-grounds-above, 10rem)) * 10 / 9));
   margin-inline: auto;
+  /*
+   * NEVER ZERO WIDE, whatever the parent is. A size container has no width of its own content, and an item with
+   * auto side margins inside a flex column is not stretched, so without this the land collapsed to nothing inside
+   * a host whose column is `flex flex-col` (28 Nov 2026). It fills its room up to the bound above. A host whose
+   * height above the map is not unknown sets `--gd-grounds-above`; an unknown one falls back to the default.
+   */
+  width: 100%;
+  min-width: min(100%, 20rem);
 }
 /* With the ground picker drawn, the row above the land is taller by the picker's own line. The land gives that
    height back, so the foot of the map stays where it was and the picker never pushes it under the fold. */
 .gd-grounds[data-picker="true"] {
-  max-width: max(44rem, calc((100dvh - var(--gd-grounds-above, 10rem) - 1.75rem) * 10 / 9));
+  max-width: max(38rem, calc((100dvh - var(--gd-grounds-above, 10rem) - 1.75rem) * 10 / 9));
 }
 /*
  * THE ROW ABOVE THE LAND: the page's heading where the land starts, the ground picker where it ends, inside the
@@ -338,7 +346,7 @@
 @container (min-width: 38rem) {
   .gd-land {
     aspect-ratio: 10 / 9;
-    min-height: 44rem;
+    min-height: 34rem;
     max-height: 58rem;
   }
   /* The map is where a ground is drawn, and so where it is picked. */
@@ -389,14 +397,63 @@
     width: clamp(3rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-dim, ) drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+  }
+  /* A closed place on the map: its button and its line stand under its plaque, and both show together, on hover, on
+     focus and on a tap, so the painting is not crowded with buttons. Where the places are rows the button always shows. */
+  .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
+    display: none;
+  }
+  .gd-place[data-lens="grounds"] > .gd-ask,
+  .gd-place[data-lens="grounds"] > .gd-held {
+    flex: none;
+    max-width: 100%;
+    margin-top: 0.375rem;
+  }
+  /* The quick row: the place's column, the row UNDER its plaque, flush with it so the pointer never crosses a gap.
+     It never covers the painting or the plaque: a person presses the building first, and that press is the door's
+     (the Tower's finding, 28 Nov 2026). */
+  .gd-place-wrap {
+    align-items: center;
+    width: 100%;
+    pointer-events: none;
+  }
+  .gd-place-wrap > * {
+    pointer-events: auto;
+  }
+  .gd-rooms > li {
+    flex: none;
+  }
+  .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    display: flex;
+    /* One line, always: the rooms that do not fit give way to a last "More" (Place.tsx measures the fit). */
+    flex-wrap: nowrap;
+    overflow: hidden;
+    justify-content: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.3125rem;
+    list-style: none;
+    border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
+    border-radius: 0.625rem;
+    background-color: var(--garden-wood);
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
   }
   .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
       drop-shadow(0 0 22px color-mix(in srgb, var(--garden-lantern-lit) 50%, transparent))
       drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
   }
+  /* The plaque stands IN FRONT of its painting's foot (the overseer, 28 Nov 2026: a painting's foot drew across the
+     names). It overlaps the painting by less than its own top padding, so the name's box is always clear of it. */
   .gd-place[data-lens="grounds"] .gd-plaque {
+    position: relative;
+    z-index: 1;
     flex: none;
     min-width: min(8rem, 100%);
     max-width: 100%;
@@ -412,10 +469,9 @@
   .gd-place[data-lens="grounds"]:hover .gd-plaque {
     border-color: var(--garden-gold);
   }
+  /* Never cut with dots: a long name of a person's own wraps. */
   .gd-place[data-lens="grounds"] .gd-place-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .gd-place[data-lens="grounds"] .gd-place-line {
     justify-content: center;
@@ -483,7 +539,20 @@
     width: clamp(2.5rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-dim, ) drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+  }
+  /* A place with rooms keeps the small map's look: its door centred in its column. */
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place-wrap {
+    align-items: center;
+    width: 100%;
+  }
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
+    display: none;
+  }
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] > :is(.gd-ask, .gd-held) {
+    flex: none;
+    max-width: 100%;
+    margin-top: 0.25rem;
   }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
@@ -500,7 +569,9 @@
     gap: 0.3125rem;
     min-width: 0;
     max-width: 100%;
-    margin-top: -0.25rem;
+    position: relative;
+    z-index: 1;
+    margin-top: -0.125rem;
     padding: 0.125rem 0.4375rem 0.1875rem;
     border-radius: 0.5rem;
     background-color: var(--garden-wood);
@@ -514,10 +585,8 @@
   }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] .gd-place-name {
     min-width: 0;
-    overflow: hidden;
     font-size: 0.75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   /* The lantern alone. What waits, or that the place is not built yet, is in the place's spoken name. */
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] .gd-place-line {
@@ -528,6 +597,347 @@
   /* No second line. */
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-plaque > span:not(.gd-place-name, .gd-place-line) {
     display: none;
+  }
+}
+
+/*
+ * THE WIDE MAP THAT FILLS ITS BOX (Grounds `fill`, PASS-2): the work two thirds beside the side panel. The host gives
+ * the box its height (GroundsHome); the land takes all of it that the strip leaves, at any shape, and becomes the
+ * size container its places are measured against.
+ *
+ * THE ROWS. Three rows share the land's height. A row is its tallest painting, then one plaque (`--gd-plaque`, what
+ * shows of it under the painting) and one quick row (`--gd-quick`), so a quick row that opens under a plaque lands on
+ * empty ground and never on the row below. `--gd-k` is one unit of painting: the height left after the plaques, the
+ * quick rows and the gaps, shared out by the rows' units (`--gd-units`, Grounds.tsx wideRows), and never so large that
+ * the widest painting (26 units) leaves its quarter of the land's width. Every painting is its width in units times it.
+ */
+.gd-grounds[data-fill="true"] {
+  max-width: none;
+  margin: 0;
+  flex: 1 1 auto;
+  /* Never shorter than the land's floor: the strip moves down before a painting shrinks. */
+  min-height: auto;
+  display: flex;
+  flex-direction: column;
+}
+.gd-picker-corner {
+  display: none;
+}
+@container (min-width: 38rem) {
+  .gd-grounds[data-fill="true"] .gd-land {
+    --gd-plaque: 2.6875rem;
+    --gd-quick: 2rem;
+    --gd-rowgap: 0.25rem;
+    /*
+     * THE FLOOR (the overseer, 28 Nov 2026: no painting smaller than today's at any supported size). Today's map drew a
+     * painting `w` percent of a land 600 to 634 px wide (measured on D: at most 6.35 px a unit at 1440, the Library), so `--gd-k-floor` is 6.35 px,
+     * and the Tower's wide width (8) keeps it over today's 3rem clamp. The land is never shorter than its rows need at
+     * the floor, so when the screen is short the map takes the height and the strip under it goes below the fold.
+     */
+    --gd-k-floor: 6.35px;
+    --gd-k: max(var(--gd-k-floor), min(calc((100cqh - 3 * (var(--gd-plaque) + var(--gd-quick)) - 4 * var(--gd-rowgap)) / var(--gd-units, 52)), calc((25cqw - 0.75rem) / 26)));
+    flex: 1 1 auto;
+    container-type: size;
+    aspect-ratio: 3 / 2;
+    min-height: max(22rem, calc(var(--gd-units, 52) * var(--gd-k-floor) + 3 * (var(--gd-plaque) + var(--gd-quick)) + 4 * var(--gd-rowgap)));
+    max-height: none;
+  }
+  .gd-grounds[data-fill="true"] .gd-places > li {
+    left: calc(var(--gd-wx) * 1%);
+    top: calc(var(--gd-above) * var(--gd-k) + var(--gd-rows) * (var(--gd-plaque) + var(--gd-quick) + var(--gd-rowgap)) + var(--gd-rowgap));
+    width: max-content;
+  }
+  .gd-grounds[data-fill="true"] .gd-place-wrap {
+    width: auto;
+  }
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] .gd-sprite {
+    width: calc(var(--gd-ww) * var(--gd-k));
+    height: calc(var(--gd-wh) * var(--gd-k));
+    max-width: none;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  /* The plaque stands in front of the painting's foot by 0.25rem, less than its top padding and edge, so no painting
+     ever crosses its name. Its line is one short word (places.ts `short`), never cut. */
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] > .gd-plaque {
+    min-width: 8rem;
+    max-width: 11rem;
+    margin-top: -0.25rem;
+    padding: 0.25rem 0.75rem 0.3125rem;
+  }
+  .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] .gd-place-text {
+    white-space: nowrap;
+  }
+  /* The row may be wider than its place, up to 14rem, standing from the place's edge nearer the land's edge. */
+  .gd-grounds[data-fill="true"] .gd-place-wrap[data-rooms-open="true"] > .gd-rooms {
+    left: calc(var(--gd-row-at, 50) * 1%);
+    right: auto;
+    width: max-content;
+    min-width: 100%;
+    max-width: 14rem;
+    transform: translateX(calc(var(--gd-row-at, 50) * -1%));
+    height: var(--gd-quick);
+    padding: 0.1875rem;
+    align-items: center;
+  }
+  .gd-grounds[data-fill="true"] .gd-room {
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+  }
+  /* Scenery: one small button in the land's lower right corner; its menu opens upward, over the land. */
+  .gd-grounds[data-fill="true"] .gd-picker-corner {
+    display: block;
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 4;
+  }
+  .gd-picker-corner .gd-scenery-menu {
+    top: auto;
+    bottom: calc(100% + 0.25rem);
+  }
+}
+
+/*
+ * SCENERY (Rye, 28 Nov 2026: "a single small button with a menu opening for choices"). A preference gets the smallest
+ * control that works, and the space goes to the places. One button; a real menu of the four grounds, the chosen one
+ * marked. All of it here, in the garden's own tokens: no icon and no utility class.
+ */
+.gd-scenery {
+  position: relative;
+}
+.gd-scenery-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--garden-gold) 45%, var(--garden-band));
+  border-radius: 0.5rem;
+  background-color: var(--garden-band);
+  color: var(--garden-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gd-scenery-button::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-top: -0.1875rem;
+  border: solid var(--garden-gold);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.gd-scenery-button[aria-expanded="true"]::after {
+  margin-top: 0.1875rem;
+  transform: rotate(-135deg);
+}
+.gd-scenery-button:hover {
+  border-color: var(--garden-gold);
+}
+.gd-scenery-button:focus-visible,
+.gd-scenery-item:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 2px;
+}
+.gd-scenery-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 5;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--garden-gold) 45%, var(--garden-surface));
+  border-radius: 0.625rem;
+  background-color: var(--garden-surface);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+}
+.gd-scenery-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: var(--garden-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.gd-scenery-item:hover {
+  background-color: var(--garden-raised);
+}
+/* The chosen one: a filled gold mark and the place name's gold, never by colour alone. */
+.gd-scenery-item::before {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  border: 2px solid var(--garden-line);
+}
+.gd-scenery-item[aria-checked="true"] {
+  color: var(--garden-gold-lit);
+  font-weight: 600;
+}
+.gd-scenery-item[aria-checked="true"]::before {
+  border-color: var(--garden-gold);
+  background-color: var(--garden-gold);
+}
+
+/* ---------- The Grounds as a home: the map, then "Needs you" under it, in the work two thirds ---------- */
+.gd-home-box {
+  container-type: inline-size;
+  min-width: 0;
+}
+.gd-home {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+/* With a work column of 48rem or more, the home is the screen under the shell's header, exactly as tall as KitPage's
+   side panel beside it. Read off the work column's own width, never the window's. */
+@container (min-width: 48rem) {
+  /* The screen under the header. When the map's floor needs more height than that, the land keeps its floor and the
+     strip runs on below the fold (the page scrolls): the land's height stays definite, so its rows can read it. */
+  .gd-home {
+    height: calc(100dvh - var(--kit-panel-top, 1rem) - 1rem);
+    min-height: 32rem;
+  }
+  .gd-home .gd-grounds[data-fill="true"] .gd-land {
+    aspect-ratio: auto;
+  }
+}
+
+/* "Needs you": one row of three compact cards, each a door. */
+.gd-needs {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  background-color: var(--garden-surface);
+  border: 1px solid color-mix(in srgb, var(--garden-gold) 32%, var(--garden-surface));
+  color: var(--garden-ink);
+}
+.gd-needs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+.gd-needs-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--garden-ink);
+}
+.gd-needs-all.gd-needs-all {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.gd-needs-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gd-needs-quiet {
+  margin: 0;
+  align-self: center;
+  color: var(--garden-ink-soft);
+  font-size: 0.875rem;
+}
+/* The title may take two lines; a name and the door's word are never cut. If they need more room, the card grows. */
+.gd-need {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-areas: "art what what" "art who door";
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.125rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--garden-line) 45%, var(--garden-raised));
+  border-radius: 0.75rem;
+  background-color: var(--garden-raised);
+  color: var(--garden-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gd-need:hover {
+  border-color: var(--garden-gold);
+}
+.gd-need:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 2px;
+}
+.gd-need-art {
+  grid-area: art;
+  width: 2rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+.gd-need-what {
+  grid-area: what;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.gd-need-who {
+  grid-area: who;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+.gd-need-name {
+  white-space: nowrap;
+}
+.gd-need-door {
+  grid-area: door;
+  align-self: end;
+  color: var(--garden-gold-lit);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@container (min-width: 40rem) {
+  .gd-needs {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .gd-needs-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .gd-needs-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -594,26 +1004,6 @@ button.gd-stone-row:hover {
   outline-offset: 2px;
 }
 
-/* ---------- The circle ---------- */
-.gd-ring {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 2px;
-  border-radius: 999px;
-  background-image: conic-gradient(from 200deg, var(--garden-gold-deep), var(--garden-gold), var(--garden-gold-lit), var(--garden-gold), var(--garden-gold-deep));
-}
-.gd-ring > * {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-  object-fit: cover;
-  background-color: var(--garden-raised);
-  color: var(--garden-gold-lit);
-}
-
 /* ---------- The lens toggle ---------- */
 .gd-lens {
   background-color: var(--garden-band);
@@ -630,19 +1020,14 @@ button.gd-stone-row:hover {
   outline: 2px solid var(--garden-gold-lit);
   outline-offset: 2px;
 }
-/* The view switch (the guide first, or the dashboard) has the lens toggle's look. In one column she is first and the
-   places follow in both states, so there is nothing to switch: it is drawn only from the frame's two-column width up
-   (the rule is with the frame's, below). */
-.gd-view {
-  display: none;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .gd-place .gd-sprite {
     transition: transform 200ms ease-out;
   }
-  .gd-place:hover .gd-sprite,
-  .gd-place:focus-visible .gd-sprite {
+  /* A door lifts under the hand. A closed place is no door, so it stays where it stands. */
+  .gd-place:not(.gd-closed):hover .gd-sprite,
+  .gd-place:not(.gd-closed):focus-visible .gd-sprite {
     transform: translateY(-2px);
   }
 }
@@ -691,10 +1076,6 @@ button.gd-stone-row:hover {
   .gd-frame[data-dock="expanded"] .gd-frame-dock {
     margin-right: 0;
   }
-  /* Two columns: there are two ways to lay the page out, so the view switch is drawn. */
-  .gd-view {
-    display: flex;
-  }
   /* The window, less what stands above the frame's body (the band: `--gd-frame-above`, for a host whose band is
      taller than one row with its switches) and the air around her. Never so short that the talk box has no room. */
   .gd-frame-dock {
@@ -705,3 +1086,29 @@ button.gd-stone-row:hover {
   }
 }
 
+
+/* ---------- The Desk's stamp (Rye, 28 Nov 2026: "Keep it for now, just show an under construction stamp") ---------- */
+/* A corner stamp over the lens. It never takes a click: every place under it stays a door. */
+.gd-desk {
+  position: relative;
+}
+.gd-desk-stamp {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border: 2px dashed var(--garden-gold);
+  border-radius: 0.375rem;
+  background-color: color-mix(in srgb, var(--garden-band) 88%, transparent);
+  color: var(--garden-gold-lit);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  pointer-events: none;
+  user-select: none;
+}

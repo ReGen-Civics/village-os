@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { BTN_GOLD, KICKER } from "@/components/profileDash/dashUi";
 import type { PetKind, PetTint } from "@shared/companionItems";
 import { Bubble, INPUT, MIC_CLASS, Pet, type useSpeech } from "./welcomeKit";
@@ -17,6 +17,7 @@ export function NameBox({ initial, quiet, onSend }: { initial: string; quiet: bo
       <label htmlFor="cw-name" className="sr-only">
         <Trans context="companion welcome">A name for your companion</Trans>
       </label>
+      {/* textbox-ok: the welcome's own mic sits beside it and sets the whole name */}
       <input
         id="cw-name"
         className={INPUT}

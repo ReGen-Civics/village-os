@@ -67,6 +67,26 @@ The shape of it: a typecheck (`pnpm check`), a typecheck of the test files, the 
 about a dozen small guard scripts, a build, the test suite, and the bundle budgets. Run them cold.
 `CLAUDE.md` explains what each guard is protecting.
 
+### Before you push a train or a PR, run `pnpm verify:local`
+
+It runs every step of CI's `verify` job on your machine, in CI's order, and keeps going after a
+failure, so one run shows every red guard and not only the first. The step list is read from
+`.github/workflows/ci.yml` each time it runs, so a step added there is picked up with no edit. It
+prints one line per step (PASS, FAIL or SKIPPED), why each skipped step was skipped, and the last
+lines of each failure.
+
+```
+pnpm verify:local                 # every step; the build and the self-tests take minutes
+pnpm verify:local --fast          # the static guards only
+pnpm verify:local --only palette  # the steps whose name or command matches
+pnpm verify:local --base <ref>    # what the diff guards compare with (default origin/main)
+```
+
+It tests your commits as they stand, on your Node. The pull request run tests them merged with main,
+on Node 22, and it is still the gate: a green here is the floor. On Windows, a failure whose output
+looks Windows-only (CRLF line endings, a spawn without a shell, a kill signal) is marked
+`FAIL (Windows only?)` with the reason, and it still counts as a failure.
+
 Three notes that catch people:
 
 - **Read the exit code, never the last line.** `scripts/check-brand-refs.mjs` prints a blank last
@@ -76,6 +96,12 @@ Three notes that catch people:
 - **Read the bundle numbers off the push run, not the pull request run.** A `pull_request` run
   builds your branch already merged with main, so it carries other people's work. Both runs are
   worth having and they measure different trees.
+
+**Register what you add.** A new route, page, setting, power, module, job or admin act needs its
+entry in the system registry, which is how the guide and connector agents learn the system. Most
+entries come from the code's own catalogs; for the rest, add one line to
+`scripts/registry/words/<kind>.json`. `npx tsx scripts/registry/build.ts --check` names exactly what
+is missing. Do not commit docs/registry/: main writes it after the merge.
 
 ## House writing rules
 
@@ -179,6 +205,35 @@ of them need the module template.
 The same gates apply, the same writing rules apply, and the same migration rules apply. Keep the
 diff to one thing. A pull request that fixes a bug and also renames four files is two reviews
 wearing one hat.
+
+### Adding an admin tab, a control or a page beside Admin
+
+Register it and freeze its id in the same pull request. The registry of acts
+(`shared/adminActs.ts`) holds one entry for every admin function, and admin search, the guide and
+every button read that one list. A tab joins it the day it joins `shared/adminTabs.ts`, and a control
+or a page beside Admin the day it joins `shared/adminSearch.ts`. Any other act is one row in the file
+of its place under `shared/adminActs/`. The header of `shared/adminActs.ts` lists the six steps.
+
+Then add the id to `FROZEN_ACT_IDS` in `shared/adminActs/frozenIds.ts`. An id is an address that
+links, the guide and the search land by, so it never changes once shipped, and a line is never taken
+off that list: an act that goes away keeps its line and gets a redirect. `shared/adminActs.test.ts`
+fails by name when you forget. A missing line prints `add to shared/adminActs/frozenIds.ts: <the ids>`,
+and a renamed or removed id prints `renamed or removed: <the ids>`. A dial needs no line, because its
+id is its key.
+
+Say which switch the page sits behind. An act on a page that a village serves only while its story
+pages are on carries that story page as `brochure` (`shared/adminActs/stage.ts` does it for the village
+board), and an act on a page behind a module carries the `module`, or takes it from its tab
+(`shared/adminTabModules.ts`). Without the switch, admin search offers a link to a page the village is
+not serving, and the person lands on the not-found page.
+
+Keep every list of words clear of one trap: no entry in a list of words may end in " import" or
+" export". The image build's probe (the long `RUN node -e` line in the `Dockerfile`) reads the built
+server for module names and cannot tell a string from code, so the closing quote and the next entry's
+opening quote read as a module named `, ` that no image holds. Put the word first ("import a profile")
+or use it alone. `shared/adminActsImageProbe.test.ts` scans every act for it. It shipped red once
+because the image is built only when a pull request touches the compose path, so nothing else had read
+the words.
 
 Commit messages follow `type(scope): subject` with a body explaining why. Match the log.
 

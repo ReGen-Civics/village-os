@@ -29,11 +29,23 @@ import { VOICE_WORDS, voiceLength, type WrittenWords } from "@shared/voiceNotes"
 /** "Write down the words" and the AI transcript, loaded only where a recording is drawn (StoredWords.tsx). */
 const StoredWordsLazy = lazy(() => import("./StoredWords"));
 export function StoredWordsSlot(p: { href: string; written?: WrittenWords | null; on: boolean; poster: (href: string) => Promise<Response> }) {
-  if (!p.on && !p.written) return null;
-  return (
+  const { t } = useLingui();
+  const words = p.on || p.written ? (
     <Suspense fallback={null}>
       <StoredWordsLazy {...p} />
     </Suspense>
+  ) : null;
+  if (p.written) return words;
+  // A recording with no written words says so, once and plainly, under its player, whatever the reason (writing down is
+  // off, nobody has pressed it, or it failed): so a person reading the application is never left wondering whether
+  // something is missing. People listen to a note themselves (the founder, 28 Nov); a note without words is not an error.
+  return (
+    <>
+      <p className="text-sm text-muted-foreground" data-voice-no-words="">
+        {t({ message: "The words of this recording are not written down. You can listen to it here.", context: "voice note without written words, said under its player" })}
+      </p>
+      {words}
+    </>
   );
 }
 const postAsMember = (href: string) => gameFetch(href, { method: "POST" });

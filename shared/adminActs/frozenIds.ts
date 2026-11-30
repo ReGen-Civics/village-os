@@ -418,6 +418,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "guide.name.set",
   "guide.memory.link",
   "guide.setup.banner",
+  "watchtower.vitals.read",
   "frame.header.read",
   "frame.language.choose",
   "frame.account.sign-out",

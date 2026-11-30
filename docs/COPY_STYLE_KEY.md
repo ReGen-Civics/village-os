@@ -162,7 +162,7 @@ Trail and Signal are where clarity wins.
 | Stage reached | 2 to 4 words, then the next step | You're inside. Guest reached. |
 | Requirement | "Opens at" + stage, then the fix | Opens at Member. Sign the Love Letter to get there. |
 | Error | What failed, then what to do | This page didn't load. Reload to try again. |
-| Empty | What is missing, then how to fill it | No Quests posted yet. Post the first one. |
+| Empty | What is missing, then how to fill it | No Quests posted yet. Propose the first one. |
 | Lore | One line, last, optional | Real work, on real land, beside people becoming your people. |
 
 ## The lexicon: one name per thing
@@ -316,7 +316,7 @@ we have one coherence between them both."
 |---|---|---|
 | A finish | One to three warm words to the people. Then what is now true. Then what is left, as a number. | Beautiful work, circle. The session is closed, and the notes are saved for everyone who was here. |
 | The one great threshold (the Game starts) | One line of ceremony | The Game has begun. Happy birthday, Amora. |
-| Something is missing, and you can fill it | What is missing, then how to fill it | No Quests posted yet. Post the first one. |
+| Something is missing, and you can fill it | What is missing, then how to fill it | No Quests posted yet. Propose the first one. |
 | Waiting on others | The plain fact, alone | Nobody has arrived yet. |
 | All clear (nothing needs you) | Name the place as quiet, then the plain fact | The Hall is quiet. No applications are waiting. |
 | The door to a personal or private place | Name it, then the invitation and the promise that matters | Your journal. A few good questions wait inside, and only you can read your answers. |
@@ -342,17 +342,19 @@ Ledger-plain in her mouth too.
 
 | Line | R48 | R49 |
 |---|---|---|
-| Empty Quest Board | The board is quiet. Post the first Quest. | No Quests posted yet. Post the first one. |
+| Empty Quest Board | The board is quiet. Post the first Quest. | No Quests posted yet. Propose the first one. |
 | Empty live room | The room is quiet. Nobody has arrived yet. | Nobody has arrived yet. |
 | Module Library lede | Everything this platform can be, one tool at a time. | Every tool this platform has. Turn on the ones your village wants. |
+
+Two of the three were changed by the founder on 2026-11-28, after R49 was first written, and the table says what they are now. The empty Quest Board read "Post the first one." and reads "Propose the first one.": a member's Quest waits for a steward before it is on the board, and the door under the line says Propose a Quest. The Module Library lede, for a reader who can turn modules on, is his two sentences and nothing after them.
 
 ## Where the three picks live
 
 | Line | Where | What R49 did |
 |---|---|---|
-| Empty Quest Board | `client/src/pages/Quests.tsx` | Nothing in code. The page already read the pick (since R47), and R48's row was never applied there. The door under the line, "Propose a Quest", is open to every reader, so the whole line stays for all of them. |
+| Empty Quest Board | `client/src/pages/Quests.tsx` | The page read "Post the first one." since R47 (R48's row was never applied there), and reads "Propose the first one." since the founder's ruling of 2026-11-28. The door under the line, "Propose a Quest", is open to every reader, so the whole line stays for all of them. |
 | Empty live room | `shared/sessions.ts` and `client/src/components/sessions/roomWords.ts` | The line is now the pick. |
-| Module Library lede | `client/src/pages/Modules.tsx` | The page held "one card at a time", so R48's "one tool at a time" never reached it. The first sentence is the pick's and every reader sees it. The second sentence is drawn only where the catalog says the reader may turn a module on (`viewer.canSwitch`), because the page is public and a visitor or a member cannot. The rest of the lede is unchanged. |
+| Module Library lede | `client/src/pages/Modules.tsx` | The page held "one card at a time", so R48's "one tool at a time" never reached it. The first sentence is the pick's and every reader sees it. The second sentence is drawn only where the catalog says the reader may turn a module on (`viewer.canSwitch`), because the page is public and a visitor or a member cannot. A reader who can turn modules on reads those two sentences and nothing after them (the founder, 2026-11-28); everyone else reads the first sentence and the rest of the lede, unchanged. |
 
 A line that tells the reader to act is shown only to a reader who can act. For
 anyone else it keeps the sentence that is true for every reader.

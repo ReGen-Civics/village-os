@@ -9,8 +9,9 @@
  *   - Every other limit an applicant or a member meets is three times what it was.
  *   - A box that takes voice (it has the mic, or a clip beside it) holds at least VOICE_BOX_FLOOR, about seven
  *     minutes of talking, where tripling would give less.
- *   - One take records for 7 minutes (ops decision, 19 Nov 2026, in place of the 15 first planned): one value,
- *     TAKE_MAX_SECONDS, read by the recorder, the server, the transcription door and every line of copy.
+ *   - One take records for 5 minutes (the lead, 28 Nov 2026: "we will personally listen to voice notes under 5
+ *     min"; it was 7 from 19 Nov): one value, TAKE_MAX_SECONDS, read by the recorder, the server, the transcription
+ *     door and every line of copy. The boxes above are a different limit and keep their seven minutes of words.
  *
  * WHAT DID NOT MOVE, AND WHY:
  *   - Rate and abuse caps (tries an hour per connection, per address, the village's hourly ceiling, transcriptions
@@ -35,17 +36,39 @@ const voiceBox = (old: number): number => Math.max(old * 3, VOICE_BOX_FLOOR);
 
 /* ── Recording ─────────────────────────────────────────────────────────── */
 
-/** One take: 7 minutes (was 5). The one value the recorder, the server, transcription and the copy read. */
-export const TAKE_MAX_SECONDS = 7 * 60;
+/**
+ * One take: 5 minutes, because a person from the team listens to every one (the lead, 28 Nov 2026; it was 7 from
+ * 19 Nov). The one value the recorder, the server, transcription and the copy read.
+ */
+export const TAKE_MAX_SECONDS = 5 * 60;
 /** Takes one application carries (was 3, doubled by the lead, 19 Nov 2026). */
 export const TAKES_MAX = 6;
-/** A clip beside one answer: the village's default length and the platform's ceiling (were 60 and 180). */
+/**
+ * A clip's length by default: 3 minutes (the lead, 28 Nov 2026: "Let's set the default to 3 min"). The village's
+ * `org.voice_clip_seconds` ships at this value, and applyLimits.test.ts holds the two equal.
+ */
 export const CLIP_SECONDS_DEFAULT = 180;
-/** Tripling the old 180 would give 540, past one take: a clip is held to the take's 7 minutes. */
+/**
+ * The longest a clip may run, whatever the village set: the take's 5 minutes. `clipLimitsOf` (shared/voiceNotes.ts)
+ * holds the village's `org.voice_clip_seconds` to it where the setting is read, so a village stored above it records
+ * 5 minutes, with no migration.
+ */
 export const CLIP_SECONDS_CEILING = TAKE_MAX_SECONDS;
+/**
+ * A clip on the role application runs 5 minutes, as one take does, whatever the village's clip length says (the
+ * lead, 28 Nov 2026: "have it 5 min in the application like it is for each answer set"). A person from the team
+ * listens to every one, which is why the take has this cap too.
+ */
+export const APPLICATION_CLIP_SECONDS = TAKE_MAX_SECONDS;
 /** Clips one application may carry: the village's default and the platform's ceiling (were 12 and 24, doubled by the lead, 19 Nov 2026). */
 export const CLIPS_DEFAULT = 24;
 export const CLIPS_CEILING = 48;
+/**
+ * Clips beside ONE answer (the lead, 28 Nov 2026: "when people want to do more they can add multiple clips to any
+ * text or question"): as many as the main voice note has takes. Each still counts toward the application's own clip
+ * count above, so the bytes and the count an application carries are unchanged.
+ */
+export const CLIPS_PER_ANSWER = TAKES_MAX;
 
 /*
  * HOW BIG A RECORDING CAN BE. The page asks for 64 kbit/s (useVoiceRecorder.ts VOICE_BITS_PER_SECOND), but a
@@ -53,12 +76,13 @@ export const CLIPS_CEILING = 48;
  * an MP4 on an iPhone, Opus in WebM on Android Chrome. VBR peaks and the container add up to a quarter more, so a
  * recording is sized at 160 kbit/s, 20,000 bytes a second:
  *
- *   a 7-minute take:    420 s x 20,000 B/s = 8,400,000 bytes (8.0 MiB)
- *   a 7-minute clip:    the same, at the clip ceiling
+ *   a 5-minute take:    300 s x 20,000 B/s = 6,000,000 bytes (5.7 MiB)
+ *   a 5-minute clip:    the same, which is every clip on the application (APPLICATION_CLIP_SECONDS)
  *
- * A take is held to 12,000,000 bytes: room for 7 minutes at up to 228 kbit/s, about 40% over the sized rate, and
- * well under the 25 MB (25,000,000 bytes) that Groq and OpenAI each take in one request. A clip keeps 12 MiB, three
- * times its old 4 MiB, which also covers a 7-minute clip.
+ * A take is held to 12,000,000 bytes: room for 5 minutes at up to 320 kbit/s, twice the sized rate, and well under
+ * the 25 MB (25,000,000 bytes) that Groq and OpenAI each take in one request. A clip keeps 12 MiB, three times its
+ * old 4 MiB, which also covers a 5-minute clip. Neither moved with the 5-minute take (28 Nov 2026): the recorder's
+ * stop and the server's count of seconds hold the length, and a byte cap sized for 7 minutes refuses no 5-minute take.
  */
 export const RECORDING_BYTES_PER_SECOND = 20_000;
 /** The most one request to a transcription provider carries (Groq's and OpenAI's documented 25 MB). */
@@ -156,8 +180,9 @@ export const JSON_SEND_TIMEOUT_MS = 270_000;
 
 /**
  * Waiting on a provider (Groq or OpenAI) for one take, and on this server's own Whisper (were 90 s and 240 s, for
- * five minutes). The server's Whisper wrote a five-minute take in about a minute of two cores (17 Nov 2026), so a
- * 7-minute take needs about a minute and a half; seven minutes leaves room on a busy box, and three for a provider.
+ * five minutes). The server's Whisper wrote a five-minute take in about a minute of two cores (17 Nov 2026). These
+ * were sized for the 7-minute takes recorded from 19 to 28 Nov 2026, which the deciders can still have written down
+ * (server/routes/openProposalVoiceWritten.ts), so they stay: a 5-minute take has more room on a busy box.
  */
 export const TRANSCRIBE_PROVIDER_TIMEOUT_MS = 180_000;
 export const TRANSCRIBE_LOCAL_TIMEOUT_MS = 420_000;
@@ -222,15 +247,16 @@ export const APPLY_TEXT = {
   statusRefHow: 900,
   statusRefAlly: 1200,
   /**
-   * "What we heard, in your words", across every take: six 7-minute takes of talking (6 x 7 x 1,050 =
-   * 44,100), rounded up (was 24,000 for three takes, and 12,000 before that).
+   * "What we heard, in your words", across every take: sized for six 7-minute takes of talking (6 x 7 x 1,050 =
+   * 44,100), rounded up (was 24,000 for three takes, and 12,000 before that). Six 5-minute takes (28 Nov 2026) are
+   * 31,500, and the box keeps its room: the applicant can type in it too, and a shorter cap would refuse words.
    */
   heard: 45000,
-  /** The words a transcription service sends back for one take: a 7-minute take is about 7,350, and never under the why's 8,000 (was 6000). */
+  /** The words a transcription service sends back for one take: a 5-minute take is about 5,250, and never under the why's 8,000 (was 6000). */
   transcribed: 9000,
   /** An AI transcript kept with a sent recording (was 6000). */
   written: 18000,
-  /** The words kept with one clip: at least the longest answer it writes into, and a 7-minute clip's 7,350 (was 4000). */
+  /** The words kept with one clip: at least the longest answer it writes into, and a 5-minute clip's 5,250 (was 4000). */
   clipWords: 12000,
   /** What of the heard words goes to the AI guide for "Draft my answers" (was 8000). */
   draftInput: 24000,

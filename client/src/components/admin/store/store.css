@@ -1,0 +1,38 @@
+/*
+ * THE STORE'S OWN LOOK: only what no utility class the app already uses can say. Imported by the Store's own files,
+ * so it travels with the Store's chunk and never reaches the stylesheet every member page loads. No colour here:
+ * the night ground is the garden's own scope (garden.css), and every colour on the components is a token.
+ */
+
+/* The night ground under the Store's work, inside whatever sheet the shell draws around a page. */
+.store-ground {
+  border-radius: 1rem;
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .store-ground {
+    padding: 1.5rem;
+  }
+}
+
+/* The picture: Holds across the column, Owes and Promised side by side from a tablet up. */
+.store-pair {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .store-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A figure: the label above, the amounts large, the source under them. Amounts never shrink below body size. */
+.store-amount {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.store-figure + .store-figure {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}

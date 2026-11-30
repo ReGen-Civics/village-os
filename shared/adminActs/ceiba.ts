@@ -5,7 +5,7 @@
  * Each row's power is what its own handler asks (read on 27 Nov 2026). The vote, the hand-over and every
  * confirmation stay a person's act: the class of each row is computed from the person-only lists.
  */
-import { DELETE, POST, PUT, list, long, num, text, inPlace } from "./types";
+import { DELETE, GET, POST, PUT, list, long, num, text, inPlace } from "./types";
 
 const ROAD = "/journey-to-launch";
 
@@ -15,6 +15,8 @@ export const CEIBA_ACTS = inPlace("ceiba", [
     title: "The road to launch",
     help: "Every requirement between here and the vote that starts the Game, in order.",
     synonyms: ["launch", "road to launch", "stones", "checklist", "go live", "journey to launch"],
+    // The four lists as one, each item on its stone (server/routes/road.ts). A read: it takes no fields.
+    route: GET("/api/admin/road"),
   },
   {
     id: "ceiba.requirement.confirm", parity: ["C3", "C4"], path: ROAD, power: "admin",

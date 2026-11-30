@@ -22,6 +22,12 @@ export type InboxSource = (typeof INBOX_SOURCES)[number];
 /** How many rows of one queue a page of the list carries; the rest is asked for by source and offset. */
 export const INBOX_PAGE = 10;
 
+/**
+ * The most rows of one queue a single read will send, however many are asked for. Here beside `INBOX_PAGE`, so the
+ * page can say what a press of "Show all" will really bring without pulling the readers into its chunk.
+ */
+export const INBOX_ROWS_MAX = 1000;
+
 /** The one key of Sera's row: the whole list of differences, gone through together (shared/reviewInbox.ts). */
 export const SERA_ROW_KEY = "sera:differences";
 
@@ -35,3 +41,11 @@ export const INBOX_ORDER: readonly InboxSource[] = [
   "claim", "task", "handoff", "tension", "hand",
   "recap", "owed", "cash", "mint", "cycle", "cosign", "letter", "assistant", "feedback", "report", "photo", "exit", "vouch", "erasure",
 ];
+
+/**
+ * How many of the connector's decided changes `GET /api/admin/proposals` sends by default, and the most it will send when
+ * the reader asks for more with `?decided=` (Find asks for the most, to look further back than the history shows). Read
+ * only, behind the same gate as the rest of the answer.
+ */
+export const DECIDED_DEFAULT = 40;
+export const DECIDED_MAX = 500;

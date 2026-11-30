@@ -26,6 +26,7 @@ import {
 import { CHIP, ERROR, INPUT, LABEL, MUTED, SMALL_BTN, SMALL_BTN_ON } from "./moonUi";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useMoonWords } from "@/components/myMoon/moonWords";
+import MicInput from "@/components/form/MicInput";
 
 export interface ItemCardProps {
   item: RecapItem;
@@ -137,14 +138,14 @@ export default function ItemCard({ item, roles, seasonGoals, ownGoals, villageRo
             {item.taskStatus === "let_go" ? (
               <label className={LABEL}>
                 {MW.myMoon.letGoReason}
-                <input value={letGo} readOnly={!editable} onChange={(e) => setLetGo(e.target.value)} onBlur={() => saveIfChanged("letGoReason", letGo, item.letGoReason)} className={INPUT} />
+                <MicInput value={letGo} readOnly={!editable} onChange={(e) => setLetGo(e.target.value)} onBlur={() => saveIfChanged("letGoReason", letGo, item.letGoReason)} className={INPUT} />
                 {!item.letGoReason ? <span className="mt-1 block text-xs text-muted-foreground">{MW.letGoNeedsReason}</span> : null}
               </label>
             ) : null}
             {item.taskStatus === "redirect" ? (
               <label className={LABEL}>
                 {MW.myMoon.redirectTo}
-                <input value={redirect} readOnly={!editable} onChange={(e) => setRedirect(e.target.value)} onBlur={() => saveIfChanged("redirectTo", redirect, item.redirectTo)} className={INPUT} />
+                <MicInput value={redirect} readOnly={!editable} onChange={(e) => setRedirect(e.target.value)} onBlur={() => saveIfChanged("redirectTo", redirect, item.redirectTo)} className={INPUT} />
                 {!item.redirectTo ? <span className="mt-1 block text-xs text-muted-foreground">{REDIRECT_NEEDS_WHO}</span> : null}
               </label>
             ) : null}
