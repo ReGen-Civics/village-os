@@ -767,7 +767,7 @@ export async function answerNotInvited(deps: Pick<ReviewDeps, "getPool" | "now">
 // ── Steps the doors stamp ───────────────────────────────────────────────────
 
 /** A person sent the first reply. Stamped once. */
-export async function stampFirstReply(deps: ReviewDeps, ref: string, actorId: string): Promise<boolean> {
+export async function stampFirstReply(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, actorId: string): Promise<boolean> {
   const pool = deps.getPool();
   if (!(await confirmedDetail(pool, ref))) return false;
   return repo.stampStep(pool, { ref, kind: "first_reply", at: deps.now(), actorUserId: actorId });
