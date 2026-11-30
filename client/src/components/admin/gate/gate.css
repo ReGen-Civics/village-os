@@ -133,3 +133,12 @@
 .gate-chip { padding: 0 0 0 0.75rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); }
 .gate-chip select { border-color: transparent; border-radius: 999px; }
 .gate-chip[data-on] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+/* One kanban column at a time on a phone (the lead, 30 Nov 2026): the step chips choose it; a wider screen shows them all. */
+.gate-step-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gate-step-chips > button[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+@media (max-width: 47.99rem) {
+  .gate-board > .gate-col:not([data-phone-shown]) { display: none; }
+}
+@media (min-width: 48rem) {
+  .gate-step-chips { display: none; }
+}

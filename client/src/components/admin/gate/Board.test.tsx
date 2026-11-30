@@ -105,6 +105,25 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
   });
 });
 
+describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
+  it("offers the steps as chips with their numbers, and marks one column the one a phone shows", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    kanban(container);
+    const chips = Array.from(container.querySelectorAll("[data-gate-step-chip]"));
+    expect(chips.map((c) => c.getAttribute("data-gate-step-chip"))).toEqual(["received", "review", "references", "final_interview", "agreement", "start"]);
+    expect(chips[0].getAttribute("aria-pressed")).toBe("true");
+    expect(chips[1].textContent).toContain("2");
+    const shown = () => Array.from(container.querySelectorAll("[data-gate-col][data-phone-shown]")).map((c) => c.getAttribute("data-gate-col"));
+    expect(shown()).toEqual(["received"]);
+    fireEvent.click(chips[4]);
+    expect(shown()).toEqual(["agreement"]);
+    expect(chips[4].getAttribute("aria-pressed")).toBe("true");
+    // Every column is still drawn: a wider screen hides the chips and shows them all (gate.css).
+    expect(container.querySelectorAll("[data-gate-col]")).toHaveLength(6);
+  });
+});
+
 describe("roleSectionsOf", () => {
   it("keeps the order it is handed, drops an empty role, and puts proposals naming no role last", () => {
     const c = (name: string, roles: string[], yours = false) => ({ name, roles, yours });

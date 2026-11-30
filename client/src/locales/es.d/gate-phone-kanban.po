@@ -1,0 +1,7 @@
+# Spanish for the Gate board's step chips on a phone (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Gate board on a phone, 30 Nov 2026
+msgctxt "admin gate board, the step chips that switch the kanban's column on a phone"
+msgid "Which step to show"
+msgstr "Qué paso mostrar"
+

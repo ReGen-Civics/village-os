@@ -131,6 +131,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  /** On a phone, the one Kanban column shown (the lead, 30 Nov 2026); the step chips switch it. Wider screens show every column. */
+  const [phoneCol, setPhoneCol] = useState<TrackStage>(TRACK[0]);
   const [explained, setExplained] = useState<boolean>(() => readExplained());
   const markExplained = () => {
     setExplained(true);
@@ -440,12 +442,21 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </div>
       ) : (
         <>
+        {/* ONE COLUMN AT A TIME ON A PHONE (the lead, 30 Nov 2026): the steps as chips, each with its number; the chosen
+            step's column is the one drawn there. On a wider screen the chips are hidden and every column stands (gate.css). */}
+        <div className="gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
+          {columns.map(({ stage, cards }) => (
+            <button key={stage} type="button" className="gate-tab" aria-pressed={phoneCol === stage} onClick={() => setPhoneCol(stage)} data-gate-step-chip={stage}>
+              {stageWords[stage]} <span className="gate-col-count">{cards.length}</span>
+            </button>
+          ))}
+        </div>
         <ol className="gate-board" data-gate-board="">
           {columns.map(({ stage, cards }) => {
             const n = cards.length;
             const name = stageWords[stage];
             return (
-              <li key={stage} className="gate-col" data-gate-col={stage} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
+              <li key={stage} className="gate-col" data-gate-col={stage} data-phone-shown={phoneCol === stage ? "" : undefined} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
                 <h4 id={`gate-col-${stage}`} className="gate-col-head">
                   <span>{name}</span> <span className="gate-col-count" data-gate-col-count={n}>{n}</span>
                 </h4>
