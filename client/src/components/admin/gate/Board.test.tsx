@@ -414,6 +414,31 @@ describe("people's votes, comments and the step's tag", () => {
     window.localStorage.removeItem("gate-board-explained");
   });
 
+  it("FILTERS A PERSON CHOOSES (the lead, 30 Nov 2026): all off to start; a filter only hides, keeps the votes' order, says how many, and clears", async () => {
+    // Ana and Ben stand at Our review; Ben is voted higher, so he comes first.
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p2": { rank: 2, mine: "up", comments: 1 }, "op-p1": { rank: 1, mine: "none", comments: 0 } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const order = () => Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"));
+    const everyone = order();
+    expect(everyone).toHaveLength(6);
+    // Off by default: folded, no count line, every card stands.
+    expect((container.querySelector("[data-gate-filters]") as HTMLDetailsElement).open).toBe(false);
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    expect(order()).toEqual(["op-p2", "op-p1"]);
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 2 of 6 cards");
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("The order is still people's votes.");
+    // Two filters together: only Ben has a comment.
+    fireEvent.click(container.querySelector("[data-gate-filter-comments]")!);
+    expect(order()).toEqual(["op-p2"]);
+    fireEvent.click(container.querySelector("[data-gate-filters-clear]")!);
+    expect(order()).toEqual(everyone);
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+    // The answers older proposals were never asked are not offered until a proposal carries them.
+    expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
+  });
+
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");

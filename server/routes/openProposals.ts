@@ -1050,9 +1050,12 @@ export function register(app: Express, deps: Deps): void {
     }
     const waiting = [...open, ...starting];
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
+    const roleCircle = new Map(roles.map((r) => [r.id, r.circle]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
     // Where each one stands and who acts next, by role (shared/applicantOnboarding.ts): the list is grouped by stage, then by the day it arrived. Never ranked.
     const stages = await stagesOf({ getPool }, waiting.map((p) => p.id));
+    // What the board's filters read (the lead, 30 Nov 2026): facts already kept, never a note, a score or a name.
+    const deskFacts = await reviewRepo.deskFactsOf(pool, waiting.map((p) => p.id));
     const ordered = byStageThenDate(waiting.map((p) => ({ p, stage: stages.get(p.id)?.now ?? "received", confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null }))).map((x) => x.p);
     res.json({
       publicLink: s.publicLink,
@@ -1068,7 +1071,12 @@ export function register(app: Express, deps: Deps): void {
         email: p.email,
         seasonId: p.targetSeasonId,
         via: p.linkId ? (linkLabel.get(p.linkId) ?? null) : null,
-        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}) })),
+        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}) })),
+        // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
+        language: languageOf(p),
+        hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),
+        referencesGiven: deskFacts.get(p.id)?.referencesGiven ?? false,
+        booked: deskFacts.get(p.id)?.booked ?? false,
         // The way in (the lead, 20 Nov 2026): "Start a conversation" is marked so the list tells it from a full application.
         kind: p.body.kind ?? null,
         why: p.body.why,

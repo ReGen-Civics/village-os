@@ -104,3 +104,12 @@
   .gate-card-row { gap: 0.25rem; }
   .gate-card-row .gate-vote, .gate-card-row .gate-open { padding: 0 0.5rem; font-size: 0.8125rem; }
 }
+
+/* The reviewer's own filters (the lead, 30 Nov 2026), folded under one line: off until chosen, each one only hides. */
+.gate-filter-block { display: grid; gap: 0.5rem; }
+.gate-filters > summary { cursor: pointer; list-style: none; }
+.gate-filters > summary::-webkit-details-marker { display: none; }
+.gate-filters[open] { display: grid; gap: 0.5rem; }
+.gate-filter-grid { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.gate-filter-tick { min-height: 2.75rem; }
+.gate-filter-tick > input { width: 1.25rem; height: 1.25rem; }

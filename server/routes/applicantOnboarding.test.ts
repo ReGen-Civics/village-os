@@ -611,6 +611,18 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(desk.body.proposals.find((p: any) => p.id === later)?.stage).toMatchObject({ key: "start" });
     });
 
+    it("THE BOARD'S FILTERS READ FACTS ONLY (the lead, 30 Nov 2026): language, a voice, references in, a booking, each role's circle", async () => {
+      const id = await confirmed("filters@example.test");
+      const read = async () => (await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id)).body.proposals.find((p: any) => p.id === id);
+      const before = await read();
+      expect(before).toMatchObject({ language: "en", hasVoice: false, referencesGiven: false, booked: false });
+      expect(typeof before.roles[0].circle).toBe("string");
+      await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES (?, 'refs_given', '', NOW(3))", [id]);
+      await q("UPDATE application_interviews SET booked_at = NOW(3) WHERE application_ref = ? LIMIT 1", [id]);
+      const after = await read();
+      expect(after).toMatchObject({ referencesGiven: true, booked: true });
+    });
+
     it("THE WAITS LINE NAMES THE ROLE that places people, never their holders in general (the lead, 30 Nov 2026)", async () => {
       // module-review-ok: a test fixture, one permission group carrying the power to place people.
       await q("INSERT INTO roles (id, name, description, capabilities, sort_order) VALUES (?,?,?,?,?)", ["grp-placing", "Stewards Group", "", JSON.stringify(["org.seat"]), 99]);

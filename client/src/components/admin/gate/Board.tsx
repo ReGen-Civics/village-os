@@ -38,14 +38,39 @@ import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
+import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
+import BoardFilters from "./BoardFilters";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts> };
+
+/** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
+type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments">;
+const oneOf = <T extends string>(choices: readonly T[], v: unknown): T | null => (typeof v === "string" && (choices as readonly string[]).includes(v) ? (v as T) : null);
+function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
+  const out = new Map<string, DeskFacts>();
+  for (const r of rows) {
+    const row = (r ?? {}) as Record<string, any>;
+    if (typeof row.id !== "string") continue;
+    const roles = Array.isArray(row.roles) ? (row.roles as Array<Record<string, unknown>>) : [];
+    out.set(row.id, {
+      circles: roles.map((x) => x?.circle).filter((c): c is string => typeof c === "string" && !!c),
+      hasVoice: typeof row.hasVoice === "boolean" ? row.hasVoice : null,
+      language: typeof row.language === "string" ? row.language : null,
+      referencesGiven: typeof row.referencesGiven === "boolean" ? row.referencesGiven : null,
+      booked: typeof row.booked === "boolean" ? row.booked : null,
+      location: oneOf(LOCATION_CHOICES, row.location?.choice),
+      experienceYears: typeof row.experienceYears === "number" ? row.experienceYears : null,
+      wouldLive: oneOf(WOULD_LIVE_CHOICES, row.wouldLive),
+    });
+  }
+  return out;
+}
 
 /** The two views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and where they're at in the process". */
 type View = "ranked" | "kanban";
@@ -108,6 +133,14 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       /* A browser with no storage opens the explanation each time, which is harmless. */
     }
   };
+  /** The reviewer's own filters (the lead, 30 Nov 2026): every one OFF until this person chooses it (shared/gateFilters.ts). */
+  const [filters, setFilters] = useState<GateFilters>(NO_FILTERS);
+  const setFilter = <K extends keyof GateFilters>(k: K, v: GateFilters[K] | "") => setFilters((f) => {
+    const next = { ...f };
+    if (v === "" || v === undefined) delete next[k];
+    else next[k] = v as GateFilters[K];
+    return next;
+  });
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
@@ -141,6 +174,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       membersOk,
       votes: votes.phase === "ready" ? (votes.data as GateCardsRead) : null,
       model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), null),
+      desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
     });
   }, [token]);
   useEffect(() => {
@@ -256,9 +290,27 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const whole = boardOf(read.model, role);
   // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
   const stamped = read.votes?.lastStep ?? {};
-  const keep = (c: Chip | MemberChip) => waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, Date.now());
-  const board = waiting === null ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
+  const nowMs = Date.now();
+  const factsOf = (c: Chip | MemberChip): GateCardFacts => {
+    const d = read.desk.get(c.ref);
+    const served = read.votes?.cards[c.ref];
+    return {
+      circles: d?.circles ?? [], hasVoice: d?.hasVoice ?? null, language: d?.language ?? null, referencesGiven: d?.referencesGiven ?? null, booked: d?.booked ?? null,
+      location: d?.location ?? null, experienceYears: d?.experienceYears ?? null, wouldLive: d?.wouldLive ?? null,
+      stage: c.kind === "outside" ? c.stage : null, arrived: c.arrived, votedByMe: !!served && served.mine !== "none", comments: served?.comments ?? 0,
+    };
+  };
+  const on = filtersOn(filters);
+  const filtering = waiting !== null || on > 0;
+  const keep = (c: Chip | MemberChip) => (waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, nowMs)) && (on === 0 || keepsCard(factsOf(c), filters, nowMs));
+  const board = !filtering ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
   const shown = waiting === null ? null : board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
+  const filteredShown = on === 0 ? null : board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
+  const deskRows = Array.from(read.desk.values());
+  const circleChoices = Array.from(new Set(deskRows.flatMap((d) => d.circles))).sort();
+  const languageChoices = Array.from(new Set(deskRows.map((d) => d.language).filter((l): l is string => !!l))).sort();
+  // The three answers the applicant lane adds: drawn only once any proposal carries them (older ones were never asked).
+  const askedPlace = deskRows.some((d) => d.location !== null || d.experienceYears !== null || d.wouldLive !== null);
   const total = board.total;
   const pending = move;
   const votes = read.votes;
@@ -345,6 +397,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
           {t({ message: `${shown} of ${total} wait on you for more than ${waiting} days since their last step. The order is still people's votes.`, context: "admin gate board, said while the waiting filter is on" })}
         </p>
       ) : null}
+
+      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} />
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 

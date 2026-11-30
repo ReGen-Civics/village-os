@@ -419,6 +419,29 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
   return (await stageFactsWhere(db, "c.stamped_at >= ?", [since])).map((x) => x.facts);
 }
 
+/**
+ * WHAT THE GATE BOARD'S FILTERS READ of each application (the lead, 30 Nov 2026), from what is already kept: whether
+ * its references are in, and whether any conversation is booked. Facts only, never a note, a score or a name.
+ */
+export async function deskFactsOf(db: Db, refs: readonly string[]): Promise<Map<string, { referencesGiven: boolean; booked: boolean }>> {
+  const out = new Map<string, { referencesGiven: boolean; booked: boolean }>();
+  if (!refs.length) return out;
+  for (const ref of refs) out.set(ref, { referencesGiven: false, booked: false });
+  const [steps] = await db.query<RowDataPacket[]>("SELECT DISTINCT application_ref AS ref, kind FROM application_steps WHERE application_ref IN (?) AND kind IN ('refs_given', 'booked')", [[...refs]]);
+  for (const r of steps as any[]) {
+    const f = out.get(String(r.ref));
+    if (!f) continue;
+    if (r.kind === "refs_given") f.referencesGiven = true;
+    else f.booked = true;
+  }
+  const [ivs] = await db.query<RowDataPacket[]>("SELECT DISTINCT application_ref AS ref FROM application_interviews WHERE application_ref IN (?) AND booked_at IS NOT NULL", [[...refs]]);
+  for (const r of ivs as any[]) {
+    const f = out.get(String(r.ref));
+    if (f) f.booked = true;
+  }
+  return out;
+}
+
 /** One application's stage stamps, as `stageTimes` reads them, or null before it is confirmed. */
 export async function stageFactsOf(db: Db, ref: string): Promise<StageTimingFacts | null> {
   return (await stageFactsWhere(db, "c.application_ref = ?", [ref]))[0]?.facts ?? null;
