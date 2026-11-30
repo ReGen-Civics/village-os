@@ -3,8 +3,8 @@
  *
  * A change your own agent asked to make for you, with full access or as an approved write, is written only after you
  * press Yes here. Each card shows what would be written, in your agent's words and the platform's own, and what your
- * agent says was approved: its statement, never a fact. Only you see these, and only you press them. A card lapses
- * after ten minutes, and your agent asks again.
+ * agent says was approved: its statement, never a fact. Only you see these, and only you press them. A card waits an
+ * hour for you, and a Yes stays good an hour after you press it (`YES_GOOD_FOR_MS`).
  *
  * Draws nothing for a person with nothing waiting, or whom the read refuses.
  */
