@@ -7720,7 +7720,7 @@ async function startServer() {
     };
     if (submitter) { entry.userId = submitter.id; entry.userName = submitter.name; }
     // One INSERT, a quest idea queued for review, and a member's signing aligned with the letter they read or refused: server/lib/publicForms.ts.
-    const { proposal, refused } = await landPublicSubmission(submissionsRepo, getPool(), entry, letterSourceFrom(mergedConfig(), contentRepo.get())); if (refused) return res.status(409).json(refused);
+    const { proposal, refused } = await landPublicSubmission(submissionsRepo, getPool(), entry, letterSourceFrom(mergedConfig(), contentRepo.get()), !!submitter && hasMembership(submitter)); if (refused) return res.status(409).json(refused);
     commsSink.fire(formSubmittedTrigger(type, entry.id, data));
 
     /*
