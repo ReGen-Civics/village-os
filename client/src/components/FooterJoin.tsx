@@ -4,7 +4,6 @@
  * screen reader meet it where the eye does. Its own file because Layout.tsx sits at the monolith ratchet's line.
  */
 import { Link } from "wouter";
-import { PARTNER_INTAKE_HREF } from "@shared/contributorRoutes";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const LINK = "text-white hover:underline transition-colors text-sm flex min-h-11 items-center";
@@ -57,7 +56,7 @@ export default function FooterJoin({ storyShown, footerName, commerce, crowdpool
         )}
         {/* Work with us: the four ways to build, top of /roles, and the partner form (the lead, 23 Nov 2026). */}
         <li><Link href="/roles#four-ways" className={LINK} data-footer-four-ways="">{footerName("/work-with-us", "Work With Us")}</Link></li>
-        <li><Link href={storyShown("/work-with-us") ? PARTNER_INTAKE_HREF : "/partner"} className={LINK}>{t({ message: "Become a partner", context: "four ways to build: a partnership" })}</Link></li>
+        <li><Link href="/partner" className={LINK}>{t({ message: "Become a partner", context: "four ways to build: a partnership" })}</Link></li>
         {storyShown("/opportunities") && (
           <li>
             <Link href="/opportunities" className={LINK}>
