@@ -169,6 +169,79 @@ describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
   });
 });
 
+describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2026)", () => {
+  const form = (ref: string, type: string, status: string, name: string, over: Record<string, unknown> = {}) => ({ ref, id: ref.slice(4), type, name, arrived: "2026-11-20T10:00:00.000Z", status, member: false, next: status === "new" ? "reviewing" : status === "reviewing" ? "in-conversation" : null, toldOnNext: false, ...over });
+  const INBOUND = {
+    questions: [form("sub-1764000000001-qaaaa", "contact", "new", "Quinn Ask", { member: true, toldOnNext: true }), form("sub-1764000000005-qeeee", "partner", "reviewing", "Pat Partner")],
+    joining: [form("sub-1764000000003-jcccc", "membership-508", "in-conversation", "Jo Join")],
+  };
+
+  it("shows each tab the reader may read, with its count, in the lead's order; Investors only when the read carries it", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    expect(Array.from(container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "joining"]);
+    expect(container.querySelector('[data-gate-tab="questions"] [data-gate-tab-count]')?.textContent).toBe("2");
+    cleanup();
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { ...INBOUND, investors: [form("sub-1764000000004-idddd", "investor-interest", "reviewing", "Ivy Invest")] } });
+    const again = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(Array.from(again.container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "investors", "joining"]));
+  });
+
+  it("opens a tab on Ranked, with the same tools on every card, and moves a form one step after one confirm", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "sub-1764000000005-qeeee": { rank: 1, mine: "none", comments: 0 } } });
+    const puts: Array<{ url: string; body: unknown }> = [];
+    answers["/api/admin/submissions/1764000000001-qaaaa/status"] = (init) => {
+      puts.push({ url: "/api/admin/submissions/1764000000001-qaaaa/status", body: { method: init?.method, ...JSON.parse(String(init?.body ?? "{}")) } });
+      return json({ success: true });
+    };
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="questions"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
+    // People's votes order the list: Pat has one, Quinn none.
+    expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"))).toEqual(["sub-1764000000005-qeeee", "sub-1764000000001-qaaaa"]);
+    const quinn = container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"]') as HTMLElement;
+    expect(quinn.textContent).toContain("Contact request");
+    expect(quinn.querySelector("[data-gate-vote]")).toBeTruthy();
+    expect(quinn.querySelector("[data-gate-story]")).toBeTruthy();
+    expect(quinn.querySelector("[data-gate-tag]")?.textContent).toBe("New");
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("2 in all");
+    // A move asks once, says who is told, and sends nothing before the press.
+    fireEvent.click(quinn.querySelector('[data-gate-move-to="reviewing"]') as HTMLElement);
+    const panel = container.querySelector('[data-gate-move-panel="confirm"]') as HTMLElement;
+    expect(panel.textContent).toContain("Move Quinn's form to Being read?");
+    expect(panel.querySelector("[data-gate-move-told]")?.textContent).toBe("Quinn sent it as a member, so they are told in the village where it is now.");
+    expect(puts).toEqual([]);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Move it to Being read" }));
+    });
+    await waitFor(() => expect(puts).toEqual([{ url: "/api/admin/submissions/1764000000001-qaaaa/status", body: { method: "PUT", status: "reviewing" } }]));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Quinn's form is at Being read."));
+  });
+
+  it("never moves a membership letter to accepted: the card opens its own page for that", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="joining"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="joining"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="joining"]')).toBeTruthy());
+    const jo = container.querySelector('[data-gate-card="sub-1764000000003-jcccc"]') as HTMLElement;
+    expect(jo.querySelector("[data-gate-move-to]")).toBeNull();
+    expect(jo.querySelector("[data-gate-accept-on-page]")?.getAttribute("href")).toBe("/admin?tab=submissions&type=membership-508");
+    // Kanban: the form's own steps as columns.
+    fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
+    expect(Array.from(container.querySelectorAll("[data-gate-col]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["new", "reviewing", "in-conversation"]);
+    expect(container.querySelector('[data-gate-col="in-conversation"] [data-gate-col-count]')?.textContent).toBe("1");
+  });
+});
+
 describe("tabOf", () => {
   it("splits the board: Roles keeps members and every card that is not a venture pitch; Ventures the pitches only", () => {
     const m = comingInOf([...DESK.proposals, { id: "op-v1", name: "Vee Venture", confirmedAt: "2026-11-21T12:00:00Z", roles: [{ roleId: "r-ven", name: "Bakery", futureVenture: true }], stage: { key: "received", who: "Ops", next: "Read the pitch." } }] as DeskApplication[], new Set(), MEMBERS.applications as DeskMember[]);

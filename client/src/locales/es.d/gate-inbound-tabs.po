@@ -1,0 +1,161 @@
+# Spanish for the Gate board's inbound tabs: Questions, Joining and Investors (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Ask for the Details"
+msgstr "Pedir los detalles"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Contact request"
+msgstr "Solicitud de contacto"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Partnership offer"
+msgstr "Oferta de alianza"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Request to visit"
+msgstr "Solicitud de visita"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Request to join"
+msgstr "Solicitud para unirse"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Membership letter"
+msgstr "Carta de membresía"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Wish to live here"
+msgstr "Deseo de vivir aquí"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Investor interest"
+msgstr "Interés de inversión"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's kind"
+msgid "Investor"
+msgstr "Inversionista"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's step"
+msgid "New"
+msgstr "Nuevo"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's step"
+msgid "Being read"
+msgstr "En lectura"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's step"
+msgid "In conversation"
+msgstr "En conversación"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form's step"
+msgid "Accepted"
+msgstr "Aceptado"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a form that gave no name"
+msgid "Someone"
+msgstr "Alguien"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, said after a move"
+msgid "Done. {first}'s form is at {step}."
+msgstr "Hecho. El formulario de {first} está en {step}."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a move that failed"
+msgid "That did not go through. {first}'s form is where it was."
+msgstr "No se completó. El formulario de {first} sigue donde estaba."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a card's arrival"
+msgid "Arrived {0}"
+msgstr "Llegó {0}"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a card's move, one step on"
+msgid "Move to {0}"
+msgstr "Mover a {0}"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, accepting this form happens on its own page"
+msgid "Accept or decline on its page"
+msgstr "Aceptar o rechazar en su página"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a card's door"
+msgid "Open {first}'s form"
+msgstr "Abrir el formulario de {first}"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, a tab with nothing waiting"
+msgid "Nothing waits here now."
+msgstr "Nada espera aquí ahora."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm's title"
+msgid "Move {first}'s form to {step}?"
+msgstr "¿Mover el formulario de {first} a {step}?"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm: the member who sent it is told"
+msgid "{first} sent it as a member, so they are told in the village where it is now."
+msgstr "{first} lo envió como miembro, así que se le avisa en la aldea dónde está ahora."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm: a member, and this step has no notice"
+msgid "{first} gets no notice for this step."
+msgstr "{first} no recibe aviso por este paso."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm: sent without an account"
+msgid "{first} sent it without an account, so no notice reaches them."
+msgstr "{first} lo envió sin cuenta, así que no le llega ningún aviso."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm: what accepting also does"
+msgid "Accepting also moves them along the village's email path for this kind of form, where there is one."
+msgstr "Aceptar también le hace avanzar en el recorrido de correos de la aldea para este tipo de formulario, si existe."
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, the confirm's press"
+msgid "Move it to {step}"
+msgstr "Moverlo a {step}"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, keep the form where it is"
+msgid "Keep it here"
+msgstr "Dejarlo aquí"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate board, the tab of questions and requests people sent"
+msgid "Questions"
+msgstr "Preguntas"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate board, the tab of investors' interest"
+msgid "Investors"
+msgstr "Inversionistas"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Joining"
+msgstr "Unirse"
+
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate story, a form's card"
+msgid "{name} sent the form."
+msgstr "{name} envió el formulario."
