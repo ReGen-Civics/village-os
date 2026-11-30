@@ -290,8 +290,20 @@ describe("no AI in selection: the tool layer", () => {
     },
   });
 
-  it("offers only the two reads: settings and help text, and the org chart's shape", () => {
-    expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart"]);
+  it("offers three reads: settings and help text, the org chart's shape, and the applications the asker may open", () => {
+    // Rye, 30 Nov 2026 (Q2): "the can have the number and information so they can tell me if I ask for it and help me
+    // process the MANY applications we're getting and will get." Read as the asker (server/lib/guideApplications.ts).
+    expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart", "applications"]);
+  });
+
+  it("the applications read answers what the asker may open, and the refusal in words when they may not", async () => {
+    const opened = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: true, total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" }) });
+    expect(await opened("applications")).toEqual({ ok: true, key: "applications", data: { total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" } });
+    const refused = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: false, error: "An agent account reads no application." }) });
+    expect(await refused("applications")).toEqual({ ok: false, error: "An agent account reads no application." });
+    // Control: with no reader wired, it is closed.
+    const none = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}) });
+    expect((await none("applications")).ok).toBe(false);
   });
 
   it("refuses every selection and member-data read by name, and reads nothing doing it", async () => {
@@ -783,9 +795,10 @@ describe("the rules the guide answers under", () => {
 
   describe("the prompt", () => {
     it("with the dock off is today's, byte for byte", async () => {
-      // The digests were taken from the tree before the rules existed (c73647ca), with these same inputs.
-      expect(sha(helperSystemPrompt(base))).toBe("ae574fca9e85ec05583a608b6c432deae1ae427262c394f8fb998d71de571fe8");
-      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("f36f2ba6fa2595e98bd45309fa714aba1f12f07d0b98cfac86d2db481a53e8e3");
+      // The digests are main's own prompt with these same inputs, taken from main's code (19050f1d4, 30 Nov 2026,
+      // which carries the applications reader); before that reader they were ae574fca and f36f2ba6 (c73647ca).
+      expect(sha(helperSystemPrompt(base))).toBe("7a34134670001016661daf4aca738a93116dddda8e4af3640a96a97d6729cc78");
+      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("f615c40ef5412602fc05e59af3a0593d86fc847081102725dcabaa25fd5fef85");
       expect(helperSystemPrompt({ ...base, rules: { wide: false, moneyDials: false } })).toBe(helperSystemPrompt(base));
       // And it is what the route sends with the dock off, whichever way the money dial stands.
       for (const moneyDials of [true, false]) {
@@ -821,7 +834,7 @@ describe("the rules the guide answers under", () => {
       expect(came[2]).toContain("Never suggest a figure for a named person, never compare two people's pay, never say how to vote on a ballot about a person, and never sign anything.");
       expect(came[3]).toContain("You explain selection settings");
       expect(came[3]).toContain("you never score, rank, compare or recommend a person");
-      expect(came[3]).toContain("You never read role applications, open proposals, interview scores, role terms or pay, or anybody's details");
+      expect(came[3]).toContain("You never read interview scores, role terms or pay, or anybody's details beyond the applications reader");
       expect(came[4]).toBe("- Publishing is a person's press. You may help with a draft, and you never publish, send or adopt anything: say that a person publishes it, and name the page where they do.");
       // The rules say what she may do. How she speaks is said once, by the voice lines, and never here.
       for (const line of came.slice(0, 5)) expect(line).not.toMatch(/neighbour|figure of speech|raw address/);
@@ -882,7 +895,7 @@ describe("the rules the guide answers under", () => {
         const run = helperToolRunner({ query: "anything", tabs: TABS, dials: dials(), readOrgStructure: async () => ({}), rules });
         for (const name of Object.keys(DENIED_READS)) expect((await run(name)).ok, name).toBe(false);
       }
-      expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart"]);
+      expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart", "applications"]);
     });
   });
 

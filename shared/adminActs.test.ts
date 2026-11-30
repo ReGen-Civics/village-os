@@ -175,6 +175,8 @@ const ASKED_IN: Readonly<Record<string, string>> = {
 const HOLDER_ASKED_IN: Readonly<Record<string, string>> = {
   // `whoIs` reads the live holders of `MODULE_SWITCH_KEY`, and an admin or a holder passes.
   "PUT /api/admin/modules/:id/lifecycle": "shared/moduleSwitch.ts",
+  // An admin, or a holder of `role.pay` asked through `mayAct` (Rye, 30 Nov 2026, the Store's question 7).
+  "PUT /api/admin/store/capital-plans": "server/routes/storeCapitalPlans.ts",
 };
 
 const routeKey = (a: AdminAct) => `${a.route!.method} ${a.route!.path}`;

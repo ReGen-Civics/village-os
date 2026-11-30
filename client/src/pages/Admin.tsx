@@ -98,7 +98,7 @@ import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
 import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { hallFromReview, hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7384,6 +7384,13 @@ export default function Admin() {
     setViewNamed(served);
     setTabNamed(false);
   }, [garden, gardenNow.known, viewNamed, tabNamed, activeTab]);
+  // In the garden a view named by its OLD home (6B's regroup, shared/gardenHomes.ts) takes its new address, in place,
+  // so a link copied from the bar is the new one. viewFromSearch has already opened the new home; this is the bar only.
+  useEffect(() => {
+    if (!garden || !gardenNow.known || !viewNamed) return;
+    const to = movedAddress(window.location.search);
+    if (to) window.history.replaceState(window.history.state, "", to);
+  }, [garden, gardenNow.known, viewNamed]);
   // Outside the garden (its switch off, or this person on the old admin), a view's address opens that place's first
   // old tab, in place, so a shared link still lands where the person can work.
   useEffect(() => {
@@ -7391,7 +7398,8 @@ export default function Admin() {
     // A place that names its own page for this (the Ceiba's road) sends the person there.
     const away = viewWhenOff(viewNamed.place, viewNamed.view, viewNamed.params);
     if (away) { window.location.replace(away); return; }
-    const first = TAB_TABLE.find((t) => t.place === viewNamed.place && !t.sameAs && t.key !== "modules")?.key;
+    const offPlace = placeWhenOff(viewNamed.place, viewNamed.view);
+    const first = TAB_TABLE.find((t) => t.place === offPlace && !t.sameAs && t.key !== "modules")?.key;
     if (!first) return;
     window.history.replaceState({}, "", `${window.location.pathname}?tab=${first}`);
     setActiveTabState(first);

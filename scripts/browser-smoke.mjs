@@ -32,6 +32,11 @@
  *   --require-webkit        SMOKE_REQUIRE_WEBKIT=1   a WebKit that will not launch fails the run
  *   --require-apply         SMOKE_REQUIRE_APPLY=1    an apply flow that cannot run fails the run
  *   --skip-apply            SMOKE_SKIP_APPLY=1
+ *   --require-garden        SMOKE_REQUIRE_GARDEN=1   the garden's doors step cannot be skipped
+ *                           SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD
+ *                                               an admin of a village whose dial `platform.admin_garden` is ON:
+ *                                               the smoke signs in as that admin, opens /admin and presses the
+ *                                               middle of every place's painting. Without them the step is skipped
  *   --json FILE             SMOKE_JSON          also write the results as JSON
  *                           SMOKE_TEST_TOKEN    the server's token; without it the apply step is skipped
  *                           SMOKE_ENTRANCE_PASS the village's entrance pass (Admin, Integrations): every
@@ -45,8 +50,9 @@
  * 2 bad usage or the base URL did not answer; 3 Playwright or a required
  * browser is missing.
  */
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -100,6 +106,9 @@ export function parseArgs(argv, env = process.env) {
     requireWebkit: flag("require-webkit") || env.SMOKE_REQUIRE_WEBKIT === "1",
     requireApply: flag("require-apply") || env.SMOKE_REQUIRE_APPLY === "1",
     skipApply: flag("skip-apply") || env.SMOKE_SKIP_APPLY === "1",
+    requireGarden: flag("require-garden") || env.SMOKE_REQUIRE_GARDEN === "1",
+    requireDictation: flag("require-dictation") || env.SMOKE_REQUIRE_DICTATION === "1",
+    gardenAdmin: env.SMOKE_GARDEN_EMAIL && env.SMOKE_GARDEN_PASSWORD ? { email: env.SMOKE_GARDEN_EMAIL, password: env.SMOKE_GARDEN_PASSWORD } : null,
     json: value("json") ?? env.SMOKE_JSON ?? "",
     token: env.SMOKE_TEST_TOKEN ?? "",
     entrancePass: env.SMOKE_ENTRANCE_PASS ?? "",
@@ -227,6 +236,119 @@ export async function enterPortal(context, opts, engine) {
     return { status: "failed", detail: `the entrance did not load: ${String(e?.message ?? e).split("\n")[0].slice(0, 300)}` };
   } finally {
     await page.close();
+  }
+}
+
+/*
+ * DICTATION, IN A REAL BROWSER (the coordinator, 30 Nov 2026: the dictation checks lasting in CI, inside this job).
+ * Only against a server the smoke booted itself (scripts/browser-smoke-local.mjs, --require-dictation): its
+ * transcription is the smoke's stand-in (server/lib/voiceSmokeStub.ts), which answers fixed words and only the smoke's
+ * own requests. Chromium gets a fake microphone playing a generated WAV, so the application's Name box must receive
+ * the stand-in's words, and a silent take must be said as "no sound" where the runner has ffmpeg. WebKit has no fake
+ * microphone in Playwright: what its box says after a press is logged and does not fail the run yet.
+ */
+export const VOICE_SMOKE_WORDS = "The smoke test heard you speak.";
+const NO_SOUND = "We heard no sound in this recording";
+
+/** A WAV of `seconds`: a 440 Hz tone, or digital silence. */
+export function smokeWav(seconds, tone) {
+  const rate = 48000;
+  const n = Math.round(seconds * rate);
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0);
+  buf.writeUInt32LE(36 + n * 2, 4);
+  buf.write("WAVEfmt ", 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36);
+  buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(tone ? Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 12000) : 0, 44 + i * 2);
+  return buf;
+}
+
+/** One take in the application's Name box: press, speak `talkMs`, stop, and what the box got or said. */
+async function dictateName(page, opts, talkMs) {
+  const form = await page.evaluate(() => fetch("/api/open-proposals/form").then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  const role = form?.roles?.[0]?.id;
+  if (!form?.open || !role) return { status: "skipped", detail: "the apply form is closed or offers no role" };
+  await page.goto(`${opts.baseUrl}/propose-a-role?role=${encodeURIComponent(role)}`, { waitUntil: "load", timeout: opts.timeoutMs });
+  await page.locator("button[data-stone-next]").first().click({ timeout: opts.timeoutMs });
+  const mic = page.locator("span:has(> #propose-name) button").first();
+  await mic.waitFor({ state: "visible", timeout: opts.timeoutMs });
+  await mic.hover().catch(() => undefined);
+  await mic.click();
+  await page.waitForTimeout(talkMs);
+  const stop = page.locator('button[aria-pressed="true"]').first();
+  if (await stop.count()) await stop.click();
+  const until = Date.now() + 30000;
+  for (;;) {
+    const value = await page.inputValue("#propose-name").catch(() => "");
+    const said = await page.evaluate(() => [...document.querySelectorAll("[data-mic-said]")].map((e) => e.textContent).join(" | "));
+    if (value || (said && !/Writing your words down/.test(said)) || Date.now() > until) return { value, said };
+    await page.waitForTimeout(200);
+  }
+}
+
+export async function checkDictation(pw, opts, engine) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smoke-dictation-"));
+  const headers = { extraHTTPHeaders: { [SMOKE_HEADER]: opts.token } };
+  const rows = [];
+  try {
+    if (engine === "chromium") {
+      const hasFfmpeg = spawnSync("ffmpeg", ["-hide_banner", "-version"]).status === 0;
+      for (const [name, tone] of [["speech", true], ["silent", false]]) {
+        const wav = path.join(dir, `${name}.wav`);
+        fs.writeFileSync(wav, smokeWav(8, tone));
+        const browser = await pw.chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+        try {
+          const context = await browser.newContext({ ...headers, permissions: ["microphone"] });
+          const e = await enterPortal(context, opts, engine);
+          if (e.status === "failed") return { status: "failed", detail: `the entrance: ${e.detail}`, rows };
+          const page = await context.newPage();
+          await page.goto(`${opts.baseUrl}/roles`, { waitUntil: "load", timeout: opts.timeoutMs });
+          const got = await dictateName(page, opts, 3000);
+          if (got.status === "skipped") return { status: "skipped", detail: got.detail, rows };
+          if (name === "speech") {
+            const ok = got.value === VOICE_SMOKE_WORDS;
+            rows.push({ take: name, ok, detail: ok ? "the Name box got the words" : `the Name box held ${JSON.stringify(got.value)} and said ${JSON.stringify(got.said)}` });
+          } else if (!hasFfmpeg) {
+            rows.push({ take: name, ok: true, detail: "skipped: no ffmpeg on this runner to read a take's level" });
+          } else {
+            const ok = !got.value && String(got.said).includes(NO_SOUND);
+            rows.push({ take: name, ok, detail: ok ? "said no sound, and left the box empty" : `the Name box held ${JSON.stringify(got.value)} and said ${JSON.stringify(got.said)}` });
+          }
+        } finally {
+          await browser.close();
+        }
+      }
+      const bad = rows.filter((r) => !r.ok);
+      return { status: bad.length ? "failed" : "passed", detail: rows.map((r) => `${r.take}: ${r.detail}`).join("; "), rows };
+    }
+    // WebKit: no fake microphone. Recorded, not judged: what the box says after a press.
+    const browser = await pw.webkit.launch();
+    try {
+      const context = await browser.newContext(headers);
+      await enterPortal(context, opts, engine);
+      const page = await context.newPage();
+      await page.goto(`${opts.baseUrl}/roles`, { waitUntil: "load", timeout: opts.timeoutMs });
+      // A WebKit that can neither record nor listen draws no mic at all, which is the right answer there: say so.
+      const canRecord = await page.evaluate(() => typeof MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function");
+      const canListen = await page.evaluate(() => "SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+      if (!canRecord && !canListen) return { status: "observed", detail: "this WebKit can neither record nor listen (no getUserMedia, no speech engine), so no mic is drawn", rows };
+      const got = await dictateName(page, opts, 2000);
+      return { status: "observed", detail: `recorder ${canRecord ? "yes" : "no"}, speech engine ${canListen ? "yes" : "no"}; the Name box held ${JSON.stringify(got.value ?? "")} and said ${JSON.stringify(got.said ?? got.detail ?? "")}`, rows };
+    } finally {
+      await browser.close();
+    }
+  } catch (e) {
+    return { status: engine === "chromium" ? "failed" : "observed", detail: `the dictation check did not finish: ${String(e?.message ?? e).split("\n")[0].slice(0, 300)}`, rows };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
@@ -470,6 +592,157 @@ async function checkEntranceDoor(context, opts) {
   }
 }
 
+/** shared/gardenArt.ts's text, or null when this checkout does not carry it. */
+function readGardenArt() {
+  try {
+    return fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The garden's places, read from shared/gardenArt.ts's own GARDEN_PLACE_KEYS so the count follows the list
+ * (twelve on 30 Nov 2026, the Watchtower the newest). The smoke runs as plain node and cannot import the .ts.
+ */
+export function gardenPlaceKeys(src = readGardenArt()) {
+  // A checkout that carries only the scripts (a village's deploy runs the smoke from one) has no shared/: no list, no count.
+  if (src === null) return null;
+  const m = /GARDEN_PLACE_KEYS\s*=\s*\[([^\]]*)\]/.exec(src);
+  if (!m) throw new Error("browser-smoke: GARDEN_PLACE_KEYS was not found in shared/gardenArt.ts");
+  return [...m[1].matchAll(/"([a-z][a-z0-9_-]*)"/g)].map((k) => k[1]);
+}
+
+/** The grounds against the list: a place the list names and the grounds did not draw, and one drawn the list does not name. */
+export function gardenCount(drawn, expected) {
+  const have = new Set(drawn);
+  return { missing: expected.filter((k) => !have.has(k)), unknown: [...have].filter((k) => !expected.includes(k)) };
+}
+
+/**
+ * WHERE A PRESS LANDED, ONCE THE PLACE HAS FINISHED GOING THERE (30 Nov 2026). A place may land on its bare
+ * address and then send itself on (the Greenhouse goes to ?place=greenhouse, then to &view=shelf). Read as soon
+ * as the address left the grounds, the door is recorded half-way, and the next goto back to the grounds is cut
+ * off by the place's own redirect: WebKit at 1280, "Navigation to /admin is interrupted by another navigation to
+ * /admin?place=greenhouse&view=shelf" (#2039's first run). So the address is read again until it has stood still
+ * for `quietMs` and the network is quiet, within `capMs`.
+ */
+export async function settledAddress(page, { quietMs = 750, capMs = 10000 } = {}) {
+  const here = () => page.evaluate(() => window.location.pathname + window.location.search);
+  const until = Date.now() + capMs;
+  let last = await here().catch(() => null);
+  for (;;) {
+    await page.waitForLoadState("networkidle", { timeout: Math.max(1, until - Date.now()) }).catch(() => {});
+    await page.waitForTimeout(quietMs);
+    const now = await here().catch(() => null);
+    if ((now !== null && now === last) || Date.now() >= until) return now ?? last;
+    last = now;
+  }
+}
+
+/** The two window sizes the garden's painted places are laid out at on a desk. */
+export const GARDEN_WIDTHS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+];
+
+/**
+ * EVERY PAINTING OPENS ITS PLACE. A village with the garden's dial on draws /admin as the grounds: one painted
+ * place per area. Signed in as the village's admin the way a person is (the sign-in card, then the grounds), for
+ * each place the mouse moves to the middle of its painting, which opens the place's quick row, and presses there.
+ * The press must take the page away from the grounds' address (a place opens its first view or page by the address,
+ * or is a link). A place that is closed to this admin draws no door and is counted, not pressed.
+ *
+ * Returns { status, detail, rows: [{ width, place, ok, to | why }] }.
+ */
+export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium", expected = undefined) {
+  if (!opts.gardenAdmin) {
+    return { status: opts.requireGarden ? "failed" : "skipped", detail: "no admin was given (SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD), so there is no garden to sign in to", rows: [] };
+  }
+  // Read the list only once a garden will really be walked, and walk without the count when this checkout has no list.
+  if (expected === undefined) expected = gardenPlaceKeys();
+  const rows = [];
+  for (const vp of GARDEN_WIDTHS) {
+    const context = await browser.newContext(profileFor(vp));
+    // A village that keeps its portal entrance keeps it in front of /admin too: pass it as every other step does.
+    const entered = await enterPortal(context, opts, engine);
+    if (entered.status === "failed") {
+      rows.push({ width: vp.width, place: "(entrance)", ok: false, why: entered.detail });
+      await context.close();
+      continue;
+    }
+    const page = await context.newPage();
+    page.setDefaultTimeout(Math.max(20000, opts.timeoutMs));
+    const here = () => page.evaluate(() => window.location.pathname + window.location.search);
+    try {
+      await page.goto(`${opts.baseUrl}/admin`, { waitUntil: "load" });
+      await page.locator('input[autocomplete="username"]').fill(opts.gardenAdmin.email);
+      await page.locator('input[autocomplete="current-password"]').fill(opts.gardenAdmin.password);
+      await page.locator('form button[type="submit"]').click();
+      const drawn = await page.waitForSelector("[data-place]", { state: "visible" }).then(() => true, () => false);
+      if (!drawn) {
+        rows.push({ width: vp.width, place: "(grounds)", ok: false, why: "signed in, and /admin drew no place: the dial is off for this village, or the garden did not load" });
+        continue;
+      }
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const grounds = await here();
+      const keys = await page.evaluate(() => [...document.querySelectorAll(".gd-place[data-place]")].map((el) => ({ key: el.getAttribute("data-place"), closed: el.classList.contains("gd-closed") })));
+      // Every place the list names is drawn, open or closed, and nothing else: a place that went missing is never pressed.
+      const count = expected ? gardenCount(keys.map((k) => k.key), expected) : { missing: [], unknown: [] };
+      for (const k of count.missing) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew no place "${k}", and shared/gardenArt.ts names ${expected.length}` });
+      for (const k of count.unknown) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew a place "${k}" that GARDEN_PLACE_KEYS does not name` });
+      const seen = new Set();
+      for (const { key, closed } of keys) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (closed) {
+          rows.push({ width: vp.width, place: key, ok: true, to: "closed to this admin, not pressed" });
+          continue;
+        }
+        await page.mouse.move(2, 2);
+        if ((await here()) !== grounds) await page.goto(`${opts.baseUrl}${grounds}`, { waitUntil: "load" });
+        const door = page.locator(`.gd-place[data-place="${key}"]`).first();
+        await door.waitFor({ state: "visible" });
+        const sprite = door.locator(".gd-sprite").first();
+        if (!(await sprite.count())) {
+          rows.push({ width: vp.width, place: key, ok: false, why: "the place drew no .gd-sprite (its art did not load, or it drew its fallback), so there is no painting to press" });
+          continue;
+        }
+        await sprite.scrollIntoViewIfNeeded();
+        const box = await sprite.boundingBox();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        if (x < 0 || y < 0 || x > vp.width || y > vp.height) {
+          rows.push({ width: vp.width, place: key, ok: false, why: `the painting's middle (${x.toFixed(0)}, ${y.toFixed(0)}) is outside the ${vp.width}x${vp.height} window` });
+          continue;
+        }
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(250);
+        const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".gd-place")?.getAttribute("data-place") ?? null, { x, y });
+        await page.mouse.down();
+        await page.mouse.up();
+        const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
+        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
+        // Recorded where the place finished going, so the next goto never races its redirect (settledAddress).
+        else rows.push({ width: vp.width, place: key, ok: true, to: await settledAddress(page) });
+      }
+    } catch (e) {
+      rows.push({ width: vp.width, place: "(page)", ok: false, why: String(e?.message ?? e).split("\n")[0].slice(0, 300) });
+    } finally {
+      await context.close();
+    }
+  }
+  const bad = rows.filter((r) => !r.ok);
+  const pressed = rows.filter((r) => r.ok && !/^closed/.test(r.to ?? "")).length;
+  return {
+    status: bad.length ? "failed" : "passed",
+    detail: bad.length
+      ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ")
+      : `${expected ? `all ${expected.length}` : "every"} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
+    rows,
+  };
+}
+
 export async function main(argv = process.argv.slice(2), env = process.env) {
   const opts = parseArgs(argv, env);
   const log = (s) => console.log(`browser-smoke: ${s}`);
@@ -490,7 +763,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     return EXIT.missing;
   }
 
-  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [] };
+  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [], dictation: [] };
   let failed = false;
   let ran = 0;
   for (const engine of opts.browsers) {
@@ -559,6 +832,13 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       if (a.status === "failed") failed = true;
       log(`apply (${engine}): ${a.status === "passed" ? "ok" : a.status.toUpperCase()}, ${a.detail}`);
     }
+    if (opts.requireDictation) {
+      // Dictation in a real browser, against the smoke's own server and its stand-in transcription (checkDictation).
+      const d = opts.token ? await checkDictation(pw, opts, engine) : { status: "failed", detail: "SMOKE_TEST_TOKEN is not set here, so the smoke's stand-in cannot answer" };
+      results.dictation.push({ engine, ...d });
+      if (d.status === "failed") failed = true;
+      log(`dictation (${engine}): ${d.status === "passed" ? "ok" : d.status.toUpperCase()}, ${d.detail}`);
+    }
     if (!opts.skipApply) {
       // In this engine on the phone either way, so WebKit and Chromium each measure the same 390x664 screen.
       const { defaultBrowserType: _ignored, ...phoneBare } = pw.devices[PHONE] ?? {};
@@ -589,6 +869,16 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       results.entranceDoor.push({ engine, device: PHONE, ...e });
       if (e.status === "failed") failed = true;
       log(`entrance Come in (${engine}, ${PHONE}): ${e.status === "passed" ? "ok" : e.status.toUpperCase()}, ${e.detail}`);
+    }
+    {
+      // The garden: a village with the dial on draws /admin as painted places, and every painting must open its place.
+      const { defaultBrowserType: _ignoredDesk, ...deskBare } = engine === "webkit" ? (pw.devices["Desktop Safari"] ?? {}) : {};
+      const profileFor = (vp) => ({ ...deskBare, viewport: vp, ...passHeaders });
+      const g = await checkGardenDoors(browser, opts, profileFor, engine);
+      results.gardenDoors.push({ engine, ...g });
+      if (g.status === "failed") failed = true;
+      for (const r of g.rows) log(`garden door (${engine}, ${r.width}) ${r.place.padEnd(10)} ${r.ok ? "ok  " : "FAIL"} ${r.ok ? r.to : r.why}`);
+      log(`garden doors (${engine}): ${g.status === "passed" ? "ok" : g.status.toUpperCase()}, ${g.detail}`);
     }
     await browser.close();
   }

@@ -192,6 +192,41 @@ Contents set to read and write. Without both it sends nothing and stays green.
 A village's pin workflow can listen for it, so an upgrade does not wait on
 GitHub's schedules, which drop and delay runs.
 
+**Seeing that the release reached them.** Being told is not being upgraded:
+1.4.23 released green and never reached the first village, whose own deploy
+crashed in its staging smoke and skipped production, and nothing here said so.
+`.github/workflows/release-landed.yml` runs beside release-notify, on the same
+verdict (a tag release that concluded success). For each watched village it
+asks the village's public handshake, `/api/platform/info`, which version it
+serves, once a minute, until it serves the release or 45 minutes pass
+(1.4.22 took about 13 from tag to live). A village that did not get there
+turns that run red and opens one issue, "A release did not reach a village
+that follows releases", or comments on it when it is already open; the next
+release that reaches every watched village closes it. The release's own runs
+stay green: the release was fine, and the village's deploy is its own fact.
+The issue says THAT a village is behind and which version it still serves;
+the village's pin repository's deploy runs say why. To look again by hand:
+`gh workflow run release-landed.yml -f version=X.Y.Z`.
+
+Setting it up is one repository variable, and only a person with admin
+access to this repository sets it (Rye):
+
+1. Settings, Secrets and variables, Actions, the Variables tab, New repository variable.
+2. Name: `RELEASE_WATCH`.
+3. Value: one entry per village, `label=https://address`, separated by commas
+   or new lines. The label is a short name you choose (letters, digits,
+   spaces, `.`, `_`, `-`); it is the only thing the run, its summary and the
+   issue ever print. The address is the village's public origin, `https`
+   only, with no path needed, for example `first-village=https://village.example`.
+   A village that holds back on purpose is simply not listed.
+
+The address must never be written into this repository, a test or a pull
+request: this repository is public, and the variable is where it lives. The
+run masks every address before it prints anything. No secret is needed: the
+handshake is public, and the issue is written with the run's own token.
+Unset, every run ends green saying nothing is watched, which is right for a
+fork that follows nobody.
+
 ---
 
 ## Tagging without a person: dispatch tag-release.yml with the version

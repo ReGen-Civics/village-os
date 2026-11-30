@@ -12,7 +12,13 @@ import { STORE_ROUTES, useStoreRead } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
 
 export interface RosterRead {
-  members?: Array<{ id: string; name: string }>;
+  /** `agent` marks an agent account: named in the record, never offered where a page picks a person. */
+  members?: Array<{ id: string; name: string; agent?: boolean }>;
+}
+
+/** The people "Find a person" offers: every member on the roster, and never an agent account. */
+export function peopleToFind(roster: RosterRead | null | undefined): Array<{ id: string; name: string }> {
+  return (roster?.members ?? []).filter((m) => m.agent !== true);
 }
 
 /** The reads the record and one person's page both use. */

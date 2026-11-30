@@ -439,7 +439,7 @@ function ProposalForm({
         <p className={`text-sm text-muted-foreground mb-4 break-words${reciprocityLede === null ? " invisible" : ""}`}>
           <Emphasized text={reciprocityLede ?? "\u00a0"} />
           {reciprocityOptions.length > 0 && (
-            <> Select any that fit. <span className="text-destructive">*</span></>
+            <> <Trans context="WorkWithUs, reciprocity">Select any that fit.</Trans> <span className="text-destructive">*</span></>
           )}
         </p>
         {reciprocityOptions.length > 0 && (
@@ -450,6 +450,7 @@ function ProposalForm({
               <button
                 type="button"
                 key={o.value}
+                aria-pressed={on}
                 onClick={() => toggleRecip(o.value)}
                 className={`text-left rounded-xl border p-4 transition-colors ${
                   on ? "border-notice bg-notice/10" : "border-border hover:bg-muted"

@@ -29,12 +29,14 @@ import { Circle, Square, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { HINT } from "@/components/journey/look";
 import { DEFAULT_CLIP_LIMITS, VOICE_CLIPS_PER_ANSWER, isClipField, voiceLength, type VoiceClipLimits } from "@shared/voiceNotes";
-import { clipsFullHereWords, clipsFullWords, voiceWord } from "@/components/fireflyPath/applyWordsT";
+import { clipsFullHereWords, clipsFullWords, noWordsLine, voiceWord } from "@/components/fireflyPath/applyWordsT";
 import { useVoiceRecorder, voiceSupport } from "./useVoiceRecorder";
 import { forField } from "@/components/form/fieldName";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
+import { DictationDoorContext } from "@/components/form/dictation";
+import { autoWriteDown, useServerWritesDown } from "./voiceWriteDownStore";
 
 interface ClipsContext {
   voice: VoiceState;
@@ -56,7 +58,12 @@ const Clips = createContext<ClipsContext | null>(null);
 const More = VoiceStepMoreLazy;
 
 export function VoiceClipsProvider({ voice, setVoice, limits = DEFAULT_CLIP_LIMITS, link, aiLineAt, children }: Omit<ClipsContext, "limits"> & { limits?: VoiceClipLimits; children: ReactNode }) {
-  return <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>{children}</Clips.Provider>;
+  // Every voice button inside the application records for this same door, the applicant's switch honoured (components/form/dictation.ts).
+  return (
+    <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>
+      <DictationDoorContext.Provider value={{ link, allowed: autoWriteDown }}>{children}</DictationDoorContext.Provider>
+    </Clips.Provider>
+  );
 }
 
 /** The record button, this answer's clips and, until it is given, the tick. Nothing without a provider, a recorder, or clips allowed. */
@@ -71,6 +78,8 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
   const ctx = useContext(Clips);
   const { t } = useLingui();
   const [support] = useState(voiceSupport);
+  // Live words beside the clip, replaced by the server's when it writes the clip down (the lead, 30 Nov 2026).
+  const serverWrites = useServerWritesDown();
   const recorder = useVoiceRecorder((take) => {
     if (!ctx) return;
     if (take.words) onWords(take.words);
@@ -153,7 +162,11 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
         </p>
       )}
       {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground">{recorder.live}</p>}
-      {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{recorder.engine ? voiceWord("noTranscribe") : voiceWord("noEngine")}</p>}
+      {recorder.deadMic ? (
+        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{voiceWord("deadMic")}</p>
+      ) : recorder.noWords ? (
+        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{noWordsLine(recorder, serverWrites)}</p>
+      ) : null}
       {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{problem}</p>}
       {/* Before the first clip: the AI line and its switch, where the page names this answer (VoiceStepMore.tsx). */}
       {!recorder.recording && !mine.length && (

@@ -11,8 +11,9 @@
  * (server/testkit/fakeResend.ts), and boots the BUILT dist/index.js with
  * SMOKE_TEST_TOKEN set. It then sets the village up the way the pilot runs,
  * just enough for the apply flow (a founder, a season, this moon's proposals,
- * one circle and one role with a card as full as a founding role's), runs scripts/browser-smoke.mjs against it with
- * --require-apply, and finally fails if the fake provider received a single
+ * one circle and one role with a card as full as a founding role's) and switches the garden's dial on
+ * (`platform.admin_garden`, which ships off), runs scripts/browser-smoke.mjs against it with --require-apply and
+ * --require-garden (the founder's sign-in is handed over, so the smoke can press every painting in the garden), and finally fails if the fake provider received a single
  * email while the smoke ran: a TEST application must never be mailed.
  *
  * Exit codes are browser-smoke.mjs's, plus 1 when mail went out and 2 when
@@ -25,8 +26,11 @@ import os from "node:os";
 import path from "node:path";
 import { provisionTestDb, testDbConfigured, waitForPortFree, E2E_BOOT_DEADLINE_MS } from "../server/db/testDb.ts";
 import { startFakeResend } from "../server/testkit/fakeResend.ts";
+import { VOICE_SMOKE_SEAL_ENV, voiceSmokeSeal } from "../server/lib/voiceSmokeStub.ts";
 import { main as smoke } from "./browser-smoke.mjs";
 import { healthFailure } from "./lib/healthFailure.mjs";
+import { createRequire } from "node:module";
+import { applicantJourney } from "./applicant-journey.mjs";
 
 const DIST = path.resolve("dist/index.js");
 /*
@@ -137,6 +141,10 @@ async function seed() {
   // A video behind the entrance, so the first screen of video and its Come in are drawn and measured on the phone.
   // The file need not exist: the first screen is laid out from the setting, and a missing video only leaves it dark.
   must(await call("PUT", "/api/admin/variables/entrance.background_video", { value: "/smoke-entrance-video.mp4" }, F), "entrance video");
+  // The garden's dial ON, so /admin draws the grounds for the founder and the smoke can press every painting
+  // ("every painting opens its place"). The variable ships off (ADMIN_GARDEN_DEFAULT in shared/gameVariables.ts).
+  must(await call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F), "garden dial on");
+  return { roleId: String(role.json.id), founderToken: F };
 }
 
 async function run() {
@@ -169,6 +177,9 @@ async function run() {
       EMAIL_FROM: "Test Village <hello@village.example.test>",
       ANTHROPIC_API_KEY: "",
       SMOKE_TEST_TOKEN: TOKEN,
+      // The smoke's own boot (server/lib/voiceSmokeStub.ts): with the token, the seal arms the stand-in transcription
+      // the dictation check reads, for the smoke's own requests only. No village's server is started with it.
+      [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal(TOKEN),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -199,16 +210,34 @@ async function run() {
       }
       await new Promise((r) => setTimeout(r, 400));
     }
-    await seed();
+    const seeded = await seed();
     const mailBefore = fake.emails().length;
-    const code = await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply"], { ...process.env, SMOKE_TEST_TOKEN: TOKEN });
+    const code = await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden", "--require-dictation"], {
+      ...process.env,
+      SMOKE_TEST_TOKEN: TOKEN,
+      SMOKE_GARDEN_EMAIL: FOUNDER.email,
+      SMOKE_GARDEN_PASSWORD: FOUNDER.password,
+    });
     const mailed = fake.emails().slice(mailBefore);
     if (mailed.length) {
       console.error(`browser-smoke-local: FAIL, ${mailed.length} email(s) went out during the smoke, and a TEST application must never be mailed: ${mailed.map((m) => JSON.stringify(m.body.to)).join(", ")}`);
       return 1;
     }
     console.log("browser-smoke-local: no email went out during the smoke.");
-    return code;
+    // The applicant's whole side after the smoke (scripts/applicant-journey.mjs): real TEST applications, so their
+    // letters go to the fake provider, which is why it runs only once the smoke's no-mail window above has closed.
+    // APPLICANT_JOURNEY=0 skips it.
+    if (process.env.APPLICANT_JOURNEY === "0") return code;
+    const req = createRequire(process.env.PLAYWRIGHT_MODULE ? path.join(process.env.PLAYWRIGHT_MODULE, "package.json") : import.meta.url);
+    const pw = req(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+    // The story pages (/work-with-us, /resident, /investor) ship off; the journey's doors need them on. After the
+    // smoke, so the smoke's village is unchanged.
+    must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
+    const started = Date.now();
+    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId });
+    const failed = results.filter((r) => r.status === "failed");
+    console.log(`browser-smoke-local: the applicant's journey took ${((Date.now() - started) / 1000).toFixed(0)}s: ${results.filter((r) => r.status === "passed").length} passed, ${failed.length} failed, ${results.filter((r) => r.status === "known").length} known.`);
+    return failed.length ? 1 : code;
   } finally {
     child.kill();
     await fake.close();

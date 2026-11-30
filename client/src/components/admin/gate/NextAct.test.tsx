@@ -17,6 +17,7 @@ vi.mock("@/lib/gameApi", async (importOriginal) => ({
 }));
 
 import NextAct from "./NextAct";
+import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 const walk = (over: Record<string, unknown> = {}, you: Record<string, unknown> = {}) => ({
   walkthrough: {
@@ -83,6 +84,8 @@ describe("the Next act panel", () => {
     const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
     await screen.findByRole("heading", { name: "Send the first reply" });
     answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application, or say it is not shortlisted." }, { mayFirstReply: false, mayShortlist: true });
+    // The route answered that the letter went (QA P4-3): the press below notes it.
+    noteLetterAnswer("op-p1", { success: true, letter: { state: "sent" } });
     rerender(<NextAct appId="op-p1" version={1} />);
     await screen.findByRole("heading", { name: "Shortlist" });
     expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("opens the next conversation to book");
@@ -121,8 +124,9 @@ describe("the Next act panel", () => {
     await screen.findByRole("heading", { name: "Shortlist" });
     expect(container.querySelector("[data-kit-tells]")?.textContent).toContain("Until then the application stays at Our review and no letter goes.");
     answers["applications/op-p1/walkthrough"] = walk({ now: "review", primary: "ask_references", next: "Book the first conversation." }, { mayShortlist: false, mayAskReferences: true });
+    noteLetterAnswer("op-p1", { success: true, letter: { state: "none" } });
     rerender(<NextAct appId="op-p1" version={1} />);
-    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Next: Book the first conversation."));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No letter went yet. Maya hears by email once the references are asked for and any first conversation is written up: “Next up: your references and your proposal”. Next: Book the first conversation."));
   });
 
   it("and once it reached References and proposal, says the letter went", async () => {
@@ -130,8 +134,50 @@ describe("the Next act panel", () => {
     const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
     await screen.findByRole("heading", { name: "Shortlist" });
     answers["applications/op-p1/walkthrough"] = walk({ now: "references", primary: "ask_references", next: "Ask for references." }, { mayShortlist: false, mayAskReferences: true });
+    noteLetterAnswer("op-p1", { success: true, letter: { state: "sent" } });
     rerender(<NextAct appId="op-p1" version={1} />);
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent ?? "").toMatch(/^Done\. Maya has been told by email: “.+”\. Next: Ask for references\.$/));
+  });
+
+  // ── QA P4-3: a letter's outcome is said as it really is ───────────────────
+
+  it("after a press whose letter did not go, says so and why, never 'told by email' (QA P4-3)", async () => {
+    const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Send the first reply" });
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application." }, { mayFirstReply: false, mayShortlist: true });
+    noteLetterAnswer("op-p1", { success: true, stamped: true, letter: { state: "not_sent", why: "not_set_up" } });
+    rerender(<NextAct appId="op-p1" version={1} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. No email went to Maya: this village's email is not connected yet, so tell them yourself. Next: Shortlist this application."));
+    expect(container.querySelector("[data-gate-live]")?.textContent).not.toContain("told by email");
+  });
+
+  it("says a letter waiting in the outbox as waiting, and an answer it cannot read as not known", async () => {
+    const { container, rerender } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Send the first reply" });
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "shortlist", next: "Shortlist this application." }, { mayFirstReply: false, mayShortlist: true });
+    noteLetterAnswer("op-p1", { success: true, letter: { state: "queued" } });
+    rerender(<NextAct appId="op-p1" version={1} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. The letter to Maya is waiting to be sent: “We've picked up your proposal”. Next: Shortlist this application."));
+    answers["applications/op-p1/walkthrough"] = walk({ primary: "ask_references", next: "Ask for references." }, { mayShortlist: false, mayAskReferences: true });
+    // No answer noted (an older server): never the act's promise.
+    rerender(<NextAct appId="op-p1" version={2} />);
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Whether a letter went to Maya could not be read here. Next: Ask for references."));
+  });
+
+  it("before the press, with the village's email not connected, promises no email (QA P4-3)", async () => {
+    answers["applications/op-p1/walkthrough"] = { ...walk(), mail: "not_connected" };
+    const { container } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Send the first reply" });
+    const tells = container.querySelector("[data-kit-tells]")!.textContent ?? "";
+    expect(tells).toContain("Maya: no email can go, because this village's email is not connected. Tell them yourself.");
+    expect(tells).not.toContain("by email: “");
+  });
+
+  it("with the village's email connected, says the letter's subject before the press", async () => {
+    answers["applications/op-p1/walkthrough"] = { ...walk(), mail: "ready" };
+    const { container } = render(<NextAct appId="op-p1" version={0} />);
+    await screen.findByRole("heading", { name: "Send the first reply" });
+    expect(container.querySelector("[data-kit-tells]")!.textContent).toContain("Maya, by email: “We've picked up your proposal”");
   });
 
   it("holds no number about applicants, no score and no level", async () => {

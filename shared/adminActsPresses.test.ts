@@ -464,8 +464,8 @@ describe("THE WALK, BY HANDLER: an act whose handler can reach a ledger posting"
   const HELD_FOR_A_RULING: Readonly<Record<string, readonly string[]>> = {
     // Taking a gift into the library mints its credit to the giver.
     "greenhouse.library.intake": ["library_intake"],
-    // Accepting a form that carries a reward mints it. The posting's source is the caller's, so the reader shows it with a `?`.
-    "hall.forms.set-status": ["?input.source"],
+    // hall.forms.set-status (accepting a form that carries a reward mints it) was held here until main put it under
+    // NEVER_PROPOSED "members" (a member's own record is changed by a person): it is person-only under every rule set now.
     // Changing or removing an event refunds the seats people paid for.
     "tower.calendar.edit-event": ["event_seat_refund"],
     "tower.calendar.remove-event": ["event_seat_refund"],
@@ -480,7 +480,7 @@ describe("THE WALK, BY HANDLER: an act whose handler can reach a ledger posting"
     for (const id of ["store.mint.approve", "hall.org-drafts.publish", "gate.org.edit-circle", "greenhouse.shapes.roll"]) expect(moving.map((a) => a.id), id).toContain(id);
   });
 
-  it("is a person's alone under every rule set, all but the four held for a ruling", () => {
+  it("is a person's alone under every rule set, all but the three held for a ruling", () => {
     const loose = moving.filter((a) => actClass(a) === "prepare").map((a) => a.id).sort();
     expect(loose).toEqual(Object.keys(HELD_FOR_A_RULING).sort());
     for (const a of moving) {

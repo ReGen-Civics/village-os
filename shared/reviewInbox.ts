@@ -15,6 +15,7 @@
  *
  * Pure: no database, no Express, no React.
  */
+import { AGENT_CONFIRM_HREF } from "./agentWriteConfirm";
 import { matchesFind, normalizeCode } from "./proposedChanges";
 import { draftPageHref } from "./orgDraftView";
 import { APPROVALS_HREF, expiresAt } from "./approvalInbox";
@@ -459,11 +460,30 @@ export function fromCycles(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/planting-requests`: keys waiting on a second person's co-sign. */
+/**
+ * `GET /api/agent/confirmations`: a change the person's own agent asked to make, waiting for their yes in Your work
+ * (shared/agentWriteConfirm.ts). Only the holder's own rows reach this read. The row says nothing of the change: no
+ * names, no applicant, no path; the holder reads what it would write where they press Yes.
+ */
+export function fromAgentConfirmations(body: unknown): InboxItem[] {
+  return list(obj(body)?.waiting).flatMap((x) => {
+    const c = obj(x);
+    if (!c || !str(c.id)) return [];
+    return [{ key: `agent:confirm:${c.id}`, source: "agent" as const, kind: "agent_confirm", code: null, summary: "Your agent waits for your yes on a change", filedAt: str(c.createdAt), batch: null, decideAt: AGENT_CONFIRM_HREF, touchesPerson: false, lapsesAt: str(c.expiresAt) }];
+  });
+}
+
+/**
+ * `GET /api/admin/planting-requests`: keys waiting on a second person's co-sign. Never the reader's own: the read
+ * names the reader (`me`) and each key's planter (`requestedBy`), and a planter is never asked to co-sign the key they
+ * planted (the co-sign route refuses it too, `cosignPlanting`). They withdraw it from the setup game.
+ */
 export function fromPlanting(body: unknown): InboxItem[] {
+  const me = str(obj(body)?.me);
   return list(obj(body)?.waiting).flatMap((x) => {
     const w = obj(x);
     if (!w || !str(w.id)) return [];
+    if (me && str(w.requestedBy) === me) return [];
     const at = typeof w.requestedAt === "number" ? new Date(w.requestedAt).toISOString() : str(w.requestedAt);
     return [{ key: `cosign:${w.id}`, source: "cosign" as const, kind: "planting_cosign", code: null, summary: line(w.title, "A key waiting for a co-sign"), filedAt: at, batch: null, decideAt: "/setup-game", touchesPerson: false }];
   });
@@ -646,6 +666,7 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/quest-claims", sources: ["claim"], read: fromClaims },
   { path: "/api/approval-inbox", sources: ["approval", "agent"], read: fromApprovals },
   { path: "/api/agent-proposals/waiting", sources: ["agent"], read: fromAgentWaiting },
+  { path: "/api/agent/confirmations", sources: ["agent"], read: fromAgentConfirmations },
   { path: "/api/saberra/differences", sources: ["sera"], read: fromSeraDifferences },
   { path: "/api/governance/waiting-on-me", sources: ["application", "consent", "open", "structure", "task", "tension"], read: fromWaitingOnMe },
   { path: "/api/admin/org/drafts", sources: ["structure"], read: fromOrgDrafts },

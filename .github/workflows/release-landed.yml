@@ -1,0 +1,75 @@
+# Did the release reach the villages that follow it?
+#
+# release-notify tells each following village that a release is ready, and is
+# green the moment it has told them. 1.4.23 showed why that is not enough: it
+# released green, the first village's own deploy crashed in its staging smoke
+# and skipped production, and nothing on this side said so. This looks at the
+# outcome. For each village in the repository variable RELEASE_WATCH it asks
+# the village's public handshake (/api/platform/info) which version it serves,
+# every minute, until it serves the one just released or 45 minutes pass.
+#
+# A village that did not get there turns this run red and opens one issue
+# (scripts/release-landed.mjs, ISSUE_TITLE), or comments on it when it is
+# already open. The next release that reaches every watched village closes it.
+# The release itself stays green: it was built, booted, published and smoked.
+# The village's deploy is its own fact, and this is its red.
+#
+# RELEASE_WATCH holds the villages' addresses, so it lives only in the
+# repository's variables, never in this tree. The script masks every address
+# before it prints anything and names a village by its label alone. Unset, the
+# run ends green saying nothing is watched (a fork that follows nobody).
+# docs/RELEASING.md has the setup.
+#
+# It runs when `release` completes, beside release-notify and on the same
+# verdict: only a TAG release that concluded success. A dispatch with a
+# version looks again by hand.
+
+name: release-landed
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to look for, as X.Y.Z"
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+# One group per release, never cancelled. `release` completes for runs that are
+# not tag releases too, and a run whose job skips still cancels a run in its
+# group (generated-docs.yml says how that cost a real run), so a shared group
+# with cancel-in-progress would let any release run kill a watch mid-wait.
+concurrency:
+  group: release-landed-${{ github.event.workflow_run.head_branch || inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+          && github.event.workflow_run.conclusion == 'success'
+          && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/release-landed.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Look for the release on every watched village
+        env:
+          RELEASE_WATCH: ${{ vars.RELEASE_WATCH }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/release-landed.mjs

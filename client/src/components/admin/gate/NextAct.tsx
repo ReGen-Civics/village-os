@@ -18,7 +18,9 @@ import type { PrimaryAction } from "@shared/applicantOnboarding";
 import { KitTells } from "@/components/kit/KitAct";
 import { useOnboardingWords } from "@/components/openProposal/onboardingWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { actForPrimary, mayPress, type ActFacts, type ActPower, type GateAct } from "./gateActs";
+import { readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
+import { takeLetterAnswer } from "@/lib/letterAnswers";
+import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 interface Served {
   now: string;
@@ -27,6 +29,8 @@ interface Served {
   next: string;
   facts: ActFacts;
   flags: Partial<Record<ActPower, boolean>>;
+  /** Whether this village can send email at all, from the walkthrough's answer (QA P4-3). */
+  mail: MailReadiness;
 }
 
 /** A refusal (403 or 404: "not here for you") is its own answer, never a failed read (QA P4-11). */
@@ -49,7 +53,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
   const words = {
     aRole: t({ message: "a role", context: "admin gate, a role not named" }),
     theApplicant: t({ message: "the applicant", context: "admin gate, the applicant when their name is not known" }),
-    done: (first: string, subject: string, next: string) => t({ message: `Done. ${first} has been told by email: “${subject}”. Next: ${next}`, context: "admin gate, the line said after a press that sent a letter" }),
+    done: (letter: string, next: string) => t({ message: `Done. ${letter} Next: ${next}`, context: "admin gate, the line said after a press of an act that sends a letter: what became of the letter (the server's answer), then what comes next" }),
     doneNoLetter: (next: string) => t({ message: `Done. Next: ${next}`, context: "admin gate, the line said after a press" }),
   };
   const wr = useRef(words);
@@ -94,7 +98,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       mayDecline: p?.you?.mayDecline,
       mayReview: p?.you?.mayReview,
     };
-    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags });
+    setServed({ now: track.now, primary: track.primary, who: track.who, next: track.next, facts, flags, mail: readMailReadiness(wt.mail) });
   }, [appId, village]);
 
   useEffect(() => { void load(); }, [load, version]);
@@ -105,16 +109,14 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
     const act = actForPrimary(served.primary);
     const prev = before.current;
     if (prev && prev.act && prev.act.key !== act?.key) {
-      // A letter that goes only at a stage is said as sent only when the application reached it (QA P4-4).
-      const reached = !prev.act.letterAt || served.now === prev.act.letterAt;
-      const subject = reached ? prev.act.subject(prev.facts) : null;
-      const first = prev.facts.first;
+      // What became of the letter is the route's own answer, noted by the press below (QA P4-3), never the act's promise.
+      const answer = takeLetterAnswer(appId);
       const next = served.next;
-      setLive(subject ? wr.current.done(first, subject, next) : wr.current.doneNoLetter(next));
+      setLive(prev.act.subject(prev.facts) ? wr.current.done(letterLine(answer, prev.act, prev.facts), next) : wr.current.doneNoLetter(next));
       head.current?.focus();
     }
     before.current = { act, facts: served.facts };
-  }, [served]);
+  }, [served, appId]);
 
   if (served === null) return null;
   if (served === "failed") {
@@ -145,7 +147,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
       </p>
       {act && may ? (
         <>
-          <KitTells does={act.does(served.facts)} told={act.told(served.facts)} />
+          <KitTells does={act.does(served.facts)} told={toldFor(act, served.facts, served.mail)} />
           <p className="gate-small"><a className="gate-open" href="#walkthrough"><Trans context="admin gate, the door to the control below the panel">Go to the act below</Trans></a></p>
         </>
       ) : act ? (

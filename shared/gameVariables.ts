@@ -3220,6 +3220,46 @@ export const VARIABLES: VariableDef[] = [
     max: 180,
     unit: "seconds",
   },
+  // DICTATION IN ANY BOX (Rye, 30 Nov 2026: "do what you need to do to get this working in every place we show a
+  // transcription ability"). The member's door, shared/voiceTranscribe.ts VOICE_DICTATE_PATH; defaults there, the same
+  // size as an applicant's clips. 0 means zero (caps fail closed): the door then says it is off and the voice button
+  // falls back to the browser's own speech service.
+  {
+    key: "org.voice_dictation_per_hour",
+    category: "The village's people",
+    label: "Spoken recordings one member may have written down in an hour",
+    description:
+      "Every text box has a voice button. Where the village writes recordings down (Integrations, voice transcription), a signed-in member's recording goes to the transcription service and the words come back to the box; nothing is kept. This is how many recordings one member may have written down in an hour. 0 turns the service off for members, and the voice button uses the browser's own speech service instead.",
+    type: "integer",
+    default: "20",
+    min: 0,
+    max: 200,
+    unit: "recordings",
+  },
+  {
+    key: "org.voice_dictation_per_person_day",
+    category: "The village's people",
+    label: "Spoken recordings one member may have written down in a day",
+    description:
+      "The same as the hourly count, over a day. Each recording is at most 5 minutes. 0 turns the service off for members.",
+    type: "integer",
+    default: "40",
+    min: 0,
+    max: 1000,
+    unit: "recordings",
+  },
+  {
+    key: "org.voice_dictation_per_day",
+    category: "The village's people",
+    label: "Spoken recordings written down for all members in a day",
+    description:
+      "A ceiling for the whole village in a day, counted apart from applicants' recordings, so members' dictation never uses up an application's. With the server's own transcription this costs nothing per use; with a paid service it caps the bill. 0 turns the service off for members.",
+    type: "integer",
+    default: "200",
+    min: 0,
+    max: 5000,
+    unit: "recordings",
+  },
   {
     key: "org.review_before_conversations",
     category: "The village's people",

@@ -91,7 +91,28 @@ Measured from the code on 28 Nov 2026.
 - **Recordings are a different path** and the standard does not use it: the application's voice takes and clips
   (`client/src/components/voice/`) are kept on the device and reach the village only with the applicant's tick, and
   `server/lib/voiceTranscription.ts` writes those down with the service an admin chose (Groq, OpenAI, or the server's
-  own Whisper). Nothing in this standard sends audio to the server.
+  own Whisper). Outside the application, nothing in this standard sends audio to the server.
+- **The server first** (30 Nov 2026, `client/src/components/form/dictation.ts`). Wherever the village writes
+  recordings down (Admin, Integrations, any transcription choice but off), the voice button records and the server
+  writes the words down: inside the application through `POST /api/open-proposals/voice-transcribe` as a clip (its link,
+  its caps, and the applicant's "Write down my words automatically" switch), and for a signed-in person anywhere through
+  `POST /api/voice/dictate` (a person, never an agent's account, the connector or an agent token; counts of its own,
+  the village's dials `org.voice_dictation_per_hour`, `org.voice_dictation_per_person_day` and
+  `org.voice_dictation_per_day`, 20, 40 and 200 by default, where 0 turns members' server dictation off). Firefox, which
+  has no speech engine, gets the mic wherever the server writes words down. No browser speech engine runs
+  during such a recording, so nothing competes for the microphone. The first such recording on a page says so: "This
+  box records you. When you press stop, the village's server has an AI service write your words down, and the sound is
+  not kept. Your words wait in the box until you send them." The browser's engine is asked only where the server
+  cannot: it does not transcribe, the applicant turned the switch off, or a visitor is outside the application.
+- **A silent engine is said.** Opera, and Chromium builds without Google's speech service, ship the API with nothing
+  behind it: the engine ends at once with no error. The button notices (an end it did not ask for, with no start and no
+  word, or a `network`, `service-not-allowed` or `language-not-supported` refusal while the device is online),
+  remembers it for the page, and says "Your browser's speech service didn't answer, so spoken words can't be written
+  down in this box. Type here, or try another browser."
+- **A recording with no sound is said, never written down.** Whisper writes "you" for silence (measured with the
+  image's own whisper.cpp and model, 30 Nov 2026). Before any service is asked the server reads the recording's loudest
+  moment (`SILENT_MAX_DB` in `server/lib/voiceTranscription.ts`), and a silent one answers "We heard no sound in this
+  recording. Check that your microphone is on and is the one your browser uses, then record again."
 
 ## Where voice is left out, and why
 

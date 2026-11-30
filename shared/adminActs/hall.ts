@@ -365,6 +365,14 @@ export const HALL_ACTS = inPlace("hall", [
     fields: [role("roleId", "The role that will hold it"), long("note", "Note")],
   },
   {
+    id: "hall.handover.make-steward", tab: "handover", power: "founder",
+    title: "Make a steward",
+    help: "Before the Game starts, a founder makes a steward and chooses the powers they hold from that moment. Every power is chosen unless you leave some out. After the start, a village vote makes a steward.",
+    synonyms: ["new steward", "make steward", "steward title", "give every power", "scope powers"],
+    route: POST("/api/governance/stewards"),
+    fields: [person("userId", "Who"), list("capabilities", "Powers"), long("reason", "Why"), bool("confirm", "Confirm")],
+  },
+  {
     id: "gate.handover.take-back", tab: "handover", power: "admin",
     title: "Take a power back from the village",
     help: "Return a power to the admin panel. Where the village holds it, this opens a vote.",

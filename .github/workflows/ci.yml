@@ -1909,6 +1909,16 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
           (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium)
 
+      - name: Install ffmpeg
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        # The smoke's dictation check (scripts/browser-smoke.mjs checkDictation) sends a silent take and must hear "no
+        # sound" back; the server reads a take's level with ffmpeg (server/lib/voiceTranscription.ts SILENT_MAX_DB).
+        # Without it the silent take is skipped with a line, never failed.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | head -1
+
       - name: Download the build
         if: ${{ env.VERSION_ONLY != 'true' }}
         id: dist

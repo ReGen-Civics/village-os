@@ -3,14 +3,16 @@
  * members' own connectors, from the reads an admin already has. A key's value is never read or shown; of the signed-in
  * person's own connectors, only the start of the key, as Your agent shows it.
  *
- * "Stop it" is the route Players' "Sign out everywhere" calls. It asks once, in the page, and says that the account
- * stays and can make a new key again at once: the held stop is not built.
+ * "Stop it" is a stop that holds (shared/agentStop.ts): it asks for a reason and once, in the page, ends everything
+ * "Sign out everywhere" ends, and holds until a person lifts it. A stopped agent's card says who stopped it, when and
+ * why, and offers "Lift the stop", which asks once too.
  */
 import { useState } from "react";
+import GrowingTextField from "@/components/form/GrowingTextField";
 import { KitTells } from "@/components/kit/KitAct";
 import { KitList, KitRow } from "@/components/kit/KitPieces";
 import { NestFrame } from "./frame";
-import { isRefused, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AuditRow, type PlayerRow } from "./agentReads";
+import { isRefused, liftStop, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AgentStopRow, type AuditRow, type PlayerRow } from "./agentReads";
 import { useAgentWords, type AgentWords } from "./agentWords";
 
 export interface EachAgentViewProps {
@@ -26,14 +28,17 @@ function markOf(audit: readonly AuditRow[], id: string): AuditRow | null {
   return audit.find((r) => r.targetType === "user" && r.targetId === id && /^marked an account as an agent's/.test(r.action)) ?? null;
 }
 
-function StopIt({ token, id, name, w }: { token: string; id: string; name: string; w: AgentWords }) {
+function StopIt({ token, id, name, w, onDone }: { token: string; id: string; name: string; w: AgentWords; onDone: () => void }) {
   const [phase, setPhase] = useState<"idle" | "asking" | "busy" | { done: number } | { failed: string }>("idle");
+  const [reason, setReason] = useState("");
   return (
     <div className="kit-act" data-kit-act="cannot-undo">
       {phase === "asking" || phase === "busy" ? (
         <div className="agents-ask" role="group" aria-label={w.stopPress(name)}>
           {/* What this does and who is told, drawn at the moment of the press (Release 8, "say it once"). */}
           <KitTells does={w.stopDoes(name)} told={w.stopTold} />
+          <label className="kit-label" htmlFor={`agent-stop-reason-${id}`}>{w.stopReason}</label>
+          <GrowingTextField id={`agent-stop-reason-${id}`} className="kit-field" rows={2} maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} />
           <p className="kit-text">{w.stopAsk(name)}</p>
           <div className="kit-acts">
             <button
@@ -43,8 +48,9 @@ function StopIt({ token, id, name, w }: { token: string; id: string; name: strin
               disabled={phase === "busy"}
               onClick={async () => {
                 setPhase("busy");
-                const r = await stopAgent(token, id);
+                const r = await stopAgent(token, id, reason.trim());
                 setPhase(r.ok ? { done: r.keysEnded } : { failed: r.said });
+                if (r.ok) onDone();
               }}
             >
               {w.stopYes}
@@ -65,7 +71,44 @@ function StopIt({ token, id, name, w }: { token: string; id: string; name: strin
   );
 }
 
-function AgentCard({ id, w, token, player, playersOk, audit, auditOk, actions, names, onOpenView }: { id: string; w: AgentWords; token: string; player: PlayerRow | undefined; playersOk: boolean; audit: readonly AuditRow[]; auditOk: boolean; actions: readonly AgentAction[] | null; names: Map<string, string>; onOpenView: EachAgentViewProps["onOpenView"] }) {
+function LiftIt({ token, id, name, w, onDone }: { token: string; id: string; name: string; w: AgentWords; onDone: () => void }) {
+  const [phase, setPhase] = useState<"idle" | "asking" | "busy" | "done" | { failed: string }>("idle");
+  return (
+    <div className="kit-act">
+      {phase === "asking" || phase === "busy" ? (
+        <div className="agents-ask" role="group" aria-label={w.liftPress}>
+          <p className="kit-text">{w.liftAsk(name)}</p>
+          <div className="kit-acts">
+            <button
+              type="button"
+              className="kit-press"
+              disabled={phase === "busy"}
+              onClick={async () => {
+                setPhase("busy");
+                const r = await liftStop(token, id);
+                setPhase(r.ok ? "done" : { failed: r.said });
+                if (r.ok) onDone();
+              }}
+            >
+              {w.liftYes}
+            </button>
+            <button type="button" className="kit-control" onClick={() => setPhase("idle")}>
+              {w.notYet}
+            </button>
+          </div>
+        </div>
+      ) : phase === "done" ? null : (
+        <button type="button" className="kit-press" onClick={() => setPhase("asking")}>
+          {w.liftPress}
+        </button>
+      )}
+      {phase === "done" ? <p role="status" className="kit-quiet">{w.lifted(name)}</p> : null}
+      {typeof phase === "object" && "failed" in phase ? <p role="alert" className="agents-alert">{w.liftFailed(phase.failed)}</p> : null}
+    </div>
+  );
+}
+
+function AgentCard({ id, w, token, player, playersOk, audit, auditOk, actions, names, stop, onChanged, onOpenView }: { id: string; w: AgentWords; token: string; player: PlayerRow | undefined; playersOk: boolean; audit: readonly AuditRow[]; auditOk: boolean; actions: readonly AgentAction[] | null; names: Map<string, string>; stop: AgentStopRow | null; onChanged: () => void; onOpenView: EachAgentViewProps["onOpenView"] }) {
   const name = player?.name || w.notOnRoster;
   const mark = markOf(audit, id);
   const own = actions ? actions.filter((a) => a.actorUserId === id) : null;
@@ -96,7 +139,14 @@ function AgentCard({ id, w, token, player, playersOk, audit, auditOk, actions, n
           ) : null}
         </dd>
       </dl>
-      <StopIt token={token} id={id} name={name} w={w} />
+      {stop ? (
+        <>
+          <p className="kit-text" data-agents-stop={id}>{w.heldStop(names.get(stop.by ?? "") || w.notOnRoster, w.day(stop.at), stop.reason)}</p>
+          <LiftIt token={token} id={id} name={name} w={w} onDone={onChanged} />
+        </>
+      ) : (
+        <StopIt token={token} id={id} name={name} w={w} onDone={onChanged} />
+      )}
     </article>
   );
 }
@@ -117,6 +167,8 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
   const auditOk = audit.phase === "ready" && Array.isArray(audit.body);
   // An answer of the wrong shape ({} where the list belongs) is a read that failed, never "no agents" (QA P9-9).
   const agentList = accounts.phase === "ready" && Array.isArray(accounts.body.agents) ? accounts.body.agents : null;
+  // The stops standing now, by account (shared/agentStop.ts). A stopped account that is no longer an agent's still holds its stop.
+  const stops = new Map((accounts.phase === "ready" && Array.isArray(accounts.body.stops) ? accounts.body.stops : []).map((r) => [r.userId, r]));
   const actionRows = actions.phase === "ready" && Array.isArray(actions.body.actions) ? actions.body.actions : actions.phase === "failed" ? [] : null;
 
   return (
@@ -124,7 +176,6 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
       <section className="agents-stack" data-agents-view="agents" aria-labelledby="agents-each-title">
         <h2 id="agents-each-title" className="agents-title">{w.eachAgentTitle}</h2>
         <p className="kit-text">{w.eachLede}</p>
-        <p className="agents-gap" data-agents-gap="stop">{w.stopNotHeld}</p>
         {accounts.phase === "loading" ? (
           <p className="kit-quiet" role="status">{w.loading}</p>
         ) : accounts.phase === "failed" || !agentList ? (
@@ -140,7 +191,7 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
           <p className="kit-quiet">{w.eachEmpty}</p>
         ) : (
           agentList.map((id) => (
-            <AgentCard key={id} id={id} w={w} token={token} player={roster.find((p) => String(p.id) === id)} playersOk={playersOk} audit={auditRows} auditOk={auditOk} actions={actionRows} names={names} onOpenView={onOpenView} />
+            <AgentCard key={id} id={id} w={w} token={token} player={roster.find((p) => String(p.id) === id)} playersOk={playersOk} audit={auditRows} auditOk={auditOk} actions={actionRows} names={names} stop={stops.get(id) ?? null} onChanged={reload} onOpenView={onOpenView} />
           ))
         )}
 

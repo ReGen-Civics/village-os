@@ -14,7 +14,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
-import { lazyPart, viewAddress, type OpenView, type PlaceViewProps } from "./placeKit";
+import { lazyPart, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
 export const ASK_TO_HOLD = "/powers";
@@ -26,6 +26,33 @@ export const ASK_TO_HOLD = "/powers";
  */
 export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void = (url) => window.location.assign(url)) {
   return (next: string, params?: Readonly<Record<string, string>>) => go(viewAddress(place, next, params ?? {}));
+}
+
+/**
+ * THE PLACE'S OWN PAGES, FOR A HOLDER WHO IS NOT AN ADMIN (applications drive, 30 Nov 2026). The member garden drew a
+ * place's view with no row of its views, so a holder of the onboarding role opened the Gate on "Coming in" and had no
+ * way to reach "The board" (the kanban, the votes and the comments) but to type its address. Every view of a place
+ * open to them is already drawn (Admin.tsx); this is only the row that reaches them, as the admin's shell draws it.
+ * Hidden views (one application) stay reachable by their address alone. A place with one view draws no row.
+ */
+export function MemberPlaceViews({ view }: { view: OpenView }) {
+  const { t, i18n } = useLingui();
+  const views = viewsOf(view.place);
+  if (views.length < 2) return null;
+  const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
+  return (
+    <nav aria-label={t({ message: "This place's pages", context: "member garden, the row of a place's own pages" })} className="flex flex-wrap items-center gap-2" data-place-views="">
+      {views.map((v) => {
+        const here = v.key === view.view;
+        return (
+          <a key={v.key} href={viewAddress(view.place, v.key)} data-place-view={v.key} aria-current={here ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${here ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
+            {words(v.label)}
+          </a>
+        );
+      })}
+    </nav>
+  );
 }
 
 export interface MemberGardenProps {
@@ -72,6 +99,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
               <a href="/admin" className={GARDEN_EXIT} data-garden-home-door="">
                 <Trans context="member garden, back to the grounds from a place">The grounds</Trans>
               </a>
+              <MemberPlaceViews view={view} />
               <Suspense fallback={null}>
                 <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} />
               </Suspense>

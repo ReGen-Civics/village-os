@@ -24,12 +24,13 @@ import { Mic, Square, Trash2 } from "lucide-react";
 import GrowingField from "@/components/form/GrowingField";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT, LABEL } from "@/components/journey/look";
 import { VOICE_NOTES_MAX, VOICE_NOTE_MAX_SECONDS, VOICE_TRANSCRIPT_MAX, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
-import { voiceWord } from "@/components/fireflyPath/applyWordsT";
+import { noWordsLine, voiceWord } from "@/components/fireflyPath/applyWordsT";
 import { JSON_BODY_MAX_BYTES } from "@shared/applyLimits";
 import { useVoiceRecorder, voiceSupport, type FinishedTake } from "./useVoiceRecorder";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { VoiceDrafting } from "./VoiceDrafts";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
+import { useServerWritesDown } from "./voiceWriteDownStore";
 /** The page mounts the clips beside its answers from here too (components/voice/VoiceClips.tsx). */
 export { VoiceClipsProvider } from "./VoiceClips";
 export { useAskBeforeLeaving } from "./useVoiceRecorder";
@@ -74,7 +75,12 @@ export interface VoiceState {
   clips: ClipTake[];
 }
 
-export const EMPTY_VOICE: VoiceState = { takes: [], transcript: "", consent: false, skipped: false, clips: [] };
+/**
+ * A new application keeps its recordings unless the applicant says otherwise (Rye, 30 Nov 2026: "This should be checked
+ * automatically and give a warning if they try to uncheck it"). Once they uncheck it, their "no" stays: nothing here
+ * turns it back on.
+ */
+export const EMPTY_VOICE: VoiceState = { takes: [], transcript: "", consent: true, skipped: false, clips: [] };
 
 /** Whether anything of the voice is sent: only with the tick, and only when there is something. */
 export function voiceSent(v: VoiceState): boolean {
@@ -152,7 +158,13 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
     const transcript = take.words ? (v.transcript.trim() ? `${v.transcript.trimEnd()}\n\n${take.words}` : take.words) : v.transcript;
     onChange({ ...v, takes: [...v.takes, { blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }], transcript });
   };
-  const recorder = useVoiceRecorder(took);
+  // The lead, 30 Nov 2026: "show live words as you talk where the browser manages it, then replace them with the
+  // server's text when you stop". The live engine runs beside every take, the recorder stops it if the take starves,
+  // and where the server writes the take down its words replace the live ones (VoiceStepMore.tsx).
+  const serverWrites = useServerWritesDown();
+  // The warning before the keep tick comes off (Rye, 30 Nov 2026).
+  const [offered, setOffered] = useState(false);
+  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS);
   // The live region speaks at the start, at the near-end warning and at the stop, never the running time (a11y sweep P2-10).
   const wasRecording = useRef(false);
   const [stopped, setStopped] = useState(false);
@@ -261,7 +273,11 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
                 : ""}
           </p>
           {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground" data-voice-live="">{recorder.live}</p>}
-          {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words="">{recorder.engine ? voiceWord("noTranscribe") : voiceWord("noEngine")}</p>}
+          {recorder.deadMic ? (
+            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-dead-mic="">{voiceWord("deadMic")}</p>
+          ) : recorder.noWords ? (
+            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words={recorder.starved ? "starved" : ""}>{noWordsLine(recorder, serverWrites)}</p>
+          ) : null}
           {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-problem={recorder.problem ?? ""}>{problem}</p>}
         </div>
       )}
@@ -278,7 +294,8 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
             </p>
           )}
           <GrowingField id={`${id}-heard`} minRows={3} limit={VOICE_TRANSCRIPT_MAX} value={value.transcript} onChange={(transcript) => onChange({ ...value, transcript })} className={FIELD} />
-          <p className={HINT}>{voiceWord("heardHint")}</p>
+          {/* True for the path this page takes: the village's server writes the take down, or the browser's speech service does as they talk. */}
+          <p className={HINT}>{serverWrites ? voiceWord("heardHintServer") : voiceWord("heardHint")}</p>
           {drafting && !recorder.recording && (
             <Suspense fallback={null}>
               <VoiceDrafts heard={value.transcript} drafting={drafting} />
@@ -288,13 +305,44 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
       )}
 
       {anything && (
-        <label htmlFor={`${id}-keep`} className="flex min-h-11 cursor-pointer items-start gap-3" data-voice-consent="">
-          <input id={`${id}-keep`} type="checkbox" className="mt-0.5 size-5 shrink-0 accent-notice" checked={value.consent} onChange={(e) => onChange({ ...value, consent: e.target.checked })} />
-          <span className="grid gap-1">
-            <span className="font-semibold text-foreground">{voiceWord("consent")}</span>
-            <span className={HINT}>{value.consent ? voiceWord("kept") : voiceWord("notKept")}</span>
-          </span>
-        </label>
+        <div className="grid gap-2">
+          <label htmlFor={`${id}-keep`} className="flex min-h-11 cursor-pointer items-start gap-3" data-voice-consent="">
+            <input
+              id={`${id}-keep`}
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-notice"
+              checked={value.consent}
+              aria-describedby={offered ? `${id}-keep-warn` : undefined}
+              // Ticking is at once; unticking asks first, beside the box, and stays a real choice.
+              onChange={(e) => (e.target.checked ? (setOffered(false), onChange({ ...value, consent: true })) : setOffered(true))}
+            />
+            <span className="grid gap-1">
+              <span className="font-semibold text-foreground">{voiceWord("consent")}</span>
+              <span className={HINT}>{value.consent ? voiceWord("kept") : voiceWord("notKept")}</span>
+            </span>
+          </label>
+          {offered && value.consent && (
+            <div role="alert" className="grid gap-3 rounded-xl border border-notice/60 bg-muted p-4" data-voice-keep-warn="">
+              <p id={`${id}-keep-warn`} className="text-sm text-foreground">{voiceWord("keepWarn")}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setOffered(false)} className={`${BTN_PRIMARY} min-h-11`} data-voice-keep-them="">
+                  {voiceWord("keepThem")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOffered(false);
+                    onChange({ ...value, consent: false });
+                  }}
+                  className={`${BTN_SECONDARY} min-h-11`}
+                  data-voice-uncheck-anyway=""
+                >
+                  {voiceWord("uncheckAnyway")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {!recorder.recording && !anything && (

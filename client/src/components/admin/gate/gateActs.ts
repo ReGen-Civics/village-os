@@ -6,6 +6,7 @@ import { stageLetter } from "@shared/applicantStageLetters";
 import { wordsIn } from "@shared/applicantWords";
 import type { PrimaryAction } from "@shared/applicantOnboarding";
 import type { ActKind } from "@/components/kit/KitAct";
+import type { LetterAnswer, MailReadiness } from "@shared/letterAnswer";
 
 /**
  * EVERY PRESS ON AN APPLICATION'S PATH, AS DATA (design/GATE.md 2.5, step 3 of 5.3): the route it runs, who may press it,
@@ -84,6 +85,59 @@ const byEmail = (f: ActFacts, subject: string): string => {
   return i18n._(msg({ message: `${first}, by email: “${subject}”`, context: "admin gate, who is told: the applicant, by email, with the letter's subject" }));
 };
 
+/**
+ * WHO IS TOLD, AS IT WILL REALLY BE (QA P4-3). With this village's email not connected (the walkthrough's `mail`), the
+ * applicant's line says no email can go, before the press, instead of promising one. Every act's first line is the
+ * applicant's (gateActs.test.ts holds it); the other lines are bells to people here, which go either way.
+ */
+export function toldFor(act: GateAct, f: ActFacts, mail: MailReadiness): string[] {
+  const told = act.told(f);
+  if (mail !== "not_connected" || !act.subject(f)) return told;
+  const first = f.first;
+  return [i18n._(msg({ message: `${first}: no email can go, because this village's email is not connected. Tell them yourself.`, context: "admin gate, who is told, said before a press when the village cannot send email" })), ...told.slice(1)];
+}
+
+/** Why a letter did not go, as the line after a press says it. */
+function notSentWords(why: LetterAnswer["why"]): string {
+  switch (why) {
+    case "not_set_up":
+      return i18n._(msg({ message: "this village's email is not connected yet, so tell them yourself.", context: "admin gate, after a press: why no email went (no mail connected)" }));
+    case "bad_address":
+      return i18n._(msg({ message: "their address does not look like an email address.", context: "admin gate, after a press: why no email went (a bad address)" }));
+    case "no_address":
+      return i18n._(msg({ message: "their address was taken off.", context: "admin gate, after a press: why no email went (no address)" }));
+    default:
+      return i18n._(msg({ message: "the email did not go through, so tell them yourself or try again later.", context: "admin gate, after a press: why no email went (a failure)" }));
+  }
+}
+
+/**
+ * WHAT BECAME OF THE LETTER, SAID AFTER A PRESS FROM THE ROUTE'S OWN ANSWER (QA P4-3): never the act's promise. `answer`
+ * is the `letter` the route answered with (shared/letterAnswer.ts), or null when the answer carried none, which is said
+ * as not known. `act` is the act that was pressed, for its letter's subject and for a letter that goes only at a stage.
+ */
+export function letterLine(answer: LetterAnswer | null, act: GateAct, f: ActFacts): string {
+  const first = f.first;
+  const subject = act.subject(f) ?? "";
+  if (!answer) return i18n._(msg({ message: `Whether a letter went to ${first} could not be read here.`, context: "admin gate, after a press: the route did not say what became of the letter" }));
+  switch (answer.state) {
+    case "sent":
+      return answer.earlier
+        ? i18n._(msg({ message: `${first} already had this letter by email: “${subject}”. Nothing new went.`, context: "admin gate, after a press: the letter had gone before under the same key" }))
+        : i18n._(msg({ message: `${first} has been told by email: “${subject}”.`, context: "admin gate, after a press: the letter went" }));
+    case "queued":
+      return i18n._(msg({ message: `The letter to ${first} is waiting to be sent: “${subject}”.`, context: "admin gate, after a press: the letter waits in the outbox" }));
+    case "not_sent": {
+      const why = notSentWords(answer.why);
+      return i18n._(msg({ message: `No email went to ${first}: ${why}`, context: "admin gate, after a press: the letter did not go, and why" }));
+    }
+    default:
+      return act.letterAt
+        ? i18n._(msg({ message: `No letter went yet. ${first} hears by email once the references are asked for and any first conversation is written up: “${subject}”.`, context: "admin gate, after a shortlist: no letter went now; the References letter goes once the references are asked for and any first conversation is written up" }))
+        : i18n._(msg({ message: `No letter went to ${first} with this step.`, context: "admin gate, after a press: the step sent no letter" }));
+  }
+}
+
 export const GATE_ACTS: readonly GateAct[] = [
   {
     key: "first_reply",
@@ -135,7 +189,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     letterAt: "references",
     told: (f) => {
       const told = byEmail(f, letter("references", f));
-      return [i18n._(msg({ message: `${told}, when References and proposal starts`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts" }))];
+      return [i18n._(msg({ message: `${told}, once the references are asked for and any first conversation is written up`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up" }))];
     },
   },
   {

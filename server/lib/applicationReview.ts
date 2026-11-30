@@ -138,6 +138,11 @@ export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open"
 
 // ── The role's review setup ─────────────────────────────────────────────────
 
+/** The criteria a conversation is scored against: the role's own, else FALLBACK_CRITERIA, so a scorecard is never empty. */
+export function criteriaOf(stored: readonly Criterion[]): Criterion[] {
+  return stored.length ? [...stored] : [...FALLBACK_CRITERIA];
+}
+
 export interface ReviewSetup {
   interviewers: InterviewerRole[];
   criteria: Criterion[];
@@ -238,10 +243,12 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string): Promis
   return roleBookingFor(label, people, roleUrl);
 }
 
-export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null): Promise<void> {
+export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean } = {}): Promise<void> {
   const pool = deps.getPool();
-  // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they confirm, and their status email covers it.
-  if (kindOfRef(ref) === "open" && deps.tellApplicant && position > 1) {
+  // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they
+  // confirm, and their status email covers it. The FINAL conversation is never that one, even when it is the first on
+  // the list (a role that names no conversations before it): a person's act opens it, and nothing else tells them.
+  if (kindOfRef(ref) === "open" && deps.tellApplicant && (position > 1 || opts.final === true)) {
     // ONE LETTER FOR THE MOMENT (the lead, 27 Nov 2026): a conversation opening can begin a stage (the final one
     // begins Final conversation), and that stage's next-step letter carries this conversation's booking link. When
     // the stage's letter had already gone, the conversation's own letter says it opened.
@@ -338,7 +345,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
   if (await decided(pool, p.ref)) return { ok: false, status: 409, error: REVIEW_WORDS.gone };
   if (await isApplicant(deps, p.ref, p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.own };
   if ((await repo.recusedUsers(pool, p.ref)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.recused };
-  const parsed = parseScoreInput(p.body, d.criteria.length ? d.criteria : [...FALLBACK_CRITERIA]);
+  const parsed = parseScoreInput(p.body, criteriaOf(d.criteria));
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error, ...(parsed.field ? { field: parsed.field } : {}) };
   const gut = parseGutInput(p.body);
   if (!gut.ok) return { ok: false, status: 400, error: gut.error, field: gut.field };
@@ -536,7 +543,11 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const cur = currentInterview(interviews);
   const mine = cur && heldRoles.has(cur.roleId) && !recused ? cur : null;
   return {
-    criteria: d.criteria,
+    // The criteria the score is checked against (`scoreInterview` below), so the form asks exactly what the save
+    // needs. A role that named no interviewers stored none, and the save holds it to FALLBACK_CRITERIA: serving the
+    // empty list drew a scorecard with no rows that could never be saved, and the application could not leave its
+    // final conversation.
+    criteria: criteriaOf(d.criteria),
     booking: { mode: d.mode, words: bookingWords(interviews.map((i) => names.get(i.roleId) ?? i.roleId)) },
     mayRead,
     mayScore: mine ? { interviewId: mine.id, position: mine.position, minutes: mine.minutes } : null,
@@ -734,11 +745,13 @@ export async function stampFirstReply(deps: ReviewDeps, ref: string, actorId: st
 }
 
 /** The decision landed (adopted, declined or withdrawn). Stamped once; a ref with no review is left alone. */
-export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn"): Promise<void> {
+export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn", extra: { by?: string | null; byApplicant?: true } = {}): Promise<void> {
   try {
     const pool = deps.getPool();
     if (!(await repo.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) return;
-    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), detail: { how } });
+    // WHO DECIDED (the lead, 30 Nov 2026: "track every point of interaction"): the person who pressed, as the step's
+    // actor only, never in its detail, so `clearReviewOf` takes it off with every other step's actor.
+    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), actorUserId: extra.by ?? null, detail: { how, ...(extra.byApplicant ? { byApplicant: true } : {}) } });
   } catch (e) {
     // The decision stands; a step that did not stamp is not the decider's problem.
     console.warn(`[application-review] the decided step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);

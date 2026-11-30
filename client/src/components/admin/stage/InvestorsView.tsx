@@ -10,13 +10,17 @@
  *
  * Letting someone in is a person's alone (Q13): the kit's full panel stands above the press, and nothing here is
  * reachable by a key.
+ *
+ * WHO HOLDS A KEY is read from the keys themselves (`GET /api/admin/investor-access`, Rye's yes of 30 Nov 2026), so a
+ * key whose answer is gone shows and closes (`DELETE /api/admin/investor-access/:key`, behind `intake.moderate`). When
+ * that read is not there the holders are read from the accepted answers, as before, and the page says so.
  */
 import { useCallback, useEffect, useState } from "react";
 import { KitAct } from "@/components/kit/KitAct";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, HINT, TILE } from "@/components/journey/look";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import ShowAsk from "./ShowAsk";
-import { INVESTOR_INTEREST, investorGroups, type Interest, type InterestRow } from "./investorList";
+import { INVESTOR_INTEREST, investorGroups, type AccessKeyRow, type Interest, type InterestRow } from "./investorList";
 import type { StageWords } from "./stageWords";
 
 export interface InvestorsViewProps {
@@ -28,7 +32,17 @@ export interface InvestorsViewProps {
   pageServed: boolean | null;
 }
 
-type Read = { phase: "reading" } | { phase: "refused" } | { phase: "failed" } | { phase: "ready"; rows: InterestRow[] };
+type Read = { phase: "reading" } | { phase: "refused" } | { phase: "failed" } | { phase: "ready"; rows: InterestRow[]; keys: AccessKeyRow[] | null };
+
+/** The keys, or null when they could not be read: the view then reads the holders from the answers. */
+const readKeys = (token: string): Promise<AccessKeyRow[] | null> =>
+  fetch(`${API_BASE}/admin/investor-access`, { headers: authHeaders(token) })
+    .then(async (r) => {
+      if (!r.ok) return null;
+      const body = await r.json().catch(() => null);
+      return Array.isArray(body?.keys) ? (body.keys as AccessKeyRow[]) : null;
+    })
+    .catch(() => null);
 
 export default function InvestorsView({ token, words, gate, pageServed }: InvestorsViewProps) {
   const w = words.investors;
@@ -44,7 +58,8 @@ export default function InvestorsView({ token, words, gate, pageServed }: Invest
         if (r.status === 401 || r.status === 403) return setRead({ phase: "refused" });
         if (!r.ok) return setRead({ phase: "failed" });
         const body = await r.json().catch(() => null);
-        setRead(Array.isArray(body) ? { phase: "ready", rows: body } : { phase: "failed" });
+        if (!Array.isArray(body)) return setRead({ phase: "failed" });
+        setRead({ phase: "ready", rows: body, keys: await readKeys(token) });
       })
       .catch(() => setRead({ phase: "failed" }));
   }, [token]);
@@ -69,6 +84,37 @@ export default function InvestorsView({ token, words, gate, pageServed }: Invest
     } finally {
       setBusy(false);
     }
+  };
+
+  const closeKey = async (k: AccessKeyRow, who: string) => {
+    setBusy(true);
+    setSaid(null);
+    try {
+      const res = await fetch(`${API_BASE}/admin/investor-access/${encodeURIComponent(k.key)}`, { method: "DELETE", headers: authHeaders(token) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(refusal(d, w.didNotSave));
+      setSaid({ id: k.key, text: w.closed(who) });
+      load();
+    } catch (e) {
+      setSaid({ id: k.key, text: words.story.refused(e instanceof Error ? e.message : w.didNotSave), alert: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const keyAlone = (k: AccessKeyRow) => {
+    const who = k.name || (k.kind === "account" ? w.keyAloneAccount : k.emailKey || k.key);
+    return (
+      <li key={k.key} className={`${TILE} flex flex-col gap-2`} data-stage-key={k.key}>
+        <p className="min-w-0 text-base text-foreground">{w.keyAloneName(who, k.grantedAt.slice(0, 10))}</p>
+        <KitAct kind="lets-in" does={w.closeDoes} told={[w.closeTold]}>
+          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void closeKey(k, who)} data-stage-close-key={k.key}>
+            {w.closeAct(who.split(/\s+/)[0] || who)}
+          </button>
+        </KitAct>
+        {said?.id === k.key ? <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>{said.text}</p> : null}
+      </li>
+    );
   };
 
   const reachedLine = (one: Interest) => (one.reached === "account" ? w.byAccount : one.reached === "proven" ? w.byProven : w.byUnproven);
@@ -114,7 +160,7 @@ export default function InvestorsView({ token, words, gate, pageServed }: Invest
     </li>
   );
 
-  const groups = read.phase === "ready" ? investorGroups(read.rows) : null;
+  const groups = read.phase === "ready" ? investorGroups(read.rows, read.keys) : null;
   const group = (title: string, list: Interest[], act: "let-in" | "close" | "none", note?: string) =>
     list.length === 0 ? null : (
       <section className="flex flex-col gap-2" data-stage-investor-group={title}>
@@ -139,7 +185,19 @@ export default function InvestorsView({ token, words, gate, pageServed }: Invest
         <>
           {groups.asking.length === 0 ? <p className="text-base text-foreground">{w.quiet}</p> : null}
           {group(w.groups.asking, groups.asking, "let-in")}
-          {groups.holding.length === 0 ? <p className={HINT}>{w.noKeys}</p> : group(w.groups.holding, groups.holding, "close", w.readFromAnswers)}
+          {groups.holding.length === 0 && groups.keysAlone.length === 0 ? (
+            <p className={HINT}>{w.noKeys}</p>
+          ) : (
+            group(w.groups.holding, groups.holding, "close", groups.fromKeys ? w.readFromKeys : w.readFromAnswers)
+          )}
+          {groups.keysAlone.length === 0 ? null : (
+            <section className="flex flex-col gap-2" data-stage-investor-group={w.groups.keysAlone}>
+              <h4 className="text-base font-semibold text-foreground">{w.groups.keysAlone}</h4>
+              <p className={HINT}>{w.keysAloneNote}</p>
+              <ul className="flex flex-col gap-2">{groups.keysAlone.map(keyAlone)}</ul>
+            </section>
+          )}
+          {group(w.groups.keyClosed, groups.keyClosed, "none", w.keyClosedNote)}
           {group(w.groups.acceptedNobody, groups.acceptedNobody, "none", w.unproven)}
           {group(w.groups.declined, groups.declined, "let-in")}
         </>

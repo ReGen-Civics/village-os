@@ -1162,6 +1162,38 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect((await briefGet(pool, "rhythm", "admin"))?.body).toBe("We meet at each new moon.");
     });
 
+    it("a refusal is heard once the suggestion's lock is free, so the next press on it is never told it is being decided", async () => {
+      // On a loaded runner the gate's 403 reached the member while the proposal's lock was still held, and the
+      // story's holder's adopt right after it was told BEING_DECIDED (CI, 27 and 30 Nov 2026). A slow release pins it.
+      const real = pool.getConnection.bind(pool);
+      (pool as any).getConnection = async () => {
+        const c: any = await real();
+        const query = c.query;
+        const release = c.release;
+        c.query = async (sql: unknown, ...rest: unknown[]) => {
+          if (String(sql).includes("RELEASE_LOCK")) await new Promise((r) => setTimeout(r, 150));
+          return query.call(c, sql, ...rest);
+        };
+        // The pool keeps the connection: it goes back as it came.
+        c.release = () => {
+          c.query = query;
+          c.release = release;
+          return release.call(c);
+        };
+        return c;
+      };
+      try {
+        const a = (await propose("member", { blockId: "meetings", sectionId: "rhythm", body: "We meet on the first evening of each moon." })).body.proposal;
+        expect((await adopt("member", a.id)).status).toBe(403);
+        expect(await adopt("teller", a.id), "the adopt right after a refusal").toMatchObject({ status: 200 });
+        const d = (await propose("member", { blockId: "meetings", sectionId: "rhythm", body: "We meet under the big guanacaste." })).body.proposal;
+        expect((await decline("switcher", d.id, "Not this one.")).status).toBe(403);
+        expect(await decline("teller", d.id, "We meet at the new moon already."), "the decline right after a refusal").toMatchObject({ status: 200 });
+      } finally {
+        (pool as any).getConnection = real;
+      }
+    });
+
     it("the block says which pen is a vote now", async () => {
       const r = (await block("member", "power")).body;
       expect(r.birthed).toBe(true);

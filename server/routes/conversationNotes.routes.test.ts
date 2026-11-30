@@ -291,6 +291,8 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     expect(fs.existsSync(where)).toBe(true);
     expect((await call("DELETE", `${app(id)}/conversation-notes/${row.id}`, undefined, IA.id)).status).toBe(200);
     expect(fs.existsSync(where)).toBe(false);
+    // The refused tries recorded nothing; the removal is recorded once, by its author, with no words or file (0451).
+    expect(await q("SELECT kind, removed_by FROM application_removals WHERE application_ref = ?", [id])).toEqual([{ kind: "note", removed_by: IA.id }]);
   });
 
   it("goes with the member's erasure and with the application's review", async () => {

@@ -6,7 +6,7 @@
  *   holder    a test to the holder names their own address, and with no address there is no send
  *   waitlist  a waitlist letter with no role names nobody, so it is refused upstream
  *   mask      an address the platform has no name for is shown as its first letter and its domain
- *   record    every full-access write is recorded through recordEvent, marked as an agent's act on its holder's yes,
+ *   record    every full-access write is recorded through recordEvent, marked as an agent's act whose holder's yes is the agent's statement,
  *             with a send's recipients
  */
 import type { Pool } from "mysql2/promise";
@@ -36,7 +36,20 @@ describe("fullAccessRecipients, without a database", () => {
 });
 
 describe("recordFullAccessWrite", () => {
-  it("records through recordEvent as the agent, marked as made on its holder's yes, with the recipients", async () => {
+  it("states the holder's press as a fact once there was one, and the approval still as the agent's statement", async () => {
+    const seen: unknown[][] = [];
+    const pool = { query: async (_sql: string, params: unknown[]) => { seen.push(params); return [[], []]; } } as unknown as Pool;
+    await recordFullAccessWrite(pool, {
+      agentUserId: "u-lead", tokenPrefix: "vat_abc", method: "PUT", path: "/api/admin/faqs/steward", summary: "Replace the FAQs.",
+      approvedBy: "The lead", approvalNote: "Yes.", confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" },
+    });
+    const text = String((seen[0] as string[])[2]);
+    expect(text).toContain('The agent says The lead approved it: "Yes."');
+    expect(text).toContain("The person who holds the agent (u-holder) confirmed it in the app at 2026-11-30T12:00:00.000Z");
+    expect(text).not.toContain("No person confirmed this in the app");
+  });
+
+  it("records through recordEvent as the agent, marked as the agent's statement of its holder's yes, with the recipients", async () => {
     const seen: unknown[][] = [];
     const pool = { query: async (_sql: string, params: unknown[]) => { seen.push(params); return [[], []]; } } as unknown as Pool;
     await recordFullAccessWrite(pool, {
@@ -53,8 +66,11 @@ describe("recordFullAccessWrite", () => {
     const [, kind, text, actor, actorKind] = seen[0] as string[];
     expect(kind).toBe("audit");
     expect(text).toContain(FULL_ACCESS_MARK);
+    expect(FULL_ACCESS_MARK).toBe("made by an agent, whose holder's yes is the agent's statement until a person confirms it");
     expect(text).toContain("Sent to the 12 people in this letter's audience (12).");
-    expect(text).toContain('Approved by The lead: "Yes, send it."');
+    // The approval is the agent's claim, recorded as one: never "Approved by" as a fact.
+    expect(text).toContain('The agent says The lead approved it: "Yes, send it.". No person confirmed this in the app');
+    expect(text).not.toMatch(/Approved by/i);
     expect(actor).toBe("u-lead");
     expect(actorKind).toBe("agent");
   });

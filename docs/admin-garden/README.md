@@ -4,11 +4,26 @@
 
 ## 0. Where it stands, and Rye's newest answers (read first)
 
-- **Live:** 1.4.20. This folder lands in train 162 (1.4.21), together with the Sun Watchtower's counts and the admin allowance at 2,222 KB.
+- **Live:** 1.4.25 (train 166). Train 167 carries 1.4.26.
 - **Landed this week, after the reworks began:**
   - train 160, 1.4.19: 6A, Scarlet's panel (#1998); the Gate's Next act says only what is true (QA P4-4, P4-11).
   - train 161, 1.4.20: 6C, the Gate's board (#2000); 6B steps 2 and 3, the Hall takes the organisation (#2002).
   - train 162, 1.4.21: the Sun Watchtower shows numbers; the admin allowance goes to 2,222.
+  - train 163, 1.4.22: faster releases, settings problems said in the reader's language.
+  - train 164, 1.4.23: the browser smoke presses every garden place; this folder's designs written against main.
+  - train 165, 1.4.24: power sources (titles and direct grants, role pay through one door); the Gate says what happened to a letter (QA P4-3); agent accounts stay out of applicants.
+  - train 166, 1.4.25: garden vitals and the Sun Watchtower holds every total; the Store reads this moon's money and lists the capital plans.
+  - train 167, 1.4.26: 6C2, votes, comments and tags on the Gate's cards, and the kanban.
+- **Rye's answers, 30 Nov, later the same day, his exact words:**
+  1. On shipping: "now you have the power to do all migrations and full shipping, the app is not being used today so we can make all the changes we need!" The coordinator releases each green train, migrations included, by `docs/COORDINATOR.md` and the handbook's section 7.
+  2. On investors and the Store: "Never investors - this is the next step for them - they get 1 key to see the investor page and they can get another key (TBD how we give it out) to see the capital plan and more details as they progress on their journey - this requires signing an NDA". So the Store's capital plans are never shown to investors; a second key, after an NDA, is a later piece, and how it is given out is still open.
+  3. On dictation, to the lane that builds it: "do what you need to do to get this working in every place we show a transcription ability". Every box that shows the voice button must transcribe.
+- **Rye's answers, 30 Nov, to the new coordinator's numbered questions.** He wrote "Go with the rest of your suggestions", with these in his own words:
+  1. On Scarlet and the connector and the applicant number: "the can have the number and information so they can tell me if I ask for it and help me process the MANY applications we're getting and will get." This answers 7.3's open question. Agent ACCOUNTS still read no application, and no AI ranks, scores or recommends anyone (section 3, rule 3).
+  2. On where forms land (6B, the inventory's Q1): "Gate for anything that's happening from someone outside the village (not a member but proposing to start a business it would be the gate) but if they ARE a member and inside the village those go to the fire."
+  3. On investors (the inventory's Q6): "all things investors (outside the gate where new investor data is) should also show at the Store which should have a whole command center". A lane builds the Store's financial command centre; the village's own planning documents are linked from it as village data, never put in this repository.
+  4. On business proposals (section 8, Q9): "yes v1 is here but we can have a lane improve on this and find all the routes that it needs to switch to" the work-with-us page. A lane improves it and points every route at it.
+  5. By "the rest of your suggestions": 6C2's vote totals are seen by the onboarding team, and everyone else who sees the cards sees only the order; the inventory's Q2 to Q5 and Q7 to Q13 take the suggestions in the inventory's section 2 (the new coordinator's list of 30 Nov, kept in 6B's pull requests); the paintings keep the 880 px floor when Scarlet's panel widens (section 8, Q2); holders of the onboarding role read the list of people applying from outside (Q4); the 6D building order stands (Q10).
 - **Rye's answers, 29 Nov late, his exact words:**
   1. On the admin size ceiling: "Admin can be set to 2222". Done in train 162: `MAX_ADMIN_DIST_KB` 2222, the total 9999 (7,777 + 2,222).
   2. On this document: "There should be one unified handoff document from all 3 sessions that added to it and give me one prompt to give to the other session and have everything it needs in the repo to keep the build going." This file is that document.
