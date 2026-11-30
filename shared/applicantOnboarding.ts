@@ -59,10 +59,23 @@ export function parseShortlistAnswer(raw: unknown): ShortlistAnswer | null {
   return raw === "yes" || raw === "no" ? raw : null;
 }
 
-/** The shortlist's answer from the stored steps, or null when nobody has answered. */
+/**
+ * The shortlist's answer from the stored steps, in their order, or null when nobody has answered. A shortlist "no"
+ * may be REOPENED (the lead, 30 Nov 2026: a recorded "reopen after a shortlist no"): the `reopened` step after it
+ * clears the answer, and the next answer stands. So the LATEST of the two kinds decides.
+ */
 export function shortlistOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): ShortlistAnswer | null {
-  const d = steps.find((s) => s.kind === "shortlist")?.detail as { answer?: unknown } | null | undefined;
-  return parseShortlistAnswer(d?.answer);
+  let answer: ShortlistAnswer | null = null;
+  for (const s of steps) {
+    if (s.kind === "shortlist") answer = parseShortlistAnswer((s.detail as { answer?: unknown } | null | undefined)?.answer);
+    else if (s.kind === "reopened") answer = null;
+  }
+  return answer;
+}
+
+/** How many times the shortlist was reopened: the round the next answer belongs to. PURE. */
+export function shortlistRoundOf(steps: ReadonlyArray<{ kind: string }>): number {
+  return steps.filter((s) => s.kind === "reopened").length;
 }
 
 /**
@@ -575,6 +588,9 @@ export const ONBOARDING_WORDS = {
   shortlisted: "Shortlisted.",
   notShortlisted: "Not shortlisted. The decision stays with the people who decide: decline with its letter when you are ready.",
   shortlistDone: "This application already has a shortlist answer.",
+  reopened: "Reopened. The shortlist waits for its answer again.",
+  reopenNeedsNo: "Only a shortlist answered no can be reopened.",
+  reopenShortlist: "Reopen the shortlist",
   shortlistWaitsReview: "Our review comes first: invite the applicant to the conversations before the shortlist.",
   referencesHeading: "References and follow-ups",
   referencesKicker: "Who vouches for them",

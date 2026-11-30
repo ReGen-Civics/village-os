@@ -1,0 +1,67 @@
+# Spanish for "Write to <name>" on the Gate card (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, open the box to write to the person proposing"
+msgid "Write to {first}"
+msgstr "Escribir a {first}"
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, its subject"
+msgid "Subject"
+msgstr "Asunto"
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, its words: what the applicant reads"
+msgid "Your letter. {first} reads it, with a link to their page. It goes in the village's frame and is signed with your first name."
+msgstr "Tu carta. {first} la lee, con un enlace a su página. Va con el marco de la aldea y firmada con tu nombre."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, send a person's own letter"
+msgid "Send"
+msgstr "Enviar"
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Sent to {first}. It is in their story."
+msgstr "Enviada a {first}. Está en su historia."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Waiting to go to {first}. It is in their story."
+msgstr "Esperando para salir hacia {first}. Está en su historia."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "It did not go. The story says why; try again later."
+msgstr "No salió. La historia dice por qué; inténtalo de nuevo más tarde."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Nothing was sent."
+msgstr "No se envió nada."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter that failed"
+msgid "Your letter did not go. Try again."
+msgstr "Tu carta no salió. Inténtalo de nuevo."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a person's own letter to the applicant"
+msgid "{by} wrote to {name}."
+msgstr "{by} escribió a {name}."
+
+# needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "a letter in the team's own words"
+msgstr "una carta con las propias palabras del equipo"

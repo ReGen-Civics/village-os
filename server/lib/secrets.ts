@@ -154,6 +154,9 @@ const BASE_SECRET_KEYS = [
   // The portal entrance's pass for the village's own automation (the lead, 24 Nov 2026: "I don't
   // want to stop our own sessions from accessing it"). Carried in X-Entrance-Pass. No host variable.
   "entrance_pass_token",
+  // The village's booking calendar signs each booking it posts to us with this (the lead, 30 Nov 2026;
+  // server/routes/calendarBookings.ts). Typed under Admin, Integrations by the lead; no host variable.
+  "calendar_booking_webhook_secret",
 ] as const;
 export type BaseSecretKey = (typeof BASE_SECRET_KEYS)[number];
 
@@ -212,6 +215,7 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   turnstile_secret_key: null,
   brevo_api_key: null,
   entrance_pass_token: null,
+  calendar_booking_webhook_secret: null,
 };
 
 /**

@@ -425,7 +425,12 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
     const s = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(s.status, s.text).toBe(200);
-    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: LINK.ops }] });
+    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: expect.stringMatching(/\?name=/) }] });
+    // FILLED IN FOR THEM (the lead, 30 Nov 2026): the role's own link, with the applicant's name, address and proposal.
+    const filled = new URL(s.body.status.bookNow.links[0].url);
+    expect(`${filled.origin}${filled.pathname}`).toBe(LINK.ops);
+    expect(filled.searchParams.get("email")).toBe("button@example.test");
+    expect(filled.searchParams.get("ref")).toBe(id);
     // CONTROL: with no short label the full name stands, still with no person.
     await variable("org.role_short_labels", "");
     try {

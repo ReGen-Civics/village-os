@@ -5,7 +5,8 @@
  * work is server/lib/applicantOnboarding.ts.
  *
  *   GET  /api/governance/applications/:ref/walkthrough             the stage track, references and scorecards this reader may read
- *   POST /api/governance/applications/:ref/shortlist               shortlist, or not (one answer)
+ *   POST /api/governance/applications/:ref/shortlist               shortlist, or not (one answer a round)
+ *   POST /api/governance/applications/:ref/shortlist/reopen        reopen a "no", recorded; the next answer stands
  *   POST /api/governance/applications/:ref/references/ask          ask the applicant for references (the letter goes once)
  *   POST /api/governance/applications/:ref/references/:id/owner    give a reference to a role or a member
  *   POST /api/governance/applications/:ref/references/:id/notes    the owner's follow-up notes
@@ -38,7 +39,7 @@ import multer from "multer";
 import { kindOfRef } from "../../shared/applicationReview";
 import { ONBOARDING_WORDS } from "../../shared/applicantOnboarding";
 import { isApplicant, statusByToken, type ReviewDeps } from "../lib/applicationReview";
-import { addFinalConversation, answerShortlist, directStartNow, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
+import { addFinalConversation, answerShortlist, directStartNow, reopenShortlist, askForReferences, claimReference, giveReferences, ownReferencesFor, saveFollowUp, saveGuideNote, walkthroughFor, type GiveOutcome } from "../lib/applicantOnboarding";
 import { addConversationFile, addConversationText, bookedByTeam, conversationFileFor, mayAddConversationFile, removeConversationNote } from "../lib/applicantOnboarding";
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
@@ -131,6 +132,15 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const out = await answerShortlist(work, a.ref, a.viewerId, req.body?.answer);
     if (!out.ok) return answer(res, out);
     res.json({ success: true, answer: out.answer, message: out.answer === "yes" ? ONBOARDING_WORDS.shortlisted : ONBOARDING_WORDS.notShortlisted });
+  });
+
+  /** A shortlist "no" reopened, as a person's recorded act (the lead, 30 Nov 2026). The next answer stands. */
+  app.post("/api/governance/applications/:ref/shortlist/reopen", async (req, res) => {
+    const a = await acting(req, res, "shortlist-reopen");
+    if (!a) return;
+    const out = await reopenShortlist(work, a.ref, a.viewerId);
+    if (!out.ok) return answer(res, out);
+    res.json({ success: true, message: ONBOARDING_WORDS.reopened });
   });
 
   /** Ops directs "start now" (ruling 8): Ops's own act, never a placer's. */

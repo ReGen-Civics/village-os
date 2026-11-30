@@ -63,6 +63,8 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
 import path from "node:path";
 import { letterAnswered } from "../lib/letterWatch";
+import { APPLICANT_LETTER_WORDS, readApplicantLetter } from "../../shared/applicantLetter";
+import { sendApplicantLetter } from "../lib/applicantLetter";
 
 /** A status token: the first email's random one is 32 characters, a signed link's is about 130. */
 const TOKEN_MAX = 300;
@@ -89,6 +91,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     onboardingRole: () => stringVar("org.onboarding_role"),
     tellApplicant: makeApplicantTeller({ getPool, members: deps.members, notify: deps.notify, postEmail: deps.postEmail, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() }),
   };
+  /** The post office, as a person's own letter to an applicant goes through it (server/lib/applicantLetter.ts). */
+  const tellDeps = { getPool, members: deps.members, notify: deps.notify, postEmail: deps.postEmail, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() };
 
   /** The signed-in member holding `terms.read`, or null after answering 401. */
   async function reader(req: any, res: any): Promise<any | null> {
@@ -362,6 +366,27 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     // Told once, on the stamp that made it: a retry stamps nothing and tells nobody again.
     if (stamped && kindOfRef(ref) === "open") await work.tellApplicant?.(ref, "first_reply");
     res.json({ success: true, stamped });
+  });
+
+  // ── A person's own letter ("Write to <name>", the lead, 30 Nov 2026) ───────
+
+  app.post("/api/governance/applications/:ref/write", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    const userId = String(viewer.id);
+    if (await overLimit(`application-write:${userId}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open") return res.status(404).json(NOT_HERE);
+    // The people who send the first reply write the rest too: the welcoming role (a person, never through the
+    // connector or an agent's account: server/lib/onboardingRole.ts), or the power to fill roles.
+    const mayWrite = (await welcomesPeople(req, getPool(), viewer)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
+    if (!mayWrite) return res.status(403).json({ error: "not_a_holder", message: APPLICANT_LETTER_WORDS.notAllowed });
+    if (await isApplicant(work, ref, userId)) return res.status(403).json({ error: "own", message: APPLICANT_LETTER_WORDS.own });
+    const read = readApplicantLetter(req.body);
+    if (!read.ok) return res.status(400).json({ error: read.problem, message: APPLICANT_LETTER_WORDS[read.problem] });
+    const out = await sendApplicantLetter(tellDeps, ref, { id: userId, firstName: String(viewer.name ?? "").trim().split(/\s+/)[0] || null }, read.value);
+    if (!out.ok) return res.status(out.status).json({ error: out.code, message: APPLICANT_LETTER_WORDS.noAddress });
+    res.json({ success: true, letter: out.answer, again: out.again });
   });
 
   // ── The ballot fallback (G12) ─────────────────────────────────────────────
