@@ -2026,8 +2026,9 @@ by name. "Another runner" is decided by the checkout directory's inode and
 birth time (`scripts/lib/checkoutIdentity.mjs`), because GitHub reuses
 hostnames: on the first run, verify's runner had the build runner's hostname
 and path. A job that cannot get the build fails; none builds for itself. The
-nine jobs a green counts keep their names; `build` is a tenth in front of
-them, and a red `build` turns all nine red.
+nine jobs a green counted before keep their names; `build` is a tenth in
+front of them, a green now counts all ten (`REQUIRED_CI_JOBS` in
+`scripts/tag-release-check.mjs`), and a red `build` turns the other nine red.
 
 The critical path BEFORE, on three main push runs (28 Nov 2026): eight jobs
 each ran their own build (50s to 1m25s); `verify` took 6m38s to 10m10s,
@@ -2052,7 +2053,8 @@ version-bump file and of the permitted kind (`package.json`'s version line,
 `PLATFORM_VERSION` in `server/lib/identity.ts`, the image tag line in
 `docker-compose.yml`, version numbers in `START_HERE.md`, additions to
 `CHANGELOG.md`), and ci's run on the previous head completed green on all
-nine jobs, testing it merged with the same base. Each run uploads a small
+nine jobs downstream of `build` (each needs `build`, so their green is
+`build`'s too), testing it merged with the same base. Each run uploads a small
 `tested-tree` receipt so the next push can prove that last part. On the fast
 path, verify, the six shards, `tests-ran-once` and `browser-smoke` each run
 one step that prints the proof and pass under their own names, so the three

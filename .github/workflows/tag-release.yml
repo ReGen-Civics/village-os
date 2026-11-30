@@ -27,7 +27,7 @@
 #         commit's push run since 24 Nov had come back green, 33 of 33, so
 #         the second wait had found nothing): the commit is a two-parent
 #         merge (P1, P2) of a pull request, that pull request's latest ci run
-#         at P2 went green on all nine jobs, and every job's log shows it
+#         at P2 went green on all ten of ci's jobs, and every job's log shows it
 #         checked out GitHub's test merge X, whose parents are exactly P1 and
 #         P2 and whose tree is the merge commit's tree. So the tree it tested
 #         is the tree tagged.

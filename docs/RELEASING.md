@@ -240,18 +240,18 @@ its pull request's own run, when all of this holds:
 - M has exactly two parents, P1 (main before the merge) and P2, and it is the
   merge commit of a pull request merged into main whose head is P2;
 - that pull request's latest ci pull_request run at P2 is finished and green,
-  with all nine jobs present and green (`verify`, `test (1/6)` to
-  `test (6/6)`, `tests-ran-once`, `browser-smoke`) and no other job anything
-  else. A draft's run creates the jobs and skips them all, so the job list is
+  with all ten of ci's jobs present and green (`build`, `verify`, `test (1/6)`
+  to `test (6/6)`, `tests-ran-once`, `browser-smoke`; `REQUIRED_CI_JOBS` in
+  `scripts/tag-release-check.mjs`) and no other job anything else. A draft's run creates the jobs and skips them all, so the job list is
   read, never the run's conclusion alone;
-- every one of the nine jobs' logs shows `actions/checkout` fetching one
+- every one of those jobs' logs shows `actions/checkout` fetching one
   commit X as `refs/remotes/pull/N/merge`, N being that pull request;
 - X, GitHub's test merge, has parents exactly P1 and P2, and the same tree as M.
 
 Why that is enough: a pull_request run tests the test merge X, never the branch
 alone. X merged the same two commits M merges, and its tree is M's tree,
 compared directly. A tree id is a hash of every file in it, so every file the
-nine jobs read, `ci.yml` included, is the file M carries. M's own push run
+ten jobs read, `ci.yml` included, is the file M carries. M's own push run
 would test the same tree again.
 
 Why the base is read from X and its logs: the API does not keep it anywhere
