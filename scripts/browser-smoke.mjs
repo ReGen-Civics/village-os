@@ -493,6 +493,27 @@ export function gardenCount(drawn, expected) {
   return { missing: expected.filter((k) => !have.has(k)), unknown: [...have].filter((k) => !expected.includes(k)) };
 }
 
+/**
+ * WHERE A PRESS LANDED, ONCE THE PLACE HAS FINISHED GOING THERE (30 Nov 2026). A place may land on its bare
+ * address and then send itself on (the Greenhouse goes to ?place=greenhouse, then to &view=shelf). Read as soon
+ * as the address left the grounds, the door is recorded half-way, and the next goto back to the grounds is cut
+ * off by the place's own redirect: WebKit at 1280, "Navigation to /admin is interrupted by another navigation to
+ * /admin?place=greenhouse&view=shelf" (#2039's first run). So the address is read again until it has stood still
+ * for `quietMs` and the network is quiet, within `capMs`.
+ */
+export async function settledAddress(page, { quietMs = 750, capMs = 10000 } = {}) {
+  const here = () => page.evaluate(() => window.location.pathname + window.location.search);
+  const until = Date.now() + capMs;
+  let last = await here().catch(() => null);
+  for (;;) {
+    await page.waitForLoadState("networkidle", { timeout: Math.max(1, until - Date.now()) }).catch(() => {});
+    await page.waitForTimeout(quietMs);
+    const now = await here().catch(() => null);
+    if ((now !== null && now === last) || Date.now() >= until) return now ?? last;
+    last = now;
+  }
+}
+
 /** The two window sizes the garden's painted places are laid out at on a desk. */
 export const GARDEN_WIDTHS = [
   { width: 1440, height: 900 },
@@ -574,7 +595,8 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
         await page.mouse.up();
         const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
         if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
-        else rows.push({ width: vp.width, place: key, ok: true, to: await here() });
+        // Recorded where the place finished going, so the next goto never races its redirect (settledAddress).
+        else rows.push({ width: vp.width, place: key, ok: true, to: await settledAddress(page) });
       }
     } catch (e) {
       rows.push({ width: vp.width, place: "(page)", ok: false, why: String(e?.message ?? e).split("\n")[0].slice(0, 300) });
