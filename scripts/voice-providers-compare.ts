@@ -1,13 +1,18 @@
 /**
  * THE SPEECH SERVICES SIDE BY SIDE, ON A TEST VILLAGE (the coordinator, 30 Nov 2026).
  *
- *   npx tsx scripts/voice-providers-compare.ts --test-village --takes <folder>
+ *   npx tsx scripts/voice-providers-compare.ts --test-village --takes <folder> [--jfk <file>]
  *
  * Runs the same five recordings (the first five in the folder, by name) through each service the village is ready to
- * use: Groq and OpenAI when their key is set under Admin, Integrations, and this machine's own Whisper when it is
- * installed. For each take and service it prints how long from the stop to the words, and how many words, both for
+ * use: the village's own speech server when its address is set (docs/SELF_HOSTED_SPEECH.md), Groq and OpenAI when
+ * their key is set under Admin, Integrations, and this machine's own Whisper when it is installed. For each take and service it prints how long from the stop to the words, and how many words, both for
  * the whole take and for the last 30-second piece alone, which is what a take written down in pieces leaves at the
  * stop (client/src/components/form/dictationPieces.ts).
+ *
+ * WORD FOR WORD. With `--jfk <file>`, a recording of the JFK inaugural line (whisper.cpp's samples/jfk.wav, made WebM,
+ * Ogg or MP4: `ffmpeg -i jfk.wav -c:a libopus jfk.webm`), each service's words are checked against the line itself
+ * (JFK_LINE in server/lib/voiceCompare.ts) and printed: the one recording whose words this prints, because they are a
+ * public line and not anybody's own.
  *
  * WHERE IT READS. DATABASE_URL names the test village's database, and VILLAGE_SECRETS_KEY is that village's own key,
  * which opens its sealed settings. The service keys come only from those settings: never from the repository, the
@@ -23,7 +28,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { chooseTakes, compareTable, COMPARE_LAST_PIECE_SECONDS, parseCompareArgs, realVillageRefusal, type CompareCell } from "../server/lib/voiceCompare";
+import { chooseTakes, compareTable, COMPARE_LAST_PIECE_SECONDS, JFK_LINE, parseCompareArgs, realVillageRefusal, wordForWord, type CompareCell } from "../server/lib/voiceCompare";
 
 async function main(): Promise<number> {
   const parsed = parseCompareArgs(process.argv.slice(2));
@@ -52,15 +57,15 @@ async function main(): Promise<number> {
   const { getPool } = await import("../server/db/pool");
   const { runReadOnly } = await import("../server/db/readOnlyRequest");
   const { readSecretsOnly } = await import("../server/lib/secrets");
-  const { providerOrder, localWhisperReady, transcribeTake, triedField } = await import("../server/lib/voiceTranscription");
+  const { providerOrder, localWhisperReady, readTranscriptionDoc, transcribeTake, triedField } = await import("../server/lib/voiceTranscription");
   const { voiceNoteKind } = await import("../shared/voiceNotes");
 
   const pool = getPool();
   try {
-    const accounts = await runReadOnly("voice providers compare", async () => {
+    const { accounts, selfHosted } = await runReadOnly("voice providers compare", async () => {
       const [rows] = await pool.query<any[]>("SELECT email, is_agent AS isAgent FROM users");
       await readSecretsOnly(pool);
-      return rows;
+      return { accounts: rows, selfHosted: (await readTranscriptionDoc(pool)).selfHosted };
     });
     const refusal = realVillageRefusal(accounts);
     if (refusal) {
@@ -71,7 +76,7 @@ async function main(): Promise<number> {
     // Only what opens the village's own settings and finds this machine's Whisper: no service key can come from here.
     const scoped: NodeJS.ProcessEnv = {};
     for (const name of ["VILLAGE_SECRETS_KEY", "WHISPER_CPP_PATH", "WHISPER_MODEL_PATH", "WHISPER_THREADS"]) if (process.env[name]) scoped[name] = process.env[name];
-    const services = providerOrder("auto", { env: scoped, localReady: await localWhisperReady(scoped) });
+    const services = providerOrder("auto", { env: scoped, selfHosted, localReady: await localWhisperReady(scoped) });
     if (!services.length) {
       console.error("No service is ready: set a Groq or OpenAI key under Admin, Integrations on the test village, or install Whisper on this machine.");
       return 4;
@@ -113,6 +118,28 @@ async function main(): Promise<number> {
       console.log(compareTable(takes, services.map((s) => s.id), cells));
       console.log("");
       console.log("whole: the take sent at the stop. in pieces: the last piece alone, which is all a take written down in pieces leaves at the stop.");
+      if (parsed.args.jfk) {
+        let jfk: Buffer | null = null;
+        try {
+          jfk = fs.readFileSync(parsed.args.jfk);
+        } catch {
+          console.log("\nThe --jfk file cannot be read.");
+        }
+        const kind = jfk ? voiceNoteKind(new Uint8Array(jfk.subarray(0, 16))) : null;
+        if (jfk && !kind) console.log("\nThe --jfk file is not WebM, Ogg or MP4 audio: make it one with ffmpeg -i jfk.wav -c:a libopus jfk.webm");
+        if (jfk && kind) {
+          console.log(`\nWord for word against: ${JFK_LINE}`);
+          for (const service of services) {
+            const got = await timed(() => transcribeTake({ bytes: jfk!, kind }, { providers: [service] }));
+            if (!got.got.ok) {
+              console.log(`  ${service.id}: failed (${got.got.reason} ${triedField(got.got.tried)})`);
+              continue;
+            }
+            const w = wordForWord(JFK_LINE, got.got.text);
+            console.log(`  ${service.id}: ${w.exact ? "exact" : `${w.matched} of ${w.of} words in order, ${w.heard} heard`}, ${(got.ms / 1000).toFixed(1)} s: ${got.got.text}`);
+          }
+        }
+      }
     } finally {
       fs.rmSync(scratch, { recursive: true, force: true });
     }

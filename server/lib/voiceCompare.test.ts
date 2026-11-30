@@ -7,11 +7,13 @@
  *   - The same five takes, by name; and the table names services and numbers, never a key or any words.
  */
 import { describe, expect, it } from "vitest";
-import { COMPARE_REAL_ACCOUNTS_ALLOWED, chooseTakes, compareTable, isTestAddress, parseCompareArgs, realVillageRefusal } from "./voiceCompare";
+import { COMPARE_REAL_ACCOUNTS_ALLOWED, JFK_LINE, chooseTakes, compareTable, isTestAddress, parseCompareArgs, realVillageRefusal, wordForWord } from "./voiceCompare";
 
 describe("the arguments", () => {
   it("runs only with --test-village and a folder of takes", () => {
-    expect(parseCompareArgs(["--test-village", "--takes", "takes"])).toEqual({ ok: true, args: { testVillage: true, takes: "takes" } });
+    expect(parseCompareArgs(["--test-village", "--takes", "takes"])).toEqual({ ok: true, args: { testVillage: true, takes: "takes", jfk: null } });
+    expect(parseCompareArgs(["--test-village", "--takes", "takes", "--jfk", "jfk.webm"])).toEqual({ ok: true, args: { testVillage: true, takes: "takes", jfk: "jfk.webm" } });
+    expect(parseCompareArgs(["--test-village", "--takes", "takes", "--jfk"]).ok).toBe(false);
     expect(parseCompareArgs(["--takes", "takes"]).ok).toBe(false);
     expect(parseCompareArgs(["--test-village"]).ok).toBe(false);
     expect(parseCompareArgs(["--test-village", "--takes"]).ok).toBe(false);
@@ -67,5 +69,19 @@ describe("the takes and the table", () => {
     expect(lines[0]).toMatch(/^take\s+length\s+groq: whole\s+local: whole\s+groq: in pieces\s+local: in pieces$/);
     expect(lines[1]).toMatch(/^a\.webm\s+12 s\s+0\.9 s, 30 words\s+3\.1 s, 29 words\s+0\.9 s\s+3\.1 s$/);
     expect(lines[2]).toMatch(/^b\.webm\s+290 s\s+4\.2 s, 560 words\s+failed \(failed local:exit=1:20ms\)\s+0\.7 s\s+-$/);
+  });
+});
+
+describe("word for word against the JFK line", () => {
+  it("an exact hearing is exact, whatever its punctuation and case", () => {
+    expect(wordForWord(JFK_LINE, "and so my fellow Americans ask not what your country can do for you ask what you can do for your country")).toEqual({ matched: 22, of: 22, heard: 22, exact: true });
+  });
+
+  it("counts the line's words heard in order, and says how many were heard in all", () => {
+    // Whisper's usual slip on this sample, and a word too many.
+    expect(wordForWord(JFK_LINE, "And so my fellow Americans, ask not what your country can do for you. Ask what you can do for your country, okay.")).toMatchObject({ matched: 22, heard: 23, exact: false });
+    expect(wordForWord(JFK_LINE, "And so my fellow Americans ask what your country can do for you")).toMatchObject({ matched: 13, of: 22, heard: 13, exact: false });
+    // CONTROL: the Spanish garble a forced language once wrote (30 Nov 2026) matches almost nothing.
+    expect(wordForWord(JFK_LINE, "Y así mi fellowamericanas, ¿por qué no?").matched).toBe(0);
   });
 });

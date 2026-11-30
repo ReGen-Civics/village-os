@@ -24,11 +24,13 @@ export const COMPARE_LAST_PIECE_SECONDS = 30;
 export interface CompareArgs {
   testVillage: boolean;
   takes: string | null;
+  /** A recording of the JFK inaugural line, checked word for word against JFK_LINE; optional. */
+  jfk: string | null;
 }
 
 /** The arguments, or the sentence that refuses them. Anything not named here is refused, so no key can be passed in. */
 export function parseCompareArgs(argv: readonly string[]): { ok: true; args: CompareArgs } | { ok: false; error: string } {
-  const args: CompareArgs = { testVillage: false, takes: null };
+  const args: CompareArgs = { testVillage: false, takes: null, jfk: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--test-village") args.testVillage = true;
@@ -37,7 +39,12 @@ export function parseCompareArgs(argv: readonly string[]): { ok: true; args: Com
       if (!v || v.startsWith("--")) return { ok: false, error: "--takes needs the folder that holds the five recordings." };
       args.takes = v;
       i += 1;
-    } else return { ok: false, error: "This tool takes only --test-village and --takes <folder>. Keys are read from the test village's own Integrations settings, never from the command line." };
+    } else if (a === "--jfk") {
+      const v = argv[i + 1];
+      if (!v || v.startsWith("--")) return { ok: false, error: "--jfk needs the recording of the JFK line (WebM, Ogg or MP4 audio)." };
+      args.jfk = v;
+      i += 1;
+    } else return { ok: false, error: "This tool takes only --test-village, --takes <folder> and --jfk <file>. Keys are read from the test village's own Integrations settings, never from the command line." };
   }
   if (!args.testVillage) return { ok: false, error: "Say --test-village: this tool sends recordings to each service a village has a key for, and runs only on a test village." };
   if (!args.takes) return { ok: false, error: "Name the folder of recordings with --takes <folder>." };
@@ -106,4 +113,29 @@ export function compareTable(takes: ReadonlyArray<{ name: string; seconds: numbe
   });
   const widths = rows[0].map((_, k) => Math.max(...rows.map((r) => r[k].length)));
   return rows.map((r) => r.map((c, k) => c.padEnd(widths[k])).join("  ").trimEnd()).join("\n");
+}
+
+/** The line on the JFK sample every Whisper project tests with (whisper.cpp's samples/jfk.wav), as he said it. */
+export const JFK_LINE = "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
+
+/** Words as compared: lower case, letters, digits and apostrophes only. */
+export function wordsOf(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9'\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * Word for word against the line: how many of its words were heard, in order (the longest common run of words), how
+ * many words were heard in all, and whether the two are the same words exactly.
+ */
+export function wordForWord(line: string, heard: string): { matched: number; of: number; heard: number; exact: boolean } {
+  const a = wordsOf(line);
+  const b = wordsOf(heard);
+  const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  const matched = dp[a.length][b.length];
+  return { matched, of: a.length, heard: b.length, exact: matched === a.length && b.length === a.length };
 }
