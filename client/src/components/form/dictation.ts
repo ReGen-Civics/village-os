@@ -117,6 +117,19 @@ export function signInToken(): string | null {
   }
 }
 
+/**
+ * HOW LONG WRITING A TAKE DOWN MAY TAKE, said while it is written (upgrade 4, 30 Nov 2026). Measured on the server's
+ * own Whisper (4 cores, the image's model): 11 s took 3.4 s, 30 s 5.0 s, 60 s 10.2 s, 120 s 21.6 s, 290 s 58.4 s, about a
+ * fifth of the take. A hosted service is faster, so this is an upper bound, said as one ("up to about"). Null for a take
+ * short enough that the wait needs no words.
+ */
+export const WRITING_SAY_FROM_SECONDS = 8;
+export function writingEstimateSeconds(takeSeconds: number): number | null {
+  if (!Number.isFinite(takeSeconds) || takeSeconds <= 0) return null;
+  const est = Math.ceil(takeSeconds * 0.2 + 2);
+  return est >= WRITING_SAY_FROM_SECONDS ? est : null;
+}
+
 /** Whether this browser can record at all. */
 export function canRecord(): boolean {
   return typeof window !== "undefined" && typeof (window as any).MediaRecorder === "function" && typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";

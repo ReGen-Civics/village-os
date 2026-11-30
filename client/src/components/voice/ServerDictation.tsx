@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
-import { DICTATION_MAX_SECONDS, PERSON_WORDS_PATH, VOICE_BITS_PER_SECOND, fileEndingOf, pickType, serverSaidOf, startLiveWords, watchForStarvation, type LiveFail, type ServerSaid } from "@/components/form/dictation";
+import { DICTATION_MAX_SECONDS, PERSON_WORDS_PATH, writingEstimateSeconds, VOICE_BITS_PER_SECOND, fileEndingOf, pickType, serverSaidOf, startLiveWords, watchForStarvation, type LiveFail, type ServerSaid } from "@/components/form/dictation";
 
 export interface ServerDictationState {
   /** A take is being recorded. */
@@ -73,6 +73,8 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   const { t } = useLingui();
   const [recording, setRecording] = useState(false);
   const [writing, setWriting] = useState(false);
+  // How long the take being written down ran, for the estimate said while it is written.
+  const [writingSeconds, setWritingSeconds] = useState(0);
   const [said, setSaid] = useState<{ words: string; why: ServerDictationState["why"] } | null>(null);
   const live = useRef({ onText, onState, onRecording, path, link, token });
   live.current = { onText, onState, onRecording, path, link, token };
@@ -127,6 +129,7 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   };
 
   const send = (blob: Blob, seconds: number, heard: string) => {
+    setWritingSeconds(seconds);
     sending.current?.abort();
     const stop = new AbortController();
     sending.current = stop;
@@ -271,11 +274,19 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   useEffect(() => {
     live.current.onState(
       writing
-        ? { recording, said: t({ message: "Writing your words down.", context: "mic button, while the village's server writes a recording down" }), why: "writing" }
+        ? { recording, said: writingWords(writingSeconds), why: "writing" }
         : { recording, said: said?.words ?? null, why: said?.why ?? null, live: recording ? liveText : "", liveNote: recording ? liveNoteOf(liveFail) : null },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording, writing, said, liveText, liveFail]);
+
+  /** What is said while the take is written down: an upper bound on the wait for a long one. */
+  function writingWords(seconds: number): string {
+    const upTo = writingEstimateSeconds(seconds);
+    return upTo
+      ? t({ message: `Writing your words down. This can take up to about ${upTo} seconds.`, context: "mic button, while the village's server writes a recording down" })
+      : t({ message: "Writing your words down.", context: "mic button, while the village's server writes a recording down" });
+  }
 
   /** Why no live words come, said plainly; the take goes on and the server writes it down at the stop. */
   function liveNoteOf(why: LiveFail | "starved" | "deadMic" | null): string | null {

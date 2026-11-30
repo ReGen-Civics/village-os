@@ -42,3 +42,18 @@ msgstr "No oímos ningún sonido de su micrófono. Compruebe que está encendido
 msgctxt "mic button, the server's refusal"
 msgid "You've had a lot of recordings written down for now. Type what you said, or try again later."
 msgstr "Ya ha hecho escribir muchas grabaciones por ahora. Escriba lo que dijo, o inténtelo de nuevo más tarde."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice transcription"
+msgid "Writing down your words. This can take up to about {upTo} seconds."
+msgstr "Escribiendo sus palabras. Esto puede tardar hasta unos {upTo} segundos."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice transcription"
+msgid "Writing down your words."
+msgstr "Escribiendo sus palabras."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, while the village's server writes a recording down"
+msgid "Writing your words down. This can take up to about {upTo} seconds."
+msgstr "Escribiendo sus palabras. Esto puede tardar hasta unos {upTo} segundos."
