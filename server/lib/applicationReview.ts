@@ -243,10 +243,12 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string): Promis
   return roleBookingFor(label, people, roleUrl);
 }
 
-export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null): Promise<void> {
+export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean } = {}): Promise<void> {
   const pool = deps.getPool();
-  // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they confirm, and their status email covers it.
-  if (kindOfRef(ref) === "open" && deps.tellApplicant && position > 1) {
+  // The person who proposed hears the next conversation is asked for, once each (stable part). The first opens as they
+  // confirm, and their status email covers it. The FINAL conversation is never that one, even when it is the first on
+  // the list (a role that names no conversations before it): a person's act opens it, and nothing else tells them.
+  if (kindOfRef(ref) === "open" && deps.tellApplicant && (position > 1 || opts.final === true)) {
     // ONE LETTER FOR THE MOMENT (the lead, 27 Nov 2026): a conversation opening can begin a stage (the final one
     // begins Final conversation), and that stage's next-step letter carries this conversation's booking link. When
     // the stage's letter had already gone, the conversation's own letter says it opened.
