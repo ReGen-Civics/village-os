@@ -14,7 +14,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { leftEmptyByRemoval } from "./lib/roleGrants";
-import { leftEmptyByRemovalNow, type HolderReads } from "./lib/holdersNow";
+import { leftEmptyByRemovalNow, liveHoldersNow, type HolderReads } from "./lib/holdersNow";
+import type { GrantRow } from "./lib/powerSources";
 
 const SEAT = "org.seat";
 const VETO = "steward.veto";
@@ -100,12 +101,73 @@ describe("what taking one person out of one group would leave with nobody", () =
 });
 
 describe("the wire the holding route calls", () => {
-  const reads = (holders: any[], badgeRows: unknown[] = []): HolderReads => ({
+  const reads = (holders: any[], badgeRows: unknown[] = [], agents: string[] = [], grants: GrantRow[] = []): HolderReads => ({
     badgesLive: () => true,
     dormantBadgeIds: async () => [],
     badgeRows: async () => badgeRows,
     roleHolders: () => holders,
     roles: () => ROLES,
+    agentIds: async () => agents,
+    grantRows: async () => grants,
+    founderIds: async () => [] as string[],
+  });
+  const grant = (userId: string, capability: string, over: Partial<GrantRow> = {}): GrantRow => ({
+    id: `g-${userId}-${capability}`, userId, capability, sourceKind: "title", titleId: `t-${userId}`, title: "steward",
+    startsAt: null, endsAt: null, givenBy: null, givenByBallotId: null, ...over,
+  });
+
+  it("counts a title's grant as a holder, and never reports the grant as a group to remove", async () => {
+    // Removing ana's seat leaves org.seat with nobody, unless a steward holds it by title.
+    expect(await leftEmptyByRemovalNow(reads([row("steward-circle", "ana")]), [SEAT], {})).toEqual({ "steward-circle": { ana: [SEAT] } });
+    const titled = reads([row("steward-circle", "ana")], [], [], [grant("cy", SEAT)]);
+    expect(await leftEmptyByRemovalNow(titled, [SEAT], {})).toEqual({});
+    expect(await liveHoldersNow(titled, SEAT)).toEqual(["ana", "cy"]);
+  });
+
+  it("counts a founder as holding role.pay by name, and never an agent founder", async () => {
+    const r: HolderReads = { ...reads([], [], ["bot-f"]), founderIds: async () => ["fay", "bot-f"] };
+    expect(await liveHoldersNow(r, "role.pay")).toEqual(["fay"]);
+    expect(await liveHoldersNow(r, SEAT)).toEqual([]);
+  });
+
+  it("leaves out a grant the gate never reads: the veto, an ended date, an agent's, a key that may not move", async () => {
+    const past = new Date(Date.now() - 86_400_000).toISOString();
+    const r = reads([], [], ["bot-1"], [
+      grant("cy", "steward.veto"),
+      grant("di", SEAT, { endsAt: past, sourceKind: "direct", titleId: null, title: null }),
+      grant("bot-1", SEAT),
+      grant("ed", "ballot.vote"),
+    ]);
+    expect(await liveHoldersNow(r, "steward.veto")).toEqual([]);
+    expect(await liveHoldersNow(r, SEAT)).toEqual([]);
+    expect(await liveHoldersNow(r, "ballot.vote")).toEqual([]);
+  });
+
+  it("leaves an agent out, so a seat only an agent fills reads as emptied by the person's removal", async () => {
+    // The gate gives an agent nothing from a role (0321), so an agent beside ana is no holder to fall back on.
+    const out = await leftEmptyByRemovalNow(reads([row("steward-circle", "ana"), row("steward-circle", "bot-1")], [], ["bot-1"]), [SEAT], {});
+    expect(out).toEqual({ "steward-circle": { ana: [SEAT] } });
+    const counted = await leftEmptyByRemovalNow(reads([row("steward-circle", "ana"), row("steward-circle", "bot-1")]), [SEAT], {});
+    expect(counted).toEqual({});
+  });
+
+  it("never counts an agent as a holder, by a role or by a badge, and counts the person beside it", async () => {
+    const badge = { user_id: "bot-1", badge_id: "b1", capabilities: JSON.stringify([SEAT]), denies: "[]" };
+    const masked = reads([row("steward-circle", "ana"), row("steward-circle", "bot-1")], [badge, { ...badge, user_id: "bot-2" }], ["bot-1", "bot-2"]);
+    expect(await liveHoldersNow(masked, SEAT)).toEqual(["ana"]);
+    // CONTROL: the same rows with no agent named count both, which is the count before the mask.
+    expect(await liveHoldersNow(reads([row("steward-circle", "ana"), row("steward-circle", "bot-1")], [badge, { ...badge, user_id: "bot-2" }]), SEAT)).toEqual(["ana", "bot-1", "bot-2"]);
+  });
+
+  it("counts as before when the agent list cannot be read, since a count is never permission", async () => {
+    const broken: HolderReads = { ...reads([row("steward-circle", "ana"), row("steward-circle", "bot-1")]), agentIds: async () => { throw new Error("no database"); } };
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      expect(await liveHoldersNow(broken, SEAT)).toEqual(["ana", "bot-1"]);
+    } finally {
+      console.error = quiet;
+    }
   });
 
   it("leaves out a key a stage unlocks, because members at that stage still hold it", async () => {

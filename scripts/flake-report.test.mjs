@@ -4,6 +4,7 @@
  *   - call a failure a flake only when the SAME code also went fully green;
  *   - treat a pull_request run's base as part of its code (a new main is new code);
  *   - leave out a failure that never went green, and a cancelled attempt;
+ *   - never count an attempt that skipped every job (a draft's run) as green;
  *   - name the failing test from a shard's log, and the failed step otherwise;
  *   - rank by events, worst first.
  *
@@ -41,6 +42,16 @@ await check("an attempt with a cancelled or unfinished job has no verdict", () =
   const v = outcomeOf([ok("verify"), bad("test (3/6)", 9)]);
   assert.strictEqual(v.green, false);
   assert.deepStrictEqual(v.failedJobs, [{ id: 9, name: "test (3/6)", step: "Test" }]);
+});
+
+await check("a draft's run, every job skipped, is no green, so the same head's red is no flake", () => {
+  const skip = (name) => ({ ...ok(name), conclusion: "skipped" });
+  const draft = outcomeOf([skip("build"), skip("verify"), skip("test (1/6)"), skip("tests-ran-once"), skip("browser-smoke")]);
+  assert.strictEqual(draft, null, "an attempt that ran nothing has no verdict");
+  const red = outcomeOf([ok("build"), ok("verify"), bad("test (1/6)", 7)]);
+  assert.deepStrictEqual(findFlakeEvents([{ key: "h@?", url: "draft", outcome: draft }, { key: "h@?", url: "ready", outcome: red }]), []);
+  // The version-only fast path runs `build` and skips the nine after it: that is still a run, and still green.
+  assert.strictEqual(outcomeOf([ok("build"), skip("verify"), skip("test (1/6)")]).green, true);
 });
 
 await check("a failure is a flake only when the same code also went fully green", () => {

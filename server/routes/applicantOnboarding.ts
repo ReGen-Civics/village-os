@@ -43,6 +43,8 @@ import { addConversationFile, addConversationText, bookedByTeam, conversationFil
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
+import { letterAnswered } from "../lib/letterWatch";
+import type { MailReadiness } from "../../shared/letterAnswer";
 
 const TOKEN_MAX = 300;
 const MINUTE = 60_000;
@@ -56,6 +58,8 @@ export interface OnboardingRouteDeps {
   clientIp?(req: any): string;
   /** The private folder the conversations' files live in, outside the uploads volume. Absent refuses file uploads. */
   noteFilesDir?: string;
+  /** Whether this village can send email at all, served on the walkthrough so a page says it before a press (P4-3). Absent: not known. */
+  mailReady?: () => boolean;
 }
 
 export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteDeps): void {
@@ -114,12 +118,14 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const view = ref ? await walkthroughFor(work, ref, String(viewer.id)) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
-    res.set("Cache-Control", "private, no-store").json({ walkthrough: view });
+    // Whether a letter this page promises can go at all (QA P4-3): "ready", "not_connected", or "unknown" when not known.
+    const mail: MailReadiness = deps.mailReady ? (deps.mailReady() ? "ready" : "not_connected") : "unknown";
+    res.set("Cache-Control", "private, no-store").json({ walkthrough: view, mail });
   });
 
   // ── The team's acts ───────────────────────────────────────────────────────
 
-  app.post("/api/governance/applications/:ref/shortlist", async (req, res) => {
+  app.post("/api/governance/applications/:ref/shortlist", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "shortlist");
     if (!a) return;
     const out = await answerShortlist(work, a.ref, a.viewerId, req.body?.answer);
@@ -134,7 +140,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     answer(res, await directStartNow(work, a.ref, a.viewerId), { message: ONBOARDING_WORDS.startNow.chosen });
   });
 
-  app.post("/api/governance/applications/:ref/references/ask", async (req, res) => {
+  app.post("/api/governance/applications/:ref/references/ask", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "ask");
     if (!a) return;
     answer(res, await askForReferences(work, a.ref, a.viewerId), { message: ONBOARDING_WORDS.referencesAskedNow });
@@ -162,7 +168,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     answer(res, await saveGuideNote(work, a.ref, a.viewerId, req.body), { message: ONBOARDING_WORDS.notesSaved });
   });
 
-  app.post("/api/governance/applications/:ref/final-conversation", async (req, res) => {
+  app.post("/api/governance/applications/:ref/final-conversation", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "final");
     if (!a) return;
     const out = await addFinalConversation(work, a.ref, a.viewerId);
