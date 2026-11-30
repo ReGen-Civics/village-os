@@ -1,6 +1,7 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
+import { agentSendMark } from "./lib/comms/agentSent";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
@@ -6731,6 +6732,9 @@ async function startServer() {
     res.json({ ok: true, refunded: out.refunded });
   });
   registerCommsWebhook(app, { getPool, clientIp });
+  // Mail an agent sends through the connector carries small print saying so (server/lib/comms/agentSent.ts): the
+  // mark is held for that one request, ahead of every send route.
+  app.use(agentSendMark({ authedUser }));
 
   /*
    * A scene is legitimately bigger than a form post, so the two routes that
