@@ -22,7 +22,7 @@ import InvestorsRoom from "./InvestorsRoom";
 import NowView from "./NowView";
 import PayView from "./PayView";
 import PersonView from "./PersonView";
-import RecordView, { type RosterRead } from "./RecordView";
+import RecordView, { peopleToFind, type RosterRead } from "./RecordView";
 import StoreNeeds, { storeNeedRows } from "./StoreNeeds";
 import { storeView } from "./place";
 import { moonCashFigures, type BudgetRead } from "./picture";
@@ -58,12 +58,12 @@ export function Rail({ onOpenView }: { onOpenView?: (view: string, params?: Read
   const over = overFig ? overFig.amounts.map(words.amount).join(", ") : null;
   return (
     <div className="space-y-4" data-store-rail="">
-      {roster.phase === "ready" && (roster.body.members ?? []).length ? (
+      {roster.phase === "ready" && peopleToFind(roster.body).length ? (
         <label className={`${TILE} block space-y-2`} data-store-find="">
           <span className={EYEBROW}>{words.findPerson}</span>
           <select className={FIELD} value="" onChange={(e) => e.target.value && openPerson(e.target.value)}>
             <option value="">{words.pickPerson}</option>
-            {(roster.body.members ?? []).map((m) => (
+            {peopleToFind(roster.body).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>

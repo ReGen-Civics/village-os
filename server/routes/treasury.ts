@@ -29,6 +29,8 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import type { Capability } from "../../shared/capabilities";
 import { sortMembersByName } from "../../shared/memberOrder";
+import { agentIdsAmong } from "../repos/users";
+import { getPool } from "../db/pool";
 
 /** Gratitude is never minted by hand (Rye, 2026-10-23); the mint route refuses it, so the picker never offers it. */
 const HAND_MINT_NEVER = "gratitude";
@@ -36,7 +38,7 @@ const HAND_MINT_NEVER = "gratitude";
 /** The keys the End of Moon queue answers to that pay people (server/routes/moonReview.ts). */
 const PAY_KEYS: readonly Capability[] = ["cash.pay", "moon.approve_alone"] as Capability[];
 
-export type TreasuryDeps = Pick<AppDeps, "authedUser" | "mayAct" | "guardCapability" | "members"> & {
+export type TreasuryDeps = Pick<AppDeps, "authedUser" | "mayAct" | "guardCapability" | "members"> & Partial<Pick<AppDeps, "getPool">> & {
   /** The token registry, `allTokens()` in server/lib/ledger.ts. */
   tokens(): ReadonlyArray<{ slug: string; name: string; decimals?: number; governance?: string; isExample?: boolean; kind?: string }>;
   /** `ledger.admin_mint_cycle_cap`, the per-moon ceiling the hand mint counts against. */
@@ -103,10 +105,20 @@ export function register(app: Express, deps: TreasuryDeps): void {
     // A name and a handle, nothing else: no email, no stage, no admin groups.
     // Standing-example identities are content, not people, and are left off the
     // same way the roster leaves them off.
-    const people = sortMembersByName((await members.all()).filter((u: any) => !u.isExample)).map((u: any) => ({
+    const listed = sortMembersByName((await members.all()).filter((u: any) => !u.isExample));
+    // An agent account is marked, so a page that picks a PERSON (the Store's "Find a person") can leave it out. It stays
+    // in the list: who may receive a mint is unchanged.
+    let agents = new Set<string>();
+    try {
+      agents = await agentIdsAmong((deps.getPool ?? getPool)(), listed.map((u: any) => String(u.id)));
+    } catch {
+      // Unread, nobody is marked: the list stays whole, as it was.
+    }
+    const people = listed.map((u: any) => ({
       id: String(u.id),
       name: String(u.name ?? ""),
       handle: u.handle ?? null,
+      ...(agents.has(String(u.id)) ? { agent: true } : {}),
     }));
     res.json({ tokens, members: people, mintCapPerCycle: Number(deps.mintCap()) || 0 });
   });

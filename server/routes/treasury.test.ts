@@ -30,8 +30,11 @@ beforeAll(async () => {
         { id: "u-zed", name: "Zed Example", email: "zed@example.test", handle: "zed", role: "member" },
         { id: "u-ana", name: "Ana Example", email: "ana@example.test", handle: null, role: "admin" },
         { id: "x-1", name: "Standing Example", isExample: true },
+        { id: "u-bot", name: "Ledger Bot", email: "bot@example.test", handle: null, role: "admin" },
       ],
     } as any,
+    // users.is_agent, as `agentIdsAmong` reads it: only u-bot is an agent account.
+    getPool: (() => ({ query: async (_sql: string, args: any[]) => [(args[0] as string[]).filter((id) => id === "u-bot").map((id) => ({ id }))] })) as any,
     tokens: () => [
       { slug: "village-voice", name: "Village Voice", decimals: 3, governance: "platform" },
       { slug: "gratitude", name: "Gratitude", governance: "platform" },
@@ -99,8 +102,10 @@ describe("GET /api/treasury/mint-options", () => {
     const r = await get("/api/treasury/mint-options");
     expect(r.status).toBe(200);
     expect(r.json.tokens).toEqual([{ slug: "village-voice", name: "Village Voice", decimals: 3 }]);
+    // An agent account stays on the roster (who may receive a mint is unchanged), marked so a person picker leaves it out.
     expect(r.json.members).toEqual([
       { id: "u-ana", name: "Ana Example", handle: null },
+      { id: "u-bot", name: "Ledger Bot", handle: null, agent: true },
       { id: "u-zed", name: "Zed Example", handle: "zed" },
     ]);
     expect(r.json.mintCapPerCycle).toBe(500);

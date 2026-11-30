@@ -20,7 +20,7 @@ import { useGardenVitals } from "@/components/admin/vitals/useGardenVitals";
 import { VITAL_OF } from "@shared/gardenVitals";
 import type { Money } from "@shared/storeVitals";
 import StoreNeeds, { storeNeedRows } from "./StoreNeeds";
-import { RecordRows, useRecordReads } from "./RecordView";
+import { peopleToFind, RecordRows, useRecordReads } from "./RecordView";
 import { openAddress } from "./openAddress";
 import { useStoreWords } from "./storeWords";
 import { useCommandWords, type CommandWords } from "./commandWords";
@@ -86,12 +86,12 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
     <div className="space-y-6" data-store-view="now">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className={H2}>{w.heading}</h2>
-        {record.roster.phase === "ready" && (record.roster.body.members ?? []).length ? (
+        {record.roster.phase === "ready" && peopleToFind(record.roster.body).length ? (
           <label className="flex flex-wrap items-center gap-2 text-sm text-foreground" data-store-find="">
             {storeWords.findPerson}
             <select className={FIELD} value="" onChange={(e) => e.target.value && onOpenView("person", { id: e.target.value })}>
               <option value="">{storeWords.pickPerson}</option>
-              {(record.roster.body.members ?? []).map((m) => (
+              {peopleToFind(record.roster.body).map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                 </option>
