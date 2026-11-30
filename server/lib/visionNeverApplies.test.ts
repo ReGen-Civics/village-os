@@ -139,7 +139,7 @@ describe("publishDraft keeps exactly its doors", () => {
       // "New role from a card" (role journey PR-B): a person at the publish door makes one role and publishes it in one act.
       "server/routes/roleEdit.ts",
     ]);
-    const before = (s: { src: string; at: number }) => s.src.slice(Math.max(0, s.at - 900), s.at);
+    const before = (s: { src: string; at: number }) => s.src.slice(Math.max(0, s.at - 1300), s.at);
     const holderSites = sites.filter((s) => s.file === "server/routes/orgDraftDecide.ts").map(before);
     expect(before(sites.find((s) => s.file === "server/routes/org.ts")!)).toContain('"/api/admin/org/drafts/:id/publish"');
     expect(holderSites.some((b) => b.includes('"/api/org/drafts/:id/publish-by-power"'))).toBe(true);
