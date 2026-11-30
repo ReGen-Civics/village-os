@@ -517,3 +517,54 @@ describe.skipIf(!DB_CONFIGURED)("answering a form is a person's act", () => {
     expect(await statusOf()).toBe("declined");
   });
 });
+
+/*
+ * EVERY APPLICANT DOOR REFUSES AN AGENT ACCOUNT (Rye: "Actually 2 is no"; server/lib/applicantDoorGuard.ts), through the
+ * built server: every submissions door, every form type among them, and who may read the investor page. A person's own
+ * agent through the connector may read, as at the Gate's doors, and never write. The founder's own read is the control.
+ */
+describe.skipIf(!DB_CONFIGURED)("every applicant door refuses an agent account", () => {
+  it("refuses an agent account with the admin title on each door, and a connector write; a person's read answers", async () => {
+    const sent = await call("POST", "/api/forms/submit", {
+      type: "work-with-us",
+      data: { name: "Birch Hollow", email: `birch-${PORT}@example.test`, offer: "We would like to share our tools." },
+    }, "");
+    expect(sent.status, sent.text).toBe(200);
+    const id = String(sent.json.id);
+    const agent = await register("Fern Ledger", "revisit-fern-agent");
+    await pool.query("UPDATE users SET is_agent = 1, role = 'admin' WHERE id = ?", [agent.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
+    const doors: Array<[string, string, unknown?]> = [
+      ["GET", "/api/admin/submissions"],
+      ["GET", "/api/admin/submissions?type=investor-interest"],
+      ["GET", "/api/admin/submissions?type=membership-508"],
+      ["GET", "/api/admin/submissions/export"],
+      ["GET", "/api/admin/submissions/hand-targets"],
+      ["POST", `/api/admin/submissions/${id}/handling`, { to: "nobody" }],
+      ["PUT", `/api/admin/submissions/${id}/status`, { status: "declined" }],
+      ["DELETE", `/api/admin/submissions/${id}`],
+      ["GET", "/api/admin/investor-access"],
+      ["DELETE", "/api/admin/investor-access/k-1"],
+    ];
+    for (const [method, path, body] of doors) {
+      const r = await call(method, path, body, agent.token);
+      expect(r.status, `${method} ${path}: ${r.text}`).toBe(403);
+      expect(r.json?.error, `${method} ${path}`).toBe("agent_account");
+    }
+    // Nothing moved: the form is still there and still new.
+    const list = (await call("GET", "/api/admin/submissions")).json as any[];
+    expect(list.find((s) => s.id === id)?.status).toBe("new");
+
+    // A person's own agent through the connector: reads answer, writes are a person's.
+    const asConnector = async (method: string, path: string) =>
+      fetch(`${BASE}${path}`, { method, headers: { Authorization: `Bearer ${founderToken}`, "x-village-connector": "1" } }); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+    expect((await asConnector("GET", "/api/admin/submissions")).status).toBe(200);
+    expect((await asConnector("DELETE", `/api/admin/submissions/${id}`)).status).toBe(403);
+    expect((await asConnector("DELETE", "/api/admin/investor-access/k-1")).status).toBe(403);
+
+    // Control: the founder's own reads answer as they always did.
+    expect((await call("GET", "/api/admin/submissions?type=investor-interest")).status).toBe(200);
+    expect((await call("GET", "/api/admin/investor-access")).status).not.toBe(403);
+    expect((await call("GET", "/api/admin/submissions/hand-targets")).status).toBe(200);
+  });
+});

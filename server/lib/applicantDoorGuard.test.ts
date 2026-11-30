@@ -142,6 +142,7 @@ const MODULES: { key: keyof typeof APPLICANT_DOOR_PREFIXES; load: () => Promise<
   { key: "applicantOnboarding", load: async () => (await import("../routes/applicantOnboarding")).registerApplicantOnboarding },
   { key: "seatApplications", load: async () => (await import("../routes/seatApplications")).register },
   { key: "applicationCard", load: async () => (await import("../routes/applicationCard")).register },
+  { key: "investorAccess", load: async () => (await import("../routes/investorAccess")).register as any },
 ];
 
 describe("each applicant door's module mounts the guard first", () => {
