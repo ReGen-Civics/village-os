@@ -477,3 +477,43 @@ describe.skipIf(!DB_CONFIGURED)("the canvas moon", () => {
     expect(r.json.mayOffer).toBe(false);
   });
 });
+
+/*
+ * ANSWERING A FORM IS A PERSON'S ACT (30 Nov 2026), through the built server. The route can let a member in and pay
+ * for accepted work, so an agent account is refused on its own sign-in whatever title it holds, and a write sent
+ * through the connector is refused even from the founder's own session. The row does not move on either refusal.
+ */
+describe.skipIf(!DB_CONFIGURED)("answering a form is a person's act", () => {
+  it("refuses an agent account and a connector write, and a person's own press still answers it", async () => {
+    const sent = await call("POST", "/api/forms/submit", {
+      type: "work-with-us",
+      data: { name: "Alder Works", email: `alder-${PORT}@example.test`, offer: "We would like to help with the water." },
+    }, "");
+    expect(sent.status, sent.text).toBe(200);
+    const id = String(sent.json.id);
+    const statusOf = async () => ((await call("GET", "/api/admin/submissions")).json as any[]).find((s) => s.id === id)?.status;
+
+    // An agent account with the admin title: refused by name, on its own sign-in.
+    const agent = await register("Moss Ledger", "revisit-moss-agent");
+    await pool.query("UPDATE users SET is_agent = 1, role = 'admin' WHERE id = ?", [agent.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const byAgent = await call("PUT", `/api/admin/submissions/${id}/status`, { status: "accepted" }, agent.token);
+    expect(byAgent.status, byAgent.text).toBe(403);
+    expect(byAgent.json?.error).toBe("agent_account");
+    expect(await statusOf()).toBe("new");
+
+    // The founder's own session, marked as the connector: a write through it is a person's, so it is refused.
+    const viaConnector = await fetch(`${BASE}/api/admin/submissions/${id}/status`, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${founderToken}`, "x-village-connector": "1" },
+      body: JSON.stringify({ status: "accepted" }),
+    });
+    expect(viaConnector.status).toBe(403);
+    expect((await viaConnector.json())?.error).toBe("person_only");
+    expect(await statusOf()).toBe("new");
+
+    // Control: the founder's own press answers it.
+    const byPerson = await call("PUT", `/api/admin/submissions/${id}/status`, { status: "declined" });
+    expect(byPerson.status, byPerson.text).toBe(200);
+    expect(await statusOf()).toBe("declined");
+  });
+});

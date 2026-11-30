@@ -1,0 +1,184 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a save that failed"
+msgid "The plans were not saved. Nothing changed."
+msgstr "Los planes no se guardaron. No cambió nada."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button on a plan"
+msgid "Change"
+msgstr "Cambiar"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: under who may see it"
+msgid "Investors never see a capital plan here."
+msgstr "Los inversionistas nunca ven aquí un plan de capital."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after the board door"
+msgid "the founding team's own links, kept on the Stage."
+msgstr "los enlaces propios del equipo fundador, guardados en el Escenario."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a read that failed"
+msgid "The plans could not be read just now."
+msgstr "No se pudieron leer los planes en este momento."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: the form's heading"
+msgid "Change a plan"
+msgstr "Cambiar un plan"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after a plan was taken out"
+msgid "Taken out: {0}."
+msgstr "Quitado: {0}."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button on a plan"
+msgid "Take out"
+msgstr "Quitar"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, a page: links to the village's own planning documents"
+msgid "Capital plans"
+msgstr "Planes de capital"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: the form's heading"
+msgid "Add a plan"
+msgstr "Agregar un plan"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a choice"
+msgid "Who may see it"
+msgstr "Quién puede verlo"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: the list's heading"
+msgid "The plans"
+msgstr "Los planes"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after a plan was added"
+msgid "Added: {0}."
+msgstr "Agregado: {0}."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button"
+msgid "Add a plan"
+msgstr "Agregar un plan"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after the economics door"
+msgid "what comes in, goes out and is held, in one view."
+msgstr "lo que entra, sale y se tiene, en una sola vista."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: above the save button"
+msgid "Saving changes only this list. Nothing is sent and no value moves. You can undo it."
+msgstr "Guardar cambia solo esta lista. No se envía nada y no se mueve ningún valor. Puedes deshacerlo."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after a plan was changed"
+msgid "Saved: {0}."
+msgstr "Guardado: {0}."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: while reading"
+msgid "Reading the plans."
+msgstr "Leyendo los planes."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: the page heading"
+msgid "Capital plans"
+msgstr "Planes de capital"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button"
+msgid "Save the plan"
+msgstr "Guardar el plan"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: when a plan was last saved and by whom"
+msgid "Last saved {0}, by {1}."
+msgstr "Guardado por última vez el {0}, por {1}."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a field"
+msgid "A line about it (optional)"
+msgstr "Una línea sobre él (opcional)"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: who may see a plan"
+msgid "Admins only"
+msgstr "Solo administradores"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: the lede"
+msgid "The village's own planning documents. Each link opens in a new tab and is shown only to the people chosen for it. The figures stay in the documents."
+msgstr "Los documentos de planificación propios de la aldea. Cada enlace se abre en una pestaña nueva y solo lo ven las personas elegidas para él. Las cifras se quedan en los documentos."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a button after a failed read"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: after Undo"
+msgid "Put back as it was."
+msgstr "Se dejó como estaba."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a door"
+msgid "The board's working documents"
+msgstr "Los documentos de trabajo de la junta"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a field"
+msgid "Title"
+msgstr "Título"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: an empty list, for someone who may add"
+msgid "No plan is linked yet. Add the first one with its title and link."
+msgstr "Todavía no hay ningún plan enlazado. Agrega el primero con su título y su enlace."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: an empty list"
+msgid "No plan is linked for you yet."
+msgstr "Todavía no hay ningún plan enlazado para ti."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: who may see a plan"
+msgid "Everyone the Store opens for"
+msgstr "Todas las personas para quienes se abre el Almacén"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a field"
+msgid "Link, starting https://"
+msgstr "Enlace, que empiece con https://"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a heading for doors to related pages"
+msgid "Beside these"
+msgstr "Junto a estos"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+msgctxt "the Store, Capital plans: a door"
+msgid "The village's economics"
+msgstr "La economía de la aldea"

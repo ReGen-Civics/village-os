@@ -56,6 +56,7 @@ import { deletePortalEntriesFor, insertPortalEntry, insertPortalView, journeysFo
 import { brevoOn, removeFromBrevo, syncToBrevo, type BrevoDeps } from "../lib/portalSync";
 import { csvCell } from "./commsPeople";
 import { languageForAddress } from "../lib/mailLanguage";
+import { welcomesPeople } from "../lib/onboardingRole";
 
 export { ENTRANCE_PASS_CARD } from "../lib/entrance";
 // Re-exported so server/index.ts takes the Integrations card and the page test (for the sitemap) on the same line as `register`.
@@ -440,8 +441,26 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     return rows.map((e) => ({ ...e, journey: journeys.get(emailKeyOf(e.email)), views: views.get(e.id) ?? [] }));
   };
 
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE READS WHO IS ASKING TO COME IN (Rye, 30 Nov 2026, to "May holders of the onboarding
+   * role read the list of people applying from outside (today it asks intake.moderate)?": "Go with the rest of your
+   * suggestions", a yes). The same predicate the open proposals desk uses (server/lib/onboardingRole.ts
+   * `welcomesPeople`: a person holding the onboarding role now, never an agent account (`onboardingPeople` drops them),
+   * never through the connector or an agent token), until #1989 moves both reads into the one gate. Reading only: the
+   * export and every act on an entry still ask their own powers.
+   */
+  const welcomer = async (req: Request): Promise<boolean> => {
+    try {
+      const me = await deps.authedUser(req);
+      if (me?.id == null) return false;
+      return await welcomesPeople(req, deps.getPool(), me);
+    } catch {
+      return false;
+    }
+  };
+
   app.get("/api/admin/entrance/entries", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomer(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     res.setHeader("Cache-Control", "no-store");
     res.json({ entries: await entriesFor(req), emailList: brevoOn(deps.brevo) });
   });

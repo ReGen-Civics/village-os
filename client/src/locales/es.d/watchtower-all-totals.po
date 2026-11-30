@@ -1,0 +1,114 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: every application in the process, the Gate board's total"
+msgid "Everyone applying"
+msgstr "Todas las personas que aplican"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: a broken connection or failed letters waiting on you"
+msgid "Mail troubles"
+msgstr "Problemas del correo"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, everyone applying: the Gate board's total"
+msgid "{n, plural, one {# applying} other {# applying}}"
+msgstr "{n, plural, one {# aplica} other {# aplican}}"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, everyone applying: its line"
+msgid "Everyone in the process, as the Gate's board counts them."
+msgstr "Todas las personas en el proceso, como las cuenta el tablero del Portal."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a lantern: a queue here did not load"
+msgid "A queue here did not load."
+msgstr "Una cola de aquí no cargó."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, everyone applying: none in the process"
+msgid "Nobody is applying now"
+msgstr "Nadie está aplicando ahora"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, the page's lede, now with every total"
+msgid "Every total the garden keeps, by building. Each is read fresh from its own building. Press one to go there and act on it."
+msgstr "Cada total que guarda el jardín, por edificio. Cada uno se lee al momento de su propio edificio. Toca uno para ir allí y actuar."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Tower's lantern, decisions waiting there"
+msgid "Waiting in the Tower"
+msgstr "Esperando en la Torre"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, mail troubles: what they are"
+msgid "A broken connection or letters that failed."
+msgstr "Una conexión rota o cartas que fallaron."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Hall's lantern, decisions waiting there"
+msgid "Waiting in the Hall"
+msgstr "Esperando en el Salón"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a lantern: a queue here did not load and none that loaded holds a decision"
+msgid "How many wait here is unknown"
+msgstr "No se sabe cuántas esperan aquí"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Store's lantern, decisions waiting there"
+msgid "Waiting in the Store"
+msgstr "Esperando en el Almacén"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a lantern: decisions waiting here"
+msgid "{n, plural, one {# decision waits here} other {# decisions wait here}}"
+msgstr "{n, plural, one {# decisión espera aquí} other {# decisiones esperan aquí}}"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a lantern: no decision waits here"
+msgid "Nothing waits here"
+msgstr "Nada espera aquí"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, mail troubles: none waits on this person"
+msgid "Nothing waits on you"
+msgstr "Nada te espera"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, the road: what still holds the vote back"
+msgid "{holds, plural, one {# thing still holds the vote back.} other {# things still hold the vote back.}}"
+msgstr "{holds, plural, one {# cosa aún detiene la votación.} other {# cosas aún detienen la votación.}}"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Fire's lantern, decisions waiting there"
+msgid "Waiting at the Fire"
+msgstr "Esperando en el Fuego"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Greenhouse's lantern, decisions waiting there"
+msgid "Waiting in the Greenhouse"
+msgstr "Esperando en el Invernadero"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a tile: when its number was read"
+msgid "Read at {at}"
+msgstr "Leído a las {at}"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a lantern: a floor, a queue here did not load"
+msgid "{n, plural, one {At least # decision waits here} other {At least # decisions wait here}}"
+msgstr "{n, plural, one {Al menos # decisión espera aquí} other {Al menos # decisiones esperan aquí}}"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, a vital: the Gate's lantern, decisions waiting there"
+msgid "Waiting at the Gate"
+msgstr "Esperando en el Portal"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+msgctxt "the Sun Watchtower, mail troubles: how many wait on this person"
+msgid "{n, plural, one {# waits on you} other {# wait on you}}"
+msgstr "{n, plural, one {# te espera} other {# te esperan}}"

@@ -366,6 +366,43 @@ export const MOVE_NEEDS_A_VOTE =
   "Moving a power the village holds to a different role is the village's decision, not an administrator's. " +
   "Open a power_transfer ballot (POST /api/governance/power-transfers) naming the role, and let the whole roll vote on it.";
 
+/**
+ * A GROUP'S POWERS KEEP THE VILLAGE'S HOLDINGS.
+ *
+ * `capability_holding` names the role that looks after a power for the
+ * village. The gate lets that role's holders act on it because the role
+ * CARRIES the key. Taking the key off the role through the group's power list
+ * (`PUT /api/admin/roles/:id/capabilities`) would leave the holding row in
+ * place, naming a role that can no longer act, so nobody could act on it but
+ * a founder breaking the glass, and the village would have moved a power by
+ * an admin edit with no vote. Moving a holding is a `power_transfer` vote and
+ * returning one is a `power_return` vote, so the group's list keeps every key
+ * it holds for the village until one of those has carried.
+ *
+ * Pure: the caller reads the holdings (`capabilityHoldings`) and passes them.
+ */
+export function holdingsARemovalWouldStrand(
+  roleId: string,
+  removed: readonly string[],
+  holdings: ReadonlyArray<Pick<CapabilityHoldingRow, "capability" | "holderRoleId">>,
+): string[] {
+  const gone = new Set(removed);
+  return holdings.filter((h) => h.holderRoleId === roleId && gone.has(h.capability)).map((h) => h.capability);
+}
+
+/** The 409 the group's power list answers when the edit would take off a key this group holds for the village. */
+export function groupKeepsHoldingsRefusal(groupName: string, stranded: readonly string[], sayWhat: (cap: string) => string) {
+  const what = stranded.map(sayWhat).join(", and ");
+  return {
+    error:
+      `${groupName} looks after this for the village: ${what}. So this group keeps that power, and nothing has changed. ` +
+      "To take it off, first move it to another role with a power_transfer vote, or return it to the admin panel with a power_return vote, " +
+      "then edit the group's powers again.",
+    villageHolds: [...stranded],
+    ballotRoutes: ["/api/governance/power-transfers", "/api/governance/power-returns"],
+  };
+}
+
 /** The 409 both admin holding doors answer when the village holds the power and nobody broke the glass. */
 export function villageHoldsRefusal(
   holding: Pick<CapabilityHoldingRow, "holderRoleId" | "holderRoleName">,

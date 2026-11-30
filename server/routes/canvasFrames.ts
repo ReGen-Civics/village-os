@@ -266,6 +266,32 @@ export const SET_ASIDE_NEEDS_A_NOTE = "Say in a sentence why this is set aside. 
 /** A suggestion somebody else is deciding at this moment. */
 export const BEING_DECIDED = "Somebody is deciding this suggestion right now. Look again in a moment.";
 
+/**
+ * A RESPONSE THE GATE ANSWERS INTO WHILE A PROPOSAL'S LOCK IS HELD, written only after the lock is released.
+ *
+ * `guardCapability` writes its own refusal, and an adopt or a decline asks it inside
+ * `withNamedLock`. Answered there, the refusal reached the person while the lock was still
+ * held, and their next press on the same suggestion found the lock taken and was told
+ * BEING_DECIDED: on a loaded CI runner, a member's 403 and then the story's holder's adopt
+ * met exactly that (canvasFrames.test.ts, 27 and 30 Nov 2026). The gate is unchanged; only
+ * the moment its answer is sent moves, the way every other answer here is already sent.
+ */
+export function heldAnswer(): { res: Response; answer: () => { status: number; body: Record<string, unknown> } } {
+  let status = 500;
+  let body: Record<string, unknown> = { error: "The gate refused without saying why." };
+  const res = {
+    status(s: number) {
+      status = s;
+      return res;
+    },
+    json(b: Record<string, unknown>) {
+      body = b;
+      return res;
+    },
+  };
+  return { res: res as unknown as Response, answer: () => ({ status, body }) };
+}
+
 /** The closing words' vote (D6), which a canvas suggestion is pointed to after the Birthing (D3). */
 export const CLOSING_CHANGE_DOOR = "/api/governance/closing-policy-changes";
 
@@ -1038,8 +1064,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const run = await withNamedLock(pool, `canvas-proposal:${first.id}`, async () => {
       const p = await canvasProposalById(pool, first.id);
       if (!p || p.status !== "open") return { status: 409, body: { error: `This suggestion was already ${p?.status ?? "removed"}.` } };
-      const effect = await adopt(req, res, user, p);
-      if (effect === "answered") return "answered" as const;
+      // A refusal the gate writes is held until the lock is released (heldAnswer).
+      const held = heldAnswer();
+      const effect = await adopt(req, held.res, user, p);
+      if (effect === "answered") return held.answer();
       if (!effect.ok) return { status: effect.status, body: effect.body };
       const moved = await decideCanvasProposal(pool, {
         // A filing hands the change to the village's vote, so it is recorded as
@@ -1058,7 +1086,6 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       };
     });
     if (!run.ran) return res.status(409).json({ error: BEING_DECIDED });
-    if (run.value === "answered") return;
     // Told once the lock is released, so a slow mailer never holds it.
     if (run.value.status === 200) await tellAuthor(first, "adopted", String(user.id), note);
     res.status(run.value.status).json(run.value.body);
@@ -1087,7 +1114,9 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         }
         if (rule.who === "the-gate" && rule.capability) {
           const refusal = rule.capability === "story.tell" ? PEN_REFUSALS.prose : PEN_REFUSALS.dial;
-          if (!(await guardCapability(req, res, rule.capability, { status: 403, body: { error: refusal } }))) return "answered" as const;
+          // A refusal the gate writes is held until the lock is released (heldAnswer).
+          const held = heldAnswer();
+          if (!(await guardCapability(req, held.res, rule.capability, { status: 403, body: { error: refusal } }))) return held.answer();
         } else if (rule.who === "live-holders") {
           if (!isHolder(user, rule)) return { status: 403, body: { error: rule.pen === "module" ? MODULE_HOLDERS_REFUSAL : PEN_REFUSALS[rule.pen] } };
         } else if (!(await isAdmin(req))) {
@@ -1110,7 +1139,6 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       return { status: 200, body: { proposal: saved ? await proposalView(req, user, saved, await penFacts()) : null } };
     });
     if (!run.ran) return res.status(409).json({ error: BEING_DECIDED });
-    if (run.value === "answered") return;
     // A withdrawal is the author's own act, and `tellAuthor` skips it.
     if (run.value.status === 200) await tellAuthor(first, "declined", String(user.id), note);
     res.status(run.value.status).json(run.value.body);
