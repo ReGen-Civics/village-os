@@ -275,6 +275,28 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(raw).not.toContain("gc-story@example.test");
   });
 
+  it("THE WALK OF 30 NOV: with no conversation set, the story never says every conversation is written up; two letters in one second keep their order", async () => {
+    const id = await confirmed("gc-walk@example.test", "Wren Walk");
+    const interviews = await q("SELECT id FROM application_interviews WHERE application_ref = ?", [id]);
+    // Two letters in the same second whose random ids sort against their order: the confirmation, then where it stands.
+    await q("DELETE FROM comms_messages WHERE idempotency_key LIKE ?", [`open-proposal:${id}:%`]);
+    for (const [mid, key] of [["m-zz", `open-proposal:${id}:confirm`], ["m-aa", `open-proposal:${id}:update:status`]] as const) {
+      await q(
+        "INSERT INTO comms_messages (id, idempotency_key, to_email, email_key, kind, origin, subject, status, skip_reason, created_at) VALUES (?, ?, ?, ?, 'essential', 'open_proposal.update', 'A letter', 'skipped', 'not_configured', '2026-11-30 09:00:00')",
+        [`${mid}-${id}`, key, "gc-walk@example.test", "gc-walk@example.test"],
+      );
+    }
+    const entries = (await timeline(id, FOUNDER.id)).body.timeline.entries as any[];
+    const ev = entries.map((e) => e.event);
+    if (interviews.length === 0) {
+      expect(ev).toContain("no_conversations");
+      expect(ev).not.toContain("conversations_done");
+    } else {
+      expect(ev).not.toContain("no_conversations");
+    }
+    expect(entries.filter((e) => e.event === "letter").map((e) => e.letter)).toEqual(["confirm", "status"]);
+  });
+
   it("a decision names the person who decided it in the story (recorded from 30 Nov 2026 on)", async () => {
     const id = await confirmed("gc-story-decided@example.test", "Dana Decided");
     const out = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);

@@ -91,6 +91,9 @@ describe("one application, inside the Gate", () => {
     expect(seen).toHaveLength(0);
     expect(panels).toHaveLength(0);
     expect(container.querySelector("[data-gate-member-application] a")?.getAttribute("href")).toBe("/role-applications/sa-77");
+    // Its story stands on this page too, as on its card (the walk of 30 Nov 2026 found the page empty), read only when opened.
+    expect(container.querySelector('[data-gate-story="sa-77"]')).not.toBeNull();
+    expect(seen).toHaveLength(0);
     unmount();
     render(<ApplicationPath appRef={undefined} />);
     expect(screen.getByRole("alert").textContent).toContain("This address names no application.");

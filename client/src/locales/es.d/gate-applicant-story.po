@@ -527,3 +527,9 @@ msgstr "{by} quitó un comentario de la tarjeta."
 msgctxt "admin gate story"
 msgid "{by} removed a conversation note."
 msgstr "{by} quitó una nota de conversación."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "No conversation is set for this role, so the review went straight on."
+msgstr "No hay ninguna conversación fijada para este rol, así que la revisión siguió adelante."
