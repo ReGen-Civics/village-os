@@ -28,6 +28,7 @@ export const TIMELINE_EVENTS = [
   "conversation_written",
   "conversation_skipped",
   "conversations_done",
+  "no_conversations",
   "stepped_out",
   "conversation_note",
   "shortlisted",

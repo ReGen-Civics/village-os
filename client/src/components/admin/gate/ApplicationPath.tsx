@@ -46,12 +46,16 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
           <CardTimeline key={`story-${version}`} cardRef={id} first="" />
           <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
         </>
-      ) : memberPage ? (
-        <p className="gate-note" data-gate-member-application="">
-          <Trans context="admin gate, a member's application not drawn here yet">
-            A member's application opens on its own page for now. <a className="gate-open" href={memberPage}>Open it</a>
-          </Trans>
-        </p>
+      ) : memberPage && appRef ? (
+        <>
+          <p className="gate-note" data-gate-member-application="">
+            <Trans context="admin gate, a member's application not drawn here yet">
+              A member's application opens on its own page for now. <a className="gate-open" href={memberPage}>Open it</a>
+            </Trans>
+          </p>
+          {/* Its story here too, as on its card (the walk of 30 Nov 2026 found this page empty without it). */}
+          <CardTimeline cardRef={appRef.startsWith("sa-sa-") ? appRef.slice(3) : appRef} first="" />
+        </>
       ) : (
         <p className="gate-note" role="alert"><Trans context="admin gate, an address that names no application">This address names no application. Go back to Coming in and open one.</Trans></p>
       )}
