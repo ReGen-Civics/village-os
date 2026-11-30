@@ -19,7 +19,18 @@ export { i18n as firePlaceRuntime } from "@lingui/core";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
-  views: [{ key: "today", label: msg({ message: "Today", context: "the Fire, a page: what needs you now" }) }],
+  views: [
+    { key: "today", label: msg({ message: "Today", context: "the Fire, a page: what needs you now" }) },
+    // The Hall's review views, woven in as they are (6B step 4; Rye, 29 Nov 2026: "the Fire weaves in everything that's
+    // in the Hall right now"). Same words and same catalogue entries as the Hall's, so no new translation. Declaring
+    // them here is what turns on their aliases from the Hall's addresses (shared/gardenHomes.ts).
+    { key: "waiting", label: msg({ message: "Waiting", context: "admin garden, the Hall's view: what waits on you" }) },
+    { key: "held", label: msg({ message: "Held", context: "admin garden, the Hall's view: held suggestions" }) },
+    { key: "decided", label: msg({ message: "Decided", context: "admin garden, the Hall's view: what was decided" }) },
+    { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }) },
+    { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }) },
+    { key: "decisions", label: msg({ message: "Decisions", context: "admin garden, the Hall's view: the village's decisions" }) },
+  ],
   first: "today",
   subtitle: msg({ message: "Today: what needs you now", context: "the Fire, the line under its name" }),
 };

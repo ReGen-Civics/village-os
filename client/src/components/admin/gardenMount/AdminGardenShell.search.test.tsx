@@ -56,7 +56,14 @@ describe("Admin search finds the garden's places", () => {
     const dialog = await find(name);
     await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain(name));
     await userEvent.keyboard("{Enter}");
-    // Every place declares pages of its own, so its door is its first page.
+    // A place that declares pages of its own opens its first page. The Hall's review views moved to the Fire (6B
+    // step 4) and are hidden there, so the Hall has none to show until its organisation views land: it opens its door
+    // page among its old tabs, in the Hall.
+    if (key === "hall") {
+      expect(firstView(key)).toBeNull();
+      expect(window.location.search).toMatch(/^\?tab=[a-z-]+$/);
+      return;
+    }
     expect(firstView(key), `${key} declares a first page`).toBeTruthy();
     expect(window.location.pathname + window.location.search).toBe(viewAddress(key, firstView(key)!));
   });

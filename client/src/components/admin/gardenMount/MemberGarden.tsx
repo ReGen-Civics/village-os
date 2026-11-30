@@ -14,6 +14,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { VIEW_HOMES } from "@shared/gardenHomes";
 import { lazyPart, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
@@ -37,7 +38,9 @@ export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void 
  */
 export function MemberPlaceViews({ view }: { view: OpenView }) {
   const { t, i18n } = useLingui();
-  const views = viewsOf(view.place);
+  // A view hidden because it moved to a place this person cannot open yet (the Hall's review views, now the Fire's:
+  // 6B step 4, until Rye's Q12 opens the Fire to them) keeps its button here, so a holder keeps every press they had.
+  const views = viewsOf(view.place, true).filter((v) => !v.hidden || VIEW_HOMES.some((r) => r.from === `${view.place}:${v.key}`));
   if (views.length < 2) return null;
   const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   return (
