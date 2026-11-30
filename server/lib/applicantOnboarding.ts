@@ -196,7 +196,7 @@ export async function answerShortlist(deps: ReviewDeps, ref: string, viewerId: s
     await openAfterShortlist(deps, ref);
     const staged = await deps.tellApplicant?.stage?.(ref);
     // The default track's first conversation has waited, open, for this yes; its link goes now (`mayBookOf`).
-    if (!staged && reviewStageOf(steps) === null) await tellBookingAfterShortlist(deps, ref).catch((e) => console.warn(`[onboarding] the booking letter for ${ref} did not go`, e));
+    if (!staged && reviewStageOf(steps) === null) await tellBookingAfterShortlist(deps, ref).catch((e) => console.warn("[onboarding] the booking letter did not go for %s", ref, e));
   }
   return { ok: true, answer };
 }
