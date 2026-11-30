@@ -69,7 +69,7 @@ describe("a coming-soon role: the waitlist first, and an early application", () 
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBe(kept);
     fireEvent.click(screen.getByRole("button", { name: "Apply early for Gate Keeper" }));
     expect(await screen.findByRole("heading", { level: 1, name: /^Apply: Gate Keeper/ })).toBeTruthy();
-    expect(document.querySelector("[data-early-application]")?.textContent).toMatch(/apply early if you feel/);
+    expect(document.querySelector("[data-early-application]")?.textContent).toMatch(/make an early proposal if you feel/);
     // The draft is read back into the form, never cleared.
     await waitFor(() => expect((document.getElementById("propose-why") as HTMLTextAreaElement).value).toBe("Kept from before"));
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("Kept from before");

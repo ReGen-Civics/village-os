@@ -80,7 +80,7 @@ export default function LeadBuilds({ leadName, roles, onOpen }: { leadName: stri
               </span>
               {r.recruiting && (
                 <Link href={applyHrefForRole(r.id)} className={`shrink-0 ${BTN_SECONDARY}`} data-apply-role={r.id}>
-                  {t({ message: "Apply", context: "a held role that is still recruiting: apply to join it" })}
+                  {t({ message: "Make a proposal", context: "a held role that is still recruiting: make a proposal to join it" })}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               )}

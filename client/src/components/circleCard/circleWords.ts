@@ -56,7 +56,7 @@ const M = {
   seeCardOfMany: msg({ message: "See the card of holder {i} of {role}", context: "circle card, see card of one of several holders" }),
   seeCardOfOne: msg({ message: "See the card of the holder of {role}", context: "circle card, see card of the one holder" }),
   roleDetails: msg({ message: "About this role", context: "circle card, role details" }),
-  apply: msg({ message: "Apply for this role", context: "circle card, apply" }),
+  apply: msg({ message: "Make a proposal for this role", context: "circle card, make a proposal" }),
   heldBy: msg({ message: "Held by {names}", context: "circle card, held by" }),
   holdersPrivate: msg({ message: "Sign in to open the holders' cards.", context: "circle card, holders private" }),
   valueLine: msg({ message: "{value}: {practice}", context: "circle card, value line" }),

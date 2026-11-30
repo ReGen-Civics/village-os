@@ -159,10 +159,10 @@ describe("several roles in one application (the lead, 17 Nov 2026)", () => {
   it("EARLY (the lead, 20 Nov 2026): a coming-soon role is added from under the picker, or by a link, as an early application on its own terms", async () => {
     await fillToTerms("/propose-a-role?role=r-gate");
     const notYet = document.querySelector("[data-roles-not-open]") as HTMLElement;
-    expect(notYet.textContent).toContain("You can apply early if you feel you're a particularly strong fit.");
+    expect(notYet.textContent).toContain("You can make an early proposal if you feel you're a particularly strong fit.");
     // The waitlist comes first, then the early way.
     const links = Array.from(notYet.querySelectorAll("a, button")).map((e) => e.textContent);
-    expect(links).toEqual(["Join the waitlist for Bee Keeper", "Apply early for Bee Keeper"]);
+    expect(links).toEqual(["Join the waitlist for Bee Keeper", "Make an early proposal for Bee Keeper"]);
     fireEvent.click(notYet.querySelector('[data-apply-early="r-bees"]') as HTMLElement);
     expect(await screen.findByLabelText("Your commitment: Bee Keeper")).toBeTruthy();
     expect(document.querySelector('[data-more-role="1"] [data-more-role-early]')?.textContent).toMatch(/An early application/);

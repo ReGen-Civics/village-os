@@ -168,7 +168,7 @@ export default function MoreRoles({
                 </a>
                 {extras.length + 1 < max && (
                   <button type="button" className={BTN_NOTICE} onClick={() => add(r.id)} data-apply-early={r.id}>
-                    {t({ message: `Apply early for ${r.name}`, context: "founding application, add a coming-soon role as an early application" })}
+                    {t({ message: `Make an early proposal for ${r.name}`, context: "founding application, add a coming-soon role as an early proposal" })}
                   </button>
                 )}
               </li>
