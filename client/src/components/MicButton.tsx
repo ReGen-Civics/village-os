@@ -158,23 +158,27 @@ export default function MicButton({
   onTextRef.current = onText;
 
   // THE SERVER'S DOOR (components/form/dictation.ts): the application's inside the application, else a signed-in
-  // person's. Asked once a page whether it writes words down; until it answers, the browser's engine is what there is.
+  // person's. Asked once a page whether it writes words down, and only when it matters: as a finger or a pointer comes
+  // to the button, or it takes focus, or it is pressed. A box that is only drawn asks nothing (a page's own requests
+  // stay its own). Firefox is the one exception: with no engine at all, the answer decides whether a mic is drawn.
   const door = useContext(DictationDoorContext);
   const token = door ? null : signInToken();
   const path = door ? APPLICATION_WORDS_PATH : token ? PERSON_WORDS_PATH : null;
-  const [serverOn, setServerOn] = useState(false);
-  useEffect(() => {
-    if (!path) return setServerOn(false);
-    let live = true;
-    void serverWritesDown(path, token).then((on) => {
-      if (live) setServerOn(on);
-    });
-    return () => {
-      live = false;
-    };
-  }, [path, token]);
+  const [serverOn, setServerOn] = useState<boolean | null>(path ? null : false);
   const [recordable] = useState(canRecord);
-  const serverFirst = Boolean(path) && serverOn && recordable;
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+  const askServer = async (): Promise<boolean> => {
+    if (!path || !recordable) return false;
+    const on = await serverWritesDown(path, token);
+    if (alive.current) setServerOn(on);
+    return on;
+  };
+  useEffect(() => {
+    if (!SR && path && recordable) void askServer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, token]);
+  const serverFirst = Boolean(path) && serverOn === true && recordable;
   const silent = useSyncExternalStore(onEngineSilent, engineSilent, () => false);
   const [go, setGo] = useState(0);
   const [halt, setHalt] = useState(0);
@@ -238,11 +242,12 @@ export default function MicButton({
     setProblem("silent");
   };
 
-  const press = () => {
+  const press = async () => {
     if (recording) return setHalt((n) => n + 1);
     if (listening) return stop();
     // The server first, wherever it writes words down and (inside the application) the applicant left the switch on.
-    if (serverFirst && (door?.allowed?.() ?? true)) return recordForServer();
+    const on = serverOn ?? (await askServer());
+    if (path && on && recordable && (door?.allowed?.() ?? true)) return recordForServer();
     if (!SR || silent) return setProblem("silent");
     start();
   };
@@ -352,8 +357,11 @@ export default function MicButton({
     <span ref={host} className="relative inline-flex shrink-0">
       <button
         type="button"
-        onClick={press}
+        onClick={() => void press()}
         onKeyDown={onKeyDown}
+        // Ask the server ahead of the press, so the press itself never waits.
+        onPointerEnter={() => void (serverOn === null && askServer())}
+        onFocus={() => void (serverOn === null && askServer())}
         disabled={disabled}
         aria-label={fieldName ? `${label}: ${fieldName}` : label}
         aria-pressed={busy}

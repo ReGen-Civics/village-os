@@ -216,6 +216,19 @@ describe("the server first, wherever the village writes words down", () => {
     }
   });
 
+  it("drawing the boxes asks nothing: a page's own requests stay its own until the mic is reached for", async () => {
+    window.localStorage.setItem(TOKEN_KEY, "member-token");
+    const { MicButton, DictationDoorContext } = await load();
+    threeBoxes(MicButton, {});
+    await act(async () => {});
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={() => {}} />)}</>);
+    await act(async () => {});
+    expect(gets).toEqual([]);
+    // Reaching for one asks its door, once.
+    await act(async () => fireEvent.pointerEnter(mic("name")));
+    expect(gets).toEqual([["/api/voice/dictate", "Bearer member-token"]]);
+  });
+
   it("the first such recording on a page says where the sound goes", async () => {
     const { MicButton, DictationDoorContext } = await load();
     render(<>{appDoor(DictationDoorContext)(<MicButton onText={() => {}} />)}</>);
@@ -293,7 +306,7 @@ describe("the server first, wherever the village writes words down", () => {
     const { MicButton, DictationDoorContext } = await load();
     render(<>{appDoor(DictationDoorContext)(<MicButton onText={() => {}} />)}</>);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button"));
+    await act(async () => fireEvent.click(screen.getByRole("button")));
     expect(engines).toHaveLength(1);
     await act(async () => engines[0].onend?.());
     expect(screen.getByRole("status").textContent).toContain("speech service didn't answer");
@@ -305,7 +318,7 @@ describe("the server first, wherever the village writes words down", () => {
     const { MicButton, DictationDoorContext } = await load();
     render(<>{appDoor(DictationDoorContext, () => false)(<MicButton onText={() => {}} />)}</>);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button"));
+    await act(async () => fireEvent.click(screen.getByRole("button")));
     expect(engines).toHaveLength(1);
     await act(async () => engines[0].onend?.());
     expect(recorders).toHaveLength(0);
