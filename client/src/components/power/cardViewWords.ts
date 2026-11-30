@@ -48,6 +48,7 @@ export const CARD_VIEW_MIRROR: WordMirror<typeof CARD_VIEW_WORDS> = {
   firstConversation: (words) => msg({ message: `First conversation: ${words}`, context: "role card rows: how it is filled" }),
   consentedBy: (circle) => msg({ message: `Paid roles are consented by ${circle}`, context: "role card rows: how it is filled" }),
   conversationsInAll: (total) => msg({ message: `${total} of conversations in all`, context: "role card rows: how it is filled, the total time" }),
+  bookingAfterShortlist: msg({ message: "Once you are shortlisted, we send you a link to book each conversation.", context: "role card rows: how it is filled, when the booking link comes" }),
 };
 
 /** The rows' words in `i18n`'s language, for code outside a component. */

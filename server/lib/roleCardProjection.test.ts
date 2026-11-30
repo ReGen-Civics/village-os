@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PUBLIC_PAY_KEYS } from "../../shared/rolePublicPay";
 import type { OrgAssignment, OrgRole } from "./orgChart";
-import { orgSeatTier, projectSeat, type SeatProjectionCtx } from "./seatProjection";
+import { orgSeatTier, projectSeat, projectSeats, type SeatProjectionCtx } from "./seatProjection";
 import { gateOf } from "./roleCardProjection";
 import { loadVariables } from "./variables";
 
@@ -169,14 +169,17 @@ describe("the card's parameters", () => {
     expect((gatedSeat.card as any).gated).toBe(true);
   });
 
-  it("names how each conversation is booked from the interviewing role's own setting, never the role's own link field", () => {
-    const booking = new Map<string, string | null>([["human-ops", "https://cal.example.org/ops"], ["visionary", "whatsapp"]]);
-    const c = projectSeat(role(), held, VISITOR, { ...ctx, roleBooking: booking }).card as Record<string, any>;
-    expect(c.conversations.map((s: any) => s.booking)).toEqual([{ kind: "link", url: "https://cal.example.org/ops" }, { kind: "note" }]);
-    expect(c).not.toHaveProperty("bookingUrl");
-    // Control: with no setting on the interviewing roles, no step carries a booking.
-    const none = projectSeat(role(), held, VISITOR, { ...ctx, roleBooking: new Map() }).card as Record<string, any>;
-    expect(none.conversations.some((s: any) => "booking" in s)).toBe(false);
+  it("NO BOOKING LINK ON A PUBLIC CARD: each conversation by name, role and length, never how to book it (the lead, 30 Nov 2026)", () => {
+    // The interviewing roles hold booking pages; a stranger reading the cards gets none of them.
+    const roles = [role(), { ...role(), id: "human-ops", name: "Human Ops", bookingUrl: "https://cal.example.org/ops" }, { ...role(), id: "visionary", name: "Visionary Channel", bookingUrl: "https://wa.me/15550001111" }];
+    const seats = projectSeats(roles, [], VISITOR, ctx);
+    const c = seats.find((x) => x.id === role().id)!.card as Record<string, any>;
+    expect(c.conversations.length).toBeGreaterThan(0);
+    for (const s of c.conversations) {
+      expect(s).not.toHaveProperty("booking");
+      expect(s.roleName === null || typeof s.roleName === "string").toBe(true);
+    }
+    expect(JSON.stringify(seats)).not.toMatch(/cal\.example\.org|wa\.me/);
   });
 });
 

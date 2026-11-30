@@ -3,7 +3,7 @@
  * THE ROLE CARD'S LAYOUT (the lead, Anchor session of 19 Nov 2026): bullets with bold labels, "What {village}
  * needs from you" with the village's shared lines first, Deliverables as a timeline with its text list, the
  * village's sessions first under Rhythm, Bring me beside Decides, what goes to the circle, "Once you're
- * selected" (the card's own steps, else the village's), and each conversation's booking on How you're chosen.
+ * selected" (the card's own steps, else the village's), and each conversation on How you're chosen, with no booking link.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -128,13 +128,11 @@ describe("the role card's layout", () => {
     expect(within(own).getByTestId("onboarding").textContent).not.toContain("Village step one");
   });
 
-  it("shows each conversation's booking, a WhatsApp note with no number", async () => {
+  it("names each conversation and offers no booking link: it comes after a shortlist (the lead, 30 Nov 2026)", async () => {
     const card = await openCard();
-    const book = card.querySelector('[data-card-booking="link"]') as HTMLAnchorElement;
-    expect(book.getAttribute("href")).toBe("https://cal.example.org/ops");
-    expect(book.textContent).toBe("Book a time");
-    const note = card.querySelector('[data-card-booking="note"]')!;
-    expect(note.textContent).toBe("We'll message you on WhatsApp");
-    expect(note.textContent).not.toMatch(/\d/);
+    expect(card.querySelector("[data-card-booking]")).toBeNull();
+    expect(card.querySelector('a[href*="cal.example.org"]')).toBeNull();
+    expect(card.textContent).toContain("Human Operations Lead");
+    expect(card.textContent).toContain("Once you are shortlisted, we send you a link to book each conversation.");
   });
 });
