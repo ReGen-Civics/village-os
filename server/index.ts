@@ -1,6 +1,7 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
+import { applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
@@ -7798,7 +7799,10 @@ async function startServer() {
   // Admin: move a submission along its pipeline. Accepting a proposal folds it
   // into the game for a matching member (contribution + Gratitude + pulse).
   const SUBMISSION_STATUSES = ["new", "reviewing", "in-conversation", "accepted", "declined"];
-  app.put("/api/admin/submissions/:id/status", async (req, res) => {
+  // A PERSON'S ACT, ALWAYS (30 Nov 2026): accepting here can admit a member and can pay for accepted work, so an agent
+  // account (its own sign-in or token) never moves a submission and no write through the connector does, whatever
+  // title, power or full-access switch it carries. The one guard of the applicant doors holds it (server/lib/applicantDoorGuard.ts).
+  app.put("/api/admin/submissions/:id/status", applicantDoorGuard({ getPool, authedUser }), async (req, res) => {
     // 0098: `intake.moderate`. The path stays under /api/admin for continuity;
     // the gate is what changed, which is the frame `health.regen` already
     // wrote into this codebase.
