@@ -26,6 +26,7 @@ The first edition was written on 29 Nov 2026 by the coordinator that landed trai
 - **Lanes parallelise building, never verifying.** N greens on N sibling branches say nothing about the tree they merge into. That tree is tested once, by you, by pushing the composed train and reading its CI.
 - **Add lanes on cheaper models** for well-specified building. Keep the strongest model for design-heavy or judgment-heavy pieces, and for yourself.
 - **Two writers never hold the same files.** Before dispatching, build the file-to-lane table across ALL lanes, not pair by pair. Give each writing lane its own worktree.
+- **Check a claim breadth-first with read-only subagents, one set of files each,** each returning a verdict table (open, closed, not a gap) with the code that proves it. A screening by readers is a sample: read each file whole and follow the call graph. PAID: an audit of nine design notes in parallel found a gap no earlier screening had listed.
 - **Bound every loop.** A lane that has failed the same gate twice comes back to you with what it tried, and you decide.
 
 ## 3. The brief (a lane knows only what you write)
@@ -67,13 +68,18 @@ The standing lines go in every brief, word for word:
 
 ## 6. Reading CI and merging
 
-- **A green is all 13 checks at the frozen head:** verify, test 1/6 to 6/6, tests-ran-once, browser-smoke, build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL.
-  - Assert the count as a floor: jobs appear one by one, so an incomplete run reads as 7 of 7.
-  - `compose` is path-gated: it runs only when a change can touch the Docker image. On a docs-only pull request it never starts, so 12 checks all green is that pull request's green. PAID: a watcher waiting for 13 on a docs-only pull request waited for a check that was never coming. Read which checks the change could start before you set the floor.
+- **A green is every check at the frozen head:** build, verify, test 1/6 to 6/6, tests-ran-once, browser-smoke, analyze javascript-typescript and CodeQL (12), plus compose (the Docker image smoke) when the pull request touches a path `selfhost-smoke.yml` lists. A train always does, through its version bump, so a train's green is 13.
+  - Assert the count as a floor: jobs appear one by one, so an incomplete run reads as 7 of 7. Set the floor from the paths the change touches: 12 when it touches no `compose` path, 13 when it does. PAID: a watcher waiting for 13 on a docs-only pull request waited for a check that was never coming.
   - A draft's run skips everything, and that is not a green.
   - A cancelled run is not a red: a new push cancels the old run.
-- **Watch with a loop that reads the head sha and counts:** `gh pr view <n> --json headRefOid,statusCheckRollup`. Stop on the first FAILURE, or when nothing is pending and the count is 13 or more. PAID: `gh run watch`'s exit code lies, so never trust it.
-- **When a job fails, read the failing step's log** (`gh run view --job <id> --log`) before changing anything.
+- **In a cloud session GitHub's GraphQL is refused, so `gh pr view`, `gh pr list` and `gh pr merge` fail.** Use the REST API through `gh api`:
+  - checks: `gh api repos/<owner>/<repo>/commits/<head sha>/check-runs?per_page=100`;
+  - merge: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<full head sha>`, where `sha` refuses a moved head as `--match-head-commit` does;
+  - a lane's pull request: `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=main -f body=... -F draft=true`, and mark it ready with `POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`.
+  - Put these in every cloud lane's brief. PAID: the first status read of a cloud session died on a 403.
+- **Watch with a loop that reads the head sha and counts** (`gh pr view <n> --json headRefOid,statusCheckRollup` on a desktop, the check-runs read above in the cloud). Stop on the first FAILURE, or when nothing is pending and the count meets the floor. PAID: `gh run watch`'s exit code lies, so never trust it.
+- **When a job fails, read the failing step's log** (`gh run view --job <id> --log`, or `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`) before changing anything.
+  - A red shard on a change that cannot reach the failing test is a flake. Rerun only the failed jobs, once the whole run has finished (`POST repos/<owner>/<repo>/actions/runs/<id>/rerun-failed-jobs` refuses a run still going). Never push an empty commit to get a fresh run, and send the test's name to whoever owns the flake work. PAID: a docs-only pull request went red on a known 409 in a canvas test.
   - PAID: a red `compose` was a Dockerfile `COPY --chmod` that made a folder unreadable.
   - PAID: a red size gate was the first view of `/` over its ceiling by 0.4 KB.
   - PAID: a red test shard was a test that froze no clock against a date clamp.
@@ -122,6 +128,7 @@ The coordinators before you kept a private ledger on the founder's machine. You 
 - **The train's pull request body** is the record of what it carried: the pieces with their pull requests and heads, Rye's words for each, the size lines, any gate raised, and what ran. After the release, comment on the train's pull request with the version and the time it went live.
 - **Rulings and the plan** live in `docs/admin-garden/README.md` (section 0, newest first) while that work runs. A lasting rule goes into `CLAUDE.md` only on Rye's word.
 - **This repository is public.** Never write a present, unfixed weakness of a live village, a host's address, a secret, a person's private details, or a session's private prompt into a commit, a pull request or a document. `node scripts/check-public-tree.mjs` refuses some of these; your judgment covers the rest.
+- **A private note from Rye stays out of every repository,** the operations ledger included, and out of the words of a lane's brief. Keep it in your session's scratchpad. A subagent that audits a weakness reports to you alone, and a pull request that clears a public line about a weakness names no weakness: it says what the text now says.
 - **Clear working notes when their work lands** (Rye: "with instructions to clear notes when done"). A finished worklist is deleted only after each item is checked against the code (`CLAUDE.md`, "Worklists").
 
 ## 11. Housekeeping that has cost time

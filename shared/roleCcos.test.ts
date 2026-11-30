@@ -162,7 +162,7 @@ describe("how we'll know it's working: 2 to 4 measures on a new write", () => {
     for (const n of [1, 5]) {
       const r = parseSeatSettings(board(n), { newWrite: true });
       expect(r.ok, String(n)).toBe(false);
-      expect(r.problems).toEqual([{ path: "scoreboard.measures", message: MEASURES_NEW_MESSAGE }]);
+      expect(r.problems).toEqual([{ path: "scoreboard.measures", message: MEASURES_NEW_MESSAGE, code: "measuresNew", values: [] }]);
     }
     for (const n of [2, 4]) expect(parseSeatSettings(board(n), { newWrite: true }).ok, String(n)).toBe(true);
     expect(MEASURES_NEW_MESSAGE).toBe("Name 2 to 4 measures of how we'll know it's working.");
