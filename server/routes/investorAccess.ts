@@ -42,7 +42,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cookieValue, readEntry } from "../lib/entrance";
 import { entryLook } from "../repos/portalEntries";
 import { latestVerifiedEntry } from "../repos/portalVisitors";
-import { grantAccess, hasAccess, listAccess, revokeAccess, revokeAccessByKey, revokeAccessOpenedBy, type AccessHolder } from "../repos/investorAccess";
+import { accessKeyOf, grantAccess, hasAccess, listAccess, repointAccess, revokeAccess, revokeAccessByKey, revokeAccessOpenedBy, type AccessHolder } from "../repos/investorAccess";
 import { recordEvent } from "../lib/events";
 
 export interface InvestorAccessDeps {
@@ -82,6 +82,16 @@ export interface InvestorAccess {
   /** An answer was deleted on the desk: the key its acceptance opened closes with it. True when one closed. */
   answerDeleted(row: any): Promise<boolean>;
 }
+
+/** Who accepting this answer lets in: their account, or the address the entrance proved. Null for nobody. */
+function holderOfAnswer(row: any): AccessHolder | null {
+  if (!row) return null;
+  if (row.userId) return { kind: "account", userId: String(row.userId) };
+  if (row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string") return { kind: "visitor", emailKey: row.data.provenEmail };
+  return null;
+}
+
+const sameHolder = (a: AccessHolder | null, b: AccessHolder) => !!a && accessKeyOf(a) === accessKeyOf(b);
 
 export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess {
   const now = deps.now ?? (() => Date.now());
@@ -205,11 +215,7 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
    */
   async function decided(row: any, status: string, actorId: string | null) {
     if (!row || row.type !== INVESTOR_INTEREST_FORM) return null;
-    const holder: AccessHolder | null = row.userId
-      ? { kind: "account", userId: String(row.userId) }
-      : row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string"
-        ? { kind: "visitor", emailKey: row.data.provenEmail }
-        : null;
+    const holder = holderOfAnswer(row);
     const named: InvestorIdentity | null = holder ? (holder.kind === "account" ? "account" : "visitor") : null;
     if (!holder) return { letIn: null, holder: null };
     if (status === "accepted") {
@@ -252,8 +258,23 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
     res.json({ ok: true, closed: key });
   });
 
+  /*
+   * DELETING ONE ANSWER NEVER SHUTS OUT SOMEONE ANOTHER ANSWER LET IN (the coordinator, 30 Nov 2026). The key keeps the
+   * first answer that opened it (`grantAccess`), so when that answer goes and another accepted answer still names the
+   * same person, the key stays and now names that answer. Only when no accepted answer is left does the key close.
+   */
   async function answerDeleted(row: any): Promise<boolean> {
     if (!row || row.type !== INVESTOR_INTEREST_FORM) return false;
+    const holder = holderOfAnswer(row);
+    const still = holder
+      ? deps.submissions.all().find(
+          (s) => s && String(s.id) !== String(row.id) && s.type === INVESTOR_INTEREST_FORM && s.status === "accepted" && sameHolder(holderOfAnswer(s), holder),
+        )
+      : null;
+    if (still) {
+      await repointAccess(pool(), String(row.id), String(still.id));
+      return false;
+    }
     return revokeAccessOpenedBy(pool(), String(row.id));
   }
 

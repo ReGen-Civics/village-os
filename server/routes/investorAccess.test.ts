@@ -280,4 +280,33 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
     await revokeAccessOfMember(pool, "u-investor", "ana@example.test");
     expect(await keysNow()).toEqual([]);
   });
+
+  it("keeps a key another accepted answer still names when one answer is deleted, and closes it with the last", async () => {
+    const first = { id: "ans-first", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-twice", data: { identity: "account" } };
+    const second = { id: "ans-second", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-twice", data: { identity: "account" } };
+    rows.push(first, second);
+    await gate.decided(first, "accepted", "u-steward");
+    await gate.decided(second, "accepted", "u-steward");
+    const named = async () => (await pool.query<any[]>("SELECT submission_id FROM investor_access WHERE access_key = 'user:u-twice'"))[0].map((r) => String(r.submission_id)); // module-review-ok: a test reading back its own scratch schema
+    expect(await named(), "the key names the first answer that opened it").toEqual(["ans-first"]);
+    expect(await gate.answerDeleted(first)).toBe(false);
+    expect(await named(), "still open, and now naming the answer that still lets them in").toEqual(["ans-second"]);
+    rows.splice(rows.indexOf(first), 1);
+    // Control: with no other accepted answer left, deleting the last one closes the key.
+    second.status = "accepted";
+    expect(await gate.answerDeleted(second)).toBe(true);
+    expect(await named()).toEqual([]);
+    rows.splice(rows.indexOf(second), 1);
+  });
+
+  it("control: an answer moved to no does not keep the key open", async () => {
+    const kept = { id: "ans-kept", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-once", data: { identity: "account" } };
+    const refused = { id: "ans-refused", type: INVESTOR_INTEREST_FORM, status: "declined", userId: "u-once", data: { identity: "account" } };
+    rows.push(kept, refused);
+    await gate.decided(kept, "accepted", "u-steward");
+    expect(await gate.answerDeleted(kept)).toBe(true);
+    expect((await pool.query<any[]>("SELECT COUNT(*) AS n FROM investor_access WHERE access_key = 'user:u-once'"))[0][0].n).toBe(0); // module-review-ok: a test reading back its own scratch schema
+    rows.splice(rows.indexOf(kept), 1);
+    rows.splice(rows.indexOf(refused), 1);
+  });
 });

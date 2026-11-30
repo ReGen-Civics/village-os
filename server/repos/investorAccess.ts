@@ -72,10 +72,15 @@ export async function revokeAccessByKey(db: Pool, key: string): Promise<boolean>
   return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
 }
 
-/** Close the key one answer's acceptance opened, when that answer is deleted. A key another answer opened stays. */
+/** Close the key one answer's acceptance opened. The route calls it only when no other accepted answer names the person. */
 export async function revokeAccessOpenedBy(db: Pool, submissionId: string): Promise<boolean> {
   const [r] = await db.query("DELETE FROM investor_access WHERE submission_id = ?", [submissionId]);
   return Number((r as { affectedRows?: number }).affectedRows ?? 0) > 0;
+}
+
+/** The answer a key names went, and another accepted answer still lets the same person in: the key names that one now. */
+export async function repointAccess(db: Pool, fromSubmissionId: string, toSubmissionId: string): Promise<void> {
+  await db.query("UPDATE investor_access SET submission_id = ? WHERE submission_id = ?", [toSubmissionId, fromSubmissionId]);
 }
 
 /** Close a member's keys when they leave: the one on their account and the one on their proven address. */
