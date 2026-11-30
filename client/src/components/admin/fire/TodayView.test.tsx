@@ -97,3 +97,51 @@ describe("Today", () => {
     expect(opened).toEqual(["home"]);
   });
 });
+
+describe("the Fire as one list (6B step 5)", () => {
+  it("draws the vitals, the bands in the server's order, one pointer row per other place, and filters to what is due", async () => {
+    const soon = new Date(Date.now() + 24 * 3600_000).toISOString();
+    const body = {
+      ...BODY,
+      items: [
+        it_("change", 1, "/admin/review?find=C-1"),
+        { ...it_("approval", 2, "/governance/work"), lapsesAt: soon },
+        it_("task", 3, "/tasks/3"),
+        it_("form", 4, "/admin?tab=submissions"),
+        it_("cash", 5, "/governance/treasury#cash"),
+        it_("owed", 6, "/governance/treasury#owed"),
+      ],
+      sections: ["change", "approval", "task", "form", "cash", "owed"].map((source) => ({ source, state: "ok", count: 1 })),
+      counts: { decisions: 6, applications: 0, blocked: 0, unknown: [], waiting: 6 },
+      byPlace: { fire: 3, hall: 1, store: 2 },
+      bySource: { change: 1, approval: 1, task: 1, form: 1, cash: 1, owed: 1 },
+      listedSources: [],
+    };
+    serve(body);
+    const views: string[] = [];
+    const { container } = render(<TodayView onOpenTab={() => {}} onOpenView={(v) => views.push(v)} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
+    // The vitals: four wait here (the Store's two are its own), one yours, two to review, one to sign; one is due.
+    expect(container.querySelector('[data-fire-vital="waiting"]')?.textContent).toContain("4");
+    expect(container.querySelector('[data-fire-vital="waiting"]')?.textContent).toContain("1 yours, 2 to review, 1 to sign");
+    expect(container.querySelector('[data-fire-vital="due"]')?.textContent).toContain("1");
+    // The first row is the Next card; the bands hold the rest in the server's order.
+    expect(container.querySelector("[data-fire-next]")?.getAttribute("data-fire-next")).toBe("change:1");
+    const keys = (b: string) => Array.from(container.querySelectorAll(`[data-fire-band="${b}"] [data-fire-row]`)).map((e) => e.getAttribute("data-fire-row"));
+    expect(keys("review")).toEqual(["form:4"]);
+    expect(keys("sign")).toEqual(["approval:2"]);
+    expect(keys("yours")).toEqual(["task:3"]);
+    // The Store's work is one pointer row with its number, and its acts are not drawn here.
+    const pointer = container.querySelector('[data-fire-pointer="store"]');
+    expect(pointer?.textContent).toContain("2 things wait on you.");
+    expect(container.querySelector('[data-fire-row="cash:5"]')).toBeNull();
+    // The due vital is a door: the list narrows to what lapses within 48 hours.
+    fireEvent.click(container.querySelector('[data-fire-vital="due"]')!);
+    expect(container.querySelector('[data-fire-chip="due"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(Array.from(container.querySelectorAll("[data-fire-band] [data-fire-row]")).map((e) => e.getAttribute("data-fire-row"))).toEqual(["approval:2"]);
+    expect(container.querySelector("[data-fire-next]")).toBeNull();
+    // The rooms open the Fire's own views.
+    fireEvent.click(container.querySelector('[data-fire-room="held"]')!);
+    expect(views).toEqual(["held"]);
+  });
+});
