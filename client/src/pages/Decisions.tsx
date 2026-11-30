@@ -35,6 +35,7 @@
 import { gardenGate } from "@/lib/gardenGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
+import ConsentSection from "@/components/consent/ConsentSection";
 import { Link } from "wouter";
 import { PenLine, Scale } from "lucide-react";
 import Layout from "@/components/Layout";
@@ -234,6 +235,8 @@ function Decisions() {
               {/* Change requests are a kind of decision (the lead, 27 Nov 2026): the list that was /changes. With no vote
                   waiting on the reader they lead the page, so a phone opens on what a member can take part in now. */}
               {groups.mine.length === 0 ? <ChangeRequestsSection /> : null}
+              {/* Asked of the anchor circle between meetings (docs/CIRCLE_CONSENT_DESIGN.md). It shows what waits on the reader itself. */}
+              <ConsentSection />
 
               {/* No ballot has ever run here, open or closed (UNFINISHED-AREAS 13): the area is coming, said plainly. */}
               {ballots.length === 0 && (

@@ -1,0 +1,579 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: back to the board"
+msgid "Back to the decisions"
+msgstr "Volver a las decisiones"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a row's state"
+msgid "Closes {closes}"
+msgstr "Cierra el {closes}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page, eyebrow"
+msgid "Asked of {0}"
+msgstr "Consulta a {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the message has not reached them"
+msgid "not reached, so silence does not count"
+msgstr "no le llegó, así que el silencio no cuenta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: who sent it"
+msgid "From the {0} role"
+msgstr "Desde el rol {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: answered by the person's own assistant"
+msgid "through their assistant"
+msgstr "por medio de su asistente"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a round's outcome"
+msgid "Not settled in its window"
+msgstr "No se resolvió en su plazo"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "The proposal"
+msgstr "La propuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a kind that always needs a clear yes"
+msgid "Irreversible"
+msgstr "Irreversible"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section, the door to the form"
+msgid "Send for consent"
+msgstr "Enviar para consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Open, or waiting on a meeting"
+msgstr "Abiertas, o a la espera de una reunión"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "the bell: why a notice of this kind matters, kind consent_ask"
+msgid "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes."
+msgstr "Una propuesta pide el consentimiento de su círculo entre reuniones. Dé su consentimiento, aconseje, objete o pida una llamada antes de que cierre el plazo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "Where it stands"
+msgstr "Cómo va"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the clock"
+msgid "Answers close {0}."
+msgstr "Las respuestas cierran el {0}."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: amend, send"
+msgid "Send the amended proposal"
+msgstr "Enviar la propuesta enmendada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "profile: the consent card"
+msgid "Nothing is waiting on your answer."
+msgstr "No hay nada esperando su respuesta."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section, eyebrow"
+msgid "Between meetings"
+msgstr "Entre reuniones"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, a label"
+msgid "Title"
+msgstr "Título"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the timeline"
+msgid "Sent for consent."
+msgstr "Enviada para consentimiento."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: amend"
+msgid "Amend it"
+msgstr "Enmendarla"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, eyebrow"
+msgid "Between meetings"
+msgstr "Entre reuniones"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an unnamed person asked"
+msgid "A member"
+msgstr "Un miembro"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: send my answer"
+msgid "Send my answer"
+msgstr "Enviar mi respuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a row's chip"
+msgid "Waiting on you"
+msgstr "Esperando su respuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what consent means"
+msgid "You can live with it and it is safe enough to try."
+msgstr "Puede vivir con ello y es lo bastante seguro para probarlo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, a label"
+msgid "What changes, for whom"
+msgstr "Qué cambia, y para quién"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally"
+msgid "{0} with advice"
+msgstr "{0} con consejo"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page"
+msgid "Nobody else holds a role in the anchor circle, so there is nobody to ask."
+msgstr "Nadie más tiene un rol en el círculo ancla, así que no hay a quién consultar."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what silence means here"
+msgid "Silence counts as consent only for a person the message reached. Needs at least one person's yes."
+msgstr "El silencio cuenta como consentimiento solo para quien recibió el mensaje. Necesita el sí de al menos una persona."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "profile: the consent card"
+msgid "Asked for your consent"
+msgstr "Se pide su consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the timeline"
+msgid "Amended. Round {round} asks everyone again."
+msgstr "Enmendada. La ronda {round} consulta de nuevo a todos."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, sending"
+msgid "Sending…"
+msgstr "Enviando…"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: copy link done"
+msgid "Copied. Paste it in the group chat."
+msgstr "Copiado. Péguelo en el chat del grupo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the timeline"
+msgid "Round {round} closed."
+msgstr "La ronda {round} cerró."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: send a comment"
+msgid "Send the comment"
+msgstr "Enviar el comentario"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, lede"
+msgid "Everyone asked can consent, advise, object or ask for a call. Silence counts as consent only for a person the message reached, and never for the kinds that need a clear yes. It needs at least one person's yes."
+msgstr "Cada persona consultada puede dar su consentimiento, aconsejar, objetar o pedir una llamada. El silencio cuenta como consentimiento solo para quien recibió el mensaje, y nunca en los temas que necesitan un sí claro. Necesita el sí de al menos una persona."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "A role sends a proposal to the anchor circle. Each person consents, advises, objects or asks for a call before the window closes."
+msgstr "Un rol envía una propuesta al círculo ancla. Cada persona da su consentimiento, aconseja, objeta o pide una llamada antes de que cierre el plazo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a round's outcome"
+msgid "Consented"
+msgstr "Con consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "profile: the consent card, the door to the form"
+msgid "Send for consent"
+msgstr "Enviar para consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the trial banner"
+msgid "Trial: nothing here binds yet. Everything runs so the circle can practise, and the outcome is a record only."
+msgstr "Prueba: nada de esto obliga todavía. Todo funciona para que el círculo practique, y el resultado es solo un registro."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the box for an objection"
+msgid "Your reason"
+msgstr "Su razón"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the timeline"
+msgid "Withdrawn."
+msgstr "Retirada."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: withdraw"
+msgid "Withdraw it"
+msgstr "Retirarla"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "the bell: several notices of one kind batched into a line, kind consent_update"
+msgid "{n} updates on proposals sent for consent."
+msgstr "{n} novedades sobre propuestas enviadas para consentimiento."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, a label"
+msgid "What you propose"
+msgstr "Lo que propone"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, heading with the circle's name"
+msgid "Send for {circle} consent"
+msgstr "Enviar para el consentimiento de {circle}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "Your answer"
+msgstr "Su respuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: your answer so far"
+msgid "You answered: {0}. You can change it while the window is open."
+msgstr "Usted respondió: {0}. Puede cambiarla mientras el plazo siga abierto."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: status"
+msgid "Not settled"
+msgstr "Sin resolver"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what asking for a call means"
+msgid "You want to talk it through first. The clock pauses until the call is held."
+msgstr "Quiere conversarlo primero. El reloj se pausa hasta que se haga la llamada."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page"
+msgid "Reading who would be asked."
+msgstr "Leyendo a quiénes se consultaría."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the box for a call"
+msgid "A note for the proposer (optional)"
+msgstr "Una nota para quien propone (opcional)"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what advise means"
+msgid "A yes, with advice the proposer can take or leave. It does not block."
+msgstr "Un sí, con un consejo que quien propone puede tomar o no. No bloquea."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, the clear-yes kinds"
+msgid "These always need a clear yes from everyone asked. Silence never counts for them."
+msgstr "Estos temas siempre necesitan un sí claro de cada persona consultada. El silencio nunca cuenta para ellos."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what silence means here"
+msgid "This proposal needs a clear yes from everyone asked. Silence never counts for it."
+msgstr "Esta propuesta necesita un sí claro de cada persona consultada. El silencio nunca cuenta para ella."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "The proposals asked of the circle did not load."
+msgstr "Las propuestas consultadas al círculo no cargaron."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what amending does"
+msgid "Amending asks everyone again, with a fresh window. The answers so far stay in the timeline."
+msgstr "Enmendar consulta de nuevo a todos, con un plazo nuevo. Las respuestas hasta ahora quedan en el historial."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page"
+msgid "Sending for consent opens to members who hold a role."
+msgstr "Enviar para consentimiento está abierto a los miembros que tienen un rol."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Asked of the circle"
+msgstr "Consultadas al círculo"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a round's outcome"
+msgid "Amended"
+msgstr "Enmendada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an answer that pauses the clock"
+msgid "Ask for a call"
+msgstr "Pedir una llamada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a comment"
+msgid "Add a comment"
+msgstr "Añadir un comentario"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "What was said"
+msgstr "Lo que se dijo"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send button"
+msgid "Send for consent"
+msgstr "Enviar para consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the yes count on a row"
+msgid "{0} of {1} said yes"
+msgstr "{0} de {1} dijeron que sí"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: status"
+msgid "Open"
+msgstr "Abierta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the round chip"
+msgid "Round {0}"
+msgstr "Ronda {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a round's outcome"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "What changes, for whom"
+msgstr "Qué cambia, y para quién"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the one line copied for a group chat"
+msgid "{title}: consent asked of {circle} by {closes}. {url}"
+msgstr "{title}: se pide el consentimiento de {circle} antes del {closes}. {url}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: copy link for a group chat"
+msgid "Copy the link and a one-line summary"
+msgstr "Copiar el enlace y un resumen de una línea"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "Who was asked"
+msgstr "A quiénes se consultó"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a kind that always needs a clear yes"
+msgid "New data access"
+msgstr "Nuevo acceso a datos"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Nothing has been sent for consent yet."
+msgstr "Todavía no se ha enviado nada para consentimiento."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: status"
+msgid "Objection stands"
+msgstr "La objeción sigue en pie"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "profile: the consent card, the door to the form, with the circle's name"
+msgid "Send for {circle} consent"
+msgstr "Enviar para el consentimiento de {circle}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, the role you propose from"
+msgid "The role you propose from"
+msgstr "El rol desde el que propone"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "profile: the consent card, eyebrow"
+msgid "Between meetings"
+msgstr "Entre reuniones"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the timeline"
+msgid "The call was held; the clock runs again."
+msgstr "Se hizo la llamada; el reloj corre de nuevo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, heading"
+msgid "Send for consent"
+msgstr "Enviar para consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an answer"
+msgid "Consent"
+msgstr "Consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, a label"
+msgid "Why"
+msgstr "Por qué"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally"
+msgid "Objections: {0}"
+msgstr "Objeciones: {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "Reading the proposal."
+msgstr "Leyendo la propuesta."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, who is asked"
+msgid "It asks {0} people in {circle}. They have {1} hours, and the clock pauses while a call waits."
+msgstr "Consulta a {0} personas de {circle}. Tienen {1} horas, y el reloj se pausa mientras una llamada esté pendiente."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposer's panel"
+msgid "Your proposal"
+msgstr "Su propuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a round's outcome"
+msgid "An objection stood"
+msgstr "Una objeción quedó en pie"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the proposal page"
+msgid "Why"
+msgstr "Por qué"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the message reached them"
+msgid "reached"
+msgstr "le llegó"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally"
+msgid "Calls waiting: {0}"
+msgstr "Llamadas pendientes: {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally"
+msgid "Not reached yet: {0}"
+msgstr "Aún sin recibir: {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: status"
+msgid "Consented"
+msgstr "Con consentimiento"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: withdraw, asked twice"
+msgid "Yes, withdraw it"
+msgstr "Sí, retirarla"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally, kept apart from the yes"
+msgid "Counted by silence: {0}"
+msgstr "Contados por silencio: {0}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: status"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "the bell: why a notice of this kind matters, kind consent_update"
+msgid "News on a proposal sent to your circle for consent: an objection, a call asked for, or its outcome."
+msgstr "Novedades sobre una propuesta enviada a su círculo para consentimiento: una objeción, una llamada pedida, o su resultado."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an answer, a yes with advice"
+msgid "Advise"
+msgstr "Aconsejar"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "the bell: several notices of one kind batched into a line, kind consent_ask"
+msgid "{n} proposals ask your circle to consent."
+msgstr "{n} propuestas piden el consentimiento de su círculo."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an answer"
+msgid "Object"
+msgstr "Objetar"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the clock"
+msgid "Paused for a call. The clock starts again when the call is marked held."
+msgstr "En pausa por una llamada. El reloj vuelve a correr cuando se marca la llamada como hecha."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a kind that always needs a clear yes"
+msgid "Children's safety"
+msgstr "Seguridad de niñas y niños"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Waiting on your answer"
+msgstr "Esperando su respuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: an unanswered ask"
+msgid "No answer yet"
+msgstr "Aún sin respuesta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a kind that always needs a clear yes"
+msgid "Money"
+msgstr "Dinero"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what object means"
+msgid "It would harm the village or its aim. Say why, so the proposer can amend."
+msgstr "Dañaría a la aldea o su propósito. Diga por qué, para que quien propone pueda enmendarla."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page"
+msgid "This village has not marked an anchor circle in its org chart yet, so there is nobody to ask."
+msgstr "Esta aldea aún no ha marcado un círculo ancla en su organigrama, así que no hay a quién consultar."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, the clear-yes kinds"
+msgid "Does it touch any of these?"
+msgstr "¿Toca alguno de estos temas?"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Reading the proposals."
+msgstr "Leyendo las propuestas."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a row's state"
+msgid "Paused for a call"
+msgstr "En pausa por una llamada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the call was held"
+msgid "The call was held"
+msgstr "Se hizo la llamada"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the box for advice"
+msgid "Your advice"
+msgstr "Su consejo"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: a kind that always needs a clear yes"
+msgid "Legal"
+msgstr "Legal"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "decisions: the consent section"
+msgid "Settled"
+msgstr "Resueltas"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the copy fallback"
+msgid "Copy this line"
+msgstr "Copie esta línea"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the tally"
+msgid "Said yes: {0} of {1}"
+msgstr "Dijeron que sí: {0} de {1}"

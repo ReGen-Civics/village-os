@@ -211,6 +211,68 @@ export function settle(asks: readonly AskIn[], tagged: boolean, windowClosed: bo
   return { outcome: "consented", yesCount: t.humanYes, silenceCount: t.silentReached, lapseReason: null };
 }
 
+// ── What a reader is sent ──────────────────────────────────────────────────
+
+export interface ViewAsk {
+  userId: string | null;
+  name: string | null;
+  role: string | null;
+  answer: ConsentAnswer | null;
+  comment: string | null;
+  answeredAt: string | null;
+  byAgent: boolean;
+  reached: boolean;
+  callHeld: boolean;
+}
+
+export interface ProposalView {
+  id: string;
+  circle: { id: string; name: string };
+  proposerRole: string | null;
+  proposerName: string | null;
+  isProposer: boolean;
+  title: string;
+  what: string;
+  why: string | null;
+  changes: string | null;
+  clearYes: ClearYesKind[];
+  round: number;
+  status: ProposalStatus;
+  paused: boolean;
+  closesAt: string;
+  outcome: RoundOutcome | null;
+  decidedWords: string | null;
+  yesCount: number;
+  silenceCount: number;
+  trial: boolean;
+  tally: Tally;
+  myAsk: ViewAsk | null;
+  /** Everyone asked, named only for the people asked, the proposer and admins. */
+  asks: ViewAsk[];
+  timeline: Array<{ kind: string; round: number; role: string | null; name: string | null; body: unknown; byAgent: boolean; at: string }>;
+  link: string;
+}
+
+/** A short card for the board and for "waiting on you". */
+export interface ProposalCard {
+  id: string;
+  title: string;
+  circleName: string;
+  status: ProposalStatus;
+  round: number;
+  closesAt: string;
+  paused: boolean;
+  clearYes: ClearYesKind[];
+  decidedWords: string | null;
+  yesCount: number;
+  silenceCount: number;
+  trial: boolean;
+  waitingOnMe: boolean;
+  isProposer: boolean;
+  tally: Tally;
+  link: string;
+}
+
 // ── Parsing what a member sends ─────────────────────────────────────────────
 
 export interface ProposalInput {

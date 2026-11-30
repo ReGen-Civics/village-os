@@ -43,7 +43,10 @@ import {
   tally,
   type ConsentAnswer,
   type HubRecord,
+  type ProposalCard,
   type ProposalStatus,
+  type ProposalView,
+  type ViewAsk,
   type RoundOutcome,
 } from "../../shared/circleConsent";
 import { civilDateKey } from "../../shared/lunar";
@@ -466,46 +469,6 @@ export async function sweep(deps: ConsentDeps): Promise<string | void> {
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
-export interface ViewAsk {
-  userId: string | null;
-  name: string | null;
-  role: string | null;
-  answer: ConsentAnswer | null;
-  comment: string | null;
-  answeredAt: string | null;
-  byAgent: boolean;
-  reached: boolean;
-  callHeld: boolean;
-}
-
-export interface ProposalView {
-  id: string;
-  circle: { id: string; name: string };
-  proposerRole: string | null;
-  proposerName: string | null;
-  isProposer: boolean;
-  title: string;
-  what: string;
-  why: string | null;
-  changes: string | null;
-  clearYes: string[];
-  round: number;
-  status: ProposalStatus;
-  paused: boolean;
-  closesAt: string;
-  outcome: RoundOutcome | null;
-  decidedWords: string | null;
-  yesCount: number;
-  silenceCount: number;
-  trial: boolean;
-  tally: ReturnType<typeof tally>;
-  myAsk: ViewAsk | null;
-  /** Everyone asked, named only for the people asked, the proposer and admins. */
-  asks: ViewAsk[];
-  timeline: Array<{ kind: string; round: number; role: string | null; name: string | null; body: unknown; byAgent: boolean; at: string }>;
-  link: string;
-}
-
 /**
  * The proposal as one reader sees it. Members who were asked, the proposer and
  * admins read the names; every other member reads roles and counts.
@@ -567,26 +530,6 @@ function parseJson(s: string | null): unknown {
   } catch {
     return s;
   }
-}
-
-/** A short card for the board and for "waiting on you". */
-export interface ProposalCard {
-  id: string;
-  title: string;
-  circleName: string;
-  status: ProposalStatus;
-  round: number;
-  closesAt: string;
-  paused: boolean;
-  clearYes: string[];
-  decidedWords: string | null;
-  yesCount: number;
-  silenceCount: number;
-  trial: boolean;
-  waitingOnMe: boolean;
-  isProposer: boolean;
-  tally: ReturnType<typeof tally>;
-  link: string;
 }
 
 export async function cards(deps: Pick<ConsentDeps, "pool" | "now" | "trial">, list: readonly StoredConsentProposal[], viewerId: string): Promise<ProposalCard[]> {
