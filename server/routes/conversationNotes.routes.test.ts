@@ -26,7 +26,7 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { loadVariables } from "../lib/variables";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
-import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
+import { clearReviewOf, forgetMemberReview, insertScores } from "../repos/applicationReview";
 import { register } from "./openProposals";
 import { signLink } from "../lib/comms/links";
 import { badgeGate, giveBadge } from "../testkit/badgeGate";
@@ -455,7 +455,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "x" }, OUTSIDER.id)).status).toBe(404);
     });
 
-    it("writes their own scorecard on the open conversation, once; a member without the badge is refused", async () => {
+    it("writes their own scorecard on the open conversation, once; each interviewer writes their own; a member without the badge is refused", async () => {
       const id = await confirmed("guide-score@example.test");
       const iv = await interviewOf(id);
       const card = await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id);
@@ -466,9 +466,30 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       const scored = await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id);
       expect(scored.status, scored.text).toBe(200);
       expect(await scorersOf(id)).toEqual([GUIDE.id]);
-      // Never twice, and never over another's: the conversation's card is written once.
-      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), IA.id)).status).toBe(409);
-      expect(await scorersOf(id)).toEqual([GUIDE.id]);
+      // Never twice: her card is written once.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(409);
+      // Each interviewer writes their own (Rye, 30 Nov 2026: "yes and we see each others"): the role's interviewer,
+      // who has not scored, sees only their own card, then writes it beside hers and sees both.
+      expect((await call("GET", `${app(id)}/scorecards`, undefined, IA.id)).body.scorecards.interviews[0].entries).toBeNull();
+      const theirs = await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), IA.id);
+      expect(theirs.status, theirs.text).toBe(200);
+      expect((await scorersOf(id)).sort()).toEqual([GUIDE.id, IA.id].sort());
+      expect((await call("GET", `${app(id)}/scorecards`, undefined, IA.id)).body.scorecards.interviews[0].entries).toHaveLength(criteria.length * 2);
+    });
+
+    it("scores alone: while she may score the open conversation and has not, the welcome guide's key shows her only her own card there", async () => {
+      const id = await confirmed("guide-alone@example.test");
+      const iv = await interviewOf(id);
+      const criteria = await criteriaOf(id, GUIDE.id);
+      // Another interviewer's card already on the open conversation (written as the badge records one: no stage moves).
+      await insertScores(pool, id, iv, IA.id, criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })) as any, new Date());
+      const before = (await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id)).body.scorecards;
+      expect(before.mayScore).toMatchObject({ interviewId: iv });
+      expect(before.interviews[0].entries).toBeNull();
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(200);
+      // Once hers is in, she sees the others'.
+      const after = (await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id)).body.scorecards;
+      expect(after.interviews[0].entries).toHaveLength(criteria.length * 2);
     });
 
     it("decides nothing: no shortlist, references, final conversation, booking, first reply, adopt, decline or terms", async () => {
@@ -494,14 +515,16 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       const id = await confirmed("guide-connector@example.test");
       const iv = await interviewOf(id);
       const criteria = await criteriaOf(id, GUIDE.id);
-      // Her own agent reads (Rye, 29 Nov 2026: "Agents can read applications if their role tells them to") ...
-      expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(200);
-      // ... and every write through it is refused: a note, and a scorecard.
-      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { body: "From my agent." }, GUIDE.id)).status).toBe(404);
+      // Whether her own agent reads through the connector waits on Rye (30 Nov 2026), so the key opens nothing to it.
+      expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(404);
+      // Every write through it is refused: a note, and a scorecard.
+      // main's applicant door refuses a write through the connector before the route (person_only).
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { body: "From my agent." }, GUIDE.id)).status).toBe(403);
       expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(403);
-      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "An agent's note." }, BADGED_AGENT.id)).status).toBe(404);
+      // An agent account with the badge is refused at the applicant door (agent_account), read or write.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "An agent's note." }, BADGED_AGENT.id)).status).toBe(403);
       expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), BADGED_AGENT.id)).status).toBe(403);
-      expect((await call("GET", `${app(id)}/walkthrough`, undefined, BADGED_AGENT.id)).status).toBe(404);
+      expect((await call("GET", `${app(id)}/walkthrough`, undefined, BADGED_AGENT.id)).status).toBe(403);
       expect(await notesOf(id)).toEqual([]);
       expect(await scorersOf(id)).toEqual([]);
     });
@@ -532,15 +555,18 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       expect(walk.body.walkthrough.scorecards.mayRead).toBe(true);
 
       // CONTROL: a member without the badge, and an agent account with it, read none of it.
+      // (An agent account is refused at the applicant door, 403, before the route; a member without the badge, 404.)
       for (const who of [OUTSIDER.id, BADGED_AGENT.id]) {
-        expect((await call("GET", `${app(id)}/walkthrough`, undefined, who)).status, who).toBe(404);
-        expect((await call("GET", href, undefined, who)).status, who).toBe(404);
+        const refused = who === BADGED_AGENT.id ? 403 : 404;
+        expect((await call("GET", `${app(id)}/walkthrough`, undefined, who)).status, who).toBe(refused);
+        expect((await call("GET", href, undefined, who)).status, who).toBe(refused);
         const theirs = await call("GET", `${app(id)}/scorecards`, undefined, who);
+        if (who === BADGED_AGENT.id) { expect(theirs.status, who).toBe(403); continue; }
         expect(theirs.body.scorecards.mayRead, who).toBe(false);
         expect(theirs.body.scorecards.interviews[0].entries, who).toBeNull();
       }
-      // Her own agent through the connector reads the file too (Rye, 29 Nov 2026).
-      expect((await viaConnector("GET", href, undefined, GUIDE.id)).status).toBe(200);
+      // Her own agent through the connector reads nothing through her key until Rye answers (30 Nov 2026).
+      expect((await viaConnector("GET", href, undefined, GUIDE.id)).status).toBe(404);
     });
   });
 });

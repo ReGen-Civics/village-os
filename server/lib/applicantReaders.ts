@@ -27,11 +27,11 @@
  *   - an agent ACCOUNT (`users.is_agent = 1`), read or write, badged or seated:
  *     `capabilityCtx` already empties its role and badge capabilities, and this
  *     asks again. (Whether an agent account may read is Rye's open question.)
- *   - a write through the connector or an agent token (`cameThroughAnAgent`). A
- *     READ through the connector is the holder's own agent reading what the holder
- *     may read, which Rye allowed (29 Nov 2026: "Agents can read applications if
- *     their role tells them to and has the power (for example me asking my agents
- *     to)"), so `readsApplicants` admits it;
+ *   - a call through the connector or an agent token (`cameThroughAnAgent`), read
+ *     or write. Rye allowed agents to read (29 Nov 2026: "Agents can read
+ *     applications if their role tells them to and has the power (for example me
+ *     asking my agents to)"); whether that covers the desk and Compare through the
+ *     connector is held for his answer of 30 Nov, so the read refuses it for now;
  *   - an administrator for being one: the gate's admin step answers "admin", and
  *     these count only "role" and "badge". An administrator keeps exactly the
  *     doors administrators had;
@@ -68,9 +68,14 @@ async function holdsTheKey(req: any, deps: ApplicantReaderDeps, connector: boole
   return verdict.ok && HELD_BY.has(verdict.source);
 }
 
-/** A READ: the holder, or the holder's own agent through the connector. Never an agent account. */
+/**
+ * A READ: the holder as a person. Never an agent account, and for now never through the connector: whether a
+ * person's own agent reads the desk and Compare through the connector waits on Rye (30 Nov 2026, held while his
+ * answer "except for my agent should have access" is asked about), so this key opens no door to the connector that
+ * main's applicant doors do not open (server/lib/applicantDoorGuard.ts).
+ */
 export function readsApplicants(req: any, deps: ApplicantReaderDeps): Promise<boolean> {
-  return holdsTheKey(req, deps, true);
+  return holdsTheKey(req, deps, false);
 }
 
 /** A WRITE of the holder's own notes or scorecard: the holder as a person, never through the connector, never an agent account. */

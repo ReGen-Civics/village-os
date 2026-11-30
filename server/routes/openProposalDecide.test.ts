@@ -1895,10 +1895,14 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(mine.attached).not.toBeNull();
       expect(mine.aboutYou).not.toBeNull();
       expect(mine.you).toMatchObject({ holdsThePower: true, mayAdopt: true, mayDecline: true });
+      // An agent account is refused at the applicant door before the page is read (server/lib/applicantDoorGuard.ts).
+      expect((await page(read.id, COMMUNITY_AGENT.id)).status).toBe(403);
       for (const who of [OUT.id, COMMUNITY_AGENT.id]) {
-        const other = (await page(read.id, who)).body.proposal;
-        expect(other.attached, who).toBeNull();
-        expect(other.you, who).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
+        if (who === OUT.id) {
+          const other = (await page(read.id, who)).body.proposal;
+          expect(other.attached, who).toBeNull();
+          expect(other.you, who).toMatchObject({ holdsThePower: false, mayAdopt: false, mayDecline: false });
+        }
         expect((await call("POST", `/api/governance/open-proposals/${read.id}/decline`, {}, who)).status, who).toBe(403);
         expect((await call("POST", `/api/governance/open-proposals/${read.id}/adopt`, {}, who)).status, who).toBe(403);
       }
@@ -2028,21 +2032,28 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const voice = await fetchAs(voiceHref, GUIDE.id);
       expect(voice.status).toBe(200);
       expect(Buffer.from(await voice.arrayBuffer()).equals(WEBM)).toBe(true);
+      // An agent account with the badge is refused at the applicant door before anything is read.
+      const agentPage = await page(id, BADGED_AGENT.id);
+      expect(agentPage.status).toBe(403);
+      expect(JSON.stringify(agentPage.body)).not.toContain("six years");
       for (const who of [MO.id, BADGED_AGENT.id]) {
-        const other = (await page(id, who)).body.proposal;
-        expect(other.attached, who).toBeNull();
-        expect(other.aboutYou, who).toBeNull();
-        expect(other.voice, who).toBeNull();
-        expect(JSON.stringify(other), who).not.toContain("six years");
-        expect((await fetchAs(fileHref, who)).status, who).toBe(404);
-        expect((await fetchAs(voiceHref, who)).status, who).toBe(404);
+        if (who === MO.id) {
+          const other = (await page(id, who)).body.proposal;
+          expect(other.attached, who).toBeNull();
+          expect(other.aboutYou, who).toBeNull();
+          expect(other.voice, who).toBeNull();
+          expect(JSON.stringify(other), who).not.toContain("six years");
+        }
+        expect([403, 404], who).toContain((await fetchAs(fileHref, who)).status);
+        expect([403, 404], who).toContain((await fetchAs(voiceHref, who)).status);
       }
-      // Her own agent through the connector reads the substance and the file (Rye, 29 Nov 2026: "Agents can read
-      // applications if their role tells them to"); this voice door keeps its own refusal of the connector.
-      const viaConnector = (await (await fetchAs(`/api/governance/open-proposals/${id}`, GUIDE.id, { "x-village-connector": "1" })).json()) as any;
-      expect(viaConnector.proposal.attached.files).toHaveLength(1);
-      expect(viaConnector.proposal.voice).toBeNull();
-      expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(200);
+      // Whether her own agent reads through the connector waits on Rye (30 Nov 2026): the key gives it no substance,
+      // no file and no voice.
+      const res = await fetchAs(`/api/governance/open-proposals/${id}`, GUIDE.id, { "x-village-connector": "1" });
+      const body = (await res.json().catch(() => ({}))) as any;
+      expect(JSON.stringify(body)).not.toContain("six years");
+      expect(body.proposal?.attached ?? null).toBeNull();
+      expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).not.toBe(200);
     });
 
     it("reads the applications desk and plays its recordings; an agent account with the badge and a member without it are refused", async () => {

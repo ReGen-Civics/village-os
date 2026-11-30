@@ -1114,13 +1114,10 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
         expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
         expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
-        // The holder's own agent through the connector reads the desk (Rye, 29 Nov 2026: "Agents can read applications
-        // if their role tells them to and has the power") and changes none of its settings or links.
+        // And the holder's own account through the connector is refused too.
         state.viewer = WELCOMER;
         const viaConnector = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-        expect(viaConnector.status).toBe(200);
-        const linkViaConnector = await fetch(`${base}/api/admin/open-proposals/links`, { method: "POST", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ label: "x" }) }); // module-review-ok: a test calling its own local server, never an outside host
-        expect(linkViaConnector.status).toBe(403);
+        expect(viaConnector.status).toBe(403);
         const setViaConnector = await fetch(`${base}/api/admin/open-proposals/settings`, { method: "PUT", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ publicLink: false }) }); // module-review-ok: a test calling its own local server, never an outside host
         expect(setViaConnector.status).toBe(403);
       } finally {

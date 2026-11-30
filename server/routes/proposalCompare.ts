@@ -34,7 +34,7 @@ import { stampApplication, stampOpenProposal } from "../repos/proposalStamps";
 import { emailKeyOf } from "../../shared/comms/address";
 import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { parseSplitToSave, SAVE_SPLIT_WORDS, type CompareScope, type HeldSplit } from "../../shared/proposalCompare";
-import { onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
+import { onboardingRoleId, welcomesPeople } from "../lib/onboardingRole";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
 
 export const COMPARE_PATH = "/api/admin/proposal-compare";
@@ -99,15 +99,13 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
   /** A person holding the welcoming role, asking for themself (server/lib/onboardingRole.ts). */
   // No role named: nothing is read at all, so a refused reader still costs the database nothing.
   const welcomes = async (req: any): Promise<boolean> => !!onboardingRoleId() && welcomesPeople(req, deps.getPool(), await deps.authedUser(req));
-  /** The same holder for a READ: her own agent through the connector reads what she reads (Rye, 29 Nov 2026). Saving a split never. */
-  const welcomesToRead = async (req: any): Promise<boolean> => !!onboardingRoleId() && welcomesPeopleToRead(deps.getPool(), await deps.authedUser(req));
 
   /** What this reader may see, or null with the 401 sent. */
   // `welcomer`: read through the welcoming role, so the roles the reader applies for are left out (withoutOwnRoles).
   async function scopeOf(req: any, res: any): Promise<{ scope: CompareScope; welcomer: boolean } | null> {
     if (deps.mayStillSee) {
       if (await deps.mayStillSee(req, "intake.moderate")) return { scope: "all", welcomer: false };
-      const welcomer = await welcomesToRead(req);
+      const welcomer = await welcomes(req);
       const quests = await deps.mayStillSee(req, "quest.approve");
       // A welcomer who also approves quests keeps both parts (review of train 154, item 4).
       if (welcomer) return { scope: quests ? "all" : "roles", welcomer: true };
@@ -115,7 +113,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
       res.status(401).json({ error: "auth_required" });
       return null;
     }
-    if (await welcomesToRead(req)) return { scope: "roles", welcomer: true };
+    if (await welcomes(req)) return { scope: "roles", welcomer: true };
     return (await deps.guardCapability(req, res, "intake.moderate")) ? { scope: "all", welcomer: false } : null;
   }
 
@@ -196,7 +194,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
   });
 
   app.get(`${COMPARE_PATH}/held/:ref`, async (req, res) => {
-    if (!(await welcomesToRead(req)) && !(await deps.guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomes(req)) && !(await deps.guardCapability(req, res, "intake.moderate"))) return;
     const me = await deps.authedUser(req);
     const ref = String(req.params.ref ?? "");
     const isOpen = /^op-[0-9a-f]{20}$/.test(ref);

@@ -579,8 +579,12 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
     interviews: interviews.map((i) => {
       const rows = scores.filter((s) => s.interviewId === i.id);
       const own = rows.filter((s) => s.scorerUserId === viewerId);
+      // EACH INTERVIEWER SCORES ALONE (Rye, 30 Nov 2026, asked whether interviewers see each other's scorecards: "yes and
+      // we see each others"): on the conversation this person may score now and has not, they see only their own card,
+      // whatever else lets them read (the welcome guide's key included). Once theirs is in, they see the others'.
+      const scoringAlone = !!mine && mine.id === i.id && own.length === 0;
       // The gut check is read by the same rule as the scorecard it rides with.
-      const shown = mayRead ? rows : own;
+      const shown = mayRead && !scoringAlone ? rows : own;
       const cards = shown.filter((s) => s.criterionId !== GUT_CRITERION);
       const gut = shown.map(gutOfRow).find((g): g is GutCheck => !!g) ?? null;
       return {

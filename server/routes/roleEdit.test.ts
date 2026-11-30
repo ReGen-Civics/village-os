@@ -585,7 +585,7 @@ describe.skipIf(!configured)("Edit this role", () => {
       }
     });
 
-    it("opens the card door for her, no door for a member without the role or an agent seated in it, and her own agent reads and saves nothing", async () => {
+    it("opens the card door for her, and no door for a member without the role, an agent seated in it, or the connector", async () => {
       const { id } = await seedRole();
       expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");
       expect((await call("GET", "/api/org/role-edit/access", AGENT)).json.door).toBeNull();
@@ -595,14 +595,9 @@ describe.skipIf(!configured)("Edit this role", () => {
         expect((await call("GET", `/api/org/role-edit/${id}`, who)).status, who).toBe(403);
         expect((await call("POST", `/api/org/role-edit/${id}`, who, body)).status, who).toBe(403);
       }
-      // Her own agent through the connector reads the card (Rye, 29 Nov 2026: "Agents can read applications if their role
-      // tells them to and has the power"); a save and an import through it are refused.
       expect((await viaConnector("GET", "/api/org/role-edit/access")).status).toBe(200);
-      expect(((await (await viaConnector("GET", "/api/org/role-edit/access")).json()) as any).door).toBe("card");
-      expect((await viaConnector("GET", `/api/org/role-edit/${id}`)).status).toBe(200);
-      expect((await viaConnector("GET", `/api/org/role-edit/${id}/history`)).status).toBe(200);
+      expect(((await (await viaConnector("GET", "/api/org/role-edit/access")).json()) as any).door).toBeNull();
       expect((await viaConnector("POST", `/api/org/role-edit/${id}`, body)).status).toBe(403);
-      expect((await viaConnector("POST", `/api/org/role-edit/${id}/import`, { text: "x" })).status).toBe(403);
       expect((await row(id)).aim).toBe("Old aim");
     });
 
