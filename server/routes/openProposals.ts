@@ -52,7 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
-import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -1032,7 +1032,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/admin/open-proposals", async (req, res) => {
     const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!welcomer && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
     const pool = getPool();
     // Their voice plays here for the village's admins and the welcoming role's people, never an agent
     // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).

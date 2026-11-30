@@ -17,7 +17,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
-import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
 import { kindOfRef } from "../../shared/applicationReview";
 import { cleanComment, parseVote, ranksOf, seesVoteTotals, voteChoice, voteValue, type CardVotes, type GateCardsRead, type GateComment } from "../../shared/gateCards";
@@ -60,7 +60,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
       return null;
     }
     const welcomer = await welcomesPeople(req, deps.getPool(), me);
-    if (!welcomer && !(await deps.guardCapability(req, res, "intake.moderate"))) return null;
+    if (!welcomer && !(await deps.guardCapability(req, res, "intake.moderate", notTheTeam(true)))) return null;
     return { id: String(me.id), name: String(me.name ?? ""), welcomer };
   }
 

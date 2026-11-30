@@ -171,7 +171,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await vote(id, "down", MOD.id, { "x-village-connector": "1" })).status).toBe(403);
     expect((await comment(id, "Through the connector.", MOD.id, { "x-village-connector": "1" })).status).toBe(403);
     // And a member who may not read the desk sees nothing.
-    expect((await cards(OUTSIDER.id)).status).toBe(403);
+    // Signed in, and not on the team: a 403 with the sentence, never "auth_required" (applications drive, 30 Nov 2026).
+    expect(await cards(OUTSIDER.id)).toMatchObject({ status: 403, body: { error: "not_the_team" } });
     expect((await vote(id, "up", OUTSIDER.id)).status).toBe(403);
   });
 
