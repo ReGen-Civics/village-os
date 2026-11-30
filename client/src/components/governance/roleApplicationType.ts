@@ -44,6 +44,7 @@ import { isTextDraft, withoutDraftFlag, type DraftableGoal } from "@shared/seraD
 import { atMostRoles, draftBlocked, moreToFix, pickRole, pickVillageGoal, sayAim, termsUnanswered } from "./applicationChecks";
 import { marksOf } from "./seraDraftAnswers";
 import { goalsRefusal, termsRefusal } from "./parsedChecks";
+import { settingsProblemText } from "./settingsChecks";
 
 /** The goals the member listed, as the list holds them (GoalsField), or none. */
 export function goalsOfAnswers(a: Record<string, unknown>): ProposalGoal[] {
@@ -149,13 +150,13 @@ export function doorDeliverables(a: Record<string, unknown>): unknown {
 /** The whole preset the terms step starts from when nothing is written yet. */
 export const ROLE_APPLICATION_PREFILL = "platform:whole-volunteer-seat";
 
-/** The terms field's verdict: the parser's first refusal, in its own words. */
+/** The terms field's verdict: the parser's first refusal, in the reader's language. */
 export const settingsProblem = (v: unknown): string | null => {
   const parsed = parseSeatSettings(v);
   if (parsed.ok) return null;
   const first = parsed.problems[0];
   const more = parsed.problems.length - 1;
-  return moreToFix(first.message, more);
+  return moreToFix(settingsProblemText(first), more);
 };
 
 /** The seats field's verdict: one to five. */
