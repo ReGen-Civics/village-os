@@ -1907,7 +1907,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@${PLAYWRIGHT_VERSION}"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
-          (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium)
+          (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium firefox)
 
       - name: Install ffmpeg
         if: ${{ env.VERSION_ONLY != 'true' }}
