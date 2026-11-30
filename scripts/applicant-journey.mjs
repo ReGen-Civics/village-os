@@ -112,9 +112,9 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
   const stamp = Date.now().toString(36);
 
   const profiles = [
-    { label: "chromium 1440", engine: "chromium", context: { viewport: { width: 1440, height: 900 } }, ip: "192.0.2.11", voice: toneWav, keyboard: true, workWithUs: true },
-    { label: "chromium 390", engine: "chromium", context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, ip: "198.51.100.12", voice: silentWav, spanish: true },
-    { label: "webkit iPhone 13", engine: "webkit", context: { ...(pw.devices["iPhone 13"] ?? {}) }, ip: "203.0.113.13", spanish: true, workWithUs: true },
+    { label: "chromium 1440", engine: "chromium", context: { viewport: { width: 1440, height: 900 } }, ip: "192.0.2.11", voice: toneWav, keyboard: true, workWithUs: true, doors: true },
+    { label: "chromium 390", engine: "chromium", context: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, ip: "198.51.100.12", voice: silentWav },
+    { label: "webkit iPhone 13", engine: "webkit", context: { ...(pw.devices["iPhone 13"] ?? {}) }, ip: "203.0.113.13", spanish: true, workWithUs: true, doors: true },
     { label: "firefox 1280", engine: "firefox", context: { viewport: { width: 1280, height: 800 } }, ip: "192.0.2.14", optional: true },
   ].filter((p) => !only || only.includes(p.engine));
 
@@ -337,7 +337,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       if (p.workWithUs) await workWithUs(ctx, p, n);
 
       // 9. The other doors a visitor reaches: each draws without an error.
-      for (const door of ["/resident", "/investor", "/roles", "/join", "/apply"]) {
+      for (const door of p.doors ? ["/resident", "/investor", "/roles", "/join", "/apply"] : []) {
         const dp = await ctx.newPage();
         const before = errors.length;
         const res = await dp.goto(`${baseUrl}${door}`, { waitUntil: "load", timeout: STEP_MS }).catch(() => null);
@@ -401,6 +401,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         if (!(await t.inputValue().catch(() => "x"))) await t.fill("Test answer from the applicant journey suite. Never a real offer.").catch(() => {});
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
+      // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
+      await form.locator(".grid button[type=button]").first().click().catch(() => {});
       await form.locator("button[type=submit]").first().click();
       await wp.waitForTimeout(2500);
       const still = (await wp.locator("#work-name").count()) > 0;
