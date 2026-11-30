@@ -40,7 +40,15 @@ import { FULL_ACCESS_DOC, FULL_ACCESS_FLOOR, READS_OPEN_KEPT, type FullAccessDoc
 export const AGENT_FOUNDER_REFUSAL = "This account holds the founder role, and an agent account never holds it. A founder takes the role away on the People page first.";
 
 /** `notify` and `circlesRepo` tell the Anchor Circle when the full-access switch moves; without them it is only recorded. */
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin"> & Partial<Pick<AppDeps, "notify" | "circlesRepo" | "members">>;
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin"> &
+  Partial<Pick<AppDeps, "notify" | "circlesRepo" | "members">> & {
+    /**
+     * What "Sign out everywhere" ends for an account, beside its sessions (server/lib/agentTokens.ts `endAgentReach`):
+     * every agent key, inbox, own model key and calendar address. Answers how many agent keys ended. Absent (a test):
+     * the keys alone end.
+     */
+    endAgentReach?: (userId: string) => Promise<number>;
+  };
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin } = deps;
@@ -87,8 +95,9 @@ export function register(app: Express, deps: Deps): void {
     if (body.stop) {
       if (!(await isAgentAccount(getPool(), userId))) return res.status(409).json({ error: "not_an_agent", message: AGENT_STOP_WORDS.notAnAgent });
       if (!(await setAgentStop(getPool(), userId, { by: actor.id, reason: reason || null }))) return res.status(404).json({ error: "Not found" });
-      // Its keys end, and its sessions with them, so nothing it held before the stop comes back when the stop is lifted.
-      const ended = await revokeAllTokens(getPool(), userId);
+      // Everything "Sign out everywhere" ends ends here too (Rye's rule 1, equal or greater), and its sessions with it, so
+      // nothing it held before the stop comes back when the stop is lifted.
+      const ended = deps.endAgentReach ? await deps.endAgentReach(userId) : await revokeAllTokens(getPool(), userId);
       await deps.members?.update(userId, (u: any) => { u.tokenVersion = (u.tokenVersion ?? 0) + 1; });
       await recordEvent(getPool(), { kind: "audit", text: `stopped an agent account, ending ${ended} agent token${ended === 1 ? "" : "s"}${reason ? `: "${reason}"` : ""}`, actorUserId: actor.id, entityType: "user", entityRef: userId, audience: "admin" });
       return res.json({ userId, stopped: true, tokensEnded: ended });

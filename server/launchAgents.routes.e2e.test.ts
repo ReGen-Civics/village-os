@@ -359,6 +359,16 @@ describe.skipIf(!DB_CONFIGURED)("a stop that holds", () => {
     expect(signIn.status).toBe(403);
     expect(signIn.json?.error).toBe("agent_stopped");
 
+    // Marking the account as a person's again does NOT lift the stop (the coordinator, 30 Nov 2026): only its own route
+    // lifts it, so nobody undoes a stop by accident.
+    const unmarked = await call("PUT", `/api/admin/players/${bot.id}/agent`, { body: { isAgent: false } });
+    expect(unmarked.status, JSON.stringify(unmarked.json)).toBe(200);
+    expect(((await call("GET", "/api/admin/agent-accounts")).json?.stops ?? []).map((r: any) => r.userId)).toContain(bot.id);
+    const stillStopped = await call("POST", "/api/auth/login", { token: null, body: { email, password: PASSWORD } });
+    expect(stillStopped.status).toBe(403);
+    expect(stillStopped.json?.error).toBe("agent_stopped");
+    expect((await call("PUT", `/api/admin/players/${bot.id}/agent`, { body: { isAgent: true } })).status).toBe(200);
+
     // Lifted by a person: it signs in and mints again, and the key it held before the stop stays ended.
     expect((await call("PUT", `/api/admin/agent-accounts/${bot.id}/stop`, { body: { stop: false } })).status).toBe(200);
     const back = await call("POST", "/api/auth/login", { token: null, body: { email, password: PASSWORD } });
