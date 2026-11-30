@@ -24,7 +24,9 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { revokeAllTokens } from "../lib/agentTokens";
-import { agentAccountIds, holdsFounderRole, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, namesOf } from "../repos/agentAccounts";
+import { agentAccountIds, agentStops, holdsFounderRole, isAgentAccount, listAgentActions, liveRoleCount, setAgentAccount, setAgentStop, namesOf } from "../repos/agentAccounts";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { AGENT_STOP_REASON_MAX, AGENT_STOP_WORDS } from "../../shared/agentStop";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { undoSeraAction } from "../lib/seraAgent";
 import { AGENT_ADMIN_PATHS_DOC, ALWAYS_A_PERSON, DEFAULT_AGENT_ADMIN_PATHS, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES, LEAD_APPROVED_WRITES_VARIABLE, parseAgentAdminPaths } from "../../shared/agentAdmin";
@@ -38,7 +40,7 @@ import { FULL_ACCESS_DOC, FULL_ACCESS_FLOOR, READS_OPEN_KEPT, type FullAccessDoc
 export const AGENT_FOUNDER_REFUSAL = "This account holds the founder role, and an agent account never holds it. A founder takes the role away on the People page first.";
 
 /** `notify` and `circlesRepo` tell the Anchor Circle when the full-access switch moves; without them it is only recorded. */
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin"> & Partial<Pick<AppDeps, "notify" | "circlesRepo">>;
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin"> & Partial<Pick<AppDeps, "notify" | "circlesRepo" | "members">>;
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin } = deps;
@@ -63,7 +65,37 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/admin/agent-accounts", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    res.json({ agents: await agentAccountIds(getPool()) });
+    // The stops standing now, beside the ids: when, by whom and why (shared/agentStop.ts).
+    res.json({ agents: await agentAccountIds(getPool()), stops: await agentStops(getPool()) });
+  });
+
+  /*
+   * A STOP THAT HOLDS (Rye, 28 Nov 2026, item 22: "Let's go with yes"; shared/agentStop.ts). A person who is an admin
+   * stops one agent account, with a reason, or lifts its stop. Stopping ends every key and session the account holds,
+   * so lifting it opens nothing old. Never an agent: an agent account is refused by `person`, and any call through
+   * the connector or an agent token is refused here as well, so no agent stops or lifts a stop, its own or another's.
+   */
+  app.put("/api/admin/agent-accounts/:id/stop", async (req, res) => {
+    if (cameThroughAnAgent(req)) return res.status(403).json({ error: "person_only", message: "A person makes this change, never an agent." });
+    const actor = await person(req, res);
+    if (!actor) return;
+    const userId = String(req.params.id ?? "").slice(0, 64);
+    const body = (req.body ?? {}) as { stop?: unknown; reason?: unknown };
+    if (typeof body.stop !== "boolean") return res.status(400).json({ error: "stop is true or false." });
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (reason.length > AGENT_STOP_REASON_MAX) return res.status(400).json({ error: AGENT_STOP_WORDS.reasonTooLong });
+    if (body.stop) {
+      if (!(await isAgentAccount(getPool(), userId))) return res.status(409).json({ error: "not_an_agent", message: AGENT_STOP_WORDS.notAnAgent });
+      if (!(await setAgentStop(getPool(), userId, { by: actor.id, reason: reason || null }))) return res.status(404).json({ error: "Not found" });
+      // Its keys end, and its sessions with them, so nothing it held before the stop comes back when the stop is lifted.
+      const ended = await revokeAllTokens(getPool(), userId);
+      await deps.members?.update(userId, (u: any) => { u.tokenVersion = (u.tokenVersion ?? 0) + 1; });
+      await recordEvent(getPool(), { kind: "audit", text: `stopped an agent account, ending ${ended} agent token${ended === 1 ? "" : "s"}${reason ? `: "${reason}"` : ""}`, actorUserId: actor.id, entityType: "user", entityRef: userId, audience: "admin" });
+      return res.json({ userId, stopped: true, tokensEnded: ended });
+    }
+    if (!(await setAgentStop(getPool(), userId, null))) return res.status(404).json({ error: "Not found" });
+    await recordEvent(getPool(), { kind: "audit", text: `lifted the stop on an agent account${reason ? `: "${reason}"` : ""}`, actorUserId: actor.id, entityType: "user", entityRef: userId, audience: "admin" });
+    res.json({ userId, stopped: false });
   });
 
   app.put("/api/admin/players/:id/agent", async (req, res) => {

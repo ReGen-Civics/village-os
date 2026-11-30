@@ -22,6 +22,7 @@
  * 409 and nothing writes.
  */
 import { insertToken, revokeLiveTokensOf } from "../repos/agentTokens";
+import { isAgentStopped } from "../repos/agentAccounts";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { revokeOpenInvitesOf } from "../repos/memberInvites";
@@ -569,7 +570,7 @@ export async function withAgentReachEnded<T>(
 
 export type VerifyResult =
   | { ok: true; row: AgentTokenRow }
-  | { ok: false; reason: "malformed" | "unknown" | "revoked" | "expired" };
+  | { ok: false; reason: "malformed" | "unknown" | "revoked" | "expired" | "stopped" };
 
 /**
  * Resolve a bearer value to its row. Constant work whether or not the token
@@ -589,6 +590,8 @@ export async function verifyToken(pool: Pool, bearer: string): Promise<VerifyRes
   const row = toRow(rows[0]);
   if (row.revokedAt) return { ok: false, reason: "revoked" };
   if (new Date(row.expiresAt).getTime() <= Date.now()) return { ok: false, reason: "expired" };
+  // A stop that holds (shared/agentStop.ts): no key of a stopped account resolves, whatever its state, until a person lifts it.
+  if (await isAgentStopped(pool, row.userId)) return { ok: false, reason: "stopped" };
   const last = row.lastUsedAt ? new Date(row.lastUsedAt).getTime() : 0;
   if (Date.now() - last > 60_000) {
     void pool.query("UPDATE agent_tokens SET last_used_at = UTC_TIMESTAMP() WHERE id = ?", [row.id]).catch(() => {});

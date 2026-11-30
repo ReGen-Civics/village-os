@@ -1,6 +1,8 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
+import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
+import { AGENT_STOP_WORDS } from "../shared/agentStop";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
@@ -2832,6 +2834,8 @@ async function authedUser(req: express.Request): Promise<any | null> {
   // are accepted while the member's version is still 0, so shipping this did
   // not log anyone out.
   if ((decoded.v ?? 0) !== (user.tokenVersion ?? 0)) return null;
+  // A stop that holds (shared/agentStop.ts): a stopped agent account holds no session, from any sign-in door.
+  if ((await stoppedAccountIds(getPool())).has(String(user.id))) return null;
   return user;
 }
 
@@ -7048,7 +7052,7 @@ async function startServer() {
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
-    registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
+    registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
       authedUser, getPool, overLimit, clientIp,
       origin: (req) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, ""),
@@ -7102,6 +7106,8 @@ async function startServer() {
     app.post("/api/agent/tokens", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
+      // A stop that holds: a stopped agent account gets no new key until a person lifts the stop (shared/agentStop.ts).
+      if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
       const holderIsAdmin = await isAdmin(req);
       const scopes = cleanScopes(req.body?.scopes, {
         intentsAllowed: AGENT_INTENT_WRITE,
@@ -8106,6 +8112,8 @@ async function startServer() {
       await recordHit(acctBucket);
       return res.status(401).json({ error: "Invalid credentials" });
     }
+    // A stop that holds: a stopped agent account cannot sign in until a person lifts the stop (shared/agentStop.ts).
+    if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
     const token = encodeToken(AUTH_TOKEN_SECRET, user.id, email, user.tokenVersion ?? 0);
     res.json({ success: true, token, user: publicUser(user) });
   });
