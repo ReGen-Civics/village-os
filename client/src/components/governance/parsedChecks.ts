@@ -2,7 +2,8 @@
  * THE SHARED PARSERS' REFUSALS, IN THE READER'S LANGUAGE (lane ES-A, 27 Nov 2026).
  *
  * parseGoals (shared/proposalGoals.ts) and judgeTermsStep (shared/termsWords.ts) answer a refusal with its English,
- * which the server sends as it is, and beside it a `code` and what the sentence was said with. A page draws the same
+ * which the server sends as it is, and beside it a `code` and what the sentence was said with. parseSeatSettings does
+ * the same, said in settingsChecks.ts, a file of its own so the open form's first view never carries it. A page draws the same
  * sentence here from the code, through the catalog, at render. A refusal with no code (one from an older server, or a
  * code this build does not know) is said in its own English.
  *
@@ -95,3 +96,4 @@ export function termsRefusal(r: TermsRefusalLike, i18n: I18n = appI18n): string 
   if (r.code === "noteTooLong") return words.noteTooLong(label, TERM_NOTE_MAX);
   return r.error;
 }
+

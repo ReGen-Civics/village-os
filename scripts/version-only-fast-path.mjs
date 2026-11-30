@@ -15,8 +15,9 @@
  *      names the PR's PREVIOUS head (`before`). A push to main, an opened,
  *      reopened or ready-for-review PR always runs in full.
  *   2. ci's newest run on that previous head is COMPLETED and SUCCESS, and in
- *      its latest attempt each of the nine jobs a green counts (verify,
- *      test (1/6) to test (6/6), tests-ran-once, browser-smoke) succeeded.
+ *      its latest attempt each of the nine jobs after `build` (verify,
+ *      test (1/6) to test (6/6), tests-ran-once, browser-smoke) succeeded;
+ *      each needs `build`, so `build` succeeded too.
  *      No run, a run still going, a red run, or a missing job: full.
  *   3. that run's `tested-tree` receipt (written by this script in every run,
  *      fast or full) names the previous head as the head it tested and the
@@ -55,7 +56,11 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** The nine jobs a green counts, by name (CLAUDE.md, "NINE jobs"). */
+/**
+ * The nine jobs after `build`, by name. A green is ten (CLAUDE.md; REQUIRED_CI_JOBS in
+ * scripts/tag-release-check.mjs); `build` is left out here because every one of these needs it,
+ * so their green is its green too, and rule 2 also requires the run itself to have succeeded.
+ */
 export const NINE = [
   "verify",
   "test (1/6)",
