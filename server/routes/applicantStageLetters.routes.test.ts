@@ -325,7 +325,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect(after).toMatchObject({ now: "final_interview", toCircle: true, refine: { open: true, frozen: false } });
     expect((await call("POST", `/api/application-status/${id}/proposal?token=${statusToken(id)}`, { why: "After the final, a little clearer.", aim: "Books anyone can read." })).status).toBe(200);
     // Ruling 23 (QA round 5): every call written up, but not sent: no adoption and no terms yet.
-    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body).toMatchObject({ error: "send_first", message: "Send it to the Anchor Circle first." });
+    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body).toMatchObject({ error: "skips_steps", skipped: ["anchor_circle"] });
     expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { words: { term: "x" }, expectedRevision: 0 }, FOUNDER.id)).body.error).toBe("send_first");
     // A member who is neither Ops, the Visionary nor a placer cannot send it on.
     expect((await call("POST", `${app(id)}/to-circle`, {}, IB.id)).status).toBe(404);
@@ -684,9 +684,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
     expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(409);
     expect((await call("GET", `${app(id)}/walkthrough`, undefined, IA.id)).body.walkthrough.you).toMatchObject({ mayStartNow: false, startNow: true });
-    // Ruling 23: nothing is adopted, and no terms are offered, before the proposal is sent to the Anchor Circle.
+    // Accepted at any step (the lead, 30 Nov 2026), but never on a first press while a step is skipped.
     const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
-    expect([adopt.status, adopt.body.error]).toEqual([409, expect.stringMatching(/send_first|interviews_not_done|review_first/)]);
+    expect([adopt.status, adopt.body.error]).toEqual([409, "skips_steps"]);
   });
 
   it("NUDGES (the lead: 'yes' to nudges): once each, and never a move", async () => {
@@ -1055,7 +1055,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
         const id = await throughTheFlow(email);
         if (startNow) expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
         const { message, letter } = await adopt(id);
-        expect(message).toContain("Adopted. Their invitation went to them by email.");
+        expect(message).toContain("Accepted. Their invitation went to them by email.");
         if (startNow) {
           expect(message).toContain("Their roles start when they make their account, because Ops chose to start now.");
           expect(message).not.toContain("Their roles start on");

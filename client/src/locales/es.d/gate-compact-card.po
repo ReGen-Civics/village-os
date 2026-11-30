@@ -1,0 +1,13 @@
+# Spanish for the compact Gate card and the board's folded explanation (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the board's folded explanation, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the folded explanation's summary"
+msgid "How the board works"
+msgstr "Cómo funciona el tablero"
+
+# needs-native-review: a card's row of actions, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, a card's row of actions"
+msgid "What you can do with {first}'s card"
+msgstr "Lo que puede hacer con la tarjeta de {first}"

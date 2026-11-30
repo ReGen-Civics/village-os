@@ -26,6 +26,8 @@ import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
 import { timelineFor } from "../lib/applicantTimeline";
 import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
+import { stageFactsOf } from "../repos/applicationReview";
+import { stageAt } from "../../shared/applicationStageTiming";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -155,7 +157,9 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const stored = await repo.commentsOf(pool, ref);
     const first = new Map<string, string>();
     for (const id of Array.from(new Set(stored.map((c) => c.authorUserId)))) first.set(id, String((await deps.nameOf(id)) ?? "").trim().split(/\s+/)[0] ?? "");
-    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id }));
+    // The step each note was written at ("at Our review", 4b), read from the stamps already kept: no column, no guess.
+    const facts = await stageFactsOf(pool, ref).catch(() => null);
+    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id, stage: facts ? stageAt(facts, c.createdAt.getTime()) : null }));
     res.set("Cache-Control", "private, no-store").json({ comments });
   });
 

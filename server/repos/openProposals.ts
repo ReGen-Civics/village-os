@@ -277,6 +277,12 @@ export async function undoAdoption(db: Db, id: string): Promise<boolean> {
 }
 
 /** The proposals waiting with the village, or in any one status, oldest first. */
+/** The proposals adopted most recently, newest first: the Gate's Start column reads those still in their first week. */
+export async function listRecentlyAdopted(db: Db, limit = 200): Promise<StoredOpenProposal[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND decided_at IS NOT NULL ORDER BY decided_at DESC, id LIMIT ?`, [Math.max(1, Math.trunc(limit))]);
+  return rows.map(rowOf);
+}
+
 export async function listOpenProposals(db: Db, statuses: readonly OpenProposalStatus[], limit = 200): Promise<StoredOpenProposal[]> {
   if (statuses.length === 0) return [];
   const [rows] = await db.query<RowDataPacket[]>(

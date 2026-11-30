@@ -107,16 +107,24 @@ export const DOOR = {
   scaffoldingHolds: "the-scaffolding-holds-it",
 } as const satisfies Record<string, DoorReason>;
 
+/**
+ * THE STEPS A PROPOSAL MAY BE ACCEPTED BEFORE (the lead, 30 Nov 2026: "we can accept a proposal at any step (it's up to
+ * us) but likely we keep moving them through as the process is just to get more clarity on wether or not to accept").
+ * Each was a refusal; each is now a confirm that names it, and the Story keeps which were skipped.
+ */
+export const SKIPPABLE_STEPS = ["review", "conversations", "anchor_circle"] as const;
+export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
+
 export const DECIDE_WORDS = {
-  moonEnded: "The moon this was proposed for has ended. You can adopt it for the moon running now; the letter will say so.",
+  moonEnded: "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so.",
   // The page.
   heading: (proposer: string | null, roles: readonly string[], moon = false) =>
     `${proposer || "Somebody"} proposes to hold ${andList(roles) || "a role"} ${moon ? "this moon" : "next season"}`,
   /** A founding application (our review comes first): it applies for one role, and names no moon's dates (D-08). */
   applies: (proposer: string | null, roles: readonly string[]) => `${proposer || "Somebody"} applies for ${andList(roles) || "a role"}`,
-  appliedFromOutside: "Applied through the village's public page. Adopted, they begin with a first cycle together.",
-  fromOutside: "Proposed through the village's public page. Adopted, they hold these roles from the season's first day.",
-  fromOutsideMoon: (from: string, to: string) => `Proposed through the village's public page, for this moon. Adopted, they hold these roles from adoption (never before ${from}) to the next new moon, ${to}.`,
+  appliedFromOutside: "Applied through the village's public page. Accepted, they begin with a first cycle together.",
+  fromOutside: "Proposed through the village's public page. Accepted, they hold these roles from the season's first day.",
+  fromOutsideMoon: (from: string, to: string) => `Proposed through the village's public page, for this moon. Accepted, they hold these roles from acceptance (never before ${from}) to the next new moon, ${to}.`,
   rolesHeading: "The roles",
   wordsHeading: "In their words",
   why: "Why them, and why now",
@@ -131,45 +139,47 @@ export const DECIDE_WORDS = {
   // Where it stands.
   status: {
     confirmed: "Waiting for the village",
-    adopted: "Adopted",
+    adopted: "Accepted",
     declined: "Declined",
     withdrawn: "Withdrawn",
   },
 
   // The decider's card.
   deciderHeading: "For the village",
-  deciderLine: "You hold the power to place people in roles. Adopt it for the village, or decline it.",
-  adopt: "Adopt for the village",
-  decline: "Decline",
+  deciderLine: "You hold the power to place people in roles. Accept the proposal for the village, or decline it.",
+  adopt: "Accept the proposal",
+  /** Above Accept once the circle has consented (the lead, 30 Nov 2026: "Accept the proposal" wherever it shows). */
+  consentedLine: "The circle consented. Accept the proposal for the village.",
+  decline: "Decline the proposal",
   declineAsk: "Decline it? They get a short, kind email saying no.",
   declineYes: "Yes, decline it",
   declineNo: "Keep it",
   ownProposal: "This proposal came from your own address, so it is decided by another holder of the power to place people in roles.",
   /** A former member's address (coordinator, 2026-10-31, after Rye's ruling that former members never invite). */
-  formerMember: "This address belongs to somebody who left the village. Welcoming a former member back is its own act, so this proposal is not adopted here. You can still decline it.",
+  formerMember: "This address belongs to somebody who left the village. Welcoming a former member back is its own act, so this proposal is not accepted here. You can still decline it.",
   /** The door after a handover, and with nobody in the chair. Plain, and no path invented. */
   door: {
-    "village-holds-it": "The village holds the power to place people in roles now, so nobody adopts this proposal on their own. It waits here until the village settles how it adopts one from outside.",
+    "village-holds-it": "The village holds the power to place people in roles now, so nobody accepts this proposal on their own. It waits here until the village settles how it accepts one from outside.",
     "nobody-holds-it": "Right now nobody holds the power to place people in roles, so this proposal waits here until somebody does.",
-    "a-role-holds-it": "It is adopted or declined by a holder of the power to place people in roles.",
+    "a-role-holds-it": "It is accepted or declined by a holder of the power to place people in roles.",
     // Answered only when a caller names who carries the power until the village holds it (shared/powerHands.ts).
-    "the-scaffolding-holds-it": "Until the village holds the power to place people in roles, the founders and stewards adopt or decline it.",
+    "the-scaffolding-holds-it": "Until the village holds the power to place people in roles, the founders and stewards accept or decline it.",
   } satisfies Record<DoorReason, string>,
 
   // What a decision answers. Every one that sends nothing says what to do instead.
-  adoptedEmailed: (days: number) => `Adopted. Their invitation went to them by email. It works once and lasts ${days} days. If it does not reach them, make a new one from this page.`,
-  adoptedNotEmailed: (why: NotSentWhy) => `Adopted. ${NOT_SENT[why]} Copy their invitation below and send it to them yourself.`,
+  adoptedEmailed: (days: number) => `Accepted. Their invitation went to them by email. It works once and lasts ${days} days. If it does not reach them, make a new one from this page.`,
+  adoptedNotEmailed: (why: NotSentWhy) => `Accepted. ${NOT_SENT[why]} Copy their invitation below and send it to them yourself.`,
   // No account yet, in the flow: the start day the letter names, said after the invitation's words, as the account
   // path says it (the review of 28 Nov 2026). With start now the place is made when they make their account
   // (server/lib/openProposalDecide.ts `arrivalFor`), so that is when their roles start.
   inviteStartsOn: (day: string) => `Their roles start on ${day}.`,
   inviteStartsNow: "Their roles start when they make their account, because Ops chose to start now.",
-  adoptedAccount: "Adopted. That address already has an account here, so no invitation was needed: their roles start on the season's first day.",
+  adoptedAccount: "Accepted. That address already has an account here, so no invitation was needed: their roles start on the season's first day.",
   // A proposal for this moon starts its seat the day it is adopted, so it never says "the season's first day" (launch rehearsal F12).
-  adoptedAccountMoon: "Adopted. That address already has an account here, so no invitation was needed: their roles start today, for this moon.",
+  adoptedAccountMoon: "Accepted. That address already has an account here, so no invitation was needed: their roles start today, for this moon.",
   // An application that went through the conversation flow starts by the start rule (shared/startDay.ts): one day, said here as the letter says it.
-  adoptedAccountOn: (day: string) => `Adopted. That address already has an account here, so no invitation was needed: their roles start on ${day}.`,
-  adoptedAccountNow: "Adopted. That address already has an account here, so no invitation was needed: their roles start today, because Ops chose to start now.",
+  adoptedAccountOn: (day: string) => `Accepted. That address already has an account here, so no invitation was needed: their roles start on ${day}.`,
+  adoptedAccountNow: "Accepted. That address already has an account here, so no invitation was needed: their roles start today, because Ops chose to start now.",
   accountTold: "They were told by email as well.",
   accountNotTold: (why: NotSentWhy) => `${NOT_SENT[why]} They see it in their notifications when they sign in.`,
   declinedEmailed: "Declined. A kind no went to them by email.",
@@ -189,30 +199,38 @@ export const DECIDE_WORDS = {
   copied: "Copied",
 
   // Refusals, each with what to do.
-  notAHolder: "Adopting or declining a proposal is for a live holder of the power to place people in roles.",
+  notAHolder: "Accepting or declining a proposal is for a live holder of the power to place people in roles.",
   pending: "That address already has an application waiting for one of these roles. Decide that one on its page first.",
   decided: "This proposal has been decided, so there is nothing left to decide.",
   raced: "Somebody else decided this proposal a moment ago. Read it again.",
   noTermsForAnAgent: "An agent holds a role with no pay, allowance or commitment, so there are no terms to change.",
-  noInvitation: "There is no invitation to replace: they already made their account, or this proposal was not adopted.",
-  notAPlace: "This proposal was adopted, and its roles could not be set up. Nothing was changed. Read the roles on the chart, then try again.",
+  noInvitation: "There is no invitation to replace: they already made their account, or this proposal was not accepted.",
+  notAPlace: "This proposal was accepted, and its roles could not be set up. Nothing was changed. Read the roles on the chart, then try again.",
   failed: "That did not reach the server. Try again.",
   tooMany: "That is a lot of decisions in a few minutes. Wait a little and try again.",
 
   // Every seat taken (audit B3, 11 Nov 2026): refused by default, adopted for later only on purpose.
   seatsFull: (full: readonly FullSeatWords[]) =>
-    `${full.map(seatCountLine).join(". ")}. Adopting now would promise a role nobody can start. You can adopt them for when a place opens: we tell them their role starts then, never sooner.`,
-  adoptWhenASeatOpens: "Adopt for when a place opens",
+    `${full.map(seatCountLine).join(". ")}. Accepting now would promise a role nobody can start. You can accept them for when a place opens: we tell them their role starts then, never sooner.`,
+  adoptWhenASeatOpens: "Accept the proposal for when a place opens",
   forWhenASeatOpens: "for when a place opens",
-  adoptedAccountWaits: "Adopted for when a place opens. That address already has an account here, so no invitation was needed: their role starts once a place is free.",
+  adoptedAccountWaits: "Accepted for when a place opens. That address already has an account here, so no invitation was needed: their role starts once a place is free.",
 
   // What is left before Adopt can be pressed (audit M10).
-  leftHeading: "Before you can adopt",
+  leftHeading: "Before you can accept the proposal",
   conversationMissing: (role: string) => `The conversation with ${role} is not written up yet.`,
   conversationUnheld: (role: string) => `Nobody holds ${role} right now, so nobody can hold that conversation. Seat somebody in ${role} on the chart, and they can hold it.`,
   chartLink: "Open the chart",
 
   // Our review (Phase A): invite to the conversations, or send the not-invited letter. Calm, and never personal.
+  /** The confirm before accepting a proposal that has not been through every step, one sentence per step skipped. */
+  skips: {
+    review: "Our review hasn't answered yet.",
+    conversations: "The conversations aren't all written up yet.",
+    anchor_circle: "The proposal hasn't gone to the anchor circle yet.",
+  } satisfies Record<SkippableStep, string>,
+  skipsAsk: "Accept the proposal anyway?",
+  skipsYes: "Yes, accept it anyway",
   review: {
     heading: "Our review",
     line: "Read it through, then answer.",
@@ -834,8 +852,8 @@ export function applicantUpdate(
 
 export const OPEN_NOTICE_WORDS = {
   waitingTitle: (roles: readonly string[]) => `A role proposal from outside the village waits on you: ${andList(roles) || "a role"}`,
-  waitingBody: "Open it to adopt it for the village or decline it. It waits under Tasks on your profile too.",
+  waitingBody: "Open it to accept the proposal for the village or decline it. It waits under Tasks on your profile too.",
   /** To the admins, when nobody holds the power to place people in roles live, or the village holds it. No vote is opened. */
-  nobodyToDecideTitle: (roles: readonly string[]) => `A role proposal from outside the village is waiting, and nobody in a role can adopt it now: ${andList(roles) || "a role"}`,
-  arrivalFailedTitle: (roles: readonly string[]) => `An adopted proposal's roles could not be set up: ${andList(roles) || "a role"}`,
+  nobodyToDecideTitle: (roles: readonly string[]) => `A role proposal from outside the village is waiting, and nobody in a role can accept it now: ${andList(roles) || "a role"}`,
+  arrivalFailedTitle: (roles: readonly string[]) => `An accepted proposal's roles could not be set up: ${andList(roles) || "a role"}`,
 } as const;

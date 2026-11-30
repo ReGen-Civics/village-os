@@ -1,0 +1,181 @@
+# Spanish for the Gate board's filters, a reviewer's own choice (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Experience"
+msgstr "Experiencia"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Arrived"
+msgstr "Llegó"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, would live here"
+msgid "Maybe later"
+msgstr "Quizás más adelante"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Language"
+msgstr "Idioma"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Has comments"
+msgstr "Tiene comentarios"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, what a filter does and never does"
+msgid "Each filter only hides cards, and only while you choose it. The order stays people's votes. Nothing here ranks or scores anyone."
+msgstr "Cada filtro solo oculta tarjetas, y solo mientras usted lo elige. El orden sigue siendo el de los votos de las personas. Nada aquí clasifica ni puntúa a nadie."
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, turn every filter off"
+msgid "Clear the filters"
+msgstr "Quitar los filtros"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Conversation"
+msgstr "Conversación"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board, said while the reviewer's filters are on"
+msgid "Showing {shown} of {total} cards, by the filters you chose. The order is still people's votes."
+msgstr "Se muestran {shown} de {total} tarjetas, por los filtros que eligió. El orden sigue siendo el de los votos de las personas."
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, would live here"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, where the applicant lives"
+msgid "Planning to move nearby"
+msgstr "Planea mudarse cerca"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Has a voice recording"
+msgstr "Tiene una grabación de voz"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, arrived"
+msgid "Older than 30 days"
+msgstr "Hace más de 30 días"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, years of experience"
+msgid "6 to 10 years"
+msgstr "De 6 a 10 años"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, where the applicant lives"
+msgid "Doesn't plan to live nearby"
+msgstr "No planea vivir cerca"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, arrived"
+msgid "Older than 14 days"
+msgstr "Hace más de 14 días"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board, the filters' summary while some are on"
+msgid "Filters ({on} on)"
+msgstr "Filtros ({on} activos)"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Circle"
+msgstr "Círculo"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, would live here"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, a conversation booked"
+msgid "Not booked"
+msgstr "Sin reservar"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, years of experience"
+msgid "0 to 2 years"
+msgstr "De 0 a 2 años"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, a conversation booked"
+msgid "Booked"
+msgstr "Reservada"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, arrived"
+msgid "This week"
+msgstr "Esta semana"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, years of experience"
+msgid "3 to 5 years"
+msgstr "De 3 a 5 años"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Would live here"
+msgstr "Viviría aquí"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, a filter's off choice"
+msgid "Any"
+msgstr "Cualquiera"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, where the applicant lives"
+msgid "Lives nearby"
+msgstr "Vive cerca"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, references"
+msgid "Not yet"
+msgstr "Todavía no"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, references"
+msgid "Given"
+msgstr "Entregadas"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Step"
+msgstr "Paso"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "References"
+msgstr "Referencias"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Not yet voted by me"
+msgstr "Aún no voté"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, arrived"
+msgid "Older than 60 days"
+msgstr "Hace más de 60 días"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters"
+msgid "Where they live"
+msgstr "Dónde vive"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board, the filters' summary"
+msgid "Filter the cards"
+msgstr "Filtrar las tarjetas"
+
+# needs-native-review: the Gate board's filters, 30 Nov 2026
+msgctxt "admin gate board filters, years of experience"
+msgid "More than 10 years"
+msgstr "Más de 10 años"
