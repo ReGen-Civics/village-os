@@ -105,6 +105,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       conversation_note: () => (n ? t({ message: `${by} added a note to conversation ${n}.`, context: "admin gate story" }) : t({ message: `${by} added a conversation note.`, context: "admin gate story" })),
       shortlisted: () => t({ message: `${by} shortlisted ${name}.`, context: "admin gate story" }),
       not_shortlisted: () => t({ message: `${by} answered the shortlist: not shortlisted.`, context: "admin gate story" }),
+      shortlist_reopened: () => t({ message: `${by} reopened the shortlist. It waits for its answer again.`, context: "admin gate story" }),
       references_asked: () => t({ message: `${by} asked for references.`, context: "admin gate story" }),
       references_given: () => {
         const count = e.count ?? 0;

@@ -37,6 +37,7 @@ export const TIMELINE_EVENTS = [
   "conversation_note",
   "shortlisted",
   "not_shortlisted",
+  "shortlist_reopened",
   "references_asked",
   "references_given",
   "reference_claimed",

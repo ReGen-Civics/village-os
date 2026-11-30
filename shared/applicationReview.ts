@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reissued", "ref_claimed", "to_village"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -98,6 +98,8 @@ export const STEP_WORDS: Record<StepKind, string> = {
   unbooked: "Booking cancelled",
   // A person of the team wrote to the applicant in their own words (subject the letter's nonce; the words stay in the post office).
   wrote: "Wrote to the applicant",
+  // A shortlist "no" reopened by a person who may answer it (subject the round, "1", "2"...): the next answer stands.
+  reopened: "Shortlist reopened",
   // An invitation made again by a holder (subject "<n>"): the invitation row keeps only the latest maker.
   reissued: "Invitation made again",
   // A member claimed a reference to follow up (subject: the reference's id; actor: who). Its name and contact never ride here.
