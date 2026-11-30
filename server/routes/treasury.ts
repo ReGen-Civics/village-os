@@ -43,6 +43,27 @@ export type TreasuryDeps = Pick<AppDeps, "authedUser" | "mayAct" | "guardCapabil
   mintCap(): number;
 };
 
+/**
+ * HOW THE READER HOLDS A TREASURY POWER, in the gate's own terms (the verdict's `source` and `villageHolds`), so the
+ * Treasury can say it truly (the coordinator, 28 Nov 2026: the page told a founder "the village gave you the power
+ * behind this desk by its vote" before any vote).
+ *
+ *   admin   the admin short-circuit: an admin holds a key the village does not hold yet (before launch, or a key the
+ *           village never takes on). The break-glass is a founder reaching past the village, and is an admin's too.
+ *   vote    a key the village holds, reached through a seat or a badge; once the village holds a key the gate counts
+ *           only what its vote gave (R157 for badges; the seat is filled by the village's ballot).
+ *   seat    a seat, on a key the village does not hold yet.
+ *   badge   a badge, on a key the village does not hold yet.
+ */
+export type HeldHow = "admin" | "vote" | "seat" | "badge";
+
+export function heldHow(v: { ok: boolean; source?: string; villageHolds?: boolean }): HeldHow | null {
+  if (!v.ok) return null;
+  if (v.source === "admin" || v.source === "admin-override") return "admin";
+  if (v.villageHolds) return "vote";
+  return v.source === "badge" ? "badge" : "seat";
+}
+
 /** What `GET /api/treasury/doors` answers. */
 export interface TreasuryDoors {
   /** `token.mint`: the hand-mint form and the grants waiting for a second signer. */
@@ -51,6 +72,8 @@ export interface TreasuryDoors {
   cashPay: boolean;
   /** `cash.pay` or `moon.approve_alone`: the End of Moon review queue. */
   pay: boolean;
+  /** How each open door is held, and the pricing desk's `role.pay` beside them; null for a door that is shut. Words only. */
+  how: { mint: HeldHow | null; cashPay: HeldHow | null; pay: HeldHow | null; prices: HeldHow | null };
 }
 
 export function register(app: Express, deps: TreasuryDeps): void {
@@ -59,8 +82,15 @@ export function register(app: Express, deps: TreasuryDeps): void {
   app.get("/api/treasury/doors", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    const [mint, ...pay] = await Promise.all([mayAct(req, "token.mint" as Capability), ...PAY_KEYS.map((k) => mayAct(req, k))]);
-    const doors: TreasuryDoors = { mint: mint.ok, cashPay: pay[0].ok, pay: pay.some((v) => v.ok) };
+    const [mint, prices, ...pay] = await Promise.all([mayAct(req, "token.mint" as Capability), mayAct(req, "role.pay" as Capability), ...PAY_KEYS.map((k) => mayAct(req, k))]);
+    // The End of Moon door is open by whichever of its keys says yes first, in PAY_KEYS order.
+    const payBy = pay.find((v) => v.ok) ?? pay[0];
+    const doors: TreasuryDoors = {
+      mint: mint.ok,
+      cashPay: pay[0].ok,
+      pay: pay.some((v) => v.ok),
+      how: { mint: heldHow(mint), cashPay: heldHow(pay[0]), pay: heldHow(payBy), prices: heldHow(prices) },
+    };
     res.json(doors);
   });
 

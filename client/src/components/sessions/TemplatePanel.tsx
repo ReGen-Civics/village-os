@@ -80,6 +80,7 @@ import { ServesChip, ServesPicker } from "./ServesPicker";
 import { BTN_FORWARD, BTN_QUIET, BTN_SECONDARY, CHIP, EYEBROW, HINT, INPUT, LABEL_CAPS, PANEL, SOFT } from "./roomUi";
 import { BoardVoteSection, TopsReviewSection, TopsSection } from "@/components/priorities/RoomPriorities";
 import { Trans } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const day = (iso: string) => {
   const d = new Date(iso);
@@ -354,7 +355,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                 }
               }}
             >
-              <input
+              <MicInput
                 className={`${INPUT} min-w-0 flex-1`}
                 aria-label={TEMPLATE_COPY.winsLabel}
                 placeholder={TEMPLATE_COPY.winPlaceholder}
@@ -421,7 +422,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                     </option>
                   ))}
                 </select>
-                <input
+                <MicInput
                   className={`${INPUT} min-w-0 flex-1`}
                   placeholder={TEMPLATE_COPY.capturePlaceholder}
                   value={shareText}
@@ -588,7 +589,7 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
                 }
               }}
             >
-              <input
+              <MicInput
                 className={`${INPUT} min-w-0 flex-1`}
                 placeholder={TEMPLATE_COPY.priorityPlaceholder}
                 value={priorityText}

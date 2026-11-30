@@ -16,6 +16,7 @@ import { andList } from "@shared/openProposals";
 import { useLingui } from "@lingui/react/macro";
 import { useAppWords } from "@/hooks/useAppWords";
 import { useModuleOn } from "@/modules/ModuleProvider";
+import MicInput from "@/components/form/MicInput";
 
 /** What the server said about the invitation link this page was opened with. */
 interface InviteCheck {
@@ -304,7 +305,7 @@ export default function Register() {
                   <label htmlFor="register-name" className={`block ${LABEL} mb-2`}>Name</label>
                   <div className="relative">
                     <User className="absolute left-4 top-3.5 size-5 text-muted-foreground" aria-hidden="true" />
-                    <input
+                    <MicInput
                       id="register-name"
                       name="name"
                       type="text"

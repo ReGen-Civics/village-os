@@ -1,0 +1,30 @@
+/*
+ * THE GREENHOUSE'S OWN LOOK, for what the app's shared utilities do not already say. Plain classes named for the place,
+ * imported by the Greenhouse's own files only, so nothing here reaches the stylesheet every member page loads.
+ * Colours come from the tokens; nothing here sets a colour of its own.
+ */
+
+/* The rail stays beside the reading column as it scrolls, from a laptop's width. */
+@media (min-width: 1024px) {
+  .gh-rail-sticky {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* A dial's value on its closed card never takes more than half the row. */
+.gh-dial-value {
+  max-width: 50%;
+}
+
+/* Find a dial stays in view under Admin's own sticky header, whose height the view measures into --gh-header. */
+.gh-find-bar {
+  position: sticky;
+  top: var(--gh-header, 0px);
+  z-index: 10;
+  background-color: var(--background);
+}
+
+/* The Dials view draws its own Find, so the shell's rail there is empty: fold its column away and give the work the width. */
+.kit-work[data-rail]:has(> .kit-rail > [data-garden-rail]:empty) { grid-template-columns: minmax(0, 1fr); }
+.kit-rail:has(> [data-garden-rail]:empty) { display: none; }

@@ -17,6 +17,7 @@ import { authToken } from "@/lib/gameApi";
 import { DISCOVER_WORDS, IKIGAI_IDS, IKIGAI_LABELS, clipAnswer, hasIkigai, type GuideSuggestionOut, type IkigaiId, type IkigaiState } from "@shared/roleDiscover";
 import type { DraftRole } from "@shared/roleDraft";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 
 export const GUIDE_URL = "/api/governance/role-discover/guide";
@@ -81,7 +82,7 @@ export default function IkigaiDoor({
               {IKIGAI_LABELS[id]}
               <span className="block font-normal text-muted-foreground">{asks[id]}</span>
             </label>
-            <textarea
+            <GrowingTextField
               id={`ikigai-${id}`}
               rows={2}
               value={state.answers[id]}

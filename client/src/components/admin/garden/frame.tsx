@@ -17,9 +17,10 @@
  *              Grounds there draws its compact map (garden.css), so on a
  *              laptop the land is still land, in two fifths of the width.
  *
- * The band carries the switch between the last two ("Guide first" and
- * "Dashboard", ./view.tsx), and the dock's own corner arrows are a second way:
- * both set the one `useGardenDock` value.
+ * The dock's own corner arrows move her between the last two, and its close
+ * button shuts her: they set the one `useGardenDock` value. (The band once
+ * carried a "Guide first" / "Dashboard" switch for the same move; the founder,
+ * 29 Nov 2026: "currently seems like nothing much and we should get rid of it".)
  *
  * On a narrow screen the dock is a block of its own ABOVE what you see, in
  * both open states: she comes first, and nothing scrolls sideways.
@@ -167,6 +168,27 @@ export function useGardenDock(opts: { firstEvening?: boolean } = {}): GardenDock
   );
   const setState = useCallback((next: GardenDockState) => remember(key, next), [key]);
   return { state: isDockState(kept) ? kept : defaultGardenDock(opts.firstEvening === true), setState };
+}
+
+export const GARDEN_PANEL_WIDTH_KEY = "garden.panel-width";
+
+/**
+ * HER WIDTH BESIDE THE GROUNDS (Rye, 29 Nov 2026: "I should be able to size my agent bar over here by dragging the
+ * side"). The width this person dragged the side panel to, in CSS pixels, or null for the standard width. Kept in their
+ * own browser beside her shape (`useGardenDock`), under the same person's key. The kit's panel clamps it to its limits,
+ * so a width kept on a wide window never covers the grounds on a narrower one.
+ */
+export function useGardenPanelWidth(): { width: number | null; setWidth: (px: number | null) => void } {
+  const { personKey } = useGardenSettings();
+  const key = personalKey(GARDEN_PANEL_WIDTH_KEY, personKey);
+  const kept = useSyncExternalStore(
+    subscribe,
+    () => recall(key),
+    () => null,
+  );
+  const setWidth = useCallback((px: number | null) => remember(key, px === null || !Number.isFinite(px) ? null : String(Math.round(px))), [key]);
+  const n = kept === null ? NaN : Number(kept);
+  return { width: Number.isFinite(n) && n > 0 ? n : null, setWidth };
 }
 
 export interface GardenFrameProps {

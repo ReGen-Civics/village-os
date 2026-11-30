@@ -119,7 +119,7 @@ describe("usePlaceNames and RenamePlace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep this name" }));
 
     expect(screen.getByTestId("names").textContent).toBe("The Longhouse|The Hall|true|The Gate");
-    expect(screen.getByRole("link", { name: "The Longhouse, 2 waiting" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "The Longhouse, needs you" })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(GARDEN_NAMES_KEY)!)).toEqual({ hall: "The Longhouse" });
 
     fireEvent.click(screen.getByRole("button", { name: "Use the village's name again" }));

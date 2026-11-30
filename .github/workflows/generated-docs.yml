@@ -114,6 +114,9 @@ jobs:
           run_one variables    node scripts/generate-variables-doc.mjs
           run_one modules      node scripts/generate-modules-doc.mjs
           run_one capabilities node scripts/generate-capabilities-doc.mjs
+          # The system registry (docs/SYSTEM_REGISTRY.md): one folder, docs/registry/, read from the code with
+          # an empty environment so no variable can reach it. Its words are the pull requests' own.
+          run_one registry     env -i PATH="$PATH" HOME="$HOME" ./node_modules/.bin/tsx scripts/registry/build.ts
           # Pull requests add translations as fragments (client/src/locales/<tag>.d/*.po).
           # Fold them into their catalogs and delete them BEFORE extract, so extract tidies the result.
           run_one fold-po      node scripts/fold-po-fragments.mjs
@@ -133,6 +136,7 @@ jobs:
           node scripts/generate-variables-doc.mjs
           node scripts/generate-modules-doc.mjs
           node scripts/generate-capabilities-doc.mjs
+          env -i PATH="$PATH" HOME="$HOME" ./node_modules/.bin/tsx scripts/registry/build.ts
           node scripts/fold-po-fragments.mjs
           pnpm i18n:extract
           git add -A -- docs client/src/locales
@@ -165,6 +169,7 @@ jobs:
           gate variables-doc    node scripts/check-variables-doc.mjs
           gate modules-doc      node scripts/check-modules-doc.mjs
           gate capabilities-doc node scripts/check-capabilities-doc.mjs
+          gate system-registry  env -i PATH="$PATH" HOME="$HOME" GENERATED_DOCS_MODE=strict ./node_modules/.bin/tsx scripts/registry/build.ts --check
           # The catalogs in strict mode, and every test that reads a catalog.
           gate post-fold        node scripts/check-post-fold.mjs
           [ ! -s "$RUNNER_TEMP/gate-failed.txt" ]

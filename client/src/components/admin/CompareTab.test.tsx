@@ -32,8 +32,8 @@ const PAYLOAD: ComparePayload = {
   items: [1, 2, 3, 4, 5].map((n) => item(n)).concat(item(6, { key: "op:op-6:r-cook", roleId: "r-cook", title: "Cook", category: "circle:c-kitchen" })),
   roles: [{ id: "r-garden", name: "Garden steward", category: "circle:c-land", outcomes: ["Run the weekly garden circle"], commitmentTarget: 100, places: 1, taken: 0 }],
   categories: [
-    { key: "circle:c-land", label: "Land", count: 5 },
-    { key: "circle:c-kitchen", label: "Kitchen", count: 1 },
+    { key: "circle:c-land", label: "Land" },
+    { key: "circle:c-kitchen", label: "Kitchen" },
   ],
   readsPay: false,
 };
@@ -65,10 +65,20 @@ describe("the Compare section", () => {
     expect(document.querySelectorAll('[data-compare-cell="who"]')).toHaveLength(3);
   });
 
+  it("shows no count of the people applying on any category chip (R78, P3-6)", async () => {
+    render(<CompareTab password="pw" />);
+    await waitFor(() => expect(pick("op:op-1:r-garden")).toBeTruthy());
+    const chips = within(screen.getByRole("group", { name: "Category" })).getAllByRole("button");
+    expect(chips.map((c) => c.textContent)).toEqual(["All", "Land", "Kitchen"]);
+    for (const c of chips) expect(c.textContent, c.textContent ?? "").not.toMatch(/\d/);
+    // What Compare lists is unchanged.
+    expect(within(document.querySelector("[data-compare-list]") as HTMLElement).getAllByRole("checkbox")).toHaveLength(6);
+  });
+
   it("filters the list by category", async () => {
     render(<CompareTab password="pw" />);
     await waitFor(() => expect(pick("op:op-1:r-garden")).toBeTruthy());
-    await userEvent.click(screen.getByRole("button", { name: "Kitchen (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kitchen" }));
     const list = document.querySelector("[data-compare-list]") as HTMLElement;
     expect(within(list).getAllByRole("checkbox")).toHaveLength(1);
   });
@@ -123,7 +133,7 @@ describe("saving a split, the saved splits, and the quest part (the lead, 20 Nov
   });
 
   it("offers no save to a reader who may not save, and says when only the quest part is shown", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [item(9, { key: "qp:q9", kind: "quest", way: "quest", roleId: null, category: "quest:none", title: "Mulch the beds" })], roles: [], categories: [{ key: "quest:none", label: "", count: 1 }], readsPay: false, scope: "quests" }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [item(9, { key: "qp:q9", kind: "quest", way: "quest", roleId: null, category: "quest:none", title: "Mulch the beds" })], roles: [], categories: [{ key: "quest:none", label: "" }], readsPay: false, scope: "quests" }), { status: 200, headers: { "Content-Type": "application/json" } })));
     render(<CompareTab password="pw" />);
     await waitFor(() => expect(document.querySelector("[data-compare-quests-only]")).toBeTruthy());
     await userEvent.click(pick("qp:q9"));

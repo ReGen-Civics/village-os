@@ -22,7 +22,8 @@ import { GARDEN_EXIT } from "./oldAdmin";
 import { GARDEN_PLACES, PLACE_NAME_MAX, tidyPlaceName } from "./places";
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const gardenCss = strip(readFileSync(path.resolve(__dirname, "garden.css"), "utf8"));
+// The scope's tokens live in gardenScope.css, the pieces' rules in garden.css: read as one, scope first.
+const gardenCss = strip(["gardenScope.css", "garden.css"].map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n"));
 const indexCss = readFileSync(path.resolve(__dirname, "../../../index.css"), "utf8");
 
 /** The `.garden { ... }` block's custom properties, in the order written. */
@@ -128,6 +129,15 @@ const PAIRS: Pair[] = [
   ["an error on a tile", "warn", "raised", TEXT],
   ["held or done on a panel", "living", "surface", TEXT],
   ["held or done on a tile", "living", "raised", TEXT],
+  // A place closed to you (Rye, 28 Nov 2026): its plaque is the cold wood, and everything on it is measured there.
+  ["a closed place's name, and its 'Closed to you', on the cold wood", "closed-ink", "closed-wood", TEXT],
+  ["a closed place's latch on the cold wood", "closed-ink", "closed-wood", MARK],
+  ["who holds a closed place, on the cold wood", "ink", "closed-wood", TEXT],
+  ["'Ask to hold this' words on the cold wood", "gold", "closed-wood", TEXT],
+  ["the 'Ask to hold this' button's edge on its ring of cold wood", "gold", "closed-wood", MARK],
+  ["the 'Ask to hold this' focus ring on its ring of cold wood", "gold", "closed-wood", MARK],
+  ["a closed place's focus ring on the ground", "closed-ink", "ground", MARK],
+  ["a closed place's focus ring on the band", "closed-ink", "band", MARK],
 ];
 
 describe("the garden's tokens", () => {
@@ -187,18 +197,18 @@ describe("the garden's tokens", () => {
   });
 });
 
-describe("the ten places", () => {
+describe("the places", () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
 
   it("has a row for every key, and no other", () => {
     expect(Object.keys(GARDEN_PLACES).sort()).toEqual([...GARDEN_PLACE_KEYS].sort());
-    expect(GARDEN_PLACE_KEYS).toEqual(["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba"]);
+    expect(GARDEN_PLACE_KEYS).toEqual(["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"]);
   });
 
   it("names each place and says what it holds, with no two names the same", () => {
     const names = GARDEN_PLACE_KEYS.map((k) => i18n._(GARDEN_PLACES[k].name));
-    expect(names).toEqual(["The Fire", "The Hall", "The Gate", "The Library", "The Greenhouse", "The Store", "The Tower", "The Spring", "The Stage", "The Ceiba"]);
-    expect(new Set(names).size).toBe(10);
+    expect(names).toEqual(["The Fire", "The Hall", "The Gate", "The Library", "The Greenhouse", "The Store", "The Tower", "The Spring", "The Stage", "The Ceiba", "The Macaw Nest", "The Sun Watchtower"]);
+    expect(new Set(names).size).toBe(GARDEN_PLACE_KEYS.length);
     for (const k of GARDEN_PLACE_KEYS) expect(i18n._(GARDEN_PLACES[k].holds).length, k).toBeGreaterThan(0);
   });
 
@@ -218,7 +228,7 @@ describe("the ten places", () => {
       expect(x, k).toBeLessThanOrEqual(87);
       spots.add(`${x},${y}`);
     }
-    expect(spots.size).toBe(10);
+    expect(spots.size).toBe(GARDEN_PLACE_KEYS.length);
   });
 
   it("has two paintings for every place in the art table", () => {
@@ -280,6 +290,109 @@ describe("what the garden's stylesheet promises a host page", () => {
     expect(rule(".gd-frame")["container-type"]).toBe("inline-size");
     // There is one such rule: no second width at which the layout changes without the document following.
     expect(flat.match(/@container \(min-width: 64rem\)/g)).toHaveLength(1);
+  });
+
+  /**
+   * A PLACE CLOSED TO YOU (Rye, 28 Nov 2026): "not a silhouette, I still want every user to benefit from the beautiful
+   * village look". The painting stays, dimmed, and the closed state is said by light, edge, mark and words, never by
+   * hue alone.
+   */
+  describe("a place closed to you", () => {
+    const flat = gardenCss.replace(/\r\n/g, "\n");
+
+    it("keeps the painting and dims it: darker and duller, so it reads as closed in grey-scale too", () => {
+      const closed = rule(".gd-closed");
+      const dim = closed["--gd-sprite-dim"];
+      expect(dim).toMatch(/grayscale\(0?\.\d+\)/);
+      const bright = Number(/brightness\((0?\.\d+)\)/.exec(dim)?.[1]);
+      expect(bright).toBeGreaterThan(0.3); // still the painting, never a silhouette
+      expect(bright).toBeLessThanOrEqual(0.6); // its lit windows go dark
+      // Every rule that draws a building reads the dimming first, so the map, the rows and the small map all dim it.
+      const sprites = Array.from(flat.matchAll(/\.gd-sprite \{([^}]*)\}/g)).map((m) => m[1]).filter((b) => /filter:/.test(b));
+      expect(sprites.length).toBeGreaterThanOrEqual(3);
+      for (const body of sprites.filter((b) => !/garden-lantern-lit/.test(b))) expect(body).toMatch(/filter: var\(--gd-sprite-dim, \) /);
+      // Not a picture swapped for a shape: no opacity, no hidden building.
+      expect(closed.opacity).toBeUndefined();
+      expect(closed.display).toBeUndefined();
+    });
+
+    it("says it with an edge and a mark as well as a colour: a dashed edge on the place and on its plaque", () => {
+      expect(rule(".gd-closed")["border-style"]).toBe("dashed");
+      expect(rule(".gd-closed .gd-plaque")["border-style"]).toBe("dashed");
+      expect(rule(".gd-latch").color).toBe("var(--garden-closed-ink)");
+    });
+
+    it("re-points the wood and the name's gold for everything inside it, so every lens draws it with no rule of its own", () => {
+      const closed = rule(".gd-closed");
+      expect(closed["--garden-wood"]).toBe("var(--garden-closed-wood)");
+      expect(closed["--garden-gold-lit"]).toBe("var(--garden-closed-ink)");
+      // Both are the night palette's own, mixed only by the forms the garden allows.
+      expect(token("closed-wood")).toMatch(/^#[0-9a-f]{6}$/);
+      expect(token("closed-ink")).toBe(token("ink-soft"));
+    });
+
+    it("rings the Ask button's gold edge with the wood, so on the brightest painting the edge still meets the wood", () => {
+      const ask = rule(".gd-ask");
+      expect(ask.border).toBe("1px solid var(--garden-gold)");
+      expect(ask["box-shadow"]).toBe("0 0 0 3px var(--garden-wood)");
+      expect(ask["background-color"]).toBe("var(--garden-wood)");
+      // Its focus ring is drawn on that wood ring, inside it.
+      expect(rule(".gd-ask:focus-visible")["outline-offset"]).toBe("1px");
+    });
+
+    it("hides the holders line by the hidden attribute, whatever its own display is", () => {
+      expect(rule(".gd-held").display).toBe("block");
+      expect(rule(".gd-held[hidden]").display).toBe("none");
+    });
+
+    it("stays still: no motion in its rules, and a closed place never lifts under the hand", () => {
+      const at = flat.indexOf("@media (prefers-reduced-motion: no-preference)");
+      const guarded = flat.slice(at);
+      expect(guarded).toContain(".gd-place:not(.gd-closed):hover .gd-sprite");
+      expect(guarded).toContain(".gd-place:not(.gd-closed):focus-visible .gd-sprite");
+      expect(guarded).not.toMatch(/\.gd-place:hover|\.gd-place:focus-visible/);
+      for (const sel of [".gd-closed", ".gd-held", ".gd-ask", ".gd-latch"]) expect(Object.keys(rule(sel)).join(" "), sel).not.toMatch(/transition|animation/);
+    });
+  });
+
+  /**
+   * THE QUICK ROW (the coordinator, for Rye, 28 Nov 2026: no task takes more steps than on the old rail). Drawn only on
+   * the map, over the place's own building and inside its own column, on the plaque's wood.
+   */
+  describe("the quick row", () => {
+    const flat = gardenCss.replace(/\r\n/g, "\n");
+    const everywhere = flat.replace(/@(?:container|media)[^{]*\{[\s\S]*?\n\}\n/g, "");
+    const fullMap = flat.slice(flat.indexOf("@container (min-width: 38rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 38rem)")));
+    const smallMap = flat.slice(flat.indexOf("@container (min-width: 28rem)"), flat.indexOf("\n}\n", flat.indexOf("@container (min-width: 28rem)")));
+
+    it("is never drawn where the places are rows (a phone): only the full map's container rule draws it", () => {
+      expect(everywhere).toMatch(/\n\.gd-rooms \{\s*display: none;\s*\}/);
+      expect(everywhere).not.toMatch(/\.gd-rooms \{[^}]*display: flex/);
+      expect(fullMap).toMatch(/\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{[^}]*display: flex;/);
+      expect(smallMap).not.toContain(".gd-rooms");
+      expect(gardenCss.match(/@media/g)).toHaveLength(1);
+    });
+
+    it("stands under the place's plaque, inside its own column, and never over the painting the door is", () => {
+      const row = /\.gd-place-wrap\[data-rooms-open="true"\] > \.gd-rooms \{([^}]*)\}/.exec(fullMap)?.[1] ?? "";
+      // Flush under the place: a press on the building or the plaque is always the door's.
+      expect(row).toMatch(/position: absolute;\s*top: 100%;\s*left: 0;\s*right: 0;/);
+      expect(row).not.toMatch(/top: 0;|bottom:/);
+      // ONE line, always (the coordinator, 28 Nov 2026: a second line covered a neighbour). What does not fit gives way to "More".
+      expect(row).toMatch(/flex-wrap: nowrap;\s*overflow: hidden;/);
+      expect(row).toMatch(/background-color: var\(--garden-wood\);/);
+      // The column is the place's own: the wrapper fills it and no wider.
+      expect(fullMap).toMatch(/\.gd-place-wrap \{\s*align-items: center;\s*width: 100%;/);
+    });
+
+    it("draws each room in the place name's gold on the wood, a finger's width tall, with a ring for focus", () => {
+      expect(rule(".gd-room").color).toBe("var(--garden-gold-lit)");
+      expect(rule(".gd-room")["min-height"]).toBe("2rem");
+      expect(rule(".gd-room:focus-visible").outline).toBe("2px solid var(--garden-gold-lit)");
+      expect(contrastRatio(token("gold-lit"), token("wood"))).toBeGreaterThanOrEqual(TEXT);
+      expect(contrastRatio(token("gold"), token("wood"))).toBeGreaterThanOrEqual(MARK);
+      for (const sel of [".gd-rooms", ".gd-room", ".gd-place-wrap"]) expect(Object.keys(rule(sel)).join(" "), sel).not.toMatch(/transition|animation/);
+    });
   });
 
   it("fills and ticks a walked stone, so it never reads as an empty box", () => {
@@ -357,17 +470,10 @@ describe("what the garden's stylesheet promises a host page", () => {
     });
 
     it("bounds the map's WIDTH by the height the window has left, so the land keeps its shape and the whole map scales together", () => {
-      expect(flat).toMatch(/\.gd-grounds \{\s*container-type: inline-size;\s*max-width: max\(44rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\)\) \* 10 \/ 9\)\);\s*margin-inline: auto;/);
+      expect(flat).toMatch(/\.gd-grounds \{\s*container-type: inline-size;\s*max-width: max\(38rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\)\) \* 10 \/ 9\)\);\s*margin-inline: auto;/);
       // The land's own shape and the pictures' sizing are untouched: nothing is squeezed by height.
-      expect(flat).toMatch(/\.gd-land \{\s*aspect-ratio: 10 \/ 9;\s*min-height: 44rem;/);
+      expect(flat).toMatch(/\.gd-land \{\s*aspect-ratio: 10 \/ 9;\s*min-height: 34rem;/);
       expect(flat).toContain("calc(var(--gd-w) * 1cqw)");
-    });
-
-    it("draws the view switch only where the frame has two columns: nothing to switch where she is first and the places follow", () => {
-      // Hidden by its own rule, and drawn inside the frame's two-column container rule, never by the window's width.
-      expect(flat).toMatch(/\n\.gd-view \{\s*display: none;\s*\}/);
-      expect(wide).toMatch(/\.gd-view \{\s*display: flex;\s*\}/);
-      expect(flat.slice(0, flat.indexOf("@container (min-width: 64rem)"))).not.toMatch(/\.gd-view \{\s*display: flex;/);
     });
 
     it("does all of it with the window's own units and container rules: still one @media, the reduced-motion guard", () => {
@@ -442,7 +548,7 @@ describe("what the garden's stylesheet promises a host page", () => {
     });
 
     it("gives the land back the height the picker's line takes, so the picker never pushes the map under the fold", () => {
-      expect(flat).toMatch(/\n\.gd-grounds\[data-picker="true"\] \{\s*max-width: max\(44rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\) - 1\.75rem\) \* 10 \/ 9\)\);\s*\}/);
+      expect(flat).toMatch(/\n\.gd-grounds\[data-picker="true"\] \{\s*max-width: max\(38rem, calc\(\(100dvh - var\(--gd-grounds-above, 10rem\) - 1\.75rem\) \* 10 \/ 9\)\);\s*\}/);
       // The row above the land: the heading where it starts, the picker where it ends, wrapping where there is no room.
       expect(everywhere).toMatch(/\n\.gd-grounds-head \{\s*display: flex;\s*flex-wrap: wrap;\s*align-items: flex-end;\s*justify-content: space-between;/);
     });
@@ -489,5 +595,32 @@ describe("the way to the old admin, and back: readable in the band and outside t
     expect(TOKENS["--ring"]).toBe("var(--garden-gold)");
     expect(contrastRatio(token("ink"), token("band"))).toBeGreaterThanOrEqual(TEXT);
     expect(contrastRatio(token("gold"), token("band"))).toBeGreaterThanOrEqual(MARK);
+  });
+});
+
+/*
+ * THE SCOPE TRAVELS ALONE (28 Nov 2026). The guide's dock imports Garden.tsx on the road to launch, a member route,
+ * so whatever Garden.tsx imports is paid on the members' side. It imports gardenScope.css only; the pieces import
+ * garden.css themselves, so a new look for a place or the Grounds never rides the road.
+ */
+describe("the garden's scope and its pieces are two stylesheets", () => {
+  const read = (f: string) => readFileSync(path.resolve(__dirname, f), "utf8");
+  const cssImports = (f: string) => Array.from(read(f).matchAll(/^import\s+["']\.\/([\w.-]+\.css)["'];?\s*$/gm), (m) => m[1]);
+
+  it("Garden.tsx imports the scope's stylesheet and never the pieces'", () => {
+    expect(cssImports("Garden.tsx")).toEqual(["gardenScope.css"]);
+  });
+
+  it("the scope holds the tokens, the plaque and the circle, and garden.css none of their own rules", () => {
+    const scope = strip(read("gardenScope.css"));
+    const pieces = strip(read("garden.css"));
+    for (const rule of [".garden {", ".gd-plaque {", ".gd-ring {"]) {
+      expect(scope, rule).toContain(rule);
+      expect(pieces.split("\n").some((l) => l.startsWith(rule)), rule).toBe(false);
+    }
+  });
+
+  it("a piece that draws the plaque or the circle imports the scope's stylesheet itself", () => {
+    for (const f of ["Place.tsx", "Circle.tsx"]) expect(cssImports(f), f).toEqual(["gardenScope.css", "garden.css"]);
   });
 });

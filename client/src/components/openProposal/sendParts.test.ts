@@ -14,7 +14,7 @@ const voice = (over: Partial<VoiceState> = {}): VoiceState => ({
     { blob: blob(10), seconds: 30, url: "blob:a" },
     { blob: blob(20, "audio/mp4"), seconds: 40, url: "blob:b" },
   ],
-  clips: { aim: { blob: blob(5), seconds: 5, url: "blob:c", words: "Dawn." } },
+  clips: [{ field: "aim", blob: blob(5), seconds: 5, url: "blob:c", words: "Dawn." }],
   ...over,
 });
 const pdf = () => new File([new Uint8Array(30)], "cv.pdf", { type: "application/pdf" });
@@ -39,6 +39,12 @@ describe("an application sent in parts", () => {
       ["clips", "aim.webm"],
     ]);
     expect(partsToSend([pdf()], voice({ consent: false })).map((p) => p.kind)).toEqual(["files"]);
+    // Two clips beside one answer go as two parts, numbered, in the order recorded (the lead, 28 Nov 2026).
+    const two = voice({ takes: [], clips: [{ field: "aim", blob: blob(5), seconds: 5, url: "blob:c", words: "" }, { field: "aim", blob: blob(6, "audio/mp4"), seconds: 6, url: "blob:d", words: "" }] });
+    expect(partsToSend([], two).map((p) => [p.kind, p.name])).toEqual([
+      ["clips", "aim.webm"],
+      ["clips", "aim-2.m4a"],
+    ]);
   });
 
   it("sends each part on its own, fields before the file, and then the application naming them, carrying no bytes", async () => {

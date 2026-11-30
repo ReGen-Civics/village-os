@@ -34,7 +34,7 @@ import { OPEN_GLOBAL_HOURLY, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX, roleT
 import { GOAL_LIMITS } from "../../shared/proposalGoals";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
-import { createOrgRole } from "../lib/orgChart";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { readOpenProposal } from "../repos/openProposals";
 import { retryOwedConfirmations } from "../lib/openProposalKept";
 import { rewriteTermsOffer } from "../repos/seatApplications";
@@ -1067,6 +1067,63 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       expect((await call("POST", "/api/admin/open-proposals/links/opl-x/revoke")).status).toBe(403);
       state.viewer = null;
       expect((await call("GET", "/api/admin/open-proposals")).status).toBe(401);
+    });
+
+    it("lets a person who holds the onboarding role read it and keep its settings and links; never a non-holder, never an agent (Rye, 29 Nov 2026)", async () => {
+      const WELCOMER = { id: "u-welcomer", name: "Dee Gatewell" };
+      const AGENT = { id: "u-agent-welcomer", name: "Oro Connector" };
+      const insertUser = "INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?, 'x') ON DUPLICATE KEY UPDATE name = VALUES(name)"; // module-review-ok: fixture rows in the S5 scratch schema
+      await pool.query(insertUser, [WELCOMER.id, WELCOMER.name, "dee@example.test"]); // module-review-ok: fixture SQL against the S5 scratch schema
+      await pool.query(insertUser, [AGENT.id, AGENT.name, "oro@example.test"]); // module-review-ok: fixture SQL against the S5 scratch schema
+      expect(await seatHolder(pool, well, { userId: WELCOMER.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+      // An agent account cannot be seated; one seated as a person and marked an agent's after is the case to refuse.
+      expect(await seatHolder(pool, well, { userId: AGENT.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+      await pool.query("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]); // module-review-ok: fixture SQL against the S5 scratch schema
+      const setRole = async (v: string) => {
+        await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [v]); // module-review-ok: fixture SQL against the S5 scratch schema
+        await loadVariables(pool);
+      };
+      try {
+        // CONTROL: with no onboarding role named, the holder is refused like any member without intake.moderate.
+        await setRole("");
+        state.viewer = WELCOMER;
+        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
+        await setRole(well);
+        // The holder reads the desk: the same body an admin reads, with no voice (the Listen door stays an admin's).
+        const desk = await call("GET", "/api/admin/open-proposals");
+        expect(desk.status, JSON.stringify(desk.body)).toBe(200);
+        expect(Array.isArray(desk.body.proposals)).toBe(true);
+        // Starting a transcription stays an admin's (the recordings themselves: openProposals.voice.test.ts).
+        expect(desk.body.transcribeOn).toBe(false);
+        // The desk's settings and links are hers too (Rye, 29 Nov 2026: "full ability to move roles through the process").
+        const set = await call("PUT", "/api/admin/open-proposals/settings", { publicLink: true });
+        expect(set.status, JSON.stringify(set.body)).toBe(200);
+        const made = await call("POST", "/api/admin/open-proposals/links", { label: "For Dee's neighbour" });
+        expect(made.status, JSON.stringify(made.body)).toBe(200);
+        expect((await call("POST", `/api/admin/open-proposals/links/${made.body.id}/revoke`)).status).toBe(200);
+        // The voice and its transcription stay an admin's (R6): the welcoming role asks them nothing new.
+        expect((await call("POST", "/api/admin/open-proposals/voice/transcribe-waiting")).status).toBe(403);
+        // A member who does not hold the role is refused, at every desk door.
+        state.viewer = MEMBER;
+        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
+        expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
+        expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
+        expect((await call("POST", "/api/admin/open-proposals/links/opl-x/revoke")).status).toBe(403);
+        // An agent account seated in the very same role is refused.
+        state.viewer = AGENT;
+        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
+        expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
+        expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
+        // And the holder's own account through the connector is refused too.
+        state.viewer = WELCOMER;
+        const viaConnector = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(viaConnector.status).toBe(403);
+        const setViaConnector = await fetch(`${base}/api/admin/open-proposals/settings`, { method: "PUT", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ publicLink: false }) }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(setViaConnector.status).toBe(403);
+      } finally {
+        await setRole("");
+        state.viewer = null;
+      }
     });
 
     it("the switch is on to start, a link needs a label, and its address is shown once", async () => {

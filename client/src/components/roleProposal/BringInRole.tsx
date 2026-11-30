@@ -40,6 +40,7 @@ import { RC_WORDS } from "./roleCardWords";
 import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET, SECONDARY } from "./parts";
 import { useLingui } from "@lingui/react/macro";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 type Mode = "file" | "paste" | "link";
 
@@ -229,7 +230,7 @@ export default function BringInRole({
           <div className="grid gap-2">
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RC_WORDS.pasteLabel}
-              <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} rows={8} className={`${INPUT} font-mono text-sm`} data-role-paste="" />
+              <GrowingTextField value={pasted} onChange={(e) => setPasted(e.target.value)} rows={8} className={`${INPUT} font-mono text-sm`} data-role-paste="" />
             </label>
             <div>
               <button type="button" disabled={busy || !pasted.trim()} onClick={() => void bringIn(() => importRoleText(proposal.id, { text: pasted }))} className={PRIMARY}>

@@ -30,6 +30,7 @@ export default function TimeZoneField() {
           : <Trans context="time zone field">Times across the village show in this zone. You have not chosen one, so we use your browser's ({zone}).</Trans>}
       </p>
       <div className="flex flex-wrap gap-2">
+        {/* textbox-ok: a time zone name from the list (Europe/Lisbon), never spoken */}
         <input
           aria-label={t({ message: "Time zone", context: "time zone field" })}
           className="border rounded px-2 py-1 min-w-[16rem]"

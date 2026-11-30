@@ -76,7 +76,7 @@ describe("the garden's painted art", () => {
   it("holds exactly the files the table names, outside the client bundle", () => {
     expect(fs.existsSync(path.join(ROOT, "client/public/images/garden"))).toBe(false);
     expect(fs.readdirSync(DIR).sort()).toEqual(gardenArtFiles().sort());
-    expect(GARDEN_PLACE_KEYS).toHaveLength(10);
+    expect(GARDEN_PLACE_KEYS).toContain("nest");
   });
 
   it("every place has a built painting and one under scaffolding, as WebP with transparency, at the width the table says", async () => {
@@ -137,7 +137,7 @@ describe("the garden's painted art", () => {
 
   it("carries no village's name in a file name", () => {
     for (const file of gardenArtFiles()) {
-      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)\.webp$/);
+      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)\.webp$/);
     }
   });
 

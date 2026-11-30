@@ -45,6 +45,8 @@ import {
   type InboxSource,
   type SectionState,
 } from "../../shared/reviewInbox";
+import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace, listedSources } from "../../shared/gardenInboxPlaces";
+import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
@@ -105,6 +107,29 @@ function readAs(req: express.Request, deps: Deps): Read {
   };
 }
 
+/**
+ * WHAT WAITS ON THIS PERSON IN THE TOWER, beside the decisions (shared/towerNeeds.ts, the one function the Tower's own
+ * "Needs you" calls on the same two reads): its rows, counted. Read as the person, so somebody who may not look at the
+ * village's mail is told nothing. Null when it cannot be said: the Mail settings read was refused or failed, or the
+ * Overview failed for any reason but comms being off (404). A null (refused) leaves the Tower's lantern as the decisions
+ * say; "failed" (the read was theirs and did not load) makes it unknown unless something it can see already waits.
+ */
+export async function towerWaitsOf(read: Read, nowS: number): Promise<number | null | "failed"> {
+  const [settings, overview] = await Promise.all([read("/api/admin/comms/settings"), read("/api/admin/comms/overview")]);
+  const refused = (status: number) => status === 401 || status === 403;
+  // Not this person's to look at: nothing is said, and the Tower is as its decisions say.
+  if (refused(settings.status)) return null;
+  // Theirs to look at, and it could not be read: "failed", so the Tower is unknown, never quiet.
+  if (settings.status !== 200 || !settings.body || typeof settings.body !== "object") return "failed";
+  if (overview.status !== 200 && overview.status !== 404) return refused(overview.status) ? null : "failed";
+  const facts = overview.status === 200 && overview.body && typeof overview.body === "object" ? (overview.body as TowerNeedsOverview) : null;
+  try {
+    return towerNeeds(settings.body as TowerNeedsSettings, facts, nowS).length;
+  } catch {
+    return "failed";
+  }
+}
+
 /** What the list adds to a row beyond its queue's own read. Injected, so the visibility test runs without it. */
 export interface InboxFacts {
   /** Of these org chart drafts, the ones that cannot publish as the village stands, each with its first reason. */
@@ -152,16 +177,24 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
   const answers = await Promise.all(INBOX_READS.map(async (r) => ({ r, a: r.adminDoor && !opensAdmin ? NO_ADMIN_DOOR : await read(r.path) })));
   const states = new Map<InboxSource, SectionState[]>();
   const items = new Map<InboxSource, Map<string, InboxItem>>();
+  // Rows a queue's own route holds beyond the ones it sent (it stops at a read limit), by source.
+  const beyond = new Map<InboxSource, number>();
   for (const { r, a } of answers) {
-    const state = stateOfStatus(a.status);
+    let state = stateOfStatus(a.status);
     let got: InboxItem[] = [];
+    let more: Partial<Record<InboxSource, number>> = {};
     if (state === "ok") {
       try {
         got = r.read(a.body);
+        more = r.unlisted?.(a.body) ?? {};
       } catch {
+        // An answer its reader cannot read is a queue that did not load: failed, never an empty queue that says "ok".
         got = [];
+        more = {};
+        state = "failed";
       }
     }
+    for (const [source, n] of Object.entries(more) as [InboxSource, number][]) if (n > 0) beyond.set(source, (beyond.get(source) ?? 0) + n);
     for (const source of r.sources) {
       states.set(source, [...(states.get(source) ?? []), state]);
       const bucket = items.get(source) ?? new Map<string, InboxItem>();
@@ -174,7 +207,8 @@ export async function readInbox(read: Read, facts?: InboxFacts, opensAdmin = fal
     const s = states.get(source);
     if (!s) continue;
     const state: SectionState = s.includes("failed") ? "failed" : s.includes("ok") ? "ok" : s.includes("refused") ? "refused" : "off";
-    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []) });
+    const unlisted = beyond.get(source);
+    sections.push({ source, state, items: Array.from(items.get(source)?.values() ?? []), ...(unlisted ? { unlisted } : {}) });
   }
   if (facts) await markBlocked(sections, facts);
   return sections;
@@ -243,7 +277,9 @@ export function register(app: Express, deps: Deps): void {
     if (await overLimit(`review-inbox:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
     // `?rows=structure:20`: more of a queue a person opened past its first page. Every queue is read again each time,
     // because one item is listed once ACROSS queues and only the whole read knows which queue it sits in.
-    const paged = pageInbox(await readInbox(readAs(req, deps), facts, await opensAdminNow(req, deps)), rowsAsked(req.query.rows));
+    const as = readAs(req, deps);
+    const [read, towerWaits] = await Promise.all([readInbox(as, facts, await opensAdminNow(req, deps)), towerWaitsOf(as, Math.floor(Date.now() / 1000))]);
+    const paged = pageInbox(read, rowsAsked(req.query.rows));
     res.set("Cache-Control", "no-store");
     res.json({
       sections: paged.sections,
@@ -253,6 +289,22 @@ export function register(app: Express, deps: Deps): void {
       counts: { ...paged.counts, waiting: paged.waiting },
       // The same decisions by the page each is decided on, for a number drawn on one door (`decisionsByDoor`).
       byDoor: paged.byDoor,
+      // The same decisions by the garden's place each belongs to (shared/gardenInboxPlaces.ts): the lanterns on the grounds.
+      byPlace: decisionsByPlace(mergeSections(read)),
+      // And where each place's first waiting decision is made: a lit place's door opens there.
+      firstAt: firstAtByPlace(mergeSections(read)),
+      // And by kind, so a place that names the kinds that light it (its place.ts `lights`) reads its own.
+      bySource: decisionsBySource(mergeSections(read)),
+      // And what waits on this person in the Tower that is not a decision (a broken connection, failed letters): a
+      // number; null when the person may not look at the village's mail; "failed" when they may and it did not load.
+      // Never part of `counts.decisions`.
+      towerWaits,
+      // What else a lantern needs, by kind: rows that wait and cannot apply yet, and the queues that did not load.
+      blockedBySource: blockedBySource(mergeSections(read)),
+      failedSources: failedSources(read),
+      // And the kinds listed and never counted (applications, proposals from outside) that have a row waiting on this
+      // person, by name only: they light their place, and no count of applicants travels.
+      listedSources: listedSources(mergeSections(read)),
       pageSize: INBOX_PAGE,
     });
   });

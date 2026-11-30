@@ -39,6 +39,7 @@ import {
   type CanvasSeasonWeek,
   type SeasonMoment,
 } from "@shared/canvasSeason";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** Each block a week or a moon names, as a link down to its card. */
 function BlockLinks({ blocks }: { blocks: readonly CanvasBlockId[] }) {
@@ -271,7 +272,7 @@ function LoadSeasonForm({
           </p>
           <label className="block text-sm font-medium text-stone-900">
             <Trans context="label of the season file text box">Season file</Trans>
-            <textarea
+            <GrowingTextField
               value={text}
               onChange={(e) => {
                 setText(e.target.value);

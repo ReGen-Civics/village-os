@@ -11,6 +11,8 @@
 import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { BTN_SECONDARY } from "@/components/journey/look";
+import { gameFetch } from "@/lib/gameApi";
+import { fullProposalLinkPath } from "@shared/openProposalDecide";
 
 export function WayInNote({ id, conversation, early, mayInvite }: { id: string; conversation: boolean; early: readonly string[]; mayInvite: boolean }) {
   const { t } = useLingui();
@@ -19,7 +21,9 @@ export function WayInNote({ id, conversation, early, mayInvite }: { id: string; 
   if (!conversation && early.length === 0) return null;
   const make = async () => {
     setProblem(null);
-    const res = await fetch(`/api/open-proposals/${encodeURIComponent(id)}/full-proposal-link`, { method: "POST", credentials: "include" }).catch(() => null);
+    // D3: the route's own path, with the member's token. The server reads `Authorization: Bearer` alone, so a cookie
+    // request is a stranger's, and the old path answered 404 before that mattered.
+    const res = await gameFetch(fullProposalLinkPath(id), { method: "POST", body: "{}" }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     if (res?.ok && typeof data?.url === "string") setUrl(data.url);
     else setProblem(t({ message: "The link could not be made. Try again in a moment.", context: "open proposal: the way in" }));

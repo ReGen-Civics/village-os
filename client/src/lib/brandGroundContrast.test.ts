@@ -610,7 +610,9 @@ const FIXED: Record<string, number> = {
   "client/src/components/ui/button.tsx": 1,
   // Admin.tsx had 12 until the separate Visit program tab was folded (cut C6, 27 Nov 2026): its Save button left
   // with the tab, and the one editor that stays, inside Pages, saves through the floating save bar. 30.
-  "client/src/pages/Admin.tsx": 11,
+  "client/src/pages/Admin.tsx": 10,
+  // The Setup Wizard moved whole to its own file (29 Nov 2026, so the road can draw it) and took one with it; the total stays 30.
+  "client/src/components/admin/SetupWizard.tsx": 1,
   // The Comms setup editors took one of Admin.tsx's fixed hovers with them; the total stays 63.
   "client/src/components/admin/comms/CommsSetupEditors.tsx": 1,
   // Bootstrap.tsx's one left on 2026-11-25 (whole-app QA, #1684): /claim stands in the sheet's world, its act the sheet's gold. 38.

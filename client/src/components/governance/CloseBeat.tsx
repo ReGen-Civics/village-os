@@ -29,6 +29,7 @@ import { pctText, weightText } from "./voteBars";
 import type { Ballot } from "./governanceApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * WHAT CLOSING DOES, and why there are two sets of words.
@@ -188,7 +189,7 @@ export default function CloseBeat({
             ? "One or two sentences, in plain words, saying what was decided and what happens next. This is what the record keeps. The numbers are already kept."
             : "One or two sentences, in plain words, saying what the village said and what you make of it. Nothing here changes anything on its own, and that is what makes it safe to be plain."}
         </p>
-        <textarea
+        <GrowingTextField
           id="outcome-note"
           rows={4}
           value={note}

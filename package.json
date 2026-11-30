@@ -1,6 +1,6 @@
 {
   "name": "village-os",
-  "version": "1.4.9",
+  "version": "1.4.21",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -10,6 +10,7 @@
     "start": "NODE_ENV=production node dist/index.js",
     "preview": "vite preview --host",
     "check": "tsc --noEmit",
+    "verify:local": "node scripts/verify-local.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:full": "node scripts/test-full.mjs",

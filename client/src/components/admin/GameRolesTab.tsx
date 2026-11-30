@@ -108,6 +108,17 @@ export default function GameRolesTab({ password }: { password: string }) {
     }
   };
 
+  /** Whether the group still lists them once their place here is gone: the roles read counts seat-granted holders too. */
+  const holdsStill = async (roleId: string, userId: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`${API_BASE}/roles`, { headers: authHeaders(password) });
+      const list = res.ok ? await res.json() : [];
+      return (Array.isArray(list) ? list : []).some((r: any) => r.id === roleId && (r.holders ?? []).some((h: any) => h.userId === userId));
+    } catch {
+      return false;
+    }
+  };
+
   const change = async (roleId: string, userId: string, action: "add" | "remove", termEndsOn = ""): Promise<boolean> => {
     try {
       const sent = await send(roleId, userId, action, termEndsOn);
@@ -118,7 +129,15 @@ export default function GameRolesTab({ password }: { password: string }) {
         );
       }
       if (!sent.ok) throw new Error(refusal(sent.data, "failed"));
-      toast.success(action === "add" ? "Appointed" : "Removed");
+      // D9 (the Gate's overseer, 28 Nov 2026): the × deletes the place given here. A role seat carrying the group keeps
+      // the person in it with its powers (0322), so after a removal the toast says what is still true.
+      if (action === "remove" && (await holdsStill(roleId, userId))) {
+        const name = memberName(userId);
+        const group = roles.find((r) => r.id === roleId)?.name ?? t({ message: "this group", context: "GameRolesTab, toast after a removal" });
+        toast.warning(t({ message: `${name} still holds ${group} through their role on the org chart, so its powers stay with them. To end that, unseat them from the role or take the group off it.`, context: "GameRolesTab, toast after a removal" }));
+      } else {
+        toast.success(action === "add" ? t({ message: "Appointed", context: "GameRolesTab, toast" }) : t({ message: "Removed", context: "GameRolesTab, toast" }));
+      }
       load();
       return true;
     } catch (e: any) {

@@ -42,7 +42,7 @@ class FakeRecorder {
   }
 }
 
-function serve(answer: unknown = { sent: true, replyMoons: 5 }) {
+function serve(answer: unknown = { sent: true, replyMoons: 5 }, form: unknown = FORM) {
   vi.stubGlobal("MediaRecorder", FakeRecorder);
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({}) } });
   vi.stubGlobal(
@@ -52,7 +52,7 @@ function serve(answer: unknown = { sent: true, replyMoons: 5 }) {
       if (init?.method === "POST") return new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json" } });
       if (String(url).startsWith("/api/membership-letter")) return new Response(JSON.stringify(LETTER), { status: 200 });
       if (String(url).startsWith("/api/profile/alignments")) return new Response(JSON.stringify({ alignments: [] }), { status: 200 });
-      return new Response(JSON.stringify(FORM), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(form), { status: 200, headers: { "content-type": "application/json" } });
     }),
   );
 }
@@ -61,10 +61,10 @@ const settle = async () => {
   for (let i = 0; i < 10; i += 1) await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 };
 
-const open = async () => {
+const open = async (form: unknown = FORM) => {
   forgetTranscriptionOn();
   window.history.pushState({}, "", "/propose-a-role?role=r-gate");
-  serve();
+  serve(undefined, form);
   render(<ProposeARole />);
   await screen.findByRole("heading", { level: 1, name: /^Apply: / });
   await settle();
@@ -132,6 +132,24 @@ describe("said once", () => {
     const more = review.querySelector("details") as HTMLDetailsElement;
     expect(more.open).toBe(false);
     expect(more.querySelector("[data-kept-for]")?.textContent).toMatch(/we remove your name and email 90 days later/);
+  });
+
+  it("the line on AI in admin work (the lead, 28 Nov 2026): on the voice card and once on Review & submit, with the role's own conversations", async () => {
+    const talks = [{ role: "Ops", minutes: 30 }, { role: "Community", minutes: 30 }, { role: "Visionary", minutes: 30, finalApproval: true }];
+    await open({ ...FORM, roles: [{ ...FORM.roles[0], conversations: talks }, FORM.roles[1]] });
+    const line = "Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village, and a person from our team listens to every voice note you send. Keep voice notes under 5 minutes.";
+    // Beside the recorder, one sentence says the 5-minute cap and the person who listens (the lead, 28 Nov 2026), and
+    // the AI line beside it says the AI and the people, so nothing on the card is said twice.
+    expect(document.querySelector("[data-voice-invite] [data-voice-limit-line]")?.textContent).toBe("You can record up to 5 minutes each time, and a person from our team listens to every one.");
+    expect(document.querySelector("[data-voice-invite] [data-voice-ai-admin]")?.textContent).toBe("Our team uses AI to help with admin work. Choosing who joins stays between people: 3 conversations with the village.");
+    // Review & submit says the line whole, once.
+    const review = document.querySelector('[data-stone="review"] [data-review-promises]') as HTMLElement;
+    expect(review.querySelector("[data-ai-admin]")?.textContent).toBe(line);
+    // Once on the form before Send, beside the four short lines, which stay four.
+    expect(document.querySelectorAll('[data-stone="review"] [data-ai-admin]')).toHaveLength(1);
+    expect(review.querySelectorAll("li")).toHaveLength(4);
+    // No AI is said to choose: people choose, and a person listens.
+    expect(line).not.toMatch(/AI (decides|chooses|picks|scores)/);
   });
 
   it("Your value offers the season's goals in each item's choice alone", async () => {

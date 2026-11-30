@@ -46,7 +46,7 @@ Either download `village-os-starter-<version>.zip` from the latest release at
 whole repository if you mean to change the code:
 
 ```
-git clone --branch v1.4.9 https://github.com/ReGen-Civics/village-os.git
+git clone --branch v1.4.21 https://github.com/ReGen-Civics/village-os.git
 ```
 
 That is the release this file belongs to. Never clone without `--branch`: the
@@ -171,7 +171,9 @@ verified and delivers nothing, so wait until Resend marks the domain verified.
 Members join by invitation. Open your profile and make an invitation link for
 each person: one use each, valid for fourteen days. Before your village
 launches, each person who makes their account with a link you made is a member
-straight away, and counts toward the launch vote. After launch, a link is one
+straight away. Only founding members vote on the launch, and it carries when
+three of them say yes, so give the two people starting the village with you
+the Founder access on their card in Admin, People. After launch, a link is one
 vouch of the three a newcomer needs (`membership.vouches_required`). Somebody
 without a link can ask to join at `/request-membership`, and the request lands
 in your Admin.
@@ -181,7 +183,7 @@ in your Admin.
 ## Part B: a hosting provider (Railway)
 
 1. Create a project with three things: a MySQL service, a service that runs
-   the image `ghcr.io/regen-civics/village-os:1.4.9`, and a volume on that service
+   the image `ghcr.io/regen-civics/village-os:1.4.21`, and a volume on that service
    mounted at `/app/data`.
 2. On your own computer, get the files (step 2 above) and run
    `node scripts/fork-init.mjs --village-name "Your Village" --admin-email you@example.org --domain village.example.org`.

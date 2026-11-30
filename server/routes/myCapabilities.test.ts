@@ -9,7 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { ALL_CAPABILITIES, type CapabilityCtx } from "../../shared/capabilities";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
-import { heldForReading, register } from "./myCapabilities";
+import { gardenFor, heldForReading, memberCanOpen, register } from "./myCapabilities";
+import { placesFor } from "../../shared/gardenPlacesFor";
+import { ADMIN_PLACES } from "../../shared/adminTabs";
 
 const ctx = (over: Partial<CapabilityCtx> = {}): CapabilityCtx => ({
   stageIndex: 0,
@@ -81,5 +83,67 @@ describe("GET /api/me/capabilities", () => {
 
   it("is the read side of the gate: a plain member's set never includes what a seat alone would grant", () => {
     expect(heldForReading("member", ctx(), false)).toEqual(heldForReading("founder", ctx({ isAdmin: true, isFounder: true }), true));
+  });
+});
+
+describe("GET /api/me/garden: the garden for a member, from their own keys", () => {
+  const onRung = (over: Partial<CapabilityCtx> = {}) => ctx({ stageIndex: 3, stageIndexOf: (id: string) => (id === "member" ? 2 : 0), ...over });
+
+  it("a member with no power (no seat, no badge) has no garden: what the member stage gives every member opens nothing", () => {
+    const g = gardenFor("member", onRung(), false, true);
+    expect(g.member).toBe(true);
+    expect(g.places).toEqual([]);
+    expect(g.doors).toEqual({});
+  });
+
+  it("THE WELCOMING ROLE'S PEOPLE see the Gate, and only the Gate, its door the Gate's own Coming in", () => {
+    const g = gardenFor("member", onRung(), false, true, { agent: false, welcoming: true });
+    expect(g.places).toEqual(["gate"]);
+    expect(g.doors).toEqual({ gate: "/admin?place=gate&view=coming-in" });
+  });
+
+  it("a holder of the Gate's power sees the Gate, and only the places their powers reach", () => {
+    const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false, true);
+    expect(g.places).toContain("gate");
+    expect(g.doors.gate).toBe("/admin?place=gate&view=coming-in");
+    const held = new Set<string>(["intake.moderate"]);
+    const reach = placesFor({ isAdmin: false, isFounder: false, passes: (p) => held.has(p) });
+    for (const place of g.places) expect(reach.includes(place) || place === "gate", place).toBe(true);
+  });
+
+  it("AGENTS NEVER: an agent account seated in a role, or one of the welcoming role's people, gets no garden", () => {
+    for (const who of [{ agent: true, welcoming: false }, { agent: true, welcoming: true }]) {
+      expect(gardenFor("member", onRung({ roleCapabilities: ["intake.moderate", "cash.pay"] }), false, true, who)).toEqual({ on: true, member: false, places: [], doors: {} });
+    }
+  });
+
+  it("a seat's key opens its places, each with a door a person without an admin sign-in can open", () => {
+    const pay = gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true);
+    expect(pay.places).toContain("store");
+    for (const place of pay.places) expect(memberCanOpen(pay.doors[place]!), place).toBe(true);
+    expect(pay.places.length).toBeLessThan(ADMIN_PLACES.length);
+    // Every open place is one the registry opens for these keys: nothing is opened that the keys do not reach.
+    const held = new Set<string>(heldForReading("member", onRung({ roleCapabilities: ["cash.pay"] }), false));
+    const reach = placesFor({ isAdmin: false, isFounder: false, passes: (p) => held.has(p) });
+    for (const place of pay.places) expect(reach).toContain(place);
+  });
+
+  it("an admin's places are the registry's, with Admin's own tabs as doors; the live view reads as a plain member", () => {
+    expect(gardenFor("admin", onRung({ isAdmin: true }), false, true).places).toEqual(placesFor({ isAdmin: true, isFounder: false, passes: () => true }));
+    // Read as a plain member, a founder with no seat has no garden, as a member with no power has none.
+    expect(gardenFor("founder", onRung({ isAdmin: true, isFounder: true }), true, true).places).toEqual([]);
+  });
+
+  it("below the member rung says only that, and the switch is the village's", () => {
+    expect(gardenFor("member", ctx({ stageIndex: 1, stageIndexOf: (id: string) => (id === "member" ? 2 : 0) }), false, true)).toEqual({ on: true, member: false, places: [], doors: {} });
+    expect(gardenFor("member", onRung(), false, false).on).toBe(false);
+  });
+
+  it("a page a non-admin can open is one outside /admin or one of the three /admin pages they open today", () => {
+    expect(memberCanOpen("/governance/treasury#desks")).toBe(true);
+    expect(memberCanOpen("/admin/review?kind=claim")).toBe(true);
+    expect(memberCanOpen("/admin")).toBe(false);
+    expect(memberCanOpen("/admin/mint")).toBe(false);
+    expect(memberCanOpen("/administer")).toBe(true);
   });
 });

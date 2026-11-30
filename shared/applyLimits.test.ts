@@ -4,14 +4,17 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  APPLICATION_CLIP_SECONDS,
   APPLY_COUNTS,
   APPLY_TEXT,
   CLIP_MAX_BYTES,
   CLIP_SECONDS_CEILING,
+  CLIP_SECONDS_DEFAULT,
   CLIPS_CEILING,
   FILE_MAX_BYTES,
   FILES_MAX,
   CLIPS_DEFAULT,
+  CLIPS_PER_ANSWER,
   HOST_BODY_UPLOAD_MS,
   OPEN_UPLOAD_DISK_RESERVE_BYTES,
   PROVIDER_UPLOAD_MAX_BYTES,
@@ -62,8 +65,8 @@ describe("one source for every limit", () => {
     expect(APPLY_COUNTS.goalsPerRole).toBe(8 * 3);
     expect(APPLY_COUNTS.links).toBe(5 * 3);
     expect(APPLY_COUNTS.suggestions).toBe(30 * 3);
-    // One take is 7 minutes (ops decision, 19 Nov 2026), and a clip never runs longer than a take.
-    expect(TAKE_MAX_SECONDS).toBe(7 * 60);
+    // One take is 5 minutes (the lead, 28 Nov 2026: a person listens to every one), and a clip never runs longer than a take.
+    expect(TAKE_MAX_SECONDS).toBe(5 * 60);
     expect(CLIP_SECONDS_CEILING).toBe(TAKE_MAX_SECONDS);
     expect(FILE_MAX_BYTES).toBe(10 * 1024 * 1024 * 3);
     expect(CLIP_MAX_BYTES).toBe(4 * 1024 * 1024 * 3);
@@ -79,7 +82,7 @@ describe("one source for every limit", () => {
 });
 
 describe("the upload's sizes", () => {
-  it("a 15-minute take at the largest phone rate fits, and stays under what a transcription provider takes", () => {
+  it("a 5-minute take at the largest phone rate fits, and stays under what a transcription provider takes", () => {
     expect(TAKE_MAX_SECONDS * RECORDING_BYTES_PER_SECOND).toBeLessThanOrEqual(TAKE_MAX_BYTES);
     expect(TAKE_MAX_BYTES).toBeLessThan(PROVIDER_UPLOAD_MAX_BYTES);
     expect(CLIP_SECONDS_CEILING * RECORDING_BYTES_PER_SECOND).toBeLessThanOrEqual(CLIP_MAX_BYTES);
@@ -103,6 +106,40 @@ describe("the upload's sizes", () => {
     const clips = VARIABLES_BY_KEY["org.voice_clips_max"];
     expect(clips.default).toBe(String(CLIPS_DEFAULT));
     expect(clips.max).toBe(CLIPS_CEILING);
+  });
+
+  it("the village's clip length can never be saved past the take's 5 minutes, and keeps its default (the lead, 28 Nov 2026)", async () => {
+    const { VARIABLES_BY_KEY, validateVariable } = await import("./gameVariables");
+    const seconds = VARIABLES_BY_KEY["org.voice_clip_seconds"];
+    expect(seconds.max).toBeLessThanOrEqual(CLIP_SECONDS_CEILING);
+    expect(Number(seconds.default)).toBeLessThanOrEqual(CLIP_SECONDS_CEILING);
+    expect(CLIP_SECONDS_DEFAULT).toBe(3 * 60);
+    expect(CLIP_SECONDS_DEFAULT).toBeLessThanOrEqual(CLIP_SECONDS_CEILING);
+    // Admin's save door refuses a length past the take's cap.
+    expect(validateVariable(seconds, String(TAKE_MAX_SECONDS + 1))).not.toBeNull();
+    expect(validateVariable(seconds, String(7 * 60))).not.toBeNull();
+  });
+
+  it("the village's clip length ships at 3 minutes, the platform's default, and the application runs 5 (the lead, 28 Nov 2026)", async () => {
+    const { VARIABLES_BY_KEY } = await import("./gameVariables");
+    const seconds = VARIABLES_BY_KEY["org.voice_clip_seconds"];
+    // "Let's set the default to 3 min": the dial and the constant agree (it was 60 against 180).
+    expect(seconds.default).toBe(String(CLIP_SECONDS_DEFAULT));
+    expect(seconds.default).toBe("180");
+    // "but have it 5 min in the application like it is for each answer set": a clip there runs as long as a take.
+    expect(APPLICATION_CLIP_SECONDS).toBe(TAKE_MAX_SECONDS);
+    // Both dials say the application's own length in minutes, read from the cap, so the copy moves with it.
+    const minutes = `${APPLICATION_CLIP_SECONDS / 60} minutes`;
+    expect(seconds.description).toContain(minutes);
+    expect(VARIABLES_BY_KEY["org.voice_clips_max"].description).toContain(minutes);
+  });
+
+  it("several clips beside one answer, as many as the voice note has takes, inside the application's own count (the lead, 28 Nov 2026)", () => {
+    expect(CLIPS_PER_ANSWER).toBe(TAKES_MAX);
+    // A second clip on an answer never needs a higher count: the default count holds four answers' worth of six.
+    expect(CLIPS_DEFAULT).toBeGreaterThanOrEqual(CLIPS_PER_ANSWER * 4);
+    // And every clip fits its byte cap at the application's length.
+    expect(APPLICATION_CLIP_SECONDS * RECORDING_BYTES_PER_SECOND).toBeLessThanOrEqual(CLIP_MAX_BYTES);
   });
 
   it("every part, sent on its own, arrives inside the host's five minutes on a 1 Mbit/s line", () => {

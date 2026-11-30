@@ -4,7 +4,7 @@ import { VOICE_WORDS } from "@shared/voiceNotes";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
-import { applyWordT, clipsFullWords, notSentWords, voiceWord, type VoiceKey } from "./applyWordsT";
+import { applyWordT, clipsFullHereWords, clipsFullWords, notSentWords, voiceWord, type VoiceKey } from "./applyWordsT";
 import { speechLang } from "@/lib/speechLang";
 
 // English, as a reader with no catalog sees it: each message must say exactly what the shared constant says,
@@ -13,9 +13,11 @@ const en = setupI18n({ locale: "en", messages: { en: {} } });
 
 describe("the application's shared words, said again as messages", () => {
   it("each voice line reads, in English, exactly as VOICE_WORDS has it", () => {
-    const keys: VoiceKey[] = ["inviteTitle", "inviteBody", "record", "recordAnother", "stop", "skip", "reopen", "heardLabel", "heardHint", "consent", "kept", "notKept", "clipRecord", "clipStop", "clipAgain", "clipRemove", "clipLabel", "noTranscribe", "micBlocked", "noMic", "nearEnd", "noEngine", "reachedLimit", "cutShort", "emptyTake", "cantPlay", "saveCopy", "heardNothing"];
+    const keys: VoiceKey[] = ["inviteTitle", "inviteBody", "record", "recordAnother", "stop", "skip", "reopen", "heardLabel", "heardHint", "consent", "kept", "notKept", "clipRecord", "clipStop", "clipAnother", "clipRemove", "clipLabel", "noTranscribe", "micBlocked", "noMic", "nearEnd", "noEngine", "reachedLimit", "cutShort", "emptyTake", "cantPlay", "saveCopy", "heardNothing"];
     for (const k of keys) expect(voiceWord(k, en)).toBe(VOICE_WORDS[k]);
     expect(clipsFullWords(12, en)).toBe(VOICE_WORDS.clipsFull(12));
+    expect(clipsFullHereWords(en)).toBe(VOICE_WORDS.clipsFullHere);
+    expect(applyWordT(VOICE_WORDS.tooManyClipsHere, en)).toBe(VOICE_WORDS.tooManyClipsHere);
   });
 
   it("each known refusal reads, in English, exactly as the server sends it", () => {

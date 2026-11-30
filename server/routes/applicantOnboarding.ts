@@ -30,6 +30,7 @@
  * what these doors serve: no tool a companion holds reaches them
  * (server/lib/applicationReview.refusal.test.ts).
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
@@ -58,6 +59,8 @@ export interface OnboardingRouteDeps {
 }
 
 export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteDeps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.applicantOnboarding], applicantDoorGuard({ getPool: deps.work.getPool, authedUser: deps.authedUser }));
   const { work, authedUser, guardCapability, overLimit } = deps;
   setNoteFilesDir(deps.noteFilesDir ?? null);
 

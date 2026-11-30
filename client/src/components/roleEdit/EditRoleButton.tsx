@@ -77,7 +77,8 @@ export default function EditRoleButton({ roleId, onSaved, className = "" }: { ro
 export function NewRoleFromCardButton({ onMade, className = "" }: { onMade?: (roleId: string) => void; className?: string }) {
   const door = useEditAccess();
   const [open, setOpen] = useState(false);
-  if (!door) return null;
+  // A new role is the structure's: the card door (the welcoming role) edits cards that exist.
+  if (!door || door === "card") return null;
   return (
     <>
       <button type="button" className={`${SECONDARY} ${className}`} onClick={() => setOpen(true)}>

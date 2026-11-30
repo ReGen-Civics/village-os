@@ -63,6 +63,7 @@ import {
 } from "../../shared/applicationReview";
 import { civilDateKey } from "../../shared/lunar";
 import { DECIDE_WORDS, openProposalHref } from "../../shared/openProposalDecide";
+import { applicationHref } from "../../shared/seatApplications";
 import { consentClosesAt } from "../../shared/roleProposalConsent";
 import { inTransaction } from "../repos/liveSessions";
 import * as repo from "../repos/applicationReview";
@@ -75,6 +76,7 @@ import { afterFounding, replyMoonsFor, replyMoonsNow } from "./foundingFirst";
 import { trustedAccountFor } from "./applicantAccount";
 import type { DecideDeps } from "./openProposalDecide";
 import { boolVar, numberVar, stringVar } from "./variables";
+import { applicationDeciders } from "./onboardingRole";
 import { stayCloseFrom } from "../../shared/comms/comeAndPlay";
 import { verifyLink } from "./comms/links";
 import { languageOf } from "./applicantLanguage";
@@ -127,8 +129,12 @@ export function stayCloseProgram(): { name: string; href: string } | null {
 const ADOPTING_POWER = "org.seat";
 
 
-/** The page an interviewer opens. */
-export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open" ? `${openProposalHref(ref)}#scorecards` : `/role-applications/${encodeURIComponent(ref)}#scorecards`);
+/**
+ * The page an interviewer opens. A member's application draws no scorecards (D2, the Gate's overseer, 28 Nov 2026), so
+ * its notices land on its page's walkthrough (pages/SeatApplication.tsx), or the page's top when it draws none, never
+ * on a `#scorecards` it has none of.
+ */
+export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open" ? `${openProposalHref(ref)}#scorecards` : `${applicationHref(ref)}#walkthrough`);
 
 // ── The role's review setup ─────────────────────────────────────────────────
 
@@ -515,7 +521,8 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const heldRoles = new Set(await repo.rolesHeldBy(pool, viewerId));
   const recused = (await repo.recusedUsers(pool, ref)).includes(viewerId);
   const submitted = scores.some((s) => s.scorerUserId === viewerId);
-  const seatHolders = await deps.liveHoldersOf(ADOPTING_POWER);
+  // The placers, the welcoming role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
+  const seatHolders = await applicationDeciders(deps);
   const mayRead = mayReadScorecards({
     isApplicant: false,
     isInterviewer: interviews.some((i) => heldRoles.has(i.roleId)),
