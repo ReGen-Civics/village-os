@@ -204,6 +204,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "voice-transcription-groq-key": "connect",
   "turnstile-secret-key": "connect",
   "entrance-pass-token": "connect",
+  "calendar-booking-webhook-secret": "connect",
   "brevo-api-key": "connect",
   "governance-hub-secret": "connect",
   "hypha-voice-webhook-secret": "connect",
