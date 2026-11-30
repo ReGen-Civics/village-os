@@ -479,8 +479,9 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       expect(copy.status).toBe(200);
       expect(copy.headers.get("content-type")).toBe("audio/mp4");
       expect(voiceNoteKind(new Uint8Array(await copy.arrayBuffer()))).toBe("m4a");
-      // An agent, holding the same desk, gets no copy either.
-      expect((await fetch(`${base}${row.voice.notes[0].href}?as=mp4`, { headers: { "x-village-connector": "1" } })).status).toBe(404); // module-review-ok: a test calling its own local server
+      // The admin's own agent through the connector gets the copy too (the lead, 30 Nov 2026: "Recordings CAN go through
+      // the connector"); an agent ACCOUNT is refused at the door (the desk's tests).
+      expect((await fetch(`${base}${row.voice.notes[0].href}?as=mp4`, { headers: { "x-village-connector": "1" } })).status).toBe(200); // module-review-ok: a test calling its own local server
     });
   });
 
@@ -649,10 +650,11 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       expect(play.headers.get("cache-control")).toBe("private, no-store");
       expect((await fetch(`${base}${row.voice.notes[0].href}`)).status).toBe(200); // module-review-ok: a test calling its own local server
       expect((await fetch(`${base}${row.voice.notes[0].href.replace(/pv-[0-9a-f]+$/, "pv-0000000000000000")}`)).status).toBe(404); // module-review-ok: a test calling its own local server
-      // An agent through the connector, holding the same desk, hears nothing (security sweep, 14 Nov 2026).
-      expect((await fetch(`${base}${row.voice.clips[0].href}`, { headers: { "x-village-connector": "1" } })).status).toBe(404); // module-review-ok: a test calling its own local server
+      // The desk's own agent through the connector hears what the desk hears (the lead, 30 Nov 2026: "Recordings CAN go
+      // through the connector and my agent should be able to see the dictations of the recordings").
+      expect((await fetch(`${base}${row.voice.clips[0].href}`, { headers: { "x-village-connector": "1" } })).status).toBe(200); // module-review-ok: a test calling its own local server
       const agentDesk = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
-      expect(agentDesk.proposals.find((p: any) => p.id === id).voice).toBeNull();
+      expect(agentDesk.proposals.find((p: any) => p.id === id).voice).not.toBeNull();
       // The consent tick names the deciders and the admins: a member who only holds intake.moderate hears nothing here.
       state.role = "member";
       expect((await fetch(`${base}${row.voice.clips[0].href}`)).status).toBe(404); // module-review-ok: a test calling its own local server

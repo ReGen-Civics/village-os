@@ -728,7 +728,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(JSON.stringify(mo.body)).not.toContain("six years");
     });
 
-    it("an agent never gets the voice, the words heard, or the thoughts on the pieces, even a decider's own agent (security sweep, 14 Nov 2026)", async () => {
+    it("an agent ACCOUNT never gets the voice, the words heard, or the thoughts on the pieces; a decider's own agent through the connector does (the lead, 30 Nov 2026)", async () => {
       const id = await withVoice("voice-agent@example.test");
       await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.pieceSuggestions', JSON_ARRAY(JSON_OBJECT('roleId', 'r', 'piece', 'purpose', 'kind', 'change', 'text', 'Ring the bell twice'))) WHERE id = ?", [id]);
       const href = (await page(id, FOUNDER.id)).body.proposal.voice.notes[0].href as string;
@@ -740,12 +740,12 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
           state.viewer = null;
         }
       };
+      // A decider's own agent through the connector hears and reads what the decider does (the lead, 30 Nov 2026:
+      // "Recordings CAN go through the connector and my agent should be able to see the dictations of the recordings").
       const shown = (await (await viaConnector(`/api/governance/open-proposals/${id}`)).json()) as any;
-      expect(shown.proposal.voice).toBeNull();
-      expect(shown.proposal.pieceSuggestions).toBeNull();
-      expect(JSON.stringify(shown)).not.toContain("six years");
-      expect(JSON.stringify(shown)).not.toContain("Ring the bell");
-      expect((await viaConnector(href)).status).toBe(404);
+      expect(shown.proposal.voice).not.toBeNull();
+      expect(shown.proposal.pieceSuggestions).not.toBeNull();
+      expect((await viaConnector(href)).status).toBe(200);
       // An account marked as an agent's is refused at the door, without the header (Rye: "Actually 2 is no").
       await q("UPDATE users SET is_agent = 1 WHERE id = ?", [ANA.id]);
       try {
@@ -2053,9 +2053,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(res.status).toBe(200);
       const body = (await res.json()) as any;
       expect(body.proposal.attached.files).toHaveLength(1);
-      expect(body.proposal.voice).toBeNull();
+      // ... and the voice and its words too (the lead, 30 Nov 2026: "Recordings CAN go through the connector").
+      expect(body.proposal.voice).not.toBeNull();
       expect((await fetchAs(fileHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(200);
-      expect((await fetchAs(voiceHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(404);
+      expect((await fetchAs(voiceHref, GUIDE.id, { "x-village-connector": "1" })).status).toBe(200);
     });
 
     it("reads the applications desk and plays its recordings; an agent account with the badge and a member without it are refused", async () => {

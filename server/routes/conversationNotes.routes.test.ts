@@ -570,12 +570,12 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       const viaAgent = await viaConnector("GET", href, undefined, GUIDE.id);
       expect(viaAgent.status).toBe(200);
       expect(viaAgent.text).toBe("Every word Iva heard.");
-      // ... but never a recording: recordings and voice stay off the connector. She hears it herself.
+      // ... and a recording too (the lead, 30 Nov 2026: "Recordings CAN go through the connector").
       expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "recording", "ia-call.webm", "RIFFwebm", IA.id)).status).toBe(200);
       const rec = (await call("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).body.walkthrough.conversations.find((c: any) => c.interviewId === iv).notes.find((n: any) => n.fileName === "ia-call.webm");
       expect(rec?.fileHref, "the recording is listed to her").toBeTruthy();
       expect((await call("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
-      expect((await viaConnector("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(404);
+      expect((await viaConnector("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
     });
   });
 });
