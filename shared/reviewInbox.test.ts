@@ -437,6 +437,10 @@ describe("every queue a person decides from", () => {
 
   it("the admin desks: co-signs, letters (by subject), the assistant's drafts, unread feedback, the intake's open proposals", () => {
     expect(keys(fromPlanting({ waiting: [{ id: "p1", title: "Payments key", requestedAt: Date.parse("2026-11-20T00:00:00Z") }] }))).toEqual(["cosign:p1"]);
+    // A planter is never asked to co-sign their own key; somebody else is.
+    const two = { me: "u-ada", waiting: [{ id: "p1", title: "Payments key", requestedBy: "u-ada" }, { id: "p2", title: "Mail key", requestedBy: "u-ben" }] };
+    expect(keys(fromPlanting(two))).toEqual(["cosign:p2"]);
+    expect(keys(fromPlanting({ ...two, me: "u-cal" }))).toEqual(["cosign:p1", "cosign:p2"]);
     const letters = fromLetters({ letters: [{ id: "l1", kind: "welcome", subject: "Your application", body: "Dear Ana", applicationRef: "ap1", to: { email: "ana@example.test", name: "Ana" } }] });
     expect(keys(letters)).toEqual(["letter:l1"]);
     expect(JSON.stringify(letters)).not.toMatch(/Ana|example\.test/);

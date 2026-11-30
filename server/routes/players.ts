@@ -40,6 +40,8 @@ import { grantStage } from "../lib/stageGrant";
 import { roleHoldersNow } from "../repos/pathLadders";
 import { recordEvent } from "../lib/events";
 import { resolveNotifyPrefs } from "../lib/notify";
+import { belowStageFloor, type BelowFloor, type FloorGroup, type FloorHolding } from "../../shared/stageFloor";
+import { stageIndex } from "../../shared/gameConfig";
 
 type Deps = Pick<
   AppDeps,
@@ -58,10 +60,12 @@ type Deps = Pick<
 > & {
   /** Sheet 19: the power groups that give this member admin access right now, by name. */
   adminGroupsFor(userId: string): string[];
+  /** The power groups and every live holding of them, direct and through a seat, for the stage floor read. */
+  powerFloors(): { groups: FloorGroup[]; holdings: FloorHolding[] };
 };
 
 export function register(app: Express, deps: Deps): void {
-  const { isAdmin, authedUser, members, claimsRepo, computeStage, trainingCompletions, paidByVillage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext, adminGroupsFor } = deps;
+  const { isAdmin, authedUser, members, claimsRepo, computeStage, trainingCompletions, paidByVillage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext, adminGroupsFor, powerFloors } = deps;
 
   // Players admin: list + stage grants
   app.get("/api/admin/players", async (req, res) => {
@@ -91,6 +95,16 @@ export function register(app: Express, deps: Deps): void {
     // The fifth: who holds an org-chart role right now, which lifts Role Holder
     // on its own (Rye, 2026-10-31). One query for the roster, same as the others.
     const holders = await roleHoldersNow(getPool(), lapseContext());
+    const stages = new Map<string, string>(
+      allMembers.map((u: any) => [String(u.id), computeStage(u, consented.get(u.id) ?? 0, trained.get(String(u.id)) ?? [], paid.has(String(u.id)), holders.has(String(u.id)))]),
+    );
+    // THE STAGE FLOOR, AS A READ (shared/stageFloor.ts): each power group this person holds below the stage it asks
+    // for, directly or through a seat. Nothing is taken away or refused here; the card and Power groups say so.
+    const floors = powerFloors();
+    const below = new Map<string, BelowFloor[]>();
+    for (const { userId, ...b } of belowStageFloor(floors.groups, floors.holdings, (id) => stages.get(id), stageIndex)) {
+      below.set(userId, [...(below.get(userId) ?? []), b]);
+    }
     res.json(
       allMembers.map((u: any) => ({
         id: u.id,
@@ -102,7 +116,8 @@ export function register(app: Express, deps: Deps): void {
         joinedAt: u.joinedAt,
         balance: u.recognitionBalance ?? 0,
         stageGranted: u.stageGranted ?? null,
-        stageComputed: computeStage(u, consented.get(u.id) ?? 0, trained.get(String(u.id)) ?? [], paid.has(String(u.id)), holders.has(String(u.id))),
+        stageComputed: stages.get(String(u.id)) ?? "",
+        belowFloor: below.get(String(u.id)) ?? [],
         membership: hasMembership(u),
         adminVia: adminGroupsFor(String(u.id)),
         // The operations report email (server/lib/notify.ts, `opsEmail`), so the roster can show and change it.

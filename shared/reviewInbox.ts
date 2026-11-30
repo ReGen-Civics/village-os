@@ -459,11 +459,17 @@ export function fromCycles(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/planting-requests`: keys waiting on a second person's co-sign. */
+/**
+ * `GET /api/admin/planting-requests`: keys waiting on a second person's co-sign. Never the reader's own: the read
+ * names the reader (`me`) and each key's planter (`requestedBy`), and a planter is never asked to co-sign the key they
+ * planted (the co-sign route refuses it too, `cosignPlanting`). They withdraw it from the setup game.
+ */
 export function fromPlanting(body: unknown): InboxItem[] {
+  const me = str(obj(body)?.me);
   return list(obj(body)?.waiting).flatMap((x) => {
     const w = obj(x);
     if (!w || !str(w.id)) return [];
+    if (me && str(w.requestedBy) === me) return [];
     const at = typeof w.requestedAt === "number" ? new Date(w.requestedAt).toISOString() : str(w.requestedAt);
     return [{ key: `cosign:${w.id}`, source: "cosign" as const, kind: "planting_cosign", code: null, summary: line(w.title, "A key waiting for a co-sign"), filedAt: at, batch: null, decideAt: "/setup-game", touchesPerson: false }];
   });
