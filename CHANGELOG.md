@@ -46,6 +46,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 - **Votes, comments and tags on the Gate's cards, and a kanban.** Anyone who sees the Gate's cards can vote a card up or down, and the cards are ordered by people's votes. A vote only sorts: it moves nobody and sends nothing, and no software scores or ranks anyone. The onboarding team sees the totals; everyone else sees only the order. Each card takes notes the applicant never sees, carries its step's name, and the Kanban view shows every card by step.
 - **Investor keys can be closed from a page.** The Stage's Investors view reads who holds a key from the keys themselves and closes one with a press, sending nothing to the person. Deleting an answer closes the key it opened unless another accepted answer still lets that person in, and erasing a member closes their keys.
+- **The platform sees when a release does not reach a village.** After each release, a check asks every village it is told to watch which version it serves, and opens an issue naming any village still behind after 45 minutes. A village's address stays in a repository setting, never in the code or the logs. Every script the image ships is now tested running on its own.
 
 ### What you must do
 
