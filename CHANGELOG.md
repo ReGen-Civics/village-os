@@ -56,7 +56,7 @@ Nothing.
 
 ### Does it touch your data
 
-Yes, by adding only. `0451_gate_card_vote_history_and_removals.sql` adds two tables (`gate_card_vote_history`, `application_removals`); review clearing and member erasure remove their rows. Going back to 1.4.28 is safe: the older release does not read them.
+Yes, by adding only. `0451_a_card_keeps_its_votes_and_removals.sql` adds two tables (`gate_card_vote_history`, `application_removals`); review clearing and member erasure remove their rows. Going back to 1.4.28 is safe: the older release does not read them.
 
 ---
 
