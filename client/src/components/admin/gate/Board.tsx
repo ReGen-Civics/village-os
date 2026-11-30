@@ -273,6 +273,16 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
       </div>
 
+      {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.
+          The same pick as Coming in's card (comingInModel.ts `yourTurn`); it orders nothing on the board. */}
+      {read.model.yourTurn && read.model.yourTurn.kind !== "waiting" ? (
+        <p className="gate-card-line" data-gate-open-next={read.model.yourTurn.ref}>
+          <a className="gate-open" {...door(read.model.yourTurn)}>
+            {t({ message: `Open the next: ${read.model.yourTurn.firstName}'s proposal, waiting longest on you`, context: "admin gate board, open the oldest proposal waiting on this reader" })}
+          </a>
+        </p>
+      ) : null}
+
       <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
           <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>

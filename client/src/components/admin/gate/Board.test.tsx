@@ -420,6 +420,25 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
   });
 });
 
+describe("OPEN THE NEXT (the lead, 30 Nov 2026)", () => {
+  it("opens the proposal that has waited longest on this reader, and is not drawn when nothing waits on them", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    // op-p5 arrived before op-p3; both wait on this reader.
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "op-p3" }, { id: "op-p5" }], applications: [] });
+    const first = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const next = first.container.querySelector("[data-gate-open-next]")!;
+    expect(next.getAttribute("data-gate-open-next")).toBe("op-p5");
+    expect(next.querySelector("a")?.textContent).toBe("Open the next: Dee's proposal, waiting longest on you");
+    expect(next.querySelector("a")?.getAttribute("href")).toContain("id=op-p5");
+    first.unmount();
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
+    const none = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(none.container.querySelector("[data-gate-open-next]")).toBeNull();
+  });
+});
+
 describe("WRITE TO <NAME> from the card (the lead, 30 Nov 2026)", () => {
   it("sends the person's own words once, with a nonce, and says what the post office answered", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
