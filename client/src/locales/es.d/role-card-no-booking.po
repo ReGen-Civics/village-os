@@ -1,7 +1,0 @@
-# Spanish for the public role card's line on when the booking link comes (30 Nov 2026). Folded into es.po by main.
-
-# needs-native-review: the role card says the booking link comes after a shortlist, 30 Nov 2026
-#: client/src/components/power/cardViewWords.ts
-msgctxt "role card rows: how it is filled, when the booking link comes"
-msgid "Once you are shortlisted, we send you a link to book each conversation."
-msgstr "Cuando estés en la preselección, te enviamos un enlace para reservar cada conversación."

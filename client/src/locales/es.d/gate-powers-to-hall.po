@@ -1,7 +1,0 @@
-# Spanish for the Gate's plaque line once powers moved to the Hall (30 Nov 2026). Folded into es.po by main.
-
-# needs-native-review: the Gate's plaque line, 30 Nov 2026
-#: client/src/components/admin/gate/place.ts
-msgctxt "admin gate, the plaque's line"
-msgid "Everyone proposing to join or work with the village"
-msgstr "Todas las personas que proponen unirse a la aldea o trabajar con ella"
