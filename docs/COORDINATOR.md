@@ -69,6 +69,7 @@ The standing lines go in every brief, word for word:
 
 - **A green is all 13 checks at the frozen head:** verify, test 1/6 to 6/6, tests-ran-once, browser-smoke, build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL.
   - Assert the count as a floor: jobs appear one by one, so an incomplete run reads as 7 of 7.
+  - `compose` is path-gated: it runs only when a change can touch the Docker image. On a docs-only pull request it never starts, so 12 checks all green is that pull request's green. PAID: a watcher waiting for 13 on a docs-only pull request waited for a check that was never coming. Read which checks the change could start before you set the floor.
   - A draft's run skips everything, and that is not a green.
   - A cancelled run is not a red: a new push cancels the old run.
 - **Watch with a loop that reads the head sha and counts:** `gh pr view <n> --json headRefOid,statusCheckRollup`. Stop on the first FAILURE, or when nothing is pending and the count is 13 or more. PAID: `gh run watch`'s exit code lies, so never trust it.
