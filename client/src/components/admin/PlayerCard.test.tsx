@@ -122,6 +122,29 @@ describe("PlayerCard", () => {
     expect(stage).toHaveTextContent("Stage last set by Rye on");
   });
 
+  it("says which power group they hold below its stage floor, directly or through a seat, as a read with no act", () => {
+    card({
+      player: {
+        ...PLAYER,
+        stageComputed: "guest",
+        belowFloor: [
+          { roleId: "treasury", roleName: "Treasury", minStage: "co-creator", stage: "guest", viaOrgRoleId: null },
+          { roleId: "keepers", roleName: "Keepers", minStage: "member", stage: "guest", viaOrgRoleId: "seat-keeper" },
+        ],
+      },
+    });
+    const stage = screen.getByRole("region", { name: "Co-Creator path" });
+    expect(stage).toHaveTextContent("Holds Treasury below the Co-Creator stage it asks for. Nothing changes by itself");
+    expect(stage).toHaveTextContent("Holds Keepers through an org chart role, below the Member stage it asks for.");
+    expect(stage.querySelectorAll("[data-below-floor]")).toHaveLength(2);
+  });
+
+  it("control: a card with nobody below a floor says nothing about floors", () => {
+    card();
+    expect(document.querySelector("[data-below-floor]")).toBeNull();
+    expect(screen.getByRole("region", { name: "Co-Creator path" })).not.toHaveTextContent("stage it asks for");
+  });
+
   it("shows where they stand on each path they walk, rung by rung", () => {
     card({ player: { ...PLAYER, paths: ["steward", "investor"] } });
     const paths = screen.getByRole("region", { name: "Paths they walk" });
