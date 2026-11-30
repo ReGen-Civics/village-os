@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { useState } from "react";
 import { VOICE_WORDS } from "@shared/voiceNotes";
 import { VOICE_BITS_PER_SECOND, pickType, useVoiceRecorder, type FinishedTake } from "./useVoiceRecorder";
+import { forgetEngineSilent } from "@/components/form/dictation";
 import { TakePlayer } from "./TakePlayer";
 import { EMPTY_VOICE, VoiceInvite, type VoiceState } from "./VoiceInvite";
 
@@ -93,6 +94,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  forgetEngineSilent();
   vi.unstubAllGlobals();
   delete (window as any).webkitSpeechRecognition;
   delete (window as any).SpeechRecognition;
@@ -208,6 +210,25 @@ describe("the words heard while it records", () => {
     await act(async () => hook.result.current.stop());
     expect(takes[0].words).toBe("I tend the land and the water with my children");
     expect(hook.result.current.noWords).toBe(false);
+  });
+
+  it("lets a silent engine go after two empty sessions, never restarting it for the whole take (Opera, 30 Nov 2026)", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    (window as any).webkitSpeechRecognition = FakeSpeech;
+    const { takes, hook } = recorder();
+    await act(async () => hook.result.current.start());
+    // An engine with no service behind it ends at once: no start, no word, no error.
+    await act(async () => engines[0].onend());
+    await act(async () => void vi.advanceTimersByTime(200));
+    expect(engines).toHaveLength(2);
+    await act(async () => engines[1].onend());
+    await act(async () => void vi.advanceTimersByTime(2000));
+    expect(engines).toHaveLength(2);
+    expect(hook.result.current.noWords).toBe(true);
+    // The recording itself carries on and is kept.
+    expect(hook.result.current.recording).toBe(true);
+    await act(async () => hook.result.current.stop());
+    expect(takes).toHaveLength(1);
   });
 
   it("gives the microphone back to the recording when the engine would mute it", async () => {

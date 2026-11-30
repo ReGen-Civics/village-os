@@ -35,6 +35,7 @@ import { forField } from "@/components/form/fieldName";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
+import { DictationDoorContext } from "@/components/form/dictation";
 
 interface ClipsContext {
   voice: VoiceState;
@@ -56,7 +57,12 @@ const Clips = createContext<ClipsContext | null>(null);
 const More = VoiceStepMoreLazy;
 
 export function VoiceClipsProvider({ voice, setVoice, limits = DEFAULT_CLIP_LIMITS, link, aiLineAt, children }: Omit<ClipsContext, "limits"> & { limits?: VoiceClipLimits; children: ReactNode }) {
-  return <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>{children}</Clips.Provider>;
+  // Every voice button inside the application may fall back to this same door when the browser's speech service is silent (components/form/dictation.ts).
+  return (
+    <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>
+      <DictationDoorContext.Provider value={{ link }}>{children}</DictationDoorContext.Provider>
+    </Clips.Provider>
+  );
 }
 
 /** The record button, this answer's clips and, until it is given, the tick. Nothing without a provider, a recorder, or clips allowed. */

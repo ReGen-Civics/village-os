@@ -30,6 +30,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
+import { engineSilent, markEngineSilent } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
@@ -64,6 +65,15 @@ function policyAllowsMic(): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * An engine error that means its speech service is missing, never the microphone: no service reached while the
+ * device is online, the service refused (Safari with Dictation turned off), or the language not offered.
+ */
+export function serviceMissing(code: string): boolean {
+  if (code === "network") return typeof navigator === "undefined" || navigator.onLine !== false;
+  return code === "service-not-allowed" || code === "language-not-supported";
 }
 
 /** What this browser can do: record a voice note, and write down speech. */
@@ -130,7 +140,11 @@ export function buzz(): void {
   }
 }
 
-export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS) {
+/**
+ * `words: false` records without asking the speech engine at all: the voice button's fallback, used once the engine
+ * is known to be silent on this page, where the server writes the words down instead (components/form/dictation.ts).
+ */
+export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS, { words: askEngine = true }: { words?: boolean } = {}) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [live, setLive] = useState("");
@@ -151,6 +165,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const finals = useRef("");
   const interim = useRef("");
   const hearing = useRef(true);
+  /** Engine sessions in a row that ended without ever starting to listen or hearing a word. */
+  const silentEnds = useRef(0);
   const onTakeRef = useRef(onTake);
   onTakeRef.current = onTake;
   const limit = useRef(maxSeconds);
@@ -192,11 +208,22 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const listen = () => {
     const SR = speechEngine();
     if (!SR || !hearing.current || !on.current) return;
+    // Already found silent on this page (another box asked it): the recording carries on, and the card says no words will appear.
+    if (engineSilent()) {
+      hearing.current = false;
+      setNoWords(true);
+      return;
+    }
+    let began = false;
     const r = new SR();
     r.lang = speechLang();
     r.continuous = true;
     r.interimResults = true;
+    r.onstart = r.onaudiostart = () => {
+      began = true;
+    };
     r.onresult = (e: any) => {
+      began = true;
       if (!on.current) return;
       let now = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -212,11 +239,24 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
       const code = String(e?.error ?? "");
       // No speech yet, or our own stop: nothing to say. Anything else means it cannot write down this take.
       if (code === "no-speech" || code === "aborted") return;
+      if (serviceMissing(code)) markEngineSilent();
       hearing.current = false;
       if (on.current) setNoWords(true);
     };
     // The engine ends itself on a pause in some browsers: start it again while the recording lasts.
     r.onend = () => {
+      // An engine with no service behind it (Opera, a Chromium without Google's) ends at once without a word or an
+      // error. Restarted every 150ms it would spin for the whole take: twice in a row and it is let go, and every box on
+      // the page knows (components/form/dictation.ts).
+      if (!began && on.current && hearing.current) {
+        silentEnds.current += 1;
+        if (silentEnds.current >= 2) {
+          markEngineSilent();
+          hearing.current = false;
+          setNoWords(true);
+          return;
+        }
+      } else if (began) silentEnds.current = 0;
       // Words still unsettled when a session ends are kept, never dropped when the next one starts.
       if (interim.current) {
         finals.current = finals.current ? `${finals.current} ${interim.current}` : interim.current;
@@ -258,7 +298,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     setLive("");
     finals.current = "";
     interim.current = "";
-    hearing.current = true;
+    hearing.current = askEngine;
+    silentEnds.current = 0;
     asked.current = null;
     warnedRef.current = false;
     setWarned(false);
@@ -357,8 +398,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
       stopFor("limit");
     }, limit.current * 1000);
     // No speech engine at all (Firefox): the recording runs, and the person is told the words will not appear.
-    if (!speechEngine()) setNoWords(true);
-    listen();
+    if (!speechEngine() && askEngine) setNoWords(true);
+    if (askEngine) listen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
