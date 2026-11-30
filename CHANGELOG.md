@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.31 (2026-11-30)
+
+### What changed for your village
+
+- **The applicant's story reads right in every case.** When a role sets no conversation, it says the review went straight on. Letters sent in the same second read in the order they were sent. A member's application opened at the Gate shows its own story, with a link back to the open proposal. The empty row between a card's comments and its story is gone.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.30 is safe.
+
+---
+
 ## 1.4.30 (2026-11-30)
 
 ### What changed for your village
