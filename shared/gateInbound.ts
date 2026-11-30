@@ -89,7 +89,9 @@ export interface InboundCard {
   toldOnNext: boolean;
 }
 
+/** `GET /api/admin/gate-cards/inbound`: the cards by tab, each tab only for a reader who may read it. */
 export interface InboundRead {
-  tab: InboundTab;
-  cards: InboundCard[];
+  tabs: Partial<Record<InboundTab, InboundCard[]>>;
+  /** Whether this reader may move a form (`intake.moderate`, the pipeline route's own gate). */
+  mayMove: boolean;
 }

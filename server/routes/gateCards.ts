@@ -179,7 +179,12 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
         };
       });
     }
-    res.set("Cache-Control", "private, no-store").json({ tabs });
+    // Whether this reader may move a form (the pipeline's own route asks `intake.moderate`). A holder of the
+    // onboarding role reads these tabs without it, so the board offers them no move it would refuse. Asked of the
+    // one gate with a refusal nobody sees: this read answers 200 either way.
+    const quiet = { status: () => quiet, json: () => quiet } as unknown as Response;
+    const mayMove = await deps.guardCapability(req, quiet, "intake.moderate");
+    res.set("Cache-Control", "private, no-store").json({ tabs, mayMove });
   });
 
   app.post(`${BASE}/:ref/vote`, async (req, res) => {
