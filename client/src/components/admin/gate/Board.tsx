@@ -242,7 +242,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const total = board.total;
   const pending = move;
   const votes = read.votes;
-  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load() });
+  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
 
@@ -378,7 +378,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-panel`, onClick: () => undefined });
 
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
-type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void };
+type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void; /** A booking from the calendar was flagged (shared/calendarBooking.ts). */ calendarFlagged?: boolean };
 
 function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; still?: boolean }) {
   const { t } = useLingui();
@@ -408,6 +408,11 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         {chip.arrived ? " · " : null}
         {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
       </p>
+      {votes.calendarFlagged ? (
+        <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
+          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>
+        </p>
+      ) : null}
       <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
       <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
       <div className="gate-card-acts">

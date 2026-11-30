@@ -85,6 +85,7 @@ import type { ApplicantLanguage } from "../../shared/applicantWords";
 import { ALL_HANDS_VARIABLES } from "../../shared/startDay";
 import { sectionsForMany } from "./roleCardSections";
 import { roleBookingFor, type BookingLink, type StepBooking } from "../../shared/interviewBooking";
+import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
 
@@ -243,7 +244,13 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string): Promis
   if (kindOfRef(ref) === "open" && !mayBookOf(await repo.stepsOf(db, ref))) return roleBookingFor(label, [], null);
   // By the role only (the lead, 27 Nov 2026: "Just the Role - Ops, Community, Visionary"): its short label, and the
   // role's own link before any holder's (shared/interviewBooking.ts `roleBookingFor`).
-  return roleBookingFor(label, people, roleUrl);
+  const step = roleBookingFor(label, people, roleUrl);
+  if (kindOfRef(ref) !== "open" || !step.links.length) return step;
+  // FILLED IN FOR THEM (the lead, 30 Nov 2026): the calendar's form takes their name and address from the link, and
+  // its delivery hands the proposal's ref back (shared/calendarBooking.ts, server/routes/calendarBookings.ts).
+  const p = await proposals.readOpenProposal(db as Pool, ref).catch(() => null);
+  if (!p) return step;
+  return { ...step, links: step.links.map((l) => ({ ...l, url: withBookingPrefill(l.url, { name: p.name, email: p.email, ref }) })) };
 }
 
 export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notify" | "tellApplicant"> & Partial<Pick<ReviewDeps, "liveHoldersOf" | "members">>, ref: string, position: number, roleId: string, minutes: number, applicant: string | null, opts: { final?: boolean } = {}): Promise<void> {

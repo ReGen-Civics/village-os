@@ -479,6 +479,28 @@ describe("the story on a card", () => {
     expect(link.getAttribute("href")).toContain("sa-cy0000000001");
   });
 
+  it("THE BOOKING CALENDAR (the lead, 30 Nov 2026): a booking from it reads in the story, and a flagged one says why and marks the card", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {}, calendarFlags: { "op-p3": ["not_shortlisted"] } });
+    const entries = [
+      ...STORY.timeline.entries,
+      { at: "2026-11-28T10:00:00Z", event: "calendar_booked", actor: "applicant", by: null, n: 1, when: "2026-12-03T15:00:00Z", flag: "not_shortlisted" },
+      { at: "2026-11-29T10:00:00Z", event: "calendar_cancelled", actor: "applicant", by: null, n: 1 },
+    ];
+    answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ timeline: { ...STORY.timeline, entries } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]')!;
+    expect(card.querySelector("[data-gate-calendar-flag]")?.textContent).toContain("A booking from the calendar needs a look.");
+    // Only the flagged card is marked.
+    expect(container.querySelectorAll("[data-gate-calendar-flag]")).toHaveLength(1);
+    const details = await openStory(container);
+    await waitFor(() => expect(details.querySelectorAll("[data-gate-story-event]").length).toBe(7));
+    const booked = details.querySelector('[data-gate-story-event="calendar_booked"]')!.textContent ?? "";
+    expect(booked).toContain("Cy booked a time on the calendar, for ");
+    expect(booked).toContain("It came before a shortlist, so nothing was set: the team decides.");
+    expect(details.querySelector('[data-gate-story-event="calendar_cancelled"]')!.textContent).toContain("Cy cancelled their booking on the calendar.");
+  });
+
   it("says the story is not for this reader when the server refuses, and draws no entry", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ error: "agent_account" }, 403);

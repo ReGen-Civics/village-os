@@ -16,6 +16,7 @@
  * when; the content stays behind the doors that already guard it. No software ranks or judges anyone here.
  */
 import type { LetterState, LetterAnswer } from "./letterAnswer";
+import type { CalendarFlag } from "./calendarBooking";
 
 export const TIMELINE_EVENTS = [
   "submitted",
@@ -25,6 +26,9 @@ export const TIMELINE_EVENTS = [
   "not_invited",
   "conversation_opened",
   "conversation_booked",
+  "calendar_booked",
+  "calendar_rescheduled",
+  "calendar_cancelled",
   "conversation_written",
   "conversation_skipped",
   "conversations_done",
@@ -97,6 +101,8 @@ export interface TimelineEntry {
   letterWhy?: LetterAnswer["why"];
   /** The stage a stage letter belongs to (`references`, `final_interview`, `agreement`). */
   stage?: string;
+  /** Why a booking from the calendar was flagged, never silently taken (shared/calendarBooking.ts). */
+  flag?: CalendarFlag;
   /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
   other?: string;
 }

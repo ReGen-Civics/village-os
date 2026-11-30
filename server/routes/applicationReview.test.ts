@@ -38,6 +38,8 @@ import { signLink } from "../lib/comms/links";
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicationReview] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
 
+/** A booking link as an applicant gets it: the address, then their name, address and proposal filled in (shared/calendarBooking.ts). */
+const prefilled = (url: string) => expect.stringMatching(new RegExp(`^${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\?name=`));
 const ORIGIN = "https://village.example.test";
 const NEXT = { id: "s-next", name: "Season of Roots", startsOn: "2037-01-01", endsOn: "2037-03-20" };
 const NOW_SEASON = { id: "s-now", name: "Season of Seeds", startsOn: "2000-01-01", endsOn: "2037-01-01" };
@@ -479,7 +481,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         const token = new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token");
         const first = await call("GET", `/api/application-status/${id}?token=${token}`, undefined, null);
         // By the role only (the lead, 27 Nov 2026: "Just the Role"): no holder's name rides on the label.
-        expect(first.body.status.bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: "https://calendar.example.test/channel", links: [{ who: null, url: "https://calendar.example.test/channel" }], booked: null, zone: expect.any(String) });
+        expect(first.body.status.bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: prefilled("https://calendar.example.test/channel"), links: [{ who: null, url: prefilled("https://calendar.example.test/channel") }], booked: null, zone: expect.any(String) });
         // The next conversation opens only once the first is written up, and then offers its own role's way in.
         await score(id, Number((await interviews(id))[0].id), IA.id);
         const second = await call("GET", `/api/application-status/${id}?token=${token}`, undefined, null);
@@ -536,10 +538,10 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         const token = new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token");
         const status = async () => (await call("GET", `/api/application-status/${id}?token=${token}`, undefined, null)).body.status;
         // 1. The role's own link, set by the village for this step, beats a holder's (the lead, 27 Nov 2026: "Just the Role").
-        expect((await status()).bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: "https://calendar.example.test/channel-role", links: [{ who: null, url: "https://calendar.example.test/channel-role" }], booked: null, zone: expect.any(String) });
+        expect((await status()).bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: prefilled("https://calendar.example.test/channel-role"), links: [{ who: null, url: prefilled("https://calendar.example.test/channel-role") }], booked: null, zone: expect.any(String) });
         // 2. CONTROL: the role's link cleared, the holder's own link comes in, still unnamed.
         await q("UPDATE org_roles SET booking_url = NULL WHERE id = ?", [roleA]);
-        expect((await status()).bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: IA_LINK, links: [{ who: null, url: IA_LINK }], booked: null, zone: expect.any(String) });
+        expect((await status()).bookNow).toEqual({ role: "Channel Role", label: "Channel Role", url: prefilled(IA_LINK), links: [{ who: null, url: prefilled(IA_LINK) }], booked: null, zone: expect.any(String) });
         // The next conversation's letter carries the next interviewer's own link, by role, never an email address.
         await saveLink(IA.id, IA_LINK);
         const sentBefore = state.sent.length;
@@ -555,7 +557,7 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         expect(letter?.text).toContain(`Data Role: ${IB_LINK}`);
         expect(letter?.text).not.toContain(IB.email);
         expect(letter?.text).not.toContain("Ivo");
-        expect((await status()).bookNow).toEqual({ role: "Data Role", label: "Data Role", url: IB_LINK, links: [{ who: null, url: IB_LINK }], booked: null, zone: expect.any(String) });
+        expect((await status()).bookNow).toEqual({ role: "Data Role", label: "Data Role", url: prefilled(IB_LINK), links: [{ who: null, url: prefilled(IB_LINK) }], booked: null, zone: expect.any(String) });
         // 3. Neither a person's link nor the role's: nothing to follow, and the page says we write with times.
         await saveLink(IB.id, "");
         expect((await status()).bookNow).toEqual({ role: "Data Role", label: "Data Role", url: null, links: [], booked: null, zone: expect.any(String) });
