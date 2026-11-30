@@ -89,7 +89,8 @@ describe("Today", () => {
   });
 
   it("keeps Home one press away, for the parts Today does not draw yet", async () => {
-    serve(BODY);
+    // An admin's read carries the queue only an admin's read holds (`invite`), which is what opens the Home room.
+    serve({ ...BODY, sections: [...BODY.sections, { source: "invite", state: "ok", count: 0 }] });
     const opened: string[] = [];
     const { container } = render(<TodayView onOpenTab={(t) => opened.push(t)} />);
     await waitFor(() => expect(container.querySelector("[data-fire-home]")).not.toBeNull());
@@ -111,7 +112,7 @@ describe("the Fire as one list (6B step 5)", () => {
         it_("cash", 5, "/governance/treasury#cash"),
         it_("owed", 6, "/governance/treasury#owed"),
       ],
-      sections: ["change", "approval", "task", "form", "cash", "owed"].map((source) => ({ source, state: "ok", count: 1 })),
+      sections: [...["change", "approval", "task", "form", "cash", "owed"].map((source) => ({ source, state: "ok", count: 1 })), { source: "connector", state: "ok", count: 0 }],
       counts: { decisions: 6, applications: 0, blocked: 0, unknown: [], waiting: 6 },
       byPlace: { fire: 3, hall: 1, store: 2 },
       bySource: { change: 1, approval: 1, task: 1, form: 1, cash: 1, owed: 1 },
@@ -143,5 +144,34 @@ describe("the Fire as one list (6B step 5)", () => {
     // The rooms open the Fire's own views.
     fireEvent.click(container.querySelector('[data-fire-room="held"]')!);
     expect(views).toEqual(["held"]);
+  });
+});
+
+describe("the Fire's rooms show only where a person can act (the lead, 30 Nov 2026, answer 12)", () => {
+  it("a plain member whose read refuses every admin queue sees only the rooms their read opens", async () => {
+    serve({
+      ...BODY,
+      items: [],
+      sections: [
+        { source: "connector", state: "refused", count: null },
+        { source: "approval", state: "refused", count: null },
+        { source: "change", state: "refused", count: null },
+        { source: "invite", state: "refused", count: null },
+        { source: "vote", state: "ok", count: 0 },
+      ],
+      counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 },
+      byPlace: {}, bySource: {}, listedSources: [],
+    });
+    const { container } = render(<TodayView onOpenTab={() => {}} onOpenView={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
+    expect(Array.from(container.querySelectorAll("[data-fire-room]")).map((e) => e.getAttribute("data-fire-room"))).toEqual(["decisions"]);
+    expect(container.querySelector("[data-fire-ask]")).not.toBeNull();
+  });
+
+  it("draws no row of rooms at all when the read opens none of them", async () => {
+    serve({ ...BODY, items: [], sections: [{ source: "connector", state: "refused", count: null }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
+    const { container } = render(<TodayView onOpenTab={() => {}} onOpenView={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
+    expect(container.querySelector("[data-fire-rooms]")).toBeNull();
   });
 });

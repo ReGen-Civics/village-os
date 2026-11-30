@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { InboxItem } from "@shared/reviewInbox";
 import { INBOX_SOURCES } from "@shared/reviewInboxSources";
-import { DUE_WITHIN_MS, bandOf, fireBands } from "./fireBands";
+import { DUE_WITHIN_MS, bandOf, fireBands, roomsFor } from "./fireBands";
 import type { FireRow } from "./fireList";
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
@@ -48,5 +48,13 @@ describe("the Fire's one list", () => {
     const past = new Date(NOW - 60_000).toISOString();
     const b = fireBands([row("change", 1, "fire", { lapsesAt: soon }), row("change", 2, "fire", { lapsesAt: later }), row("approval", 3, "fire", { lapsesAt: past }), row("task", 4, "fire")], NOW);
     expect(b.due.map((r) => r.item.key)).toEqual(["change:1", "approval:3"]);
+  });
+
+  it("shows a room only when one of its queues was read for this person: refused and off hide it, failed keeps it", () => {
+    expect(roomsFor([{ source: "connector", state: "ok" }, { source: "invite", state: "ok" }])).toEqual(["held", "batches", "decided", "home"]);
+    expect(roomsFor([{ source: "connector", state: "refused" }, { source: "vote", state: "ok" }])).toEqual(["decisions"]);
+    expect(roomsFor([{ source: "vote", state: "off" }, { source: "consent", state: "off" }])).toEqual([]);
+    expect(roomsFor([{ source: "approval", state: "failed" }])).toEqual(["approvals"]);
+    expect(roomsFor([])).toEqual([]);
   });
 });

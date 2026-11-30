@@ -24,7 +24,7 @@ import { sourceText } from "@/components/reviewInbox/sourceWords";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import { opensInAdmin, WHOLE_LIST } from "./fireDoorOf";
 import { fireList, type FireRow } from "./fireList";
-import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, type FireBand, type FirePointer } from "./fireBands";
+import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, roomsFor, type FireBand, type FirePointer, type FireRoom } from "./fireBands";
 import { useFireRead } from "./useFireRead";
 
 /** How many rows of Needs you show before "Show the rest" (FIRE.md 2.4: 12 on a desktop). */
@@ -275,9 +275,9 @@ function Pointer({ pointer, open }: { pointer: FirePointer; open: (a: string) =>
 }
 
 /** The Fire's rooms, each with what it is for, in the order a person works (the lead, 30 Nov 2026). */
-function Rooms({ onOpenTab, onOpenView }: { onOpenTab: (tab: string) => void; onOpenView?: (view: string) => void }) {
+function Rooms({ onOpenTab, onOpenView, shown }: { onOpenTab: (tab: string) => void; onOpenView?: (view: string) => void; shown: readonly FireRoom[] }) {
   const { t } = useLingui();
-  const rooms: { key: string; name: string; line: string; go: () => void }[] = [
+  const rooms: { key: FireRoom; name: string; line: string; go: () => void }[] = [
     { key: "held", name: t({ message: "Held", context: "the Fire, a room" }), line: t({ message: "Suggestions held before anyone saw them", context: "the Fire, what the Held room is for" }), go: () => onOpenView?.("held") },
     { key: "batches", name: t({ message: "Batches", context: "the Fire, a room" }), line: t({ message: "Changes the connector sent together", context: "the Fire, what the Batches room is for" }), go: () => onOpenView?.("batches") },
     { key: "approvals", name: t({ message: "Approvals", context: "the Fire, a room" }), line: t({ message: "Everything waiting for a signature", context: "the Fire, what the Approvals room is for" }), go: () => onOpenView?.("approvals") },
@@ -285,9 +285,12 @@ function Rooms({ onOpenTab, onOpenView }: { onOpenTab: (tab: string) => void; on
     { key: "decided", name: t({ message: "Decided", context: "the Fire, a room" }), line: t({ message: "What was decided here", context: "the Fire, what the Decided room is for" }), go: () => onOpenView?.("decided") },
     { key: "home", name: t({ message: "Home", context: "the Fire, a room" }), line: t({ message: "This device's switches, the tour, areas and connections", context: "the Fire, what the Home room is for" }), go: () => onOpenTab("home") },
   ];
+  // Only the rooms this person can act in (roomsFor, from the same read as the list); none, and the row is not drawn.
+  const theirs = rooms.filter((r) => shown.includes(r.key) && (r.key === "home" || onOpenView));
+  if (theirs.length === 0) return null;
   return (
     <nav aria-label={t({ message: "Rooms", context: "the Fire, its rooms" })} className="fire-rooms" data-fire-rooms="">
-      {rooms.filter((r) => r.key === "home" || onOpenView).map((r) => (
+      {theirs.map((r) => (
         <button key={r.key} type="button" className="fire-room" onClick={r.go} data-fire-room={r.key} {...(r.key === "home" ? { "data-fire-home": "" } : {})}>
           <span className="fire-room-name">{r.name}</span>
           <span className="fire-room-line">{r.line}</span>
@@ -432,7 +435,7 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
         </section>
       ) : null}
 
-      <Rooms onOpenTab={onOpenTab} onOpenView={onOpenView} />
+      <Rooms onOpenTab={onOpenTab} onOpenView={onOpenView} shown={roomsFor(read.answer?.sections ?? [])} />
 
       <nav aria-label={t({ message: "More at the Fire", context: "the Fire, the doors at the foot of Today" })} className="fire-foot" data-fire-foot="">
         <button type="button" className={BTN_SECONDARY} onClick={() => open(WHOLE_LIST)}>

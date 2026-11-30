@@ -72,3 +72,31 @@ export function fireBands(needs: readonly FireRow[], now: number): FireBands {
   const due = needs.filter((r) => LIST_PLACES.includes(r.place) && isDue(r, now));
   return { bands, pointers, due };
 }
+
+/** A room of the Fire, as Today draws it under the list. */
+export type FireRoom = "held" | "batches" | "approvals" | "decisions" | "decided" | "home";
+export const FIRE_ROOMS: readonly FireRoom[] = ["held", "batches", "approvals", "decisions", "decided", "home"];
+
+/**
+ * The queues each room's work comes from, in the review list's one read. Home is Admin's own old tab: its queue is the
+ * one read only for a person who can open Admin (`invite`, the review list's `adminDoor` queue).
+ */
+const ROOM_SOURCES: Readonly<Record<FireRoom, readonly InboxSource[]>> = {
+  held: ["connector"],
+  batches: ["connector"],
+  approvals: ["approval"],
+  decisions: ["vote", "consent"],
+  decided: ["connector", "change", "suggestion", "structure"],
+  home: ["invite"],
+};
+
+/**
+ * THE ROOMS THIS PERSON CAN ACT IN (the lead, 30 Nov 2026, answer 12: what a person sees is "based on what powers they
+ * have and what's actually for them (which could be nothing)"). Read from the same answer that fills the list, never a
+ * second gate: a room shows when one of its queues was read for this person, refused neither by its own door nor by a
+ * module that is off. A queue that failed to load still shows its room: not knowing is not being refused.
+ */
+export function roomsFor(sections: readonly { source: InboxSource; state: string }[]): FireRoom[] {
+  const open = (s: InboxSource) => sections.some((x) => x.source === s && x.state !== "refused" && x.state !== "off");
+  return FIRE_ROOMS.filter((room) => ROOM_SOURCES[room].some(open));
+}
