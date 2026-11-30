@@ -79,12 +79,14 @@ const LINK = "https://village.example.test/register?invite=abcdefghijklmnopqrstu
 
 let answer: () => Response;
 let adopted: () => Response;
+let notes: () => Response;
 const asked: string[] = [];
 
 beforeEach(() => {
   signedIn = { id: "u-ben" };
   asked.length = 0;
   answer = () => json({ proposal: served() });
+  notes = () => json({ error: "forbidden" }, 403);
   adopted = () => json({ success: true, status: "adopted", account: false, invitation: { link: LINK, emailed: false }, message: DECIDE_WORDS.adoptedNotEmailed("not_set_up") });
   vi.stubGlobal(
     "fetch",
@@ -92,6 +94,7 @@ beforeEach(() => {
       asked.push(`${init?.method ?? "GET"} ${url}`);
       if (url === `/api/governance/open-proposals/${ID}`) return answer();
       if (url === `/api/governance/open-proposals/${ID}/adopt`) return adopted();
+      if (url === `/api/admin/gate-cards/${ID}/comments`) return notes();
       if (url === `/api/governance/open-proposals/${ID}/decline`) return json({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed });
       if (url === `/api/governance/open-proposals/${ID}/consent`) {
         return json({ answer: "consent", carried: false, carriedWords: null, consent: consentOf("open", { consented: 1, you: { asked: true, answer: "consent", mayAnswer: false } }) });
@@ -277,17 +280,26 @@ describe("the open proposal page", () => {
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.copy })).toBeNull();
   });
 
-  it("audit M10: Adopt is disabled while a conversation is not written up, and names whose, with the chart for a role nobody holds", async () => {
+  it("ACCEPTED AT ANY STEP (the lead, 30 Nov 2026): Accept names the steps it skips and waits for a deliberate tick; the chart for a role nobody holds", async () => {
     const conversations = [
       { roleId: "r-a", role: "Channel Role", unheld: false, words: DECIDE_WORDS.conversationMissing("Channel Role") },
       { roleId: "r-b", role: "Data Role", unheld: true, words: DECIDE_WORDS.conversationUnheld("Data Role") },
     ];
-    answer = () => json({ proposal: served({ you: POWER, beforeAdopt: { conversations, seatsFull: [], seatsWords: null } }) });
+    const skipped = ["conversations", "anchor_circle"];
+    const skippedWords = [DECIDE_WORDS.skips.conversations, DECIDE_WORDS.skips.anchor_circle];
+    answer = () => json({ proposal: served({ you: POWER, beforeAdopt: { skipped, skippedWords, conversations, seatsFull: [], seatsWords: null } }) });
     render(<OpenProposal />);
     const adopt = (await screen.findByRole("button", { name: DECIDE_WORDS.adopt })) as HTMLButtonElement;
     expect(adopt.disabled).toBe(true);
+    expect(screen.getByText(DECIDE_WORDS.skips.conversations)).toBeTruthy();
+    expect(screen.getByText(DECIDE_WORDS.skipsAsk)).toBeTruthy();
     expect(screen.getByText(DECIDE_WORDS.conversationMissing("Channel Role"))).toBeTruthy();
     expect(screen.getByRole("link", { name: DECIDE_WORDS.chartLink }).getAttribute("href")).toBe("/map/circles");
+    // The deliberate tick: Accept opens, and the press carries the yes.
+    fireEvent.click(screen.getByRole("checkbox", { name: DECIDE_WORDS.skipsYes }));
+    expect(adopt.disabled).toBe(false);
+    fireEvent.click(adopt);
+    await waitFor(() => expect(asked).toContain(`POST /api/governance/open-proposals/${ID}/adopt`));
   });
 
   it("audit B3: every place filled says the count, and Adopt goes only for when a place opens, chosen on purpose", async () => {
@@ -297,7 +309,7 @@ describe("the open proposal page", () => {
     const adopt = (await screen.findByRole("button", { name: DECIDE_WORDS.adoptWhenASeatOpens })) as HTMLButtonElement;
     expect(screen.getByText(seatsWords)).toBeTruthy();
     expect(adopt.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Adopt them for when a place opens" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Accept them for when a place opens" }));
     expect(adopt.disabled).toBe(false);
     fireEvent.click(adopt);
     await waitFor(() => expect(asked).toContain(`POST /api/governance/open-proposals/${ID}/adopt`));
@@ -341,11 +353,27 @@ describe("the open proposal page", () => {
     expect(screen.getAllByRole("button", { name: DECIDE_WORDS.decline })).toHaveLength(1);
   });
 
-  it("once the circle has consented, the same click reads Record the adoption", async () => {
+  it("once the circle has consented, the same click still reads Accept the proposal (the lead, 30 Nov 2026)", async () => {
     answer = () => json({ proposal: served({ you: POWER }, "consented") });
     render(<OpenProposal />);
-    expect(await screen.findByRole("button", { name: CONSENT_WORDS.record })).toBeTruthy();
-    expect(screen.getByText(CONSENT_WORDS.recordLine)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: DECIDE_WORDS.adopt })).toBeTruthy();
+    expect(screen.getByText(DECIDE_WORDS.consentedLine)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: CONSENT_WORDS.record })).toBeNull();
+  });
+
+  it("4b: the Gate card's notes, with their step, are on this page for the card's readers, and nothing for anyone else", async () => {
+    notes = () => json({ comments: [{ id: 3, by: "Mara", body: "Ask about the harvest dates.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    const { container, unmount } = render(<OpenProposal />);
+    await waitFor(() => expect(container.querySelector("[data-op-team-notes]")?.textContent).toContain("Mara, at Our review"));
+    expect(container.querySelector("[data-op-team-notes]")?.textContent).toContain("The team's notes");
+    expect(container.querySelector("[data-op-team-notes] textarea[data-gate-comment-box]")).toBeTruthy();
+    unmount();
+    // CONTROL: a reader the cards refuse sees no heading, no notes and no box.
+    notes = () => json({ error: "forbidden" }, 403);
+    const again = render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    await waitFor(() => expect(asked).toContain(`GET /api/admin/gate-cards/${ID}/comments`));
+    expect(again.container.querySelector("[data-op-team-notes]")?.textContent ?? "").toBe("");
   });
 
   it("declining asks first, then sends the kind no", async () => {
@@ -384,7 +412,7 @@ describe("the open proposal page", () => {
     render(<OpenProposal />);
     await heading();
     expect(screen.getAllByText("Declined on 2 Nov").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Adopted")).toBeNull();
+    expect(screen.queryByText("Accepted")).toBeNull();
     expect(screen.queryByRole("heading", { name: CONSENT_WORDS.heading })).toBeNull();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
   });

@@ -133,6 +133,15 @@ describe("the stage track (six stages, the lead's order, 27 Nov 2026)", () => {
     expect(t.who).toMatch(/power to place people in roles/);
   });
 
+  it("names the roles that place people when the server knows them, never their holders in general (the lead, 30 Nov 2026)", () => {
+    const named = { ...roles, placing: "Stewards or Welcome Role" };
+    expect(trackOf(facts({ reviewStage: "review", firstReplied: false, interviews: [{ state: "waiting", final: false }] }), named).who).toBe("Stewards or Welcome Role");
+    expect(trackOf(facts({ shortlist: "yes", interviews: [{ state: "scored", final: false }, { state: "open", final: false }] }), named)).toMatchObject({ primary: "ask_references", who: "Stewards or Welcome Role" });
+    expect(memberTrackOf({ decided: null, refsAsked: false, refsGiven: false, references: [] }, "Stewards").who).toBe("Stewards");
+    // CONTROL: with no role to name, the phrase for the power stands.
+    expect(trackOf(facts({ reviewStage: "review", firstReplied: false, interviews: [{ state: "waiting", final: false }] }), { ...roles, placing: " " }).who).toMatch(/power to place people in roles/);
+  });
+
   it("D1: on the default path (no review first) the first reply is the act, and the shortlist follows its stamp", () => {
     const fresh = trackOf(facts({ reviewStage: null, firstReplied: false, interviews: [{ state: "open", final: false }] }), roles);
     expect(fresh).toMatchObject({ now: "review", primary: "first_reply", who: "Welcome Role", next: "Send the applicant a first reply." });

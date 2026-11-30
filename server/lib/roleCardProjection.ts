@@ -23,7 +23,6 @@ import { publicTermsOf, readTermsOffer } from "../../shared/seatTermsOffer";
 import type { OrgRole } from "./orgChart";
 import { mayHold, readHeldBy } from "../../shared/agentHolders";
 import { boolVar, stringVar } from "./variables";
-import { cardBookingOf } from "../../shared/cardBooking";
 
 export interface RoleCardTier {
   terms: boolean;
@@ -91,7 +90,7 @@ export function roleCard(
   held: number,
   state: string,
   tier: RoleCardTier,
-  opts: { roleNames?: ReadonlyMap<string, string>; roleBooking?: ReadonlyMap<string, string | null>; gated?: boolean; words?: CardVillageWords },
+  opts: { roleNames?: ReadonlyMap<string, string>; gated?: boolean; words?: CardVillageWords },
 ): Record<string, unknown> {
   const { pay, gate } = gateOf(role, opts.words?.defaultTrack);
   const open = invitesApplications({ seats: role.seats, held, state, recruiting: role.recruiting, comingSoon: role.comingSoon, futureVenture: role.futureVenture });
@@ -104,11 +103,10 @@ export function roleCard(
     track: trackOf(role.track, opts.words?.defaultTrack),
     villageGoals: role.villageGoals ?? null,
     selectionCriteria: role.selectionCriteria ?? null,
-    // Each conversation with how to book it, from the interviewing role's own public booking setting (shared/cardBooking.ts).
-    conversations: (role.conversations ?? []).map((s) => {
-      const booking = cardBookingOf(opts.roleBooking?.get(s.roleId) ?? null);
-      return { ...s, roleName: opts.roleNames?.get(s.roleId) ?? null, ...(booking ? { booking } : {}) };
-    }),
+    // Each conversation by name, role and length, with NO booking link (the lead, 30 Nov 2026: "applicants should only be
+    // exposed a booking link when they are shortlisted"). The link reaches a person by letter after a shortlist yes
+    // (`stepBookingOf`, server/lib/applicationReview.ts), never from a public page.
+    conversations: (role.conversations ?? []).map((s) => ({ ...s, roleName: opts.roleNames?.get(s.roleId) ?? null })),
     conversationMode: conversationModeOf(role.conversationMode),
     whereWorked: role.whereWorked ?? null,
     languages: role.languages ?? null,

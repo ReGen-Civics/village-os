@@ -53,8 +53,8 @@ export default function SafetyNet({ village, roles, goals, draft, kept, onRetry,
     <div ref={box} id="propose-safety-net" tabIndex={-1} role="status" aria-live="polite" className="mb-8 grid gap-4 rounded-lg border border-notice/60 bg-muted p-4 text-sm text-foreground outline-none" data-safety-net="">
       <p className="text-base leading-relaxed">
         {kept
-          ? t({ message: "Something went wrong sending your application. Your answers are safe on this device.", context: "application safety net" })
-          : t({ message: "Something went wrong sending your application. Your answers are still on this page, so keep it open.", context: "application safety net" })}{" "}
+          ? t({ message: "Something went wrong sending your proposal. Your answers are safe on this device.", context: "application safety net" })
+          : t({ message: "Something went wrong sending your proposal. Your answers are still on this page, so keep it open.", context: "application safety net" })}{" "}
         {contactEmail
           ? t({ message: `Download them and email the file to ${contactEmail} so nothing is lost.`, context: "application safety net" })
           : t({ message: "Download them so nothing is lost.", context: "application safety net" })}{" "}
@@ -63,7 +63,7 @@ export default function SafetyNet({ village, roles, goals, draft, kept, onRetry,
       <div className="flex flex-wrap gap-3">
         <button type="button" className={BTN_PRIMARY} onClick={download} data-safety-download="">
           <Download className="size-4" aria-hidden="true" />
-          {t({ message: "Download my application", context: "application safety net" })}
+          {t({ message: "Download my proposal", context: "application safety net" })}
         </button>
         <button type="button" className={BTN_SECONDARY} onClick={onRetry} disabled={sending} data-safety-retry="">
           <RotateCcw className="size-4" aria-hidden="true" />

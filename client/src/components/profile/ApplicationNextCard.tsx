@@ -57,7 +57,7 @@ export default function ApplicationNextCard() {
   ) : null;
   return (
     <section aria-labelledby="application-next-heading" className={CARD_FEATURED} data-application-next={next.ref}>
-      <p className={EYEBROW}>{t({ message: "Your application", context: "profile: the applicant's next-step card, kicker" })}</p>
+      <p className={EYEBROW}>{t({ message: "Your proposal", context: "profile: the applicant's next-step card, kicker" })}</p>
       <h2 id="application-next-heading" className="mt-1 font-display text-2xl font-bold text-foreground">
         {view.stepWords}
       </h2>
@@ -100,7 +100,7 @@ export default function ApplicationNextCard() {
         </ul>
       )}
       <a href={page} className={`mt-4 ${DOOR}`} data-application-next-open="">
-        {t({ message: "Open your application", context: "profile: the applicant's next-step card, link to the status page" })}
+        {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}
         <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
       </a>
     </section>

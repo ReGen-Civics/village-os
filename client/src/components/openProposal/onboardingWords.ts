@@ -57,10 +57,10 @@ export const ONBOARDING_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
   referencesPrivate: msg({ message: "Personal details of people who never signed up. Only the people who hold this application's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the application.", context: "applicant onboarding: referencesPrivate" }),
   startNow: {
     button: msg({ message: "Start now", context: "applicant onboarding: startNow.button" }),
-    ask: msg({ message: "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this.", context: "applicant onboarding: startNow.ask" }),
+    ask: msg({ message: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.", context: "applicant onboarding: startNow.ask" }),
     yes: msg({ message: "Start now", context: "applicant onboarding: startNow.yes" }),
     keep: msg({ message: "Not now", context: "applicant onboarding: startNow.keep" }),
-    chosen: msg({ message: "Ops chose to start now: their roles start the day they are adopted.", context: "applicant onboarding: startNow.chosen" }),
+    chosen: msg({ message: "Ops chose to start now: their roles start the day they are accepted.", context: "applicant onboarding: startNow.chosen" }),
   },
   startNowDone: msg({ message: "Start now is already chosen.", context: "applicant onboarding: startNowDone" }),
   sendToCircle: {
@@ -101,7 +101,7 @@ export const ONBOARDING_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
   gatheredKicker: msg({ message: "Before the final conversation", context: "applicant onboarding: gatheredKicker" }),
   gatheredShort: (role) => msg({ message: `Everything ${role} reads, as written.`, context: "applicant onboarding: gatheredShort" }),
   gatheredMore: msg({ message: "What this holds", context: "applicant onboarding: gatheredMore" }),
-  decideBelow: msg({ message: "Adopt or decline below.", context: "applicant onboarding: decideBelow" }),
+  decideBelow: msg({ message: "Accept or decline the proposal below.", context: "applicant onboarding: decideBelow" }),
   gatheredIntro: (role) => msg({ message: `Everything ${role} reads before the final conversation and the decision: each reference's follow-up notes and each conversation's scorecard. Nothing is totalled or ranked.`, context: "applicant onboarding: gatheredIntro" }),
   gatheredHidden: msg({ message: "This view is for the role that makes the final call and the people who decide.", context: "applicant onboarding: gatheredHidden" }),
   scorecardsHidden: msg({ message: "Scorecards open to you once you have added your own.", context: "applicant onboarding: scorecardsHidden" }),

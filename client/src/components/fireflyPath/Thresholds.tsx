@@ -115,8 +115,8 @@ export function useWhatComesNext(): (at: { confirmBy?: string; replyBy?: string 
     const by = at.replyBy;
     steps.push(
       by
-        ? t({ message: `Our review: we read every application, and write to you by ${by}, with an invitation to the conversations or with our thanks.`, context: "founding application next" })
-        : t({ message: "Our review: we read every application, and write to you with an invitation to the conversations or with our thanks.", context: "founding application next" }),
+        ? t({ message: `Our review: we read every proposal, and write to you by ${by}, with an invitation to the conversations or with our thanks.`, context: "founding application next" })
+        : t({ message: "Our review: we read every proposal, and write to you with an invitation to the conversations or with our thanks.", context: "founding application next" }),
     );
     return steps;
   };
@@ -193,7 +193,7 @@ export function ConfirmProposal() {
   const { t } = useLingui();
   const whatComesNext = useWhatComesNext();
   const locale = useLocale();
-  const gone = t({ message: `That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
+  const gone = t({ message: `That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
   const [said, setSaid] = useState<{ ok: boolean; message: string; statusPath?: string | null; replyMoons?: number | null; steps?: StepAfterSubmit[] } | null>(null);
   const [met, setMet] = useState(false);
   useEffect(() => {
@@ -228,7 +228,7 @@ export function ConfirmProposal() {
   if (!said) {
     return (
       <Shell>
-        <BreathingLoader label={t({ message: "Confirming your application", context: "founding application confirm" })} showLabel />
+        <BreathingLoader label={t({ message: "Confirming your proposal", context: "founding application confirm" })} showLabel />
       </Shell>
     );
   }
@@ -238,7 +238,7 @@ export function ConfirmProposal() {
         <Notice title={t`That link didn't work`}>
           <p>{applyWordT(said.message)}</p>
           <a href="/propose-a-role" className={`${BUTTON} mt-6`}>
-            {t({ message: "Apply again", context: "founding application confirm" })}
+            {t({ message: "Make a proposal again", context: "founding application confirm" })}
           </a>
         </Notice>
       </Shell>
@@ -254,7 +254,7 @@ export function ConfirmProposal() {
             <Vesica met={met} size="lg" label={t({ message: "You and the village, met", context: "open proposal confirmed drawing" })} names={[t({ message: "You", context: "open proposal confirmed drawing" }), t({ message: "The village", context: "open proposal confirmed drawing" })]} />
           </div>
           <ConfirmedHeading title={t({ message: "Confirmed", context: "open proposal confirm" })} />
-          <p className={`${LEDE} mx-auto lg:mx-0`}>{t({ message: "Your application is with us now. We read every word, and we write to you by email.", context: "founding application confirm" })}</p>
+          <p className={`${LEDE} mx-auto lg:mx-0`}>{t({ message: "Your proposal is with us now. We read every word, and we write to you by email.", context: "founding application confirm" })}</p>
           <ReplyPromise moons={said.replyMoons ?? null} />
           <ol className="grid gap-2 text-left text-sm text-foreground" data-dated-steps="">
             {said.steps?.length
@@ -273,7 +273,7 @@ export function ConfirmProposal() {
             <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 grid justify-items-center gap-2 lg:static lg:justify-items-start">
               <Fireflies block>
                 <a href={said.statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
-                  {t({ message: "Follow your application", context: "founding application confirm" })}
+                  {t({ message: "Follow your proposal", context: "founding application confirm" })}
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </a>
               </Fireflies>
@@ -322,7 +322,7 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
           <div className="flex justify-center lg:justify-start">
             <Vesica met={false} size="lg" label={t({ message: "You and the village, about to meet", context: "open proposal sent drawing" })} names={[t({ message: "You", context: "open proposal sent drawing" }), t({ message: "The village", context: "open proposal sent drawing" })]} />
           </div>
-          <ConfirmedHeading title={t({ message: "We have your application", context: "open proposal kept" })} />
+          <ConfirmedHeading title={t({ message: "We have your proposal", context: "open proposal kept" })} />
           <p className={LEDE}>{sent.message}</p>
           <ReplyPromise moons={sent.replyMoons} />
           <LazyStateNote role={sent} />
@@ -330,7 +330,7 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
             <div className="sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-10 flex flex-wrap items-center gap-3 lg:static">
               <Fireflies block className="w-full sm:w-auto">
                 <a href={sent.statusPath} className={`${BUTTON} w-full sm:w-auto`} data-status-link="">
-                  {t({ message: "Follow your application", context: "founding application confirm" })}
+                  {t({ message: "Follow your proposal", context: "founding application confirm" })}
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </a>
               </Fireflies>
@@ -415,7 +415,7 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
             <NextForRoles roles={roles} />
             {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
           </div>
-          <p className={HINT}>{t({ message: "No email after a few minutes? Look in spam or promotions, or fix the address and send again. An application nobody confirms is deleted on its own.", context: "founding application sent" })}</p>
+          <p className={HINT}>{t({ message: "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own.", context: "founding application sent" })}</p>
         </section>
         <aside className="grid gap-4">
           <WhileYouWait />

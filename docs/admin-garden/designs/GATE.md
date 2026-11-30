@@ -123,7 +123,7 @@ The only path that reaches the end from the client is the one with `org.review_b
 | Send to the circle | "Send it to the anchor circle", "Send it" | 2 | or the applicant, 2 | "Your proposal is with {circle}" |
 | The circle | | | each asked holder: Consent, 1 | |
 | Terms | change a field, "Save revision {n}" | 2 | applicant: I accept per row, Send my answers | "We've suggested some changes" |
-| Adopt | "Adopt for the village" (no confirm; +1 for each warning tick or buddy) | 1 | | adopted letter or invitation |
+| Accept the proposal | "Accept the proposal" (no confirm; +1 for each warning tick or buddy) | 1 | | adopted letter or invitation |
 | Seated | nothing; seated on adoption or on arrival | 0 | applicant: Create account | |
 | **Total** | | **24** | | |
 
@@ -301,7 +301,7 @@ What each stone holds, all of it existing components, moved out of `OpenProposal
 | Our review | **Call 1** card: the role, minutes, booked or not ("I've booked it" for the team, `POST .../interviews/:id/booked`), conversation notes (`ConversationNotes`), "Before your call: listen to {roles}" (voice reflections), and the scorecard form or the cards (`ReviewPanel`, unchanged, opened at this call's row); Step out | **Shortlist**, **Not shortlisted** |
 | References and proposal | the references (claim, notes, Followed up, Save my notes, as `ApplicationReferences` draws them); **Call 2** card as Call 1; the proposal's versions as the applicant refined them | **Ask for references**; **Move to the final conversation** |
 | Final conversation | **Call 3** card as Call 1; "Gathered for the final call" (`Walkthrough.tsx:410-455`) for the final call role and placers | **Send it to the anchor circle** (asked once, as today) |
-| Agreement | the circle's answer (`CircleConsent`: who was asked, by role, and the reasons only for those today's read allows); **Terms we offer** (`TermsWeOffer`) and what they answered; `BeforeAdopt`, `OpenTalksWarning`, `OverLimitWarning`, `BuddyPicker` | **Consent**, **Object** (asked holders); **Save revision {n}**; **Adopt for the village** (or "Adopt for when a place opens", "Record the adoption"); **Start now** (Ops) |
+| Agreement | the circle's answer (`CircleConsent`: who was asked, by role, and the reasons only for those today's read allows); **Terms we offer** (`TermsWeOffer`) and what they answered; `BeforeAdopt`, `OpenTalksWarning`, `OverLimitWarning`, `BuddyPicker` | **Consent**, **Object** (asked holders); **Save revision {n}**; **Accept the proposal** (or "Accept the proposal for when a place opens", "Record the adoption"); **Start now** (Ops) |
 | Start | the invitation, when it went, and the seat: "Seated on {role} since 2 Dec", "Not seated yet: they make their account from the invitation", or "Starts on 5 Jan: the season's turn seats them" | **Make a new invitation**, **Copy invitation** |
 
 A member's application draws the same path over its four stones, with `CircleConsent`, terms, "Align for the village" (`AlignButton`, with its password reconfirm), "Put it to the village" and the candidate's own withdraw, and, new to it, the call cards and scorecards (D2, Q3).
@@ -327,8 +327,8 @@ A member's application draws the same path over its four stones, with `CircleCon
 | Final | Send it to the anchor circle | the applicant, Ops, the Visionary or a placer | Fixes the proposal as it is now and asks {circle} to consent within 2 working days. | {first name}: "Your proposal is with {circle}"; each asked holder | yes (today) |
 | Agreement | Consent · Object | each asked holder, once | Your answer to the circle's round. An objection needs a reason, which only the circle and the applicant read. | the deciders | Object asks for the reason (today) |
 | Agreement | Save revision {n} | a placer | Sends the changed terms as a counter offer. They answer each change. | {first name}: "We've suggested some changes" | no |
-| Agreement | Adopt for the village | a placer | {Name} is accepted for {role}. With an account they are seated now; without one, the invitation goes and they are seated when they make their account. | {first name}: "{circle} accepted your proposal", with the all hands invite; or the invitation letter | no (today); each warning above it is ticked first |
-| Agreement | Start now | Ops | Their roles start the day they are adopted, not the next season's first all hands day. | nobody | yes (today) |
+| Agreement | Accept the proposal | a placer | {Name} is accepted for {role}. With an account they are seated now; without one, the invitation goes and they are seated when they make their account. | {first name}: "{circle} accepted your proposal", with the all hands invite; or the invitation letter | no (today); each warning above it is ticked first |
+| Agreement | Start now | Ops | Their roles start the day they are accepted, not the next season's first all hands day. | nobody | yes (today) |
 | Start | Make a new invitation | a placer | Makes a new link. The old one stops working. | {first name}: the adopted letter again | no (today, Q11) |
 | Any | Decline kindly | a placer, once our review is answered | Ends the application with a short, kind no and other ways to take part. | {first name}: "Your proposal to {village}" | yes: "Decline it? They get a short, kind email saying no." (today) |
 

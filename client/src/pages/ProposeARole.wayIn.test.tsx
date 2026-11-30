@@ -54,7 +54,7 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-describe("a coming-soon role: the waitlist first, and an early application", () => {
+describe("a coming-soon role: the waitlist first, and an early proposal", () => {
   it("offers Apply early after the waitlist; pressing it opens the form with the lead's words and reads the kept draft back unchanged", async () => {
     const kept = JSON.stringify({ savedAt: new Date().toISOString(), step: 0, reached: 1, knowUs: [], why: "Kept from before" });
     window.localStorage.setItem(draftKey("r-gate", ""), kept);
@@ -64,12 +64,12 @@ describe("a coming-soon role: the waitlist first, and an early application", () 
     await screen.findByRole("heading", { level: 1, name: "Gate Keeper is not open yet" });
     const offer = document.querySelector("[data-role-not-open]") as HTMLElement;
     // The waitlist first, then the early way.
-    expect(Array.from(offer.querySelectorAll("a, button")).map((e) => e.textContent?.trim()).slice(0, 2)).toEqual(["Join the waitlist for Gate Keeper", "Apply early for Gate Keeper"]);
+    expect(Array.from(offer.querySelectorAll("a, button")).map((e) => e.textContent?.trim()).slice(0, 2)).toEqual(["Join the waitlist for Gate Keeper", "Make an early proposal for Gate Keeper"]);
     expect(offer.textContent).toContain("We may not get back to you, and the card details may change, but if you're feeling inspired, go ahead.");
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBe(kept);
-    fireEvent.click(screen.getByRole("button", { name: "Apply early for Gate Keeper" }));
-    expect(await screen.findByRole("heading", { level: 1, name: /^Apply: Gate Keeper/ })).toBeTruthy();
-    expect(document.querySelector("[data-early-application]")?.textContent).toMatch(/apply early if you feel/);
+    fireEvent.click(screen.getByRole("button", { name: "Make an early proposal for Gate Keeper" }));
+    expect(await screen.findByRole("heading", { level: 1, name: /^Make a proposal: Gate Keeper/ })).toBeTruthy();
+    expect(document.querySelector("[data-early-application]")?.textContent).toMatch(/make an early proposal if you feel/);
     // The draft is read back into the form, never cleared.
     await waitFor(() => expect((document.getElementById("propose-why") as HTMLTextAreaElement).value).toBe("Kept from before"));
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("Kept from before");
@@ -79,7 +79,7 @@ describe("a coming-soon role: the waitlist first, and an early application", () 
     window.history.pushState({}, "", "/propose-a-role?role=r-gate&early=1");
     serve();
     render(<ProposeARole />);
-    expect(await screen.findByRole("heading", { level: 1, name: /^Apply: Gate Keeper/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: /^Make a proposal: Gate Keeper/ })).toBeTruthy();
     expect(document.querySelector("[data-role-not-open]")).toBeNull();
   });
 });
@@ -130,7 +130,7 @@ describe("start a conversation (idea 14)", () => {
     expect(name.closest("[data-text-frame]")!.parentElement!.contains(line)).toBe(true);
     expect(name.getAttribute("aria-describedby")).toBe(line.id);
     // The coming-soon role is offered, and said to be not open yet; an open one is not marked (control).
-    expect(document.querySelector('[data-talk-role-soon="r-gate"]')?.textContent).toBe("Not open yet. Choosing it makes this an early application.");
+    expect(document.querySelector('[data-talk-role-soon="r-gate"]')?.textContent).toBe("Not open yet. Choosing it makes this an early proposal.");
     expect(document.querySelector('[data-talk-role-soon="r-host"]')).toBeNull();
   });
 
@@ -138,10 +138,10 @@ describe("start a conversation (idea 14)", () => {
     window.history.pushState({}, "", "/propose-a-role?role=r-host");
     serve();
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Apply: Welcome Host/ });
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: Welcome Host/ });
     fireEvent.click(screen.getByRole("button", { name: "Short on time? Start a conversation" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Start a conversation" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Fill in the full application instead" }));
-    expect(await screen.findByRole("heading", { level: 1, name: /^Apply: Welcome Host/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fill in the full proposal instead" }));
+    expect(await screen.findByRole("heading", { level: 1, name: /^Make a proposal: Welcome Host/ })).toBeTruthy();
   });
 });

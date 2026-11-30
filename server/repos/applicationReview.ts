@@ -416,6 +416,38 @@ export async function agentRoleNamesInCircles(db: Db, circleIds: readonly string
  * already kept; the last year only. The caller turns them into averages and never shows one application's times.
  */
 export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[]> {
+  return (await stageFactsWhere(db, "c.stamped_at >= ?", [since])).map((x) => x.facts);
+}
+
+/**
+ * WHAT THE GATE BOARD'S FILTERS READ of each application (the lead, 30 Nov 2026), from what is already kept: whether
+ * its references are in, and whether any conversation is booked. Facts only, never a note, a score or a name.
+ */
+export async function deskFactsOf(db: Db, refs: readonly string[]): Promise<Map<string, { referencesGiven: boolean; booked: boolean }>> {
+  const out = new Map<string, { referencesGiven: boolean; booked: boolean }>();
+  if (!refs.length) return out;
+  for (const ref of refs) out.set(ref, { referencesGiven: false, booked: false });
+  const [steps] = await db.query<RowDataPacket[]>("SELECT DISTINCT application_ref AS ref, kind FROM application_steps WHERE application_ref IN (?) AND kind IN ('refs_given', 'booked')", [[...refs]]);
+  for (const r of steps as any[]) {
+    const f = out.get(String(r.ref));
+    if (!f) continue;
+    if (r.kind === "refs_given") f.referencesGiven = true;
+    else f.booked = true;
+  }
+  const [ivs] = await db.query<RowDataPacket[]>("SELECT DISTINCT application_ref AS ref FROM application_interviews WHERE application_ref IN (?) AND booked_at IS NOT NULL", [[...refs]]);
+  for (const r of ivs as any[]) {
+    const f = out.get(String(r.ref));
+    if (f) f.booked = true;
+  }
+  return out;
+}
+
+/** One application's stage stamps, as `stageTimes` reads them, or null before it is confirmed. */
+export async function stageFactsOf(db: Db, ref: string): Promise<StageTimingFacts | null> {
+  return (await stageFactsWhere(db, "c.application_ref = ?", [ref]))[0]?.facts ?? null;
+}
+
+async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.application_ref = ?", params: unknown[]): Promise<Array<{ ref: string; facts: StageTimingFacts }>> {
   const [apps] = await db.query<RowDataPacket[]>(
     "SELECT c.application_ref AS ref, UNIX_TIMESTAMP(c.stamped_at) AS confirmed_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'shortlist' AND JSON_UNQUOTE(JSON_EXTRACT(s.detail_json, '$.answer')) = 'yes') AS yes_s, " +
@@ -426,8 +458,8 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'to_circle') AS sent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'consent') AS consent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'scores_in') AS scores_s " +
-      "FROM application_steps c WHERE c.kind = 'confirmed' AND c.stamped_at >= ? LIMIT 2000",
-    [since],
+      `FROM application_steps c WHERE c.kind = 'confirmed' AND ${where} LIMIT 2000`,
+    params,
   );
   if (!apps.length) return [];
   const [ivs] = await db.query<RowDataPacket[]>(
@@ -448,7 +480,7 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
     [apps.map((a: any) => String(a.ref))],
   );
   const allFollowed = new Map<string, number | null>((followed as any[]).map((r) => [String(r.ref), Number(r.n) > 0 && Number(r.open_n) === 0 ? ms(r.last_s) : null]));
-  return (apps as any[]).map((a) => ({
+  return (apps as any[]).map((a) => ({ ref: String(a.ref), facts: {
     confirmedAt: ms(a.confirmed_s) ?? 0,
     shortlistYesAt: ms(a.yes_s),
     refsAskedAt: ms(a.asked_s),
@@ -457,8 +489,10 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
     door: String(a.ref).startsWith("op-") ? ("open" as const) : ("member" as const),
     refsAllFollowedUpAt: allFollowed.get(String(a.ref)) ?? null,
     adopted: a.how === "adopted",
-    toCircleAt: ms(a.sent_s) ?? (a.consent_s != null && a.scores_s != null && Number(a.consent_s) >= Number(a.scores_s) ? ms(a.consent_s) : null),
-  }));
+    // The round the last write-up opened stands in for the send only when there was a conversation to write up: with
+    // none, "every conversation written up" is true at confirmation and that round is no step at all (4b, 30 Nov 2026).
+    toCircleAt: ms(a.sent_s) ?? ((byRef.get(String(a.ref)) ?? []).length > 0 && a.consent_s != null && a.scores_s != null && Number(a.consent_s) >= Number(a.scores_s) ? ms(a.consent_s) : null),
+  } }));
 }
 
 /**
@@ -553,6 +587,12 @@ export async function membersHoldingRoles(db: Db): Promise<Array<{ id: string; n
       "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL ORDER BY u.name, u.id LIMIT 300",
   );
   return rows.map((r: any) => ({ id: String(r.id), name: holderFirstName(r.name) || "A member" }));
+}
+
+/** Every permission group this village defines, with what it carries, for naming the ones that carry one power. */
+export async function permissionGroups(db: Db): Promise<Array<{ id: string; name: string; capabilities: unknown; isExample: boolean }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, name, capabilities, is_example FROM roles ORDER BY sort_order, id");
+  return rows.map((r: any) => ({ id: String(r.id), name: String(r.name ?? r.id), capabilities: r.capabilities, isExample: !!r.is_example }));
 }
 
 export async function roleNamesById(db: Db, ids: readonly string[]): Promise<Map<string, string>> {

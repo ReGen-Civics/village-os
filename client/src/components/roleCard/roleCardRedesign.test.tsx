@@ -138,7 +138,7 @@ describe("the role in one minute", () => {
     const bar = el.querySelector("[data-phone-apply-bar]") as HTMLElement;
     expect(bar.className).toContain("sticky");
     expect(bar.hidden).toBe(true);
-    expect(within(el).getAllByRole("link", { name: /Apply for this role/ })).toHaveLength(1);
+    expect(within(el).getAllByRole("link", { name: /Make a proposal for this role/ })).toHaveLength(1);
     expect(el.lastElementChild).toBe(bar);
   });
 });

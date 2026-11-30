@@ -79,6 +79,8 @@ describe("Transcribe all waiting, on Admin's panel", () => {
   it("counts the recordings with no words yet", () => {
     expect(waitingCount([proposal({}) as any])).toBe(2);
     expect(waitingCount([proposal({ "pv-000000000000000a": { text: "x", at: "2026-11-17T10:00:00.000Z", by: "groq" } }) as any])).toBe(1);
+    // An accepted proposal in its first week is on the desk under Start, and the run never reads it.
+    expect(waitingCount([{ ...(proposal({}) as any), adopted: true }])).toBe(0);
   });
 
   const mount = async (desk: Record<string, unknown>) => {

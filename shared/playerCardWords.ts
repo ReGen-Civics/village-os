@@ -47,7 +47,7 @@ export const CARD_WORDS = {
   portraitAlt: (name: string) => `${name}'s character portrait`,
 
   // Doors
-  applyDoor: "Apply for a role",
+  applyDoor: "Make a proposal for a role",
   planDoor: "Plan my season",
 
   // Tiles

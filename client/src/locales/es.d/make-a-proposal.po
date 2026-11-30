@@ -1,0 +1,104 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "make a proposal: the tip on the word proposal"
+msgid "As a contractor you're making a proposal for the work you want to bring."
+msgstr "Como contratista, usted hace una propuesta del trabajo que quiere aportar."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "make a proposal: the line beside the button, the word proposal carries the tip"
+msgid "How a <0>proposal</0> works"
+msgstr "Cómo funciona una <0>propuesta</0>"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "character card, make a proposal for one open role"
+msgid "Make a proposal for {name}"
+msgstr "Haga una propuesta para {name}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "full role card: the one act, make a proposal"
+msgid "Make a proposal for this role"
+msgstr "Haga una propuesta para este rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "circle card, make a proposal"
+msgid "Make a proposal for this role"
+msgstr "Haga una propuesta para este rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "a held role that is still recruiting: make a proposal to join it"
+msgid "Make a proposal"
+msgstr "Haga una propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "coming-soon role card: the button, the role is named on the card, make a proposal"
+msgid "Make an early proposal"
+msgstr "Haga una propuesta anticipada"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, add a coming-soon role as an early proposal"
+msgid "Make an early proposal for {0}"
+msgstr "Haga una propuesta anticipada para {0}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "player card, apply door"
+msgid "Make a proposal for a role"
+msgstr "Haga una propuesta para un rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "roles page, roles after the founding team, make a proposal"
+msgid "We're filling the founding team first, so it may be a while before we reply. You're welcome to make a proposal now, and we'll write to you as soon as we're ready to talk."
+msgstr "Primero estamos formando el equipo fundador, así que puede que tardemos en responder. Puede hacer una propuesta ahora, y le escribiremos en cuanto estemos listos para conversar."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "role card front: the apply-by stamp's top line, over the day and month"
+msgid "Propose by"
+msgstr "Propuestas hasta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "role card front: the apply-by ribbon, a short date"
+msgid "Proposals close {whenKept}"
+msgstr "Las propuestas cierran el {whenKept}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "role card front: the apply-by date said whole, for a screen reader"
+msgid "Proposals close {whenLong}"
+msgstr "Las propuestas cierran el {whenLong}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "role card front: the last day to apply, as plain text beside the card"
+msgid "Make a proposal by {dayMonth}"
+msgstr "Haga una propuesta antes del {dayMonth}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "coming-soon role: the early application"
+msgid "You can make an early proposal if you feel you're a particularly strong fit. We may not get back to you, and the card details may change, but if you're feeling inspired, go ahead."
+msgstr "Puede hacer una propuesta anticipada si siente que encaja especialmente bien. Puede que no le respondamos, y los detalles de la tarjeta pueden cambiar, pero si se siente con ganas, adelante."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "shape the role"
+msgid "Add to my proposal"
+msgstr "Añadir a mi propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "shape the role"
+msgid "The role card couldn't open just now. You can still send your proposal."
+msgstr "La tarjeta del rol no se pudo abrir ahora. Aún puede enviar su propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "shape the role lede"
+msgid "Read the role piece by piece. On any piece, say what you'd change, what's missing, or how you'd deliver it. It travels with your proposal."
+msgstr "Lea el rol pieza por pieza. En cualquier pieza, diga qué cambiaría, qué falta o cómo lo haría. Viaja con su propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "shape the role count, one"
+msgid "1 suggestion travels with your proposal."
+msgstr "1 sugerencia va con su propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "shape the role count, several"
+msgid "{count} suggestions travel with your proposal."
+msgstr "{count} sugerencias van con su propuesta."

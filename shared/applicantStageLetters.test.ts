@@ -63,8 +63,23 @@ describe("the next-step letters", () => {
     const agr = stageLetter({ ...base, kind: "agreement" });
     expect(agr.subject).toBe("Your proposal is with the Anchor Circle");
     expect(agr.text).toContain("Who acts next:\nThe Anchor Circle.");
-    expect(agr.text).toContain("Then you get an email with your start date.");
+    expect(agr.text).toContain("What you'll hear from us:\nAn email either way: a counter-offer to answer on your page, or the news that your proposal is accepted, with your start date.");
     expect(stageLetter({ ...base, kind: "agreement", anchorCircle: null }).text).toContain("Who acts next:\nThe circle.");
+  });
+
+  it("Agreement in the lead's words (30 Nov 2026): the village's name from the brand, the days from the dial", () => {
+    const agr = stageLetter({ ...base, kind: "agreement", villageName: "Riverbend", agreementDays: 10 });
+    expect(agr.text).toContain(
+      "Your proposal is with the Anchor Circle.\n\nThe Anchor Circle is the small group that holds Riverbend's foundations. Each person in it reads your proposal and says whether they consent, within two business days. Your proposal is fixed from here, so everyone reads the version you sent. The whole step usually takes up to 10 days, including any counter-offer.",
+    );
+    expect(agr.text).toContain("Next step:\nThe Anchor Circle accepts your proposal as it is, or sends you a counter-offer.");
+    // No name and no dial: "the village's", and the lead's 7.
+    const plain = stageLetter({ ...base, kind: "agreement" }).text;
+    expect(plain).toContain("holds the village's foundations");
+    expect(plain).toContain("usually takes up to 7 days");
+    const es = stageLetter({ ...base, kind: "agreement", lang: "es", villageName: "Riverbend", agreementDays: 1 }).text;
+    expect(es).toContain("los cimientos de Riverbend");
+    expect(es).toContain("hasta 1 día,");
   });
 
   it("carries only the booking it is handed: no booking, no link", () => {
@@ -219,14 +234,14 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
 
   it("the closed letter: a list of ways to stay close, and who acts next", () => {
     const c = closedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], site: "https://v.example.test", team: "Ops", statusLink: null, lang: "en" });
-    expect(c.text).toContain("Next step:\nNothing more to do. If you'd like to stay close:\n- Take a quest: https://v.example.test/quests\n- Apply again whenever a role calls to you.");
-    expect(c.text).toContain("Who acts next:\nYou, if you choose to apply again.");
+    expect(c.text).toContain("Next step:\nNothing more to do. If you'd like to stay close:\n- Take a quest: https://v.example.test/quests\n- Make a proposal again whenever a role calls to you.");
+    expect(c.text).toContain("Who acts next:\nYou, if you choose to make a proposal again.");
     expect(closedLetter({ firstName: null, village: "V", roleNames: [], site: "https://v.example.test", team: "Ops", statusLink: null, lang: "es" }).text).toContain("Quién actúa ahora:");
   });
 
   it("the profile says the page's 'below' as the application's page", () => {
-    expect(sayOnProfile("en", "Book your conversation with Ops below.")).toBe("Book your conversation with Ops on your application's page.");
-    expect(sayOnProfile("es", "Reserve abajo su conversación.")).toBe("Reserve en la página de su postulación su conversación.");
+    expect(sayOnProfile("en", "Book your conversation with Ops below.")).toBe("Book your conversation with Ops on your proposal's page.");
+    expect(sayOnProfile("es", "Reserve abajo su conversación.")).toBe("Reserve en la página de su propuesta su conversación.");
   });
 });
 
