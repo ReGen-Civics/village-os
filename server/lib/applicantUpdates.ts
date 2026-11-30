@@ -38,6 +38,7 @@ import { APPLICATION_CLOSE_DAYS_VARIABLE } from "../../shared/openProposals";
 import { signLink } from "./comms/links";
 import { replyMoonsFor, replyMoonsNow } from "./foundingFirst";
 import type { BookingLink } from "../../shared/interviewBooking";
+import { watchedPost } from "./letterWatch";
 
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["sending", "sent", "delivered", "duplicate"]);
 
@@ -216,6 +217,8 @@ async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUr
 }
 
 export function makeApplicantTeller(deps: TellDeps): TellApplicant {
+  // Each letter posted here is noted for the route that asked for it, so the route can say whether it really went (P4-3).
+  deps = { ...deps, postEmail: watchedPost(deps.postEmail) };
   const tell: TellApplicant = async (ref, kind, facts = {}) => {
     try {
       const p = await proposals.readOpenProposal(deps.getPool(), ref);
