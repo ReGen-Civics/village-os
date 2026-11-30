@@ -479,3 +479,21 @@ msgstr "{by} tomó una referencia para darle seguimiento."
 msgctxt "admin gate story"
 msgid "{by} put the application to the village vote."
 msgstr "{by} llevó la solicitud a la votación de la aldea."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the member's own application"
+msgid "{name}, now a member, applied for roles."
+msgstr "{name}, ya miembro, solicitó roles."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the open proposal the member arrived by"
+msgid "{name} came in through an open proposal, where this story began."
+msgstr "{name} llegó por una propuesta abierta, donde empezó esta historia."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, opens the same person's other application"
+msgid "Open it"
+msgstr "Abrirla"

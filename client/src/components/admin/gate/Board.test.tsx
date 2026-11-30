@@ -435,6 +435,21 @@ describe("the story on a card", () => {
     expect(posts).toEqual([]);
   });
 
+  it("ONE PERSON, BOTH DOORS (U9): a line about the same person's other application opens that application", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const entries = [...STORY.timeline.entries, { at: "2026-11-28T10:00:00Z", event: "applied_as_member", actor: "applicant", by: null, other: "sa-cy0000000001" }];
+    answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ timeline: { ...STORY.timeline, entries } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const details = await openStory(container);
+    await waitFor(() => expect(details.querySelectorAll("[data-gate-story-event]").length).toBe(6));
+    const line = details.querySelector('[data-gate-story-event="applied_as_member"]')!;
+    expect(line.textContent).toContain("Cy, now a member, applied for roles.");
+    const link = line.querySelector('[data-gate-story-other="sa-cy0000000001"]')!;
+    expect(link.getAttribute("href")).toContain("view=application");
+    expect(link.getAttribute("href")).toContain("sa-cy0000000001");
+  });
+
   it("says the story is not for this reader when the server refuses, and draws no entry", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ error: "agent_account" }, 403);

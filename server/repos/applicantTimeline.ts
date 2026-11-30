@@ -55,10 +55,30 @@ export async function consentAnswersFor(db: Db, proposalId: string): Promise<Arr
   return rows.map((r) => ({ by: String(r.user_id), answer: String(r.answer ?? ""), at: new Date(r.answered_at) }));
 }
 
-export async function invitationFor(db: Db, inviteId: string): Promise<{ by: string; madeAt: Date; usedAt: Date | null } | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT inviter_user_id, created_at, used_at FROM member_invites WHERE id = ? LIMIT 1", [inviteId]);
+export async function invitationFor(db: Db, inviteId: string): Promise<{ by: string; madeAt: Date; usedAt: Date | null; usedBy: string | null } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT inviter_user_id, created_at, used_at, used_by_user_id FROM member_invites WHERE id = ? LIMIT 1", [inviteId]);
   const r = rows[0];
-  return r ? { by: String(r.inviter_user_id), madeAt: new Date(r.created_at), usedAt: at(r.used_at) } : null;
+  return r ? { by: String(r.inviter_user_id), madeAt: new Date(r.created_at), usedAt: at(r.used_at), usedBy: r.used_by_user_id ?? null } : null;
+}
+
+/**
+ * ONE PERSON'S STORY ACROSS BOTH DOORS (U9). An open proposal's invitation records the account that used it, and a
+ * member's application names its candidate, so the two join on that account with no new column. These read only ids
+ * and times.
+ */
+export async function memberApplicationsOf(db: Db, userId: string): Promise<Array<{ id: string; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, created_at FROM seat_applications WHERE candidate_user_id = ? ORDER BY created_at, id LIMIT 20", [userId]);
+  return rows.map((r) => ({ id: String(r.id), at: new Date(r.created_at) }));
+}
+
+/** The open-door invitation an account arrived by: its id and when it was used, or null. */
+export async function openInvitationUsedBy(db: Db, userId: string, prefix: string): Promise<{ inviteId: string; usedAt: Date } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, used_at FROM member_invites WHERE used_by_user_id = ? AND used_at IS NOT NULL AND LEFT(id, ?) = ? ORDER BY used_at LIMIT 1",
+    [userId, prefix.length, prefix],
+  );
+  const r = rows[0];
+  return r ? { inviteId: String(r.id), usedAt: new Date(r.used_at) } : null;
 }
 
 /**

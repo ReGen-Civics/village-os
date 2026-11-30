@@ -14,7 +14,7 @@ import { inOrder, letterKindOf, type ApplicantTimeline, type TimelineActor, type
 import { answerOfPost } from "../../shared/letterAnswer";
 import { counterOfferOf } from "../../shared/counterOffer";
 import { kindOfRef } from "../../shared/applicationReview";
-import { openInviteId } from "../../shared/openProposalDecide";
+import { OPEN_INVITE_PREFIX, openInviteId, proposalOfInvite } from "../../shared/openProposalDecide";
 import { readOpenProposal } from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import * as reads from "../repos/applicantTimeline";
@@ -77,6 +77,10 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
       const who = person(inv.by);
       push({ at: iso(inv.madeAt), event: "invitation_made", actor: who.actor, by: null }, who.id);
       if (inv.usedAt) push({ at: iso(inv.usedAt), event: "invitation_used", actor: "applicant", by: null });
+      // Once a member, the same person's own applications for roles: the story carries on at their own card (U9).
+      if (inv.usedAt && inv.usedBy) {
+        for (const m of await reads.memberApplicationsOf(pool, inv.usedBy)) push({ at: iso(m.at), event: "applied_as_member", actor: "applicant", by: null, other: m.id });
+      }
     }
   } else {
     const m = (await reads.memberApplicationFor(pool, ref)) ?? (await reads.memberApplicationFor(pool, ref.slice(3)));
@@ -86,6 +90,12 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     const who = byThem ? { actor: "applicant" as const, id: undefined } : person(m.proposedBy);
     push({ at: iso(m.createdAt), event: "submitted", actor: who.actor, by: null }, who.id);
     terms(m.counterOffer);
+    // Arrived through the open door: the proposal whose invitation this candidate used, where the story began (U9).
+    const origin = await reads.openInvitationUsedBy(pool, m.candidate, OPEN_INVITE_PREFIX);
+    const from = origin ? proposalOfInvite(origin.inviteId) : null;
+    if (origin && from && kindOfRef(from) === "open" && (await readOpenProposal(pool, from))) {
+      push({ at: iso(origin.usedAt), event: "came_by_proposal", actor: "applicant", by: null, other: from });
+    }
     if (m.decidedAt) {
       const event = m.status === "adopted" ? "adopted" : m.status === "withdrawn" ? "withdrawn" : m.status === "not-adopted" ? "declined" : null;
       if (event) {
@@ -228,5 +238,8 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   const ordered = inOrder(named);
   const start = ordered.findIndex((e) => e.event === "submitted");
   if (start > 0) ordered.unshift(...ordered.splice(start, 1));
+  // A member who came in by an open proposal: that is where the story began, before this application (U9).
+  const began = ordered.findIndex((e) => e.event === "came_by_proposal");
+  if (began > 0) ordered.unshift(...ordered.splice(began, 1));
   return { ref, first, entries: ordered };
 }

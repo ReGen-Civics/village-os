@@ -352,6 +352,28 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(entries[3]).toMatchObject({ actor: "person", by: "Fern" });
   });
 
+  it("ONE PERSON, BOTH DOORS (U9): the open proposal's story leads to the member's own application, and back, by the invitation they used", async () => {
+    const id = await confirmed("gc-both-doors@example.test", "Bea Doors");
+    const sa = "sa-gcbothdoors00000001";
+    await q("INSERT INTO member_invites (id, token_hash, inviter_user_id, created_at, used_at, used_by_user_id) VALUES (?, REPEAT('a', 64), ?, '2026-11-05 10:00:00', '2026-11-06 10:00:00', ?)", [`inv-open-${id}`, FOUNDER.id, MOD.id]);
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'awaiting-holder', '2026-11-08 10:00:00')",
+      [sa, MOD.id, MOD.id],
+    );
+    const open = (await timeline(id, FOUNDER.id)).body.timeline.entries as any[];
+    expect(open.find((e) => e.event === "applied_as_member")).toMatchObject({ other: sa, actor: "applicant" });
+    const member = (await timeline(sa, FOUNDER.id)).body.timeline.entries as any[];
+    expect(member.map((e) => e.event)).toEqual(["came_by_proposal", "submitted"]);
+    expect(member.find((e) => e.event === "came_by_proposal")).toMatchObject({ other: id, at: "2026-11-06T10:00:00.000Z" });
+    // Somebody who came by no proposal has no such line.
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at) VALUES ('sa-gcnoproposal000001', ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'awaiting-holder', '2026-11-08 10:00:00')",
+      [OUTSIDER.id, OUTSIDER.id],
+    );
+    const other = (await timeline("sa-gcnoproposal000001", FOUNDER.id)).body.timeline.entries as any[];
+    expect(other.some((e) => e.event === "came_by_proposal")).toBe(false);
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);

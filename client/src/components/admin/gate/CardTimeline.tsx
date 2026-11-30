@@ -15,6 +15,7 @@ import "./gate.css";
 import { useCallback, useState, type MouseEvent } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
 
 type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
@@ -111,6 +112,8 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),
       invitation_made: () => t({ message: `${by} made ${name}'s invitation.`, context: "admin gate story" }),
       invitation_remade: () => t({ message: `${by} made ${name}'s invitation again.`, context: "admin gate story" }),
+      applied_as_member: () => t({ message: `${name}, now a member, applied for roles.`, context: "admin gate story, links to the member's own application" }),
+      came_by_proposal: () => t({ message: `${name} came in through an open proposal, where this story began.`, context: "admin gate story, links to the open proposal the member arrived by" }),
       invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),
       letter: () => {
         const kind = LETTER[e.letter ?? "other"];
@@ -170,6 +173,14 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
                 {entries.map((e, i) => (
                   <li key={`${e.event}-${e.at}-${i}`} className="gate-story-item" data-gate-story-event={e.event}>
                     <span className="gate-card-line">{fmt(e.at)}</span> <span>{say(e)}</span>
+                    {e.other ? (
+                      <>
+                        {" "}
+                        <a href={viewAddress("gate", "application", { id: e.other })} data-gate-story-other={e.other}>
+                          <Trans context="admin gate story, opens the same person's other application">Open it</Trans>
+                        </a>
+                      </>
+                    ) : null}
                   </li>
                 ))}
               </ol>

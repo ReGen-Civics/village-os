@@ -52,6 +52,8 @@ export const TIMELINE_EVENTS = [
   "invitation_made",
   "invitation_used",
   "invitation_remade",
+  "applied_as_member",
+  "came_by_proposal",
   "letter",
   "voted",
   "commented",
@@ -89,6 +91,8 @@ export interface TimelineEntry {
   letterWhy?: LetterAnswer["why"];
   /** The stage a stage letter belongs to (`references`, `final_interview`, `agreement`). */
   stage?: string;
+  /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
+  other?: string;
 }
 
 export interface ApplicantTimeline {
