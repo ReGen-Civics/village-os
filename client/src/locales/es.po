@@ -114101,6 +114101,12 @@ msgctxt "admin quests: the commitment field placeholder"
 msgid "1 to 100"
 msgstr "De 1 a 100"
 
+# needs-native-review: the line over Work with us's forms of reciprocity, 2026-11-30
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "WorkWithUs, reciprocity"
+msgid "Select any that fit."
+msgstr "Elija todas las que correspondan."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "Admin, p"
