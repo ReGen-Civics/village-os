@@ -75,6 +75,106 @@ export interface DialWriteAnswer {
   body: Record<string, unknown>;
 }
 
+/**
+ * WHO MAY CHANGE A DIAL, as the write itself decides it (design GREENHOUSE.md, 2.8 and Q2).
+ *
+ * `writeDial` calls this for every refusal that does not depend on the value typed, and the variables list reads the
+ * same function for each dial, so the page and the server can never disagree about who may change it. It adds no gate
+ * and changes no answer: the facts are the ones `writeDial` already gathers (the gate's verdict on `dial.set`, the
+ * village's floors, whether the Game has started), and the answers are the ones it already gave, in the same order.
+ *
+ *   held                 the gate refuses this reader `dial.set` (someone else holds the power, or nobody signed in)
+ *   deployment           a dial the village does not govern, refused to anyone acting through the capability
+ *   village              the village decides it now: only a proposal changes it
+ *   yours-until-launch   yours to set now; once the Game starts only the village's vote changes it
+ *   yours                yours to set
+ *
+ * Pure: no I/O, no clock.
+ */
+export type DialPath = "held" | "deployment" | "village" | "yours-until-launch" | "yours";
+
+export interface DialPathFacts {
+  /** The gate's verdict on `dial.set` for this reader. */
+  verdict: CapabilityVerdict;
+  /** The village floor's refusal for this dial, or null (`floorDialRefusal`). */
+  floorRefusal: string | null;
+  /** Whether the Game has started (`readGameStart`). Only read for the dials it decides. */
+  started: boolean;
+}
+
+export interface DialPathAnswer {
+  path: DialPath;
+  /** The refusal the write sends before it looks at the value, or null. */
+  before: DialWriteAnswer | null;
+  /** The refusal the write sends after the value's own checks, or null. */
+  after: DialWriteAnswer | null;
+}
+
+/** Whether a dial's path needs to know if the Game has started. */
+export const pathNeedsStart = (key: string): boolean => closesAtLaunch(key) || WEIGHT_KEYS_AFTER_START.has(key);
+
+export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
+  const def = VARIABLES_BY_KEY[key];
+  if (!f.verdict.ok) return { path: "held", before: null, after: null };
+  if (f.floorRefusal) return { path: "village", before: { status: 409, body: { error: f.floorRefusal, proposeInstead: true } }, after: null };
+  if (f.verdict.source !== "admin" && def && ringOf(def) !== "open") {
+    return {
+      path: "deployment",
+      before: {
+        status: 403,
+        body: { error: "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them." },
+      },
+      after: null,
+    };
+  }
+  if (key === QUORUM_FALLBACK_KEY) return { path: "village", before: { status: 409, body: { error: QUORUM_FALLBACK_ADMIN_ROUTE, proposeInstead: true } }, after: null };
+  if (closesAtLaunch(key) && voteRuleDialClosed(key, f.started, f.verdict.reachedPast)) {
+    return { path: "village", before: null, after: { status: 409, body: { error: closedAtLaunchRefusal(key), code: "vote_rule_dial_closed_at_launch", proposeInstead: true } } };
+  }
+  if (WEIGHT_KEYS_AFTER_START.has(key) && f.started) {
+    return { path: "village", before: null, after: { status: 409, body: { error: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal." } } };
+  }
+  // Not started, and the same dial closes once it starts (the vote rules, the issuance cap, how a vote is weighed): the
+  // founder's line. Read off the same two checks above, asked as if the Game had started.
+  if (!f.started && ((closesAtLaunch(key) && voteRuleDialClosed(key, true, f.verdict.reachedPast)) || WEIGHT_KEYS_AFTER_START.has(key))) {
+    return { path: "yours-until-launch", before: null, after: null };
+  }
+  return { path: "yours", before: null, after: null };
+}
+
+/**
+ * The request as a read asks the gate: the same person, with no override asked by the `x-capability-override` header or
+ * by `override` in the body. The gate reads both (`wantsOverride` in server/index.ts) and, when either is set, records the
+ * break-glass as used; a read must never do that. The original request is untouched.
+ */
+export function asRead(req: express.Request): express.Request {
+  const headers = { ...req.headers };
+  delete headers["x-capability-override"];
+  const body = req.body && typeof req.body === "object" ? { ...(req.body as Record<string, unknown>) } : req.body;
+  if (body && typeof body === "object") delete (body as Record<string, unknown>).override;
+  return Object.create(req, { headers: { value: headers, enumerable: true, writable: true }, body: { value: body, enumerable: true, writable: true } }) as express.Request;
+}
+
+/**
+ * Every dial's path for the person reading the list (`GET /api/admin/variables`): the same facts `writeDial` gathers,
+ * asked once for the reader, then `dialWritePath` per dial. A read only: it writes nothing and refuses nothing.
+ */
+export async function readDialPaths(deps: Pick<DialWriteDeps, "mayAct" | "getPool">, req: express.Request, keys: readonly string[]): Promise<Record<string, DialPath>> {
+  // Asked as a read: an override sent with the GET (header or body) is never passed on, so the gate cannot write the
+  // break-glass trail and its public event for a mere read (second reader on #1958).
+  const verdict = await deps.mayAct(asRead(req), "dial.set");
+  const started = verdict.ok && keys.some(pathNeedsStart) ? (await readGameStart(deps.getPool())).started : false;
+  const out: Record<string, DialPath> = {};
+  for (const key of keys) {
+    const floorRefusal = verdict.ok ? await floorDialRefusal(deps.getPool(), key) : null;
+    out[key] = dialWritePath({ verdict, floorRefusal, started: pathNeedsStart(key) ? started : false }, key).path;
+  }
+  return out;
+}
+
+/** What the form says to a launch number below three. */
+export const LAUNCH_NUMBER_BELOW_THREE = "The launch vote needs at least three yeses, so this number cannot be below three.";
+
 export async function writeDial(
   deps: DialWriteDeps,
   req: express.Request,
@@ -104,7 +204,12 @@ export async function writeDial(
    */
   const verdict = await mayAct(req, "dial.set");
   const def = VARIABLES_BY_KEY[key];
-  if (!verdict.ok) {
+  // Who may change this dial, decided once by the function the variables list reads too (dialWritePath above), so the
+  // page and this write can never disagree. Its facts are the ones this write always gathered, in the same order.
+  const floorRefusal = verdict.ok ? await floorDialRefusal(getPool(), key) : null;
+  const started = verdict.ok && pathNeedsStart(key) ? (await readGameStart(getPool())).started : false;
+  const decided = dialWritePath({ verdict, floorRefusal, started }, key);
+  if (decided.path === "held") {
     // 0103: through `overrideRefusal`, so this route and the eleven the
     // same commit converted write ONE 409 body between them. It used to
     // build its own off `message !== "auth_required"`, which is a copy edit
@@ -119,34 +224,20 @@ export async function writeDial(
     return { status: 401, body: { error: "auth_required" } };
   }
   // An everyday power's stage the village sets changes only by its vote, for every path here (server/lib/villageFloors.ts).
-  const floorNo = await floorDialRefusal(getPool(), key);
-  if (floorNo) return { status: 409, body: { error: floorNo, proposeInstead: true } };
-  if (verdict.source !== "admin") {
-    if (def && ringOf(def) !== "open") {
-      return {
-        status: 403,
-        body: {
-          error:
-            "This dial is not one the village governs. It belongs to whoever runs the deployment, " +
-            "and it stays with them.",
-        },
-      };
-    }
-  }
-  // 0334: ON is the failsafe door's, OFF is the village's vote (Rye, 2026-11-06).
-  if (key === QUORUM_FALLBACK_KEY) return { status: 409, body: { error: QUORUM_FALLBACK_ADMIN_ROUTE, proposeInstead: true } };
+  // A dial the village does not govern stays with the deployment for anyone acting through the capability. 0334: the
+  // quorum fallback's ON is the failsafe door's, OFF is the village's vote (Rye, 2026-11-06). All three: dialWritePath.
+  if (decided.before) return decided.before;
   if (raw === undefined || raw === null) return { status: 400, body: { error: "A value is required" } };
+  // The launch vote needs three yeses (Rye, 2026-11-28). A smaller number was stored and never applied, so it is refused.
+  if (key === "governance.launch_min_electorate" && Number(String(raw).trim()) < 3) {
+    return { status: 400, body: { error: LAUNCH_NUMBER_BELOW_THREE } };
+  }
   // D2a (server/lib/launchDoors.ts): after launch the dials that decide how votes pass, and the
   // issuance cap, move only by the village's vote. The founder seated as a steward who broke the glass keeps the door.
-  if (closesAtLaunch(key) && voteRuleDialClosed(key, (await readGameStart(getPool())).started, verdict.reachedPast)) {
-    return { status: 409, body: { error: closedAtLaunchRefusal(key), code: "vote_rule_dial_closed_at_launch", proposeInstead: true } };
-  }
   // After the Birthing, what a vote MEANS is the village's, and the one door
   // to it is a governance_mode ballot. This route is how a village is set up,
-  // not how it is governed (dispatcher lane).
-  if (WEIGHT_KEYS_AFTER_START.has(key) && (await readGameStart(getPool())).started) {
-    return { status: 409, body: { error: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal." } };
-  }
+  // not how it is governed (dispatcher lane). Both: dialWritePath.
+  if (decided.after) return decided.after;
   /*
    * A KNOB THAT CANNOT ACT MUST NOT ACCEPT A VALUE.
    *

@@ -37,6 +37,16 @@ describe("admin header", () => {
     expect(trigger.closest(".hidden")).toBeNull();
   });
 
+  it("on the garden's home, a title handed in (the Desk lens) wins over \"The grounds\"", () => {
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} grounds title={{ name: "The Desk", help: "Every place as a list." }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The Desk");
+  });
+
+  it("on the garden's home with no title, it says the grounds", () => {
+    render(<AdminHeader villageName="North Wind" siteUrl="" tab={null as never} userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} grounds />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The grounds");
+  });
+
   it("names the open page and its one-line purpose, under the village", () => {
     header({ tab: "tokens" });
     expect(screen.getByRole("heading", { level: 1, name: "Tokens" })).toBeTruthy();

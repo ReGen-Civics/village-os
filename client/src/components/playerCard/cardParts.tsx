@@ -18,6 +18,8 @@ import type { Slot } from "@shared/playerCard";
 import { EDIT_WORDS, roleWordPayload, type PersonalEditKey, type RoleEditKey } from "@shared/playerCardEdit";
 import { proposeRoleWords, savePersonalWords } from "./playerCardApi";
 import { CardTerm } from "./CcosTerm";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export const TAP =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring";
@@ -184,9 +186,9 @@ export function EditInPlace({
           {target.kind === "role" && <p className="pc-note">{EDIT_WORDS.roleWordsNote}</p>}
           {hint && <p className="pc-note">{hint}</p>}
           {multiline ? (
-            <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} rows={4} />
+            <GrowingTextField id={id} value={text} onChange={(e) => setText(e.target.value)} rows={4} />
           ) : (
-            <input id={id} value={text} onChange={(e) => setText(e.target.value)} />
+            <MicInput id={id} value={text} onChange={(e) => setText(e.target.value)} />
           )}
           <div className="pc-btnrow">
             <button type="button" disabled={busy} onClick={() => void save()} className="pc-btn">

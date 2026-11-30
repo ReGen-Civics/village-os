@@ -49,21 +49,22 @@ export function crashTables() {
     }
     if (/^SELECT s\.id, s\.signature_id/.test(sql)) {
       const [since, now] = p;
-      return [sightings.filter((x) => x.emailed === 0 && !x.digested_at && x.at >= since && x.at <= now).map((x) => ({ ...x, message: sigs.get(x.signature_id)?.message }))];
+      return [sightings.filter((x) => x.emailed === 0 && !x.digested_at && x.at >= since && x.at <= now).map((x) => ({ ...x, message: sigs.get(x.signature_id)?.message, top_frame: sigs.get(x.signature_id)?.top_frame, ours: sigs.get(x.signature_id)?.ours }))];
     }
     if (/^UPDATE client_crash_sightings SET digested_at/.test(sql)) {
       const [now, ...ids] = p;
       for (const x of sightings) if (ids.includes(x.id)) x.digested_at = now;
       return [{ affectedRows: ids.length }];
     }
-    if (/^SELECT id, message, top_frame, ours, first_seen_at/.test(sql)) return [Array.from(sigs.values()).sort((a, b) => b.last_seen_at - a.last_seen_at)];
+    if (/^SELECT id, message, top_frame, ours, first_seen_at/.test(sql)) return [Array.from(sigs.values()).sort((a, b) => b.last_seen_at - a.last_seen_at).slice(0, p[0])];
+    if (/^SELECT DISTINCT message FROM client_crash_signatures WHERE ours = 1/.test(sql)) return [Array.from(sigs.values()).filter((g) => g.ours === 1 && p.includes(g.message)).map((g) => ({ message: g.message }))];
     if (/^SELECT DISTINCT signature_id/.test(sql)) return [sightings.filter((x) => p.includes(x.signature_id))];
     return null;
   };
   return { sigs, sightings, query };
 }
 
-function harness(opts: { admin?: boolean; currentBundle?: string | null; now?: () => Date } = {}) {
+function harness(opts: { admin?: boolean; currentBundle?: string | null; now?: () => Date; events?: Array<{ id: string; text: string; at?: string }> } = {}) {
   const handlers = new Map<string, Handler>();
   const app = { post: (p: string, h: Handler) => handlers.set(`POST ${p}`, h), get: (p: string, h: Handler) => handlers.set(`GET ${p}`, h) } as any;
   const inserts: unknown[][] = [];
@@ -71,6 +72,7 @@ function harness(opts: { admin?: boolean; currentBundle?: string | null; now?: (
   const pool = {
     query: vi.fn(async (sql: string, params: unknown[]) => {
       if (/^INSERT INTO health_events/.test(sql)) inserts.push(params);
+      if (/^SELECT id, kind, text, actor_user_id/.test(sql)) return [(opts.events ?? []).map((e) => ({ id: e.id, kind: "client_crash", text: e.text, actor_user_id: null, actor_kind: "system", entity_type: "route", entity_ref: "/roles", audience: "admin", at: e.at ?? "2026-11-28T10:00:00.000Z" }))];
       return tables.query(sql, params as any[]) ?? [[], []];
     }),
   } as any;
@@ -374,6 +376,73 @@ describe("what emails: ours, or spread; once a day", () => {
     await h.handlers.get("GET /api/admin/client-crashes")!({}, r);
     expect(r.body.signatures).toHaveLength(1);
     expect(r.body.signatures[0]).toMatchObject({ seenCount: 1, ours: false, browsers: ["in-app browser (iOS)"], routes: ["/apply"], emailedAt: null });
+  });
+});
+
+/**
+ * WHAT AN OLDER RULE LET IN (the coordinator's live pass, 28 Nov 2026): the crash list and the Spring's crash count read
+ * what was recorded, and `window.ethereum` and `window.__firefox__` errors from add-ons and in-app browsers were in it.
+ * The read leaves them out by the rule the route applies on arrival, and keeps anything of ours.
+ */
+describe("the crash list leaves out an add-on's injected script, and keeps the app's own errors", () => {
+  const TAIL = "(on /roles, Firefox 130 iOS, build 2026-11-19 abc1234, index-B6yHa53f)";
+  const FOX = "undefined is not an object (evaluating 'window.__firefox__.reader.checkReadability')";
+  const ETH = "undefined is not an object (evaluating 'window.ethereum.selectedAddress')";
+  const read = async (h: ReturnType<typeof harness>) => {
+    const r: any = { code: 200, body: null, status(c: number) { r.code = c; return r; }, json(b: unknown) { r.body = b; return r; }, setHeader() {} };
+    await h.handlers.get("GET /api/admin/client-crashes")!({}, r);
+    return r.body as { crashes: Array<{ text: string }>; signatures: Array<{ message: string }> };
+  };
+  const seed = (h: ReturnType<typeof harness>, id: string, message: string, top: string, ours: 0 | 1) => {
+    const at = new Date("2026-11-28T10:00:00.000Z");
+    h.tables.sigs.set(id, { id, message, top_frame: top, ours, first_seen_at: at, last_seen_at: at, seen_count: 2, emailed_at: null, emails_sent: 0 });
+  };
+
+  it("signatures: the add-ons' are out, ours and the ordinary ones stay", async () => {
+    const h = harness({ admin: true });
+    seed(h, "a1", FOX, "", 0);
+    seed(h, "a2", ETH, "global code@", 0);
+    seed(h, "a3", "x is not a function", "run@chrome-extension://abcdef/content.js", 0);
+    seed(h, "a4", "window.ethereum is undefined", "connect@/assets/wallet.js", 1);
+    seed(h, "a5", "n is null", "render@/assets/Roles.js", 1);
+    seed(h, "a6", "Cannot access uninitialized variable.", "", 0);
+    const body = await read(h);
+    expect(body.signatures.map((s) => s.message).sort()).toEqual(["Cannot access uninitialized variable.", "n is null", "window.ethereum is undefined"]);
+  });
+
+  it("the plain list: the add-ons' lines are out, a line our own code owns stays", async () => {
+    const h = harness({
+      admin: true,
+      events: [
+        { id: "e1", text: `${FOX} ${TAIL}` },
+        { id: "e2", text: `TypeError: ${ETH} ${TAIL}` },
+        { id: "e3", text: `TypeError: window.ethereum is undefined ${TAIL}` },
+        { id: "e4", text: `ReferenceError: Cannot access uninitialized variable. ${TAIL}` },
+        { id: "e5", text: `TypeError: Failed to fetch ${TAIL}` },
+      ],
+    });
+    seed(h, "a4", "window.ethereum is undefined", "connect@/assets/wallet.js", 1);
+    const body = await read(h);
+    expect(body.crashes.map((c) => c.text.replace(` ${TAIL}`, ""))).toEqual(["TypeError: window.ethereum is undefined", "ReferenceError: Cannot access uninitialized variable."]);
+  });
+
+  it("noise does not crowd real crashes out of the twenty the list shows", async () => {
+    const h = harness({ admin: true });
+    for (let i = 0; i < 30; i++) seed(h, `n${i}`, `${FOX} ${i}`, "", 0);
+    seed(h, "real", "n is null", "render@/assets/Roles.js", 1);
+    const body = await read(h);
+    expect(body.signatures.map((s) => s.message)).toEqual(["n is null"]);
+  });
+
+  it("the daily digest does not tell an add-on's report, and counts it as told", async () => {
+    const h = harness();
+    const at = new Date();
+    h.tables.sigs.set("fox", { id: "fox", message: FOX, top_frame: "", ours: 0, first_seen_at: at, last_seen_at: at, seen_count: 1, emailed_at: null, emails_sent: 0 });
+    h.tables.sightings.push({ id: "s1", signature_id: "fox", visitor: "v1", browser: "Firefox 130 iOS", route: "/roles", at, emailed: 0, digested_at: null });
+    const alert = vi.fn(async () => {});
+    expect(await sendCrashDigest(h.pool, alert, new Date(Date.now() + 1000))).toBe("nothing to tell");
+    expect(alert).not.toHaveBeenCalled();
+    expect(h.tables.sightings[0].digested_at).toBeTruthy();
   });
 });
 

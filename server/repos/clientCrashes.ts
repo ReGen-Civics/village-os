@@ -70,7 +70,7 @@ const DIGEST_REACH_HOURS = 48;
 export async function digestGroups(pool: Pool, now: Date): Promise<{ groups: DigestGroup[]; ids: string[] }> {
   const since = new Date(now.getTime() - DIGEST_REACH_HOURS * 3600_000);
   const [rows]: any = await pool.query(
-    "SELECT s.id, s.signature_id, s.browser, s.route, g.message FROM client_crash_sightings s " +
+    "SELECT s.id, s.signature_id, s.browser, s.route, g.message, g.top_frame, g.ours FROM client_crash_sightings s " +
       "JOIN client_crash_signatures g ON g.id = s.signature_id " +
       "WHERE s.emailed = 0 AND s.digested_at IS NULL AND s.at >= ? AND s.at <= ? ORDER BY s.at",
     [since, now],
@@ -81,7 +81,7 @@ export async function digestGroups(pool: Pool, now: Date): Promise<{ groups: Dig
     ids.push(String(r.id));
     const browser = browserKind(String(r.browser ?? ""));
     const key = `${r.signature_id}|${browser}|${r.route}`;
-    const g = by.get(key) ?? { signatureId: String(r.signature_id), message: String(r.message ?? ""), browser, route: String(r.route ?? "/"), count: 0 };
+    const g = by.get(key) ?? { signatureId: String(r.signature_id), message: String(r.message ?? ""), topFrame: String(r.top_frame ?? ""), ours: Number(r.ours) === 1, browser, route: String(r.route ?? "/"), count: 0 };
     g.count++;
     by.set(key, g);
   }
@@ -127,6 +127,20 @@ export async function signatureViews(pool: Pool, limit = 20): Promise<SignatureV
     browsers: Array.from(browsers.get(String(s.id)) ?? []).slice(0, 5),
     routes: Array.from(routes.get(String(s.id)) ?? []).slice(0, 5),
   }));
+}
+
+/**
+ * Which of these messages a signature with a frame of ours carries (`ours` = 1). The plain crash list keeps no frames, so
+ * this is how it learns that a line naming `window.ethereum` is our own code reaching for it, and is not an add-on's.
+ */
+export async function oursMessages(pool: Pool, messages: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < messages.length; i += 100) {
+    const part = messages.slice(i, i + 100);
+    const [rows]: any = await pool.query(`SELECT DISTINCT message FROM client_crash_signatures WHERE ours = 1 AND message IN (${part.map(() => "?").join(",")})`, part);
+    for (const r of rows as any[]) out.add(String(r.message));
+  }
+  return out;
 }
 
 // ── Retention ──────────────────────────────────────────────────────────────

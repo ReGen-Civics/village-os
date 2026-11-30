@@ -22,8 +22,9 @@ import { TestRun } from "@/components/journey/TestRun";
 import { ViewTab } from "@/components/canvas/CanvasBaseline";
 import { CanvasView } from "@/components/canvas/CanvasView";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOldDoor } from "@/lib/roadDoor";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken, fetchGameMe } from "@/lib/gameApi";
 import {
@@ -44,7 +45,7 @@ import StartTheGame, { type LaunchVote } from "@/components/launch/StartTheGame"
 import HandOverPowers from "@/components/governance/HandOverPowers";
 import { useBrochurePages } from "@/lib/brochure";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { launchDoors, launchRecord, type LaunchFactsAnswer } from "@shared/launchFacts";
 import { readLaunchFacts } from "@/lib/launchReads";
 import { useLaunchLabelWords } from "@/lib/launchWords";
@@ -177,9 +178,12 @@ function viewOfFixAt(fixAt: string): JourneyView | null {
 }
 
 export default function JourneyToLaunch() {
+  const { t } = useLingui();
   const brochureOn = useBrochurePages() === true;
   const { user, loading } = useAuth();
   const isAdmin = hasAdminAccess(user);
+  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  const roadDoor = useOldDoor(user, loading);
   const [status, setStatus] = useState<any>(null);
   /**
    * Where the village stands, as facts (`shared/launchFacts.ts`). The checklist
@@ -292,11 +296,11 @@ export default function JourneyToLaunch() {
    */
   const [askRefusal, setAskRefusal] = useState("");
   const askTheVillage = () => {
-    if (
-      !window.confirm(
-        "Open the vote on starting the Game? Every member on the roll will be asked, and it needs all of them to answer and all of them to agree.",
-      )
-    ) {
+    // A village already issuing opens a RATIFYING vote, and is told so before it presses (Rye, 2026-11-27).
+    const asking = (status?.vote as LaunchVote | undefined)?.ratifying
+      ? t({ message: "Open the vote on starting the Game? Issuance is already open and does not restart: the day this carries is the Game's birthday. It carries the moment enough of its roll have said yes, unless somebody on it has said no.", context: "JourneyToLaunch, confirm before opening the launch vote of a village already issuing" })
+      : t({ message: "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end.", context: "JourneyToLaunch, confirm before opening the launch vote" });
+    if (!window.confirm(asking)) {
       return;
     }
     setBusy("launch");
@@ -327,6 +331,7 @@ export default function JourneyToLaunch() {
    *
    * An admin walks into the whole page, as before.
    */
+  if (roadDoor) return <Redirect to={roadDoor} replace />;
   if (loading) return <Layout><div className="py-24 text-center text-muted-foreground"><Trans context="JourneyToLaunch, div">Checking your access…</Trans></div></Layout>;
   if (!user) {
     return (
@@ -632,6 +637,7 @@ export default function JourneyToLaunch() {
           )}
         </div>
       </div>
+      {/* The launch guide, the member's own. The garden's dock lives on the road (/admin/road), never on this page. */}
       <LaunchGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} />
     </Layout>
   );

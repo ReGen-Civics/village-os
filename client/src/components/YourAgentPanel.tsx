@@ -21,6 +21,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { useIsAdmin } from "@/contexts/AuthContext";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 type Setup = {
   origin: string;
@@ -403,7 +404,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
 
           <div className="rounded-lg bg-card border border-border p-3 mb-4">
             <label htmlFor="agent-token-name" className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, label">Mint a token</Trans></label>
-            <input
+            <MicInput
               id="agent-token-name"
               value={tokenName}
               onChange={(e) => setTokenName(e.target.value)}
@@ -472,6 +473,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
               <>
                 <div className="flex flex-wrap gap-2 mb-2">
                   <input
+                    inputMode="url"
                     aria-label={t({ message: "Agent inbox URL", context: "YourAgentPanel, aria-label" })}
                     value={inboxUrl}
                     onChange={(e) => setInboxUrl(e.target.value)}
@@ -526,7 +528,8 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 <input aria-label={t({ message: "API key", context: "YourAgentPanel, aria-label" })} type="password" autoComplete="off" value={keyValue} onChange={(e) => setKeyValue(e.target.value)} placeholder={t({ message: "Your API key", context: "YourAgentPanel, placeholder" })} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2" />
                 {provider === "openai_compatible" && (
                   <>
-                    <input aria-label={t({ message: "Base URL", context: "YourAgentPanel, aria-label" })} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={t({ message: "Base URL, like https://openrouter.ai/api/v1", context: "YourAgentPanel, placeholder" })} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2" />
+                    <input inputMode="url" aria-label={t({ message: "Base URL", context: "YourAgentPanel, aria-label" })} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={t({ message: "Base URL, like https://openrouter.ai/api/v1", context: "YourAgentPanel, placeholder" })} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2" />
+                    {/* textbox-ok: a model id as the provider spells it, never spoken */}
                     <input aria-label={t({ message: "Model", context: "YourAgentPanel, aria-label" })} value={model} onChange={(e) => setModel(e.target.value)} placeholder={t({ message: "Model name, as the provider names it", context: "YourAgentPanel, placeholder" })} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2" />
                   </>
                 )}
@@ -600,7 +603,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                   )}
                   {correcting?.id === s.id && (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <input
+                      <MicInput
                         aria-label={t({ message: "What is true instead", context: "YourAgentPanel, aria-label" })}
                         value={correcting.text}
                         onChange={(e) => setCorrecting({ id: s.id, text: e.target.value })}

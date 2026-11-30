@@ -24,6 +24,7 @@
  *                         nobody has used it. Once the village holds the power,
  *                         or nobody holds it, the card says so and offers nothing.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYou";
 import { AttachedView, type ServedAttachments } from "@/components/openProposal/ProposalAttachments";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
@@ -38,7 +39,7 @@ import DecideDock from "@/components/openProposal/DecideDock";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import BuddyPicker from "@/components/openProposal/BuddyPicker";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedDeciderOffer, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Check, Copy, Mail, X } from "lucide-react";
 import { toast } from "sonner";
@@ -68,6 +69,7 @@ import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, WORLD } from "@/components/journey/look";
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
 export interface ServedOpenProposal {
@@ -219,11 +221,30 @@ interface Said {
   link?: string | null;
 }
 
-export default function OpenProposal() {
+/** The page as a member route draws it: the member layout around the proposal named in the address. */
+function OpenProposal() {
+  const params = useParams<{ id: string }>();
+  return <OpenProposalBody id={String(params.id ?? "")} />;
+}
+
+/**
+ * THE PAGE'S BODY, split from its frame (the Gate, step 2 of design/GATE.md 5.3): the same reads, the same acts and the
+ * same words, drawn in whatever frame it is handed. A member route draws it in the member layout with a way back to the
+ * profile, exactly as before; the Gate's path draws it inside its own page (no layout, no back link, no second world).
+ * Nothing here imports the Gate: a member route must never reach `components/admin/`.
+ */
+export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = false, onChanged }: {
+  id: string;
+  Frame?: ComponentType<{ children: ReactNode }>;
+  /** The way back above the page. Left out: "Your profile". `null`: none. */
+  back?: ReactNode | null;
+  /** Draw without the profile's world: for a frame that draws its own ground. Left out: the page as members see it. */
+  bare?: boolean;
+  /** Told after the page has read again following an act, for a frame that shows something about the same application. */
+  onChanged?: () => void;
+}) {
   const DW = useDecideWords();
   const { t } = useLingui();
-  const params = useParams<{ id: string }>();
-  const id = String(params.id ?? "");
   const { user } = useAuth();
   const modules = useModules();
   const governance = useModule("governance");
@@ -279,6 +300,7 @@ export default function OpenProposal() {
     const link = answer.data.invitation?.link ?? answer.data.link ?? null;
     setSaid({ ok: true, text: String(answer.data.message ?? ""), link });
     await load();
+    onChanged?.();
   };
 
   const answerConsent = async (answer: ConsentAnswer, reason?: string) => {
@@ -290,7 +312,7 @@ export default function OpenProposal() {
     return <ModuleGate moduleId="governance" name="Role proposals" behind={PAGE_GATE_LINES.propose} />;
   }
 
-  const back = (
+  const back = backLink !== undefined ? backLink : (
     <Link
       href="/profile"
       className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -302,7 +324,7 @@ export default function OpenProposal() {
 
   if (!user || state === "members") {
     return (
-      <Layout><div className={WORLD}>
+      <Frame><div className={bare ? undefined : `${WORLD}`}>
         <div className="container max-w-3xl px-4 py-8">
           {back}
           <div className="mt-6 rounded-xl border border-border bg-card p-8 text-center">
@@ -315,7 +337,7 @@ export default function OpenProposal() {
             )}
           </div>
         </div>
-      </div></Layout>
+      </div></Frame>
     );
   }
 
@@ -329,7 +351,7 @@ export default function OpenProposal() {
   const founding = !!p && (!!p.review || !!p.founding);
 
   return (
-    <Layout><div className={WORLD}>
+    <Frame><div className={bare ? undefined : `${WORLD}`}>
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (
@@ -387,7 +409,7 @@ export default function OpenProposal() {
                 The door answers 404 to anybody who is not part of this application, and then nothing renders. */}
             <Walkthrough
               applicationRef={p.id}
-              onChanged={() => void load()}
+              onChanged={() => void load().then(() => onChanged?.())}
               onStage={setStage}
               decideOnPage={!!side && p.status === "confirmed" && (p.you.mayAdopt || p.you.mayDecline || (!!p.you.mayReview && !!p.review))}
             />
@@ -503,7 +525,7 @@ export default function OpenProposal() {
             {p.status === "confirmed" && (
               <ReviewPanel
                 applicationRef={p.id}
-                onChanged={() => void load()}
+                onChanged={() => void load().then(() => onChanged?.())}
                 moonEnded={!!p.term && new Date().toISOString().slice(0, 10) > p.term.endsOn}
                 mayAdopt={p.you.mayAdopt}
                 nobodyAtTheDoor={p.door.because !== DOOR.aRoleHolds}
@@ -551,7 +573,7 @@ export default function OpenProposal() {
                       <label htmlFor="op-note" className="mb-2 block text-sm font-semibold text-card-foreground">
                         {t`A note for the applicant (they will see this)`}
                       </label>
-                      <textarea
+                      <GrowingTextField
                         id="op-note"
                         rows={3}
                         maxLength={APPLICANT_NOTE_MAX}
@@ -711,7 +733,7 @@ export default function OpenProposal() {
           </article>
         )}
       </div>
-    </div></Layout>
+    </div></Frame>
   );
 }
 
@@ -758,7 +780,7 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
         <label htmlFor="op-review-note" className="mb-2 block text-sm font-semibold text-card-foreground">
           {t`A note for the applicant (they will see this)`}
         </label>
-        <textarea
+        <GrowingTextField
           id="op-review-note"
           rows={3}
           maxLength={APPLICANT_NOTE_MAX}
@@ -836,3 +858,7 @@ function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal[
     </div>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(OpenProposal);

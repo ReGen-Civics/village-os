@@ -49,6 +49,7 @@ import {
   LEDE,
   TILE,
 } from "@/components/journey/look";
+import MicInput from "@/components/form/MicInput";
 
 type Phase = "loading" | "ready" | "members" | "error";
 
@@ -167,7 +168,7 @@ function Register() {
               <label htmlFor="aligned-search" className={`block ${LABEL}`}>
                 {ALIGNED_WORDS.searchLabel}
               </label>
-              <input
+              <MicInput
                 id="aligned-search"
                 type="search"
                 value={draft}

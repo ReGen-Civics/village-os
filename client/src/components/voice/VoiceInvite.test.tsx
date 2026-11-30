@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { VOICE_WORDS } from "@shared/voiceNotes";
-import { EMPTY_VOICE, VoiceInvite, applicationRequest, voiceSent, type VoiceState } from "./VoiceInvite";
+import { EMPTY_VOICE, VoiceInvite, applicationRequest, clipFileNames, voiceSent, type VoiceState } from "./VoiceInvite";
 
 afterEach(() => {
   cleanup();
@@ -86,8 +86,8 @@ describe("the invitation", () => {
 
 describe("clips beside answers (Rye, 14 Nov 2026)", () => {
   it("sends each clip in `clips`, described in the same order, only with the tick", () => {
-    const clip = { ...take("audio/mp4"), seconds: 20, words: "I keep gates." };
-    const v: VoiceState = { ...EMPTY_VOICE, clips: { why: clip, "value-1-title": { ...take(), seconds: 9, words: "" } } };
+    const clip = { ...take("audio/mp4"), field: "why", seconds: 20, words: "I keep gates." };
+    const v: VoiceState = { ...EMPTY_VOICE, clips: [clip, { ...take(), field: "value-1-title", seconds: 9, words: "" }] };
     expect(applicationRequest({ name: "R" }, [], v).headers).toEqual({ "Content-Type": "application/json" });
     const fd = applicationRequest({ name: "R" }, [], { ...v, consent: true }).body as FormData;
     expect(JSON.parse(String(fd.get("proposal"))).voice.clips).toEqual([
@@ -95,6 +95,22 @@ describe("clips beside answers (Rye, 14 Nov 2026)", () => {
       { field: "value-1-title", seconds: 9, words: "" },
     ]);
     expect((fd.getAll("clips") as File[]).map((f) => f.name)).toEqual(["why.m4a", "value-1-title.webm"]);
+  });
+
+  it("sends several clips beside one answer, each described in the order recorded, and numbers their files (the lead, 28 Nov 2026)", () => {
+    const clips = [
+      { ...take(), field: "why", seconds: 300, words: "First." },
+      { ...take("audio/mp4"), field: "aim", seconds: 12, words: "" },
+      { ...take(), field: "why", seconds: 41, words: "Second." },
+    ];
+    const fd = applicationRequest({ name: "R" }, [], { ...EMPTY_VOICE, consent: true, clips }).body as FormData;
+    expect(JSON.parse(String(fd.get("proposal"))).voice.clips).toEqual([
+      { field: "why", seconds: 300, words: "First." },
+      { field: "aim", seconds: 12, words: "" },
+      { field: "why", seconds: 41, words: "Second." },
+    ]);
+    expect((fd.getAll("clips") as File[]).map((f) => f.name)).toEqual(["why.webm", "aim.m4a", "why-2.webm"]);
+    expect(clipFileNames(clips)).toEqual(["why.webm", "aim.m4a", "why-2.webm"]);
   });
 });
 

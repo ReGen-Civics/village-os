@@ -36,6 +36,7 @@ import {
   type ProposeTarget,
 } from "@shared/comms/memberView";
 import { Trans } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -92,7 +93,7 @@ function ProposeDoor({ door }: { door: Door }) {
         <div className="space-y-2">
           <label className="block text-sm text-card-foreground">
             What would you change about {door.about}?
-            <textarea
+            <GrowingTextField
               value={change}
               onChange={(e) => setChange(e.target.value)}
               maxLength={PROPOSAL_LIMITS.max}

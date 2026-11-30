@@ -18,6 +18,7 @@ import { storedDisplayCurrency, type FxTable } from "./CurrencyPicker";
 import type { PowerCircle } from "./types";
 import type { ResourcesData, ResourcesRule } from "./ResourcesLens";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -303,7 +304,7 @@ export default function ResourcesPanel({
                   )}
                   <label className="block text-xs text-muted-foreground">
                     What for
-                    <textarea
+                    <GrowingTextField
                       className="mt-1 w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-background text-foreground"
                       rows={2}
                       value={purpose}

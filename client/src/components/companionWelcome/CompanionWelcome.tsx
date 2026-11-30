@@ -47,6 +47,7 @@ import { LensSheet, type SheetId } from "./LensSheet";
 import { MoonPromise, NameBox } from "./WelcomeParts";
 import { guideLabelIn } from "@/lib/guideNameWords";
 import "./companionWelcome.css";
+import MicInput from "@/components/form/MicInput";
 
 const NAME_IDEAS = ["Pip", "Juniper", "Bramble", "Nova"];
 /** The approved board's small buttons, for the footers. */
@@ -719,7 +720,7 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
                 <b className="text-foreground">{r.scopeLine}.</b> Give it a name.
               </Trans>
             </p>
-            <input
+            <MicInput
               className={INPUT}
               aria-label={t({ message: `Name for the ${r.scopeLine}`, context: "companion welcome" })}
               maxLength={40}

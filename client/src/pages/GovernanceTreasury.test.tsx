@@ -23,15 +23,21 @@ i18n.activate("en");
 
 const env = vi.hoisted(() => ({
   user: { id: "u-t", name: "Tara Treasurer", role: "member" } as { id: string; name: string; role: string } | null,
-  doors: { mint: false, cashPay: false, pay: false } as Record<string, boolean>,
+  doors: { mint: false, cashPay: false, pay: false } as Record<string, unknown>,
   mayPrice: false,
   mayWriteBudget: false,
   deskProps: [] as Array<Record<string, unknown>>,
   cashProps: [] as Array<Record<string, unknown>>,
   priceCalls: [] as Array<Promise<unknown>>,
+  layoutRenders: 0,
 }));
 
-vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("@/components/Layout", () => ({
+  default: ({ children }: { children: ReactNode }) => {
+    env.layoutRenders += 1;
+    return <>{children}</>;
+  },
+}));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: env.user, token: env.user ? "tok-1" : null }) }));
 vi.mock("@/lib/gameApi", () => ({
   authToken: () => (env.user ? "tok-1" : null),
@@ -99,7 +105,7 @@ vi.mock("@/components/valuation/PricingDesk", async () => {
   };
 });
 
-import GovernanceTreasury, { CASH_BUDGET_HREF, openDesks } from "./GovernanceTreasury";
+import GovernanceTreasury, { CASH_BUDGET_HREF, openDesks, TreasuryBody } from "./GovernanceTreasury";
 import { forgetTreasuryDoors } from "@/components/treasury/useTreasuryDoors";
 import { CASH_SHEET, PRICING_SHEET } from "@/components/treasury/deskLooks";
 import { oldTreasuryAddress, TREASURY_SECTIONS } from "@/lib/treasuryAddress";
@@ -116,6 +122,7 @@ beforeEach(() => {
   env.deskProps.length = 0;
   env.cashProps.length = 0;
   env.priceCalls.length = 0;
+  env.layoutRenders = 0;
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) => {
     const u = String(url);
@@ -295,7 +302,7 @@ describe("a holder of a treasury power", () => {
   });
 
   it("counts the desks only once both answers are back, and draws the budget as a quiet link, never a desk", async () => {
-    env.doors = { mint: true, cashPay: true, pay: true };
+    env.doors = { mint: true, cashPay: true, pay: true, how: { mint: "vote", cashPay: "vote", pay: "vote", prices: "vote" } };
     env.mayPrice = true;
     draw();
     const board = await screen.findByRole("navigation", { name: "Your desks" });
@@ -303,8 +310,31 @@ describe("a holder of a treasury power", () => {
     expect(Array.from(board.querySelectorAll("[data-treasury-door]")).map((a) => a.getAttribute("href"))).toEqual(["#end-of-moon", "#cash", "#prices", "#mint", "#cash-budget"]);
     expect(board.querySelectorAll("li [data-treasury-door]")).toHaveLength(4);
     expect(screen.getByText("Your treasury desks")).toBeTruthy();
-    expect(document.querySelector("[data-treasury-keys]")?.textContent).toBe("The village gave you the powers behind these 4 desks by its vote.");
+    await waitFor(() => expect(document.querySelector("[data-treasury-keys]")?.textContent).toBe("The village gave you the powers behind these 4 desks by its vote."));
     expect(document.querySelector("[data-treasury-locked]")).toBeNull();
+  });
+
+  it("tells a founder before launch they hold the desks as an admin, never that the village voted (the gate's own answer)", async () => {
+    env.user = { id: "u-f", name: "Ada Founder", role: "founder" };
+    env.doors = { mint: true, cashPay: true, pay: true, how: { mint: "admin", cashPay: "admin", pay: "admin", prices: "admin" } };
+    env.mayPrice = true;
+    draw();
+    await screen.findByRole("navigation", { name: "Your desks" });
+    const line = await waitFor(() => {
+      const el = document.querySelector("[data-treasury-keys]");
+      if (!el) throw new Error("no line yet");
+      return el;
+    });
+    expect(line.textContent).toBe("You hold the powers behind these 4 desks as an admin. Once the village holds them, it gives them by its vote.");
+    expect(line.textContent).not.toMatch(/gave you/);
+  });
+
+  it("says nothing about how when the desks are held in different ways, or the answer names none", async () => {
+    env.doors = { mint: true, cashPay: false, pay: true, how: { mint: "seat", cashPay: null, pay: "admin", prices: null } };
+    draw();
+    await screen.findByRole("navigation", { name: "Your desks" });
+    await waitFor(() => expect(fetchMock.mock.calls.filter((c) => String(c[0]) === "/api/treasury/doors").length).toBeGreaterThanOrEqual(2));
+    expect(document.querySelector("[data-treasury-keys]")).toBeNull();
   });
 
   it("hands the pricing desk the sheet's look", async () => {
@@ -387,5 +417,61 @@ describe("the old addresses", () => {
     };
     walk(src);
     expect(hits).toEqual([]);
+  });
+});
+
+/*
+ * THE BODY AND ITS FRAME (the Store draws the Treasury's body inside its own frame). The member page is exactly the
+ * body inside the site's Layout: the same tree for every reader, desks and all, and the body alone draws no Layout.
+ */
+describe("the Treasury's body and its page frame", () => {
+  const settled = async () => {
+    expect(await screen.findByTestId("budget-desk")).toBeTruthy();
+    expect(await screen.findByText("pay by member drawn")).toBeTruthy();
+    expect(await screen.findByText(/pricing desk drawn/)).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-treasury-purses]")).not.toBeNull());
+  };
+  const drawBody = () =>
+    render(
+      <I18nProvider i18n={i18n}>
+        <Router>
+          <TreasuryBody />
+        </Router>
+      </I18nProvider>,
+    );
+
+  it("the page renders the same tree as the body alone, inside one Layout", async () => {
+    // The moon's crescent is drawn from the clock, so two draws a tick apart can differ in its arc ("20.36" against
+    // "20.359", the docs bot's fold check on cf369c0c). Hold the date still, at now, for both draws; timers stay real.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date());
+    try {
+      env.doors = { mint: true, cashPay: true, pay: true };
+      env.mayPrice = true;
+      const page = draw();
+      await settled();
+      const pageTree = page.container.innerHTML;
+      expect(env.layoutRenders).toBeGreaterThan(0);
+      cleanup();
+      forgetTreasuryDoors();
+      env.layoutRenders = 0;
+      const body = drawBody();
+      await settled();
+      expect(body.container.innerHTML).toBe(pageTree);
+      expect(env.layoutRenders).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a signed-out reader gets the same tree from the page and the body", async () => {
+    env.user = null;
+    const page = draw();
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+    const pageTree = page.container.innerHTML;
+    cleanup();
+    const body = drawBody();
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+    expect(body.container.innerHTML).toBe(pageTree);
   });
 });

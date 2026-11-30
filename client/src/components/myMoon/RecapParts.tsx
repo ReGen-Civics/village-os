@@ -30,6 +30,7 @@ import {
 import * as api from "./moonApi";
 import { ERROR, INPUT, LABEL, LINK, MemberOnly, MUTED, SMALL_BTN, SMALL_BTN_ON, Section } from "./moonUi";
 import { useMoonWords } from "@/components/myMoon/moonWords";
+import MicInput from "@/components/form/MicInput";
 
 // ── The role audit ──────────────────────────────────────────────────────────
 
@@ -71,7 +72,7 @@ export function RoleAuditPanel({ roles, audit, onChange, outsideRoles, villageRo
         {e ? (
           <label className={LABEL}>
             {MW.myMoon.auditNote}
-            <input value={e.note ?? ""} readOnly={!editable} maxLength={LIMITS.roleAuditNote} onChange={(ev) => setEntry(roleId, { note: ev.target.value || null })} className={INPUT} />
+            <MicInput value={e.note ?? ""} readOnly={!editable} maxLength={LIMITS.roleAuditNote} onChange={(ev) => setEntry(roleId, { note: ev.target.value || null })} className={INPUT} />
           </label>
         ) : null}
       </div>
@@ -93,9 +94,9 @@ export function RoleAuditPanel({ roles, audit, onChange, outsideRoles, villageRo
         ) : null}
         {audit.newRoles.map((n, idx) => (
           <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr_auto]">
-            <input aria-label={MW.myMoon.newRoleName} placeholder={MW.myMoon.newRoleName} value={n.name} readOnly={!editable} maxLength={LIMITS.newRoleName} className={INPUT}
+            <MicInput aria-label={MW.myMoon.newRoleName} placeholder={MW.myMoon.newRoleName} value={n.name} readOnly={!editable} maxLength={LIMITS.newRoleName} className={INPUT}
               onChange={(e) => onChange({ ...audit, newRoles: audit.newRoles.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)) })} />
-            <input aria-label={MW.myMoon.newRoleWhy} placeholder={MW.myMoon.newRoleWhy} value={n.why ?? ""} readOnly={!editable} maxLength={LIMITS.roleAuditNote} className={INPUT}
+            <MicInput aria-label={MW.myMoon.newRoleWhy} placeholder={MW.myMoon.newRoleWhy} value={n.why ?? ""} readOnly={!editable} maxLength={LIMITS.roleAuditNote} className={INPUT}
               onChange={(e) => onChange({ ...audit, newRoles: audit.newRoles.map((x, i) => (i === idx ? { ...x, why: e.target.value || null } : x)) })} />
             <button type="button" className={SMALL_BTN} disabled={!editable} onClick={() => onChange({ ...audit, newRoles: audit.newRoles.filter((_, i) => i !== idx) })}>{MW.myMoon.remove}</button>
           </div>
@@ -157,7 +158,7 @@ export function ThanksPanel({ thanks, onChange, editable }: { thanks: ThanksEntr
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr]">
-                  <input aria-label={MW.myMoon.thanksNote} placeholder={MW.myMoon.thanksNote} value={t.note ?? ""} maxLength={200} readOnly={!editable} onChange={(e) => set(idx, { note: e.target.value || null })} className={INPUT} />
+                  <MicInput aria-label={MW.myMoon.thanksNote} placeholder={MW.myMoon.thanksNote} value={t.note ?? ""} maxLength={200} readOnly={!editable} onChange={(e) => set(idx, { note: e.target.value || null })} className={INPUT} />
                   <select aria-label={MW.myMoon.whoSees} value={t.visibility} disabled={!editable} onChange={(e) => set(idx, { visibility: e.target.value as ItemVisibility })} className={INPUT}>
                     {ITEM_VISIBILITIES.map((v) => <option key={v} value={v}>{MW.itemVisibility[v]}</option>)}
                   </select>
@@ -171,7 +172,7 @@ export function ThanksPanel({ thanks, onChange, editable }: { thanks: ThanksEntr
         <div className="flex flex-col gap-2">
           <label className={LABEL}>
             {MW.myMoon.thanksFind}
-            <input value={q} readOnly={!editable} onChange={(e) => setQ(e.target.value)} className={INPUT} />
+            <MicInput value={q} readOnly={!editable} onChange={(e) => setQ(e.target.value)} className={INPUT} />
           </label>
           {found.length > 0 ? (
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -257,7 +258,7 @@ export function GoalsPanel({ cycleId, last, goalScore, next, seasonGoals, reload
                   ))}
                 </div>
                 {g.status !== "let_go" ? (
-                  <input aria-label={MW.myMoon.letGoReason} placeholder={MW.myMoon.letGoReason} value={reasons[g.id] ?? g.letGoReason ?? ""} readOnly={!editable}
+                  <MicInput aria-label={MW.myMoon.letGoReason} placeholder={MW.myMoon.letGoReason} value={reasons[g.id] ?? g.letGoReason ?? ""} readOnly={!editable}
                     onChange={(e) => setReasons({ ...reasons, [g.id]: e.target.value })} className={INPUT} />
                 ) : g.letGoReason ? <p className="m-0 text-xs text-muted-foreground">{g.letGoReason}</p> : null}
               </li>
@@ -275,11 +276,11 @@ export function GoalsPanel({ cycleId, last, goalScore, next, seasonGoals, reload
               {carriedTooOften(g) ? <p className="m-0 text-xs text-destructive">{MW.carryFlag}</p> : null}
               <label className={LABEL}>
                 {MW.myMoon.goalText}
-                <input value={g.text} maxLength={LIMITS.goalText} readOnly={!editable} onChange={(e) => set(idx, { text: e.target.value })} className={INPUT} />
+                <MicInput value={g.text} maxLength={LIMITS.goalText} readOnly={!editable} onChange={(e) => set(idx, { text: e.target.value })} className={INPUT} />
               </label>
               <label className={LABEL}>
                 {MW.myMoon.doneWhen}
-                <input value={g.doneWhen} maxLength={LIMITS.goalDoneWhen} readOnly={!editable} onChange={(e) => set(idx, { doneWhen: e.target.value })} className={INPUT} />
+                <MicInput value={g.doneWhen} maxLength={LIMITS.goalDoneWhen} readOnly={!editable} onChange={(e) => set(idx, { doneWhen: e.target.value })} className={INPUT} />
               </label>
               <label className={LABEL}>
                 {MW.myMoon.seasonGoal}

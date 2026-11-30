@@ -37,6 +37,7 @@
  * Money in the terms is a record: the drawer prints "Recorded here. Paid
  * outside the platform." beside every money row.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView } from "@/components/openProposal/AboutYou";
 import TermsWeOffer, { HeldByThem, OpenTalksWarning, OverLimitWarning, prefillFromSearch, type ServedOverLimit } from "@/components/openProposal/TermsWeOffer";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
@@ -245,7 +246,7 @@ function SeatCards({ app }: { app: ServedApplication }) {
   );
 }
 
-export default function SeatApplication() {
+function SeatApplication() {
   const { t } = useLingui();
   const params = useParams<{ id: string }>();
   const id = String(params.id ?? "");
@@ -591,3 +592,7 @@ export default function SeatApplication() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(SeatApplication);

@@ -28,6 +28,8 @@ import {
   type SettingsGroup,
 } from "@shared/seatSettings";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const input =
   "w-full min-h-[44px] rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -134,9 +136,9 @@ function Words({ label, value, onChange, max, wide = true, area = false, placeho
     <Field label={label} wide={wide}>
       {(id) =>
         area ? (
-          <textarea id={id} className={input} rows={2} maxLength={max} placeholder={placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || undefined)} />
+          <GrowingTextField id={id} className={input} rows={2} maxLength={max} placeholder={placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || undefined)} />
         ) : (
-          <input id={id} className={input} type="text" maxLength={max} placeholder={placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || undefined)} />
+          <MicInput id={id} className={input} type="text" maxLength={max} placeholder={placeholder} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || undefined)} />
         )
       }
     </Field>

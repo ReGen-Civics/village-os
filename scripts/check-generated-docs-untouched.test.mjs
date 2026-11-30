@@ -27,7 +27,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findViolations } from "./check-generated-docs-untouched.mjs";
-import { BOT_COMMIT_PATHS, BOT_COMMIT_SUBJECT, GENERATED_FILES, docsMode, driftIsFatal } from "./lib/generatedDocs.mjs";
+import { BOT_COMMIT_PATHS, BOT_COMMIT_SUBJECT, GENERATED_FILES, docsMode, driftIsFatal, generatedGlob, isBotCommitPath } from "./lib/generatedDocs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -66,6 +66,15 @@ check("CONTROL: every whole-file generated doc and the English catalog is refuse
   for (const g of GENERATED_FILES.filter((x) => x.kind === "whole")) {
     assert.equal(findViolations({ changed: [g.path], ...io({}, {}) }).length, 1, g.path);
   }
+});
+check("CONTROL: any file under the system registry's folder is refused, and its words outside it are not", () => {
+  const bad = findViolations({ changed: ["docs/registry/routes.json", "docs/registry/views/moves-value.json", "scripts/registry/words/route.json"], ...io({}, {}) });
+  assert.deepEqual(bad.map((b) => b.file).sort(), ["docs/registry/routes.json", "docs/registry/views/moves-value.json"]);
+});
+check("the system registry's folder is on BOT_COMMIT_PATHS as one glob, and its words are not", () => {
+  assert.ok(BOT_COMMIT_PATHS.includes("docs/registry/**"));
+  assert.ok(isBotCommitPath("docs/registry/index.json"));
+  assert.ok(!isBotCommitPath("scripts/registry/words/route.json"));
 });
 check("editing ECONOMICS.md prose passes", () => {
   const f = "docs/ECONOMICS.md";
@@ -237,7 +246,7 @@ function pushPathsIgnore(text) {
 }
 check("ci.yml's push paths-ignore is exactly BOT_COMMIT_PATHS: the generated files and the fragments the fold deletes", () => {
   assert.deepEqual([...pushPathsIgnore(ciYml)].sort(), [...BOT_COMMIT_PATHS].sort());
-  for (const g of GENERATED_FILES) assert.ok(BOT_COMMIT_PATHS.includes(g.path), g.path);
+  for (const g of GENERATED_FILES) assert.ok(BOT_COMMIT_PATHS.includes(generatedGlob(g)), g.path);
 });
 check("CONTROL: a person's file on the list, or a generated file off it, is caught", () => {
   const extra = ciYml.replace("      - client/src/locales/es.d/**\n", "      - client/src/locales/es.d/**\n      - client/src/App.tsx\n");
@@ -252,6 +261,32 @@ check("pull requests are never path-filtered: every pull_request run is whole", 
 check("the bot commits with BOT_COMMIT_SUBJECT, the subject isBotCommit and its own-commit skip read", () => {
   assert.ok(wf.includes(`commit -q -m "${BOT_COMMIT_SUBJECT}\n`), "generated-docs.yml's commit subject");
   assert.ok(wf.includes(`startsWith(github.event.head_commit.message, '${BOT_COMMIT_SUBJECT}')`));
+});
+// THE GREEN RUN CLOSES THE ISSUE THE RED RUN OPENED (the coordinator, 30 Nov 2026). #1990 stayed
+// open about 14 hours across five green runs because closing it was left to a person.
+function stepBlock(name) {
+  const at = wf.indexOf(`- name: ${name}`);
+  if (at < 0) return "";
+  const next = wf.indexOf("\n      - name:", at + 1);
+  return wf.slice(at, next < 0 ? undefined : next);
+}
+check("a green run closes the open failure issue, only when it owned the regeneration, by the same title the red run opens it with", () => {
+  const close = stepBlock("Close the issue, main's docs are current again");
+  const open = stepBlock("Open or update the issue");
+  assert.ok(close, "generated-docs.yml has no step that closes the failure issue");
+  assert.match(close, /if: success\(\) && steps\.commit\.outputs\.moved != 'true'/, "the close must wait for a whole green job, and leave a run that found main moved to the newer run");
+  assert.match(close, /gh issue close "\$n" --reason completed --comment/);
+  const titleOf = (block) => /title="([^"]+)"/.exec(block)?.[1];
+  assert.ok(titleOf(open), "the opening step names its title");
+  assert.strictEqual(titleOf(close), titleOf(open), "the close looks for a different title than the open writes, so it would never find the issue");
+  assert.ok(wf.indexOf(close) < wf.indexOf(open), "the close step sits after Commit and before the failure step");
+  assert.match(stepBlock("Commit"), /echo "pushed=\$\(git rev-parse --short HEAD\)" >> "\$GITHUB_OUTPUT"/, "Commit says which commit reached main, for the closing comment");
+});
+check("CONTROL: a close step that ran on any outcome, or looked for another title, is caught", () => {
+  const close = stepBlock("Close the issue, main's docs are current again");
+  assert.doesNotMatch(close.replace("if: success() && steps.commit.outputs.moved != 'true'", "if: always()"), /if: success\(\) && steps\.commit\.outputs\.moved != 'true'/);
+  const titleOf = (block) => /title="([^"]+)"/.exec(block)?.[1];
+  assert.notStrictEqual(titleOf(close.replace('title="Generated docs failed on main"', 'title="Generated docs failed"')), titleOf(stepBlock("Open or update the issue")));
 });
 check("every generator in the registry exists", () => {
   for (const g of GENERATED_FILES) if (g.generator.startsWith("scripts/")) assert.ok(fs.existsSync(path.join(ROOT, g.generator)), g.generator);
