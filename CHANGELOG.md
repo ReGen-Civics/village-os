@@ -40,6 +40,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.23 (2026-11-30)
+
+### What changed for your village
+
+- **Steadier checks behind every release.** A test that could fail on a timing coincidence is fixed, and the report of flaky tests no longer counts a skipped run as a pass.
+- **Every garden place is pressed before a release.** The browser smoke check now opens the Admin Garden and presses each of its twelve places.
+- **The Admin Garden's design notes are tidied** for the next builders.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.22 is safe.
+
+---
+
 ## 1.4.22 (2026-11-30)
 
 ### What changed for your village
