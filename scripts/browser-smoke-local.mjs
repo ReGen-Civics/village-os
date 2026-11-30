@@ -26,6 +26,7 @@ import os from "node:os";
 import path from "node:path";
 import { provisionTestDb, testDbConfigured, waitForPortFree, E2E_BOOT_DEADLINE_MS } from "../server/db/testDb.ts";
 import { startFakeResend } from "../server/testkit/fakeResend.ts";
+import { VOICE_SMOKE_SEAL_ENV, voiceSmokeSeal } from "../server/lib/voiceSmokeStub.ts";
 import { main as smoke } from "./browser-smoke.mjs";
 import { healthFailure } from "./lib/healthFailure.mjs";
 
@@ -173,6 +174,9 @@ async function run() {
       EMAIL_FROM: "Test Village <hello@village.example.test>",
       ANTHROPIC_API_KEY: "",
       SMOKE_TEST_TOKEN: TOKEN,
+      // The smoke's own boot (server/lib/voiceSmokeStub.ts): with the token, the seal arms the stand-in transcription
+      // the dictation check reads, for the smoke's own requests only. No village's server is started with it.
+      [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal(TOKEN),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -205,7 +209,7 @@ async function run() {
     }
     await seed();
     const mailBefore = fake.emails().length;
-    const code = await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden"], {
+    const code = await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden", "--require-dictation"], {
       ...process.env,
       SMOKE_TEST_TOKEN: TOKEN,
       SMOKE_GARDEN_EMAIL: FOUNDER.email,

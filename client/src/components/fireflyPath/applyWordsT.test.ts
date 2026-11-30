@@ -4,7 +4,7 @@ import { VOICE_WORDS } from "@shared/voiceNotes";
 import { OPEN_WORDS } from "@shared/openProposals";
 import { ABOUT_WORDS } from "@shared/proposalAbout";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
-import { applyWordT, clipsFullHereWords, clipsFullWords, notSentWords, voiceWord, type VoiceKey } from "./applyWordsT";
+import { applyWordT, clipsFullHereWords, clipsFullWords, noWordsLine, notSentWords, voiceWord, type VoiceKey } from "./applyWordsT";
 import { speechLang } from "@/lib/speechLang";
 
 // English, as a reader with no catalog sees it: each message must say exactly what the shared constant says,
@@ -13,7 +13,7 @@ const en = setupI18n({ locale: "en", messages: { en: {} } });
 
 describe("the application's shared words, said again as messages", () => {
   it("each voice line reads, in English, exactly as VOICE_WORDS has it", () => {
-    const keys: VoiceKey[] = ["inviteTitle", "inviteBody", "record", "recordAnother", "stop", "skip", "reopen", "heardLabel", "heardHint", "consent", "kept", "notKept", "clipRecord", "clipStop", "clipAnother", "clipRemove", "clipLabel", "noTranscribe", "micBlocked", "noMic", "nearEnd", "noEngine", "reachedLimit", "cutShort", "emptyTake", "cantPlay", "saveCopy", "heardNothing", "heardHintServer", "keepWarn", "keepThem", "uncheckAnyway"];
+    const keys: VoiceKey[] = ["inviteTitle", "inviteBody", "record", "recordAnother", "stop", "skip", "reopen", "heardLabel", "heardHint", "consent", "kept", "notKept", "clipRecord", "clipStop", "clipAnother", "clipRemove", "clipLabel", "noTranscribe", "micBlocked", "noMic", "nearEnd", "noEngine", "reachedLimit", "cutShort", "emptyTake", "cantPlay", "saveCopy", "heardNothing", "liveNone", "liveStopped", "deadMic", "heardHintServer", "keepWarn", "keepThem", "uncheckAnyway"];
     for (const k of keys) expect(voiceWord(k, en)).toBe(VOICE_WORDS[k]);
     expect(clipsFullWords(12, en)).toBe(VOICE_WORDS.clipsFull(12));
     expect(clipsFullHereWords(en)).toBe(VOICE_WORDS.clipsFullHere);
@@ -62,5 +62,16 @@ describe("the language the speech service listens for", () => {
     expect(speechLang("en-XA", "es-CR")).toBe("es-CR");
     expect(speechLang(null, "pt-BR")).toBe("pt-BR");
     expect(speechLang("en", null)).toBe("en-US");
+  });
+});
+
+describe("what a voice card says when no live words come, true for its path (30 Nov 2026)", () => {
+  it("where the server writes the take down: the words come at the stop, or live words were stopped for the take", () => {
+    expect(noWordsLine({ starved: false, engine: true }, true, en)).toBe(VOICE_WORDS.liveNone);
+    expect(noWordsLine({ starved: true, engine: true }, true, en)).toBe(VOICE_WORDS.liveStopped);
+  });
+  it("where the browser's engine is all there is: the old lines", () => {
+    expect(noWordsLine({ starved: false, engine: true }, false, en)).toBe(VOICE_WORDS.noTranscribe);
+    expect(noWordsLine({ starved: false, engine: false }, false, en)).toBe(VOICE_WORDS.noEngine);
   });
 });

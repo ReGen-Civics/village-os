@@ -50,8 +50,9 @@
  * 2 bad usage or the base URL did not answer; 3 Playwright or a required
  * browser is missing.
  */
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -106,6 +107,7 @@ export function parseArgs(argv, env = process.env) {
     requireApply: flag("require-apply") || env.SMOKE_REQUIRE_APPLY === "1",
     skipApply: flag("skip-apply") || env.SMOKE_SKIP_APPLY === "1",
     requireGarden: flag("require-garden") || env.SMOKE_REQUIRE_GARDEN === "1",
+    requireDictation: flag("require-dictation") || env.SMOKE_REQUIRE_DICTATION === "1",
     gardenAdmin: env.SMOKE_GARDEN_EMAIL && env.SMOKE_GARDEN_PASSWORD ? { email: env.SMOKE_GARDEN_EMAIL, password: env.SMOKE_GARDEN_PASSWORD } : null,
     json: value("json") ?? env.SMOKE_JSON ?? "",
     token: env.SMOKE_TEST_TOKEN ?? "",
@@ -234,6 +236,119 @@ export async function enterPortal(context, opts, engine) {
     return { status: "failed", detail: `the entrance did not load: ${String(e?.message ?? e).split("\n")[0].slice(0, 300)}` };
   } finally {
     await page.close();
+  }
+}
+
+/*
+ * DICTATION, IN A REAL BROWSER (the coordinator, 30 Nov 2026: the dictation checks lasting in CI, inside this job).
+ * Only against a server the smoke booted itself (scripts/browser-smoke-local.mjs, --require-dictation): its
+ * transcription is the smoke's stand-in (server/lib/voiceSmokeStub.ts), which answers fixed words and only the smoke's
+ * own requests. Chromium gets a fake microphone playing a generated WAV, so the application's Name box must receive
+ * the stand-in's words, and a silent take must be said as "no sound" where the runner has ffmpeg. WebKit has no fake
+ * microphone in Playwright: what its box says after a press is logged and does not fail the run yet.
+ */
+export const VOICE_SMOKE_WORDS = "The smoke test heard you speak.";
+const NO_SOUND = "We heard no sound in this recording";
+
+/** A WAV of `seconds`: a 440 Hz tone, or digital silence. */
+export function smokeWav(seconds, tone) {
+  const rate = 48000;
+  const n = Math.round(seconds * rate);
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0);
+  buf.writeUInt32LE(36 + n * 2, 4);
+  buf.write("WAVEfmt ", 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36);
+  buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(tone ? Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 12000) : 0, 44 + i * 2);
+  return buf;
+}
+
+/** One take in the application's Name box: press, speak `talkMs`, stop, and what the box got or said. */
+async function dictateName(page, opts, talkMs) {
+  const form = await page.evaluate(() => fetch("/api/open-proposals/form").then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  const role = form?.roles?.[0]?.id;
+  if (!form?.open || !role) return { status: "skipped", detail: "the apply form is closed or offers no role" };
+  await page.goto(`${opts.baseUrl}/propose-a-role?role=${encodeURIComponent(role)}`, { waitUntil: "load", timeout: opts.timeoutMs });
+  await page.locator("button[data-stone-next]").first().click({ timeout: opts.timeoutMs });
+  const mic = page.locator("span:has(> #propose-name) button").first();
+  await mic.waitFor({ state: "visible", timeout: opts.timeoutMs });
+  await mic.hover().catch(() => undefined);
+  await mic.click();
+  await page.waitForTimeout(talkMs);
+  const stop = page.locator('button[aria-pressed="true"]').first();
+  if (await stop.count()) await stop.click();
+  const until = Date.now() + 30000;
+  for (;;) {
+    const value = await page.inputValue("#propose-name").catch(() => "");
+    const said = await page.evaluate(() => [...document.querySelectorAll("[data-mic-said]")].map((e) => e.textContent).join(" | "));
+    if (value || (said && !/Writing your words down/.test(said)) || Date.now() > until) return { value, said };
+    await page.waitForTimeout(200);
+  }
+}
+
+export async function checkDictation(pw, opts, engine) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smoke-dictation-"));
+  const headers = { extraHTTPHeaders: { [SMOKE_HEADER]: opts.token } };
+  const rows = [];
+  try {
+    if (engine === "chromium") {
+      const hasFfmpeg = spawnSync("ffmpeg", ["-hide_banner", "-version"]).status === 0;
+      for (const [name, tone] of [["speech", true], ["silent", false]]) {
+        const wav = path.join(dir, `${name}.wav`);
+        fs.writeFileSync(wav, smokeWav(8, tone));
+        const browser = await pw.chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}`] });
+        try {
+          const context = await browser.newContext({ ...headers, permissions: ["microphone"] });
+          const e = await enterPortal(context, opts, engine);
+          if (e.status === "failed") return { status: "failed", detail: `the entrance: ${e.detail}`, rows };
+          const page = await context.newPage();
+          await page.goto(`${opts.baseUrl}/roles`, { waitUntil: "load", timeout: opts.timeoutMs });
+          const got = await dictateName(page, opts, 3000);
+          if (got.status === "skipped") return { status: "skipped", detail: got.detail, rows };
+          if (name === "speech") {
+            const ok = got.value === VOICE_SMOKE_WORDS;
+            rows.push({ take: name, ok, detail: ok ? "the Name box got the words" : `the Name box held ${JSON.stringify(got.value)} and said ${JSON.stringify(got.said)}` });
+          } else if (!hasFfmpeg) {
+            rows.push({ take: name, ok: true, detail: "skipped: no ffmpeg on this runner to read a take's level" });
+          } else {
+            const ok = !got.value && String(got.said).includes(NO_SOUND);
+            rows.push({ take: name, ok, detail: ok ? "said no sound, and left the box empty" : `the Name box held ${JSON.stringify(got.value)} and said ${JSON.stringify(got.said)}` });
+          }
+        } finally {
+          await browser.close();
+        }
+      }
+      const bad = rows.filter((r) => !r.ok);
+      return { status: bad.length ? "failed" : "passed", detail: rows.map((r) => `${r.take}: ${r.detail}`).join("; "), rows };
+    }
+    // WebKit: no fake microphone. Recorded, not judged: what the box says after a press.
+    const browser = await pw.webkit.launch();
+    try {
+      const context = await browser.newContext(headers);
+      await enterPortal(context, opts, engine);
+      const page = await context.newPage();
+      await page.goto(`${opts.baseUrl}/roles`, { waitUntil: "load", timeout: opts.timeoutMs });
+      // A WebKit that can neither record nor listen draws no mic at all, which is the right answer there: say so.
+      const canRecord = await page.evaluate(() => typeof MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function");
+      const canListen = await page.evaluate(() => "SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+      if (!canRecord && !canListen) return { status: "observed", detail: "this WebKit can neither record nor listen (no getUserMedia, no speech engine), so no mic is drawn", rows };
+      const got = await dictateName(page, opts, 2000);
+      return { status: "observed", detail: `recorder ${canRecord ? "yes" : "no"}, speech engine ${canListen ? "yes" : "no"}; the Name box held ${JSON.stringify(got.value ?? "")} and said ${JSON.stringify(got.said ?? got.detail ?? "")}`, rows };
+    } finally {
+      await browser.close();
+    }
+  } catch (e) {
+    return { status: engine === "chromium" ? "failed" : "observed", detail: `the dictation check did not finish: ${String(e?.message ?? e).split("\n")[0].slice(0, 300)}`, rows };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
@@ -648,7 +763,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     return EXIT.missing;
   }
 
-  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [] };
+  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [], dictation: [] };
   let failed = false;
   let ran = 0;
   for (const engine of opts.browsers) {
@@ -716,6 +831,13 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       results.apply.push({ engine, ...a });
       if (a.status === "failed") failed = true;
       log(`apply (${engine}): ${a.status === "passed" ? "ok" : a.status.toUpperCase()}, ${a.detail}`);
+    }
+    if (opts.requireDictation) {
+      // Dictation in a real browser, against the smoke's own server and its stand-in transcription (checkDictation).
+      const d = opts.token ? await checkDictation(pw, opts, engine) : { status: "failed", detail: "SMOKE_TEST_TOKEN is not set here, so the smoke's stand-in cannot answer" };
+      results.dictation.push({ engine, ...d });
+      if (d.status === "failed") failed = true;
+      log(`dictation (${engine}): ${d.status === "passed" ? "ok" : d.status.toUpperCase()}, ${d.detail}`);
     }
     if (!opts.skipApply) {
       // In this engine on the phone either way, so WebKit and Chromium each measure the same 390x664 screen.

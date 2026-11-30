@@ -55,10 +55,30 @@ export async function consentAnswersFor(db: Db, proposalId: string): Promise<Arr
   return rows.map((r) => ({ by: String(r.user_id), answer: String(r.answer ?? ""), at: new Date(r.answered_at) }));
 }
 
-export async function invitationFor(db: Db, inviteId: string): Promise<{ by: string; madeAt: Date; usedAt: Date | null } | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT inviter_user_id, created_at, used_at FROM member_invites WHERE id = ? LIMIT 1", [inviteId]);
+export async function invitationFor(db: Db, inviteId: string): Promise<{ by: string; madeAt: Date; usedAt: Date | null; usedBy: string | null } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT inviter_user_id, created_at, used_at, used_by_user_id FROM member_invites WHERE id = ? LIMIT 1", [inviteId]);
   const r = rows[0];
-  return r ? { by: String(r.inviter_user_id), madeAt: new Date(r.created_at), usedAt: at(r.used_at) } : null;
+  return r ? { by: String(r.inviter_user_id), madeAt: new Date(r.created_at), usedAt: at(r.used_at), usedBy: r.used_by_user_id ?? null } : null;
+}
+
+/**
+ * ONE PERSON'S STORY ACROSS BOTH DOORS (U9). An open proposal's invitation records the account that used it, and a
+ * member's application names its candidate, so the two join on that account with no new column. These read only ids
+ * and times.
+ */
+export async function memberApplicationsOf(db: Db, userId: string): Promise<Array<{ id: string; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, created_at FROM seat_applications WHERE candidate_user_id = ? ORDER BY created_at, id LIMIT 20", [userId]);
+  return rows.map((r) => ({ id: String(r.id), at: new Date(r.created_at) }));
+}
+
+/** The open-door invitation an account arrived by: its id and when it was used, or null. */
+export async function openInvitationUsedBy(db: Db, userId: string, prefix: string): Promise<{ inviteId: string; usedAt: Date } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, used_at FROM member_invites WHERE used_by_user_id = ? AND used_at IS NOT NULL AND LEFT(id, ?) = ? ORDER BY used_at LIMIT 1",
+    [userId, prefix.length, prefix],
+  );
+  const r = rows[0];
+  return r ? { inviteId: String(r.id), usedAt: new Date(r.used_at) } : null;
 }
 
 /**
@@ -85,8 +105,25 @@ export async function commentTimesFor(db: Db, ref: string): Promise<Array<{ by: 
 }
 
 /** A member's application's own times. */
-export async function memberApplicationFor(db: Db, id: string): Promise<{ proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null } | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT proposed_by, candidate_user_id, created_at, status, decided_at, adopted_ref FROM seat_applications WHERE id = ? LIMIT 1", [id]);
+export async function memberApplicationFor(db: Db, id: string): Promise<{ id: string; proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null; counterOffer: unknown } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT proposed_by, candidate_user_id, created_at, status, decided_at, adopted_ref, JSON_EXTRACT(answers, '$.counterOffer') AS counter_offer FROM seat_applications WHERE id = ? LIMIT 1",
+    [id],
+  );
   const r = rows[0];
-  return r ? { proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null } : null;
+  if (!r) return null;
+  const co = typeof r.counter_offer === "string" ? (() => { try { return JSON.parse(r.counter_offer); } catch { return null; } })() : (r.counter_offer ?? null);
+  return { id, proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null, counterOffer: co };
+}
+
+/**
+ * The seats a member's application put its candidate in, and when each began (U8): adopted with a later start, a seat
+ * is taken up on its first day, after the decision. The role's name and the time only.
+ */
+export async function seatsBegunFor(db: Db, applicationId: string): Promise<Array<{ role: string; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT r.name, a.started_at FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id WHERE a.application_id = ? ORDER BY a.started_at, a.id LIMIT 10",
+    [applicationId],
+  );
+  return rows.map((r) => ({ role: String(r.name ?? ""), at: new Date(r.started_at) }));
 }

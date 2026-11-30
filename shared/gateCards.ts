@@ -84,6 +84,25 @@ export interface GateCardsRead {
   totals: boolean;
   /** Per application ref; a card absent here has rank 0, no vote of this reader's and no comment. */
   cards: Record<string, CardVotes>;
+  /** Per application ref, when its review last took a step (ISO); absent when it has taken none. For the waiting filter only. */
+  lastStep?: Record<string, string>;
+}
+
+/** The waiting filter's choices of days, and the one it starts at. */
+export const WAITING_DAYS = [3, 7, 14, 30] as const;
+export const WAITING_DAYS_DEFAULT = 7;
+
+/**
+ * WAITS ON ME FOR MORE THAN N DAYS (U12). A FILTER, never an order: it keeps or hides a card, and people's votes stay the
+ * only ranking. A card qualifies when its next act is this reader's and its last step (or, with none, the day it
+ * arrived) is more than `days` whole days ago. With neither time it is kept, so a card is never hidden for want of a date.
+ * PURE.
+ */
+export function waitsOnMeLonger(card: { yours: boolean; arrived: string | null }, lastStep: string | undefined, days: number, now: number): boolean {
+  if (!card.yours) return false;
+  const since = Date.parse(lastStep ?? card.arrived ?? "");
+  if (Number.isNaN(since)) return true;
+  return now - since > days * 86_400_000;
 }
 
 export interface GateComment {

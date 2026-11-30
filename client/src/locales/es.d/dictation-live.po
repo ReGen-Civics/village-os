@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop."
+msgstr "Las palabras en vivo no están disponibles en este navegador. Siga hablando: el servidor de la aldea escribe sus palabras cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "Live words stopped so your recording comes through clearly. Keep talking: your words appear when you stop."
+msgstr "Las palabras en vivo se detuvieron para que su grabación llegue con claridad. Siga hablando: sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "Live words stopped so your recording comes through clearly. Your words appear when you stop."
+msgstr "Las palabras en vivo se detuvieron para que su grabación llegue con claridad. Sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "Live words aren't available here. Keep talking: your words appear when you stop."
+msgstr "Las palabras en vivo no están disponibles aquí. Siga hablando: sus palabras aparecen cuando se detenga."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words kept"
+msgid "We couldn't write this recording down, so we kept the words your browser heard. Check them."
+msgstr "No pudimos escribir esta grabación, así que conservamos las palabras que oyó su navegador. Revíselas."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "We hear no sound from your microphone. Check that it is on and is the one your browser uses."
+msgstr "No oímos ningún sonido de su micrófono. Compruebe que está encendido y que es el que usa su navegador."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "We hear no sound from your microphone. Check that it is on and is the one your browser uses."
+msgstr "No oímos ningún sonido de su micrófono. Compruebe que está encendido y que es el que usa su navegador."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, the server's refusal"
+msgid "You've had a lot of recordings written down for now. Type what you said, or try again later."
+msgstr "Ya ha hecho escribir muchas grabaciones por ahora. Escriba lo que dijo, o inténtelo de nuevo más tarde."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice transcription"
+msgid "Writing down your words. This can take up to about {upTo} seconds."
+msgstr "Escribiendo sus palabras. Esto puede tardar hasta unos {upTo} segundos."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice transcription"
+msgid "Writing down your words."
+msgstr "Escribiendo sus palabras."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, while the village's server writes a recording down"
+msgid "Writing your words down. This can take up to about {upTo} seconds."
+msgstr "Escribiendo sus palabras. Esto puede tardar hasta unos {upTo} segundos."

@@ -133,7 +133,7 @@ export function letterLine(answer: LetterAnswer | null, act: GateAct, f: ActFact
     }
     default:
       return act.letterAt
-        ? i18n._(msg({ message: `No letter went yet. ${first} hears by email once References and proposal starts: “${subject}”.`, context: "admin gate, after a shortlist: no letter went now; it goes when the next stage starts" }))
+        ? i18n._(msg({ message: `No letter went yet. ${first} hears by email once the references are asked for and any first conversation is written up: “${subject}”.`, context: "admin gate, after a shortlist: no letter went now; the References letter goes once the references are asked for and any first conversation is written up" }))
         : i18n._(msg({ message: `No letter went to ${first} with this step.`, context: "admin gate, after a press: the step sent no letter" }));
   }
 }
@@ -189,7 +189,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     letterAt: "references",
     told: (f) => {
       const told = byEmail(f, letter("references", f));
-      return [i18n._(msg({ message: `${told}, when References and proposal starts`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the next stage starts" }))];
+      return [i18n._(msg({ message: `${told}, once the references are asked for and any first conversation is written up`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up" }))];
     },
   },
   {

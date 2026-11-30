@@ -14,10 +14,11 @@ import { inOrder, letterKindOf, type ApplicantTimeline, type TimelineActor, type
 import { answerOfPost } from "../../shared/letterAnswer";
 import { counterOfferOf } from "../../shared/counterOffer";
 import { kindOfRef } from "../../shared/applicationReview";
-import { openInviteId } from "../../shared/openProposalDecide";
+import { OPEN_INVITE_PREFIX, openInviteId, proposalOfInvite } from "../../shared/openProposalDecide";
 import { readOpenProposal } from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import * as reads from "../repos/applicantTimeline";
+import * as cards from "../repos/gateCards";
 
 export interface TimelineDeps {
   getPool(): Pool;
@@ -46,6 +47,17 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     ids.push(who);
   };
   let first: string | null = null;
+  /** The terms' revisions (who offered them) and the applicant's replies, from a counter offer kept on the application. */
+  const terms = (raw: unknown) => {
+    const co = counterOfferOf(raw);
+    for (const r of co?.revisions ?? []) {
+      if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
+      const who = person(r.byId || null);
+      push({ at: new Date(r.at).toISOString(), event: "terms_offered", actor: who.actor, by: null, n: r.n }, who.id);
+    }
+    const replyTimes = Array.from(new Set(Object.values(co?.replies ?? {}).map((x) => x?.at).filter((a): a is string => !!a && !Number.isNaN(Date.parse(a)))));
+    for (const a of replyTimes) push({ at: new Date(a).toISOString(), event: "terms_answered", actor: "applicant", by: null });
+  };
 
   if (kind === "open") {
     const p = await readOpenProposal(pool, ref);
@@ -56,14 +68,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     // Each refinement keeps the earlier words with the time they were replaced (applicantOnboarding refineProposal).
     const versions = Array.isArray(body.proposalVersions) ? (body.proposalVersions as Array<{ at?: unknown }>) : [];
     for (const v of versions) if (typeof v?.at === "string" && !Number.isNaN(Date.parse(v.at))) push({ at: new Date(v.at).toISOString(), event: "refined", actor: "applicant", by: null });
-    const co = counterOfferOf(body.counterOffer);
-    for (const r of co?.revisions ?? []) {
-      if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
-      const who = person(r.byId || null);
-      push({ at: new Date(r.at).toISOString(), event: "terms_offered", actor: who.actor, by: null, n: r.n }, who.id);
-    }
-    const replyTimes = Array.from(new Set(Object.values(co?.replies ?? {}).map((x) => x?.at).filter((a): a is string => !!a && !Number.isNaN(Date.parse(a)))));
-    for (const a of replyTimes) push({ at: new Date(a).toISOString(), event: "terms_answered", actor: "applicant", by: null });
+    terms(body.counterOffer);
     for (const a of await reads.consentAnswersFor(pool, ref)) {
       const who = person(a.by);
       push({ at: iso(a.at), event: a.answer === "object" ? "objected" : "consented", actor: who.actor, by: null }, who.id);
@@ -73,6 +78,10 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
       const who = person(inv.by);
       push({ at: iso(inv.madeAt), event: "invitation_made", actor: who.actor, by: null }, who.id);
       if (inv.usedAt) push({ at: iso(inv.usedAt), event: "invitation_used", actor: "applicant", by: null });
+      // Once a member, the same person's own applications for roles: the story carries on at their own card (U9).
+      if (inv.usedAt && inv.usedBy) {
+        for (const m of await reads.memberApplicationsOf(pool, inv.usedBy)) push({ at: iso(m.at), event: "applied_as_member", actor: "applicant", by: null, other: m.id });
+      }
     }
   } else {
     const m = (await reads.memberApplicationFor(pool, ref)) ?? (await reads.memberApplicationFor(pool, ref.slice(3)));
@@ -81,6 +90,17 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     const byThem = m.proposedBy === m.candidate;
     const who = byThem ? { actor: "applicant" as const, id: undefined } : person(m.proposedBy);
     push({ at: iso(m.createdAt), event: "submitted", actor: who.actor, by: null }, who.id);
+    terms(m.counterOffer);
+    // Arrived through the open door: the proposal whose invitation this candidate used, where the story began (U9).
+    const origin = await reads.openInvitationUsedBy(pool, m.candidate, OPEN_INVITE_PREFIX);
+    const from = origin ? proposalOfInvite(origin.inviteId) : null;
+    if (origin && from && kindOfRef(from) === "open" && (await readOpenProposal(pool, from))) {
+      push({ at: iso(origin.usedAt), event: "came_by_proposal", actor: "applicant", by: null, other: from });
+    }
+    // Each seat as it began (U8). A seating renewed by this application began before it was written, and is left out.
+    for (const b of await reads.seatsBegunFor(pool, m.id)) {
+      if (b.at.getTime() >= m.createdAt.getTime()) push({ at: iso(b.at), event: "seat_began", actor: "applicant", by: null, ...(b.role ? { role: b.role } : {}) });
+    }
     if (m.decidedAt) {
       const event = m.status === "adopted" ? "adopted" : m.status === "withdrawn" ? "withdrawn" : m.status === "not-adopted" ? "declined" : null;
       if (event) {
@@ -150,6 +170,12 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
         break;
       }
+      case "to_village":
+        push({ at, event: "put_to_vote", actor: by.actor, by: null }, by.id);
+        break;
+      case "ref_claimed":
+        push({ at, event: "reference_claimed", actor: by.actor, by: null }, by.id);
+        break;
       case "reissued":
         push({ at, event: "invitation_remade", actor: by.actor, by: null }, by.id);
         break;
@@ -196,10 +222,26 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
 
   // ── The card: votes (with their direction, only for readers who see totals) and comments ──
   if (opts.withVotes) {
-    for (const v of await reads.votesFor(pool, ref)) {
-      const who = person(v.by);
-      push({ at: iso(v.at), event: "voted", actor: who.actor, by: null, vote: v.vote > 0 ? "up" : "down" }, who.id);
+    // Each change to a vote, from its history (0451): cast, changed, withdrawn. A vote older than that history stands as
+    // it is now, once, at its own time.
+    const history = await cards.voteHistoryOf(pool, ref);
+    const withHistory = new Set(history.map((h) => h.by));
+    const dir = (v: number | null) => (v == null ? {} : { vote: v > 0 ? ("up" as const) : ("down" as const) });
+    for (const h of history) {
+      const who = person(h.by);
+      const event = h.action === "cast" ? "voted" : h.action === "changed" ? "vote_changed" : "vote_withdrawn";
+      push({ at: iso(h.at), event, actor: who.actor, by: null, ...(h.action === "withdrawn" ? {} : dir(h.vote)) }, who.id);
     }
+    for (const v of await reads.votesFor(pool, ref)) {
+      if (withHistory.has(v.by)) continue;
+      const who = person(v.by);
+      push({ at: iso(v.at), event: "voted", actor: who.actor, by: null, ...dir(v.vote) }, who.id);
+    }
+  }
+  // A comment or a conversation note taken off: by whom and when, never what it said (0451).
+  for (const r of await cards.removalsOf(pool, ref)) {
+    const who = person(r.by);
+    push({ at: iso(r.at), event: r.kind === "comment" ? "comment_removed" : "note_removed", actor: who.actor, by: null }, who.id);
   }
   for (const c of await reads.commentTimesFor(pool, ref)) {
     const who = person(c.by);
@@ -217,5 +259,8 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   const ordered = inOrder(named);
   const start = ordered.findIndex((e) => e.event === "submitted");
   if (start > 0) ordered.unshift(...ordered.splice(start, 1));
+  // A member who came in by an open proposal: that is where the story began, before this application (U9).
+  const began = ordered.findIndex((e) => e.event === "came_by_proposal");
+  if (began > 0) ordered.unshift(...ordered.splice(began, 1));
   return { ref, first, entries: ordered };
 }

@@ -24,3 +24,18 @@ describe("the voice button's copies of the shared voice contract", () => {
     for (const type of ["audio/webm;codecs=opus", "audio/mp4", "audio/MP4", "audio/aac", "audio/ogg;codecs=opus", ""]) expect(fileEndingOf(type)).toBe(voiceKindOfType(type));
   });
 });
+
+describe("the estimate said while a take is written down (upgrade 4, 30 Nov 2026)", () => {
+  it("is an upper bound from the measured fifth of the take, said only once the wait needs words", async () => {
+    const { writingEstimateSeconds } = await import("./dictation");
+    // Measured on the server's own Whisper: 11 s took 3.4 s, 60 s 10.2 s, 120 s 21.6 s, 290 s 58.4 s.
+    expect(writingEstimateSeconds(11)).toBeNull();
+    expect(writingEstimateSeconds(30)).toBe(8);
+    expect(writingEstimateSeconds(60)).toBe(14);
+    expect(writingEstimateSeconds(120)).toBe(26);
+    expect(writingEstimateSeconds(290)).toBe(60);
+    for (const [take, took] of [[60, 10.2], [120, 21.6], [290, 58.4]]) expect(writingEstimateSeconds(take)!).toBeGreaterThanOrEqual(took);
+    expect(writingEstimateSeconds(0)).toBeNull();
+    expect(writingEstimateSeconds(Number.NaN)).toBeNull();
+  });
+});

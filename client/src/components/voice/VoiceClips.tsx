@@ -29,7 +29,7 @@ import { Circle, Square, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { HINT } from "@/components/journey/look";
 import { DEFAULT_CLIP_LIMITS, VOICE_CLIPS_PER_ANSWER, isClipField, voiceLength, type VoiceClipLimits } from "@shared/voiceNotes";
-import { clipsFullHereWords, clipsFullWords, voiceWord } from "@/components/fireflyPath/applyWordsT";
+import { clipsFullHereWords, clipsFullWords, noWordsLine, voiceWord } from "@/components/fireflyPath/applyWordsT";
 import { useVoiceRecorder, voiceSupport } from "./useVoiceRecorder";
 import { forField } from "@/components/form/fieldName";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
@@ -78,14 +78,14 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
   const ctx = useContext(Clips);
   const { t } = useLingui();
   const [support] = useState(voiceSupport);
-  // The server writes the clip down: no browser engine on the same microphone while it records.
+  // Live words beside the clip, replaced by the server's when it writes the clip down (the lead, 30 Nov 2026).
   const serverWrites = useServerWritesDown();
   const recorder = useVoiceRecorder((take) => {
     if (!ctx) return;
     if (take.words) onWords(take.words);
     // A new clip joins the ones already beside this answer (the lead, 28 Nov 2026); none is replaced.
     ctx.setVoice((v) => ({ ...v, clips: [...v.clips, { field, blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }] }));
-  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds, { words: !serverWrites });
+  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds);
   if (!ctx || !support.record || ctx.limits.max <= 0 || !isClipField(field)) return null;
 
   const mine = ctx.voice.clips.filter((c) => c.field === field);
@@ -162,7 +162,11 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
         </p>
       )}
       {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground">{recorder.live}</p>}
-      {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{recorder.engine ? voiceWord("noTranscribe") : voiceWord("noEngine")}</p>}
+      {recorder.deadMic ? (
+        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{voiceWord("deadMic")}</p>
+      ) : recorder.noWords ? (
+        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{noWordsLine(recorder, serverWrites)}</p>
+      ) : null}
       {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{problem}</p>}
       {/* Before the first clip: the AI line and its switch, where the page names this answer (VoiceStepMore.tsx). */}
       {!recorder.recording && !mine.length && (

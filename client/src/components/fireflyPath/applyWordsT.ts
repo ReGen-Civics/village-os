@@ -24,7 +24,7 @@ type StaticKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T
 /** The voice lines an applicant reads, by their key in VOICE_WORDS. */
 export type VoiceKey = Extract<
   StaticKeys<typeof VOICE_WORDS>,
-  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing" | "heardHintServer" | "keepWarn" | "keepThem" | "uncheckAnyway"
+  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing" | "liveNone" | "liveStopped" | "deadMic" | "heardHintServer" | "keepWarn" | "keepThem" | "uncheckAnyway"
 >;
 
 const VOICE: Record<VoiceKey, MessageDescriptor> = {
@@ -59,11 +59,24 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   emptyTake: msg({ message: "No sound reached the recording, so there is nothing to keep. Check that your microphone is on, then record again.", context: "voice invite" }),
   cantPlay: msg({ message: "This browser can't play the recording back here. It is still kept, and it goes with your application when you tick below. You can save a copy to this device.", context: "voice invite" }),
   saveCopy: msg({ message: "Save a copy", context: "voice invite: download the recording" }),
+  liveNone: msg({ message: "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop.", context: "voice note, live words" }),
+  deadMic: msg({ message: "We hear no sound from your microphone. Check that it is on and is the one your browser uses.", context: "voice note, live words" }),
+  liveStopped: msg({ message: "Live words stopped so your recording comes through clearly. Keep talking: your words appear when you stop.", context: "voice note, live words" }),
   heardNothing: msg({ message: "Your browser didn't write any words down this time. Type a few lines about what you said, or leave this empty: your recording is enough.", context: "voice invite" }),
 };
 
 /** One voice line in the reader's language. */
 export const voiceWord = (key: VoiceKey, i18n: I18n = appI18n): string => i18n._(VOICE[key]);
+
+/**
+ * What a voice card or clip says when no live words come, true for its path: where the village's server writes the
+ * take down, that the words come when they stop (or that live words were stopped so the take came through); where the
+ * browser's engine is all there is, the old lines.
+ */
+export function noWordsLine(recorder: { starved: boolean; engine: boolean }, serverWrites: boolean, i18n: I18n = appI18n): string {
+  if (serverWrites) return recorder.starved ? voiceWord("liveStopped", i18n) : voiceWord("liveNone", i18n);
+  return recorder.engine ? voiceWord("noTranscribe", i18n) : voiceWord("noEngine", i18n);
+}
 
 /** "You've recorded 12 clips, the most one application holds…" (VOICE_WORDS.clipsFull). */
 export const clipsFullWords = (max: number, i18n: I18n = appI18n): string =>

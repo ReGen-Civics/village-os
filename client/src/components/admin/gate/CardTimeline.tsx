@@ -15,6 +15,7 @@ import "./gate.css";
 import { useCallback, useState, type MouseEvent } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
 
 type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
@@ -94,9 +95,11 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
         const count = e.count ?? 0;
         return count ? t({ message: `${name} gave ${count} references.`, context: "admin gate story" }) : t({ message: `${name} gave their references.`, context: "admin gate story" });
       },
+      reference_claimed: () => t({ message: `${by} took a reference to follow up.`, context: "admin gate story" }),
       reference_followed_up: () => t({ message: `${by} followed up a reference.`, context: "admin gate story" }),
       refined: () => t({ message: `${name} refined their proposal.`, context: "admin gate story" }),
       sent_to_circle: () => (e.actor === "applicant" ? t({ message: `${name} sent the proposal to the circle.`, context: "admin gate story" }) : t({ message: `${by} sent the proposal to the circle.`, context: "admin gate story" })),
+      put_to_vote: () => t({ message: `${by} put the application to the village vote.`, context: "admin gate story" }),
       consent_asked: () => t({ message: "The circle was asked to consent.", context: "admin gate story" }),
       consented: () => t({ message: `${by} consented.`, context: "admin gate story" }),
       objected: () => t({ message: `${by} objected.`, context: "admin gate story" }),
@@ -109,6 +112,12 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),
       invitation_made: () => t({ message: `${by} made ${name}'s invitation.`, context: "admin gate story" }),
       invitation_remade: () => t({ message: `${by} made ${name}'s invitation again.`, context: "admin gate story" }),
+      seat_began: () =>
+        e.role
+          ? t({ message: `${name} took up the ${e.role} role.`, context: "admin gate story, a role began on its first day" })
+          : t({ message: `${name} took up a role.`, context: "admin gate story, a role began on its first day, role not known" }),
+      applied_as_member: () => t({ message: `${name}, now a member, applied for roles.`, context: "admin gate story, links to the member's own application" }),
+      came_by_proposal: () => t({ message: `${name} came in through an open proposal, where this story began.`, context: "admin gate story, links to the open proposal the member arrived by" }),
       invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),
       letter: () => {
         const kind = LETTER[e.letter ?? "other"];
@@ -118,7 +127,11 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
         return t({ message: `Letter to ${name} (${kind}): not sent.`, context: "admin gate story, a letter that did not go" });
       },
       voted: () => (e.vote === "down" ? t({ message: `${by} voted down.`, context: "admin gate story" }) : t({ message: `${by} voted up.`, context: "admin gate story" })),
+      vote_changed: () => (e.vote === "down" ? t({ message: `${by} changed their vote to down.`, context: "admin gate story" }) : t({ message: `${by} changed their vote to up.`, context: "admin gate story" })),
+      vote_withdrawn: () => t({ message: `${by} took their vote off.`, context: "admin gate story" }),
       commented: () => t({ message: `${by} commented on the card.`, context: "admin gate story" }),
+      comment_removed: () => t({ message: `${by} removed a comment from the card.`, context: "admin gate story" }),
+      note_removed: () => t({ message: `${by} removed a conversation note.`, context: "admin gate story" }),
       cleared: () => t({ message: "The review's notes and scorecards were cleared, as the village keeps them only so long.", context: "admin gate story" }),
     };
     return SAY[e.event]();
@@ -168,6 +181,14 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
                 {entries.map((e, i) => (
                   <li key={`${e.event}-${e.at}-${i}`} className="gate-story-item" data-gate-story-event={e.event}>
                     <span className="gate-card-line">{fmt(e.at)}</span> <span>{say(e)}</span>
+                    {e.other ? (
+                      <>
+                        {" "}
+                        <a href={viewAddress("gate", "application", { id: e.other })} data-gate-story-other={e.other}>
+                          <Trans context="admin gate story, opens the same person's other application">Open it</Trans>
+                        </a>
+                      </>
+                    ) : null}
                   </li>
                 ))}
               </ol>
