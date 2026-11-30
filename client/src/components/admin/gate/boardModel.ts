@@ -13,8 +13,9 @@
  * (shared/proposalCompare.ts). boardModel.test.ts holds that no other client file makes an applicant total. Whether the
  * total also stands on the map's plaque or the Fire's pointer row is Rye's to say; until he does, it is the Gate's alone.
  *
- * What it never does: order a column by anything but the day each application arrived, read a score, a level or a gut
- * answer (the reads carry none), or mark anyone as first, top or best.
+ * What it never does: read a score, a level or a gut answer (the reads carry none), or mark anyone as first, top or
+ * best. Its columns are in arrival order; the board then orders each one by PEOPLE'S votes, ties in arrival order (the
+ * lead, 30 Nov 2026, layout B: "in vote order inside each column"), as its ranked list does.
  */
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { byArrival, type Chip, type ComingIn, type MemberChip } from "./comingInModel";
@@ -63,6 +64,27 @@ export function boardOf(m: ComingIn, role: string | null = null): Board {
     total: outside.length + members.length,
     roles,
   };
+}
+
+/** One role's section of the Roles tab (the lead, 30 Nov 2026, layout C): its cards, how many, and how many wait on the reader. */
+export interface RoleSection<T> {
+  /** The role's name, or null for the proposals that name no role (a conversation, or a role since removed). */
+  role: string | null;
+  cards: T[];
+  count: number;
+  waitsOnYou: number;
+}
+
+/**
+ * The Roles tab's sections: one per role, in the order given (the board's `roles`), then one for the proposals naming
+ * no role. A proposal for two roles stands in both sections, as it does on Coming in; the board's total still counts it
+ * once. The cards keep the order they are handed in (the board hands them in people's vote order). PURE.
+ */
+export function roleSectionsOf<T extends { roles: readonly string[]; yours: boolean }>(cards: readonly T[], roles: readonly string[]): RoleSection<T>[] {
+  const section = (role: string | null, mine: T[]): RoleSection<T> => ({ role, cards: mine, count: mine.length, waitsOnYou: mine.filter((c) => c.yours).length });
+  const out = roles.map((r) => section(r, cards.filter((c) => c.roles.includes(r))));
+  const none = cards.filter((c) => c.roles.length === 0);
+  return [...out, ...(none.length ? [section(null, none)] : [])].filter((s) => s.count > 0);
 }
 
 /** The step after this one, or null at the last. */

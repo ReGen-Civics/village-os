@@ -19,7 +19,7 @@
  * and nothing is sent before that press. An act that lets someone in or ends an application is never a move here: it is
  * done on the application's own page. The last step is not a drag.
  *
- * TWO VIEWS (Rye, 29 Nov 2026: "cards are ranked by vote ... and a separate kanban view to show all cards and where
+ * THE VIEWS (Rye, 29 Nov 2026: "cards are ranked by vote ... and a separate kanban view to show all cards and where
  * they're at in the process"): every card ranked by PEOPLE'S votes (shared/gateCards.ts), ties in arrival order; and
  * the kanban, each column in arrival order, with the drag and "Move to". Each card carries its step's tag, the
  * reader's own vote and the comments (CardVotes.tsx). A vote only sorts. No software scores, ranks, votes or suggests a
@@ -35,7 +35,7 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage } from "./boardModel";
+import { boardOf, mayDropOn, nextStage, roleSectionsOf } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
@@ -75,8 +75,12 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
   return out;
 }
 
-/** The two views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and where they're at in the process". */
-type View = "ranked" | "kanban";
+/**
+ * The views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and
+ * where they're at in the process". The one board (the lead, 30 Nov 2026) adds the Roles tab's sections (layout C):
+ * each role with how many are proposing and how many wait on you. Every tab opens on Ranked.
+ */
+type View = "ranked" | "roles" | "kanban";
 
 /** A move in hand: being checked, waiting on its one confirm, sending, or not a press from the board (and why). */
 type Move =
@@ -321,6 +325,17 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
+  // The Roles tab's sections (layout C), each in the same vote order; a proposal for two roles stands in both.
+  const sections = roleSectionsOf(ranked, board.roles);
+  // Kanban (layout B): each column, and the members' row, in people's vote order too, ties in arrival order.
+  const columns = board.columns.map((col) => ({ ...col, cards: rankedByVotes(col.cards, votes, byArrival) }));
+  const memberCards = rankedByVotes(board.members, votes, byArrival);
+  const cardOf = (c: Chip | MemberChip) =>
+    c.kind === "outside" ? (
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
+    ) : (
+      <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
+    );
 
   const onDrop = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
@@ -363,9 +378,21 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </p>
       ) : null}
 
+      {/* THE TABS (the lead, 30 Nov 2026): each kind of proposal in its own tab, with its count. Roles is the first;
+          Ventures, Questions, Investors and Joining join it as each one's source arrives. */}
+      <div className="gate-tabs" role="tablist" aria-label={t({ message: "Kinds of proposal", context: "admin gate board, the row of tabs" })}>
+        <button type="button" role="tab" aria-selected="true" className="gate-tab" data-gate-tab="roles">
+          <Trans context="admin gate board, the tab of proposals for a role">Roles</Trans>{" "}
+          <span className="gate-col-count" data-gate-tab-count={whole.total}>{whole.total}</span>
+        </button>
+      </div>
+
       <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
           <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
+        </button>
+        <button type="button" className="gate-retry" aria-pressed={view === "roles"} onClick={() => setView("roles")} data-gate-board-view="roles">
+          <Trans context="admin gate board, the view with a section for each role">By role</Trans>
         </button>
         <button type="button" className="gate-retry" aria-pressed={view === "kanban"} onClick={() => setView("kanban")} data-gate-board-view="kanban">
           <Trans context="admin gate board, the kanban view: every card in its step's column">Kanban</Trans>
@@ -410,18 +437,32 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       {view === "ranked" ? (
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
-          {ranked.map((c) =>
-            c.kind === "outside" ? (
-              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
-            ) : (
-              <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
-            ),
-          )}
+          {ranked.map(cardOf)}
         </ol>
+      ) : view === "roles" ? (
+        <div className="gate-role-sections" data-gate-role-sections="">
+          {sections.map((sec) => {
+            const id = `gate-role-${sec.role ?? "none"}`.replace(/[^a-zA-Z0-9-]/g, "-");
+            const n = sec.count;
+            const mine = sec.waitsOnYou;
+            return (
+              <section key={sec.role ?? ""} className="gate-band" data-gate-role-section={sec.role ?? ""} aria-labelledby={id}>
+                <h4 id={id} className="gate-col-head">
+                  <span>{sec.role ?? t({ message: "No role named", context: "admin gate board, the section of proposals that name no role" })}</span>{" "}
+                  <span className="gate-small">
+                    <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
+                    {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
+                  </span>
+                </h4>
+                <ol className="gate-ranked gate-ranked-two">{sec.cards.map(cardOf)}</ol>
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <>
         <ol className="gate-board" data-gate-board="">
-          {board.columns.map(({ stage, cards }) => {
+          {columns.map(({ stage, cards }) => {
             const n = cards.length;
             const name = stageWords[stage];
             return (
@@ -440,14 +481,14 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </ol>
 
         {read.membersOk ? (
-          board.members.length ? (
+          memberCards.length ? (
             <section className="gate-band" data-gate-board-members="" aria-labelledby="gate-board-members">
               <h4 id="gate-board-members" className="gate-col-head">
                 <span><Trans context="admin gate board, members applying for a role">Members proposing for a role</Trans></span>{" "}
-                <span className="gate-col-count" data-gate-col-count={board.members.length}>{board.members.length}</span>
+                <span className="gate-col-count" data-gate-col-count={memberCards.length}>{memberCards.length}</span>
               </h4>
               <ul className="gate-cards">
-                {board.members.map((m) => (
+                {memberCards.map((m) => (
                   <MemberCard key={m.ref} chip={m} door={door(m)} votes={votesOf(m.ref)} />
                 ))}
               </ul>
