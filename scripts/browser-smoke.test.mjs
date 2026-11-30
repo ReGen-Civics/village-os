@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { DEFAULT_ROUTES, applyBoxProblems, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs } from "./browser-smoke.mjs";
+import { DEFAULT_ROUTES, applyBoxProblems, checkGardenDoors, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs } from "./browser-smoke.mjs";
 
 const SMOKE = path.resolve(import.meta.dirname, "browser-smoke.mjs");
 let checks = 0;
@@ -163,6 +163,54 @@ if (havePlaywright) {
   uncovered.server.close();
   const noToken = await run(["--base-url", site.base, "--browsers", "chromium", "--routes", "/good", "--require-apply"], { SMOKE_TEST_TOKEN: "" });
   expect("--require-apply without a token fails", noToken.status === 1 && /SMOKE_TEST_TOKEN is not set/.test(noToken.out), noToken.out);
+
+  // A GARDEN WHOSE DOORS SEND THEMSELVES ON, the way the Greenhouse goes to ?place=greenhouse and then to
+  // &view=shelf. #2039's first run: WebKit at 1280, the step's goto back to the grounds "is interrupted by
+  // another navigation" to the place's redirect. Here each door pushes ?place=<key> and replaces itself with
+  // &view=x 400ms later, and the grounds answer after 1500ms, so a goto back is certainly still in flight
+  // when the redirect fires. The step must wait for the place to finish going there, and record where it went.
+  const GROUNDS = `<!doctype html><html><body style="margin:0">
+<form id="f"><input autocomplete="username"><input type="password" autocomplete="current-password"><button type="submit">Sign in</button></form>
+<div id="g" hidden>
+<div class="gd-place" data-place="a" style="position:absolute;left:100px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#3a5"></div></div>
+<div class="gd-place" data-place="b" style="position:absolute;left:400px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#a53"></div></div>
+</div>
+<script>
+const show = () => { document.getElementById("f").hidden = true; document.getElementById("g").hidden = false; };
+if (document.cookie.includes("in=1")) show();
+document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); document.cookie = "in=1; path=/"; show(); });
+for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("click", () => {
+  const k = s.parentElement.dataset.place;
+  history.pushState({}, "", "/admin?place=" + k);
+  setTimeout(() => location.replace("/admin?place=" + k + "&view=x"), 400);
+});
+</script></body></html>`;
+  const gardenServer = http.createServer((req, res) => {
+    const u = new URL(req.url, "http://fixture.invalid");
+    if (u.pathname !== "/admin") {
+      res.writeHead(404);
+      return res.end();
+    }
+    const place = u.searchParams.get("place");
+    if (place) {
+      res.writeHead(200, { "content-type": "text/html" });
+      // A fixed page: nothing from the request is written back into it.
+      return res.end("<!doctype html><title>A place</title><main>A place</main>");
+    }
+    setTimeout(() => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(GROUNDS);
+    }, 1500);
+  });
+  const gardenBase = await new Promise((resolve) => gardenServer.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${gardenServer.address().port}`)));
+  const pwm = process.env.PLAYWRIGHT_MODULE ? createRequire(import.meta.url)(path.resolve(process.env.PLAYWRIGHT_MODULE)) : createRequire(path.join(process.cwd(), "x.js"))("playwright");
+  const gb = await pwm.chromium.launch();
+  const doors = await checkGardenDoors(gb, { baseUrl: gardenBase, gardenAdmin: { email: "founder@village.example", password: "pw" }, requireGarden: true, timeoutMs: 20000, entrancePass: "fixture" }, undefined, "chromium", ["a", "b"]);
+  await gb.close();
+  gardenServer.close();
+  expect("a door whose place sends itself on is waited for, and the next goto back is never cut off by its redirect", doors.status === "passed", JSON.stringify(doors));
+  const opened = doors.rows.filter((r) => r.ok);
+  expect("each door is recorded where its place finished going, never half-way", opened.length === 4 && opened.every((r) => r.to === `/admin?place=${r.place}&view=x`), JSON.stringify(doors.rows));
 }
 
 site.server.close();
