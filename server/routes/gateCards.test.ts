@@ -387,6 +387,15 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(entries[2]).toMatchObject({ at: "2026-12-01T00:00:00.000Z", role: "Lead Steward", actor: "applicant" });
   });
 
+  it("U12: the cards read carries when each application last took a step, for the waiting filter, and nothing of the step", async () => {
+    const id = await confirmed("gc-last-step@example.test");
+    const steps = await q("SELECT MAX(stamped_at) AS at FROM application_steps WHERE application_ref = ?", [id]);
+    const read = await cards(MOD.id);
+    expect(read.status).toBe(200);
+    expect(read.body.lastStep[id]).toBe(new Date(steps[0].at).toISOString());
+    expect(Object.values(read.body.lastStep).every((v) => typeof v === "string")).toBe(true);
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);

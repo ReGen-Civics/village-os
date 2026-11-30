@@ -47,6 +47,12 @@ export async function commentCounts(db: Db): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [String(r.application_ref), Number(r.n)]));
 }
 
+/** When each application's review last took a step: its ref and the time. Only times; no step's kind or detail. */
+export async function lastStepTimes(db: Db): Promise<Map<string, Date>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT application_ref, MAX(stamped_at) AS at FROM application_steps GROUP BY application_ref");
+  return new Map(rows.map((r) => [String(r.application_ref), new Date(r.at)]));
+}
+
 export interface StoredComment {
   id: number;
   authorUserId: string;

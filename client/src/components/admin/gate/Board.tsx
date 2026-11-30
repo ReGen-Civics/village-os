@@ -37,7 +37,7 @@ import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
-import { rankedByVotes, type GateCardsRead } from "@shared/gateCards";
+import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
 import CardVotes from "./CardVotes";
 import CardTimeline from "./CardTimeline";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
@@ -88,6 +88,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
+  const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const words = {
@@ -231,7 +233,12 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     );
   }
 
-  const board = boardOf(read.model, role);
+  const whole = boardOf(read.model, role);
+  // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
+  const stamped = read.votes?.lastStep ?? {};
+  const keep = (c: Chip | MemberChip) => waiting === null || waitsOnMeLonger(c, stamped[c.ref], waiting, Date.now());
+  const board = waiting === null ? whole : { ...whole, columns: whole.columns.map((col) => ({ ...col, cards: col.cards.filter(keep) })), members: whole.members.filter(keep) };
+  const shown = waiting === null ? null : board.columns.reduce((n, col) => n + col.cards.length, 0) + board.members.length;
   const total = board.total;
   const pending = move;
   const votes = read.votes;
@@ -287,6 +294,21 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
             ))}
           </select>
         </label>
+      ) : null}
+
+      <label className="gate-filter">
+        <span><Trans context="admin gate board, the filter by how long a card has waited on the reader">Waits on me</Trans></span>
+        <select value={waiting ?? ""} onChange={(e) => setWaiting(e.target.value ? Number(e.target.value) : null)} data-gate-waiting-filter="">
+          <option value="">{t({ message: "Every card", context: "admin gate board, the waiting filter's all choice" })}</option>
+          {WAITING_DAYS.map((d) => (
+            <option key={d} value={d}>{t({ message: `For more than ${d} days`, context: "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this" })}</option>
+          ))}
+        </select>
+      </label>
+      {shown !== null ? (
+        <p className="gate-note" data-gate-waiting-shown={shown}>
+          {t({ message: `${shown} of ${total} wait on you for more than ${waiting} days since their last step. The order is still people's votes.`, context: "admin gate board, said while the waiting filter is on" })}
+        </p>
       ) : null}
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>

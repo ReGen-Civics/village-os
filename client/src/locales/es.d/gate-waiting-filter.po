@@ -1,0 +1,25 @@
+# Spanish for the Gate board's waiting filter (U12, 30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Gate board's waiting filter, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the filter by how long a card has waited on the reader"
+msgid "Waits on me"
+msgstr "Espera por mí"
+
+# needs-native-review: the Gate board's waiting filter, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the waiting filter's all choice"
+msgid "Every card"
+msgstr "Todas las tarjetas"
+
+# needs-native-review: the Gate board's waiting filter, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this"
+msgid "For more than {d} days"
+msgstr "Hace más de {d} días"
+
+# needs-native-review: the Gate board's waiting filter, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said while the waiting filter is on"
+msgid "{shown} of {total} wait on you for more than {waiting} days since their last step. The order is still people's votes."
+msgstr "{shown} de {total} esperan por ti hace más de {waiting} días desde su último paso. El orden sigue siendo el de los votos de las personas."
