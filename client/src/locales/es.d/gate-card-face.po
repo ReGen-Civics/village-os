@@ -1,0 +1,76 @@
+# Spanish for the Gate card's face: where they live, their years, living here (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, an answer the proposal was never asked"
+msgid "Not asked"
+msgstr "No se preguntó"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, where the applicant lives"
+msgid "Lives nearby"
+msgstr "Vive cerca"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, where the applicant lives"
+msgid "Planning to move nearby"
+msgstr "Planea mudarse cerca"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, where the applicant lives"
+msgid "Doesn't plan to live nearby"
+msgstr "No planea vivir cerca"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, would they live in the village"
+msgid "Would live here: yes"
+msgstr "Viviría aquí: sí"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, would they live in the village"
+msgid "Would live here: maybe later"
+msgstr "Viviría aquí: quizás más adelante"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, would they live in the village"
+msgid "Would live here: no"
+msgstr "Viviría aquí: no"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, years of experience"
+msgid "{YEARS_MAX} or more years"
+msgstr "{YEARS_MAX} años o más"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, years of experience"
+msgid "Under a year"
+msgstr "Menos de un año"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, years of experience"
+msgid "1 year"
+msgstr "1 año"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, years of experience"
+msgid "{n} years"
+msgstr "{n} años"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, a proposal from before the three questions"
+msgid "Where they live, years, living here: not asked"
+msgstr "Dónde vive, años, vivir aquí: no se preguntó"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, where they live, not asked"
+msgid "Where they live: {notAsked}"
+msgstr "Dónde vive: {notAsked}"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, years, not asked"
+msgid "Years: {notAsked}"
+msgstr "Años: {notAsked}"
+
+# needs-native-review: the Gate card's face, 30 Nov 2026
+msgctxt "admin gate card face, would live here, not asked"
+msgid "Would live here: {notAsked}"
+msgstr "Viviría aquí: {notAsked}"

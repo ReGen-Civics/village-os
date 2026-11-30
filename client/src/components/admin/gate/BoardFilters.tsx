@@ -41,8 +41,8 @@ export default function BoardFilters({ filters, setFilter, clear, stageWords, ci
   };
   const locationWords: Record<LocationChoice, string> = {
     nearby: t({ message: "Lives nearby", context: "admin gate board filters, where the applicant lives" }),
-    moving: t({ message: "Moving here", context: "admin gate board filters, where the applicant lives" }),
-    not_nearby: t({ message: "Not planning to", context: "admin gate board filters, where the applicant lives" }),
+    moving: t({ message: "Planning to move nearby", context: "admin gate board filters, where the applicant lives" }),
+    not_nearby: t({ message: "Doesn't plan to live nearby", context: "admin gate board filters, where the applicant lives" }),
   };
   const experienceWords: Record<ExperienceBand, string> = {
     "0-2": t({ message: "0 to 2 years", context: "admin gate board filters, years of experience" }),

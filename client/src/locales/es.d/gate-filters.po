@@ -52,8 +52,8 @@ msgstr "No"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 msgctxt "admin gate board filters, where the applicant lives"
-msgid "Moving here"
-msgstr "Se muda aquí"
+msgid "Planning to move nearby"
+msgstr "Planea mudarse cerca"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 msgctxt "admin gate board filters"
@@ -72,8 +72,8 @@ msgstr "De 6 a 10 años"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 msgctxt "admin gate board filters, where the applicant lives"
-msgid "Not planning to"
-msgstr "No lo planea"
+msgid "Doesn't plan to live nearby"
+msgstr "No planea vivir cerca"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 msgctxt "admin gate board filters, arrived"

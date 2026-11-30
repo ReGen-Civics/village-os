@@ -113,3 +113,8 @@
 .gate-filter-grid { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .gate-filter-tick { min-height: 2.75rem; }
 .gate-filter-tick > input { width: 1.25rem; height: 1.25rem; }
+
+/* The card's face (the lead, 30 Nov 2026): where they live, their years, whether they'd live here, as small chips. */
+.gate-face { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; }
+.gate-chip { display: inline-flex; align-items: center; padding: 0.0625rem 0.5rem; border-radius: 9999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.75rem; overflow-wrap: anywhere; }
+.gate-chip-quiet { color: var(--garden-ink-soft, var(--color-muted-foreground)); }

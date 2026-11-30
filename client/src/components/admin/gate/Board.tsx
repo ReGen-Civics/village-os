@@ -41,6 +41,7 @@ import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
 import BoardFilters from "./BoardFilters";
+import CardFace, { type CardFaceFacts } from "./CardFace";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
@@ -50,7 +51,7 @@ import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPo
 type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts> };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
-type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments">;
+type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
 const oneOf = <T extends string>(choices: readonly T[], v: unknown): T | null => (typeof v === "string" && (choices as readonly string[]).includes(v) ? (v as T) : null);
 function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
   const out = new Map<string, DeskFacts>();
@@ -65,6 +66,7 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
       referencesGiven: typeof row.referencesGiven === "boolean" ? row.referencesGiven : null,
       booked: typeof row.booked === "boolean" ? row.booked : null,
       location: oneOf(LOCATION_CHOICES, row.location?.choice),
+      place: typeof row.location?.place === "string" ? row.location.place : "",
       experienceYears: typeof row.experienceYears === "number" ? row.experienceYears : null,
       wouldLive: oneOf(WOULD_LIVE_CHOICES, row.wouldLive),
     });
@@ -314,6 +316,10 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const total = board.total;
   const pending = move;
   const votes = read.votes;
+  const faceOf = (ref: string): CardFaceFacts | null => {
+    const d = read.desk.get(ref);
+    return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive } : null;
+  };
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
@@ -408,7 +414,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {ranked.map((c) =>
             c.kind === "outside" ? (
-              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} still />
+              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
             ) : (
               <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
             ),
@@ -427,7 +433,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} />
                   ))}
                 </ul>
               </li>
@@ -469,7 +475,7 @@ const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
 type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void; /** A booking from the calendar was flagged (shared/calendarBooking.ts). */ calendarFlagged?: boolean };
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; still?: boolean }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -497,6 +503,8 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         {chip.arrived ? " · " : null}
         {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
       </p>
+      {/* Where they live, their years, whether they'd live here (the lead, 30 Nov 2026), for the people reviewing only. */}
+      <CardFace face={face} />
       {votes.calendarFlagged ? (
         <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
           <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>

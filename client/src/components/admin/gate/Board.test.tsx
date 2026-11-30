@@ -439,6 +439,22 @@ describe("people's votes, comments and the step's tag", () => {
     expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
   });
 
+  it("THE CARD'S FACE (the lead, 30 Nov 2026): where they live, their years, living here; an older proposal says not asked", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () =>
+      json({ proposals: DESK.proposals.map((p) => (p.id === "op-p3" ? { ...p, location: { choice: "moving", place: "San Isidro, Costa Rica" }, experienceYears: 7, wouldLive: "later" } : p)) });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const face = container.querySelector('[data-gate-card="op-p3"] [data-gate-face]')!;
+    expect(face.textContent).toContain("Planning to move nearby, San Isidro, Costa Rica");
+    expect(face.textContent).toContain("7 years");
+    expect(face.textContent).toContain("Would live here: maybe later");
+    expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-face]')!.textContent).toBe("Where they live, years, living here: not asked");
+    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default.
+    expect(container.querySelector("[data-gate-filter-location]")).not.toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]"))).toHaveLength(6);
+  });
+
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
