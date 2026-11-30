@@ -767,7 +767,7 @@ export const replyPromise = (moons: number, lang?: ApplicantLanguage): string =>
 
 // ── Updates about a proposal, to the person who made it ─────────────────────
 
-export type ApplicantUpdateKind = "confirmed" | "first_reply" | "conversation" | "consent" | "terms" | "adopted" | "declined" | "invited" | "not_invited" | "references";
+export type ApplicantUpdateKind = "confirmed" | "first_reply" | "conversation" | "consent" | "terms" | "adopted" | "declined" | "invited" | "not_invited" | "references" | "withdrawn";
 
 /** Kinds that go as an email as well as to the profile. The rest already have a letter of their own, so they only reach the profile. */
 export const UPDATE_EMAILS: Record<ApplicantUpdateKind, boolean> = {
@@ -783,6 +783,8 @@ export const UPDATE_EMAILS: Record<ApplicantUpdateKind, boolean> = {
   not_invited: false,
   // A shortlisted applicant is asked for references (shared/applicantOnboarding.ts): the form is on their status page, so the letter carries its link.
   references: true,
+  // The receipt for a withdrawal (the lead, 30 Nov 2026): one line, so the applicant has a record that it took.
+  withdrawn: true,
 };
 
 /** One update's title (the email's subject and the profile's headline) and its text. A decider's note rides under the text. */
@@ -823,6 +825,8 @@ export function applicantUpdate(
       return { title: u.notInvitedTitle(i.village), text: withNote(u.notInvited(roles)) };
     case "references":
       return { title: u.referencesTitle, text: body([u.references(roles)]) };
+    case "withdrawn":
+      return { title: u.withdrawnTitle, text: [w.hello(i.firstName), "", u.withdrawn(roles)].join("\n") };
   }
 }
 

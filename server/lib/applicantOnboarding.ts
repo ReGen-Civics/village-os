@@ -955,6 +955,9 @@ export async function withdrawApplication(deps: ReviewDeps, ref: string): Promis
   const at = deps.now();
   if (!(await proposals.withdrawForErasure(pool, ref, at))) return { ok: false, status: 409, error: "closed" };
   if ((await review.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) await review.stampStep(pool, { ref, kind: "decided", at, detail: { how: "withdrawn", byApplicant: true } });
+  // The one-line receipt (the lead, 30 Nov 2026), under a stable key, so a retried press sends nothing twice. Never
+  // fails the withdrawal: the teller logs its own faults.
+  await deps.tellApplicant?.(ref, "withdrawn");
   return { ok: true };
 }
 

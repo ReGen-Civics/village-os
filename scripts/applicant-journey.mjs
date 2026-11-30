@@ -299,7 +299,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           const stillOffered = (await sp.locator("[data-withdraw-open]").count()) > 0;
           record(p.label, "withdraw", stillOffered ? "failed" : "passed", `after withdrawing and a reload: "${after.h1}": ${after.text.slice(0, 200)}${stillOffered ? " (Withdraw is still offered)" : ""}`);
           const withdrawLetter = await waitForLetter(mail, who.email, (l) => /withdr|retir/i.test(`${l.subject}`), 4000);
-          record(p.label, "withdraw letter", "info", withdrawLetter ? `"${withdrawLetter.subject}"` : `no letter says the withdrawal was received (${lettersBefore} letter(s) to the address in all)`);
+          // One receipt (the lead, 30 Nov 2026).
+          record(p.label, "withdraw letter", withdrawLetter ? "passed" : "failed", withdrawLetter ? `"${withdrawLetter.subject}"` : `no letter says the withdrawal was received (${lettersBefore} letter(s) to the address in all)`);
         } finally {
           await fresh2.close().catch(() => {});
         }
