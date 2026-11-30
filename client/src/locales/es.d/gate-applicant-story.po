@@ -497,3 +497,33 @@ msgstr "{name} llegó por una propuesta abierta, donde empezó esta historia."
 msgctxt "admin gate story, opens the same person's other application"
 msgid "Open it"
 msgstr "Abrirla"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} changed their vote to down."
+msgstr "{by} cambió su voto a negativo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} changed their vote to up."
+msgstr "{by} cambió su voto a positivo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} took their vote off."
+msgstr "{by} retiró su voto."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} removed a comment from the card."
+msgstr "{by} quitó un comentario de la tarjeta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} removed a conversation note."
+msgstr "{by} quitó una nota de conversación."

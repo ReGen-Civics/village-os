@@ -168,7 +168,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     if (!w) return;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(404).json(NOT_HERE);
-    if (!(await repo.removeOwnComment(deps.getPool(), { ref: w.ref, id, userId: w.userId }))) return res.status(404).json(NOT_HERE);
+    if (!(await repo.removeOwnComment(deps.getPool(), { ref: w.ref, id, userId: w.userId, at: now() }))) return res.status(404).json(NOT_HERE);
     res.json({ success: true });
   });
 }

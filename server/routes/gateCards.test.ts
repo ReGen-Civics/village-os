@@ -401,6 +401,57 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);
   });
 
+  it("U3: the story keeps each change to a vote (cast, changed, taken off) for the team, and a pressed-again vote adds nothing", async () => {
+    const id = await confirmed("gc-vote-history@example.test");
+    await vote(id, "up", MOD.id);
+    await vote(id, "up", MOD.id);
+    await vote(id, "down", MOD.id);
+    await vote(id, "none", MOD.id);
+    await vote(id, "none", MOD.id);
+    expect(await q("SELECT action, vote FROM gate_card_vote_history WHERE application_ref = ? ORDER BY id", [id])).toEqual([
+      { action: "cast", vote: 1 },
+      { action: "changed", vote: -1 },
+      { action: "withdrawn", vote: null },
+    ]);
+    const team = ((await timeline(id, FOUNDER.id)).body.timeline.entries as any[]).filter((e) => /vot/.test(e.event));
+    expect(team.map((e) => [e.event, e.by, e.vote ?? null])).toEqual([
+      ["voted", "Mara", "up"],
+      ["vote_changed", "Mara", "down"],
+      ["vote_withdrawn", "Mara", null],
+    ]);
+    // Another card reader still sees no vote at all.
+    const other = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(other.some((e) => /vot/.test(e.event))).toBe(false);
+  });
+
+  it("U4: a removed comment says who removed it and when, never its words", async () => {
+    const id = await confirmed("gc-removed@example.test");
+    const made = await comment(id, "Words that go.", MOD.id);
+    expect(made.status).toBe(200);
+    const cid = made.body.comment?.id ?? made.body.id;
+    expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${cid}`, undefined, MOD.id)).status).toBe(200);
+    expect(await q("SELECT kind, removed_by FROM application_removals WHERE application_ref = ?", [id])).toEqual([{ kind: "comment", removed_by: MOD.id }]);
+    const entries = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(entries.find((e) => e.event === "comment_removed")).toMatchObject({ by: "Mara", actor: "person" });
+    expect(JSON.stringify(entries)).not.toContain("Words that go");
+  });
+
+  it("U3 and U4: the vote history and the removals go with the application's review, and with a member who is erased", async () => {
+    const id = await confirmed("gc-history-gone@example.test");
+    await vote(id, "up", MOD.id);
+    await vote(id, "up", FOUNDER.id);
+    const c = await comment(id, "To remove.", MOD.id);
+    await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.comment?.id ?? c.body.id}`, undefined, MOD.id);
+    const f = await comment(id, "Also to remove.", FOUNDER.id);
+    await call("DELETE", `/api/admin/gate-cards/${id}/comments/${f.body.comment?.id ?? f.body.id}`, undefined, FOUNDER.id);
+    await forgetMemberReview(pool, MOD.id, new Date());
+    expect(await q("SELECT user_id FROM gate_card_vote_history WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT removed_by FROM application_removals WHERE application_ref = ?", [id])).toEqual([{ removed_by: FOUNDER.id }]);
+    await clearReviewOf(pool, [id], new Date());
+    expect(await q("SELECT id FROM gate_card_vote_history WHERE application_ref = ?", [id])).toEqual([]);
+    expect(await q("SELECT id FROM application_removals WHERE application_ref = ?", [id])).toEqual([]);
+  });
+
   it("votes and comments go with the application's review, and with a member who is erased", async () => {
     const id = await confirmed("gc-gone@example.test");
     await vote(id, "up", MOD.id);

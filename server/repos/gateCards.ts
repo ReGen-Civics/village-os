@@ -1,6 +1,6 @@
 /**
  * `gate_card_votes` and `gate_card_comments` (0447): people's votes and notes on the Gate's
- * cards. Every statement the two tables run lives here. The rules are shared/gateCards.ts; the door is
+ * cards; `gate_card_vote_history` and `application_removals` (0451): how the votes changed, and what was taken off. Every statement the two tables run lives here. The rules are shared/gateCards.ts; the door is
  * server/routes/gateCards.ts. Raw SQL only.
  *
  * NOTHING HERE IS READ BY A MODEL OR BY ANY STEP OF THE PROCESS: a vote sorts the board and does nothing else.
@@ -10,16 +10,48 @@ import type { StoredVote } from "../../shared/gateCards";
 
 type Db = Pool | PoolConnection;
 
-/** One person's vote on one card: set, replaced (the unique key keeps one), or removed. */
+/**
+ * One person's vote on one card: set, replaced (the unique key keeps one), or removed. Each real change also writes one
+ * row of history (0451): `cast`, `changed` or `withdrawn`. Pressing the same vote again, or withdrawing none, writes none.
+ */
 export async function setVote(db: Db, i: { ref: string; userId: string; vote: StoredVote | null; at: Date }): Promise<void> {
+  const [had] = await db.query<RowDataPacket[]>("SELECT vote FROM gate_card_votes WHERE application_ref = ? AND user_id = ? LIMIT 1", [i.ref, i.userId]);
+  const before = had[0] ? Number(had[0].vote) : null;
   if (i.vote === null) {
     await db.query("DELETE FROM gate_card_votes WHERE application_ref = ? AND user_id = ?", [i.ref, i.userId]);
-    return;
+  } else {
+    await db.query(
+      "INSERT INTO gate_card_votes (application_ref, user_id, vote, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE vote = VALUES(vote), updated_at = VALUES(updated_at)",
+      [i.ref, i.userId, i.vote, i.at],
+    );
   }
-  await db.query(
-    "INSERT INTO gate_card_votes (application_ref, user_id, vote, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE vote = VALUES(vote), updated_at = VALUES(updated_at)",
-    [i.ref, i.userId, i.vote, i.at],
-  );
+  const action = i.vote === null ? (before === null ? null : "withdrawn") : before === null ? "cast" : before === i.vote ? null : "changed";
+  if (action) {
+    await db.query("INSERT INTO gate_card_vote_history (application_ref, user_id, action, vote, acted_at) VALUES (?,?,?,?,?)", [i.ref, i.userId, action, i.vote, i.at]);
+  }
+}
+
+export type VoteAction = "cast" | "changed" | "withdrawn";
+
+/** A card's vote history, oldest first: who, what, the vote after it, and when. */
+export async function voteHistoryOf(db: Db, ref: string): Promise<Array<{ by: string; action: VoteAction; vote: number | null; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT user_id, action, vote, acted_at FROM gate_card_vote_history WHERE application_ref = ? ORDER BY acted_at, id", [ref]);
+  return rows
+    .filter((r) => r.action === "cast" || r.action === "changed" || r.action === "withdrawn")
+    .map((r) => ({ by: String(r.user_id), action: r.action as VoteAction, vote: r.vote == null ? null : Number(r.vote), at: new Date(r.acted_at) }));
+}
+
+export type RemovedKind = "comment" | "note";
+
+/** That a comment or a conversation note was taken off, by whom and when. Never its words or file. */
+export async function recordRemoval(db: Db, i: { ref: string; kind: RemovedKind; by: string; at: Date }): Promise<void> {
+  await db.query("INSERT INTO application_removals (application_ref, kind, removed_by, removed_at) VALUES (?,?,?,?)", [i.ref, i.kind, i.by, i.at]);
+}
+
+/** The removals on one application, oldest first. */
+export async function removalsOf(db: Db, ref: string): Promise<Array<{ kind: RemovedKind; by: string; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT kind, removed_by, removed_at FROM application_removals WHERE application_ref = ? ORDER BY removed_at, id", [ref]);
+  return rows.filter((r) => r.kind === "comment" || r.kind === "note").map((r) => ({ kind: r.kind as RemovedKind, by: String(r.removed_by), at: new Date(r.removed_at) }));
 }
 
 export interface VoteTally {
@@ -70,10 +102,12 @@ export async function addComment(db: Db, i: { ref: string; userId: string; body:
   return Number(r.insertId);
 }
 
-/** A comment removed by the person who wrote it. True when one went. */
-export async function removeOwnComment(db: Db, i: { ref: string; id: number; userId: string }): Promise<boolean> {
+/** A comment removed by the person who wrote it. True when one went, and then its removal is recorded (0451). */
+export async function removeOwnComment(db: Db, i: { ref: string; id: number; userId: string; at?: Date }): Promise<boolean> {
   const [r] = await db.query<any>("DELETE FROM gate_card_comments WHERE id = ? AND application_ref = ? AND author_user_id = ?", [i.id, i.ref, i.userId]);
-  return Number(r.affectedRows) > 0;
+  const went = Number(r.affectedRows) > 0;
+  if (went) await recordRemoval(db, { ref: i.ref, kind: "comment", by: i.userId, at: i.at ?? new Date() });
+  return went;
 }
 
 /** Every vote and comment on these applications, deleted with their review. */
@@ -81,10 +115,14 @@ export async function deleteGateCardsOf(db: Db, refs: readonly string[]): Promis
   if (!refs.length) return;
   await db.query("DELETE FROM gate_card_votes WHERE application_ref IN (?)", [[...refs]]);
   await db.query("DELETE FROM gate_card_comments WHERE application_ref IN (?)", [[...refs]]);
+  await db.query("DELETE FROM gate_card_vote_history WHERE application_ref IN (?)", [[...refs]]);
+  await db.query("DELETE FROM application_removals WHERE application_ref IN (?)", [[...refs]]);
 }
 
 /** The votes and comments a member made, deleted when they are erased. */
 export async function forgetGateCardsBy(db: Db, userId: string): Promise<void> {
   await db.query("DELETE FROM gate_card_votes WHERE user_id = ?", [userId]);
   await db.query("DELETE FROM gate_card_comments WHERE author_user_id = ?", [userId]);
+  await db.query("DELETE FROM gate_card_vote_history WHERE user_id = ?", [userId]);
+  await db.query("DELETE FROM application_removals WHERE removed_by = ?", [userId]);
 }

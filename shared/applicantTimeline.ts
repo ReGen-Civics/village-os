@@ -57,7 +57,11 @@ export const TIMELINE_EVENTS = [
   "came_by_proposal",
   "letter",
   "voted",
+  "vote_changed",
+  "vote_withdrawn",
   "commented",
+  "comment_removed",
+  "note_removed",
   "cleared",
 ] as const;
 export type TimelineEvent = (typeof TIMELINE_EVENTS)[number];

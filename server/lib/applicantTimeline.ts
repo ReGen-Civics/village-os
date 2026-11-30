@@ -18,6 +18,7 @@ import { OPEN_INVITE_PREFIX, openInviteId, proposalOfInvite } from "../../shared
 import { readOpenProposal } from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import * as reads from "../repos/applicantTimeline";
+import * as cards from "../repos/gateCards";
 
 export interface TimelineDeps {
   getPool(): Pool;
@@ -221,10 +222,26 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
 
   // ── The card: votes (with their direction, only for readers who see totals) and comments ──
   if (opts.withVotes) {
-    for (const v of await reads.votesFor(pool, ref)) {
-      const who = person(v.by);
-      push({ at: iso(v.at), event: "voted", actor: who.actor, by: null, vote: v.vote > 0 ? "up" : "down" }, who.id);
+    // Each change to a vote, from its history (0451): cast, changed, withdrawn. A vote older than that history stands as
+    // it is now, once, at its own time.
+    const history = await cards.voteHistoryOf(pool, ref);
+    const withHistory = new Set(history.map((h) => h.by));
+    const dir = (v: number | null) => (v == null ? {} : { vote: v > 0 ? ("up" as const) : ("down" as const) });
+    for (const h of history) {
+      const who = person(h.by);
+      const event = h.action === "cast" ? "voted" : h.action === "changed" ? "vote_changed" : "vote_withdrawn";
+      push({ at: iso(h.at), event, actor: who.actor, by: null, ...(h.action === "withdrawn" ? {} : dir(h.vote)) }, who.id);
     }
+    for (const v of await reads.votesFor(pool, ref)) {
+      if (withHistory.has(v.by)) continue;
+      const who = person(v.by);
+      push({ at: iso(v.at), event: "voted", actor: who.actor, by: null, ...dir(v.vote) }, who.id);
+    }
+  }
+  // A comment or a conversation note taken off: by whom and when, never what it said (0451).
+  for (const r of await cards.removalsOf(pool, ref)) {
+    const who = person(r.by);
+    push({ at: iso(r.at), event: r.kind === "comment" ? "comment_removed" : "note_removed", actor: who.actor, by: null }, who.id);
   }
   for (const c of await reads.commentTimesFor(pool, ref)) {
     const who = person(c.by);

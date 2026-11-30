@@ -127,7 +127,11 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
         return t({ message: `Letter to ${name} (${kind}): not sent.`, context: "admin gate story, a letter that did not go" });
       },
       voted: () => (e.vote === "down" ? t({ message: `${by} voted down.`, context: "admin gate story" }) : t({ message: `${by} voted up.`, context: "admin gate story" })),
+      vote_changed: () => (e.vote === "down" ? t({ message: `${by} changed their vote to down.`, context: "admin gate story" }) : t({ message: `${by} changed their vote to up.`, context: "admin gate story" })),
+      vote_withdrawn: () => t({ message: `${by} took their vote off.`, context: "admin gate story" }),
       commented: () => t({ message: `${by} commented on the card.`, context: "admin gate story" }),
+      comment_removed: () => t({ message: `${by} removed a comment from the card.`, context: "admin gate story" }),
+      note_removed: () => t({ message: `${by} removed a conversation note.`, context: "admin gate story" }),
       cleared: () => t({ message: "The review's notes and scorecards were cleared, as the village keeps them only so long.", context: "admin gate story" }),
     };
     return SAY[e.event]();
