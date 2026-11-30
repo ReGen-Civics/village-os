@@ -50,7 +50,7 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   },
   "consent.trial": {
     label: msg({ message: "Consent between meetings runs as a trial", context: "game variable consent.trial, label" }),
-    description: msg({ message: "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, outcomes) and every page and record says nothing binds yet. Off, the outcomes are the circle's decisions. Switch it off when the circle is ready.", context: "game variable consent.trial, description" }),
+    description: msg({ message: "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, results) and every page and record says nothing binds yet. Off, the results are the circle's decisions. Switch it off when the circle is ready.", context: "game variable consent.trial, description" }),
   },
   "consent.window_hours": {
     label: msg({ message: "Hours the anchor circle has to answer a proposal", context: "game variable consent.window_hours, label" }),

@@ -10,7 +10,7 @@ msgstr "El consentimiento entre reuniones funciona como prueba"
 
 # needs-native-review: circle consent dials, 30 Nov 2026
 msgctxt "game variable consent.trial, description"
-msgid "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, outcomes) and every page and record says nothing binds yet. Off, the outcomes are the circle's decisions. Switch it off when the circle is ready."
+msgid "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, results) and every page and record says nothing binds yet. Off, the results are the circle's decisions. Switch it off when the circle is ready."
 msgstr "Activado, las propuestas enviadas al círculo ancla para consentimiento funcionan por completo (consultas, avisos, tareas, respuestas, resultados) y cada página y registro dice que todavía nada obliga. Desactivado, los resultados son las decisiones del círculo. Desactívelo cuando el círculo esté listo."
 
 # needs-native-review: circle consent dials, 30 Nov 2026
