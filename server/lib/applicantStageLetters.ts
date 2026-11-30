@@ -18,7 +18,7 @@
  */
 import type { PostResult } from "../../shared/comms/contracts";
 import { greetingName } from "../../shared/openProposalDecide";
-import { FINAL_CALL_ROLE_VARIABLE, FOLLOWUP_ROLE_VARIABLE, mayGoToCircle, trackStates } from "../../shared/applicantOnboarding";
+import { FINAL_CALL_ROLE_VARIABLE, FOLLOWUP_ROLE_VARIABLE, mayBookOf, mayGoToCircle, trackStates } from "../../shared/applicantOnboarding";
 import { bookingNudgeKey, bookingNudgeLetter, stageLetter, stageLetterKey, STAGE_LETTER_STAGES, type StageLetterKind, type StageLetterStage } from "../../shared/applicantStageLetters";
 import { finalFreezes, mayRefine } from "../../shared/proposalRefine";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
@@ -291,7 +291,8 @@ export async function openBookingLinks(pool: Pool, ref: string, lang: ApplicantL
 export async function receivedNextLines(pool: Pool, ref: string, lang: ApplicantLanguage): Promise<string[]> {
   const w = wordsIn(lang);
   const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && !i.final);
-  if (open) {
+  // Before a person's yes there is nothing to book (the lead, 30 Nov 2026; `mayBookOf`): the letter says our review comes next.
+  if (open && mayBookOf(await review.stepsOf(pool, ref))) {
     const step = await stepBookingOf(pool, ref, open.roleId);
     const links = bookingLinksText(step.links);
     // Nothing to book yet: they write with times, so "you book the time" is not said beside it (QA round 5).
@@ -313,6 +314,8 @@ export async function tellBookingNudge(deps: TellDeps, ref: string, interviewId:
     const iv = (await review.interviewsOf(pool, ref)).find((i) => i.id === interviewId);
     if (!iv || iv.state !== "open") return false;
     const step = await stepBookingOf(pool, ref, iv.roleId);
+    // No link, no reminder to book: before a shortlist the step has none (`mayBookOf`).
+    if (!step.links.length) return false;
     const words = bookingNudgeLetter({ firstName: greetingName(p.name), role: step.label, links: step.links.map((l) => l.url), statusLink: await statusLinkFor(deps, ref), lang: languageOf(p) });
     const name = greetingName(p.name);
     const bookNow = wordsIn(languageOf(p)).status.booking.bookNow(step.label);

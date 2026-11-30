@@ -31,6 +31,8 @@ import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { VoiceDrafting } from "./VoiceDrafts";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 import { useServerWritesDown } from "./voiceWriteDownStore";
+import { APPLICATION_WORDS_PATH } from "@/components/form/dictation";
+import { speechLang } from "@/lib/speechLang";
 /** The page mounts the clips beside its answers from here too (components/voice/VoiceClips.tsx). */
 export { VoiceClipsProvider } from "./VoiceClips";
 export { useAskBeforeLeaving } from "./useVoiceRecorder";
@@ -164,7 +166,8 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
   const serverWrites = useServerWritesDown();
   // The warning before the keep tick comes off (Rye, 30 Nov 2026).
   const [offered, setOffered] = useState(false);
-  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS);
+  // While the server writes takes down by itself, the take goes in pieces as it records (components/form/dictationPieces.ts).
+  const recorder = useVoiceRecorder(took, VOICE_NOTE_MAX_SECONDS, { pieces: serverWrites ? { path: APPLICATION_WORDS_PATH, link: drafting?.link, kind: "take", lang: speechLang() } : null });
   // The live region speaks at the start, at the near-end warning and at the stop, never the running time (a11y sweep P2-10).
   const wasRecording = useRef(false);
   const [stopped, setStopped] = useState(false);

@@ -473,6 +473,9 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       await q("UPDATE org_roles SET booking_url = ? WHERE id = ?", ["https://calendar.example.test/channel", roleA]);
       try {
         const { id, confirm } = await confirmed("booklink@example.test");
+        // Booking links reach an applicant only after a shortlist's yes (the lead, 30 Nov 2026).
+        expect((await call("GET", `/api/application-status/${id}?token=${new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token")}`, undefined, null)).body.status.bookNow?.links ?? []).toEqual([]);
+        await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'shortlist', '', NOW(3), ?)", [id, JSON.stringify({ answer: "yes" })]);
         const token = new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token");
         const first = await call("GET", `/api/application-status/${id}?token=${token}`, undefined, null);
         // By the role only (the lead, 27 Nov 2026: "Just the Role"): no holder's name rides on the label.
@@ -527,6 +530,9 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         await saveLink(IA.id, IA_LINK);
         await saveLink(IB.id, IB_LINK);
         const { id, confirm } = await confirmed("ownlink@example.test");
+        // Booking links reach an applicant only after a shortlist's yes (the lead, 30 Nov 2026).
+        expect((await call("GET", `/api/application-status/${id}?token=${new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token")}`, undefined, null)).body.status.bookNow?.links ?? []).toEqual([]);
+        await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'shortlist', '', NOW(3), ?)", [id, JSON.stringify({ answer: "yes" })]);
         const token = new URL(`${ORIGIN}${confirm.statusPath}`).searchParams.get("token");
         const status = async () => (await call("GET", `/api/application-status/${id}?token=${token}`, undefined, null)).body.status;
         // 1. The role's own link, set by the village for this step, beats a holder's (the lead, 27 Nov 2026: "Just the Role").
@@ -543,8 +549,10 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         // The gut check never reaches the applicant's page by the emailed link either.
         expect(JSON.stringify(await status())).not.toContain("hard to read");
         expect(JSON.stringify(await status())).not.toContain("unsure");
-        const letter = state.sent.slice(sentBefore).find((m) => m.text.includes("Data Role"));
-        expect(letter?.text).toContain(`a conversation with Data Role. Book a time with Data Role: ${IB_LINK}`);
+        // Shortlisted, the next conversation's link rides on the References letter, which waits for the ask (QA round 5).
+        expect((await call("POST", `/api/governance/applications/${id}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
+        const letter = state.sent.slice(sentBefore).find((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`);
+        expect(letter?.text).toContain(`Data Role: ${IB_LINK}`);
         expect(letter?.text).not.toContain(IB.email);
         expect(letter?.text).not.toContain("Ivo");
         expect((await status()).bookNow).toEqual({ role: "Data Role", label: "Data Role", url: IB_LINK, links: [{ who: null, url: IB_LINK }], booked: null, zone: expect.any(String) });

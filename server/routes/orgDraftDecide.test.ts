@@ -85,10 +85,10 @@ async function guard(req: any, res: any, cap: Capability, refusal?: { status: nu
   return false;
 }
 
-async function call(method: string, route: string, user: string, body?: unknown) {
+async function call(method: string, route: string, user: string, body?: unknown, extra: Record<string, string> = {}) {
   const r = await fetch(base + route, { // module-review-ok: the test client dialling its own server on localhost
     method,
-    headers: { "Content-Type": "application/json", "x-user": user },
+    headers: { "Content-Type": "application/json", "x-user": user, ...extra },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: r.status, json: (await r.json().catch(() => null)) as any };
@@ -572,6 +572,50 @@ describe.skipIf(!configured)("org.decide: who adopts a reorganisation", () => {
       const d = await makeDraft();
       expect((await call("POST", `/api/org/drafts/${d.id}/publish-by-power`, "admin-1")).status).toBe(409);
       expect((await call("POST", `/api/org/drafts/${d.id}/publish-by-power`, "holder-1")).status).toBe(200);
+    });
+  });
+
+  describe("publishing is a person's press (the lead, 30 Nov 2026)", () => {
+    const CONNECTOR = { "x-village-connector": "1" };
+
+    it("refuses the connector at both publish doors and the arrangement door, and publishes nothing", async () => {
+      holders = new Set(["holder-1"]);
+      const d = await makeDraft();
+      const byPower = await call("POST", `/api/org/drafts/${d.id}/publish-by-power`, "holder-1", undefined, CONNECTOR);
+      expect(byPower.status).toBe(403);
+      expect(byPower.json.error).toBe("person_only");
+      const admin = await call("POST", `/api/admin/org/drafts/${d.id}/publish`, "admin-1", undefined, CONNECTOR);
+      expect(admin.status).toBe(403);
+      expect(admin.json.error).toBe("person_only");
+      const arranged = await call("POST", "/api/org/arrangements", "holder-1", { moves: [] }, CONNECTOR);
+      expect(arranged.status).toBe(403);
+      expect(arranged.json.error).toBe("person_only");
+      expect((await getDraft(pool, d.id))?.status).toBe("open");
+      expect(reloads).toBe(0);
+      // Control: the same holder's own press publishes it.
+      expect((await call("POST", `/api/org/drafts/${d.id}/publish-by-power`, "holder-1")).status).toBe(200);
+      expect((await getDraft(pool, d.id))?.status).toBe("published");
+    });
+
+    it("refuses an agent account at both doors, whatever it holds, and the admin's own press publishes", async () => {
+      holders = new Set(["holder-1"]);
+      const d = await makeDraft();
+      await pool.query("INSERT INTO users (id, name, email, password_hash, is_agent) VALUES ('holder-1', 'Holder One', 'holder-1@example.test', 'x', 1), ('admin-1', 'Admin One', 'admin-1@example.test', 'x', 1)"); // module-review-ok: fixture rows on the scratch schema this suite provisioned
+      try {
+        const byPower = await call("POST", `/api/org/drafts/${d.id}/publish-by-power`, "holder-1");
+        expect(byPower.status).toBe(403);
+        expect(byPower.json.error).toBe("agent_account");
+        const admin = await call("POST", `/api/admin/org/drafts/${d.id}/publish`, "admin-1");
+        expect(admin.status).toBe(403);
+        expect(admin.json.error).toBe("agent_account");
+        expect((await getDraft(pool, d.id))?.status).toBe("open");
+      } finally {
+        await pool.query("DELETE FROM users WHERE id IN ('holder-1', 'admin-1')"); // module-review-ok: removing the fixture rows above
+      }
+      // Control: the admin as a person publishes through the admin panel's door (before a launch vote).
+      const r = await call("POST", `/api/admin/org/drafts/${d.id}/publish`, "admin-1");
+      expect(r.status, JSON.stringify(r.json)).toBe(200);
+      expect((await getDraft(pool, d.id))?.status).toBe("published");
     });
   });
 

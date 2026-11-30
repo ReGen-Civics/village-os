@@ -85,6 +85,7 @@ import { otherWaysFrom } from "../../shared/otherWays";
 import { hasSections, sectionsForReader, villagePayFrom, type PayReader, type RoleCardSections } from "../../shared/roleCardSections";
 import { lastEditedOf, sectionsFor, sectionsForMany } from "../lib/roleCardSections";
 import { noSharedCache, readerLocale, roleCardTranslation } from "../lib/contentTranslationRead";
+import { publishRefusal } from "../lib/publishIsAPerson";
 
 type Gate = {
   authedUser(req: any): Promise<any | null>;
@@ -369,6 +370,9 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     };
     const create = (req.body ?? {}).create === true || (req.body ?? {}).create === "true";
     if (!create) return res.json({ ...preview, created: false });
+    // Making the role publishes it: a person's press, never an agent's (server/lib/publishIsAPerson.ts).
+    const refused = await publishRefusal(req, g.getPool(), me.userId);
+    if (refused) return res.status(refused.status).json(refused.body);
     if (preview.problems.some((p) => p.blocks)) return res.status(409).json({ ...preview, created: false, error: preview.problems.find((p) => p.blocks)?.sentence });
     const role = made[0];
     const id = `role-${crypto.randomBytes(6).toString("hex")}`;

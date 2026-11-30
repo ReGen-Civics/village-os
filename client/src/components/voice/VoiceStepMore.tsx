@@ -33,9 +33,10 @@ import { SeedGlint } from "@/components/sacred/living";
 import { BTN_SECONDARY, HINT } from "@/components/journey/look";
 import { speechLang } from "@/lib/speechLang";
 import { writingEstimateSeconds } from "@/components/form/dictation";
+import { PIECE_MAX_SECONDS } from "@/components/form/dictationPieces";
 import { VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
 import { TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
-import { autoWriteDown, markTried, running, setAutoWriteDown, subscribeAutoWriteDown, transcriptionOn, triedBefore } from "./voiceWriteDownStore";
+import { autoWriteDown, markTried, piecesWritten, running, setAutoWriteDown, subscribeAutoWriteDown, transcriptionOn, triedBefore } from "./voiceWriteDownStore";
 import { aiAdminLine } from "@/components/fireflyPath/aiAdminLine";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 export { autoWriteDown, forgetTranscriptionOn, setAutoWriteDown, transcriptionOn } from "./voiceWriteDownStore";
@@ -128,6 +129,23 @@ export async function sendForWords(blob: Blob, seconds: number, link?: string, w
   running.get(blob)?.abort();
   const stop = new AbortController();
   running.set(blob, stop);
+  // Written down in pieces while it recorded (components/form/dictationPieces.ts): their words, or the refusal that
+  // stopped them. Pieces the service could not write down, or that were dropped, leave the whole recording to send.
+  const pieces = piecesWritten.get(blob);
+  if (pieces) {
+    piecesWritten.delete(blob);
+    stop.signal.addEventListener("abort", pieces.cancel);
+    const got = await pieces.done;
+    stop.signal.removeEventListener("abort", pieces.cancel);
+    if (stop.signal.aborted) {
+      if (running.get(blob) === stop) running.delete(blob);
+      return null;
+    }
+    if (got && !("refused" in got && got.refused === false)) {
+      if (running.get(blob) === stop) running.delete(blob);
+      return "text" in got ? got : { error: got.error || TRANSCRIBE_WORDS.unavailable };
+    }
+  }
   try {
     const fd = new FormData();
     fd.append("seconds", String(seconds));
@@ -166,7 +184,10 @@ function useWriteDown(blob: Blob | undefined, seconds: number, written: boolean,
   const applyRef = useRef(apply);
   applyRef.current = apply;
 
+  // Written down in pieces while it recorded: only the last piece is left, so the wait said is a piece's.
+  const [pieced, setPieced] = useState(false);
   const go = async (b: Blob) => {
+    setPieced(piecesWritten.has(b));
     setPhase({ kind: "busy" });
     const got = await sendForWords(b, seconds, link, what);
     if (!got) return setPhase({ kind: "stopped" });
@@ -191,7 +212,7 @@ function useWriteDown(blob: Blob | undefined, seconds: number, written: boolean,
     if (!auto) setPhase((p) => (p.kind === "busy" ? { kind: "stopped" } : p));
   }, [auto]);
 
-  const upTo = writingEstimateSeconds(seconds);
+  const upTo = writingEstimateSeconds(pieced ? Math.min(seconds, PIECE_MAX_SECONDS) : seconds);
   const status =
     phase.kind === "busy"
       ? upTo
