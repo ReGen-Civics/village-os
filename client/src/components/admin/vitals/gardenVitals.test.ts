@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { hasView } from "@/components/admin/gardenMount/placeKit";
 import { connectionState } from "@/components/admin/tower/towerState";
-import { ACTIONS_READ_LIMIT } from "@/components/admin/nest/agentReads";
 import { APPLICANT_COUNT_HOME, boardOf } from "@/components/admin/gate/boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "@/components/admin/gate/comingInModel";
 import {
@@ -48,8 +47,9 @@ describe("the vitals declaration", () => {
     expect(SERVER_VITAL_IDS).not.toContain("spring.health");
   });
 
-  it("reads the agent record as far back as the Nest does", () => {
-    expect(AGENT_ACTS_READ_LIMIT).toBe(ACTIONS_READ_LIMIT);
+  it("reads the agent record as far back as the Nest does (nest/watchtowerLimit.test.ts holds the Nest's side)", () => {
+    expect(AGENT_ACTS_READ_LIMIT).toBe(500);
+    expect(VITAL_OF["nest.agents"].reads).toEqual(["agentActs"]);
   });
 
   it("says mail in the Tower's own states, in the Tower's order", () => {
