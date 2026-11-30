@@ -25,7 +25,8 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
-  // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Gate's plaque says "Everyone asking to come
-  // in". Who holds what moved to the Hall (6B steps 2 and 3). The same catalogue entry as garden/places.ts.
-  subtitle: msg({ message: "Everyone asking to come in", context: "garden place, what it holds" }),
+  // The Gate's plaque line, accepted by the lead on 30 Nov 2026 with the merged Gate board plan ("Yes love all your
+  // suggestions"), in place of the 29 Nov "Everyone asking to come in". Who holds what moved to the Hall (6B steps 2
+  // and 3). The same catalogue entry as garden/places.ts, and the same words as the Gate lane's.
+  subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "garden place, what it holds" }),
 };
