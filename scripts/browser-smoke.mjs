@@ -32,6 +32,11 @@
  *   --require-webkit        SMOKE_REQUIRE_WEBKIT=1   a WebKit that will not launch fails the run
  *   --require-apply         SMOKE_REQUIRE_APPLY=1    an apply flow that cannot run fails the run
  *   --skip-apply            SMOKE_SKIP_APPLY=1
+ *   --require-garden        SMOKE_REQUIRE_GARDEN=1   the garden's doors step cannot be skipped
+ *                           SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD
+ *                                               an admin of a village whose dial `platform.admin_garden` is ON:
+ *                                               the smoke signs in as that admin, opens /admin and presses the
+ *                                               middle of every place's painting. Without them the step is skipped
  *   --json FILE             SMOKE_JSON          also write the results as JSON
  *                           SMOKE_TEST_TOKEN    the server's token; without it the apply step is skipped
  *                           SMOKE_ENTRANCE_PASS the village's entrance pass (Admin, Integrations): every
@@ -100,6 +105,8 @@ export function parseArgs(argv, env = process.env) {
     requireWebkit: flag("require-webkit") || env.SMOKE_REQUIRE_WEBKIT === "1",
     requireApply: flag("require-apply") || env.SMOKE_REQUIRE_APPLY === "1",
     skipApply: flag("skip-apply") || env.SMOKE_SKIP_APPLY === "1",
+    requireGarden: flag("require-garden") || env.SMOKE_REQUIRE_GARDEN === "1",
+    gardenAdmin: env.SMOKE_GARDEN_EMAIL && env.SMOKE_GARDEN_PASSWORD ? { email: env.SMOKE_GARDEN_EMAIL, password: env.SMOKE_GARDEN_PASSWORD } : null,
     json: value("json") ?? env.SMOKE_JSON ?? "",
     token: env.SMOKE_TEST_TOKEN ?? "",
     entrancePass: env.SMOKE_ENTRANCE_PASS ?? "",
@@ -470,6 +477,135 @@ async function checkEntranceDoor(context, opts) {
   }
 }
 
+/** shared/gardenArt.ts's text, or null when this checkout does not carry it. */
+function readGardenArt() {
+  try {
+    return fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The garden's places, read from shared/gardenArt.ts's own GARDEN_PLACE_KEYS so the count follows the list
+ * (twelve on 30 Nov 2026, the Watchtower the newest). The smoke runs as plain node and cannot import the .ts.
+ */
+export function gardenPlaceKeys(src = readGardenArt()) {
+  // A checkout that carries only the scripts (a village's deploy runs the smoke from one) has no shared/: no list, no count.
+  if (src === null) return null;
+  const m = /GARDEN_PLACE_KEYS\s*=\s*\[([^\]]*)\]/.exec(src);
+  if (!m) throw new Error("browser-smoke: GARDEN_PLACE_KEYS was not found in shared/gardenArt.ts");
+  return [...m[1].matchAll(/"([a-z][a-z0-9_-]*)"/g)].map((k) => k[1]);
+}
+
+/** The grounds against the list: a place the list names and the grounds did not draw, and one drawn the list does not name. */
+export function gardenCount(drawn, expected) {
+  const have = new Set(drawn);
+  return { missing: expected.filter((k) => !have.has(k)), unknown: [...have].filter((k) => !expected.includes(k)) };
+}
+
+/** The two window sizes the garden's painted places are laid out at on a desk. */
+export const GARDEN_WIDTHS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+];
+
+/**
+ * EVERY PAINTING OPENS ITS PLACE. A village with the garden's dial on draws /admin as the grounds: one painted
+ * place per area. Signed in as the village's admin the way a person is (the sign-in card, then the grounds), for
+ * each place the mouse moves to the middle of its painting, which opens the place's quick row, and presses there.
+ * The press must take the page away from the grounds' address (a place opens its first view or page by the address,
+ * or is a link). A place that is closed to this admin draws no door and is counted, not pressed.
+ *
+ * Returns { status, detail, rows: [{ width, place, ok, to | why }] }.
+ */
+export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium", expected = undefined) {
+  if (!opts.gardenAdmin) {
+    return { status: opts.requireGarden ? "failed" : "skipped", detail: "no admin was given (SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD), so there is no garden to sign in to", rows: [] };
+  }
+  // Read the list only once a garden will really be walked, and walk without the count when this checkout has no list.
+  if (expected === undefined) expected = gardenPlaceKeys();
+  const rows = [];
+  for (const vp of GARDEN_WIDTHS) {
+    const context = await browser.newContext(profileFor(vp));
+    // A village that keeps its portal entrance keeps it in front of /admin too: pass it as every other step does.
+    const entered = await enterPortal(context, opts, engine);
+    if (entered.status === "failed") {
+      rows.push({ width: vp.width, place: "(entrance)", ok: false, why: entered.detail });
+      await context.close();
+      continue;
+    }
+    const page = await context.newPage();
+    page.setDefaultTimeout(Math.max(20000, opts.timeoutMs));
+    const here = () => page.evaluate(() => window.location.pathname + window.location.search);
+    try {
+      await page.goto(`${opts.baseUrl}/admin`, { waitUntil: "load" });
+      await page.locator('input[autocomplete="username"]').fill(opts.gardenAdmin.email);
+      await page.locator('input[autocomplete="current-password"]').fill(opts.gardenAdmin.password);
+      await page.locator('form button[type="submit"]').click();
+      const drawn = await page.waitForSelector("[data-place]", { state: "visible" }).then(() => true, () => false);
+      if (!drawn) {
+        rows.push({ width: vp.width, place: "(grounds)", ok: false, why: "signed in, and /admin drew no place: the dial is off for this village, or the garden did not load" });
+        continue;
+      }
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const grounds = await here();
+      const keys = await page.evaluate(() => [...document.querySelectorAll(".gd-place[data-place]")].map((el) => ({ key: el.getAttribute("data-place"), closed: el.classList.contains("gd-closed") })));
+      // Every place the list names is drawn, open or closed, and nothing else: a place that went missing is never pressed.
+      const count = expected ? gardenCount(keys.map((k) => k.key), expected) : { missing: [], unknown: [] };
+      for (const k of count.missing) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew no place "${k}", and shared/gardenArt.ts names ${expected.length}` });
+      for (const k of count.unknown) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew a place "${k}" that GARDEN_PLACE_KEYS does not name` });
+      const seen = new Set();
+      for (const { key, closed } of keys) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (closed) {
+          rows.push({ width: vp.width, place: key, ok: true, to: "closed to this admin, not pressed" });
+          continue;
+        }
+        await page.mouse.move(2, 2);
+        if ((await here()) !== grounds) await page.goto(`${opts.baseUrl}${grounds}`, { waitUntil: "load" });
+        const door = page.locator(`.gd-place[data-place="${key}"]`).first();
+        await door.waitFor({ state: "visible" });
+        const sprite = door.locator(".gd-sprite").first();
+        if (!(await sprite.count())) {
+          rows.push({ width: vp.width, place: key, ok: false, why: "the place drew no .gd-sprite (its art did not load, or it drew its fallback), so there is no painting to press" });
+          continue;
+        }
+        await sprite.scrollIntoViewIfNeeded();
+        const box = await sprite.boundingBox();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        if (x < 0 || y < 0 || x > vp.width || y > vp.height) {
+          rows.push({ width: vp.width, place: key, ok: false, why: `the painting's middle (${x.toFixed(0)}, ${y.toFixed(0)}) is outside the ${vp.width}x${vp.height} window` });
+          continue;
+        }
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(250);
+        const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".gd-place")?.getAttribute("data-place") ?? null, { x, y });
+        await page.mouse.down();
+        await page.mouse.up();
+        const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
+        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
+        else rows.push({ width: vp.width, place: key, ok: true, to: await here() });
+      }
+    } catch (e) {
+      rows.push({ width: vp.width, place: "(page)", ok: false, why: String(e?.message ?? e).split("\n")[0].slice(0, 300) });
+    } finally {
+      await context.close();
+    }
+  }
+  const bad = rows.filter((r) => !r.ok);
+  const pressed = rows.filter((r) => r.ok && !/^closed/.test(r.to ?? "")).length;
+  return {
+    status: bad.length ? "failed" : "passed",
+    detail: bad.length
+      ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ")
+      : `${expected ? `all ${expected.length}` : "every"} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
+    rows,
+  };
+}
+
 export async function main(argv = process.argv.slice(2), env = process.env) {
   const opts = parseArgs(argv, env);
   const log = (s) => console.log(`browser-smoke: ${s}`);
@@ -490,7 +626,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     return EXIT.missing;
   }
 
-  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [] };
+  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [] };
   let failed = false;
   let ran = 0;
   for (const engine of opts.browsers) {
@@ -589,6 +725,16 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       results.entranceDoor.push({ engine, device: PHONE, ...e });
       if (e.status === "failed") failed = true;
       log(`entrance Come in (${engine}, ${PHONE}): ${e.status === "passed" ? "ok" : e.status.toUpperCase()}, ${e.detail}`);
+    }
+    {
+      // The garden: a village with the dial on draws /admin as painted places, and every painting must open its place.
+      const { defaultBrowserType: _ignoredDesk, ...deskBare } = engine === "webkit" ? (pw.devices["Desktop Safari"] ?? {}) : {};
+      const profileFor = (vp) => ({ ...deskBare, viewport: vp, ...passHeaders });
+      const g = await checkGardenDoors(browser, opts, profileFor, engine);
+      results.gardenDoors.push({ engine, ...g });
+      if (g.status === "failed") failed = true;
+      for (const r of g.rows) log(`garden door (${engine}, ${r.width}) ${r.place.padEnd(10)} ${r.ok ? "ok  " : "FAIL"} ${r.ok ? r.to : r.why}`);
+      log(`garden doors (${engine}): ${g.status === "passed" ? "ok" : g.status.toUpperCase()}, ${g.detail}`);
     }
     await browser.close();
   }

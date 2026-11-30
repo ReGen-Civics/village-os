@@ -208,6 +208,7 @@ import { forgetMemberInDrafts } from "./orgDrafts";
 import { forgetPortraitsForMember, portraitFilesForMember } from "../repos/characterPortraits";
 import { forgetCharactersForMember } from "../repos/playerCharacters";
 import { forgetAgentForMember } from "../repos/memberAgent";
+import { forgetTitlesAndGrantsOf } from "../repos/powerSources";
 import { forgetCompanionsForMember } from "../repos/companions";
 import { forgetOnboardingForMember } from "../repos/onboarding";
 import { forgetSeraActor } from "../repos/seraSettled";
@@ -691,6 +692,14 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "role-holdings",
       run: async () => {
         await endPermissionHoldings(target.id, { roleHoldersRepo, withRoleHolderLock, loadRoleHolders });
+      },
+    },
+    {
+      // A title and its powers, and every direct grant, end the way a role holding does, and the words on
+      // their rows and history go; when a power was given and taken away stays (docs/POWER_SOURCES.md 2.10).
+      name: "titles-and-grants",
+      run: async () => {
+        await forgetTitlesAndGrantsOf(pool, target.id, "member left the village");
       },
     },
     {

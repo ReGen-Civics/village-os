@@ -481,6 +481,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "quest-proposals",
       "alignment-party-left",
       "role-holdings",
+      "titles-and-grants",
       "org-seatings",
       "org-drafts",
       "proposal-drafts",

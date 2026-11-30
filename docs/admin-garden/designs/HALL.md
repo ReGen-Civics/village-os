@@ -1,6 +1,6 @@
 # The Hall: review, proposals and every decision, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-whole` at `b23072f3` (read only), against `docs/DESIGN_RULE.md`, `docs/REVIEW_INBOX_PLAN.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6 and 7, `lanes\PARITY-LEDGER-195.md`, `lanes\frame-scarlet\ROUTE-HOMES.md`, the train 148 review (`fold-qa\train-148-garden\round-1\REPORT.md`) and the end-test baseline (`end-test\FINDINGS.md`).
+Design only. Written 28 Nov 2026 against main at `b23072f3`.
 
 Rules this design keeps: no permission changes and no new server gates; nothing moves value from the Hall without a person's press; no person is scored, ranked or counted; with `platform.admin_garden` off, nothing anyone sees changes.
 
@@ -52,7 +52,7 @@ How steps are counted: one step is one press or one typed entry. Scrolling is no
 Dead ends:
 
 - **D1. The Hall door opens Compare proposals.** The lantern counts `counts.decisions` from the review list (`AdminGardenShell.tsx:104-119`). The door opens the first Hall tab in the menu's order (`groundTabs.ts:78-80`), which is Compare, because "Who runs this village" comes before "Day to day" (`adminNavGroups.ts:68-74,180-190`). The review list is mounted in no place (`shared/gardenMounts.ts:44`: `PAGES` is empty). The number on the door matches nothing behind it.
-- **D2. Five kinds of row open bare `/admin`.** Suggested edits (`shared/reviewInbox.ts:366`), cycles (`422`), agent letters (`441`), assistant drafts (`450`) and feedback (`459`) all have `decideAt: "/admin"`. The door lands on Home, with nothing to press.
+- **D2. Five kinds of row opened bare `/admin`**, landing on Home with nothing to press. Fixed 28 Nov (Q8).
 - **D3. Suggested edits have no page that decides them.** The routes `POST /api/admin/suggestions/:id/accept|decline|send-to-vote` exist (`server/routes/adminSuggestions.ts:384,415,446`) and no client calls them (ROUTE-HOMES, Hall).
 - **D4. Find misses older decisions.** Find searches what waits plus the connector's last 40 decided (`server/routes/proposedChanges.ts:472`, `listDecided(pool, 40)`). For an older code it answers "Nothing waiting is called B-12, among what you may see." (`AdminReview.tsx:237`), which wrongly suggests it never existed. A reader without the connector read never loads Decided at all (`AdminReview.tsx:100-103`).
 - **D5. Report, form and invitation rows open the whole queue.** They open the queue's page (`/admin?tab=forum-moderation`, `?tab=submissions`), with no focus on the item. The person hunts for it.
@@ -71,7 +71,7 @@ Confusing spots:
 - **C1. Applications are counted.** The kind chip shows a number for "Applications for a role" (`AdminReview.tsx:362,396`), and the status line says "3 applications are listed, and are not counted" (`DecisionsLine.tsx:49`). That is a count of applicants, against the plan's "listed and never counted".
 - **C2. Reports read newest first.** Every other queue reads oldest first (`Admin.tsx:375` against `shared/reviewInbox.ts:642`). The forum categories editor sits above the queue (`Admin.tsx:414`, train 148 P7).
 - **C3. Hiding uses `window.prompt`.** It is not night styled, it is awkward on a phone, and hiding does not close the report (`Admin.tsx:265`).
-- **C4. Feedback shows a failed read as empty.** A failed read reads "Nothing yet." (`Admin.tsx:7523,7566`). Its buttons read "→ seen", and the member is told only after the press (`Admin.tsx:7539,7594`).
+- **C4. Feedback showed a failed read as empty.** Fixed 28 Nov (Q8). Its buttons read "→ seen", and the member is told only after the press (`Admin.tsx:7539,7594`).
 - **C5. The tags fill a phone's first screen** (train 148 P10). The view tabs clip at 375 (P4).
 - **C6. "Show all 1105" brings 1000** (P6, `INBOX_ROWS_MAX`).
 - **C7. A non-admin decider has no menu door** to `/admin/review`. The "Review" entry is for the admin and founder roles only (`client/src/config/nav.ts:370`), so the way in is the "Find it here" link on `/governance/work` (`Review.tsx:637-640`).
@@ -386,7 +386,7 @@ Old addresses: `/admin/review` with every query, `/admin/proposals` with `#B-71`
 - **Q5.** Show the new Hall to power holders who are not admins at `/admin/review`, by adding the dial's value to the inbox answer (`hallFace`), with no new gate?
 - **Q6.** The Hall's lantern counts everything waiting, including Store and Gate kinds that are decided elsewhere. Keep that until those places draw their own numbers by door (`decisionsByDoor`)? Recommended: yes, since it equals what the Hall lists.
 - **Q7.** Does `intake.moderate` include forum reports (`FINDINGS.md`)? A permission question; this design changes nothing.
-- **Q8.** Fix the shared doors in `shared/reviewInbox.ts` (D2) and the old Feedback tab's failed read shown as empty (C4)? Both change what the old shell does, which the switch rule forbids without a yes.
+- **Q8.** Fix the shared doors in `shared/reviewInbox.ts` (D2) and the old Feedback tab's failed read shown as empty (C4)? Both change what the old shell does, which the switch rule forbids without a yes. (Both fixed 28 Nov.)
 - **Q9.** The owed postings pay button stays on `/governance/work`, with a door from the Hall, as `REVIEW_INBOX_PLAN.md` rules. Confirm.
 - **Q10.** Witnessing finished work pays on Consent. Decide it in the Hall (this design, the same component and the Ledger line before the press), or keep it as a door?
 - **Q11.** The forum categories editor in the Reports room sits below the queue in the Hall's room only. Move it in the old tab too?
@@ -489,7 +489,7 @@ Rye asked the overseer to do the first round of approvals and to show him the wh
 - **Q5.** Yes. Rye ruled on 28 Nov that the garden opens for power holders who are not admins, showing only their places. It ships in its own pull request and waits for his word in the coordinator's session.
 - **Q6.** Yes, the Hall's lantern counts what the Hall lists.
 - **Q7.** Rye's. Listed. Nothing changes here.
-- **Q8.** Yes to both fixes, as a separate small pull request off main, since they change today's shell. They are dead ends on the live site.
+- **Q8.** Yes to both fixes, as a separate small pull request off main, since they change today's shell. Fixed 28 Nov.
 - **Q9.** Confirmed: paying what is owed stays on its own page, with a door from the Hall.
 - **Q10.** Decide it in the Hall, with the same component and the Ledger line before the press.
 - **Q11.** In the Hall's room only.
