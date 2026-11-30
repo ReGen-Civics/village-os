@@ -60,8 +60,8 @@ export interface InvestorAccessDeps {
   submissions: { insert(entry: any): Promise<unknown>; all(): any[] };
   /** The team's alert for a new answer, the one every investor form already sends. Never rejects. */
   alert(entry: any): void;
-  /** The holder door for closing a key: `intake.moderate`, the same holder as letting in. Answers the refusal itself. */
-  mayModerate(req: Request, res: any): Promise<boolean>;
+  /** The one capability gate (server/index.ts `guardCapability`). Answers the refusal itself and returns false. */
+  guardCapability(req: Request, res: any, cap: "intake.moderate"): Promise<boolean>;
   /** A member's name, for a key on an account. Null when there is nobody by that id. */
   nameOf(userId: string): Promise<string | null>;
 }
@@ -94,6 +94,7 @@ function holderOfAnswer(row: any): AccessHolder | null {
 const sameHolder = (a: AccessHolder | null, b: AccessHolder) => !!a && accessKeyOf(a) === accessKeyOf(b);
 
 export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess {
+  const { guardCapability } = deps;
   const now = deps.now ?? (() => Date.now());
   const pool = () => deps.getPool();
 
@@ -243,7 +244,7 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
    * person: they find the page closed on their next visit, as when the desk moves their answer to no.
    */
   app.delete("/api/admin/investor-access/:key", async (req, res) => {
-    if (!(await deps.mayModerate(req, res))) return;
+    if (!(await guardCapability(req, res, "intake.moderate"))) return; // the same holder as letting in
     const key = String(req.params.key ?? "");
     if (!(await revokeAccessByKey(pool(), key))) return res.status(404).json({ error: "not_found", message: "Nobody holds that key now." });
     const actor = await deps.authedUser(req).catch(() => null);

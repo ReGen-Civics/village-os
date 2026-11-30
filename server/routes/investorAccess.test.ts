@@ -71,7 +71,7 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
         all: () => rows,
       },
       alert: (e: any) => alerts.push(e),
-      mayModerate: async (_req: Request, res: any) => {
+      guardCapability: async (_req: Request, res: any) => {
         if (moderator) return true;
         res.status(403).json({ error: "capability_required" });
         return false;

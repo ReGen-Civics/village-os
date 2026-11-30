@@ -47,7 +47,9 @@ describe("the investor gate's doors in server/index.ts", () => {
   });
 
   it("closes a key behind intake.moderate, the holder of letting in", () => {
-    expect(src).toMatch(/mayModerate: \(req, res\) => guardCapability\(req, res, "intake\.moderate"\)/);
+    expect(src).toMatch(/registerInvestorAccess\(app, \{[^\n]*\bguardCapability,/);
+    const route = fs.readFileSync(path.join(__dirname, "investorAccess.ts"), "utf8");
+    expect(route).toMatch(/app\.delete\("\/api\/admin\/investor-access\/:key", async \(req, res\) => \{\n\s*if \(!\(await guardCapability\(req, res, "intake\.moderate"\)\)\) return;/);
   });
 
   it("keeps the investor pathway's questions behind the gate", () => {
