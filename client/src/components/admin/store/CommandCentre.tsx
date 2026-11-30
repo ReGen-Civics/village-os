@@ -210,7 +210,7 @@ function FlowPicture({
           {flow.state === "known" && flow.fact.in.length ? <p className={HINT}>{w.payments(flow.fact.in.reduce((n, r) => n + r.count, 0))}</p> : null}
         </div>
         <svg className="store-arrow" viewBox="0 0 36 20" aria-hidden="true" focusable="false">
-          <path d="M2 10h28m-7-7 7 7-7 7" />
+          <path d="M3 10h27m-7-7 7 7-7 7" />
         </svg>
         <div className="store-node" data-state={nodeState(purse)}>
           <p className={EYEBROW}>{w.purse}</p>
@@ -224,7 +224,7 @@ function FlowPicture({
           <p className={HINT}>{w.bank}</p>
         </div>
         <svg className="store-arrow" viewBox="0 0 36 20" aria-hidden="true" focusable="false">
-          <path d="M2 10h28m-7-7 7 7-7 7" />
+          <path d="M3 10h27m-7-7 7 7-7 7" />
         </svg>
         <div className="store-node" data-state={nodeState(flow)}>
           <p className={EYEBROW}>{w.out}</p>
