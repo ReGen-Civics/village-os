@@ -81,7 +81,8 @@ describe("a clip beside an answer", () => {
   it("shows the clip with the tick under it until it is given, and removes it with one press", () => {
     recorder();
     vi.stubGlobal("URL", Object.assign(URL, { revokeObjectURL: () => {} }));
-    render(<Form start={{ ...EMPTY_VOICE, clips: [clip] }} />);
+    // The applicant took the keep tick off on the voice card: the first clip offers it again.
+    render(<Form start={{ ...EMPTY_VOICE, consent: false, clips: [clip] }} />);
     expect(screen.getByRole("button", { name: forField(VOICE_WORDS.clipAnother, "Why") })).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(VOICE_WORDS.consent.slice(0, 30)) }));
     expect(screen.getByTestId("consent").textContent).toBe("true");
