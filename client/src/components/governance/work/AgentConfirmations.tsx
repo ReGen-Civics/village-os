@@ -1,0 +1,110 @@
+/**
+ * YOUR AGENT WAITS FOR YOUR YES (shared/agentWriteConfirm.ts), at `/governance/work#agent-confirmations`.
+ *
+ * A change your own agent asked to make for you, with full access or as an approved write, is written only after you
+ * press Yes here. Each card shows what would be written, in your agent's words and the platform's own, and what your
+ * agent says was approved: its statement, never a fact. Only you see these, and only you press them. A card lapses
+ * after ten minutes, and your agent asks again.
+ *
+ * Draws nothing for a person with nothing waiting, or whom the read refuses.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toast } from "sonner";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H2, HINT, TILE } from "@/components/journey/look";
+import { authToken } from "@/lib/gameApi";
+import type { AgentConfirmation } from "@shared/agentWriteConfirm";
+
+export default function AgentConfirmations({ headers }: { headers: () => Record<string, string> }) {
+  const { t } = useLingui();
+  const [waiting, setWaiting] = useState<AgentConfirmation[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!authToken()) return;
+    try {
+      const r = await fetch("/api/agent/confirmations", { headers: headers() });
+      if (!r.ok) return setWaiting([]);
+      const body = (await r.json()) as { waiting?: AgentConfirmation[] };
+      setWaiting(Array.isArray(body.waiting) ? body.waiting : []);
+    } catch {
+      setWaiting([]);
+    }
+  }, [headers]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function press(id: string, yes: boolean) {
+    setBusy(id);
+    try {
+      const r = await fetch(`/api/agent/confirmations/${encodeURIComponent(id)}/${yes ? "confirm" : "decline"}`, { method: "POST", headers: headers() });
+      if (r.ok) {
+        toast.success(yes
+          ? t({ message: "Yes, given. Your agent can make this change now.", context: "your work: agent's yes, after Yes" })
+          : t({ message: "No, given. Your agent will not make this change.", context: "your work: agent's yes, after No" }));
+      } else {
+        toast.error(t({ message: "This is no longer waiting. It was pressed already, or it lapsed.", context: "your work: agent's yes, refused" }));
+      }
+    } finally {
+      setBusy(null);
+      void load();
+    }
+  }
+
+  if (waiting.length === 0) return null;
+  return (
+    <section id="agent-confirmations" aria-labelledby="agent-confirmations-heading" className={`${CARD} scroll-mt-24 space-y-4 p-5 sm:p-6`}>
+      <div>
+        <p className={EYEBROW}>
+          <Trans context="your work: agent's yes, eyebrow">Your agent asks</Trans>
+        </p>
+        <h2 id="agent-confirmations-heading" className={`${H2} mt-1`}>
+          <Trans context="your work: agent's yes, heading">Waiting for your yes</Trans>
+        </h2>
+        <p className={`${HINT} mt-1`}>
+          <Trans context="your work: agent's yes, lede">Nothing here is written until you press Yes. Only you see these.</Trans>
+        </p>
+      </div>
+      <ul className="space-y-3">
+        {waiting.map((c) => (
+          <li key={c.id} className={`${TILE} space-y-2`} data-testid="agent-confirmation">
+            <p className="text-base font-semibold text-foreground">{c.summary}</p>
+            {c.platformSays ? (
+              <p className={HINT}>
+                <Trans context="your work: agent's yes, the platform's line">The platform describes it as: {c.platformSays}</Trans>
+              </p>
+            ) : null}
+            {c.detail?.recipients ? (
+              <p className={HINT}>
+                <Trans context="your work: agent's yes, who an email goes to">It goes to {c.detail.recipients.to} ({c.detail.recipients.count})</Trans>
+              </p>
+            ) : null}
+            {c.detail?.items?.length ? (
+              <ul className={`${HINT} list-disc space-y-1 pl-5`}>
+                {c.detail.items.map((i, n) => (
+                  <li key={`${i.code ?? n}`}>{i.code ? `${i.code}: ` : ""}{i.summary}</li>
+                ))}
+              </ul>
+            ) : null}
+            {c.agentSays ? (
+              <p className={HINT}>
+                <Trans context="your work: agent's yes, what the agent says was approved">Your agent says {c.agentSays.by} approved it: "{c.agentSays.note}"</Trans>
+              </p>
+            ) : null}
+            {c.method && c.path ? <p className="break-all font-mono text-xs text-muted-foreground">{c.method} {c.path}</p> : null}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="button" className={BTN_PRIMARY} disabled={busy === c.id} onClick={() => void press(c.id, true)}>
+                <Trans context="your work: agent's yes, the Yes button">Yes, make it</Trans>
+              </button>
+              <button type="button" className={BTN_SECONDARY} disabled={busy === c.id} onClick={() => void press(c.id, false)}>
+                <Trans context="your work: agent's yes, the No button">No</Trans>
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

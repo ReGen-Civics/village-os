@@ -68,6 +68,7 @@ import { Inbox } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "wouter";
 import ApprovalsSection, { useApprovalsKey } from "@/components/governance/work/ApprovalsSection";
+import AgentConfirmations from "@/components/governance/work/AgentConfirmations";
 import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
 import QuestProposalCard, { type QuestCard, type QuestTyped } from "@/components/review/QuestProposalCard";
 import type { Batch, ProposalCard, Queue, StuckDraft } from "@/components/review/queueTypes";
@@ -649,6 +650,8 @@ function Review() {
         {/* Everything below keeps the page's own measure; only the Sera list widens at 1280. */}
         <div className="max-w-4xl space-y-6">
         {/* Approvals, once /approvals (the lead, 27 Nov 2026); the connector's role changes and seatings are listed here, once. */}
+        {/* What your own agent asked to make for you waits here for your yes (shared/agentWriteConfirm.ts). */}
+        <AgentConfirmations headers={headers} />
         <ApprovalsSection approvals={approvals} headers={headers} />
 
         {/* Finished work, the summary line's other jump. Consent is the one step that
