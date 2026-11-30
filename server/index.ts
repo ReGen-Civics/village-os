@@ -1,6 +1,9 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
+import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
+import { AGENT_STOP_WORDS } from "../shared/agentStop";
+import { agentSendMark } from "./lib/comms/agentSent";
 import { applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
@@ -279,6 +282,7 @@ import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
+import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -2841,6 +2845,8 @@ async function authedUser(req: express.Request): Promise<any | null> {
   // are accepted while the member's version is still 0, so shipping this did
   // not log anyone out.
   if ((decoded.v ?? 0) !== (user.tokenVersion ?? 0)) return null;
+  // A stop that holds (shared/agentStop.ts): a stopped agent account holds no session, from any sign-in door.
+  if ((await stoppedAccountIds(getPool())).has(String(user.id))) return null;
   return user;
 }
 
@@ -6743,6 +6749,9 @@ async function startServer() {
     res.json({ ok: true, refunded: out.refunded });
   });
   registerCommsWebhook(app, { getPool, clientIp });
+  // Mail an agent sends through the connector carries small print saying so (server/lib/comms/agentSent.ts): the
+  // mark is held for that one request, ahead of every send route.
+  app.use(agentSendMark({ authedUser }));
 
   /*
    * A scene is legitimately bigger than a form post, so the two routes that
@@ -7058,9 +7067,10 @@ async function startServer() {
     });
 
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
-    registerAgentMcpRoutes(app, { resolveAgent, getPool, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
+    registerAgentMcpRoutes(app, { resolveAgent, getPool, notify, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
+    registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
-    registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
+    registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
       authedUser, getPool, overLimit, clientIp,
       origin: (req) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, ""),
@@ -7114,6 +7124,8 @@ async function startServer() {
     app.post("/api/agent/tokens", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
+      // A stop that holds: a stopped agent account gets no new key until a person lifts the stop (shared/agentStop.ts).
+      if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
       const holderIsAdmin = await isAdmin(req);
       const scopes = cleanScopes(req.body?.scopes, {
         intentsAllowed: AGENT_INTENT_WRITE,
@@ -7794,10 +7806,14 @@ async function startServer() {
     // and used to DELETE the whole table: a raised hand arriving in the gap
     // was erased and both requests answered 200 (store-db.ts, 0123). The 404
     // now comes from the delete itself, so the cache cannot disagree with it.
+    // An investor answer takes the key its acceptance opened with it (server/routes/investorAccess.ts). Closed
+    // first, so a failure leaves the answer on the desk and the door shut, never a key with no answer behind it.
+    const gone = (submissionsRepo.all() as any[]).find((s) => s.id === String(req.params.id)) ?? null;
+    const keyClosed = gone ? await investorAccess.answerDeleted(gone) : false;
     if (!(await submissionsRepo.remove([String(req.params.id)]))) {
       return res.status(404).json({ error: "Not found" });
     }
-    res.json({ success: true });
+    res.json({ success: true, ...(keyClosed ? { keyClosed } : {}) });
   });
 
   // Admin: move a submission along its pipeline. Accepting a proposal folds it
@@ -8121,6 +8137,8 @@ async function startServer() {
       await recordHit(acctBucket);
       return res.status(401).json({ error: "Invalid credentials" });
     }
+    // A stop that holds: a stopped agent account cannot sign in until a person lifts the stop (shared/agentStop.ts).
+    if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
     const token = encodeToken(AUTH_TOKEN_SECRET, user.id, email, user.tokenVersion ?? 0);
     res.json({ success: true, token, user: publicUser(user) });
   });
@@ -17923,7 +17941,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   // Who may read the investor page: an interest form for everybody else, accepted on the submissions desk (server/routes/investorAccess.ts).
-  const investorAccess = registerInvestorAccess(app, { getPool, gateOn: () => boolVar("investors.gate"), secret: AUTH_TOKEN_SECRET, authedUser, isAdmin, clientIp, overLimit, submissions: submissionsRepo, alert: (entry) => { commsSink.fire(formSubmittedTrigger(entry.type, entry.id, entry.data)); const to = recipientsForType(entry.type); if (to.length) void sendResendEmail({ to, origin: "forms.team_alert", subject: `[${notifyDeps.projectName()}] New ${entry.type} submission from ${greetingName(entry.data)}`, html: buildSubmissionEmailHtml(entry.type, entry.data, `${notifyDeps.origin()}/admin`) }).catch(() => null); } });
+  const investorAccess = registerInvestorAccess(app, { getPool, gateOn: () => boolVar("investors.gate"), secret: AUTH_TOKEN_SECRET, authedUser, isAdmin, clientIp, overLimit, submissions: submissionsRepo, guardCapability, nameOf: async (id) => { const m = await members.byId(id); return m ? String((m as any).name ?? "") || null : null; }, alert: (entry) => { commsSink.fire(formSubmittedTrigger(entry.type, entry.id, entry.data)); const to = recipientsForType(entry.type); if (to.length) void sendResendEmail({ to, origin: "forms.team_alert", subject: `[${notifyDeps.projectName()}] New ${entry.type} submission from ${greetingName(entry.data)}`, html: buildSubmissionEmailHtml(entry.type, entry.data, `${notifyDeps.origin()}/admin`) }).catch(() => null); } });
 
   // Public: gated investor doc request
   app.post("/api/investor-docs/request", async (req, res) => {

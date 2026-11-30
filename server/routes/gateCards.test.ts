@@ -1,0 +1,260 @@
+/**
+ * PEOPLE'S VOTES AND COMMENTS ON THE GATE'S CARDS (Rye, 29 Nov 2026), over real HTTP and the S5 scratch schema.
+ *
+ * Pinned, each with the reason:
+ *   - an agent account sees no cards, cannot vote, cannot comment and sees no vote count; a write through the
+ *     connector is refused (voting and writing about an applicant is a person's act)
+ *   - a vote changes the order and NOTHING else: no stage, no letter, no conversation, no notice
+ *   - one person's second vote replaces their first (one row), and "none" takes it away
+ *   - only the onboarding team sees totals (Rye, 30 Nov 2026); another card reader sees the order alone
+ *   - comments are people's notes: kept, signed with a first name, removed only by their writer, and never emailed
+ *   - both go with the application's review and with an erased member
+ */
+import http from "node:http";
+import express from "express";
+import type mysql from "mysql2/promise";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
+import { escapeHtml } from "../lib/comms/mailer";
+import { createOrgRole } from "../lib/orgChart";
+import { usersRepo } from "../repos/users";
+import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
+import { register } from "./openProposals";
+
+const configured = testDbConfigured();
+if (!configured) console.warn("[gateCards] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
+
+const ORIGIN = "https://village.example.test";
+const NEXT = { id: "s-next", name: "Season of Roots", startsOn: "2037-01-01", endsOn: "2037-03-20" };
+const NOW_SEASON = { id: "s-now", name: "Season of Seeds", startsOn: "2000-01-01", endsOn: "2037-01-01" };
+const person = (id: string, name: string) => ({ id, name, email: `${id}@example.test` });
+/** On the onboarding team: holds the power to place people in roles. */
+const FOUNDER = person("u-gc-founder", "Fern Oak");
+/** Reads the desk (intake.moderate) and is not on the onboarding team. */
+const MOD = person("u-gc-mod", "Mara Moss");
+/** A member who may not read the desk. */
+const OUTSIDER = person("u-gc-out", "Olly Out");
+/** An agent ACCOUNT holding the desk's power. */
+const AGENT = person("u-gc-agent", "Helper Bot");
+
+describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real schema", () => {
+  let db: TestDb;
+  let pool: mysql.Pool;
+  let server: http.Server;
+  let base = "";
+  let gate = "";
+
+  const state = {
+    viewer: null as string | null,
+    sent: [] as OutgoingEmail[],
+    notices: [] as Array<{ userId: string; type: string }>,
+  };
+  const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 8 });
+    const users = usersRepo(pool);
+    for (const p of [FOUNDER, MOD, OUTSIDER, AGENT]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
+    await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-gc', 'Core Circle', '[]', 0)");
+    gate = await createOrgRole(pool, { id: "gc-role-lead", name: "Lead Steward", seats: 1, circleId: "c-gc", aim: "Hold the money." });
+
+    const app = express();
+    app.use(express.json());
+    register(app, {
+      getPool: () => pool,
+      overLimit: async () => false,
+      clientIp: () => "203.0.113.9",
+      guardCapability: async (_req: any, res: any, cap: string, refusal?: { status: number; body: unknown }) => {
+        const v = state.viewer;
+        const ok = !!v && (cap === "terms.read" || (cap === "intake.moderate" && (v === FOUNDER.id || v === MOD.id || v === AGENT.id)) || v === FOUNDER.id);
+        if (ok) return true;
+        if (refusal) res.status(refusal.status).json(refusal.body);
+        else res.status(v ? 403 : 401).json({ error: v ? "forbidden" : "auth_required" });
+        return false;
+      },
+      authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
+      commsPostOffice: { getPool: () => pool },
+      deploymentOrigin: () => ORIGIN,
+      projectName: () => "Test Village",
+      escapeHtml,
+      seasonState: () => ({ current: NOW_SEASON, seasons: [NOW_SEASON, NEXT], timezone: "UTC" }),
+      postEmail: async (email: OutgoingEmail) => {
+        state.sent.push(email);
+        return { status: "sent", messageId: "m-1" } as PostResult;
+      },
+      governanceLifecycle: () => "public",
+      notify: async (n: any) => {
+        state.notices.push(n);
+        return { fresh: true };
+      },
+      notifyAdmins: async () => {},
+      members: usersRepo(pool),
+      firstName: (name: string) => String(name ?? "").trim().split(/\s+/)[0] ?? "",
+      liveHoldersOf: async (cap: string) => (cap === "org.seat" ? [FOUNDER.id] : []),
+      rolesCarrying: () => [],
+      loadRoleHolders: () => [],
+      seatCalendar: () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" }),
+      lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
+      stageOf: async () => "guest",
+      recordStageEvent: async () => {},
+      sessionsOn: () => false,
+    } as any);
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("the test server did not report a port");
+    base = `http://127.0.0.1:${addr.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    await pool?.end();
+    await db?.drop();
+  });
+
+  beforeEach(async () => {
+    state.viewer = null;
+    state.sent.length = 0;
+    state.notices.length = 0;
+  });
+
+  const call = async (method: string, path: string, body?: unknown, as: string | null = null, headers: Record<string, string> = {}) => {
+    state.viewer = as;
+    try {
+      const res = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
+        method,
+        headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, body: (await res.json().catch(() => null)) as any };
+    } finally {
+      state.viewer = null;
+    }
+  };
+
+  const tokenOf = (mail: OutgoingEmail) => {
+    const line = mail.text.split("\n").find((l) => /https:\/\/village\.example\.test\//.test(l)) as string;
+    return new URL(/(https:\/\/\S+)/.exec(line)![1]).searchParams.get("token") as string;
+  };
+
+  const confirmed = async (email: string, name = "Rowan Field") => {
+    const before = state.sent.length;
+    const r = await call("POST", "/api/open-proposals", { name, email, locale: "en", roles: [{ roleId: gate, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." }, null);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const mail = state.sent[before];
+    const id = mail.idempotencyKey.split(":")[1];
+    expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) }, null)).status).toBe(200);
+    state.sent.length = 0;
+    state.notices.length = 0;
+    return id;
+  };
+
+  const cards = (as: string) => call("GET", "/api/admin/gate-cards", undefined, as);
+  const vote = (ref: string, v: string, as: string, headers: Record<string, string> = {}) => call("POST", `/api/admin/gate-cards/${ref}/vote`, { vote: v }, as, headers);
+  const comment = (ref: string, body: string, as: string, headers: Record<string, string> = {}) => call("POST", `/api/admin/gate-cards/${ref}/comments`, { body }, as, headers);
+
+  it("an agent account sees no cards, cannot vote, cannot comment and sees no count", async () => {
+    const id = await confirmed("gc-agent@example.test");
+    expect((await vote(id, "up", FOUNDER.id)).status).toBe(200);
+    const read = await cards(AGENT.id);
+    expect(read.status).toBe(403);
+    expect(read.body).toEqual({ error: "agent_account", message: expect.any(String) });
+    expect((await vote(id, "up", AGENT.id)).status).toBe(403);
+    expect((await comment(id, "A note.", AGENT.id)).status).toBe(403);
+    expect((await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, AGENT.id)).status).toBe(403);
+    expect(await q("SELECT user_id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
+    // A person's own agent through the connector may not write either: a vote and a comment are a person's.
+    expect((await vote(id, "down", MOD.id, { "x-village-connector": "1" })).status).toBe(403);
+    expect((await comment(id, "Through the connector.", MOD.id, { "x-village-connector": "1" })).status).toBe(403);
+    // And a member who may not read the desk sees nothing.
+    expect((await cards(OUTSIDER.id)).status).toBe(403);
+    expect((await vote(id, "up", OUTSIDER.id)).status).toBe(403);
+  });
+
+  it("a vote changes the order and nothing else: no stage, no letter, no conversation, no notice", async () => {
+    const a = await confirmed("gc-order-a@example.test", "Ana First");
+    const b = await confirmed("gc-order-b@example.test", "Ben Second");
+    const snapshot = async () => ({
+      steps: await q("SELECT application_ref, kind, subject FROM application_steps WHERE application_ref IN (?) ORDER BY id", [[a, b]]),
+      interviews: await q("SELECT application_ref, position, state FROM application_interviews WHERE application_ref IN (?) ORDER BY id", [[a, b]]),
+      proposals: await q("SELECT id, status FROM open_role_proposals WHERE id IN (?) ORDER BY id", [[a, b]]),
+    });
+    const before = await snapshot();
+    const r0 = (await cards(FOUNDER.id)).body.cards;
+    expect(r0[a]?.rank ?? 0).toBe(r0[b]?.rank ?? 0);
+    expect((await vote(b, "up", FOUNDER.id)).status).toBe(200);
+    expect((await vote(b, "up", MOD.id)).status).toBe(200);
+    expect((await vote(a, "down", MOD.id)).status).toBe(200);
+    const r1 = (await cards(FOUNDER.id)).body.cards;
+    expect(r1[b].rank).toBeGreaterThan(r1[a].rank);
+    // Nothing else moved.
+    expect(await snapshot()).toEqual(before);
+    expect(state.sent).toEqual([]);
+    expect(state.notices).toEqual([]);
+  });
+
+  it("one person's second vote replaces their first, and none takes it away", async () => {
+    const id = await confirmed("gc-twice@example.test");
+    expect((await vote(id, "up", MOD.id)).body).toEqual({ success: true, vote: "up" });
+    expect((await vote(id, "down", MOD.id)).body).toEqual({ success: true, vote: "down" });
+    expect(await q("SELECT vote FROM gate_card_votes WHERE application_ref = ? AND user_id = ?", [id, MOD.id])).toEqual([{ vote: -1 }]);
+    expect((await cards(FOUNDER.id)).body.cards[id]).toMatchObject({ up: 0, down: 1 });
+    expect((await cards(MOD.id)).body.cards[id].mine).toBe("down");
+    expect((await vote(id, "none", MOD.id)).status).toBe(200);
+    expect(await q("SELECT vote FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([]);
+    expect((await vote(id, "sideways", MOD.id)).status).toBe(400);
+  });
+
+  it("only the onboarding team sees totals; another reader of the cards sees the order alone", async () => {
+    const id = await confirmed("gc-totals@example.test");
+    await vote(id, "up", FOUNDER.id);
+    const team = await cards(FOUNDER.id);
+    expect(team.body.totals).toBe(true);
+    expect(team.body.cards[id]).toMatchObject({ up: 1, down: 0, mine: "up" });
+    const other = await cards(MOD.id);
+    expect(other.body.totals).toBe(false);
+    expect(other.body.cards[id].rank).toBeGreaterThan(0);
+    expect(other.body.cards[id]).not.toHaveProperty("up");
+    expect(other.body.cards[id]).not.toHaveProperty("down");
+    expect(JSON.stringify(other.body)).not.toMatch(/"(up|down)":/);
+  });
+
+  it("comments are people's notes: kept, signed with a first name, removed only by their writer, never emailed", async () => {
+    const id = await confirmed("gc-notes@example.test");
+    const c = await comment(id, "Warm on the call. Ask about the harvest dates.", MOD.id);
+    expect(c.status, JSON.stringify(c.body)).toBe(200);
+    expect((await comment(id, "   ", MOD.id)).status).toBe(400);
+    expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
+    const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
+    expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false }]);
+    expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);
+    // Only the writer removes it.
+    expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, FOUNDER.id)).status).toBe(404);
+    expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, MOD.id)).status).toBe(200);
+    expect(state.sent).toEqual([]);
+    expect(state.notices).toEqual([]);
+  });
+
+  it("refuses a card that is not there", async () => {
+    expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
+    expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);
+  });
+
+  it("votes and comments go with the application's review, and with a member who is erased", async () => {
+    const id = await confirmed("gc-gone@example.test");
+    await vote(id, "up", MOD.id);
+    await comment(id, "A note.", MOD.id);
+    await vote(id, "up", FOUNDER.id);
+    await forgetMemberReview(pool, MOD.id, new Date());
+    expect(await q("SELECT user_id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
+    await comment(id, "Another.", FOUNDER.id);
+    await clearReviewOf(pool, [id], new Date());
+    expect(await q("SELECT id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([]);
+    expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
+  });
+});

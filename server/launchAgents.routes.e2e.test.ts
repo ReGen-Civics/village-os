@@ -320,3 +320,77 @@ describe.skipIf(!DB_CONFIGURED)("an agent account on an issuing village, before 
     expect(read?.vote?.openBallot?.cannotCarry).toBe(true);
   });
 });
+
+/*
+ * A STOP THAT HOLDS (Rye, 28 Nov 2026, item 22: "Let's go with yes"; shared/agentStop.ts), through the built server.
+ * A person stops an agent account: its keys and sessions end, it cannot sign in, it gets no new key, and a key that
+ * somehow outlived the stop does not resolve. Only a person lifts it, and lifting opens nothing old.
+ */
+describe.skipIf(!DB_CONFIGURED)("a stop that holds", () => {
+  it("stops an agent account at sign-in, the key mint and every key, until a person lifts it", async () => {
+    const email = `stop-bot-${PORT}@example.test`;
+    const bot = await register("Sorrel Bot", "stop-bot");
+    const marked = await call("PUT", `/api/admin/players/${bot.id}/agent`, { body: { isAgent: true } });
+    expect(marked.status, JSON.stringify(marked.json)).toBe(200);
+    const mint = () => call("POST", "/api/agent/tokens", { token: bot.token, body: { name: "stop test", scopes: ["me.read"] } });
+    const minted = await mint();
+    expect(minted.status, JSON.stringify(minted.json)).toBe(200);
+    const key = String(minted.json?.token ?? "");
+    expect((await call("GET", "/api/agent/v1/me", { token: key })).status).toBe(200);
+
+    // Never an agent's act, and never through the connector, even a person's.
+    const viaConnector = await fetch(`${BASE}/api/admin/agent-accounts/${bot.id}/stop`, { // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${founderToken}`, "x-village-connector": "1" },
+      body: JSON.stringify({ stop: true }),
+    });
+    expect(viaConnector.status).toBe(403);
+
+    const stopped = await call("PUT", `/api/admin/agent-accounts/${bot.id}/stop`, { body: { stop: true, reason: "it kept retrying a refused path" } });
+    expect(stopped.status, JSON.stringify(stopped.json)).toBe(200);
+    expect(stopped.json?.tokensEnded).toBe(1);
+    const record = (await call("GET", "/api/admin/agent-accounts")).json?.stops ?? [];
+    expect(record.find((r: any) => r.userId === bot.id)).toMatchObject({ by: founderId, reason: "it kept retrying a refused path" });
+
+    // Its session, its key, a new sign-in and a new key: all refused.
+    expect((await call("GET", "/api/me/profile", { token: bot.token })).status).toBe(401);
+    expect((await call("GET", "/api/agent/v1/me", { token: key })).status).toBe(401);
+    const signIn = await call("POST", "/api/auth/login", { token: null, body: { email, password: PASSWORD } });
+    expect(signIn.status).toBe(403);
+    expect(signIn.json?.error).toBe("agent_stopped");
+
+    // Marking the account as a person's again does NOT lift the stop (the coordinator, 30 Nov 2026): only its own route
+    // lifts it, so nobody undoes a stop by accident.
+    const unmarked = await call("PUT", `/api/admin/players/${bot.id}/agent`, { body: { isAgent: false } });
+    expect(unmarked.status, JSON.stringify(unmarked.json)).toBe(200);
+    expect(((await call("GET", "/api/admin/agent-accounts")).json?.stops ?? []).map((r: any) => r.userId)).toContain(bot.id);
+    const stillStopped = await call("POST", "/api/auth/login", { token: null, body: { email, password: PASSWORD } });
+    expect(stillStopped.status).toBe(403);
+    expect(stillStopped.json?.error).toBe("agent_stopped");
+    expect((await call("PUT", `/api/admin/players/${bot.id}/agent`, { body: { isAgent: true } })).status).toBe(200);
+
+    // Lifted by a person: it signs in and mints again, and the key it held before the stop stays ended.
+    expect((await call("PUT", `/api/admin/agent-accounts/${bot.id}/stop`, { body: { stop: false } })).status).toBe(200);
+    const back = await call("POST", "/api/auth/login", { token: null, body: { email, password: PASSWORD } });
+    expect(back.status, JSON.stringify(back.json)).toBe(200);
+    bot.token = String(back.json?.token ?? "");
+    expect((await call("GET", "/api/agent/v1/me", { token: key })).status).toBe(401);
+    const again = await mint();
+    expect(again.status).toBe(200);
+    const fresh = String(again.json?.token ?? "");
+    expect((await call("GET", "/api/agent/v1/me", { token: fresh })).status).toBe(200);
+
+    // The stop itself holds a key, not only the revocation that comes with it: stopped by its row, the live key no longer resolves.
+    await pool.query("UPDATE users SET agent_stopped_at = UTC_TIMESTAMP() WHERE id = ?", [bot.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    const held = await call("GET", "/api/agent/v1/me", { token: fresh });
+    expect(held.status).toBe(401);
+    expect(held.json?.reason).toBe("stopped");
+    // And its session, signed in after the lift and never ended: the session check reads the stops every few seconds.
+    let status = 0;
+    for (const end = Date.now() + 8_000; Date.now() < end; await new Promise((r) => setTimeout(r, 250))) {
+      status = (await call("GET", "/api/me/profile", { token: bot.token })).status;
+      if (status === 401) break;
+    }
+    expect(status).toBe(401);
+  });
+});

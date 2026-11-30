@@ -24,6 +24,7 @@ import {
   type PostOfficeDial,
 } from "./postOffice";
 import { addSuppression } from "./suppressions";
+import { agentSendMark } from "./agentSent";
 import { resendTransport, type Transport, type TransportMessage, type TransportResult } from "./transport";
 
 /**
@@ -1007,5 +1008,35 @@ describe("the post office's imports", () => {
     expect(reach.has("server/lib/modules.ts")).toBe(false);
     // A control: the same walk from a file that does import the registry finds it.
     expect(runtimeReach(path.resolve(import.meta.dirname, "../../routes/comms.ts")).has("server/lib/modules.ts")).toBe(true);
+  });
+});
+
+/*
+ * THE SMALL PRINT ON MAIL AN AGENT SENDS (server/lib/comms/agentSent.ts), through the one mail door. An email posted
+ * while the connector makes a named send carries the line at its foot; the same email from a person's own press does
+ * not. Rye, item 20.
+ */
+describe.skipIf(!configured)("the post office marks mail an agent sends", () => {
+  const send = (headers: Record<string, string>, to: string, key: string) =>
+    new Promise<TransportMessage[]>((resolve, reject) => {
+      const { sent, transport } = recordingTransport(() => ({ ok: true, providerId: `prov_${key}` }));
+      const req = { method: "POST", path: "/api/admin/comms/settings/test", headers } as any;
+      void agentSendMark({ authedUser: async () => ({ name: "Ana Reed" }) })(req, {} as any, () => {
+        post(office({ transport }), { ...essential(to, key), html: "<html><body><p>Hello</p></body></html>", text: "Hello" }).then(() => resolve(sent), reject);
+      });
+    });
+
+  it("a connector send carries the line, naming its holder by first name", async () => {
+    const sent = await send({ "x-village-connector": "1" }, "agent-mark@example.test", "k-agent-mark");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.html).toContain("An agent sent this email automatically, on behalf of Ana.");
+    expect(sent[0]!.html.indexOf("on behalf of Ana")).toBeLessThan(sent[0]!.html.indexOf("</body>"));
+    expect(sent[0]!.text).toContain("An agent sent this email automatically, on behalf of Ana.");
+  });
+
+  it("control: the same send by a person carries no line", async () => {
+    const sent = await send({}, "person-mark@example.test", "k-person-mark");
+    expect(sent[0]!.html).not.toContain("An agent sent this email");
+    expect(sent[0]!.text).toBe("Hello");
   });
 });

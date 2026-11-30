@@ -6,8 +6,9 @@
  *
  * WHO HOLDS A KEY is the server's own test (`decided`, server/routes/investorAccess.ts): an accepted answer whose
  * sender had an account, or an address the entrance proved. An answer from an address nobody proved lets nobody in,
- * so it is never offered "Let them in". Until a read of the keys themselves exists (Q5, held for Rye), this is read
- * from the accepted answers and the page says so.
+ * so it is never offered "Let them in". The keys themselves are read too (`GET /api/admin/investor-access`, Rye's
+ * yes of 30 Nov 2026), so a key whose answer is gone is shown and can be closed; when that read is not there, the
+ * holders are read from the accepted answers and the page says so.
  */
 
 export const INVESTOR_INTEREST = "investor-interest";
@@ -33,7 +34,26 @@ export interface Interest {
   status: string;
   /** Their answers, in their own words: every field they filled beyond their name and contact. */
   answers: [string, string][];
+  /** Who accepting this answer lets in, as `account:<id>` or `visitor:<address>`; null for nobody. */
+  holder: string | null;
 }
+
+/** One key to the investor page, as `GET /api/admin/investor-access` sends it. */
+export interface AccessKeyRow {
+  key: string;
+  kind: "account" | "visitor";
+  userId: string | null;
+  emailKey: string | null;
+  submissionId: string | null;
+  grantedAt: string;
+  name: string | null;
+}
+
+/** The person a key lets in, in the same words as `Interest.holder`. */
+export const keyHolder = (k: AccessKeyRow): string => (k.kind === "account" ? `account:${k.userId ?? ""}` : `visitor:${k.emailKey ?? ""}`);
+
+const holderOf = (row: InterestRow): string | null =>
+  row.userId ? `account:${row.userId}` : namesAHolder(row) ? `visitor:${String(row.data?.provenEmail)}` : null;
 
 /** Whether accepting this answer lets a person in: the same test the server applies. */
 export function namesAHolder(row: InterestRow): boolean {
@@ -51,7 +71,7 @@ export function interestOf(row: InterestRow): Interest {
   const answers = Object.entries(row.data ?? {})
     .filter(([k, v]) => !NOT_ANSWERS.has(k) && v !== null && v !== undefined && String(v).trim() !== "")
     .map(([k, v]) => [k.replace(/[-_]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), Array.isArray(v) ? v.join(", ") : String(v)] as [string, string]);
-  return { id: row.id, name, firstName: name.split(/\s+/)[0] || name, reached: reachedOf(row), asked: String(row.submittedAt ?? ""), status: String(row.status ?? "new"), answers };
+  return { id: row.id, name, firstName: name.split(/\s+/)[0] || name, reached: reachedOf(row), asked: String(row.submittedAt ?? ""), status: String(row.status ?? "new"), answers, holder: holderOf(row) };
 }
 
 export interface InvestorGroups {
@@ -63,19 +83,32 @@ export interface InvestorGroups {
   acceptedNobody: Interest[];
   /** Answered no. */
   declined: Interest[];
+  /** Accepted and naming a person, whose key has since been closed (only when the keys were read). */
+  keyClosed: Interest[];
+  /** Keys no accepted answer names, such as one whose answer was deleted (only when the keys were read). */
+  keysAlone: AccessKeyRow[];
+  /** Whether the holders were read from the keys themselves. */
+  fromKeys: boolean;
 }
 
-export function investorGroups(rows: readonly InterestRow[]): InvestorGroups {
+/** The groups. With `keys` (the keys read from the server), holding means holding a key now. */
+export function investorGroups(rows: readonly InterestRow[], keys: readonly AccessKeyRow[] | null = null): InvestorGroups {
   const ordered = rows
     .filter((r) => r && r.type === INVESTOR_INTEREST)
     .slice()
     .sort((a, b) => String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")));
-  const g: InvestorGroups = { asking: [], holding: [], acceptedNobody: [], declined: [] };
+  const g: InvestorGroups = { asking: [], holding: [], acceptedNobody: [], declined: [], keyClosed: [], keysAlone: [], fromKeys: keys !== null };
+  const open = keys ? new Set(keys.map(keyHolder)) : null;
+  const named = new Set<string>();
   for (const row of ordered) {
     const one = interestOf(row);
-    if (one.status === "accepted") (namesAHolder(row) ? g.holding : g.acceptedNobody).push(one);
+    if (one.status === "accepted" && one.holder) {
+      named.add(one.holder);
+      (open === null || open.has(one.holder) ? g.holding : g.keyClosed).push(one);
+    } else if (one.status === "accepted") g.acceptedNobody.push(one);
     else if (one.status === "declined") g.declined.push(one);
     else g.asking.push(one);
   }
+  if (keys) g.keysAlone = keys.filter((k) => !named.has(keyHolder(k)));
   return g;
 }

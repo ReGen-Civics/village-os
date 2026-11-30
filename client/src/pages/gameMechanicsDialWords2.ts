@@ -285,6 +285,18 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Longest voice clip outside the role application", context: "game variable org.voice_clip_seconds, label" }),
     description: msg({ message: "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.", context: "game variable org.voice_clip_seconds, description" }),
   },
+  "org.voice_dictation_per_hour": {
+    label: msg({ message: "Spoken recordings one member may have written down in an hour", context: "game variable org.voice_dictation_per_hour, label" }),
+    description: msg({ message: "Every text box has a voice button. Where the village writes recordings down (Integrations, voice transcription), a signed-in member's recording goes to the transcription service and the words come back to the box; nothing is kept. This is how many recordings one member may have written down in an hour. 0 turns the service off for members, and the voice button uses the browser's own speech service instead.", context: "game variable org.voice_dictation_per_hour, description" }),
+  },
+  "org.voice_dictation_per_person_day": {
+    label: msg({ message: "Spoken recordings one member may have written down in a day", context: "game variable org.voice_dictation_per_person_day, label" }),
+    description: msg({ message: "The same as the hourly count, over a day. Each recording is at most 5 minutes. 0 turns the service off for members.", context: "game variable org.voice_dictation_per_person_day, description" }),
+  },
+  "org.voice_dictation_per_day": {
+    label: msg({ message: "Spoken recordings written down for all members in a day", context: "game variable org.voice_dictation_per_day, label" }),
+    description: msg({ message: "A ceiling for the whole village in a day, counted apart from applicants' recordings, so members' dictation never uses up an application's. With the server's own transcription this costs nothing per use; with a paid service it caps the bill. 0 turns the service off for members.", context: "game variable org.voice_dictation_per_day, description" }),
+  },
   "org.review_before_conversations": {
     label: msg({ message: "Review each application before the conversations", context: "game variable org.review_before_conversations, label" }),
     description: msg({ message: "On, an application waits for our review once its address confirms: a holder of the power to place people in roles invites the applicant to the conversations, in the order the role names them, or sends the not-invited letter, which thanks them and points to open ways to stay close. The first conversation opens only with the invitation, and the circle is asked to consent once the conversations are written up. Off, the first conversation opens as the address confirms. An application keeps the setting it confirmed under.", context: "game variable org.review_before_conversations, description" }),

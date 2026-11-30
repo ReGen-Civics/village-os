@@ -29,6 +29,11 @@ const HAPPY: VitalAnswers = {
   "gate.waiting": { state: "known", fact: { count: 1, atLeast: false } },
   "store.purse": { state: "known", fact: { moon: true, leftMinor: 38000, plannedMinor: 50000, currency: "USD" } },
   "store.waiting": { state: "known", fact: { count: 1, atLeast: true } },
+  "store.owed": { state: "known", fact: { people: 2, lines: 3, amounts: [{ currency: "EUR", minor: 5000 }, { currency: "USD", minor: 62000 }] } },
+  "store.invoices": { state: "known", fact: { count: 2, atLeast: false } },
+  "store.outstanding": { state: "known", fact: { tokens: [{ token: "seeds", amount: 40 }], issuesAtLaunch: false } },
+  "store.flow": { state: "known", fact: { in: [], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }] } },
+  "store.investors": { state: "known", fact: { holders: 5, fromKeys: true } },
   "tower.mail": { state: "known", fact: { kind: "live" } },
   "tower.troubles": { state: "known", fact: { count: 2, atLeast: false } },
   "tower.waiting": { state: "known", fact: { count: 0, atLeast: false } },
@@ -142,6 +147,12 @@ describe("the Sun Watchtower's page", () => {
     expect(tile("store.purse").textContent).toContain("$380.00 left");
     expect(tile("store.purse").textContent).toContain("$500.00 planned");
     expect(tile("store.purse").querySelector("[data-kit-meter]")?.getAttribute("data-kit-meter")).toBe("76");
+    // The Store's command-centre vitals, rolled up here from the same read: currencies never added.
+    expect(tile("store.owed").textContent).toContain("and 1 more");
+    expect(tile("store.owed").textContent).toContain("2 people are owed cash.");
+    expect(tile("store.invoices").textContent).toContain("2");
+    expect(tile("store.flow").textContent).toContain("out");
+    expect(tile("store.investors").textContent).toContain("5 hold a key");
     expect(tile("greenhouse.season").textContent).toContain("Dry Season");
     expect(tile("ceiba.road").textContent).toContain("5 of 14 stones walked");
     expect(tile("ceiba.road").textContent).toContain("3 things still hold the vote back.");
@@ -208,7 +219,8 @@ describe("the Sun Watchtower's page", () => {
       expect(t.getAttribute("data-state"), id).toBe("refused");
       expect(t.textContent, id).toContain("Closed to you");
       // A refusal is still a door: the building says who may open it.
-      expect(within(t).getByRole("link").getAttribute("href"), id).toBe(viewAddress(GARDEN_VITALS.find((v) => v.id === id)!.door.place, GARDEN_VITALS.find((v) => v.id === id)!.door.view));
+      const door = GARDEN_VITALS.find((v) => v.id === id)!.door;
+      expect(within(t).getByRole("link").getAttribute("href"), id).toBe(viewAddress(door.place, door.view, door.params));
     }
   });
 

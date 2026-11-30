@@ -12,7 +12,7 @@ import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { register } from "./gardenVitals";
-import { GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
+import { FALLBACK_READS, GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
 
 type Answer = { status: number; body: unknown };
 const REFUSED: Answer = { status: 403, body: { error: "forbidden" } };
@@ -29,6 +29,21 @@ const HAPPY: Record<VitalRoute, Answer> = {
   road: { status: 200, body: { walked: 5, total: 14, blocking: 3, vote: { carried: false } } },
   comms: { status: 200, body: { checklist: [], settings: { paused: false }, lifecycle: "members", sender: { line: "V <v@example.org>" }, testEmail: null } },
   agentActs: { status: 200, body: { actions: [{ state: "done" }, { state: "refused" }, { state: "done" }] } },
+  cashQueue: { status: 200, body: { unpaid: [{ id: "c1", userId: "u1", amountMinor: 42000, currency: "USD" }, { id: "c2", userId: "u1", amountMinor: 20000, currency: "usd" }, { id: "c3", userId: "u2", amountMinor: 5000, currency: "EUR" }], paid: [] } },
+  moonQueue: { status: 200, body: { rows: [{ recapId: "r1", userId: "u1", invoice: { id: "i1", status: "waiting" } }, { recapId: "r2", userId: "u2", invoice: { id: "i2", status: "approved" } }, { recapId: "r3", userId: "u3", invoice: { id: "i3", status: "waiting" } }] } },
+  payBoard: { status: 200, body: { launched: false, members: [{ tokenTotals: [{ token: "seeds", waiting: 10, approved: 22, issued: 5 }, { token: "thanks", waiting: 0, approved: 0, issued: 9 }] }, { tokenTotals: [{ token: "seeds", waiting: 0, approved: 8, issued: 0 }] }] } },
+  moonFlow: { status: 200, body: { moon: { id: "lunar-000999", startsAt: "2026-11-20T06:00:00.000Z", endsAt: "2026-12-20T03:00:00.000Z" }, in: [{ currency: "USD", minor: 125000, count: 3 }], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }], readAt: "2026-11-30T12:00:00.000Z" } },
+  investorInterest: { status: 200, body: [
+    { id: "a", type: "investor-interest", status: "accepted", userId: "u7", data: {} },
+    { id: "b", type: "investor-interest", status: "accepted", data: { identity: "visitor", provenEmail: "p@x.test" } },
+    { id: "c", type: "investor-interest", status: "accepted", data: { identity: "unverified" } },
+    { id: "d", type: "investor-interest", status: "new", userId: "u8", data: {} },
+    { id: "e", type: "visit", status: "accepted", userId: "u9", data: {} },
+  ] },
+  investorKeys: { status: 200, body: { keys: [
+    { key: "user:u7", kind: "account", userId: "u7", emailKey: null, submissionId: "a", grantedAt: "2026-11-10T00:00:00Z", name: "A" },
+    { key: "visitor:p@x.test", kind: "visitor", userId: null, emailKey: "p@x.test", submissionId: "b", grantedAt: "2026-11-11T00:00:00Z", name: "B" },
+  ] } },
 };
 
 const pathOf = (r: VitalRoute) => VITAL_ROUTES[r].split("?")[0];
@@ -137,8 +152,10 @@ describe("the one vitals read", () => {
   });
 
   describe.each(SERVER_VITALS.map((v) => [v.id, v] as const))("%s", (id, v) => {
+    // A read the vital falls back from (FALLBACK_READS) is held to its fallback in its own test below.
+    const strict = v.reads.filter((r) => !(FALLBACK_READS[v.id] ?? []).includes(r));
     it("says a failed read as unknown, never a number", async () => {
-      for (const r of v.reads) {
+      for (const r of strict) {
         override = { [r]: BROKEN };
         const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
         expect(body.vitals[id as ServerVitalId], `${id} with ${r} failing`).toEqual({ state: "unknown" });
@@ -146,7 +163,7 @@ describe("the one vitals read", () => {
     });
 
     it("says an answer out of shape as unknown", async () => {
-      for (const r of v.reads) {
+      for (const r of strict) {
         override = { [r]: { status: 200, body: "not the shape" } };
         const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
         expect(body.vitals[id as ServerVitalId], `${id} with ${r} out of shape`).toEqual({ state: "unknown" });
@@ -222,5 +239,68 @@ describe("an applicant number is never an agent account's, and a person's own ag
     override = {};
     const { body } = await vitalsAs("flag-unreadable", {}, "?ids=gate.applicants");
     expect(body.vitals["gate.applicants"].state).toBe("known");
+  });
+});
+
+describe("the Store's vitals (the command centre, Rye 30 Nov 2026: \"That's an acceptable v1\")", () => {
+  it("payouts waiting: people, lines, and an amount per currency, never added across currencies", async () => {
+    const { body } = await vitalsAs("steward", {}, "?ids=store.owed");
+    expect(body.vitals["store.owed"].fact).toEqual({ people: 2, lines: 3, amounts: [{ currency: "EUR", minor: 5000 }, { currency: "USD", minor: 62000 }] });
+  });
+  it("invoices waiting: those the queue says wait, and a floor when it withholds one", async () => {
+    expect((await vitalsAs("steward", {}, "?ids=store.invoices")).body.vitals["store.invoices"].fact).toEqual({ count: 2, atLeast: false });
+    override = { moonQueue: { status: 200, body: { rows: [{ recapId: "r1", userId: "u1", invoice: null, invoiceApprovers: ["Fay"] }] } } };
+    try {
+      expect((await vitalsAs("steward", {}, "?ids=store.invoices")).body.vitals["store.invoices"].fact).toEqual({ count: 0, atLeast: true });
+    } finally {
+      override = {};
+    }
+  });
+  it("outstanding: token lines not yet issued, per token, an empty token left out", async () => {
+    const { body } = await vitalsAs("steward", {}, "?ids=store.outstanding");
+    expect(body.vitals["store.outstanding"].fact).toEqual({ tokens: [{ token: "seeds", amount: 40 }], issuesAtLaunch: true });
+  });
+  it("this moon in and out: the moon-flow read's rows, as they came", async () => {
+    const { body } = await vitalsAs("steward", {}, "?ids=store.flow");
+    expect(body.vitals["store.flow"].fact).toEqual({ in: [{ currency: "USD", minor: 125000, count: 3 }], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }] });
+  });
+  it("investors: an account or a proven address accepted holds a key; an unproven yes, an open ask or another form does not", async () => {
+    const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
+    expect(body.vitals["store.investors"].fact).toEqual({ holders: 2, fromKeys: true });
+  });
+  it("investors is not an applicant vital: an agent account is refused by the room's own read, not by the vital", async () => {
+    const v = GARDEN_VITALS.find((x) => x.id === "store.investors")!;
+    expect(v.applicant).toBeUndefined();
+  });
+});
+
+describe("investors: the keys decide, the answers when the keys cannot be read (the Stage's rule, #2029)", () => {
+  it("a closed key drops out of the count, though its accepted answer stays", async () => {
+    override = { investorKeys: { status: 200, body: { keys: [(HAPPY.investorKeys.body as { keys: unknown[] }).keys[0]] } } };
+    try {
+      const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 1, fromKeys: true } });
+    } finally {
+      override = {};
+    }
+  });
+  it("names its fallback reads, and each is a read of the vital", () => {
+    for (const [id, routes] of Object.entries(FALLBACK_READS)) {
+      const v = GARDEN_VITALS.find((x) => x.id === id)!;
+      for (const r of routes ?? []) expect(v.reads).toContain(r);
+    }
+  });
+  it.each([
+    ["refused (an admin's read, to someone who is not)", { status: 403, body: { error: "forbidden" } }],
+    ["failed", { status: 500, body: { error: "boom" } }],
+    ["out of shape", { status: 200, body: "not the shape" }],
+  ])("keys %s: counted from the answers, and it says so", async (_why, keys) => {
+    override = { investorKeys: keys };
+    try {
+      const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 2, fromKeys: false } });
+    } finally {
+      override = {};
+    }
   });
 });

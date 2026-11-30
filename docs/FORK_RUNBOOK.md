@@ -2288,3 +2288,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## The release smoke presses every painting in the garden (2026-11-30)
 
 - No env var on the server, no migration. The release smoke (`scripts/browser-smoke.mjs`) gains a garden step, with its own three inputs: `SMOKE_GARDEN_EMAIL` and `SMOKE_GARDEN_PASSWORD`, an admin of a village whose dial `platform.admin_garden` is on, and `SMOKE_REQUIRE_GARDEN=1` (or `--require-garden`) to fail rather than skip without them. CI's `browser-smoke` job sets all three for its scratch village (`scripts/browser-smoke-local.mjs`). Against a staging deploy, give them only with a staging admin; neither belongs on a host.
+
+## Seeing that a release reached a village (2026-11-30)
+
+- No env var on the server, no migration. One optional repository VARIABLE on the platform repository, `RELEASE_WATCH` (`label=https://address` per village, commas or new lines), read by `.github/workflows/release-landed.yml`, which waits up to 45 minutes for each listed village's public `/api/platform/info` to serve a new release and opens one issue when one does not. Unset, it watches nobody and stays green. A village's address lives only in that variable, never in a repository. docs/RELEASING.md has the exact step.

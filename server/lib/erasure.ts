@@ -240,6 +240,7 @@ import { forgetSeatJournalNames, SEAT_JOURNAL_ROWS_SQL } from "../repos/orgSeatE
 import { leaveEveryCrewOf } from "../repos/questCrewErasure";
 import { releaseOpenClaimsOf } from "../repos/questClaimErasure";
 import { deleteStepSubmissionsOfMember, stepSubmissionsOfMember } from "../repos/questStepSubmissions";
+import { revokeAccessOfMember } from "../repos/investorAccess";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
 import { feedbackShotsDir } from "./feedback";
 import { forgetReportReasonsOf } from "../repos/placePhotos";
@@ -822,6 +823,15 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
           "UPDATE contact_requests SET message = '[removed with the member]' WHERE from_user_id = ?",
           [target.id],
         );
+      },
+    },
+    {
+      // A key to the investor page closes with the member who held it: the one on their account and the one on the
+      // address the entrance proved for them (server/repos/investorAccess.ts). Before the tombstone, while the
+      // address is still theirs. A delete keyed on them, so a resume deletes nothing twice.
+      name: "investor-access",
+      run: async () => {
+        await revokeAccessOfMember(pool, target.id, realEmailKey(target));
       },
     },
     {

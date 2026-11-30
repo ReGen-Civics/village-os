@@ -51,12 +51,14 @@ export interface LetterRow {
   createdAt: number;
   updatedAt: number | null;
   sentAt: number | null;
+  /** The first name of the holder whose agent scheduled or sent it through the connector, or null for a person's (server/lib/comms/agentSent.ts). */
+  agentHolder: string | null;
 }
 
 const LETTER_COLUMNS =
   "id, subject, preheader, body_md, layout, audience, state, UNIX_TIMESTAMP(scheduled_for) AS scheduled_for, body_hash, " +
   "idempotency_key, recipient_count, posted_count, skipped_count, created_by, UNIX_TIMESTAMP(created_at) AS created_at, " +
-  "UNIX_TIMESTAMP(updated_at) AS updated_at, UNIX_TIMESTAMP(sent_at) AS sent_at";
+  "UNIX_TIMESTAMP(updated_at) AS updated_at, UNIX_TIMESTAMP(sent_at) AS sent_at, agent_holder";
 
 const toLetter = (r: RowDataPacket): LetterRow => ({
   id: String(r.id),
@@ -76,6 +78,7 @@ const toLetter = (r: RowDataPacket): LetterRow => ({
   createdAt: Number(r.created_at),
   updatedAt: epoch(r.updated_at),
   sentAt: epoch(r.sent_at),
+  agentHolder: r.agent_holder == null ? null : String(r.agent_holder),
 });
 
 export interface NewLetter {
@@ -161,12 +164,12 @@ export type ClaimResult = "claimed" | "lost" | "key_taken";
 export async function claimLetter(
   pool: Pool,
   id: string,
-  input: { from: readonly LetterState[]; to: "sending" | "scheduled"; sendKey: string; bodyHash: string; count: number; scheduledFor?: number | null },
+  input: { from: readonly LetterState[]; to: "sending" | "scheduled"; sendKey: string; bodyHash: string; count: number; scheduledFor?: number | null; agentHolder?: string | null },
 ): Promise<ClaimResult> {
   const sending = input.to === "sending";
   try {
     const [res] = await pool.query<ResultSetHeader>( // module-review-ok: the letter's status claim, one row by id from the states it expects
-      "UPDATE comms_letters SET state = ?, idempotency_key = ?, body_hash = ?, recipient_count = ?, " +
+      "UPDATE comms_letters SET state = ?, idempotency_key = ?, body_hash = ?, recipient_count = ?, agent_holder = ?, " +
         (sending ? "sent_at = CURRENT_TIMESTAMP, " : "scheduled_for = FROM_UNIXTIME(?), ") +
         "updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND id = ? AND state IN (?)",
       [
@@ -174,6 +177,8 @@ export async function claimLetter(
         input.sendKey,
         input.bodyHash,
         input.count,
+        // Who confirmed it, every time: an agent's holder, or NULL for a person, so a letter a person sends again never keeps an agent's mark.
+        input.agentHolder ?? null,
         ...(sending ? [] : [input.scheduledFor ?? null]),
         VILLAGE,
         id,

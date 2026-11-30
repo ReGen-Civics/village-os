@@ -16,6 +16,8 @@
  *   accept     accept_proposals refuses without full access, lists every change first, and needs a note that
  *              names the batch code or every change's code before it sends anything
  */
+import { AGENT_CONFIRM_HREF, LEAD_APPROVED_NEEDS_PRESS } from "../../shared/agentWriteConfirm";
+import { fakePersonYes } from "../db/personYesFixture";
 import { describe, expect, it } from "vitest";
 import { handleMcpMessage, MCP_TOOLS, toolsFor, WITHDRAW_MAX, type RouteAnswer, type ToolContext } from "./agentMcp";
 import { CONFIRM_REASON_SENTENCE, createConfirmSpendBook, mintConfirmToken, verifyConfirmToken, type AgentScope } from "./agentTokens";
@@ -34,8 +36,9 @@ type Route = (method: string, path: string, body?: any) => RouteAnswer | undefin
 /** A holder whose routes are `route`, with real confirm tokens spent once, and the connector's ports recorded. */
 function holder(
   route: Route,
-  opts: { full?: boolean; readsOpen?: boolean; recordFails?: boolean; doc?: AgentAdminPathsDoc; lead?: boolean; recipients?: NonNullable<ToolContext["fullAccess"]>["recipients"] } = {},
+  opts: { full?: boolean; readsOpen?: boolean; recordFails?: boolean; doc?: AgentAdminPathsDoc; lead?: boolean; recipients?: NonNullable<ToolContext["fullAccess"]>["recipients"]; pressed?: "yes" | "no" | "waiting" | "unwired" } = {},
 ) {
+  const yes = fakePersonYes(opts.pressed === "unwired" ? "yes" : (opts.pressed ?? "yes"));
   const calls: Array<{ method: string; path: string; body?: any; asMember?: true }> = [];
   const audits: Array<Record<string, unknown>> = [];
   const order: string[] = [];
@@ -56,6 +59,8 @@ function holder(
     adminPaths: async () => opts.doc ?? DEFAULT_AGENT_ADMIN_PATHS,
     applicantDataOpen: async () => false,
     recordAction: async () => undefined,
+    // The holder presses Yes as soon as they are asked unless a test says otherwise (server/db/personYesFixture.ts).
+    ...(opts.pressed === "unwired" ? {} : { personYes: yes.personYes }),
     leadApproved: {
       on: async () => opts.lead === true,
       seat: async () => null,
@@ -73,8 +78,86 @@ function holder(
       ...(opts.recipients ? { recipients: opts.recipients } : {}),
     },
   };
-  return { ctx, calls, audits, order };
+  return { ctx, calls, audits, order, yes };
 }
+
+// ── A person's yes, pressed in the app (shared/agentWriteConfirm.ts) ──────────
+
+describe("a full-access write waits for the holder's yes in the app", () => {
+  const routes: Route = (method, path) => (method === "PUT" && path === "/api/admin/faqs/steward" ? { status: 200, body: { ok: true } } : undefined);
+  const approval = { approvedBy: "The lead", approvalNote: "Yes, replace the steward FAQs with these." };
+  const args = { summary: "Replace the steward pathway's questions and answers.", method: "PUT", path: "/api/admin/faqs/steward", body: { faqs: [{ q: "Who decides?", a: "The circle." }], ...approval } };
+
+  it("asks the holder at the first call, and the token alone writes nothing while the yes waits", async () => {
+    const h = holder(routes, { full: true, pressed: "waiting" });
+    const first = out(await ask("admin_request", args, ["admin"], h.ctx));
+    expect(first.confirmRequired).toBe(true);
+    expect(first.personYes).toMatchObject({ status: "waiting", where: AGENT_CONFIRM_HREF });
+    expect(h.yes.rows).toHaveLength(1);
+    expect(h.yes.rows[0]!.asked).toMatchObject({ kind: "full_access", method: "PUT", path: "/api/admin/faqs/steward", agentSays: { by: "The lead", note: approval.approvalNote } });
+    const early = out(await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx));
+    expect(early.detail.code).toBe("person_yes_waiting");
+    expect(h.calls).toEqual([]);
+    expect(h.audits).toEqual([]);
+    // The holder presses Yes; the same token, not burned by the early call, now writes once.
+    expect(h.yes.press(h.yes.rows[0]!.id, true)).toBe(true);
+    const second = out(await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx));
+    expect(second.written).toBe(true);
+    expect(h.calls).toHaveLength(1);
+    expect(h.audits[0]).toMatchObject({ confirmed: { userId: "u-holder" } });
+    // The yes is spent: the same token again is refused, and nothing more is written.
+    const again = out(await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx));
+    expect(again.detail.code).toBe("person_yes_missing");
+    expect(h.calls).toHaveLength(1);
+  });
+
+  it("after the press, a fresh ask is bound to the same yes and writes once, so the holder is not held to the token's ten minutes", async () => {
+    const h = holder(routes, { full: true, pressed: "waiting" });
+    out(await ask("admin_request", args, ["admin"], h.ctx));
+    const id = h.yes.rows[0]!.id;
+    h.yes.press(id, true);
+    // The first token is treated as lapsed: the agent asks again and is told the yes is in.
+    const fresh = out(await ask("admin_request", args, ["admin"], h.ctx));
+    expect(fresh.personYes).toMatchObject({ id, status: "confirmed" });
+    expect(fresh.message).toContain("has pressed Yes for exactly this");
+    expect(h.yes.rows).toHaveLength(1);
+    const second = out(await ask("admin_request", { ...args, confirmToken: fresh.confirmToken }, ["admin"], h.ctx));
+    expect(second.written).toBe(true);
+    expect(h.calls).toHaveLength(1);
+  });
+
+  it("refuses when the holder pressed No, and writes nothing", async () => {
+    const h = holder(routes, { full: true, pressed: "no" });
+    const first = out(await ask("admin_request", args, ["admin"], h.ctx));
+    const second = out(await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx));
+    expect(second.detail.code).toBe("person_said_no");
+    expect(h.calls).toEqual([]);
+  });
+
+  it("a token minted without asking the holder is never the yes: the bound echo does not match", async () => {
+    const h = holder(routes, { full: true, pressed: "yes" });
+    // The agent's own token on the very echo the first call showed it, as before the press existed, with a
+    // confirmed yes on record: a token not bound to the yes is not the yes.
+    const first = out(await ask("admin_request", args, ["admin"], h.ctx));
+    const r0 = h.yes.rows[0]!;
+    const bare = h.ctx.mintConfirm("admin_request", first.echo);
+    const r = out(await ask("admin_request", { ...args, confirmToken: bare.token }, ["admin"], h.ctx));
+    expect(r.detail.reason).toBe("echo_mismatch");
+    expect(h.calls).toEqual([]);
+    expect(r0.status).toBe("confirmed");
+  });
+
+  it("refuses every write that needs the press on a server that cannot ask for it", async () => {
+    const h = holder(routes, { full: true, pressed: "unwired" });
+    const r = out(await ask("admin_request", args, ["admin"], h.ctx));
+    expect(r.detail.code).toBe("person_yes_not_wired");
+    expect(h.calls).toEqual([]);
+  });
+
+  it("the lead-approved writes wait for the press too, while the one switch says so", () => {
+    expect(LEAD_APPROVED_NEEDS_PRESS).toBe(true);
+  });
+});
 
 // ── withdraw_agenda_item ─────────────────────────────────────────────────────
 
@@ -226,7 +309,8 @@ describe("admin_request with full access", () => {
     const second = await ask("admin_request", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx);
     expect(second.result.isError).toBe(false);
     expect(h.order).toEqual(["audit", "dispatch PUT /api/admin/faqs/steward"]);
-    expect(h.audits).toEqual([{ method: "PUT", path: "/api/admin/faqs/steward", summary: args.summary, approvedBy: "The lead", approvalNote: approval.approvalNote }]);
+    // The holder's press is in the record as a fact, beside the agent's statement of the approval.
+    expect(h.audits).toEqual([{ method: "PUT", path: "/api/admin/faqs/steward", summary: args.summary, approvedBy: "The lead", approvalNote: approval.approvalNote, confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" } }]);
     // The approval is the record, never the route's input.
     expect(h.calls[0]!.body).toEqual({ faqs: [{ q: "Who decides?", a: "The circle." }] });
   });

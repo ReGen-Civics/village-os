@@ -65,7 +65,8 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
       />
       {speaks ? (
         // The button is a finger's 44px; its margins tuck it into the frame's padding, so the field keeps its height.
-        <span className="-my-2.5 -mr-2 ml-1 flex size-11 shrink-0 items-center justify-center">
+        // Empty (no way to listen here after all: no engine, and the server does not write words down), it takes no room.
+        <span className="-my-2.5 -mr-2 ml-1 flex size-11 shrink-0 items-center justify-center empty:hidden">
           <LazyMic onText={heard} disabled={rest.disabled} fieldName={fieldName} variant="ghost" />
         </span>
       ) : null}
@@ -73,9 +74,12 @@ export default function MicInput({ ref: theirRef, mic = true, frameClassName = "
   );
 }
 
-/** Whether this browser has a speech engine at all: where it has none (Firefox), no room is kept for a mic. */
+/**
+ * Whether this browser can listen at all: a speech engine, or a recorder for the village's server to write the words
+ * down (Firefox has only the recorder; components/form/dictation.ts). Where it has neither, no room is kept for a mic.
+ */
 function canListen(): boolean {
-  return typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  return typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window || "MediaRecorder" in window);
 }
 
 /**
