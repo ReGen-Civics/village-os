@@ -4,7 +4,7 @@
  * an encouraged path that is never required, and a tick that decides whether
  * anything of the voice leaves the device.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { VOICE_WORDS } from "@shared/voiceNotes";
@@ -21,7 +21,8 @@ describe("what is sent", () => {
   const proposal = { name: "Rowan", why: "Gates." };
 
   it("sends no recording and no words without the tick", () => {
-    const v: VoiceState = { ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." };
+    // The applicant took the tick off (a new application starts with it on: see "the keep tick", below).
+    const v: VoiceState = { ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates.", consent: false };
     expect(voiceSent(v)).toBe(false);
     const r = applicationRequest(proposal, [], v);
     expect(r.headers).toEqual({ "Content-Type": "application/json" });
@@ -67,12 +68,14 @@ describe("the invitation", () => {
     expect(screen.getByText(VOICE_WORDS.inviteTitle)).toBeTruthy();
     unmount();
 
-    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    // An applicant who took the tick off can put it back at once, with no question.
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates.", consent: false }} />);
     const tick = screen.getByRole("checkbox", { name: new RegExp(VOICE_WORDS.consent.slice(0, 30)) }) as HTMLInputElement;
     expect(tick.checked).toBe(false);
     expect(screen.getByText(VOICE_WORDS.notKept)).toBeTruthy();
     fireEvent.click(tick);
     expect(screen.getByText(VOICE_WORDS.kept)).toBeTruthy();
+    expect(document.querySelector("[data-voice-keep-warn]")).toBeNull();
     // The line under the tick names everyone the tick names: the deciders and the admins.
     expect(VOICE_WORDS.kept).toMatch(/admins/);
     expect(screen.getByRole("button", { name: VOICE_WORDS.recordAnother })).toBeTruthy();
@@ -87,7 +90,7 @@ describe("the invitation", () => {
 describe("clips beside answers (Rye, 14 Nov 2026)", () => {
   it("sends each clip in `clips`, described in the same order, only with the tick", () => {
     const clip = { ...take("audio/mp4"), field: "why", seconds: 20, words: "I keep gates." };
-    const v: VoiceState = { ...EMPTY_VOICE, clips: [clip, { ...take(), field: "value-1-title", seconds: 9, words: "" }] };
+    const v: VoiceState = { ...EMPTY_VOICE, consent: false, clips: [clip, { ...take(), field: "value-1-title", seconds: 9, words: "" }] };
     expect(applicationRequest({ name: "R" }, [], v).headers).toEqual({ "Content-Type": "application/json" });
     const fd = applicationRequest({ name: "R" }, [], { ...v, consent: true }).body as FormData;
     expect(JSON.parse(String(fd.get("proposal"))).voice.clips).toEqual([
@@ -155,5 +158,76 @@ describe("what a screen reader hears while recording (a11y sweep P2-10)", () => 
       fireEvent.click(screen.getByRole("button", { name: VOICE_WORDS.stop }));
     });
     expect(said()?.textContent).toBe("Recording stopped. You can play it back below.");
+  });
+});
+
+describe("the keep tick (Rye, 30 Nov 2026: \"This should be checked automatically and give a warning if they try to uncheck it\")", () => {
+  const tick = () => screen.getByRole("checkbox", { name: new RegExp(VOICE_WORDS.consent.slice(0, 30)) }) as HTMLInputElement;
+  // A browser that can record, so the card is drawn.
+  beforeEach(() => {
+    vi.stubGlobal("MediaRecorder", class {});
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({}) } });
+  });
+
+  it("starts ticked for a new application, so the recordings and the words are sent", () => {
+    expect(EMPTY_VOICE.consent).toBe(true);
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    expect(tick().checked).toBe(true);
+    expect(screen.getByText(VOICE_WORDS.kept)).toBeTruthy();
+    expect(voiceSent({ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." })).toBe(true);
+  });
+
+  it("unticking warns first, beside the box, and Keep them leaves it ticked", () => {
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    fireEvent.click(tick());
+    // Not off yet: the warning says what is lost.
+    expect(tick().checked).toBe(true);
+    const warn = screen.getByRole("alert");
+    expect(warn.textContent).toContain(VOICE_WORDS.keepWarn);
+    // The box is described by the warning's sentence while it stands.
+    expect(document.getElementById(tick().getAttribute("aria-describedby") ?? "")?.textContent).toBe(VOICE_WORDS.keepWarn);
+    fireEvent.click(screen.getByRole("button", { name: VOICE_WORDS.keepThem }));
+    expect(tick().checked).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Uncheck anyway takes it off, a real choice, and the applicant's no is kept as they go on", () => {
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    fireEvent.click(tick());
+    fireEvent.click(screen.getByRole("button", { name: VOICE_WORDS.uncheckAnyway }));
+    expect(tick().checked).toBe(false);
+    expect(screen.getByText(VOICE_WORDS.notKept)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Going on with the card (editing the words) never turns their no back on.
+    fireEvent.change(screen.getByLabelText(VOICE_WORDS.heardLabel), { target: { value: "I keep gates at dawn." } });
+    expect(tick().checked).toBe(false);
+  });
+
+  it("the retention line is unchanged", () => {
+    expect(VOICE_WORDS.kept).toBe("Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.");
+  });
+});
+
+describe("the line under What we heard is true for the path (#2044)", () => {
+  beforeEach(async () => {
+    (await import("./voiceWriteDownStore")).forgetTranscriptionOn();
+    vi.stubGlobal("MediaRecorder", class {});
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => ({}) } });
+  });
+  afterEach(async () => (await import("./voiceWriteDownStore")).forgetTranscriptionOn());
+
+  it("names the village's server where it writes the take down", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ on: true }), { status: 200 })));
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    expect(await screen.findByText(VOICE_WORDS.heardHintServer)).toBeTruthy();
+    expect(screen.queryByText(VOICE_WORDS.heardHint)).toBeNull();
+  });
+
+  it("names the browser's speech service where the server does not write it down", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ on: false }), { status: 200 })));
+    render(<Card start={{ ...EMPTY_VOICE, takes: [take()], transcript: "I keep gates." }} />);
+    await act(async () => {});
+    expect(screen.getByText(VOICE_WORDS.heardHint)).toBeTruthy();
+    expect(screen.queryByText(VOICE_WORDS.heardHintServer)).toBeNull();
   });
 });

@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+msgctxt "voice invite"
+msgid "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong."
+msgstr "Cuando se detenga, el servidor de la aldea hace que un servicio de IA escriba lo que dijo. Corrija lo que haya salido mal."
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty."
+msgstr "Sin sus grabaciones, las personas que deciden no oyen nada de lo que dijo, y nada de lo que dijo aquí se envía, ni siquiera las palabras escritas. Si las palabras no llegaron bien, sus respuestas pueden llegar vacías."
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Keep them"
+msgstr "Conservarlas"
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Uncheck anyway"
+msgstr "Desmarcar de todos modos"
