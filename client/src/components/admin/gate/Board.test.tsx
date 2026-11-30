@@ -199,7 +199,7 @@ describe("the board", () => {
       return p as HTMLElement;
     });
     expect(panel.textContent).toContain("Shortlist Ana?");
-    expect(panel.textContent).toContain("Until then the application stays at Our review and no letter goes.");
+    expect(panel.textContent).toContain("Lets the applicant book: the conversation open to them goes by email with its booking link, now.");
     expect(panel.textContent).not.toContain("send the letter");
     await act(async () => {
       fireEvent.click(within(panel).getByRole("button", { name: "Shortlist Ana" }));
