@@ -8,6 +8,7 @@
  *   GET  /api/governance/applications/:ref/status              the applicant's page, signed in
  *   POST /api/application-status/:ref/split?token=             the applicant asks for the conversations over days (D30)
  *   POST /api/application-status/:ref/new-invitation?token=    the applicant's invitation expired: tell the holders, never reissue
+ *   POST /api/application-status/link-again                   "send me my link again": mailed to the address on file only
  *   POST /api/governance/applications/:ref/split               the same, signed in as the applicant or a holder
  *   GET  /api/governance/applications/:ref/scorecards          what this reader may read, and what they may write
  *   POST /api/governance/applications/:ref/interviews/:id/score  one interviewer's scorecard
@@ -55,7 +56,12 @@ import { boolVar, stringVar } from "../lib/variables";
 import * as repo from "../repos/applicationReview";
 import * as store from "../repos/openProposals";
 import type { DecideRouteDeps } from "./openProposalDecide";
-import { makeApplicantTeller } from "../lib/applicantUpdates";
+import { framedLetter, makeApplicantTeller, statusLinkFor } from "../lib/applicantUpdates";
+import { addressProblem } from "../../shared/comms/address";
+import { limiterAddressKey } from "../../shared/openProposals";
+import { greetingName } from "../../shared/openProposalDecide";
+import { wordsIn } from "../../shared/applicantWords";
+import { languageOf } from "../lib/applicantLanguage";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
 import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, withdrawApplication } from "../lib/applicantOnboarding";
@@ -264,6 +270,42 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const out = await replyOffer(getPool(), ref, req.body?.replies, now());
     if (!out.ok) return res.status(out.status).json({ error: "terms_not_saved", message: out.error, ...(out.key ? { field: out.key } : {}) });
     res.json({ success: true, offer: await applicantOffer(getPool(), ref) });
+  });
+
+  // ── "Send me my link again" (the lead, 30 Nov 2026) ─────────────────────────
+  /* Under a link that does not open. The page's link goes ONLY to the address on file, as a fresh signed link, one
+     letter per proposal that still has a page. The answer is the same whether or not the address has a proposal, and
+     it is given before any letter is written, so neither the words nor the time it takes say which. Capped per
+     connection (a refusal says nothing about any address) and per address (over it, nothing more goes, silently). */
+  app.post("/api/application-status/link-again", async (req, res) => {
+    if (await overLimit(`application-link-again:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 60 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().slice(0, 320) : "";
+    if (!email || addressProblem(email)) return res.status(400).json({ error: "email_invalid" });
+    res.json({ sent: true });
+    const key = emailKeyOf(email);
+    void (async () => {
+      if (await overLimit(`application-link-again:email:${limiterAddressKey(key)}`, 3, 24 * 60 * MINUTE)) return;
+      const hour = Math.floor(now().getTime() / (60 * MINUTE));
+      for (const p of await store.pagesAtAddress(getPool(), key)) {
+        if (!p.email) continue;
+        const link = await statusLinkFor({ siteUrl: () => deps.deploymentOrigin(), getPool }, p.id);
+        if (!link) continue;
+        const lang = languageOf(p);
+        const w = wordsIn(lang);
+        // The frame draws the link as its "See your page" button, and adds it to the plain text itself.
+        const text = [w.hello(greetingName(p.name)), "", w.status.linkAgain.text].join("\n");
+        const framed = await framedLetter({ getPool, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() }, lang, { subject: w.status.linkAgain.subject, text }, link);
+        await deps.postEmail({
+          idempotencyKey: `open-proposal:${p.id}:link-again:${hour}`,
+          kind: "essential",
+          origin: "open_proposal.link_again",
+          to: { email: p.email, ...(greetingName(p.name) ? { name: greetingName(p.name) as string } : {}) },
+          subject: w.status.linkAgain.subject,
+          ...framed,
+          html: framed.html,
+        });
+      }
+    })().catch((e) => console.error("[application-status] a link-again letter was not sent", e instanceof Error ? e.message : "unknown"));
   });
 
   // ── The applicant asks for a new invitation (applicant follow-ups, 15 Nov 2026) ──
