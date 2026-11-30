@@ -17,6 +17,7 @@ export const PLACE: PlaceMeta = {
     { key: "now", label: msg({ message: "Command centre", context: "the Store, a page: its vitals, what needs you, money in and out, its rooms" }) },
     { key: "books", label: msg({ message: "Held, owed, promised", context: "the Store, a page: what the village holds, owes and has promised" }) },
     { key: "record", label: msg({ message: "The record", context: "the Store, a page: what moved, by whom and when" }) },
+    { key: "investors", label: msg({ message: "Investors", context: "the Store, a page: who holds a key to the investor page, and what an investor may see" }) },
     { key: "plans", label: msg({ message: "Capital plans", context: "the Store, a page: links to the village's own planning documents" }) },
     // Opened by address only: one person's money (`&id=<userId>`), from Find a person or a record row.
     { key: "person", label: msg({ message: "One person", context: "the Store, a page: one person's money" }), hidden: true },
@@ -28,8 +29,8 @@ export const PLACE: PlaceMeta = {
 };
 
 /** The Store's view keys, as the address names them. */
-export type StoreView = "now" | "books" | "record" | "person" | "pay" | "plans";
+export type StoreView = "now" | "books" | "record" | "investors" | "person" | "pay" | "plans";
 
 export function storeView(view: string): StoreView {
-  return view === "books" || view === "record" || view === "person" || view === "pay" || view === "plans" ? view : "now";
+  return view === "books" || view === "record" || view === "investors" || view === "person" || view === "pay" || view === "plans" ? view : "now";
 }

@@ -139,11 +139,6 @@ msgid "Open Investors"
 msgstr "Abrir Inversionistas"
 
 # needs-native-review: the Store's command centre, 2026-11-30
-msgctxt "the Store, the Investors vital: its line"
-msgid "to the investor page. New interest is read at the Gate."
-msgstr "para la página de inversionistas. El nuevo interés se lee en el Portal."
-
-# needs-native-review: the Store's command centre, 2026-11-30
 msgctxt "the Store, the This moon in and out vital"
 msgid "Nothing out yet"
 msgstr "Todavía no ha salido nada"
