@@ -8,13 +8,13 @@
  * tools, the fenced reader results) and what the panel is actually handed.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner } from "./adminHelper";
+import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
 import { wireAssistant, ADMIN_HELPER_MODEL, ASSISTANT_MODES } from "../lib/assistant";
-import { GUIDE_FILING_WORDS, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
+import { GUIDE_DRAFT_HEADER, GUIDE_FILING_WORDS, isGuideDraft, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
 import { speakingPromptLines, VOICE_LENGTH, VOICE_RULES } from "../lib/guideSpeaking";
 import { MODULES } from "../../shared/modules";
 import { VARIABLES, type VariableDef } from "../../shared/gameVariables";
-import { DOCK_SWITCH, HELPER_SWITCH, guideMaySee, mayPropose, searchAdmin, type HelperDial } from "../../shared/adminHelper";
+import { DOCK_SWITCH, HELPER_SWITCH, guideDockOn, guideMaySee, mayPropose, searchAdmin, type HelperDial } from "../../shared/adminHelper";
 import { orgStructureForHelper } from "../lib/adminHelperReaders";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
@@ -82,8 +82,12 @@ function setup(o: {
   overLimit?: boolean;
   switchOn?: boolean;
   sera?: ((q: string) => Promise<{ ok: true; text: string } | { ok: false }>) | null;
-  /** The village's dock dial. Absent: the route reads the dial itself, which ships off. */
-  dock?: boolean;
+  /**
+   * The village's dock dial. Absent: the surface the helper had before the dock, injected as OFF, so a test that is
+   * about the helper says so. `{ saved }`: the route's own rule runs over what the dial holds ("auto", "true", "false")
+   * and the key owner, which is how it reads the stored dial.
+   */
+  dock?: boolean | { saved: string };
   /** Who is signed in. */
   user?: string;
   /** What the review queue answers to a filing. */
@@ -99,7 +103,7 @@ function setup(o: {
     authedUser: async () => ({ id: o.user ?? "u-1", name: "Rye Ashby", role: "admin" }),
     clientIp: () => "127.0.0.1",
     overLimit: async (bucket: string) => o.limited?.(bucket) ?? o.overLimit ?? false,
-    ...(o.dock === undefined ? {} : { dockOn: () => o.dock }),
+    ...(typeof o.dock === "object" ? (() => { const saved = o.dock.saved; return { dockSaved: () => saved }; })() : { dockOn: () => o.dock ?? false }),
     fileForReview: async (_req: any, payload: any) => {
       filings.push(payload);
       return o.queue?.(payload) ?? { status: 200, body: { success: true, codes: [{ id: "pc_1", code: "B-3.1" }], held: [], waiting: [], applied: false, reviewAt: "/admin/proposals" } };
@@ -459,19 +463,52 @@ describe("the guide's dock", () => {
   const FAQ = { kind: "faq_add", target: { pathway: "resident" }, body: { question: "Where do I park?", answer: "By the barn." }, summary: "Add an FAQ on parking." };
 
   describe("the dial", () => {
-    it("exists, ships OFF, and the guide may never propose it", () => {
+    it("exists as a choice that ships on automatic, and the guide may never propose it", () => {
       const def = VARIABLES.find((v) => v.key === DOCK_SWITCH)!;
       expect(def).toBeTruthy();
-      expect(def.type).toBe("boolean");
-      expect(def.default).toBe("false");
+      expect(def.type).toBe("choice");
+      // The pin: no fixed on or off. Rye, 28 Nov 2026: on by default only if the village offered its own agent key.
+      expect(def.default).toBe("auto");
+      // "true" and "false" stay legal values, so a row a village saved before this still reads.
+      expect((def.choices ?? []).map((c) => c.value)).toEqual(["auto", "true", "false"]);
       expect(mayPropose(def)).toBe(false);
     });
 
-    it("read from the village's own dial when nothing is injected, the dock is off: a lent key does not answer and the status is what it always was", async () => {
-      const off = setup({ owner: "platform" });
-      const status = await off.call("GET", "/api/admin/helper");
-      expect(status.body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {} });
-      expect(await off.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });
+    it("the one rule: a saved choice wins, and otherwise the dock follows the village's own key", () => {
+      expect(guideDockOn("auto", true)).toBe(true);
+      expect(guideDockOn("auto", false)).toBe(false);
+      expect(guideDockOn("false", true)).toBe(false);
+      expect(guideDockOn("true", false)).toBe(true);
+    });
+
+    it("CASE 1, its own key and nothing saved: the dock is ON, and the status says so with no lent key", async () => {
+      const out = await setup({ owner: "own", dock: { saved: "auto" } }).call("GET", "/api/admin/helper");
+      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true });
+    });
+
+    it("CASE 2, no key and nothing saved: the dock is OFF, the platform's lent key is not borrowed, and the status is what it always was", async () => {
+      for (const owner of ["none", "platform"] as const) {
+        const off = setup({ owner, dock: { saved: "auto" } });
+        expect((await off.call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {} });
+        expect(await off.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });
+      }
+    });
+
+    it("CASE 3, saved Off with its own key: the dock stays OFF, and the village's own key still answers the helper panel", async () => {
+      const out = await setup({ owner: "own", dock: { saved: "false" } }).call("GET", "/api/admin/helper");
+      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" } });
+    });
+
+    it("CASE 4, saved On with no key of its own: the dock is ON and the lent-key rules apply (a lent key answers; none says why she is quiet)", async () => {
+      lent([]);
+      const lentOn = await setup({ owner: "platform", dock: { saved: "true" } }).call("GET", "/api/admin/helper");
+      expect(lentOn.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true });
+      const none = setup({ owner: "none", dock: { saved: "true" } });
+      expect((await none.call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true });
+      expect(await none.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });
+    });
+
+    it("with the dock off, the status carries no dock fact", async () => {
       expect(Object.keys((await setup({ owner: "own" }).call("GET", "/api/admin/helper")).body).sort()).toEqual(["available", "guide", "names", "off", "on", "provider"]);
     });
   });
@@ -756,5 +793,23 @@ describe("how she speaks: the voice lines and the person's setting", () => {
     wire([text({ reply: "Open Game Mechanics.", open: "variables", propose: null })]);
     const out = await setup({ dock: true }).call("POST", "/api/admin/helper/ask", { ...ask("where are the rules?"), speaking: "quiet" });
     expect(out.body).toEqual({ reply: "Open Game Mechanics.", open: { key: "variables", label: "Game Mechanics" }, proposal: null, refused: null, consulted: [], filing: null });
+  });
+});
+
+describe("who really filed it: the filing's headers to the review queue (train 151 review, item 4)", () => {
+  it("a person's Send to review carries the guide's mark, and no connector mark", () => {
+    const h = queueHeaders({ headers: { authorization: "Bearer person" } } as any, "203.0.113.9");
+    expect(isGuideDraft(h[GUIDE_DRAFT_HEADER])).toBe(true);
+    expect(h["x-village-connector"]).toBeUndefined();
+    expect(h.authorization).toBe("Bearer person");
+    expect(h["x-forwarded-for"]).toBe("203.0.113.9");
+  });
+
+  it("a call that came through the connector carries the connector's mark on, and never the guide's", () => {
+    const h = queueHeaders({ headers: { authorization: "Bearer token", "x-village-connector": "1" } } as any, "");
+    // The queue reads the connector first (proposedChanges.ts), so this filing is recorded as an agent's.
+    expect(h["x-village-connector"]).toBe("1");
+    expect(h[GUIDE_DRAFT_HEADER]).toBeUndefined();
+    expect(h["x-forwarded-for"]).toBeUndefined();
   });
 });

@@ -52,6 +52,7 @@
  * which a proposal naming a person can be redacted before it lands. The
  * textarea is the point of the screen.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import Layout from "@/components/Layout";
 import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue";
 import OwedPostings from "@/components/review/OwedPostings";
@@ -78,6 +79,7 @@ import { SeraFold, SeraMemberPage, SeraTop, useSeraOnReview } from "@/components
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, TILE, WORLD } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { mayAsk } from "@/lib/myCapabilities";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** The kinds that change the chart, as the structure review reads them. */
 const CHART_KINDS: readonly string[] = STRUCTURE_KINDS;
@@ -153,7 +155,7 @@ function agedFor(oldestSince: string | null): string {
   return days === 1 ? ", asked one day ago" : `, the oldest ${days} days ago`;
 }
 
-export default function Review() {
+function Review() {
   const { t } = useLingui();
   const { user } = useAuth();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -918,7 +920,7 @@ export default function Review() {
                   <label className={`${LABEL} mt-3 block`} htmlFor={`edit-${item.id}`}>
                     <Trans context="Review, label">What it proposes. Change anything before you accept it.
                   </Trans></label>
-                  <textarea
+                  <GrowingTextField
                     id={`edit-${item.id}`}
                     value={edits[item.id] ?? JSON.stringify(item.payload, null, 2)}
                     onChange={(e) => setEdits((s) => ({ ...s, [item.id]: e.target.value }))}
@@ -973,3 +975,7 @@ export default function Review() {
     </Layout>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Review);

@@ -21,6 +21,7 @@ import { BLANK_GOAL, type ProposalGoal } from "@shared/proposalGoals";
 import { TERM_KEYS, TERM_LABELS, type TermAnswers } from "@shared/termsWords";
 import GoalsList from "@/components/governance/GoalsList";
 import { MoonText } from "@/components/MoonWord";
+import MicInput from "@/components/form/MicInput";
 
 export interface RoleCardState {
   /** The role's goal (one of its accountabilities) -> target. */
@@ -106,7 +107,7 @@ export function RoleAsks({
                   <span className="min-w-0 break-words">{a}</span>
                 </label>
                 {on && (
-                  <input
+                  <MicInput
                     aria-label={t({ message: `Your target for: ${a}`, context: "open proposal card field" })}
                     placeholder={t({ message: "Your target, e.g. 13 of 13 Mondays", context: "open proposal card" })}
                     maxLength={CARD_LIMITS.target}
@@ -160,7 +161,7 @@ export function RoleAsks({
                   <span className="min-w-0 break-words">{goalText}</span>
                 </label>
                 {on && (
-                  <input
+                  <MicInput
                     aria-label={t`How your work in ${roleName} serves: ${goalText}`}
                     placeholder={t({ message: "How your work serves it", context: "open proposal card" })}
                     maxLength={CARD_LIMITS.how}
@@ -239,7 +240,7 @@ export function SeasonServes({
                   <span className="min-w-0 break-words">{goalText}</span>
                 </label>
                 {on && (
-                  <input
+                  <MicInput
                     aria-label={t`How your work serves: ${goalText}`}
                     placeholder={t({ message: "How your work serves it", context: "open proposal card" })}
                     maxLength={CARD_LIMITS.how}
@@ -513,7 +514,7 @@ export function Practicalities({ value, onChange, part = "all" }: { value: Pract
           <label htmlFor="card-tz" className="mb-2 block text-sm font-semibold text-card-foreground">
             {t({ message: "Your time zone", context: "open proposal card" })}
           </label>
-          <input id="card-tz" list="card-tz-list" maxLength={CARD_LIMITS.timeZone} value={value.timeZone} onChange={(e) => onChange({ ...value, timeZone: e.target.value })} className={FIELD} />
+          <MicInput id="card-tz" list="card-tz-list" maxLength={CARD_LIMITS.timeZone} value={value.timeZone} onChange={(e) => onChange({ ...value, timeZone: e.target.value })} className={FIELD} />
           {zones.length > 0 && (
             <datalist id="card-tz-list">
               {zones.map((z) => (

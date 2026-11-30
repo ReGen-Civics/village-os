@@ -77,10 +77,10 @@ import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
 import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
 import { stringVar } from "./variables";
+import { isAgentAccount } from "../repos/agentAccounts";
+import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 
 type Db = Pool | PoolConnection;
-
-const ADOPTING_POWER = "org.seat";
 
 export type Refusal = { ok: false; status: number; error: string; code: string };
 
@@ -107,7 +107,8 @@ export async function standingOf(deps: ReviewDeps, ref: string, viewerId: string
   const pool = deps.getPool();
   const own = await isApplicant(deps, ref, viewerId);
   const recused = (await review.recusedUsers(pool, ref)).includes(viewerId);
-  const holdsPower = !own && (await deps.liveHoldersOf(ADOPTING_POWER)).includes(viewerId);
+  // The placers: the live holders of `org.seat` and the people holding the welcoming role (server/lib/onboardingRole.ts).
+  const holdsPower = !own && (await applicationDeciders(deps)).includes(viewerId);
   const asked = kindOfRef(ref) === "open" ? ((await asksFor(pool, [ref])).get(ref) ?? []).some((a) => a.userId === viewerId) : false;
   const isFinalCall = !own && (await finalCallHolders(pool)).includes(viewerId);
   const roles = new Set(await review.rolesHeldBy(pool, viewerId));
@@ -288,7 +289,7 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
   const talkRoles = Array.from(new Set((await review.interviewsOf(pool, ref)).map((i) => i.roleId)));
   const talkers: string[] = [];
   for (const roleId of talkRoles) talkers.push(...(await review.liveHoldersOfRole(pool, roleId)));
-  const people = [...(await deps.liveHoldersOf(ADOPTING_POWER)), ...(await finalCallHolders(pool)), ...talkers];
+  const people = [...(await applicationDeciders(deps)), ...(await finalCallHolders(pool)), ...talkers];
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
@@ -609,7 +610,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     you: {
       // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
-      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && (s.holdsPower || (!!welcomeRole && (await review.liveHoldersOfRole(pool, welcomeRole)).includes(viewerId))),
+      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && (s.holdsPower || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
       // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
@@ -626,7 +627,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       mayStartNow: !member && how !== "declined" && how !== "withdrawn" && !steps.some((x) => x.kind === "start_now") && !s.isApplicant && !s.recused && (await holdsOps(deps, viewerId)),
       startNow: steps.some((x) => x.kind === "start_now"),
       // Ruling 7: Ops or the Visionary (or a placer) may send the written-up proposal on to the anchor circle.
-      maySendToCircle: !member && open && !s.recused && track.primary === "send_to_circle" && (await mayTeamSend(deps, s)),
+      maySendToCircle: !member && open && !s.recused && track.primary === "send_to_circle" && (await mayTeamSend(deps, s, viewerId)),
       isFinalCall: s.isFinalCall,
       holdsPower: s.holdsPower,
     },
@@ -835,7 +836,7 @@ async function tellNotesAdded(deps: ReviewDeps, ref: string, interview: review.S
   const pool = deps.getPool();
   const names = await roleNamesOfApplication(pool, ref);
   const recused = new Set(await review.recusedUsers(pool, ref));
-  const people = [...(await review.liveHoldersOfRole(pool, interview.roleId)), ...(await finalCallHolders(pool)), ...(await deps.liveHoldersOf(ADOPTING_POWER))];
+  const people = [...(await review.liveHoldersOfRole(pool, interview.roleId)), ...(await finalCallHolders(pool)), ...(await applicationDeciders(deps))];
   const told = new Set<string>([authorId]);
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
@@ -996,7 +997,11 @@ function opsRoleIds(): string[] {
 
 /** Whether this viewer holds the Ops role, and may direct "start now" (ruling 8). */
 export async function holdsOps(deps: Pick<ReviewDeps, "getPool">, viewerId: string): Promise<boolean> {
-  const held = new Set(await review.rolesHeldBy(deps.getPool(), viewerId));
+  const pool = deps.getPool();
+  // A person, never an agent's account seated in the role (Rye, 29 Nov 2026; server/lib/onboardingRole.ts).
+  if (await isOnboardingPerson(pool, viewerId)) return true;
+  if (await isAgentAccount(pool, viewerId)) return false;
+  const held = new Set(await review.rolesHeldBy(pool, viewerId));
   return opsRoleIds().some((id) => held.has(id));
 }
 
@@ -1030,11 +1035,14 @@ export async function waitsForSend(deps: Pick<ReviewDeps, "getPool">, ref: strin
 }
 
 /** Who on the team may send the proposal on: Ops (the welcoming or follow-up role), the Visionary (the final call), or a placer. */
-async function mayTeamSend(deps: ReviewDeps, s: Standing): Promise<boolean> {
+async function mayTeamSend(deps: ReviewDeps, s: Standing, viewerId: string): Promise<boolean> {
   if (s.isApplicant || s.recused) return false;
   if (s.holdsPower || s.isFinalCall) return true;
-  const ops = [stringVar("org.onboarding_role").trim(), stringVar(FOLLOWUP_ROLE_VARIABLE).trim()].filter(Boolean);
-  return ops.some((r) => s.roles.has(r));
+  const pool = deps.getPool();
+  // The people holding the welcoming role: never an agent's account seated in it (server/lib/onboardingRole.ts).
+  if (await isOnboardingPerson(pool, viewerId)) return true;
+  const followUp = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
+  return !!followUp && s.roles.has(followUp) && !(await isAgentAccount(pool, viewerId));
 }
 
 /**
@@ -1048,7 +1056,7 @@ export async function sendToCircle(deps: ReviewDeps, ref: string, by: { applican
   const p = await proposals.readOpenProposal(pool, ref);
   if (!p) return { ok: false, status: 404, error: "not_found" };
   if (p.status !== "confirmed") return { ok: false, status: 409, error: "closed" };
-  if ("viewerId" in by && !(await mayTeamSend(deps, await standingOf(deps, ref, by.viewerId)))) return { ok: false, status: 404, error: "not_found" };
+  if ("viewerId" in by && !(await mayTeamSend(deps, await standingOf(deps, ref, by.viewerId), by.viewerId))) return { ok: false, status: 404, error: "not_found" };
   const read = await trackFactsOf(deps, ref);
   if (!read) return { ok: false, status: 404, error: "not_found" };
   if (!mayGoToCircle(read.facts)) return { ok: false, status: read.facts.sentToCircle ? 409 : 409, error: read.facts.sentToCircle ? "closed" : "not_ready" };

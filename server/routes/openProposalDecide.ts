@@ -53,6 +53,7 @@
  * account it makes finishes the adoption at the welcome step
  * (server/lib/inviteDoor.ts).
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
 import { stampOpenProposal } from "../repos/proposalStamps";
@@ -61,6 +62,7 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
+import { isOnboardingPerson, welcomingAuthority } from "../lib/onboardingRole";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
 import { identityKey, OPEN_NAME_MAX, OPEN_WORDS } from "../../shared/openProposals";
@@ -117,7 +119,7 @@ import * as store from "../repos/openProposals";
 import { asksFor, type StoredAsk } from "../repos/roleProposals";
 import { PROPOSAL_FILE_ID, PROPOSAL_FILE_TYPES, proposalFileHref } from "../../shared/proposalAttachments";
 import { readProposalFile, readVoiceNote } from "../lib/proposalFiles";
-import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, clipFieldLabel, voiceNoteHref } from "../../shared/voiceNotes";
+import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { seatsWithCircles } from "../repos/seatApplications";
 import { baseOf, deciderOffer, loadSubject, openTalkLabels, saveOffer } from "../lib/counterOffer";
 import { OFFER_WORDS } from "../../shared/counterOffer";
@@ -174,6 +176,8 @@ const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["
 const STATUS_WORDS = DECIDE_WORDS.status satisfies Record<Exclude<OpenProposalStatus, "unconfirmed">, string>;
 
 export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.openProposalDecide], applicantDoorGuard(deps));
   const { authedUser, guardCapability, getPool, overLimit, members, deploymentOrigin, projectName, postEmail } = deps;
   const now = () => (deps.now ? deps.now() : new Date());
   const tz = () => deps.seatCalendar().timezone || "UTC";
@@ -274,26 +278,30 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const actorIdentity = actor?.email ? identityKey(String(actor.email)) : null;
     const sameperson = !!actorIdentity && !!p.email && identityKey(p.email) === actorIdentity;
     const refusal = adoptRefusal(rule, actorId, sameperson ? actorId : (own ?? `open:${p.id}`));
-    if (!refusal) return { ok: true as const, rule, own };
+    // A person holding the welcoming role reads every application's substance, whoever decides it (Rye, 29 Nov 2026).
+    const welcomes = await isOnboardingPerson(getPool(), actorId);
+    if (!refusal) return { ok: true as const, rule, own, welcomes };
     const body =
       refusal.error === "own_terms"
         ? { error: "own_proposal", message: DECIDE_WORDS.ownProposal }
         : rule.who !== "live-holders"
           ? { error: "not_at_the_door", message: DECIDE_WORDS.door[rule.because] }
           : { error: "not_a_holder", message: DECIDE_WORDS.notAHolder };
-    return { ok: false as const, status: refusal.status, body, rule, own };
+    return { ok: false as const, status: refusal.status, body, rule, own, welcomes };
   }
 
   /**
    * WHO SEES THE LINKS AND FILES (Rye, 10 Nov 2026: "deciders only"): the live
    * holders of the power that seats people, and the circle's holders asked to
    * consent or object. Never the applicant, never another member who can read
-   * the page, never an admin for being one.
+   * the page, never an admin for being one. And the people holding the role
+   * that welcomes people (Rye, 29 Nov 2026: "this role would need to be able
+   * to see these applicants"), even where a ballot decides it.
    */
   function decidesIt(may: Awaited<ReturnType<typeof deciding>>, asks: readonly StoredAsk[], viewerId: string): boolean {
     if (may.own === viewerId || (!may.ok && may.body.error === "own_proposal")) return false;
     const holds = may.rule.who === "live-holders" && may.rule.holders.includes(viewerId);
-    return holds || asks.some((a) => a.userId === viewerId);
+    return holds || may.welcomes || asks.some((a) => a.userId === viewerId);
   }
 
   /**
@@ -548,8 +556,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       ? {
           notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, size: n.size, href: voiceNoteHref(p.id, n.id) })),
           transcript: p.body.voice.transcript,
-          // Clips beside answers (Rye, 14 Nov 2026), each with the answer it belongs to and the words heard while it ran.
-          clips: (p.body.voice.clips ?? []).map((c) => ({ id: c.id, field: c.field, label: clipFieldLabel(c.field), seconds: c.seconds, words: c.words, href: voiceNoteHref(p.id, c.id) })),
+          // Clips beside answers (Rye, 14 Nov 2026), each with the answer it belongs to and the words heard while it ran;
+          // several beside one answer (the lead, 28 Nov 2026) are numbered in their labels.
+          clips: servedClips(p.body.voice.clips ?? [], (id) => voiceNoteHref(p.id, id)),
           // AI transcripts of these recordings (the lead, 17 Nov 2026), marked as such on the page, and whether one can be asked for now.
           written: p.body.voice.written ?? {},
           transcribeOn: (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0,
@@ -926,11 +935,13 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const carrying = deps.rolesCarrying(ADOPTING_POWER);
     const seatedIn = deps.loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
+    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await welcomingAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     // The record names a role, never a person: "after the circle consented", or "by the founder's power".
-    const decidedBase = decisionFor(consentState(asks, at), at, tz(), carrying.find((r) => r.id === seatedIn)?.name ?? null);
+    const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
     const decided = `${decidedBase}${theMoonNow ? ", for the moon running now" : ""}${waitsForSeat ? `, ${DECIDE_WORDS.forWhenASeatOpens}` : ""}`;
-    const decision = { words: decided, authority: `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };
+    const decision = { words: decided, authority: welcoming ? welcoming.authority : `${ADOPTING_POWER}@${seatedIn}`.slice(0, 64) };
     // A note for the applicant, when the decider wrote one: kept on the proposal, shown on their status page, in the letter.
     const note = cleanNote(req.body?.note);
     const roles = await rolesOf(pool, p);

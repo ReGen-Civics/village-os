@@ -39,13 +39,13 @@ afterEach(() => {
 });
 
 describe("the dial itself", () => {
-  it("is a platform dial that ships off", () => {
+  it("is a platform dial that ships on (since 1.4.14, the lead's yes)", () => {
     const dial = VARIABLES.find((v) => v.key === GARDEN_DIAL);
     expect(dial).toBeTruthy();
     expect(dial?.type).toBe("boolean");
-    // Its default is one constant, so shipping it on is a one-line change; today it ships off.
+    // Its default is one constant, so the shipped state is a one-line change; since 1.4.14 it ships on.
     expect(dial?.default).toBe(ADMIN_GARDEN_DEFAULT);
-    expect(ADMIN_GARDEN_DEFAULT).toBe("false");
+    expect(ADMIN_GARDEN_DEFAULT).toBe("true");
   });
 
   it("is on only when the village's answer says true", () => {

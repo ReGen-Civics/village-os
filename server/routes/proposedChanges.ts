@@ -69,6 +69,7 @@ import { fullAccessFor } from "../lib/agentFullAccess";
 import { putBackOf, putBackVerdict, type PutBackVerdict } from "../../shared/proposalPutBack";
 import { footprintOf, overlaps, staleAgainst, staleVersionOf, type AcceptedRecord, type StaleBy } from "../../shared/proposalConflicts";
 import { queueItemOf, QUEUE_WORDS } from "../../shared/proposalQueue";
+import { DECIDED_DEFAULT, DECIDED_MAX } from "../../shared/reviewInboxSources";
 import { capabilityDecision } from "../../shared/capabilities";
 import { readsAsPlainMember } from "../lib/readAsMember";
 import { seatTermsRead } from "../../shared/seatTermsProposal";
@@ -77,6 +78,7 @@ import { recordChangeOutcome, recordStagedOutcome } from "../lib/suggestionOutco
 import { closeStaged, closeStagedForChange, heldOf, markPublished, releaseReconsider, stagedById, type StagedRow } from "../repos/suggestionStaging";
 import { afterRelease, HELD_FOR_FILER, readReconsider, sameAsLive, stageAndSort, type Filing } from "../lib/connectorStaging";
 import { GUIDE_DRAFT_HEADER, isGuideDraft } from "../lib/guideFiling";
+import { loopbackPathRefused } from "../lib/loopbackPath";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members" | "contentRepo" | "faqsRepo" | "seasonState" | "capabilityCtx"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
@@ -225,7 +227,7 @@ export function register(app: Express, deps: Deps): void {
 
   /** Run a route as the person in this request, over the loopback, and read its JSON. */
   const runAs = (req: express.Request): Run => async (method, path, body) => {
-    if (!path.startsWith("/api/") || path.startsWith("/api/agent/")) return { status: 400, body: { error: "not a route a proposal may call" } };
+    if (loopbackPathRefused(path)) return { status: 400, body: { error: "not a route a proposal may call" } };
     const r = await fetch(`http://127.0.0.1:${port()}${path}`, { // module-review-ok: the loopback to this same process, run as the person who pressed Accept, never an outside host
       method,
       headers: {
@@ -469,7 +471,10 @@ export function register(app: Express, deps: Deps): void {
     const run = runAs(req);
     await store.ensureCodes(pool);
     const { batches, changes } = await store.listOpen(pool);
-    const decided = await store.listDecided(pool, 40);
+    // The 40 most recent decisions, or as many as the reader asks for with ?decided= (Find asks for the most, to look
+    // further back than the history shows). Read only, behind the same reader gate, and held to DECIDED_MAX.
+    const decidedWanted = Math.max(1, Math.min(DECIDED_MAX, Math.floor(Number(req.query.decided)) || DECIDED_DEFAULT));
+    const decided = await store.listDecided(pool, decidedWanted);
     const names = new Map<string, string>();
     // An agent account is named whole ("Sera Companion"), so two agents never read as one; a person by first name.
     const agentIds = new Set([...changes, ...decided].filter((c) => c.proposedByKind === "agent").map((c) => c.proposedBy));

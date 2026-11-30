@@ -97,6 +97,7 @@ import {
   rerunQuorumPct,
 } from "../../shared/quorumFallback";
 import { closeAndOpenQuorumRerun } from "../repos/ballotReruns";
+import { agentsAmong } from "../repos/agentAccounts";
 import { deleteYesVote, openYesBallotIds } from "../repos/launchYesTakeBack";
 // 0219: the judgement line the proposer writes, and which subjects carry one.
 import { normaliseAlignment } from "../../shared/governingPurpose";
@@ -419,7 +420,10 @@ export async function openBallot(pool: Pool, input: OpenBallotInput): Promise<Op
    */
   const alignmentProblem = await purposeAlignmentRefusal(pool, input.subjectType, input.purposeAlignment);
   if (alignmentProblem) return { ok: false, error: alignmentProblem };
-  const electorate = input.electorate.filter((e) => e.userId);
+  // An agent account is on no roll, whoever built this one (the village's roll leaves them out already): it does not
+  // vote, so it may not count toward quorum or carry a delegation's weight.
+  const agents = await agentsAmong(pool, input.electorate.map((e) => e.userId));
+  const electorate = input.electorate.filter((e) => e.userId && !agents.has(e.userId));
   if (electorate.length === 0) {
     return { ok: false, error: "Nobody is eligible to vote on this, so the ballot refuses to open. Check who holds ballot.vote and, in custom mode, who holds weight" };
   }
@@ -654,7 +658,16 @@ export interface VoterStanding {
    * reads as no. See `FOUNDERS_ONLY_VOTE`.
    */
   notAFoundingMember?: boolean;
+  /**
+   * The account voting is an agent's (`users.is_agent`). Its vote is refused
+   * on every ballot, by whichever path it arrives (the composed review of
+   * train 150). Absent reads as no.
+   */
+  isAgent?: boolean;
 }
+
+/** What an agent account is told when it tries to vote. */
+export const AGENT_VOTE = "An agent account does not vote. Votes are cast by the people of the village";
 
 /**
  * WHAT A FORMER MEMBER IS TOLD, ON A ROLL OR OFF IT (Rye, 2026-10-30: "yes
@@ -833,6 +846,7 @@ export async function castVote(
   // Before the roll is read: whether they are on it or not, the answer is the
   // same, and it names the real reason (`LEFT_THE_VILLAGE_VOTE`).
   if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_VOTE };
+  if (standing?.isAgent) return { ok: false, error: AGENT_VOTE };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT weight FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],

@@ -34,6 +34,7 @@
  * server/index.ts reaches it through this module's one import line, which the
  * size ratchet on that file exempts.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import { APPLICATION_ID } from "../../shared/seatApplications";
 import type { AppDeps } from "../lib/appDeps";
@@ -50,6 +51,8 @@ type Deps = CardDeps & Pick<AppDeps, "guardCapability">;
 export const MEMBERS_ONLY = { error: "auth_required", message: "Members read role applications." };
 
 export function register(app: Express, deps: Deps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.applicationCard], applicantDoorGuard(deps));
   app.get("/api/governance/role-applications/:id/card", async (req, res) => {
     if (!(await deps.guardCapability(req, res, "terms.read", { status: 401, body: MEMBERS_ONLY }))) return;
     const viewer = await deps.authedUser(req);

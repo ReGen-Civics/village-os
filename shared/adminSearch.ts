@@ -46,7 +46,7 @@
  */
 import type { Capability } from "./capabilities";
 
-export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act";
+export type AdminSearchKind = "page" | "control" | "dial" | "outside" | "act" | "place" | "person";
 
 export interface AdminSearchEntry {
   /** Stable, and part of the address. Never renamed: a rename breaks every link to it. */
@@ -60,7 +60,7 @@ export interface AdminSearchEntry {
   synonyms: readonly string[];
   /** The Admin tab it lives on (page, control, dial). */
   tab?: string;
-  /** The path of a page outside /admin. */
+  /** The path of a page outside /admin, or of the page that draws a dial Game Mechanics does not. */
   path?: string;
   /** The capability its route asks the gate for. Absent: any admin. */
   capability?: Capability;
@@ -277,26 +277,38 @@ export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
   { id: "page.budget", kind: "outside", path: "/governance/treasury#cash-budget", title: "Cash budget", help: "The cash the village plans to pay this moon.", synonyms: ["budget"] },
   { id: "page.powers", kind: "outside", path: "/powers", title: "Powers", help: "Every power, and who holds it.", synonyms: ["powers", "capabilities", "who can"] },
   { id: "page.role-measures", kind: "outside", path: "/admin/role-progress", title: "How roles are going", help: "Every circle's applications, stages and roles kept, tracked live.", synonyms: ["measures", "role measures", "how roles are going"] },
-  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"] },
-  { id: "page.changes", kind: "outside", path: "/governance/decisions#changes", title: "Change requests", help: "Requests to change how the village works, in Decisions.", synonyms: ["change request"] },
+  { id: "page.decisions", kind: "outside", path: "/decisions", title: "Decisions", help: "Votes and decisions, open and closed.", synonyms: ["votes", "ballots", "decide"], module: "governance" },
+  { id: "page.changes", kind: "outside", path: "/governance/decisions#changes", title: "Change requests", help: "Requests to change how the village works, in Decisions.", synonyms: ["change request"], module: "governance" },
   { id: "page.launch", kind: "outside", path: "/journey-to-launch", title: "Launch plan", help: "Everything still to do before the village launches.", synonyms: ["launch", "go live", "checklist", "journey to launch"] },
   { id: "page.setup-game", kind: "outside", path: "/setup-game", title: "Setup game", help: "The same setup, as a garden to plant.", synonyms: ["setup game", "garden"] },
-  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"] },
+  { id: "page.network", kind: "outside", path: "/network", title: "Network", help: "Other villages this one is connected to.", synonyms: ["network", "other villages"], module: "network" },
 ];
 
 // ── Addresses ──────────────────────────────────────────────────────────────
 
 /** The one address an entry lands on. */
 export function adminSearchHref(e: Pick<AdminSearchEntry, "id" | "kind" | "tab" | "path">): string {
-  if (e.kind === "outside") return e.path ?? "/admin";
+  // A place of the garden, or one of its views, lands on its own address (`/admin?place=<place>&view=<view>`).
+  if (e.kind === "outside" || e.kind === "place" || e.kind === "person") return e.path ?? "/admin";
   // An act lands on the page that holds its control: its own path, or its tab with nothing focused.
   if (e.kind === "act") return e.tab ? `/admin?tab=${encodeURIComponent(e.tab)}` : e.path ?? "/admin";
   const tab = e.tab ?? "home";
-  if (e.kind === "dial") return `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
+  // A dial lands where it is drawn: its own path when the registry names one (a module's card, or the proposal page
+  // for a core module's dial: `dialHome`, shared/adminActs/derived.ts), Game Mechanics otherwise.
+  if (e.kind === "dial") return e.path ?? `/admin?tab=variables&variable=${encodeURIComponent(e.id.replace(/^dial\./, ""))}`;
   if (e.kind === "control") return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(e.id)}`;
   const first = TAB_FIRST_CONTROL[tab];
   if (first) return `/admin?tab=${encodeURIComponent(tab)}&setting=${encodeURIComponent(first)}`;
   return `/admin?tab=${encodeURIComponent(tab)}`;
+}
+
+/**
+ * Where a dial is set, inside the garden: the Greenhouse's Dials, open at that dial. The same address Admin already
+ * reads for an old Game Mechanics link (`place=greenhouse&view=dials&variable=<key>`, the Greenhouse's `serves`),
+ * held equal to placeKit's `viewAddress` by adminSearch.places.test.ts.
+ */
+export function dialGardenHref(key: string): string {
+  return `/admin?place=greenhouse&view=dials&variable=${encodeURIComponent(key)}`;
 }
 
 /** A dial as an entry. Labels and descriptions only, never a value: a value can carry a key. */
@@ -317,6 +329,11 @@ const STOP = new Set(["the", "a", "an", "to", "of", "my", "me", "i", "how", "do"
 
 function norm(s: string): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** A name without its leading "the": the garden's places are named "The Gate" and looked for as "gate". */
+function bare(s: string): string {
+  return s.replace(/^the /, "");
 }
 
 function words(s: string): string[] {
@@ -355,13 +372,15 @@ export function scoreEntry(query: string, e: AdminSearchEntry): number {
     if (inTitle || inSyn || inHelp) hit++;
   }
   if (ws.length > 1 && hit === ws.length) n += 10;
-  if (n > 0 && e.kind === "page") n += 2;
+  if (n > 0 && (e.kind === "page" || e.kind === "place")) n += 2;
   // A page's own name, typed whole, is that page: no control or dial can
   // outrank it however many of its synonyms also match. "Introductions" once
   // opened the dial "Introductions one person receives per day" (100 for the
   // page against about 119 for the dial: title prefix, an equal synonym and
   // the word bonuses), so Enter on a tab's own name missed the tab.
   if (e.kind === "page" && title === q) n += EXACT_PAGE;
+  // The same for a place of the garden: "The Gate" and "Gate" are the Gate, never the dial "Admin sign-in gate".
+  if (e.kind === "place" && (title === q || bare(title) === bare(q))) n += EXACT_PAGE;
   return n;
 }
 

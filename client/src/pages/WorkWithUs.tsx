@@ -31,6 +31,7 @@ import { useReplyPromise } from "@/components/ContributorRoutes";
 import { useSearch } from "wouter";
 import { isVentureQuery, VENTURE_KIND } from "@shared/contributorRoutes";
 import Sprout from "@/components/motion/Sprout";
+import MicInput from "@/components/form/MicInput";
 
 // ── Shared proposal shape ────────────────────────────────────────────────────
 
@@ -404,7 +405,7 @@ function ProposalForm({
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="work-name" className="block text-sm font-semibold text-foreground mb-1"><Trans context="WorkWithUs, label">Name <span className="text-destructive">*</span></Trans></label>
-            <input id="work-name" autoComplete="name" type="text" value={form.name} onChange={(e) => set("name", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
+            <MicInput id="work-name" autoComplete="name" type="text" value={form.name} onChange={(e) => set("name", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
           </div>
           <div>
             <label htmlFor="work-email" className="block text-sm font-semibold text-foreground mb-1"><Trans context="WorkWithUs, label">Email <span className="text-destructive">*</span></Trans></label>
@@ -416,7 +417,7 @@ function ProposalForm({
           </div>
           <div>
             <label htmlFor="work-background" className="block text-sm font-semibold text-foreground mb-1"><Trans context="WorkWithUs, label">What you do / where you're based</Trans></label>
-            <input id="work-background" type="text" value={form.background} onChange={(e) => set("background", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
+            <MicInput id="work-background" type="text" value={form.background} onChange={(e) => set("background", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
           </div>
         </div>
       </div>

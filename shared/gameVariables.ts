@@ -28,6 +28,7 @@ import { isAnchorDateAcceptable } from "./villageMoon";
 import { villageSeasonsProblem } from "./villageSeasons";
 import { PREREQUISITES_KEY, prerequisitesProblem } from "./rolePrerequisites";
 import { villageWordsProblem } from "./applyLimits";
+import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
@@ -299,10 +300,12 @@ export const VOICE_WEIGHTING_CHOICES = [
  * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
  *
  * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
- * 2026: "yes new one live with the old as a 'return to old' button for now". The flip to on is the coordinator's
- * to land on his word; until then it ships off, and Admin is exactly as it is today.
+ * 2026: "yes new one live with the old as a 'return to old' button for now". ON since 1.4.14, on the lead's yes
+ * (29 Nov 2026) once the live village had used the garden on 1.4.12 and 1.4.13 and three live passes found nothing
+ * that blocked it. "See the old admin dashboard" stays until the old admin is reviewed for retirement (12 Dec 2026),
+ * and a village that wants the old admin sets this dial off.
  */
-export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "false";
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "true";
 
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
@@ -3195,7 +3198,7 @@ export const VARIABLES: VariableDef[] = [
     category: "The village's people",
     label: "Voice clips an applicant may record beside their answers",
     description:
-      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
+      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
     type: "integer",
     // Doubled by the lead, 19 Nov 2026: shared/applyLimits.ts CLIPS_DEFAULT and CLIPS_CEILING, held equal by applyLimits.test.ts.
     default: "24",
@@ -3206,11 +3209,13 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.voice_clip_seconds",
     category: "The village's people",
-    label: "Longest voice clip beside an answer",
+    label: "Longest voice clip outside the role application",
     description:
-      "How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.",
+      "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.",
     type: "integer",
-    default: "60",
+    // 3 minutes (the lead, 28 Nov 2026): shared/applyLimits.ts CLIP_SECONDS_DEFAULT, held equal by applyLimits.test.ts.
+    // The role application does not read it: its clips run APPLICATION_CLIP_SECONDS, the take's 5 minutes.
+    default: "180",
     min: 10,
     max: 180,
     unit: "seconds",
@@ -4396,8 +4401,16 @@ export const VARIABLES: VariableDef[] = [
   },
   /*
    * THE GUIDE'S DOCK (the founder, 27 Nov 2026: setting up and running a
-   * village is led by the guide, who sits beside every admin screen). Ships
-   * OFF while the dock is built: off, Admin keeps the helper panel and the
+   * village is led by the guide, who sits beside every admin screen). Rye, 28
+   * Nov 2026: "On by default IF they start their village by offering their
+   * agent key, if they don't then they're switching it off until they add it."
+   * So it has no fixed default: "auto" (what a village that never chose
+   * carries) is ON once the village has its OWN AI key and OFF while it has
+   * none, and a saved "On" or "Off" always wins (guideDockOn in
+   * shared/adminHelper.ts is the one rule, read by the server where the dial
+   * is read). No village is defaulted onto the platform's lent key: that road
+   * opens only for a village that chose On itself. It stays its own dial, and
+   * who may change it is untouched. Off, Admin keeps the helper panel and the
    * road to launch keeps its launch guide, exactly as they were. On, one dock
    * replaces both (client/src/components/admin/dock/), and the guide in Admin
    * also answers on the platform's lent key, under the engine's cap on
@@ -4409,9 +4422,14 @@ export const VARIABLES: VariableDef[] = [
     category: "Platform",
     label: "The guide's dock in Admin",
     description:
-      "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. While this is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.",
-    type: "boolean",
-    default: "false",
+      "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. Left on automatic, it is on once the village has added its own AI key and off until then: add the key under Integrations (in The Spring) and she appears. Choose On or Off to decide it yourself. While it is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.",
+    type: "choice",
+    default: "auto",
+    choices: [
+      { value: "auto", label: "Automatic: on once the village has its own AI key" },
+      { value: "true", label: "On" },
+      { value: "false", label: "Off" },
+    ],
   },
   /*
    * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
@@ -5395,6 +5413,8 @@ export function parseVariable(def: VariableDef, raw: string | undefined | null):
     case "decimal":
     case "percentage":
       return Number(value) || 0;
+    case "choice":
+      return legacyChoice(def.choices, value);
     default:
       return String(value);
   }

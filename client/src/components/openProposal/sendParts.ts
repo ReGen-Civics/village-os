@@ -12,7 +12,7 @@
  * has swept.
  */
 import { sendTimeoutMs } from "@/components/fireflyPath/applySendFailure";
-import { applicationRequest, voiceSent, type VoiceState } from "@/components/voice/VoiceInvite";
+import { applicationRequest, clipFileNames, voiceSent, type VoiceState } from "@/components/voice/VoiceInvite";
 import { voiceKindOfType } from "@shared/voiceNotes";
 
 export type PartKind = "files" | "voice" | "clips";
@@ -41,7 +41,8 @@ export function partsToSend(files: readonly File[], voice: VoiceState): PartToSe
   const out: PartToSend[] = files.map((f) => ({ kind: "files", blob: f, name: f.name }));
   if (!voiceSent(voice)) return out;
   voice.takes.forEach((t, i) => out.push({ kind: "voice", blob: t.blob, name: `voice-${i + 1}.${voiceKindOfType(t.blob.type)}` }));
-  Object.entries(voice.clips).forEach(([field, c]) => out.push({ kind: "clips", blob: c.blob, name: `${field}.${voiceKindOfType(c.blob.type)}` }));
+  const names = clipFileNames(voice.clips);
+  voice.clips.forEach((c, i) => out.push({ kind: "clips", blob: c.blob, name: names[i] }));
   return out;
 }
 

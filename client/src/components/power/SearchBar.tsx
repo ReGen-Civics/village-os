@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Compass, Search } from "lucide-react";
-import MicButton from "@/components/MicButton";
+import MicButton from "@/components/form/LazyMic";
 import { authToken } from "@/lib/gameApi";
 import type { PowerCircle, PowerData, PowerSeat } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -235,6 +235,7 @@ export default function SearchBar({
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          {/* textbox-ok: the search has its own mic beside it, which adds to the query */}
           <input
             ref={inputRef}
             role="combobox"

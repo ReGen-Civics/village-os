@@ -22,7 +22,7 @@
  * on the admin workspace, which is why it sits in client/src/components/admin
  * where the gray scale is allowed.
  */
-import { lazy, Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Activity } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
@@ -44,9 +44,8 @@ import { forgetExamplesCache, RETIRES_WITH } from "@/components/ExamplesBanner";
 import { GoLiveCard } from "@/components/modules/GoLiveCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import ConsentCard from "@/components/modules/ConsentCard";
-import { switchInOrder } from "@/components/modules/switchModules";
-import { moduleMenuFor, type MenuChoice } from "@shared/moduleMenu";
-import { saveMenuChoices } from "@/lib/moduleMenuApi";
+// The switch itself (its moves, the menu step, the consent turn): one hook, shared with the Greenhouse leaf.
+import { LIFECYCLE_HINT, LIFECYCLE_LABEL, asLifecycle, rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
 // "In the menu as" and "Where" while a module is turned on (the lead, 27 Nov 2026), with the menu's rules, in its own chunk.
 const MenuPlaceStep = lazy(() => import("@/components/admin/MenuPlaceStep"));
 import { POOL_REASON_COPY, TIER_PILL } from "@shared/moduleCatalog";
@@ -55,30 +54,10 @@ import {
   LIFECYCLE_ORDER,
   alsoNeedsLine,
   turnOnPlan,
-  widens,
   type LibraryViewer,
-  type PlanModule,
 } from "@shared/moduleSwitch";
-import type { ModuleLifecycle, ModuleTier } from "@shared/modules";
+import type { ModuleTier } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
-
-// Keyed by the union: the compiler owns the promise that every lifecycle has a
-// sentence, so a fifth one is a build error, not a blank paragraph.
-const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
-  off: "Nobody sees it. Its pages and menu items are gone.",
-  preview: "Only the people who run this village see it.",
-  members: "Signed-in members see it.",
-  public: "Everyone sees it, visitors too.",
-};
-const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
-  off: "Off",
-  preview: "Preview",
-  members: "Members",
-  public: "Everyone",
-};
-
-const asLifecycle = (v: unknown): ModuleLifecycle =>
-  v === "preview" || v === "members" || v === "public" ? v : "off";
 
 export default function ModuleStewardPanel({
   m,
@@ -97,66 +76,14 @@ export default function ModuleStewardPanel({
 }) {
   const { t } = useLingui();
   const token = authToken() ?? "";
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<ModuleLifecycle | null>(null);
-  // Turning on from off with menu entries to name and place first: the rung pressed, until confirmed.
-  const [placing, setPlacing] = useState<ModuleLifecycle | null>(null);
-  const [menuChoices, setMenuChoices] = useState<MenuChoice[]>([]);
-  const [menuAllowed, setMenuAllowed] = useState(true);
-  const onMenuChoices = useCallback((c: MenuChoice[], allowed: boolean) => {
-    setMenuChoices(c);
-    setMenuAllowed(allowed);
-  }, []);
+  const { lifecycle, planRows, busy, setBusy, pending, setPending, placing, setPlacing, menuAllowed, onMenuChoices, move, arriving, consentOr, press } = useModuleSwitch(m, all, onChanged);
   const [detailOpen, setDetailOpen] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
   const { settingsOpen, setSettingsOpen, focusKey, setFocusKey, clearFocusKey } = useModuleDeepLink(true);
 
-  const lifecycle = asLifecycle(m.lifecycle);
   const served = asLifecycle(m.served ?? m.lifecycle);
   const names: Record<string, string> = Object.fromEntries(all.map((x: any) => [x.id, x.name]));
-  const planRows: PlanModule[] = all.map((x: any) => ({ ...x, lifecycle: x.lifecycle }));
   const lookup = Object.fromEntries(all.map((x: any) => [x.id, { name: x.name, lifecycle: x.lifecycle }]));
-
-  /* One move on the switch. Widening takes whatever the module needs with it,
-     dependencies first; a module that touches money asks for the card. */
-  const move = async (to: ModuleLifecycle) => {
-    setPending(null);
-    setPlacing(null);
-    const plan = widens(lifecycle, to) ? turnOnPlan([m.id], to, planRows) : [{ ...m, lifecycle } as PlanModule];
-    setBusy(true);
-    const out = await switchInOrder(plan, to);
-    setBusy(false);
-    if (out.refused) {
-      toast.error(out.refused.id === m.id ? out.refused.message : `${out.refused.name}: ${out.refused.message}`);
-    } else {
-      toast.success(`${m.name} is now ${LIFECYCLE_LABEL[to].toLowerCase()}`);
-      // Its menu name and place, saved the way the menu saves (lib/moduleMenuApi.ts); kept as they were, nothing is written.
-      if (lifecycle === "off" && menuChoices.length) {
-        const name = m.name;
-        const saved = await saveMenuChoices(menuChoices, t({ message: `Menu name and place for ${name}`, context: "ModuleStewardPanel: the proposal's summary for a menu name and place" }));
-        if (!saved.ok) {
-        const why = saved.message;
-        toast.error(t({ message: `It is on. Its menu name and place did not save: ${why}`, context: "ModuleStewardPanel: the menu choice was refused" }));
-      }
-        else if (saved.how === "proposed") toast.message(t({ message: "Its menu name and place wait for review in Admin, Proposals.", context: "ModuleStewardPanel: the menu choice was filed as a proposal" }));
-      }
-    }
-    onChanged();
-  };
-
-  const arriving = (to: ModuleLifecycle) => (lifecycle === "off" && to !== "off" ? turnOnPlan([m.id], to, planRows).filter((x) => (x.lifecycle ?? "off") === "off").map((x) => x.id) : []);
-  const consentOr = (to: ModuleLifecycle) => {
-    if (m.legalReview && lifecycle === "off" && to !== "off") setPending(to);
-    else void move(to);
-  };
-  const press = (to: ModuleLifecycle) => {
-    if (to === lifecycle) return;
-    // A module that brings a menu entry is named and placed before it comes on, beside the funds card when it has one.
-    const withMenu = arriving(to).some((id) => moduleMenuFor(id).length > 0);
-    if (withMenu) setPlacing(to);
-    if (withMenu && !(m.legalReview && lifecycle === "off")) return;
-    consentOr(to);
-  };
 
   const clearExamples = async () => {
     setClearAsk(false);
@@ -277,11 +204,7 @@ export default function ModuleStewardPanel({
         <p className="text-sm font-medium mb-1.5"><Trans context="ModuleStewardPanel, p">Who can see it</Trans></p>
         <div role="group" aria-label={t({ message: "Who can see it", context: "ModuleStewardPanel, aria-label" })} className="grid grid-cols-2 gap-px rounded-lg border border-gray-200 bg-gray-200 overflow-hidden sm:flex sm:w-fit">
           {LIFECYCLE_ORDER.map((lc) => {
-            const wider = widens(lifecycle, lc);
-            const barred =
-              (!!m.withdrawn && lifecycle === "off" && lc !== "off") ||
-              (wider && !viewer.canSwitch) ||
-              (!wider && lc !== lifecycle && !viewer.canPause);
+            const barred = rungBarred(m, lifecycle, lc, viewer);
             return (
               <button
                 key={lc}

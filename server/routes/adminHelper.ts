@@ -39,7 +39,7 @@
  * no tool loop); otherwise nobody, and the panel and the Admin banner ask for
  * a key.
  *
- * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, which ships off),
+ * WITH THE DOCK OFF (the dial `platform.admin_guide_dock`, automatic until a village chooses: on with its own AI key, off without),
  * only the village's OWN Anthropic key counts (`assistantKeyOwner() === "own"`):
  * the Railway variable ANTHROPIC_API_KEY, or the same slot typed under
  * Integrations. A borrowed platform key does not, because this panel exists
@@ -89,7 +89,7 @@ import type { Express, Request } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { ASSISTANT_MODES } from "../lib/assistant";
 import { asksAboutOrg, seraHelperQuestion, type SeraAsk } from "../lib/adminHelperSera";
-import { boolVar } from "../lib/variables";
+import { boolVar, stringVar } from "../lib/variables";
 import { readGuideSpeaking, speakingPromptLines, type GuideSpeaking } from "../lib/guideSpeaking";
 import {
   filingPromptLines,
@@ -118,6 +118,7 @@ import {
   chooseProvider,
   cleanTabs,
   DOCK_SWITCH,
+  guideDockOn,
   searchAdmin,
   type HelperAnswer,
   type HelperFiled,
@@ -145,8 +146,10 @@ export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" 
   seraAsk?(): SeraAsk | null;
   /** The name Sera answers under (the saberra module's `agentName`, or "Sera"). */
   seraName?(): string;
-  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock`, which ships off. */
+  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_dock` read through `guideDockOn`: its saved choice, else on only with the village's own key. */
   dockOn?(): boolean;
+  /** Injected for tests, with `dockOn` absent: what the dial holds ("true", "false", or "auto" when the village never chose). Defaults to the stored dial. */
+  dockSaved?(): string;
   /**
    * Injected for tests. Files one change the guide drafted into the review
    * queue as the person in `req`. Defaults to the queue's own door over the
@@ -164,17 +167,30 @@ const FILES_PER_HOUR = 20;
  * (the reader gate, the limit, each kind's validator, staging, the audit
  * event). The mark is what makes the row read as drafted by the guide.
  */
+/**
+ * The headers the filing carries to the review queue, which reads WHO filed it from them (server/routes/proposedChanges.ts:
+ * an agent account or the connector first, then the guide's draft, then a person).
+ *
+ * WHO REALLY FILED IT (train 151 review, item 4): a call that came through the connector carries `x-village-connector`.
+ * The loopback used to drop it and send the guide's mark instead, so an agent's filing was recorded as the guide's. It now
+ * carries the connector's mark on, and the guide's mark only when a person pressed Send to review in the dock.
+ */
+export function queueHeaders(req: Pick<Request, "headers">, clientIp: string): Record<string, string> {
+  const viaConnector = Boolean(req.headers?.["x-village-connector"]);
+  return {
+    authorization: String(req.headers?.authorization ?? ""),
+    accept: "application/json",
+    "content-type": "application/json",
+    ...(viaConnector ? { "x-village-connector": "1" } : { [GUIDE_DRAFT_HEADER]: guideDraftMark() }),
+    ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+  };
+}
+
 async function fileThroughTheQueue(req: Request, payload: { batch: string; items: ProposalInput[] }, clientIp: string): Promise<{ status: number; body: any }> {
   const port = parseInt(String(process.env.PORT || 3000), 10);
   const r = await fetch(`http://127.0.0.1:${port}/api/admin/proposals`, { // module-review-ok: the loopback to this same process, filed as the admin who pressed Send to review, never an outside host
     method: "POST",
-    headers: {
-      authorization: String(req.headers?.authorization ?? ""),
-      accept: "application/json",
-      "content-type": "application/json",
-      [GUIDE_DRAFT_HEADER]: guideDraftMark(),
-      ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
-    },
+    headers: queueHeaders(req, clientIp),
     body: JSON.stringify(payload),
     redirect: "manual",
     signal: AbortSignal.timeout(20_000),
@@ -300,7 +316,8 @@ ALWAYS answer with ONLY one JSON object:
 export function register(app: Express, deps: AdminHelperDeps): void {
   const { isAdmin, authedUser, clientIp, overLimit } = deps;
   const keyOwner = deps.keyOwner ?? (() => assistantKeyOwner());
-  const dockOn = deps.dockOn ?? (() => boolVar(DOCK_SWITCH));
+  const dockSaved = deps.dockSaved ?? (() => stringVar(DOCK_SWITCH));
+  const dockOn = deps.dockOn ?? (() => guideDockOn(dockSaved(), keyOwner() === "own"));
 
   /**
    * Whose key the village's own model would answer on: its own, or, only while

@@ -18,9 +18,16 @@
  * Nothing here decides who may open anything: a view draws inside Admin, behind Admin's own sign-in, and every route
  * it calls keeps its own gate.
  */
-import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { lazy, useEffect, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { MessageDescriptor } from "@lingui/core";
-import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
+import type { GardenPlaceKey } from "@shared/gardenArt";
+
+/**
+ * The places, by key, for the address checks below. Kept here, held equal to `GARDEN_PLACE_KEYS` by
+ * placeKit.keys.test.ts, because Admin imports this file's address helpers with the dial off: a value import of
+ * @shared/gardenArt put the garden's art chunk on every /admin load, the dial off and the viewer a member.
+ */
+export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"];
 import type { InboxSource } from "@shared/reviewInboxSources";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
@@ -52,7 +59,7 @@ export interface PlaceMeta {
    * platform's table puts here (shared/gardenLanternOf.ts). The lanterns, the Fire's list and the guide's greeting
    * all read the one result built from this (gardenMount/needs.ts), so they never disagree.
    */
-  lights?: readonly InboxSource[];
+  lights?: readonly (InboxSource | `form:${string}`)[];
   /**
    * Where one of this place's views opens when the garden is not drawn (its switch off, or this person on the old
    * admin), as an address with `{view}` standing for the view's key: `"/admin/road/{view}"`. Left out: the place's
@@ -64,7 +71,7 @@ export interface PlaceMeta {
 /** What a place's panel.tsx may export, all optional. */
 export interface PlaceParts {
   View?: ComponentType<PlaceViewProps>;
-  Rail?: ComponentType<{ tab: string | null; view: string | null; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
+  Rail?: ComponentType<{ tab: string | null; view: string | null; params: Readonly<Record<string, string>>; onOpenTab: (tab: string) => void; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }>;
   Dock?: ComponentType<{ tab: string | null; view: string | null }>;
 }
 
@@ -86,7 +93,7 @@ const PANELS = import.meta.glob<PlaceParts>("../*/panel.tsx");
 
 const placeOfFile = (file: string): GardenPlaceKey | null => {
   const key = file.split("/").slice(-2, -1)[0];
-  return (GARDEN_PLACE_KEYS as readonly string[]).includes(key) ? (key as GardenPlaceKey) : null;
+  return (PLACE_KEYS as readonly string[]).includes(key) ? (key as GardenPlaceKey) : null;
 };
 
 /** Every place's declaration, by place key. A folder that is not a place, or a view key out of shape, is left out. */
@@ -164,8 +171,11 @@ const restOf = (q: URLSearchParams, drop: readonly string[]): Record<string, str
 export function viewFromSearch(search: string): OpenView | null {
   const q = new URLSearchParams(search);
   const place = q.get("place");
-  const view = q.get("view");
-  if (!place || !view || !(GARDEN_PLACE_KEYS as readonly string[]).includes(place) || !VIEW_KEY.test(view)) return null;
+  if (!place || !(PLACE_KEYS as readonly string[]).includes(place)) return null;
+  // A place named with no view (a shared link, /admin?place=gate) opens that place's first view; a place with none
+  // stays on the grounds. A bare /admin names no place and stays on the grounds.
+  const view = q.get("view") ?? firstView(place as GardenPlaceKey);
+  if (!view || !VIEW_KEY.test(view)) return null;
   return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
 }
 
@@ -174,6 +184,26 @@ export function viewAddress(place: GardenPlaceKey, view: string, params: Readonl
   const q = new URLSearchParams({ place, view });
   for (const [k, v] of Object.entries(params)) if (k !== "place" && k !== "view") q.set(k, v);
   return `/admin?${q.toString()}`;
+}
+
+/**
+ * THE REVIEW LIST'S ADDRESS AS THE HALL'S VIEW (command-centre-rework/design/HALL.md 2.2), for a person in the garden:
+ * /admin/review?<search> becomes /admin?place=hall&view=<waiting|held|decided|batches>, carrying the list's own words
+ * (find, tags, kind). Pure. It lives here, with the other addresses Admin keeps, because Admin imports it eagerly and the
+ * Hall's own folder is the garden's code, fetched only when the garden draws (scripts/lib/distSplit.mjs, isGardenModule).
+ */
+const HALL_VIEWS = ["waiting", "held", "decided", "batches"] as const;
+const HALL_CARRIED = ["find", "tags", "kind"] as const;
+export function hallFromReview(search: string): string {
+  const from = new URLSearchParams(search);
+  const asked = from.get("view");
+  const view = (HALL_VIEWS as readonly string[]).includes(asked ?? "") ? asked! : "waiting";
+  const params: Record<string, string> = {};
+  for (const k of HALL_CARRIED) {
+    const v = from.get(k);
+    if (v) params[k] = v;
+  }
+  return viewAddress("hall", view, params).replace(/%2C/g, ",");
 }
 
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
@@ -191,8 +221,31 @@ export function viewForTab(tab: string, search: string): OpenView | null {
 }
 
 /** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
-export function viewWhenOff(place: GardenPlaceKey, view: string): string | null {
+export function viewWhenOff(place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}): string | null {
   const at = PLACE_META[place]?.whenOff;
   if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
-  return at.split("{view}").join(encodeURIComponent(view));
+  const base = at.split("{view}").join(encodeURIComponent(view));
+  // The view's own parameters ride along, so a link keeps its filter (kind, find, tags) on the page it opens.
+  const [path, query = ""] = base.split("?");
+  const q = new URLSearchParams(query);
+  for (const [k, v] of Object.entries(params)) if (!q.has(k)) q.set(k, v);
+  const rest = q.toString();
+  return rest ? `${path}?${rest}` : path;
+}
+
+/**
+ * A place's panel.tsx, once loaded: which of View, Rail and Dock it exports. null until it has loaded, or when the place
+ * has none. The shell reads it so a place with no Rail gets no empty rail column and its work takes the whole width.
+ */
+export function usePlaceParts(place: GardenPlaceKey | null): PlaceParts | null {
+  const [parts, setParts] = useState<{ place: GardenPlaceKey; mod: PlaceParts } | null>(null);
+  useEffect(() => {
+    if (!place) return;
+    const load = PANEL_OF.get(place);
+    if (!load) return;
+    let live = true;
+    load().then((mod) => { if (live) setParts({ place, mod }); }).catch(() => { /* drawn without its panel */ });
+    return () => { live = false; };
+  }, [place]);
+  return parts && parts.place === place ? parts.mod : null;
 }

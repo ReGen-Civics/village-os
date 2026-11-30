@@ -33,13 +33,14 @@ describe("every admin tab has a door on the grounds", () => {
     expect(new Set(behind).size).toBe(behind.length);
   });
 
-  it("a place in the table that is not ground is listed at the Fire until the guide's dock holds it", () => {
+  it("the guide's acts are listed at the Macaw Nest, where Scarlet lives, and the Village brain at the Library", () => {
     for (const place of ADMIN_PLACES) expect(GROUNDS, place).toContain(groundOf(place));
-    expect(groundOf("guide")).toBe("fire");
+    // "guide" is no longer a place in the table: its acts are the Macaw Nest's own.
+    expect((ADMIN_PLACES as readonly string[]).includes("guide")).toBe(false);
     expect(groundOf("frame")).toBe("fire");
     expect(groundOf("store")).toBe("store");
-    // The guide's one tab today, and Home, are both behind the Fire's door.
-    expect(tabsOnGround(ADMIN_TABS, "fire").map((t) => t.key)).toEqual(expect.arrayContaining(["home", "brain"]));
+    // Rye, 28 Nov 2026: the brain's one home is the Library; the Nest shows a door to it.
+    expect(groundOfTab(ADMIN_TABS, "brain")).toBe("library");
   });
 
   it("imports the tab table's types only, so the garden's chunk adds no importer to it", () => {
@@ -61,7 +62,8 @@ describe("every admin tab has a door on the grounds", () => {
   it("no place is a dead end: it holds a tab, or it says where it leads", () => {
     for (const ground of GARDEN_PLACE_KEYS) {
       const leads = GROUND_LEADS[ground];
-      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string", ground).toBe(true);
+      // The Macaw Nest and the Sun Watchtower hold only views of their own (nest/place.ts, watchtower/place.ts), never an old tab.
+      expect(tabsOnGround(ADMIN_TABS, ground).length > 0 || typeof leads === "string" || ground === "nest" || ground === "watchtower", ground).toBe(true);
     }
     // The Ceiba is the road to launch, on its own page until the road is mounted.
     expect(tabsOnGround(ADMIN_TABS, "ceiba")).toEqual([]);
@@ -129,7 +131,8 @@ describe("what the garden declares it mounts (shared/gardenMounts.ts) is what th
 
   it("the tabs that leave Admin are the ones Admin sends away", () => {
     // The Module Library's tab opens the library itself (Admin.tsx's redirect), so it is never inside a place.
-    expect(LEAVES_ADMIN).toEqual(["modules"]);
+    // The Greenhouse draws the Module Library in place (GARDEN_DRAWS_MODULES), so no tab leaves the garden.
+    expect(LEAVES_ADMIN).toEqual([]);
   });
 });
 
@@ -153,13 +156,16 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
 
   it("the Greenhouse's door opens a page inside the garden, whatever the menu shows first", () => {
     const all = navGroups(true);
-    expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).not.toBe("modules");
+    // The Greenhouse's own door.ts names the Module Library's tab, which in the garden draws the Greenhouse in place
+    // (greenhouse/greenhouseAddress.ts) and never leaves for /modules; without that registration the door never opens it.
+    if (REGISTERED_FIRST.greenhouse === "modules") expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).toBe("modules");
+    else expect(firstOnGround(ADMIN_TABS, "greenhouse", all)).not.toBe("modules");
     const onlyLibraryFirst = all.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== DOOR_PAGE.greenhouse) }));
     expect(firstOnGround(ADMIN_TABS, "greenhouse", onlyLibraryFirst)).not.toBe("modules");
   });
 
   it("every place names a page of its own for its door", () => {
-    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba") expect(GROUND_FIRST[ground], ground).toBeTruthy();
+    for (const ground of GARDEN_PLACE_KEYS) if (ground !== "ceiba" && ground !== "nest" && ground !== "watchtower") expect(GROUND_FIRST[ground], ground).toBeTruthy();
   });
 
   it("a waiting decision's page opens when it is a tab of the place the person may open, old keys settled", () => {

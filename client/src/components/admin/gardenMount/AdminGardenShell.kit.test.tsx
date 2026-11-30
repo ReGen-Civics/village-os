@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+/**
+ * THE GARDEN'S LAYOUT (PASS-2, Rye: "extend the grounds to be 2/3 the screen and have the Scarlet/agent and explore box
+ * be the other 1/3"): the shell mounts the kit's page once, the work in two thirds and one side panel in the last third
+ * with Find anything above the guide. The panel is the same element on the grounds and in every place, so what a person
+ * typed or said there survives a move.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+
+vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
+
+import AdminGardenShell, { type AdminGardenShellProps } from "./AdminGardenShell";
+import { navGroups } from "@/components/admin/adminNavGroups";
+import { ADMIN_TABS } from "@shared/adminTabs";
+import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
+
+const props = (over: Partial<AdminGardenShellProps> = {}): AdminGardenShellProps => ({
+  personKey: "u1", villageName: "Willow Bend", tabs: ADMIN_TABS, launch: null, groups: navGroups(true), tab: null,
+  onOpenTab: vi.fn(), onHome: vi.fn(), onSeeOldAdmin: vi.fn(), header: <div />, pagesClass: "admin-root sheet-night",
+  find: <input data-testid="find" aria-label="Search Admin" />, children: <main data-testid="page">the page</main>, ...over,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  forgetPageCopy();
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("the kit's page in the garden", () => {
+  it("draws one side panel with Find anything, beside the grounds", () => {
+    render(<AdminGardenShell {...props()} />);
+    const panel = document.querySelector("[data-kit-side-panel]");
+    expect(panel).toBeTruthy();
+    expect(panel!.contains(screen.getByTestId("find"))).toBe(true);
+    expect(document.querySelector("[data-garden-home]")).toBeTruthy();
+    expect(document.querySelectorAll("[data-kit-side-panel]").length).toBe(1);
+  });
+
+  it("keeps the very same panel when a person moves from the grounds into a place", () => {
+    const { rerender } = render(<AdminGardenShell {...props()} />);
+    const before = document.querySelector("[data-kit-side-panel]");
+    (screen.getByTestId("find") as HTMLInputElement).value = "ledger";
+    rerender(<AdminGardenShell {...props({ tab: "ledger" })} />);
+    expect(document.querySelector('[data-garden-place="store"]')).toBeTruthy();
+    expect(document.querySelector("[data-kit-side-panel]")).toBe(before);
+    expect((screen.getByTestId("find") as HTMLInputElement).value).toBe("ledger");
+    expect(screen.getByTestId("page")).toBeTruthy();
+  });
+
+  it("without Find handed in, the garden is drawn as before, with the guide in the frame's own slot", () => {
+    render(<AdminGardenShell {...props({ find: undefined })} />);
+    expect(document.querySelector("[data-kit-side-panel]")).toBeNull();
+    expect(document.querySelector("[data-garden-kit]")).toBeNull();
+  });
+});

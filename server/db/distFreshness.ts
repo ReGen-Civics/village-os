@@ -29,21 +29,63 @@
  * mtime is a pre-filter and the hash is the verdict, because `git checkout` and
  * `git worktree add` rewrite the mtime of every file they touch even when the
  * bytes end up identical to what the bundle was built from.
+ *
+ * THE PRE-FILTER IS TRUSTED ONLY WHERE THE BUILD RAN (28 Nov 2026, CI builds
+ * once). "Not modified since builtAt" compares this disk's mtimes with the
+ * builder's clock, so it means something only in the checkout, on the machine,
+ * that wrote the receipt. Since ci.yml builds once and hands `dist/` to the
+ * other jobs as an artifact, a bundle routinely arrives from another machine,
+ * and there a source file older than `builtAt` proves nothing: it was checked
+ * out on a different disk from a commit the bundle may never have seen. Each
+ * receipt therefore records where it was written (`builtOn`: the hostname, the
+ * checkout path, and the checkout directory's own inode and creation time,
+ * because GitHub's runners reuse hostnames and paths across machines), and a
+ * receipt from anywhere else, or one too old to say, has EVERY input hashed.
+ * scripts/lib/checkoutIdentity.mjs is the one definition, for the build
+ * scripts that write it and for this file that reads it. A downloaded bundle
+ * is judged on content alone; a stale one is refused by name even when every
+ * mtime says "untouched". `distFreshnessReport()` returns how many inputs were
+ * hashed, so a caller can show that this is what happened
+ * (scripts/check-dist-artifact.mjs prints it).
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { writtenHere as identityMatches } from "../../scripts/lib/checkoutIdentity.mjs";
+
+/** Where a receipt was written: the machine, the checkout path, the checkout directory. */
+export interface BuiltOn {
+  host: string;
+  root: string;
+  /** `<inode>:<birth time in ns>` of the checkout directory. */
+  dir?: string;
+}
 
 export interface ServerManifest {
   sha: string;
   builtAt: number;
+  /** Absent on a receipt written before 28 Nov 2026, which then counts as written elsewhere. */
+  builtOn?: BuiltOn;
   server: Record<string, string>;
   lockfile: string | null;
 }
 
 export interface ClientManifest {
   builtAt: number;
+  builtOn?: BuiltOn;
   client: Record<string, string>;
+}
+
+/** What the check found, and how hard it looked. */
+export interface FreshnessReport {
+  /** The sentence to print, or null when the bundle matches the tree. */
+  problem: string | null;
+  /** Inputs the two receipts list between them. */
+  inputs: number;
+  /** How many of those were hashed rather than passed on their mtime. */
+  hashed: number;
+  /** Whether each receipt was written in this checkout on this machine. */
+  builtHere: { server: boolean; client: boolean };
 }
 
 const ROOT = process.cwd();
@@ -65,11 +107,23 @@ function digest(file: string): string | null {
   }
 }
 
+/**
+ * May an mtime here vouch for an input this receipt hashed? Only when the
+ * receipt was written on this machine, in this checkout directory. A receipt
+ * with no `builtOn`, or no `dir`, predates the field and cannot say, so it gets
+ * the full hash: the slow answer is the safe one.
+ */
+function writtenHere(on: BuiltOn | undefined): boolean {
+  return identityMatches(on, ROOT);
+}
+
 function changedSince(
   entries: Record<string, string>,
   builtAt: number,
-): string[] {
+  trustMtime: boolean,
+): { changed: string[]; hashed: number } {
   const changed: string[] = [];
+  let hashed = 0;
   for (const [rel, want] of Object.entries(entries)) {
     const abs = path.resolve(ROOT, rel);
     let mtime: number;
@@ -80,12 +134,14 @@ function changedSince(
       continue;
     }
     // Untouched since the build: no hash needed. This is the common case and it
-    // is what keeps the check under a second on a 500-file manifest.
-    if (mtime <= builtAt) continue;
+    // is what keeps the check under a second on a 500-file manifest. Only in
+    // the checkout that built, though: see the header.
+    if (trustMtime && mtime <= builtAt) continue;
+    hashed++;
     const have = digest(abs);
     if (have !== want) changed.push(rel);
   }
-  return changed;
+  return { changed, hashed };
 }
 
 /**
@@ -95,20 +151,34 @@ function changedSince(
  * globalSetup throws, and anything that wants to warn can.
  */
 export function distFreshnessProblem(): string | null {
+  return distFreshnessReport().problem;
+}
+
+/**
+ * The same verdict, with how it was reached: how many inputs the receipts
+ * list, how many of them were hashed, and whether each receipt was written
+ * here. A bundle that arrived from another machine shows every input hashed.
+ */
+export function distFreshnessReport(): FreshnessReport {
+  const none = { server: false, client: false };
   // No bundle at all is somebody else's error to report: 42 files already throw
   // `dist/index.js is missing. Run pnpm build`, and that message is the right
   // one. Saying it twice, differently, helps nobody.
-  if (!fs.existsSync(DIST_ENTRY)) return null;
+  if (!fs.existsSync(DIST_ENTRY)) return { problem: null, inputs: 0, hashed: 0, builtHere: none };
 
   let manifest: ServerManifest;
   try {
     manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8")) as ServerManifest;
   } catch {
-    return (
-      `dist/index.js exists but dist/.build-inputs.json does not, so nothing here can say ` +
-      `WHICH source this bundle was built from. That file is written by every build since ` +
-      `2026-08-31, so this bundle predates the receipt. Run \`pnpm build\`.`
-    );
+    return {
+      problem:
+        `dist/index.js exists but dist/.build-inputs.json does not, so nothing here can say ` +
+        `WHICH source this bundle was built from. That file is written by every build since ` +
+        `2026-08-31, so this bundle predates the receipt. Run \`pnpm build\`.`,
+      inputs: 0,
+      hashed: 0,
+      builtHere: none,
+    };
   }
 
   const problems: string[] = [];
@@ -123,7 +193,10 @@ export function distFreshnessProblem(): string | null {
     );
   }
 
-  const staleServer = changedSince(manifest.server ?? {}, manifest.builtAt);
+  const serverHere = writtenHere(manifest.builtOn);
+  const serverEntries = manifest.server ?? {};
+  const server = changedSince(serverEntries, manifest.builtAt, serverHere);
+  const staleServer = server.changed;
   if (staleServer.length > 0) {
     problems.push(
       `${staleServer.length} source file(s) that went INTO dist/index.js have changed since it ` +
@@ -147,7 +220,12 @@ export function distFreshnessProblem(): string | null {
         `built it. Run \`pnpm build\`.`,
     );
   }
-  const staleClient = client ? changedSince(client.client ?? {}, client.builtAt) : [];
+  const clientHere = client ? writtenHere(client.builtOn) : false;
+  const clientEntries = client?.client ?? {};
+  const clientCheck = client
+    ? changedSince(clientEntries, client.builtAt, clientHere)
+    : { changed: [] as string[], hashed: 0 };
+  const staleClient = clientCheck.changed;
   if (staleClient.length > 0) {
     problems.push(
       `${staleClient.length} client source file(s) have changed since dist/public was built: ` +
@@ -158,15 +236,28 @@ export function distFreshnessProblem(): string | null {
     );
   }
 
-  if (problems.length === 0) return null;
-  return (
-    `[stale dist] the built bundle is not the code in this tree.\n  ` +
-    problems.join("\n  ") +
-    `\n  Fix: \`pnpm build\`, then run again.` +
-    `\n  Or, if you know the difference does not matter to what you are running, ` +
-    `ALLOW_STALE_DIST=1 downgrades this to a warning. A result produced that way is ` +
-    `not evidence about the code in the tree.`
-  );
+  const inputs = Object.keys(serverEntries).length + Object.keys(clientEntries).length;
+  const hashed = server.hashed + clientCheck.hashed;
+  const builtHere = { server: serverHere, client: clientHere };
+  if (problems.length === 0) return { problem: null, inputs, hashed, builtHere };
+  const elsewhere =
+    serverHere && (clientHere || !client)
+      ? ""
+      : `\n  These receipts were not written in this checkout, so every input they list was compared ` +
+        `by hash, never by mtime.`;
+  return {
+    problem:
+      `[stale dist] the built bundle is not the code in this tree.\n  ` +
+      problems.join("\n  ") +
+      elsewhere +
+      `\n  Fix: \`pnpm build\`, then run again.` +
+      `\n  Or, if you know the difference does not matter to what you are running, ` +
+      `ALLOW_STALE_DIST=1 downgrades this to a warning. A result produced that way is ` +
+      `not evidence about the code in the tree.`,
+    inputs,
+    hashed,
+    builtHere,
+  };
 }
 
 /**

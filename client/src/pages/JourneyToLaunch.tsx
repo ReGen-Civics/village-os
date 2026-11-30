@@ -17,13 +17,14 @@
  */
 import Layout from "@/components/Layout";
 import { EconomicsView } from "@/components/journey/EconomicsView";
-import { JourneyGuide } from "@/components/admin/dock/JourneyGuide";
+import { LaunchGuide } from "@/components/journey/LaunchGuide";
 import { TestRun } from "@/components/journey/TestRun";
 import { ViewTab } from "@/components/canvas/CanvasBaseline";
 import { CanvasView } from "@/components/canvas/CanvasView";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOldDoor } from "@/lib/roadDoor";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken, fetchGameMe } from "@/lib/gameApi";
 import {
@@ -181,6 +182,8 @@ export default function JourneyToLaunch() {
   const brochureOn = useBrochurePages() === true;
   const { user, loading } = useAuth();
   const isAdmin = hasAdminAccess(user);
+  // With the village's dial on, this page sends an admin to the road, each view to its stone (shared/roadDoors.ts).
+  const roadDoor = useOldDoor(user, loading);
   const [status, setStatus] = useState<any>(null);
   /**
    * Where the village stands, as facts (`shared/launchFacts.ts`). The checklist
@@ -328,6 +331,7 @@ export default function JourneyToLaunch() {
    *
    * An admin walks into the whole page, as before.
    */
+  if (roadDoor) return <Redirect to={roadDoor} replace />;
   if (loading) return <Layout><div className="py-24 text-center text-muted-foreground"><Trans context="JourneyToLaunch, div">Checking your access…</Trans></div></Layout>;
   if (!user) {
     return (
@@ -633,7 +637,8 @@ export default function JourneyToLaunch() {
           )}
         </div>
       </div>
-      <JourneyGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} admin={isAdmin} fixes={items} blocking={status?.blockingOpen} />
+      {/* The launch guide, the member's own. The garden's dock lives on the road (/admin/road), never on this page. */}
+      <LaunchGuide open={guideOpen} onClose={() => setGuideOpen(false)} launched={launched} />
     </Layout>
   );
 }

@@ -29,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { GENERATED_FILES, REGION_RE } from "./lib/generatedDocs.mjs";
+import { GENERATED_FILES, REGION_RE, coversPath } from "./lib/generatedDocs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const norm = (s) => (s ?? "").replace(/\r\n/g, "\n");
@@ -44,6 +44,10 @@ function regionMap(text) {
 export function findViolations({ changed, readBase, readHead }) {
   const bad = [];
   for (const g of GENERATED_FILES) {
+    if (g.kind === "tree") {
+      for (const p of changed.filter((c) => coversPath(g, c))) bad.push({ file: p, why: g.why ?? "main regenerates this folder" });
+      continue;
+    }
     if (!changed.includes(g.path)) continue;
     if (g.kind === "whole") {
       bad.push({ file: g.path, why: g.why ?? "main regenerates this file" });

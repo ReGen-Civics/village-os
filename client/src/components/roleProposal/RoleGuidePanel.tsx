@@ -22,6 +22,7 @@ import type { GuideFlag } from "@shared/roleGuideChecks";
 import { askGuide } from "./roleGuideApi";
 import { EDIT_FIELDS } from "./roleWords";
 import { INPUT, LEDE, PANEL, QUIET, SECONDARY } from "./parts";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 const labelOf = (field: string): string =>
   EDIT_FIELDS.find((f) => f.field === field)?.label ?? (field === "seasonalGoals" ? "Season goals" : field === "aim" ? "Aim" : field);
@@ -154,7 +155,7 @@ export default function RoleGuidePanel({
               {edits[s.path] === undefined ? (
                 <p className="whitespace-pre-line break-words text-foreground">{show(s.words)}</p>
               ) : (
-                <textarea className={INPUT} rows={3} value={edits[s.path]} aria-label={`Edit ${labelOf(s.field)}`} onChange={(e) => setEdits((m) => ({ ...m, [s.path]: e.target.value }))} />
+                <GrowingTextField className={INPUT} rows={3} value={edits[s.path]} aria-label={`Edit ${labelOf(s.field)}`} onChange={(e) => setEdits((m) => ({ ...m, [s.path]: e.target.value }))} />
               )}
               <p className="text-xs text-muted-foreground">
                 {s.source ? (
@@ -215,7 +216,7 @@ export default function RoleGuidePanel({
           </p>
           <label className="grid gap-1 text-sm text-muted-foreground">
             {ROLE_GUIDE_WORDS.answer}
-            <textarea className={INPUT} rows={3} value={reply} maxLength={GUIDE_ANSWER_MAX} onChange={(e) => setReply(e.target.value)} />
+            <GrowingTextField className={INPUT} rows={3} value={reply} maxLength={GUIDE_ANSWER_MAX} onChange={(e) => setReply(e.target.value)} />
           </label>
           <div>
             <button type="button" className={SECONDARY} disabled={busy || !reply.trim()} onClick={send}>

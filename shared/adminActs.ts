@@ -69,6 +69,7 @@ import { CAPABILITY_CONSEQUENCE } from "./draftKinds";
 import { VARIABLES_BY_KEY, type VariableDef } from "./gameVariables";
 import { SEEDS_BY_ID } from "./guilds";
 import { neverProposed, variableNever } from "./proposedChanges";
+import { ruledReason } from "./adminActs/ruled";
 import { CONTROL_ACTS, DIAL_ACTS, DIAL_ROUTE, OUTSIDE_ACTS, SEED_ACTS, TAB_ACTS } from "./adminActs/derived";
 import { CEIBA_ACTS } from "./adminActs/ceiba";
 import { FIRE_ACTS } from "./adminActs/fire";
@@ -82,6 +83,7 @@ import { SPRING_ACTS } from "./adminActs/spring";
 import { STAGE_ACTS } from "./adminActs/stage";
 import { STORE_ACTS } from "./adminActs/store";
 import { TOWER_ACTS } from "./adminActs/tower";
+import { WATCHTOWER_ACTS } from "./adminActs/watchtower";
 import type { ActPower, ActRoute, AdminAct } from "./adminActs/types";
 
 export type { ActField, ActFieldKind, ActMethod, ActPower, ActRoute, AdminAct, AdminPlace } from "./adminActs/types";
@@ -100,6 +102,7 @@ export const WRITTEN_ACTS: readonly AdminAct[] = [
   ...STAGE_ACTS,
   ...CEIBA_ACTS,
   ...GUIDE_ACTS,
+  ...WATCHTOWER_ACTS,
   ...FRAME_ACTS,
 ];
 
@@ -153,14 +156,16 @@ export interface PersonOnlyLists {
   variableNever(def: VariableDef | undefined): { key: string; words: string } | null;
   /** Why the helper may not propose a change to this dial, or null when it may (shared/adminHelper.ts). */
   proposalRefusal(def: VariableDef | undefined): string | null;
+  /** The registry's own ruling on an act, by its id (shared/adminActs/ruled.ts). Absent: the registry's own list. */
+  ruled?(id: string | undefined): { key: string; words: string } | null;
 }
 
 /** The lists as the platform holds them today. */
-export const PERSON_ONLY_LISTS: PersonOnlyLists = { always: ALWAYS_A_PERSON, neverProposed, variableNever, proposalRefusal };
+export const PERSON_ONLY_LISTS: PersonOnlyLists = { always: ALWAYS_A_PERSON, neverProposed, variableNever, proposalRefusal, ruled: (id) => ruledReason(id) };
 
 /** Which list made an act a person's alone, by which rule, in that rule's own words. */
 export interface ActReason {
-  list: "never_proposed" | "always_a_person" | "helper_money";
+  list: "never_proposed" | "always_a_person" | "helper_money" | "registry_ruling";
   key: string;
   words: string;
 }
@@ -168,7 +173,7 @@ export interface ActReason {
 /** The key the helper's refusal is recorded under: the helper's list is one rule, with its own sentence for each dial. */
 export const HELPER_RULE_KEY = "may_not_propose";
 
-type Routed = Pick<AdminAct, "route">;
+type Routed = Pick<AdminAct, "route"> & Partial<Pick<AdminAct, "id">>;
 
 /** A call's path as a list reads it: the act's own values where it fixes them, and a plain letter for every other `:name` part. */
 const filled = (path: string) => path.replace(/:[A-Za-z][A-Za-z0-9]*/g, "x");
@@ -200,8 +205,11 @@ export function actAlwaysRules(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_L
  *      accounts and the agents themselves. The modes "writes" and "personal" do NOT make an act a person's alone:
  *      their own words say a connector proposes them and a person does them, which is what "prepare" means.
  *   3. It is a dial the helper may not propose: money, choosing people, a sealed value, its own switch.
+ *   4. A ruling names it in the registry's own list (shared/adminActs/ruled.ts). Asked last, so no act the lists above
+ *      decide changes its reason.
  */
 export function actReason(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_LISTS): ActReason | null {
+  const id = a.id;
   if (!isWrite(a)) return null;
   const { method } = a.route;
   const dial = dialOf(a);
@@ -211,6 +219,8 @@ export function actReason(a: Routed, lists: PersonOnlyLists = PERSON_ONLY_LISTS)
   if (always) return { list: "always_a_person", key: always.key, words: always.words };
   const refused = dial ? lists.proposalRefusal(dial) : null;
   if (refused) return { list: "helper_money", key: HELPER_RULE_KEY, words: refused };
+  const ruled = (lists.ruled ?? ((x) => ruledReason(x)))(id);
+  if (ruled) return { list: "registry_ruling", key: ruled.key, words: ruled.words };
   return null;
 }
 

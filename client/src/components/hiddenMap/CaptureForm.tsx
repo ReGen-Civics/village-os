@@ -22,6 +22,8 @@ import { newClientId } from "@/lib/hiddenMapApi";
 import PhotoPicker, { type SafePhoto } from "./PhotoPicker";
 import WorldMap from "./WorldMap";
 import { BTN_PRIMARY, CARD, FIELD, H2, HINT, LABEL } from "@/components/journey/look";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 export const PRECISION_WORDS: Record<Precision, MessageDescriptor> = {
   exact: msg({ message: `Exact`, context: "hidden map, logging a place" }),
@@ -215,7 +217,7 @@ export default function CaptureForm({ me, onSend, ownPins = [] }: { me: MapMe; o
           <>
             <label className="block">
               <span className="sr-only"><Trans context="hidden map, logging a place">What went in</Trans></span>
-              <textarea className={FIELD} rows={2} maxLength={2000} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={t({ message: `What went in`, context: "hidden map, logging a place" })} />
+              <GrowingTextField className={FIELD} rows={2} maxLength={2000} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={t({ message: `What went in`, context: "hidden map, logging a place" })} />
             </label>
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl border border-border p-4">
               <span>
@@ -240,7 +242,7 @@ export default function CaptureForm({ me, onSend, ownPins = [] }: { me: MapMe; o
           <p className={HINT}>{point ? `${point.lat}, ${point.lng}` : t`From the photo, a pasted place, or a tap on the map.`}</p>
           {!fromPhoto && (
             <>
-              <input className={`${FIELD} mt-2`} value={pasted} onChange={(e) => paste(e.target.value)} placeholder={t`Paste coordinates or a maps link`} aria-label={t`Paste coordinates or a maps link`} />
+              <input inputMode="url" className={`${FIELD} mt-2`} value={pasted} onChange={(e) => paste(e.target.value)} placeholder={t`Paste coordinates or a maps link`} aria-label={t`Paste coordinates or a maps link`} />
               {pasteNote && <p className={HINT} aria-live="polite">{pasteNote}</p>}
               <div className="mt-3">
                 <WorldMap
@@ -278,7 +280,7 @@ export default function CaptureForm({ me, onSend, ownPins = [] }: { me: MapMe; o
             </fieldset>
             <label className="block">
               <span className={LABEL}><Trans>A name for it</Trans></span>
-              <input className={`${FIELD} mt-1`} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <MicInput className={`${FIELD} mt-1`} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             {layer === "planting" && (
               <label className="block">
@@ -288,7 +290,7 @@ export default function CaptureForm({ me, onSend, ownPins = [] }: { me: MapMe; o
             )}
             <label className="block">
               <span className={LABEL}><Trans context="hidden map, logging a place">Notes</Trans></span>
-              <textarea className={`${FIELD} mt-1`} rows={3} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <GrowingTextField className={`${FIELD} mt-1`} rows={3} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
           </div>
         </details>

@@ -4,7 +4,7 @@
  * out" for a signed-in member, whose draft reaches the box only on "Use this"
  * or "Add to mine".
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -18,6 +18,12 @@ vi.mock("@/components/MicButton", () => ({
 }));
 
 import VoiceArea from "./VoiceArea";
+import { preloadMic } from "@/components/form/LazyMic";
+
+// The mic's chunk is fetched after a box draws (form/LazyMic.tsx); fetched once here, every box draws it at once.
+beforeAll(async () => {
+  await preloadMic();
+});
 
 function Box({ start = "" }: { start?: string }) {
   const [v, setV] = useState(start);
@@ -49,11 +55,12 @@ afterEach(() => {
 });
 
 describe("VoiceArea", () => {
-  it("adds the mic, leaves the box as it was, and appends what is said", async () => {
+  it("adds the mic beside the box, keeps the box's look on its frame, and appends what is said", async () => {
     render(<Box start="I grow food." />);
     const box = screen.getByRole("textbox", { name: "About you" });
-    expect(box.className).toContain("box");
-    expect(box.className).toContain("pr-12");
+    // The frame wears the box's look and the mic sits beside the box, never over it (browser-smoke, train 151).
+    expect(box.parentElement?.className).toContain("box");
+    expect(box.className).not.toContain("pr-12");
     await userEvent.click(screen.getByRole("button", { name: "Speak instead of typing" }));
     expect(screen.getByTestId("value").textContent).toBe("I grow food. spoken words");
   });

@@ -81,6 +81,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * An old tab's page drawn inside its place: its button in the place's row is the current one and today's page is in the
+ * work area. The header is not asked: inside a place that draws its own views (the Library holds FAQs on the composed
+ * tree), the shell's header names the place, never an old tab (AdminGardenShell.tsx, `placeTitle`).
+ */
+const tabDrawn = (key: string): boolean =>
+  document.querySelector(`[data-garden-place] [data-admin-tab="${key}"]`)?.getAttribute("aria-current") === "page" &&
+  !!document.querySelector("[data-garden-pages] main");
+
 describe("Admin(): the dial is off, so the page is today's", () => {
   for (const dial of ["off", "absent", "fails"] as const) {
     it(`draws the menu rail and the page, and no garden (${dial})`, async () => {
@@ -132,8 +141,7 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     const place = document.querySelector<HTMLElement>("[data-garden-place]")!;
     // The page is the one today's shell draws, inside the place, under the header's own first heading.
     expect(place.querySelector("[data-garden-pages] main")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "FAQs" })).toBeTruthy();
-    expect(place.querySelector('[data-admin-tab="faqs"]')?.getAttribute("aria-current")).toBe("page");
+    expect(tabDrawn("faqs")).toBe(true);
     expect(rail()).toBeNull();
     expect(here()).toBe("/admin?tab=faqs");
   });
@@ -148,11 +156,99 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     expect(here()).toBe("/admin");
     expect(document.querySelector("main")).toBeNull();
 
-    // Back in through a door: the address names the first page behind it, so the place has an address of its own.
+    // Back in through a door: the address names the first page behind it, so the place has an address of its own. The
+    // Store draws its own views, so its door writes its first view's address and draws that view.
     const door = document.querySelector<HTMLElement>('[data-garden-home] [data-place="store"]');
     expect(door).toBeTruthy();
     fireEvent.click(door!);
     await waitFor(() => expect(document.querySelector('[data-garden-place="store"]')).toBeTruthy());
+    expect(here()).toBe("/admin?place=store&view=now");
+    await waitFor(() => expect(document.querySelector('[data-place-page="store:now"]')).toBeTruthy());
+  });
+
+  it("a link to an old tab's address pressed inside a place draws that tab with no reload, and Back returns", async () => {
+    // The Hall's "Open the form" and "Read the report" are the review list's own links (wouter's navigate), not doors.
+    const { navigate } = await import("wouter/use-browser-location");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(document.querySelector('[data-admin-tab="submissions"]')?.getAttribute("aria-current")).toBe("page"));
+    expect(tabDrawn("faqs")).toBe(false);
+    expect(here()).toBe("/admin?tab=submissions");
+    window.history.back();
+    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
+    expect(here()).toBe("/admin?tab=faqs");
+  });
+
+  it("with unsaved edits open, that link asks first with the tab switch's words: stay keeps the page, the edits and the address", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { setUnsaved, unsavedCount, resetUnsavedForTests } = await import("@/lib/unsavedChanges");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
+    setUnsaved("faq-draft", 2);
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    window.confirm = ask;
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(here()).toBe("/admin?tab=faqs"));
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(String((ask.mock.calls[0] as unknown[])[0])).toMatch(/changes that are not saved/);
+    expect(tabDrawn("faqs")).toBe(true);
+    expect(unsavedCount()).toBe(2);
+
+    // Leave anyway: asked once more, and the other tab draws.
+    ask.mockImplementation(() => true);
+    navigate("/admin?tab=submissions");
+    await waitFor(() => expect(document.querySelector('[data-admin-tab="submissions"]')?.getAttribute("aria-current")).toBe("page"));
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(here()).toBe("/admin?tab=submissions");
+    resetUnsavedForTests();
+  });
+
+  it("with unsaved edits open, a link to a place's VIEW asks first too, and staying keeps the panel (review of train 154)", async () => {
+    const { navigate } = await import("wouter/use-browser-location");
+    const { setUnsaved, unsavedCount, resetUnsavedForTests } = await import("@/lib/unsavedChanges");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(tabDrawn("faqs")).toBe(true));
+    setUnsaved("faq-draft", 2);
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    window.confirm = ask;
+    navigate("/admin?place=store&view=now");
+    await waitFor(() => expect(here()).toBe("/admin?tab=faqs"));
+    // Give the router's own effect its turn: it must not draw the view over the kept panel.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(ask).toHaveBeenCalled();
+    expect(document.querySelector('[data-place-page="store:now"]')).toBeNull();
+    expect(tabDrawn("faqs")).toBe(true);
+    expect(unsavedCount()).toBe(2);
+    resetUnsavedForTests();
+  });
+
+  it("a tab opened from a place's view leaves no place or view in the address, and stays drawn", async () => {
+    // A view's door to an old room calls the same setActiveTab a door on the grounds does (the Spring's "Open What is
+    // failing"). The view's whole address goes, its own parameters too, or the follower would draw the view again.
+    serve("on");
+    // The address names a place's view with a parameter (every place draws views on this tree): the Fire's Today. One
+    // of the place's old rooms, pressed in its row while the view is open, calls the shell's own setActiveTab.
+    window.history.replaceState({}, "", "/admin?place=fire&view=today&id=7");
+    render(<Admin />);
+    const room = await waitFor(() => {
+      const r = document.querySelector<HTMLElement>('[data-garden-place="fire"] [data-admin-tab]');
+      expect(r).toBeTruthy();
+      return r!;
+    });
+    const key = room.getAttribute("data-admin-tab")!;
+    fireEvent.click(room);
+    await waitFor(() => expect(here()).toBe(`/admin?tab=${key}`));
+    // And it stays: the follower finds no view in the address to put back.
+    await new Promise((r) => setTimeout(r, 50));
     expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/);
     expect(document.querySelector("[data-garden-pages] main")).toBeTruthy();
   });
@@ -235,7 +331,8 @@ describe("Admin(): the Module Library's old address and the garden", () => {
     window.history.replaceState({}, "", "/admin?tab=modules");
     render(<Admin />);
     await waitFor(() => expect(garden()).toBeTruthy());
-    expect(here()).toBe("/admin?tab=modules");
+    // The Greenhouse's Shelf serves the Module Library's old tab, so the address names the Shelf.
+    await waitFor(() => expect(here()).toBe("/admin?place=greenhouse&view=shelf"));
     cleanup();
     localStorage.setItem(GARDEN_DIAL_KEPT, "1");
     serve("off");

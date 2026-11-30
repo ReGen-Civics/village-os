@@ -61,8 +61,12 @@ import ValuationReceipt from "./ValuationReceipt";
 import PayDoorNote, { type PayDoor } from "./PayDoorNote";
 import NoSignBandNote from "./NoSignBandNote";
 import { seraFigure, type CurrentPay, type SeraPay, type StoredEstimate } from "@/lib/seraPay";
-import { Fireflies } from "@/components/journey/nature";
+// The nature kit's Fireflies, one act each: the lights the garden's wrapper draws, without the garden's stylesheet it
+// imports (10 KB in this chunk). To be swapped for the frame lane's PreparedForReview (#1924) once that lands.
+import Fireflies from "@/components/journey/nature/Fireflies";
 import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
+import { ARRIVE_AFTER_PAUSE_MS, arriveAt } from "./arriveAt";
+import MicInput from "@/components/form/MicInput";
 
 type Call = (path: string, body?: unknown, method?: string) => Promise<any>;
 type ModelRead = { model: ValuationModel; eeMeaningWritten: boolean; tokenNames: Record<string, string>; payDoor?: PayDoor };
@@ -130,13 +134,73 @@ export default function RolePayWithEngine({
 
   // From her row only, the control takes the person to her figure and the button that accepts it, once, the first time
   // both are drawn (Rye, 28 Nov 2026: "with the UI taking the person there"). The ref is set only on that path.
+  //
+  // It scrolls whatever holds the control as well as the window (`arriveAt`): on the review page the detail pane scrolls
+  // on its own. And it never moves anything on a keystroke (the coordinator's review of #1916). With no estimate from
+  // last time the figure is drawn by the person's own typing, so it waits:
+  //   - a pause in their typing: it shows the figure and the button with the field they are typing in still in view,
+  //     and leaves their cursor where it is. Where the screen cannot hold all three (a phone, or the review page's
+  //     pane) the field stays and the button may sit just below, so it waits on for their leaving the field;
+  //   - their leaving the field for nowhere (the keyboard put away, a tap on blank page): it takes them there and puts
+  //     focus on the amount;
+  //   - their moving to another field here: still typing, so it waits on; to anything else on the page: it stays put.
   const arriveRef = useRef<HTMLDivElement>(null);
-  const arrived = useRef(false);
+  // waiting: for a pause or a leaving; shown: by a pause, waiting for the leaving alone; done: never again.
+  const arrival = useRef<"waiting" | "shown" | "done" | null>(null);
+  const stopWaiting = useRef<() => void>(() => {});
+  useEffect(() => () => stopWaiting.current(), []);
   useEffect(() => {
     const el = arriveRef.current;
-    if (!el || arrived.current) return;
-    arrived.current = true;
-    if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (!el || arrival.current) return;
+    const root = el.closest<HTMLElement>("[data-role-pay-engine]");
+    const typingHere = (n: Element | null): n is HTMLElement => !!n && !!root?.contains(n) && !el.contains(n) && /^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      clearTimeout(timer);
+      root?.removeEventListener("input", pause);
+      root?.removeEventListener("focusout", left);
+    };
+    const go = (keep: Element | null, focus: boolean) => {
+      stop();
+      // The figure went again before the person stopped (the effort cleared): it arrives when it is next drawn.
+      if (!el.isConnected) return void (arrival.current = null);
+      arrival.current = "done";
+      arriveAt(el, { keep, smooth: !prefersReducedMotion() });
+      // Shown by a pause with the person still in their field: their leaving it takes them the rest of the way.
+      if (keep) {
+        arrival.current = "shown";
+        root?.addEventListener("focusout", left);
+      }
+      // Focus lands on the amount (the overseer's brief of Rye's ruling), without a second scroll.
+      if (focus) el.querySelector<HTMLInputElement>("input[data-her-figure]")?.focus({ preventScroll: true });
+    };
+    function pause() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const now = document.activeElement;
+        go(typingHere(now) ? now : null, !typingHere(now));
+      }, ARRIVE_AFTER_PAUSE_MS);
+    }
+    function left() {
+      // Where focus went is known only once the focusout has finished.
+      setTimeout(() => {
+        if (arrival.current !== "waiting" && arrival.current !== "shown") return;
+        const now = document.activeElement;
+        // Into another field here: still typing. Before a pause that starts the wait again; after one nothing moves.
+        if (typingHere(now)) return arrival.current === "waiting" ? pause() : undefined;
+        if (!now || now === document.body) return go(null, true);
+        if (el!.contains(now)) return go(null, false);
+        arrival.current = "done";
+        stop();
+      }, 0);
+    }
+    if (!typingHere(document.activeElement)) return go(null, true);
+    arrival.current = "waiting";
+    root?.addEventListener("input", pause);
+    root?.addEventListener("focusout", left);
+    stopWaiting.current = stop;
+    // The keystroke that drew the figure starts the pause.
+    pause();
   });
 
   const model = read?.model ?? null;
@@ -374,6 +438,7 @@ export default function RolePayWithEngine({
               <input
                 className={field}
                 inputMode="decimal"
+                data-her-figure=""
                 aria-label={chosen === "sera" ? t({ message: "The figure to set", context: "role pay" }) : t({ message: "Your figure", context: "role pay" })}
                 value={chosen === "sera" && hersMinor !== null ? String(hersMinor / Math.pow(10, exponentOf(currency))) : own}
                 onChange={(e) => {
@@ -412,7 +477,7 @@ export default function RolePayWithEngine({
           )}
           <label className="block">
             <span className={label}>{reasonNow === "Other" ? t({ message: "Say why", context: "role pay" }) : t({ message: "A note (optional)", context: "role pay" })}</span>
-            <input
+            <MicInput
               className={field}
               value={noteNow}
               onChange={(e) => {

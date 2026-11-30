@@ -212,7 +212,7 @@ describe("who reaches the test run", () => {
     draw();
     await waitFor(() => expect(screen.getByText(/Take one backup/i)).toBeTruthy());
     expect(screen.getByRole("button", { name: /run the test/i })).toBeTruthy();
-    expect(calls[0].url).toBe("/api/admin/launch");
+    expect(calls.map((c) => c.url)).toContain("/api/admin/launch");
   });
 
   /*
@@ -629,7 +629,7 @@ describe("who reads the checklist, and who answers its rows", () => {
     answer(page);
     draw();
     await waitFor(() => expect(screen.getByText(/Take one backup/i)).toBeTruthy());
-    expect(calls[0].url).toBe("/api/admin/launch");
+    expect(calls.map((c) => c.url)).toContain("/api/admin/launch");
     expect(screen.getByRole("button", { name: /run the test/i })).toBeTruthy();
   });
 

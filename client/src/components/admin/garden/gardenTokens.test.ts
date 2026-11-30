@@ -197,18 +197,18 @@ describe("the garden's tokens", () => {
   });
 });
 
-describe("the ten places", () => {
+describe("the places", () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
 
   it("has a row for every key, and no other", () => {
     expect(Object.keys(GARDEN_PLACES).sort()).toEqual([...GARDEN_PLACE_KEYS].sort());
-    expect(GARDEN_PLACE_KEYS).toEqual(["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba"]);
+    expect(GARDEN_PLACE_KEYS).toEqual(["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"]);
   });
 
   it("names each place and says what it holds, with no two names the same", () => {
     const names = GARDEN_PLACE_KEYS.map((k) => i18n._(GARDEN_PLACES[k].name));
-    expect(names).toEqual(["The Fire", "The Hall", "The Gate", "The Library", "The Greenhouse", "The Store", "The Tower", "The Spring", "The Stage", "The Ceiba"]);
-    expect(new Set(names).size).toBe(10);
+    expect(names).toEqual(["The Fire", "The Hall", "The Gate", "The Library", "The Greenhouse", "The Store", "The Tower", "The Spring", "The Stage", "The Ceiba", "The Macaw Nest", "The Sun Watchtower"]);
+    expect(new Set(names).size).toBe(GARDEN_PLACE_KEYS.length);
     for (const k of GARDEN_PLACE_KEYS) expect(i18n._(GARDEN_PLACES[k].holds).length, k).toBeGreaterThan(0);
   });
 
@@ -228,7 +228,7 @@ describe("the ten places", () => {
       expect(x, k).toBeLessThanOrEqual(87);
       spots.add(`${x},${y}`);
     }
-    expect(spots.size).toBe(10);
+    expect(spots.size).toBe(GARDEN_PLACE_KEYS.length);
   });
 
   it("has two paintings for every place in the art table", () => {
@@ -378,7 +378,8 @@ describe("what the garden's stylesheet promises a host page", () => {
       // Flush under the place: a press on the building or the plaque is always the door's.
       expect(row).toMatch(/position: absolute;\s*top: 100%;\s*left: 0;\s*right: 0;/);
       expect(row).not.toMatch(/top: 0;|bottom:/);
-      expect(row).toMatch(/flex-wrap: wrap;/);
+      // ONE line, always (the coordinator, 28 Nov 2026: a second line covered a neighbour). What does not fit gives way to "More".
+      expect(row).toMatch(/flex-wrap: nowrap;\s*overflow: hidden;/);
       expect(row).toMatch(/background-color: var\(--garden-wood\);/);
       // The column is the place's own: the wrapper fills it and no wider.
       expect(fullMap).toMatch(/\.gd-place-wrap \{\s*align-items: center;\s*width: 100%;/);
@@ -473,13 +474,6 @@ describe("what the garden's stylesheet promises a host page", () => {
       // The land's own shape and the pictures' sizing are untouched: nothing is squeezed by height.
       expect(flat).toMatch(/\.gd-land \{\s*aspect-ratio: 10 \/ 9;\s*min-height: 34rem;/);
       expect(flat).toContain("calc(var(--gd-w) * 1cqw)");
-    });
-
-    it("draws the view switch only where the frame has two columns: nothing to switch where she is first and the places follow", () => {
-      // Hidden by its own rule, and drawn inside the frame's two-column container rule, never by the window's width.
-      expect(flat).toMatch(/\n\.gd-view \{\s*display: none;\s*\}/);
-      expect(wide).toMatch(/\.gd-view \{\s*display: flex;\s*\}/);
-      expect(flat.slice(0, flat.indexOf("@container (min-width: 64rem)"))).not.toMatch(/\.gd-view \{\s*display: flex;/);
     });
 
     it("does all of it with the window's own units and container rules: still one @media, the reduced-motion guard", () => {

@@ -12,13 +12,18 @@
  *   5. The receipt names no hours and no hourly figure, and opens with a 44 px
  *      button that says what it does.
  */
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RolePayWithEngine from "./RolePayWithEngine";
 import { modelForVillage, suggestValuation } from "@shared/valuationEngine";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// Where the control takes the person, recorded: the scrolling itself is arriveAt's, and arriveAt.test.ts holds it.
+vi.mock("./arriveAt", async (orig) => ({ ...(await orig<typeof import("./arriveAt")>()), arriveAt: vi.fn() }));
+import { ARRIVE_AFTER_PAUSE_MS, arriveAt } from "./arriveAt";
+const arrived = vi.mocked(arriveAt);
+beforeEach(() => arrived.mockClear());
 
 const MODEL = {
   ...modelForVillage("CRC"),
@@ -151,16 +156,16 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
   // Rye, 28 Nov 2026: "with the UI taking the person there and the firefly's flying around the pay amount and acceptance
   // buttons on the visible screen".
   it("takes the person to her figure and the button that accepts it, lights those two, and says the figure is hers", async () => {
-    const scrolled = vi.fn();
-    const was = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scrolled;
-    try {
+    {
       const calls = open({ sera: sera(INSIDE), stored: STORED });
       const user = userEvent.setup();
       await screen.findByText("Kind of work");
-      await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(arrived).toHaveBeenCalledTimes(1));
+      // Nobody was typing, so nothing is kept in view but the place, and focus lands on her figure.
+      expect(arrived.mock.calls[0][1]).toMatchObject({ keep: null });
+      expect(document.activeElement).toBe(screen.getByLabelText("The figure to set"));
       // The place it takes them holds her figure and the button that accepts it.
-      const place = scrolled.mock.contexts[0] as HTMLElement;
+      const place = arrived.mock.calls[0][0] as HTMLElement;
       expect(place.contains(screen.getByLabelText("The figure to set"))).toBe(true);
       expect(place.contains(screen.getByRole("button", { name: "Set this role's pay" }))).toBe(true);
       // The lights gather around exactly those two.
@@ -174,9 +179,7 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
       await user.click(screen.getByRole("button", { name: "Set this role's pay" }));
       await waitFor(() => expect(puts(calls)).toHaveLength(1));
       await waitFor(() => expect(screen.queryAllByTestId("fireflies")).toHaveLength(0));
-      expect(scrolled).toHaveBeenCalledTimes(1);
-    } finally {
-      Element.prototype.scrollIntoView = was;
+      expect(arrived).toHaveBeenCalledTimes(1);
     }
   });
 
@@ -253,9 +256,67 @@ describe("opened from one of Sera's pay rows: her figure arrives written, to acc
     expect(screen.getByTestId("needs-estimate").textContent).toBe("Give this role's effort for the moon first. The figure Sera lists is ready below once you do.");
     expect(screen.queryByRole("button", { name: "Set this role's pay" })).toBeNull();
     await user.type(screen.getByLabelText(/Estimated effort for the moon/), "40");
+    // The figure appeared as they typed, and their cursor stayed in the effort: every key went where they typed it.
+    expect((screen.getByLabelText(/Estimated effort for the moon/) as HTMLInputElement).value).toBe("40");
+    expect(document.activeElement).toBe(screen.getByLabelText(/Estimated effort for the moon/));
+    expect((screen.getByLabelText("The figure to set") as HTMLInputElement).value).toBe(String(INSIDE));
     expect((screen.getByLabelText(HERS(INSIDE)) as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByTestId("needs-estimate")).toBeNull();
     expect(puts(calls)).toEqual([]);
+  });
+
+  // The coordinator's review of #1916: the figure is drawn by the person's own typing here, so nothing moves on a key.
+  it("with no estimate from last time, waits for a pause in the typing, then shows her figure and the button with the field still in view", async () => {
+    open({ sera: sera(INSIDE) });
+    const user = userEvent.setup();
+    await screen.findByText("Kind of work");
+    const effort = screen.getByLabelText(/Estimated effort for the moon/);
+    await user.type(effort, "40");
+    // Two keys, and nothing moved on either.
+    expect(arrived).not.toHaveBeenCalled();
+    await waitFor(() => expect(arrived).toHaveBeenCalledTimes(1), { timeout: ARRIVE_AFTER_PAUSE_MS + 2000 });
+    const [place, opts] = arrived.mock.calls[0];
+    expect((place as HTMLElement).contains(screen.getByLabelText("The figure to set"))).toBe(true);
+    expect((place as HTMLElement).contains(screen.getByRole("button", { name: "Set this role's pay" }))).toBe(true);
+    // The field being typed in is kept on the screen, and the cursor stays in it.
+    expect(opts?.keep).toBe(effort);
+    expect(document.activeElement).toBe(effort);
+    // Typing on moves nothing again.
+    await user.type(effort, "5");
+    await new Promise((r) => setTimeout(r, ARRIVE_AFTER_PAUSE_MS + 200));
+    expect(arrived).toHaveBeenCalledTimes(1);
+    expect((effort as HTMLInputElement).value).toBe("405");
+    // Where the screen could not hold the button too, their leaving the field takes them the rest of the way.
+    act(() => effort.blur());
+    await waitFor(() => expect(arrived).toHaveBeenCalledTimes(2));
+    expect(arrived.mock.calls[1][1]).toMatchObject({ keep: null });
+    expect(document.activeElement).toBe(screen.getByLabelText("The figure to set"));
+  });
+
+  it("with no estimate from last time, once the person leaves the field, takes them there and puts focus on the amount", async () => {
+    open({ sera: sera(INSIDE) });
+    const user = userEvent.setup();
+    await screen.findByText("Kind of work");
+    const effort = screen.getByLabelText(/Estimated effort for the moon/);
+    await user.type(effort, "40");
+    expect(arrived).not.toHaveBeenCalled();
+    act(() => effort.blur());
+    await waitFor(() => expect(arrived).toHaveBeenCalledTimes(1));
+    expect(arrived.mock.calls[0][1]).toMatchObject({ keep: null });
+    expect(document.activeElement).toBe(screen.getByLabelText("The figure to set"));
+  });
+
+  it("with no estimate from last time, moving to another field here is still typing: it waits on", async () => {
+    open({ sera: sera(INSIDE) });
+    const user = userEvent.setup();
+    await screen.findByText("Kind of work");
+    await user.type(screen.getByLabelText(/Estimated effort for the moon/), "40");
+    await user.click(screen.getByLabelText("Could be as little as"));
+    await user.type(screen.getByLabelText("Could be as little as"), "30");
+    expect(arrived).not.toHaveBeenCalled();
+    await waitFor(() => expect(arrived).toHaveBeenCalledTimes(1), { timeout: ARRIVE_AFTER_PAUSE_MS + 2000 });
+    expect(arrived.mock.calls[0][1]?.keep).toBe(screen.getByLabelText("Could be as little as"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Could be as little as"));
   });
 
   it("says so, before the person accepts, when pay was set here after her suggestion was made", async () => {
@@ -343,10 +404,7 @@ describe("opened any other way, the setter keeps its own rule: own number first,
   });
 
   it("takes nobody anywhere and lights nothing", async () => {
-    const scrolled = vi.fn();
-    const was = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scrolled;
-    try {
+    {
       const call = vi.fn(async (path: string) => (path === "/valuation/model" ? { model: MODEL, eeMeaningWritten: true, tokenNames: {} } : { state: "set" }));
       render(<RolePayWithEngine role={{ id: "cook", name: "Cook" }} call={call} onSaved={() => {}} stored={STORED} />);
       const user = userEvent.setup();
@@ -357,9 +415,9 @@ describe("opened any other way, the setter keeps its own rule: own number first,
       expect(screen.getByRole("button", { name: "Set this role's pay" })).toBeTruthy();
       expect(screen.queryAllByTestId("fireflies")).toHaveLength(0);
       expect(screen.queryByTestId("her-suggestion")).toBeNull();
-      expect(scrolled).not.toHaveBeenCalled();
-    } finally {
-      Element.prototype.scrollIntoView = was;
+      expect(arrived).not.toHaveBeenCalled();
+      // Focus stays where the person put it: on the radio they pressed, never moved to the figure.
+      expect(document.activeElement).toBe(screen.getByLabelText("My own figure"));
     }
   });
 

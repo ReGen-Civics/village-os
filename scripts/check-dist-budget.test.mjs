@@ -44,6 +44,8 @@ import {
   firstViewOf,
   isAdminPath,
   memberChunksHolding,
+  gardenOnDialOffLoad,
+  GARDEN_ART_MODULE,
   memberRoutesLoading,
   preloadFilesForMembers,
   readRoutePreloadTable,
@@ -330,6 +332,40 @@ check("a member chunk holding garden code is found from the graph's modules, and
   const found = memberChunksHolding(g, split(g), (id) => id.startsWith(GARDEN_DIR));
   assert.deepStrictEqual(found.map((f) => f.chunk), ["assets/shared.js"]);
   assert.deepStrictEqual(found[0].modules.map((m) => m.id), [`${GARDEN_DIR}Lantern.tsx`], "a module the bundler rendered nothing from is not code in the chunk");
+});
+
+check("with the dial off, nothing /admin can fetch holds a garden module, statically or lazily; the garden's own doors are allowed", () => {
+  const g = baseGraph();
+  const admin = g.chunks.find((c) => c.file === "assets/admin.js");
+  admin.modules["client/src/pages/Admin.tsx"] = 500;
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // The garden's shell behind a lazy import: not on the dial-off load.
+  g.chunks.push({ file: "assets/garden-shell.js", isEntry: false, facade: "client/src/components/admin/gardenMount/AdminGardenShell.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenMount/AdminGardenShell.tsx": 300, [`${GARDEN_DIR}Grounds.tsx`]: 900 } });
+  admin.dynamicImports.push("assets/garden-shell.js");
+  // A place's own panel, its door: lazy behind placeKit, entered only when the place is drawn.
+  g.chunks.push({ file: "assets/fire-panel.js", isEntry: false, facade: "client/src/components/admin/fire/panel.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/fire/panel.tsx": 170, "client/src/components/admin/fire/TodayView.tsx": 14000 } });
+  admin.dynamicImports.push("assets/fire-panel.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // TRAIN 153'S LEAK: a shared lazy group (no entry module of its own) that every /admin viewer opens (the helper
+  // panel, Players) holding a place's piece, and what it imports. Found through the lazy edge, by chunk.
+  g.chunks.push({ file: "assets/lazy-admin-Admin.js", isEntry: false, facade: null, imports: ["assets/lanterns.js"], dynamicImports: [], modules: { "client/src/components/admin/AdminHelperPanel.tsx": 4000, "client/src/components/admin/fire/TodayView.tsx": 14000 } });
+  g.chunks.push({ file: "assets/lanterns.js", isEntry: false, facade: null, imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenMount/useLanterns.ts": 2600 } });
+  admin.dynamicImports.push("assets/lazy-admin-Admin.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g).map((x) => x.chunk), ["assets/lazy-admin-Admin.js", "assets/lanterns.js"]);
+  admin.dynamicImports.pop();
+  // The member garden, its door: Admin imports it lazily only for a person who holds a place's power, the garden on.
+  g.chunks.push({ file: "assets/member-garden.js", isEntry: false, facade: "client/src/components/admin/gardenMount/MemberGarden.tsx", imports: [], dynamicImports: [], modules: { "client/src/components/admin/gardenMount/MemberGarden.tsx": 2000, [`${GARDEN_DIR}Grounds.tsx`]: 900 } });
+  admin.dynamicImports.push("assets/member-garden.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // Admin's own address helpers and a place's declarations stay allowed: Admin needs them with the dial off.
+  admin.modules["client/src/components/admin/gardenMount/placeKit.ts"] = 900;
+  admin.modules["client/src/components/admin/gardenMount/useMemberGarden.ts"] = 700;
+  admin.modules["client/src/components/admin/fire/place.ts"] = 200;
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
+  // The art table reached by a static import (the 816-byte chunk train 151's review found): named, by chunk and page.
+  g.chunks.push({ file: "assets/gardenArt.js", isEntry: false, imports: [], dynamicImports: [], modules: { [GARDEN_ART_MODULE]: 816 } });
+  g.chunks.find((c) => c.file === "assets/shared.js").imports.push("assets/gardenArt.js");
+  assert.deepStrictEqual(gardenOnDialOffLoad(g), [{ page: "client/src/pages/Admin.tsx", chunk: "assets/gardenArt.js", modules: [GARDEN_ART_MODULE] }]);
 });
 
 check("a first view is the first page plus the page chunk and its static imports", () => {
@@ -668,9 +704,13 @@ check("both set and no graph, or a graph from another build: the gate fails, sin
 
 check("garden code in a member chunk is said in one line, by the chunk", () => {
   const r = gate({ garden: true });
-  assert.strictEqual(r.code, 0, "the line is a report, the two ceilings are the gate");
   assert.match(r.out, /Garden code in member chunks: YES, 1 chunk\(s\)/);
   assert.match(r.out, /assets\/shared-f\.js: client\/src\/components\/admin\/garden\/Lantern\.tsx/);
+  // The members' line is a report. Here the same chunk is one Admin's page imports statically, so /admin would fetch
+  // garden code with the dial off: that is the gate, and it fails by name.
+  assert.match(r.out, /Garden code on \/admin with the dial off: YES, 1 chunk\(s\)/);
+  assert.strictEqual(r.code, 1);
+  assert.match(r.err, /\/admin fetches garden code with the dial off: assets\/shared-f\.js/);
 });
 
 check("--report always exits 0, and --json prints one JSON document with the total's key on one line only", () => {

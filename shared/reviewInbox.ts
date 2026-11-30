@@ -38,6 +38,11 @@ export interface InboxItem {
   batch: { key: string; code: string | null; title: string | null } | null;
   /** The page where it is decided today. */
   decideAt: string;
+  /**
+   * NO PAGE DECIDES THIS ROW YET: the routes that accept or decline it exist and no page calls them (a suggested edit).
+   * The row says so plainly and offers no door, never one that leads nowhere; `decideAt` is then the list it is on.
+   */
+  noDoor?: true;
   /** A seating, or anything tied to an application: shown in arrival order, never grouped or judged. */
   touchesPerson: boolean;
   /**
@@ -390,7 +395,7 @@ export function fromSuggestions(body: unknown): InboxItem[] {
   return list(obj(body)?.suggestions).flatMap((x) => {
     const g = obj(x);
     if (!g || !str(g.id) || (g.status && g.status !== "open" && g.status !== "waiting" && g.status !== "proposed")) return [];
-    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `suggestion:${g.id}`, source: "suggestion" as const, kind: String(g.control ?? "suggestion"), code: null, summary: line(g.controlLabel, "A suggested edit"), filedAt: str(g.suggestedAt), batch: null, decideAt: "/admin/review", noDoor: true, touchesPerson: false }];
   });
 }
 
@@ -431,22 +436,26 @@ export function fromOwedPostings(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/mint-requests`: mint requests still pending. */
+/**
+ * `GET /api/admin/mint-requests`: mint requests still pending. The second signature is given on the mint desk
+ * (components/admin/MintDesk.tsx), which the Treasury draws at `#mint` for every holder of `token.mint`, the power
+ * the signature asks. `/admin/mint` holds the mint's rules and no grant, so a row sent there led nowhere.
+ */
 export function fromMintRequests(body: unknown): InboxItem[] {
   return list(obj(body)?.requests).flatMap((x) => {
     const m = obj(x);
     if (!m || !str(m.id) || (m.status && m.status !== "pending")) return [];
-    return [{ key: `mint:${m.id}`, source: "mint" as const, kind: "mint_request", code: null, summary: line(m.reason, "A mint request"), filedAt: str(m.requestedAt), batch: null, decideAt: "/admin/mint", touchesPerson: false }];
+    return [{ key: `mint:${m.id}`, source: "mint" as const, kind: "mint_request", code: null, summary: line(m.reason, "A mint request"), filedAt: str(m.requestedAt), batch: null, decideAt: "/governance/treasury#mint", touchesPerson: false }];
   });
 }
 
-/** `GET /api/admin/cycles/pending` (admin): gratitude cycles due to settle. */
+/** `GET /api/admin/cycles/pending` (admin): gratitude cycles due to settle, on Admin's Cycle close tab. */
 export function fromCycles(body: unknown): InboxItem[] {
   return list(obj(body)?.due).flatMap((x, n) => {
     const c = obj(x);
     const id = str(c?.id) ?? str(c?.cycleId) ?? str(c?.cycle) ?? String(n);
     const label = str(c?.label) ?? str(c?.name) ?? str(c?.cycle) ?? null;
-    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `cycle:${id}`, source: "cycle" as const, kind: "cycle_settlement", code: null, summary: line(label ? `A gratitude cycle to settle: ${label}` : "", "A gratitude cycle to settle"), filedAt: null, batch: null, decideAt: "/admin?tab=cycles", touchesPerson: false }];
   });
 }
 
@@ -465,7 +474,7 @@ export function fromLetters(body: unknown): InboxItem[] {
   return list(obj(body)?.letters).flatMap((x) => {
     const l = obj(x);
     if (!l || !str(l.id)) return [];
-    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin", touchesPerson: !!l.applicationRef }];
+    return [{ key: `letter:${l.id}`, source: "letter" as const, kind: String(l.kind ?? "letter"), code: null, summary: line(l.subject, "A letter waiting to be read"), filedAt: str(l.createdAt), batch: null, decideAt: "/admin?tab=players", touchesPerson: !!l.applicationRef }];
   });
 }
 
@@ -474,7 +483,7 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
   return list(obj(body)?.drafts).flatMap((x) => {
     const d = obj(x);
     if (!d || !str(d.id)) return [];
-    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `assistant:${d.id}`, source: "assistant" as const, kind: `assistant_${String(d.kind ?? "draft")}`, code: null, summary: line(d.rationale, "A draft from the assistant"), filedAt: str(d.proposedAt), batch: null, decideAt: "/admin?tab=drafts", touchesPerson: false }];
   });
 }
 
@@ -483,7 +492,7 @@ export function fromFeedback(body: unknown): InboxItem[] {
   return list(obj(body)?.items).flatMap((x) => {
     const f = obj(x);
     if (!f || f.id === undefined || f.id === null || (f.status && f.status !== "new")) return [];
-    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin", touchesPerson: false }];
+    return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin?tab=feedback", touchesPerson: false }];
   });
 }
 
@@ -512,7 +521,8 @@ export function fromOpenProposalDesk(body: unknown): InboxItem[] {
     const o = obj(x);
     if (!o || !str(o.id)) return [];
     const roles = seatWords(o.roles);
-    return [{ key: `open:${o.id}`, source: "open" as const, kind: `open_proposal_${String(obj(o.stage)?.key ?? "desk")}`, code: null, summary: line(roles ? `A proposal from outside for ${roles}` : "", "A proposal from outside the village"), filedAt: str(o.confirmedAt) ?? str(o.createdAt), batch: null, decideAt: `/open-proposals/${o.id}`, touchesPerson: true }];
+    // A desk row is one this reader may SEE; it waits on them only when waiting-on-me also lists it (QA P4-1).
+    return [{ key: `open:${o.id}`, source: "open" as const, kind: `open_proposal_${String(obj(o.stage)?.key ?? "desk")}`, code: null, summary: line(roles ? `A proposal from outside for ${roles}` : "", "A proposal from outside the village"), filedAt: str(o.confirmedAt) ?? str(o.createdAt), batch: null, decideAt: `/open-proposals/${o.id}`, touchesPerson: false }];
   });
 }
 
@@ -619,6 +629,17 @@ export function fromInviteRequests(body: unknown): InboxItem[] {
   });
 }
 
+/**
+ * The feedback nobody has read beyond the items the route sent. `GET /api/admin/feedback` sends the newest 300 of every
+ * status, so unread items behind 300 newer ones were never counted; the route now says how many wait in `totals.waiting`.
+ * A body with no `totals` (an older server) says nothing is left out.
+ */
+export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource, number>> {
+  const waiting = Number(obj(obj(body)?.totals)?.waiting);
+  const sent = fromFeedback(body).length;
+  return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
+}
+
 export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/proposals", sources: ["connector"], read: fromConnector },
   { path: "/api/review/queue", sources: ["intake", "quest"], read: (b) => { const r = fromReviewQueue(b); return [...r.intake, ...r.quest]; }, unlisted: unlistedFromReviewQueue },
@@ -641,7 +662,7 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/planting-requests", sources: ["cosign"], read: fromPlanting },
   { path: "/api/admin/letter-drafts", sources: ["letter"], read: fromLetters },
   { path: "/api/admin/drafts", sources: ["assistant"], read: fromAssistantDrafts },
-  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback },
+  { path: "/api/admin/feedback", sources: ["feedback"], read: fromFeedback, unlisted: unlistedFromFeedback },
   { path: "/api/hidden-map/vouch-queue", sources: ["vouch"], read: fromVouches },
   { path: "/api/review/erasure", sources: ["erasure"], read: fromErasure },
   { path: "/api/admin/open-proposals", sources: ["open"], read: fromOpenProposalDesk },
@@ -682,14 +703,19 @@ export function orderInbox(items: readonly InboxItem[]): InboxItem[] {
  * and the agent read) appears once, under the first section that read it. In the list's one order (`orderInbox`).
  */
 export function mergeSections(sections: readonly InboxSection[]): InboxItem[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const out: InboxItem[] = [];
   for (const s of sections) {
     // A queue fed by two reads where one failed is `failed` and still lists what the other read gave.
     if (s.state !== "ok" && s.state !== "failed") continue;
     for (const item of s.items) {
-      if (seen.has(item.key)) continue;
-      seen.add(item.key);
+      const at = seen.get(item.key);
+      if (at !== undefined) {
+        // One row from two reads waits on the person when either read says so (the desk and waiting-on-me).
+        if (item.touchesPerson && !out[at].touchesPerson) out[at] = { ...out[at], touchesPerson: true };
+        continue;
+      }
+      seen.set(item.key, out.length);
       out.push(item);
     }
   }

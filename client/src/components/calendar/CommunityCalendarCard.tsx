@@ -18,6 +18,7 @@ import { CalendarPlus, HandHelping, Hourglass } from "lucide-react";
 import type { CalendarItem, EventSlot } from "@shared/gatherings";
 import { actionError } from "@/lib/actionOutcome";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -258,11 +259,11 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className={label} htmlFor="cc-title"><Trans context="CommunityCalendarCard, label">What</Trans></label>
-                <input id="cc-title" value={post.title} onChange={(e) => setPost({ ...post, title: e.target.value })} className={input} placeholder={t({ message: "Seed swap on the porch", context: "CommunityCalendarCard, placeholder" })} />
+                <MicInput id="cc-title" value={post.title} onChange={(e) => setPost({ ...post, title: e.target.value })} className={input} placeholder={t({ message: "Seed swap on the porch", context: "CommunityCalendarCard, placeholder" })} />
               </div>
               <div>
                 <label className={label} htmlFor="cc-place"><Trans context="CommunityCalendarCard, label">Where</Trans></label>
-                <input id="cc-place" value={post.place} onChange={(e) => setPost({ ...post, place: e.target.value })} className={input} placeholder={t({ message: "The commons", context: "CommunityCalendarCard, placeholder" })} />
+                <MicInput id="cc-place" value={post.place} onChange={(e) => setPost({ ...post, place: e.target.value })} className={input} placeholder={t({ message: "The commons", context: "CommunityCalendarCard, placeholder" })} />
               </div>
               <div>
                 <label className={label} htmlFor="cc-starts"><Trans context="CommunityCalendarCard, label">Starts</Trans></label>
@@ -281,7 +282,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
               </div>
               <div>
                 <label className={label} htmlFor="cc-note"><Trans context="CommunityCalendarCard, label">A line about it</Trans></label>
-                <input id="cc-note" value={post.note} onChange={(e) => setPost({ ...post, note: e.target.value })} className={input} />
+                <MicInput id="cc-note" value={post.note} onChange={(e) => setPost({ ...post, note: e.target.value })} className={input} />
               </div>
             </div>
             <button type="button" onClick={submitPost} disabled={busy === "post" || !post.title.trim() || !post.startsAt}
@@ -317,7 +318,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
               </div>
               <div>
                 <label className={label} htmlFor="mm-place"><Trans context="CommunityCalendarCard, label">Where</Trans></label>
-                <input id="mm-place" value={meetMe.place} onChange={(e) => setMeetMe({ ...meetMe, place: e.target.value })} className={input} placeholder={t({ message: "By the greenhouse", context: "CommunityCalendarCard, placeholder" })} />
+                <MicInput id="mm-place" value={meetMe.place} onChange={(e) => setMeetMe({ ...meetMe, place: e.target.value })} className={input} placeholder={t({ message: "By the greenhouse", context: "CommunityCalendarCard, placeholder" })} />
               </div>
               <div>
                 <label className={label} htmlFor="mm-layer"><Trans context="CommunityCalendarCard, label">Who sees it</Trans></label>

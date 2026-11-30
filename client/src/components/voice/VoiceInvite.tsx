@@ -3,8 +3,10 @@
  * the public application (client/src/pages/ProposeARole.tsx mounts it).
  *
  * An encouraged path, never a required one. The applicant may record up to
- * three short takes about who they are, why this role and what they would
- * bring; the browser's speech engine writes down what it hears, and they can
+ * VOICE_NOTES_MAX takes about who they are, why this role and what they would
+ * bring, each stopping by itself at VOICE_NOTE_MAX_SECONDS (5 minutes, the lead,
+ * 28 Nov 2026: a person from the team listens to every one, and the card says
+ * so before recording); the browser's speech engine writes down what it hears, and they can
  * correct it. "Skip, I'll type" is always there and the form needs none of it.
  *
  * THE TICK DECIDES WHAT THE VILLAGE GETS. Unticked, the recordings and the
@@ -31,7 +33,7 @@ import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 /** The page mounts the clips beside its answers from here too (components/voice/VoiceClips.tsx). */
 export { VoiceClipsProvider } from "./VoiceClips";
 export { useAskBeforeLeaving } from "./useVoiceRecorder";
-export { clipLimitsOf, type VoiceClipLimits } from "@shared/voiceNotes";
+export { applicationClipLimits, type VoiceClipLimits } from "@shared/voiceNotes";
 
 /** The step's later additions (limit note and the AI switch, countdown, words written down), loaded after the page: the first view is at its budget. */
 const MoreLazy = VoiceStepMoreLazy;
@@ -53,8 +55,9 @@ export interface VoiceTake {
   written?: boolean;
 }
 
-/** A clip beside one answer (components/voice/VoiceClips.tsx): the recording and the words heard while it ran. */
+/** A clip beside one answer (components/voice/VoiceClips.tsx): the answer's key, the recording and the words heard while it ran. */
 export interface ClipTake extends VoiceTake {
+  field: string;
   words: string;
 }
 
@@ -64,15 +67,28 @@ export interface VoiceState {
   transcript: string;
   consent: boolean;
   skipped: boolean;
-  /** Clips beside answers, one per answer, by the answer's key (shared/voiceNotes.ts `isClipField`). */
-  clips: Record<string, ClipTake>;
+  /**
+   * Clips beside answers, in the order they were recorded, each naming its answer (shared/voiceNotes.ts
+   * `isClipField`). Several may name one answer (the lead, 28 Nov 2026), up to VOICE_CLIPS_PER_ANSWER.
+   */
+  clips: ClipTake[];
 }
 
-export const EMPTY_VOICE: VoiceState = { takes: [], transcript: "", consent: false, skipped: false, clips: {} };
+export const EMPTY_VOICE: VoiceState = { takes: [], transcript: "", consent: false, skipped: false, clips: [] };
 
 /** Whether anything of the voice is sent: only with the tick, and only when there is something. */
 export function voiceSent(v: VoiceState): boolean {
-  return v.consent && (v.takes.length > 0 || v.transcript.trim() !== "" || Object.keys(v.clips).length > 0);
+  return v.consent && (v.takes.length > 0 || v.transcript.trim() !== "" || v.clips.length > 0);
+}
+
+/** Each clip's file name: its answer's key, numbered from the second clip on one answer ("why.webm", "why-2.webm"). */
+export function clipFileNames(clips: readonly ClipTake[]): string[] {
+  const seen = new Map<string, number>();
+  return clips.map((c) => {
+    const n = (seen.get(c.field) ?? 0) + 1;
+    seen.set(c.field, n);
+    return `${n > 1 ? `${c.field}-${n}` : c.field}.${voiceKindOfType(c.blob.type)}`;
+  });
 }
 
 /**
@@ -86,7 +102,7 @@ export function voiceSent(v: VoiceState): boolean {
  */
 export function applicationRequest(proposal: Record<string, unknown>, files: readonly File[], voice: VoiceState, staged?: { files: string[]; voice: string[]; clips: string[] }): RequestInit {
   const sent = voiceSent(voice);
-  const clips = sent ? Object.entries(voice.clips) : [];
+  const clips = sent ? voice.clips : [];
   const body = sent
     ? {
         ...proposal,
@@ -95,7 +111,7 @@ export function applicationRequest(proposal: Record<string, unknown>, files: rea
           seconds: voice.takes.map((t) => t.seconds),
           // Whole: the page holds a send over the limit and names the box (never cut, the ops request of 19 Nov 2026).
           transcript: voice.transcript.trim(),
-          ...(clips.length ? { clips: clips.map(([field, c]) => ({ field, seconds: c.seconds, words: c.words })) } : {}),
+          ...(clips.length ? { clips: clips.map((c) => ({ field: c.field, seconds: c.seconds, words: c.words })) } : {}),
         },
       }
     : proposal;
@@ -116,7 +132,8 @@ export function applicationRequest(proposal: Record<string, unknown>, files: rea
   for (const f of files) fd.append("files", f, f.name);
   takes.forEach((t, i) => fd.append("voice", t.blob, `voice-${i + 1}.${voiceKindOfType(t.blob.type)}`));
   // Clips in the same order as their descriptions above, which is how the server pairs them.
-  clips.forEach(([field, c]) => fd.append("clips", c.blob, `${field}.${voiceKindOfType(c.blob.type)}`));
+  const names = clipFileNames(clips);
+  clips.forEach((c, i) => fd.append("clips", c.blob, names[i]));
   return { method: "POST", body: fd };
 }
 
@@ -158,7 +175,7 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
     URL.revokeObjectURL(value.takes[i].url);
     onChange({ ...value, takes: value.takes.filter((_, k) => k !== i) });
   };
-  const anything = value.takes.length > 0 || value.transcript.trim() !== "" || Object.keys(value.clips).length > 0;
+  const anything = value.takes.length > 0 || value.transcript.trim() !== "" || value.clips.length > 0;
   const left = VOICE_NOTE_MAX_SECONDS - recorder.elapsed;
   const problem = recorderProblemWords(recorder.problem);
 

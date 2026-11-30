@@ -14,6 +14,7 @@ import {
   copyPartsIn,
 } from "./client/src/lib/routePreload";
 import { pointAtUnhintedFonts } from "./client/src/lib/unhintedFonts";
+import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPieces";
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
@@ -671,7 +672,22 @@ let keySetModules: Map<string, string> | null = null;
  * group they ride every page that imports any other member, so they stay in
  * their own chunks whichever page imports them.
  */
-const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\\/]|components[\\/](?:MicButton|form[\\/]MicInput)\.tsx$|shared[\\/](?:voiceNotes|companionPersona)\.ts$/;
+const SMALL_GROUP_NEVER = /components[\\/](?:voice|companion|companionWelcome)[\\/]|components[\\/]MicButton\.tsx$|shared[\\/](?:voiceNotes|companionPersona)\.ts$/;
+
+/*
+ * THE TEXT-BOX STANDARD, ONE NAMED CHUNK (docs/TEXT_BOXES.md, 28 Nov 2026).
+ * Every long box on the site draws through GrowingTextField, which needs the
+ * room it may grow into (growRoom), the code that puts spoken words at the
+ * caret (spoken), the field's name (fieldName) and the stand-in that fetches
+ * the mic (LazyMic). Left to rollup they were three files, two of them alone
+ * in a chunk paying a whole 4 KB block, and every key page that draws a box
+ * already loaded all five, so one file changes no first view. MicButton is
+ * never a member: it is the piece LazyMic fetches after the page draws.
+ * MicInput left SMALL_GROUP_NEVER the same day: it no longer holds the
+ * recognizer (MicButton) or the recorder (VoiceClips), only a frame and the
+ * stand-in, so it may join a key-set group like any small piece.
+ */
+const TEXT_BOX_STANDARD = /client[\\/]src[\\/]components[\\/]form[\\/](?:GrowingTextField|LazyMic|spoken|growRoom|fieldName)\.tsx?$/;
 
 type ModuleInfoOf = (id: string) => { code?: string | null; importers: readonly string[]; importedIds: readonly string[]; dynamicallyImportedIds?: readonly string[] } | null;
 /** A module a shared component group may take: never the Treasury's or Admin's pieces, and never a door to one (client/src/lib/privilegedChunks.ts). */
@@ -891,6 +907,8 @@ const LAZY_PIECE_BYTES = 32000;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 80000;
 /** lib/motionFeatures.ts, the animation engine App.tsx loads after the first page; never a "lazy-" group member. */
+/** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
+const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
 const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/]motionFeatures\.ts$/;
 
 /*
@@ -1056,6 +1074,10 @@ function lazyGroupPlan(g: {
     // The animation engine keeps a file of its own (client/src/lib/lazyMotion.test.ts reads it by name):
     // the shell's other lazy pieces (the tab titles) would otherwise make "lazy-App" a group of two.
     if (MOTION_FEATURES.test(id)) continue;
+    // A garden piece (a place's own panel, the garden's folders) never shares a lazy group or a pool with pieces every
+    // /admin viewer opens (Players, the helper panel...): grouped with them it was fetched with the garden's dial off,
+    // and its imports with it (train 153's review: about 44.5 KB). It keeps a file of its own behind the garden's door.
+    if (GARDEN_PIECE.test(id)) continue;
     if (!m.code || weightOf(id) >= LAZY_PIECE_BYTES) continue;
     const owners = new Set(m.dynamicImporters.map((by) => base.get(by)));
     const owner = owners.size === 1 ? Array.from(owners)[0] : undefined;
@@ -1391,6 +1413,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
   const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
   if (id.includes("lucide-react")) return "icons";
+  // The text-box standard, one chunk: see TEXT_BOX_STANDARD.
+  if (TEXT_BOX_STANDARD.test(id)) return "text-box";
   /*
    * THE SHELL'S LIBRARIES, ONE NAMED CHUNK (role journey PR-B, 2026-11-09).
    * Rollup split these off the entry only when the lazy-chunk graph
@@ -1402,6 +1426,8 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // React, React DOM, the scheduler and the small packages between them and the shell's own joined in headroom pass 3: see FIRST_PAGE above.
   if (/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:motion-dom|tailwind-merge|sonner|wouter|@lingui\/core|react|react-dom|scheduler|use-sync-external-store|regexparam|motion-utils)\//.test(id)) return "shell-libs";
+  // The launch journey's five shared pieces, one file: see client/src/lib/launchPieces.ts.
+  if (isLaunchPiece(id)) return LAUNCH_PIECES_CHUNK;
   /*
    * The natural interface kit, one chunk instead of four.
    *
@@ -1423,7 +1449,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
   // SMALL SHARED MODULES, two lazy chunks: see SMALL_MODULE_BYTES above.
   // Only modules the entry does NOT import statically, so the first
   // page load fetches nothing it did not fetch before.
-  eagerSet(getModuleInfo, getModuleIds);
+  const eager = eagerSet(getModuleInfo, getModuleIds);
   // What the key routes' pages reach statically joins no group: see KEY_ROUTE_PAGES above.
   if (!keyRouteModules) {
     keyRouteModules = new Set();
@@ -1468,7 +1494,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    * its own file and a whole 4 KB block. Grouped, they ride one file. Only
    * lazy ones: whatever the first page already carries stays where it is.
    */
-  if (PAGE_COPY.test(id) && !eagerModules.has(id) && !key.has(id)) return "page-copy";
+  if (PAGE_COPY.test(id) && !eager.has(id) && !key.has(id)) return "page-copy";
   /*
    * SMALL LAZY PAGES, one chunk (batch 158). A route that is a few
    * hundred lines (the password pages, a short list) was its own 2 to 4
@@ -1477,16 +1503,16 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
    */
   // A privileged page (Treasury, Admin*, Mint*, Cash*) keeps its own lazy chunk at any size, so its
   // code never ships to a member who opens a neighbour in a group (client/src/lib/privilegedChunks.ts).
-  if (SMALL_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
+  if (SMALL_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) {
     const code = getModuleInfo(id)?.code;
     if (code && code.length < SMALL_PAGE_BYTES) return "smallpages";
     if (SHOPFRONT_PAGES.test(id)) return "shopfront";
     if (code && code.length < MID_PAGE_BYTES) return "midpages";
-    const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eagerModules, key);
+    const grouped = bigPageGroupOf(id, getModuleInfo, getModuleIds, eager, key);
     if (grouped) return grouped;
   }
-  if (RITES_PAGE.test(id) && !eagerModules.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) return "rites";
-  return smallGroupOf(id, getModuleInfo, eagerModules, key) ?? undefined;
+  if (RITES_PAGE.test(id) && !eager.has(id) && !key.has(id) && !adminOnly.has(id) && groupablePage(id, getModuleInfo)) return "rites";
+  return smallGroupOf(id, getModuleInfo, eager, key) ?? undefined;
 }
 
 export default defineConfig({

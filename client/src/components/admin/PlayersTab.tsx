@@ -31,7 +31,16 @@ export default function PlayersTab({ password }: { password: string }) {
   const [paths, setPaths] = useState<PathOption[]>([]);
   // Ladders, balances and who last set a stage: a second read, so the roster paints first.
   const [detail, setDetail] = useState<any | null>(null);
-  const [filter, setFilter] = useState(NO_FILTER);
+  // Admin search lands on one person with `?player=<name>`: the roster opens filtered to that name (search/adminSearchModel.ts).
+  const [filter, setFilter] = useState(() => ({ ...NO_FILTER, text: new URLSearchParams(window.location.search).get("player") ?? "" }));
+  useEffect(() => {
+    const follow = () => {
+      const named = new URLSearchParams(window.location.search).get("player");
+      if (named) setFilter((f) => ({ ...f, text: named }));
+    };
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
   /*
    * R90: THE FOUNDER ROLE ENDS WHEN THE VILLAGE STARTS ITS GAME, so who may
    * work the control below changes at that moment and this tab has to know it.

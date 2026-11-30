@@ -16,7 +16,16 @@ import { inboxHeaders, readAnswer } from "@/components/reviewInbox/useReviewInbo
 export type Lanterns =
   | { phase: "loading" }
   | { phase: "failed" }
-  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; split: boolean };
+  | { phase: "ready"; decisions: number; byPlace: Partial<Record<GardenPlaceKey, number>>; firstAt: Partial<Record<GardenPlaceKey, string>>; bySource: Partial<Record<string, number>>; items: readonly WaitingRow[]; split: boolean; towerWaits?: number; towerFailed?: boolean; blockedBySource?: Partial<Record<string, number>>; listedSources?: readonly string[]; failedSources?: readonly string[] };
+
+/** One row the list sent, as the "Needs you" strip needs it: what, since when, and where it is decided. */
+export interface WaitingRow {
+  key: string;
+  source: string;
+  summary: string;
+  filedAt: string | null;
+  decideAt: string;
+}
 
 /** The place counts in an answer: numbers only. `split` is false for a server that sends none (one release behind). */
 export function lanternsFrom(body: unknown): Lanterns {
@@ -36,7 +45,26 @@ export function lanternsFrom(body: unknown): Lanterns {
   if (sourceRaw && typeof sourceRaw === "object" && !Array.isArray(sourceRaw)) {
     for (const [k, v] of Object.entries(sourceRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) bySource[k] = v;
   }
-  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, split };
+  // The rows the list sent, decisions only (no listed-only kinds, nothing blocked), in the list's own order.
+  const items: WaitingRow[] = answer.items
+    .filter((i) => !i.blocked && i.source !== "application" && i.source !== "open" && typeof i.decideAt === "string")
+    .map((i) => ({ key: i.key, source: i.source, summary: i.summary, filedAt: i.filedAt ?? null, decideAt: i.decideAt }));
+  // What waits in the Tower that is not a decision: a count, or absent when the server could not say (or is older).
+  const tower = (body as { towerWaits?: unknown } | null)?.towerWaits;
+  const towerWaits = typeof tower === "number" && Number.isInteger(tower) && tower >= 0 ? tower : undefined;
+  const towerFailed = tower === "failed";
+  // Rows that wait and cannot apply yet, by kind, and the kinds whose queue did not load (absent from an older server).
+  const blockedRaw = (body as { blockedBySource?: unknown } | null)?.blockedBySource;
+  const blockedBySource: Partial<Record<string, number>> = {};
+  if (blockedRaw && typeof blockedRaw === "object" && !Array.isArray(blockedRaw)) {
+    for (const [k, v] of Object.entries(blockedRaw as Record<string, unknown>)) if (typeof v === "number" && v > 0) blockedBySource[k] = v;
+  }
+  // The kinds listed and never counted that have a row waiting (names only: no count of applicants is ever sent).
+  const listedRaw = (body as { listedSources?: unknown } | null)?.listedSources;
+  const listedSources = Array.isArray(listedRaw) ? listedRaw.filter((x): x is string => typeof x === "string") : [];
+  const failedRaw = (body as { failedSources?: unknown } | null)?.failedSources;
+  const failedSources = Array.isArray(failedRaw) ? failedRaw.filter((x): x is string => typeof x === "string") : [];
+  return { phase: "ready", decisions: answer.counts.decisions, byPlace, firstAt, bySource, items, split, blockedBySource, listedSources, failedSources, ...(towerWaits === undefined ? {} : { towerWaits }), ...(towerFailed ? { towerFailed } : {}) };
 }
 
 /** Read once each time the grounds are shown (`enabled`), never while a page is open. */

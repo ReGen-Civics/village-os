@@ -215,7 +215,8 @@ import { crossOwedLaunchSelection, forgetStewardActs, holdingHasLapsed, recordTe
 import { seatFoundersAtLaunch } from "./lib/launchSeating";
 import { namedTurnOf, seasonTurnAsNamed, seasonTurnAtLaunch, seasonTurnLines, turnSeasonAtLaunch } from "./lib/launchSeasonTurn"; // Rye, 2026-11-27: the launch is the turn of the season
 import { freezeLaunchSeason, frozenLaunchSeason, launchHeldOf, recordLaunchHeld } from "./lib/launchSeasonFrozen"; // the carry does what the document named (train 149's review, B2)
-import { register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
+import { carryFacts, register as registerLaunchCarryChanges } from "./routes/launchCarryChanges";
+import { register as registerLaunchPreflight } from "./routes/launchPreflight";
 import { launchProposalDoc, launchSlateProblem } from "./lib/launchProposal";
 import { FOUNDERS_COUNT_ONCE, launchRollNow, launchRollProblem, nobodyCanOpen } from "./lib/launchRoll"; // Rye, 2026-11-27: only founders vote on the launch
 import { carryAtOnceIfMet, carryEveryMetBallot, type CarryDeps } from "./lib/launchCarry";
@@ -280,7 +281,8 @@ import { register as registerReviewInboxRoutes } from "./routes/reviewInbox";
 import { post as postToOffice } from "./lib/comms/postOffice";
 import { register as registerAgentAccountRoutes } from "./routes/agentAccounts";
 import { register as registerAgentOAuthRoutes } from "./routes/agentOAuth";
-import { agentAccountIds, isAgentAccount } from "./repos/agentAccounts";
+import { actsAsFounder, agentAccountIds, agentsAmong, isAgentAccount } from "./repos/agentAccounts";
+import { launchSilenced } from "./lib/launchSilenced";
 import { seraDigest, seraDigestLink } from "./lib/seraAgent";
 import { readConfigDocument, writeConfigDocument } from "./repos/appConfigDocs";
 import { villageDayKey } from "../shared/companionItems";
@@ -575,7 +577,7 @@ import {
 } from "../shared/ballotSubjects";
 import { timingOf } from "../shared/governanceKinds";
 import { CURRENCY_DECIMALS, WHOLE_UNITS } from "../shared/tokenScale";
-import { writeDial, type DialWriteDeps } from "./lib/dialWrite";
+import { readDialPaths, writeDial, type DialWriteDeps } from "./lib/dialWrite";
 import { openMechanicsProposal, type MechanicsProposeDeps } from "./lib/mechanicsPropose";
 import { isMintRuleKey, parseMintRuleKey } from "../shared/mintRuleKeys";
 import {
@@ -8515,16 +8517,27 @@ async function startServer() {
     const fromRole = target.role ?? "member";
     /*
      * A FOUNDER MAY GIVE THE FOUNDER ROLE UNTIL THE LAUNCH VOTE HAS CARRIED
-     * (Rye, 2026-11-28). It used to close the moment issuance began. A village
-     * that was issuing before the vote existed, and was short of the founders
-     * its launch counts, could then never name another. `voteStillAhead` is
-     * the fact (server/lib/launchRatify.ts): true until a launch vote carries.
+     * (Rye, 2026-11-28: "a single founder can make any new founder before
+     * launch (I can still upgrade accounts to founder on my own)"). It used to
+     * close the moment issuance began. `voteStillAhead` is the fact
+     * (server/lib/launchRatify.ts): true until a launch vote carries.
      *
-     * Only a founder gives it. Before issuance that was already so, because
-     * only a founder may change any role. Once issuance has begun an admin
-     * changes member and admin access, and the founder role stays a founder's
-     * to give for as long as the window is open.
+     * ONLY A FOUNDER GIVES IT, on any village, issuing or not, and with no
+     * second founder's confirm. An admin who is not a founder never does: once
+     * issuance has begun an admin changes member and admin access, and the
+     * founder role stays a founder's to give. An issuing village with no
+     * founder left has nobody who can give it.
+     *
+     * AN AGENT ACCOUNT (`users.is_agent`) CHANGES NO ROLE AND NEVER HOLDS THE
+     * FOUNDER ROLE (the composed review of train 150): one gave itself the
+     * role and voted on the launch.
      */
+    if (await isAgentAccount(getPool(), String(actor.id))) {
+      return res.status(403).json({ error: "An agent account does not change anyone's role." });
+    }
+    if (role === "founder" && (await isAgentAccount(getPool(), String(target.id)))) {
+      return res.status(409).json({ error: "An agent account cannot hold the founder role." });
+    }
     const voteStillAhead = founderStands || (await launchVoteStillAhead(getPool()));
     if (role === "founder" && fromRole !== "founder") {
       if (!voteStillAhead) {
@@ -8533,8 +8546,7 @@ async function startServer() {
             "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it.",
         });
       }
-      // Any founder, and an admin too (Rye, 2026-11-28: "a single founder can make any new founder before launch"). Before
-      // issuance only a founder changes any role (the check at the top of this route), which stays.
+      if (actor.role !== "founder") return res.status(403).json({ error: "Only a founder can give the founder role" });
     }
     // R104: never raise an account whose address nobody proved without saying so (lib/founderGrant.ts).
     const unprovedRaise = isUnprovedRaise(fromRole, role, target as any);
@@ -12312,6 +12324,7 @@ async function startServer() {
           withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
           shortName: (name) => name,
           votingRoll: () => votingRoll(),
+          agents: () => agentAccountIds(getPool()),
         }, "founders");
         if (founderRoll.founders.length > 0) {
           return { state: "ok" as const, detail: founderRowDetail(founderRoll.founders.map((f) => f.name), founderRoll.notOnTheRoll) };
@@ -12478,7 +12491,26 @@ async function startServer() {
       withoutFormer: (people) => withoutFormerMembers(getPool(), people as any),
       shortName: firstName,
       votingRoll: () => votingRoll(),
+      agents: () => agentAccountIds(getPool()),
     }, kind);
+  /** The launch card's line on an open vote whose roll holds an account that cannot answer now. */
+  async function silencedOnLaunch(ballotId: string, yesNeeded: number): Promise<{ silenced: string[]; canStillAnswer: number; cannotCarry: boolean }> {
+    const [rollRows] = await getPool().query<any[]>("SELECT user_id FROM ballot_electorate WHERE ballot_id = ?", [ballotId]); // module-review-ok: a read of the open launch ballot's frozen roll, beside voteCount above
+    const [voteRows] = await getPool().query<any[]>("SELECT user_id, choice FROM ballot_votes WHERE ballot_id = ?", [ballotId]); // module-review-ok: a read of the open launch ballot's answers, beside voteCount above
+    const roll = rollRows.map((r) => String(r.user_id));
+    const r = launchSilenced({
+      roll,
+      answers: new Map(voteRows.map((v) => [String(v.user_id), String(v.choice)])),
+      agents: await agentsAmong(getPool(), roll),
+      yesNeeded,
+    });
+    const names: string[] = [];
+    for (const id of r.silenced) {
+      const u = await members.byId(id);
+      names.push(firstName(String((u as any)?.name ?? "")) || id);
+    }
+    return { silenced: names, canStillAnswer: r.canStillAnswer, cannotCarry: r.cannotCarry };
+  }
   /** What carrying a ballot at once needs (server/lib/launchCarry.ts). Read at call time, like `landingDeps`. */
   const carryDeps = (): CarryDeps => ({
     pool: getPool(),
@@ -12522,7 +12554,7 @@ async function startServer() {
     const ratify = await ratifyStanding(getPool());
     // Who may OPEN it is the founders, whoever the roll is (server/lib/launchRoll.ts, `nobodyCanOpen`).
     const powerStands = await founderPowerStands(getPool());
-    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands, await launchVoteStillAhead(getPool()));
+    const noOpener = nobodyCanOpen(roll.kind === "founders" ? roll : await launchRoll("founders"), powerStands);
     return { governanceOn: LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members,
       // An issuing village that never held its vote may hold ONE ratifying vote (server/lib/launchRatify.ts).
       // It never restarts issuance, and `issuingSince` is the day that does not move.
@@ -12561,6 +12593,9 @@ async function startServer() {
             closesAt: openNow.closesAt,
             electorateCount: openNow.electorateCount,
             voted: await voteCount(getPool(), openNow.id),
+            // Who on its frozen roll can no longer answer (an account marked an agent's after it opened), and whether
+            // the vote can still carry without them (server/lib/launchSilenced.ts).
+            ...(await silencedOnLaunch(openNow.id, rule.yesNeeded)),
           }
         : null,
       /*
@@ -12579,7 +12614,10 @@ async function startServer() {
   }
 
   // What changes when the launch vote carries, and who it reaches. Read-only (server/routes/launchCarryChanges.ts).
-  registerLaunchCarryChanges(app, { isAdmin, getPool, members, launchRoll, launchRule, liveHoldersOf, loadRoles, loadPowerHoldings, isPresent: (u) => isPresentMember(u as any, AUTH_TOKEN_SECRET), seasons: () => getSeasonConfig().seasons, today: () => seasonState().today, timezone: () => seasonState().timezone, currency: () => mergedConfig().project.fiatCurrency || null });
+  const carryReadDeps = { isAdmin, getPool, members, launchRoll, launchRule, liveHoldersOf, loadRoles, loadPowerHoldings, isPresent: (u: any) => isPresentMember(u, AUTH_TOKEN_SECRET), seasons: () => getSeasonConfig().seasons, today: () => seasonState().today, timezone: () => seasonState().timezone, currency: () => mergedConfig().project.fiatCurrency || null };
+  registerLaunchCarryChanges(app, carryReadDeps);
+  // The pre-flight card: every condition for opening the vote, with its proof. Read-only (server/routes/launchPreflight.ts).
+  registerLaunchPreflight(app, { isAdmin, getPool, authedUser, capabilityCtx, commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), carryFacts: () => carryFacts(carryReadDeps), openers: async () => (await launchRoll("founders")).founders.map((f) => ({ id: f.id, name: f.name })), timezone: () => seasonState().timezone, launchStatus: () => launchStatus(getPool(), launchDeps), governanceOn: () => LIFECYCLE_RANK[effectiveLifecycle("governance")] >= LIFECYCLE_RANK.members });
 
   app.get("/api/admin/launch", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
@@ -13189,9 +13227,10 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   });
 
   // Admin search: the index the search bar and the guide read, filtered by the one gate (server/routes/adminSearch.ts).
-  registerAdminSearchRoutes(app, { isAdmin, mayStillSee, dials: () => allVariables(), lifecycle: (id) => effectiveLifecycle(id) });
+  const searchedSources = searchSources({ getPool, lapseContext, circlesRepo, questsRepo, members, capabilityCtx });
+  registerAdminSearchRoutes(app, { isAdmin, mayStillSee, dials: () => allVariables(), lifecycle: (id) => effectiveLifecycle(id), roles: () => searchedSources.roles(null, true), circles: () => searchedSources.circles(null, true) });
   // Find anything: every place this reader may open, and the guide for words the search missed (server/routes/search.ts).
-  registerSearchRoutes(app, { entrancePasses: (req) => entrance.passes(req), authedUser, isAdmin, mayStillSee, clientIp, overLimit, noteAssistantUsage, sources: searchSources({ getPool, lapseContext, circlesRepo, questsRepo, members, capabilityCtx }), villageName: () => mergedConfig().project.name, commitmentName: () => mergedConfig().project.commitmentName ?? "", menuNames: () => menuDocOf((contentRepo.get() as Record<string, unknown> | null)?.[MENU_SECTION]).labels, villageGuideName: () => getWorkWithUs().assistantName });
+  registerSearchRoutes(app, { entrancePasses: (req) => entrance.passes(req), authedUser, isAdmin, mayStillSee, clientIp, overLimit, noteAssistantUsage, sources: searchedSources, villageName: () => mergedConfig().project.name, commitmentName: () => mergedConfig().project.commitmentName ?? "", menuNames: () => menuDocOf((contentRepo.get() as Record<string, unknown> | null)?.[MENU_SECTION]).labels, villageGuideName: () => getWorkWithUs().assistantName });
 
   registerCapabilityExplainerRoutes(app, { isAdmin, members, capabilityCtx, stageOf });
 
@@ -13734,7 +13773,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
    */
   app.post("/api/admin/launch/propose", async (req, res) => {
     const user = await authedUser(req);
-    if (!user || user.role !== "founder") {
+    // A founder who is a person: an agent account holding the role (marked before that was refused) does not open it.
+    if (!user || !(await actsAsFounder(getPool(), user))) {
       return res.status(403).json({ error: "Asking the village to start its Game is a founder's act" });
     }
     /*
@@ -18114,7 +18154,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerMemberTimeZoneRoutes(app, { authedUser, getPool, overLimit });
   registerMyCardRoutes(app, { authedUser, getPool, overLimit, members, villageName: () => mergedConfig().project.name, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerCashOwedRoutes(app, { authedUser, getPool, guardCapability, members, notify, overLimit, cashKeyHolders: () => liveHoldersOf("cash.pay"), rolesCarrying, roleHolders: loadRoleHolders });
-  registerBudgetRoutes(app, { authedUser, capabilityCtx, getPool, overLimit, seasonState, guardCapability, liveHoldersOf, projectCurrency: () => String(mergedConfig().project.fiatCurrency ?? ""), rolesCarrying, roleHolders: loadRoleHolders, revisionSecret: AUTH_TOKEN_SECRET }); // the cash budget (0360): every write through one door, role.pay (server/routes/budgets.ts)
+  registerBudgetRoutes(app, { authedUser, capabilityCtx, getPool, overLimit, seasonState, guardCapability, liveHoldersOf, projectCurrency: () => String(mergedConfig().project.fiatCurrency ?? ""), commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), rolesCarrying, roleHolders: loadRoleHolders, revisionSecret: AUTH_TOKEN_SECRET }); // the cash budget (0360): every write through one door, role.pay (server/routes/budgets.ts)
   registerValuationRoutes(app, { authedUser, getPool, guardCapability, capabilityCtx, overLimit, liveHoldersOf, projectCurrency: () => mergedConfig().project.fiatCurrency, eeMeaningWritten: earnedEquityMeaningWritten, tokenName: (s: string) => tokenDef(s)?.name ?? s, quests: questsRepo, claims: claimsRepo }); // 0336, 0342
   const invoiceRails = invoiceRailsDeps({ getPool, postOffice: commsPostOffice, projectName: () => mergedConfig().project.name, memberById: async (id) => (await members.byId(id)) as unknown as { walletAddress?: string | null; walletVerifiedAt?: string | null } | null, boolVar, stringVar }); // the invoice rails and the treasury sync (server/routes/invoiceRails.ts)
   registerMoonRecapRoutes(app, { authedUser, getPool, overLimit, seasonState, lapseContext, members, notify, mayAct, cashKeyHolders: () => liveHoldersOf("cash.pay"), keyHolders: liveHoldersOf, afterInvoiceSent: (uid, invoice) => emailInvoiceToSera(invoiceRails.mail, uid, invoice) }); // the end-of-moon review, member and approver doors (module moon-review, server/routes/moonRecaps.ts and moonReview.ts)
@@ -19822,10 +19862,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
      * game should read) with a different answer, and it stays keyed on the
      * listed `variableKeys` rather than on ownership.
      */
+    // Who may change each dial, for this reader: the function the write itself calls (server/lib/dialWrite.ts), so the
+    // list and the save never disagree. Read only: no gate added, no answer changed (design GREENHOUSE.md, Q2).
+    const paths = await readDialPaths({ mayAct, getPool }, req, allVariables().map((v) => v.key));
     const all = allVariables()
       .map(decorateChoices)
       .map((v) => ({
         ...v,
+        path: paths[v.key],
         // The ring and the timing travel with the dial so an editor can show
         // who may turn it and when a change lands without importing the
         // registry into the client bundle.
@@ -21062,7 +21106,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     for (const u of candidates) {
       if (hasCapability("ballot.vote", await capabilityCtx(u))) eligible.push(String(u.id));
     }
-    return eligible;
+    // An agent account is on no roll: it does not vote, so it never counts toward quorum or a delegation's weight.
+    const agents = await agentsAmong(getPool(), eligible);
+    return eligible.filter((id) => !agents.has(id));
   }
 
   async function buildElectorate(): Promise<RollEntry[]> {
@@ -23124,7 +23170,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       getPool(), req.params.id, user.id,
       String(req.body?.choice ?? ""),
       req.body?.reason === undefined ? undefined : String(req.body.reason),
-      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
+      { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), isAgent: await isAgentAccount(getPool(), String(user.id)), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
       req.body?.standsForSteward === true, // 0218: castVote honours it on the Birthing alone, and reports what it stored
     );
     if (!result.ok) return res.status(409).json({ error: result.error });

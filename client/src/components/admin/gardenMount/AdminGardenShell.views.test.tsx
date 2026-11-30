@@ -11,9 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("./useLanterns", () => ({ useLanterns: () => ({ phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource: {}, split: true }) }));
+const storeRail = vi.hoisted(() => ({ on: false }));
 vi.mock("./placeKit", async (load) => {
   const real = await load<typeof import("./placeKit")>();
-  const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" } } as const;
+  const meta = { store: { views: [{ key: "now", label: "Now" }, { key: "payout", label: "One payout", hidden: true }], first: "now", subtitle: "Money: what is owed and paid" }, greenhouse: { views: [{ key: "shelf", label: "Shelf" }, { key: "seasons", label: "Season" }], first: "shelf", subtitle: "What the village runs" } } as const;
   const all = (p: string) => (meta as Record<string, { views: readonly { key: string; label: string; hidden?: boolean }[] }>)[p]?.views ?? [];
   const views = (p: string, withHidden = false) => all(p).filter((v) => withHidden || !v.hidden);
   const StoreView = ({ view, token, params }: { view: string; token: string; params: Record<string, string> }) => <section data-testid="store-view">{`${view} for ${token}${params.id ? ` #${params.id}` : ""}`}</section>;
@@ -24,6 +25,8 @@ vi.mock("./placeKit", async (load) => {
     hasView: (p: string, v: string | null | undefined) => !!v && views(p, true).some((x) => x.key === v),
     firstView: (p: string) => views(p)[0]?.key ?? null,
     lazyPart: (p: string, part: string) => (p === "store" && part === "View" ? StoreView : null),
+    // The Store's panel exports a View and no Rail, unless a test gives it one.
+    usePlaceParts: (p: string | null) => (p === "store" ? { View: StoreView, ...(storeRail.on ? { Rail: () => <p>The Store's rail</p> } : {}) } : null),
   };
 });
 
@@ -54,6 +57,24 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("a place's rail", () => {
+  afterEach(() => { storeRail.on = false; });
+
+  it("a place whose panel exports no Rail gets no rail column: its work takes the whole two thirds", () => {
+    const { container } = show({ find: <input aria-label="Find" />, view: { place: "store", view: "now", params: {} } });
+    expect(screen.getByTestId("store-view")).toBeTruthy();
+    expect(container.querySelector("[data-kit-rail]")).toBeNull();
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(false);
+  });
+
+  it("a place whose panel exports a Rail gets it, beside its work", () => {
+    storeRail.on = true;
+    const { container } = show({ find: <input aria-label="Find" />, view: { place: "store", view: "now", params: {} } });
+    expect(container.querySelector("[data-kit-rail]")!.textContent).toBe("The Store's rail");
+    expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
+  });
 });
 
 describe("a place's own views", () => {
@@ -92,16 +113,45 @@ describe("a place's own views", () => {
     expect(onOpenTab).toHaveBeenCalledWith("ledger");
   });
 
+  it("the Greenhouse names Season once: the view stays, the old Season tab is not a second button (train 155, item 3)", () => {
+    const { onOpenView } = show({ view: { place: "greenhouse", view: "seasons", params: {} } });
+    const row = document.querySelector("[data-place-views]")!;
+    const named = Array.from(row.querySelectorAll("button")).filter((b) => b.textContent === "Season");
+    expect(named).toHaveLength(1);
+    expect(named[0].getAttribute("data-place-view")).toBe("seasons");
+    expect(row.querySelector('[data-admin-tab="season"]')).toBeNull();
+    fireEvent.click(named[0]);
+    expect(onOpenView).toHaveBeenCalledWith("greenhouse", "seasons");
+  });
+
+  it("with the old Season page open, the row still names Season once, and the view is the one marked current", () => {
+    show({ tab: "season" });
+    const row = document.querySelector("[data-place-views]")!;
+    expect(Array.from(row.querySelectorAll("button")).filter((b) => b.textContent === "Season")).toHaveLength(1);
+    expect(row.querySelector('[data-place-view="seasons"]')?.getAttribute("aria-current")).toBe("page");
+  });
+
   it("an old tab of that place still opens its old page, with the views beside it", () => {
     show({ tab: "ledger" });
     expect(screen.getByTestId("page")).toBeTruthy();
     expect(document.querySelector("[data-place-views]")).toBeTruthy();
   });
 
-  it("a view the place does not declare is not drawn: the address falls to the place's tab or the grounds", () => {
+  it("with one of its old rooms open, its rooms stand in the row itself, one line like every other place's (train 153, item 5)", () => {
+    // The Fire at ?tab=home drew "More rooms" open beside its view, a box two lines tall that made the row wrap unevenly.
+    show({ tab: "ledger" });
+    const row = document.querySelector("[data-place-views]")!;
+    expect(row.querySelector("[data-more-rooms]")).toBeNull();
+    // Every child of the row is one button of one line: the view, then the rooms.
+    expect(Array.from(row.children).every((c) => c.tagName === "BUTTON")).toBe(true);
+    expect(row.querySelector('[data-admin-tab="ledger"]')?.getAttribute("aria-current")).toBe("page");
+    expect(row.firstElementChild?.getAttribute("data-place-view")).toBe("now");
+  });
+
+  it("a view the place does not declare opens the place's first view, never the grounds", () => {
     show({ view: { place: "store", view: "nowhere", params: {} } });
-    expect(screen.queryByTestId("store-view")).toBeNull();
-    expect(document.querySelector("[data-garden-home]")).toBeTruthy();
+    expect(screen.getByTestId("store-view").textContent).toBe("now for tok");
+    expect(document.querySelector("[data-garden-home]")).toBeNull();
   });
 });
 

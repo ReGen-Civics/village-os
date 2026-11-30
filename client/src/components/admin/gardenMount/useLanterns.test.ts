@@ -25,7 +25,7 @@ describe("which place each kind of decision lights", () => {
 
 describe("reading the answer", () => {
   it("takes the server's split, numbers only", () => {
-    expect(lanternsFrom(answer({ byPlace: { hall: 3, gate: 2, store: "x" } }))).toEqual({ phase: "ready", decisions: 5, byPlace: { hall: 3, gate: 2 }, firstAt: {}, bySource: {}, split: true });
+    expect(lanternsFrom(answer({ byPlace: { hall: 3, gate: 2, store: "x" } }))).toEqual({ phase: "ready", decisions: 5, byPlace: { hall: 3, gate: 2 }, firstAt: {}, bySource: {}, items: [], split: true, blockedBySource: {}, listedSources: [], failedSources: [] });
   });
   it("a server with no split says so, and an answer without its lists is a failed read", () => {
     expect(lanternsFrom(answer())).toMatchObject({ phase: "ready", split: false });

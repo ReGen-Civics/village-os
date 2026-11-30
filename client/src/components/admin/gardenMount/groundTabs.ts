@@ -30,7 +30,8 @@ import { GARDEN_PLACE_KEYS, type GardenPlaceKey } from "@shared/gardenArt";
 import type { NavGroup, NavItem } from "@/components/admin/adminNavGroups";
 
 /** The places in the tab table that are not ground, and the ground their tabs are listed at for now. */
-const LISTED_AT: Record<Exclude<AdminPlace, GardenPlaceKey>, GardenPlaceKey> = { guide: "fire", frame: "fire" };
+// The guide's acts are the Macaw Nest's own now (Rye, 28 Nov 2026: "guide" left the table's places). The frame holds no tab.
+const LISTED_AT: Record<Exclude<AdminPlace, GardenPlaceKey>, GardenPlaceKey> = { frame: "fire" };
 
 const isGround = (place: AdminPlace): place is GardenPlaceKey => (GARDEN_PLACE_KEYS as readonly string[]).includes(place);
 
@@ -84,8 +85,9 @@ export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
   fire: "home",
   // The forms people send, the Hall's oldest queue (a lit Hall opens on its first waiting item instead).
   hall: "submissions",
-  // The org chart: roles, who holds them, and each role's pay.
-  gate: "org-chart",
+  // Who entered the portal and who asked for an invitation: the Gate is the outside knocking since the regroup (Rye,
+  // 29 Nov 2026). The org chart moved to the Hall. The Gate's own first view still wins over this.
+  gate: "portal-visitors",
   library: "pages",
   // What the village needs switched on, never the Module Library door (it leaves for the public /modules).
   greenhouse: "needs-admin",
@@ -101,7 +103,7 @@ export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
  * Tabs whose address leaves Admin for a page of its own (shared/gardenMounts.ts LEAVES_ADMIN, held equal by a test). A
  * door never opens one: pressing a place never takes a person out of the garden. It stays in the place's row.
  */
-export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set(["modules"]);
+export const DOOR_NEVER_OPENS: ReadonlySet<string> = new Set([]);
 
 /**
  * A PLACE'S OWN BUILDER NAMES ITS DOOR'S PAGE FROM ITS OWN FOLDER, so nobody edits this file to do it. A place being

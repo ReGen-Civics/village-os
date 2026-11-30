@@ -36,6 +36,8 @@ import { gameFetch } from "@/lib/gameApi";
 import { useMoonReviewOn } from "./useMoonReviewOn";
 import { BTN_ICON, BTN_QUIET, CHIP, HINT, LABEL, TEXTBOX } from "./roomUi";
 import { LIST_UI } from "./SessionList";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 interface Draft {
   id: number | null;
@@ -232,11 +234,11 @@ export default function MeetingTemplates({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={LABEL}>
               {TEMPLATE_COPY.nameLabel}
-              <input className={LIST_UI.input} value={draft.name} maxLength={TEMPLATE_LIMITS.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+              <MicInput className={LIST_UI.input} value={draft.name} maxLength={TEMPLATE_LIMITS.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </label>
             <label className={LABEL}>
               {TEMPLATE_COPY.categoryLabel}
-              <input
+              <MicInput
                 className={LIST_UI.input}
                 list="meeting-template-categories"
                 value={draft.category}
@@ -252,7 +254,7 @@ export default function MeetingTemplates({
           </div>
           <label className={LABEL}>
             {TEMPLATE_COPY.summaryLabel}
-            <textarea className={`mt-1 ${TEXTBOX}`} rows={2} value={draft.summary} maxLength={TEMPLATE_LIMITS.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} />
+            <GrowingTextField className={`mt-1 ${TEXTBOX}`} rows={2} value={draft.summary} maxLength={TEMPLATE_LIMITS.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} />
           </label>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={LABEL}>
@@ -308,7 +310,7 @@ export default function MeetingTemplates({
                     </label>
                     <label className="text-xs font-semibold text-foreground">
                       {TEMPLATE_COPY.sectionTitle}
-                      <input className={LIST_UI.input} value={s.title} maxLength={TEMPLATE_LIMITS.sectionTitle} onChange={(e) => setSection(i, { title: e.target.value })} />
+                      <MicInput className={LIST_UI.input} value={s.title} maxLength={TEMPLATE_LIMITS.sectionTitle} onChange={(e) => setSection(i, { title: e.target.value })} />
                     </label>
                     <label className="text-xs font-semibold text-foreground">
                       {TEMPLATE_COPY.sectionMinutes}
@@ -326,7 +328,7 @@ export default function MeetingTemplates({
                   <p className="text-xs text-muted-foreground">{SECTION_KIND_DEFS[s.kind].hint}</p>
                   <label className="block text-xs font-semibold text-foreground">
                     {TEMPLATE_COPY.sectionPrompt}
-                    <textarea className={`mt-1 ${TEXTBOX}`} rows={2} value={s.prompt} maxLength={TEMPLATE_LIMITS.prompt} onChange={(e) => setSection(i, { prompt: e.target.value })} />
+                    <GrowingTextField className={`mt-1 ${TEXTBOX}`} rows={2} value={s.prompt} maxLength={TEMPLATE_LIMITS.prompt} onChange={(e) => setSection(i, { prompt: e.target.value })} />
                   </label>
                   <div className="flex flex-wrap items-center gap-1">
                     <button type="button" className={BTN_ICON} aria-label={TEMPLATE_COPY.moveUp} disabled={i === 0} onClick={() => moveSection(i, -1)}>

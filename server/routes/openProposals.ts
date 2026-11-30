@@ -52,6 +52,7 @@
  *
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -121,6 +122,7 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -144,13 +146,13 @@ import { gateOf } from "../lib/roleCardProjection";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { writtenKeys } from "../../shared/termsWords";
 import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from "../../shared/proposalAttachments";
-import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, clipFieldLabel, clipLimitsOf, parseSentVoice, voiceNoteHref } from "../../shared/voiceNotes";
+import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, applicationClipLimits, parseSentVoice, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
 import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow, readTranscriptionChoice, transcriptionSettings, writeTranscriptionChoice } from "../lib/voiceTranscription";
 import { TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
-import { limitState } from "../repos/rateHits";
+import { countInWindow, limitState } from "../repos/rateHits";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
 import { checkProposalFiles, checkVoiceClips, checkVoiceNotes, readVoiceNote, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
 
@@ -229,6 +231,8 @@ export { OPEN_UPLOADS_AT_ONCE } from "../../shared/applyLimits";
 export const OPEN_UPLOAD_MAX_BYTES = uploadTotalMax(VOICE_CLIPS_DEFAULT);
 
 export function register(app: Express, deps: Deps): void {
+  // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.openProposals], applicantDoorGuard(deps));
   const { getPool, overLimit, clientIp, guardCapability, authedUser, deploymentOrigin, projectName, escapeHtml } = deps;
   const postEmail = deps.postEmail ?? ((email: OutgoingEmail) => post(deps.commsPostOffice, email));
   const governance = deps.governanceLifecycle ?? (() => effectiveLifecycle("governance"));
@@ -463,8 +467,11 @@ export function register(app: Express, deps: Deps): void {
 
   /** The admin door for one recording (below). */
   const adminVoiceHref = (proposalId: string, noteId: string) => `/api/admin/open-proposals/${encodeURIComponent(proposalId)}/voice/${encodeURIComponent(noteId)}`;
-  /** How many clips beside answers, and how long each (village settings; shared/voiceNotes.ts holds the ceilings). */
-  const clipLimits = () => clipLimitsOf({ max: numberVar("org.voice_clips_max"), seconds: numberVar("org.voice_clip_seconds") });
+  /**
+   * How many clips beside answers (the village's org.voice_clips_max, held to the ceiling), and how long each: 5
+   * minutes on the application, whatever org.voice_clip_seconds says (the lead, 28 Nov 2026; shared/voiceNotes.ts).
+   */
+  const clipLimits = () => applicationClipLimits({ max: numberVar("org.voice_clips_max") });
 
   // ── The public side ───────────────────────────────────────────────────────
 
@@ -495,7 +502,7 @@ export function register(app: Express, deps: Deps): void {
   // "Draft my answers from what I said" (Rye, 14 Nov 2026): the same door, roles and season goals as the form.
   registerVoiceDraft(app, { door, offered, seasonGoals: async () => target((await settings()).term)?.goals.map((g) => g.text) ?? [], limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), authedUser, clientIp, ipBucket, villageName: projectName });
   // "Write down my words" (the lead, 17 Nov 2026): one take to the village's transcription service, behind the same door and caps of its own.
-  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), ...(deps.voiceTranscribe ?? {}) });
+  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), countHits: (key, windowMs) => countInWindow(getPool(), key, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), ...(deps.voiceTranscribe ?? {}) });
 
   app.get("/api/open-proposals/form", async (req, res) => {
     const d = await door(req.query.link);
@@ -1001,11 +1008,33 @@ export function register(app: Express, deps: Deps): void {
 
   // ── The desk ──────────────────────────────────────────────────────────────
 
-  app.get("/api/admin/open-proposals", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+  /*
+   * THE ROLE THAT WELCOMES PEOPLE KEEPS THE DESK (Rye, 29 Nov 2026: "Yes, let them", then "this role would need to be
+   * able to see these applicants ... full ability to move roles through the process"). A person who holds the
+   * village's onboarding role now (`org.onboarding_role`) reads the list of people applying from outside, and keeps
+   * its settings and its links, beside everyone `intake.moderate` lets in, and hears the applicants' recordings
+   * (Rye, 29 Nov 2026, asked whether the admin desk's voice opens to the same deciders: "Yes"). Starting a transcription
+   * stays an admin's. Never an agent: an agent account, or anything through the connector, is refused here
+   * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
+   */
+  const welcomesPeople = async (req: Request): Promise<boolean> => {
+    if (!onboardingRoleId()) return false;
+    const me = await authedUser(req);
+    if (me?.id == null) return false;
     const pool = getPool();
-    // Their voice plays here for the village's admins alone, never an agent (server/lib/voiceForViewer.ts).
+    // The one predicate (server/lib/onboardingRole.ts), with the voice door's own agent test beside it.
+    if ((await voiceViewerOf(req, pool, me)).agent) return false;
+    return welcomesPeopleNow(req, pool, me);
+  };
+
+  app.get("/api/admin/open-proposals", async (req, res) => {
+    const welcomer = await welcomesPeople(req);
+    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
+    const pool = getPool();
+    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
+    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
+    const hears = hearer.admin || welcomer;
     const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1035,10 +1064,11 @@ export function register(app: Express, deps: Deps): void {
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): flagged, never hidden.
         addressUnconfirmed: p.addressUnconfirmed ? OPEN_WORDS.addressUnconfirmed : null,
         // Their voice (Rye, 14 Nov 2026: "I want to be able to hear the applicants voice"), played here through the admin door below.
-        voice: hearer.admin && p.body.voice
+        voice: hears && p.body.voice
           ? {
               notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, href: adminVoiceHref(p.id, n.id) })),
-              clips: (p.body.voice.clips ?? []).map((c) => ({ id: c.id, field: c.field, label: clipFieldLabel(c.field), seconds: c.seconds, words: c.words, href: adminVoiceHref(p.id, c.id) })),
+              // Every clip, several beside one answer numbered in its label (the lead, 28 Nov 2026), so each one is heard.
+              clips: servedClips(p.body.voice.clips ?? [], (id) => adminVoiceHref(p.id, id)),
               // AI transcripts an admin or a decider asked for (the lead, 17 Nov 2026), by recording id, shown marked as such.
               written: p.body.voice.written ?? {},
             }
@@ -1121,8 +1151,9 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    const welcomer = await welcomesPeople(req);
+    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
@@ -1142,7 +1173,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.put("/api/admin/open-proposals/settings", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const hasLink = req.body?.publicLink !== undefined;
     const hasTerm = req.body?.term !== undefined;
     if (!hasLink && !hasTerm) return res.status(400).json({ error: "Say whether the public link is on." });
@@ -1159,7 +1190,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, OPEN_NAME_MAX) : "";
@@ -1172,7 +1203,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/open-proposals/links/:id/revoke", async (req, res) => {
-    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const off = await store.revokeOpenLink(getPool(), String(req.params.id ?? ""), now());
     if (!off) return res.status(404).json({ error: "There is no link by that id that is still on." });
     res.json({ success: true, message: OPEN_WORDS.linkOff });
