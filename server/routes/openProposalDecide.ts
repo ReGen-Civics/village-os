@@ -112,7 +112,7 @@ import { anchorCircleName } from "../repos/applicationReview";
 import { waitsForSend } from "../lib/applicantOnboarding";
 /** Adopt and terms before the send (ruling 23). */
 const SEND_FIRST = "Send it to the Anchor Circle first.";
-import { stepsOf } from "../repos/applicationReview";
+import { stampStep, stepsOf } from "../repos/applicationReview";
 import { activeClock } from "../lib/gratitude-cycles";
 import { createInviteOn, inviteById, reissueInviteOn, revokeInvite } from "../repos/memberInvites";
 import crypto from "node:crypto";
@@ -972,7 +972,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         await store.undoAdoption(pool, p.id);
         return res.status(409).json({ error: seated.error });
       }
-      await stampDecided(work, p.id, "adopted");
+      await stampDecided(work, p.id, "adopted", { by: actorId });
       await keepBuddy();
       await deps.notify({
         userId: agent.keeperUserId,
@@ -991,7 +991,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       // Somebody who left the village: welcoming them back is its own act. Nothing is granted, seated or sent.
       if (await isFormerMemberAccount(work, may.own)) return res.status(409).json({ error: "former_member", message: DECIDE_WORDS.formerMember });
       if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-      await stampDecided(work, p.id, "adopted");
+      await stampDecided(work, p.id, "adopted", { by: actorId });
       let placed: Awaited<ReturnType<typeof placeOnRoles>>;
       try {
         placed = await placeOnRoles(work, { account: may.own, proposal: p, adopterId: actorId, authority: decision.authority });
@@ -1051,7 +1051,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       throw e;
     }
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
-    await stampDecided(work, p.id, "adopted");
+    await stampDecided(work, p.id, "adopted", { by: actorId });
     await keepBuddy();
 
     const link = `${site()}${invitePath(token)}`;
@@ -1100,7 +1100,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const note = cleanNote(req.body?.note);
     // decided_at is set here, so the tidy job takes the name and address off after 90 days.
     if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-    await stampDecided(work, p.id, "declined");
+    await stampDecided(work, p.id, "declined", { by: actorId });
     if (p.body.agent) {
       // An agent's proposal has no address: its keeper hears it in the bell.
       await deps.notify({
@@ -1224,7 +1224,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const decided = notInvitedWords(shortDay(at, tz()));
     // decided_at is set here, so the tidy job takes the name and address off after 90 days, as for any no.
     if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-    await stampDecided(work, p.id, "declined");
+    await stampDecided(work, p.id, "declined", { by: actorId });
     const firstName = greetingName(p.name);
     const why = await sent(
       p.email
@@ -1267,6 +1267,14 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const held = await whileSessionHolds(pool, actorId, Number(viewer.tokenVersion ?? 0), (conn) => reissueInviteOn(conn, input));
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
     if (!held.value) return res.status(409).json({ error: DECIDE_WORDS.noInvitation });
+    // Each new invitation is kept in the applicant's story (the invitation row keeps only the latest maker), with its
+    // maker as the step's actor, which clearing the review takes off. Never fails the reissue.
+    try {
+      const made = (await stepsOf(pool, p.id)).filter((x) => x.kind === "reissued").length;
+      await stampStep(pool, { ref: p.id, kind: "reissued", subject: String(made + 1), at: now(), actorUserId: actorId });
+    } catch (e) {
+      console.warn(`[open-proposals] the reissued step for ${p.id} was not stamped: ${String((e as Error)?.message ?? e)}`);
+    }
     const link = `${site()}${invitePath(token)}`;
     const firstName = greetingName(p.name);
     const resendStart = await startOfLetter(p, p.decidedAt ?? now());

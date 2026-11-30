@@ -74,6 +74,8 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
       conversation_opened: () => (role ? t({ message: `Conversation ${n} opened, with ${role}.`, context: "admin gate story" }) : t({ message: `Conversation ${n} opened.`, context: "admin gate story" })),
       conversation_booked: () => {
         const when = e.when ? fmt(e.when) : "";
+        if (e.actor === "applicant") return t({ message: `${name} booked conversation ${n} for ${when}.`, context: "admin gate story" });
+        if (e.actor === "person") return t({ message: `${by} set conversation ${n} for ${when}.`, context: "admin gate story" });
         return t({ message: `Conversation ${n} is booked for ${when}.`, context: "admin gate story" });
       },
       conversation_written: () => t({ message: `${by} wrote up conversation ${n}.`, context: "admin gate story" }),
@@ -102,6 +104,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
       withdrawn: () => (e.actor === "applicant" ? t({ message: `${name} withdrew.`, context: "admin gate story" }) : t({ message: "The application was withdrawn.", context: "admin gate story" })),
       closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),
       invitation_made: () => t({ message: `${by} made ${name}'s invitation.`, context: "admin gate story" }),
+      invitation_remade: () => t({ message: `${by} made ${name}'s invitation again.`, context: "admin gate story" }),
       invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),
       letter: () => {
         const kind = LETTER[e.letter ?? "other"];

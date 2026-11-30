@@ -275,6 +275,18 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(raw).not.toContain("gc-story@example.test");
   });
 
+  it("a decision names the person who decided it in the story (recorded from 30 Nov 2026 on)", async () => {
+    const id = await confirmed("gc-story-decided@example.test", "Dana Decided");
+    const out = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
+    expect(out.status, JSON.stringify(out.body)).toBe(200);
+    const entries = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(entries.find((e) => e.event === "declined")).toMatchObject({ actor: "person", by: "Fern" });
+    // The decider rides on the step's actor only, which clearing the review takes off.
+    const [step] = await q("SELECT actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [id]);
+    expect(step.actor_user_id).toBe(FOUNDER.id);
+    expect(JSON.parse(step.detail_json)).toEqual({ how: "declined" });
+  });
+
   it("the timeline answers only the card's readers: an agent account, a plain member and a stranger get nothing", async () => {
     const id = await confirmed("gc-story-who@example.test");
     expect((await timeline(id, AGENT.id)).status).toBe(403);

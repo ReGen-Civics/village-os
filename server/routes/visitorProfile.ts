@@ -53,6 +53,7 @@ import {
   withdrawByApplicant,
   type ApplicationRow, latestUpdatesAnswer } from "../repos/portalVisitors";
 import { insertDraft } from "../repos/applicationDrafts";
+import { stampDecided } from "../lib/applicationReview";
 import { recordVouch } from "../repos/vouches";
 import { resumePath } from "../../shared/applicationDrafts";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
@@ -285,6 +286,8 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!v) return res.status(401).json(NOT_A_VISITOR);
     const ok = await withdrawByApplicant(pool(), String(req.params.id), v.emailKey, new Date(ctx.now()));
     if (!ok) return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be withdrawn here." });
+    // The applicant's own act, said in their story as the status page's withdraw is (the lead, 30 Nov 2026).
+    await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, String(req.params.id), "withdrawn", { byApplicant: true });
     res.json({ profile: await profileOf(v) });
   });
 
@@ -306,6 +309,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!(await withdrawByApplicant(pool(), a.id, v.emailKey, new Date(ctx.now())))) {
       return res.status(409).json({ error: "not_open", message: "That application changed while you were looking. Reload and try again." });
     }
+    await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, a.id, "withdrawn", { byApplicant: true });
     await insertDraft(pool(), {
       id: `ad-${crypto.randomBytes(10).toString("hex")}`,
       tokenHash: crypto.createHash("sha256").update(token).digest("hex"),
