@@ -477,6 +477,22 @@ async function checkEntranceDoor(context, opts) {
   }
 }
 
+/**
+ * The garden's places, read from shared/gardenArt.ts's own GARDEN_PLACE_KEYS so the count follows the list
+ * (twelve on 30 Nov 2026, the Watchtower the newest). The smoke runs as plain node and cannot import the .ts.
+ */
+export function gardenPlaceKeys(src = fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8")) {
+  const m = /GARDEN_PLACE_KEYS\s*=\s*\[([^\]]*)\]/.exec(src);
+  if (!m) throw new Error("browser-smoke: GARDEN_PLACE_KEYS was not found in shared/gardenArt.ts");
+  return [...m[1].matchAll(/"([a-z][a-z0-9_-]*)"/g)].map((k) => k[1]);
+}
+
+/** The grounds against the list: a place the list names and the grounds did not draw, and one drawn the list does not name. */
+export function gardenCount(drawn, expected) {
+  const have = new Set(drawn);
+  return { missing: expected.filter((k) => !have.has(k)), unknown: [...have].filter((k) => !expected.includes(k)) };
+}
+
 /** The two window sizes the garden's painted places are laid out at on a desk. */
 export const GARDEN_WIDTHS = [
   { width: 1440, height: 900 },
@@ -492,7 +508,7 @@ export const GARDEN_WIDTHS = [
  *
  * Returns { status, detail, rows: [{ width, place, ok, to | why }] }.
  */
-export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium") {
+export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ viewport: vp }), engine = "chromium", expected = gardenPlaceKeys()) {
   if (!opts.gardenAdmin) {
     return { status: opts.requireGarden ? "failed" : "skipped", detail: "no admin was given (SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD), so there is no garden to sign in to", rows: [] };
   }
@@ -522,6 +538,10 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
       await page.waitForLoadState("networkidle").catch(() => {});
       const grounds = await here();
       const keys = await page.evaluate(() => [...document.querySelectorAll(".gd-place[data-place]")].map((el) => ({ key: el.getAttribute("data-place"), closed: el.classList.contains("gd-closed") })));
+      // Every place the list names is drawn, open or closed, and nothing else: a place that went missing is never pressed.
+      const count = gardenCount(keys.map((k) => k.key), expected);
+      for (const k of count.missing) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew no place "${k}", and shared/gardenArt.ts names ${expected.length}` });
+      for (const k of count.unknown) rows.push({ width: vp.width, place: k, ok: false, why: `the grounds drew a place "${k}" that GARDEN_PLACE_KEYS does not name` });
       const seen = new Set();
       for (const { key, closed } of keys) {
         if (seen.has(key)) continue;
@@ -566,7 +586,9 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
   const pressed = rows.filter((r) => r.ok && !/^closed/.test(r.to ?? "")).length;
   return {
     status: bad.length ? "failed" : "passed",
-    detail: bad.length ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ") : `${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
+    detail: bad.length
+      ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ")
+      : `all ${expected.length} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
     rows,
   };
 }
