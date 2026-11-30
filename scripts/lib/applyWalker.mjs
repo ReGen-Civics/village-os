@@ -119,6 +119,28 @@ export async function gapsShown(page) {
 }
 
 /**
+ * Press Continue as a person does. When the press cannot land, say why: what sits on top of the button's middle
+ * (a press that cannot reach it is a defect for a person too), and Playwright's own log of what it waited on.
+ */
+export async function pressNext(page) {
+  const next = page.locator("[data-stone-next]").first();
+  try {
+    await next.click({ timeout: 15000 });
+  } catch (e) {
+    const where = await next
+      .evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}.${String(el.className).slice(0, 80)}` : "nothing");
+        return `button at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the button itself" : name(top)}; focus on ${name(document.activeElement)}`;
+      })
+      .catch(() => "the button could not be read");
+    const log = String(e?.message ?? e).split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
+    throw new Error(`Continue could not be pressed: ${where}. Playwright: ${log}`);
+  }
+}
+
+/**
  * Walk to Review & submit, filling as it goes, then Send. `onStep` is called on each step before Continue (a check
  * can look at the step there). Returns the steps walked and how it ended: "sent" (the page's Check your email or
  * Confirmed screen), "held" (a step kept a complete applicant back, with the gaps it listed), or "error".
@@ -158,7 +180,7 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
       return { ended: "held", walked, gaps };
     }
     const before = `${step}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
-    await page.locator("[data-stone-next]").first().click();
+    await pressNext(page);
     await page.waitForTimeout(250);
     const after = `${await stepNow(page)}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
     if (after === before) {
