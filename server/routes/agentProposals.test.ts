@@ -3,8 +3,8 @@
  *
  *   - a role change is an OPEN org draft by an agent source, never published
  *   - a seating proposal is a waiting row, never a seating; a self-seat is refused
- *   - the applicant-data routes answer 403 until the Anchor records its approval,
- *     and the approval records who and when
+ *   - reading applicants' data answers 403 until the Anchor records its approval, and the approval
+ *     records who and when; drafting a letter for a person waits on no approval (Rye, 30 Nov 2026)
  *   - the waiting list reaches only a holder of the power to decide or to fill roles
  *   - a letter is queued and never sent; the conversations list carries no contact detail
  *   - erasing the proposer or the member removes the rows
@@ -27,6 +27,7 @@ const ADMIN = { id: "u-admin", name: "Fern Oak", email: "fern@example.test" };
 const ANA = { id: "u-ana", name: "Ana Reed", email: "ana@example.test" };
 const BEN = { id: "u-ben", name: "Ben Moss", email: "ben@example.test" };
 const CAL = { id: "u-cal", name: "Cal Wren", email: "cal@example.test" };
+const FOUNDER = { id: "u-founder", name: "Sol Vale", email: "sol@example.test" };
 
 describe.skipIf(!configured)("agent proposals, on a real schema", () => {
   let db: TestDb;
@@ -42,8 +43,9 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     const users = usersRepo(pool);
-    for (const p of [ADMIN, ANA, BEN, CAL]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", paths: [] } as any);
+    for (const p of [ADMIN, ANA, BEN, CAL, FOUNDER]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", paths: [] } as any);
     await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-care', 'Care Circle', '[]', 0)");
+    await q("UPDATE users SET role = 'founder' WHERE id = ?", [FOUNDER.id]);
     role = await createOrgRole(pool, { id: "ap-role-gardener", name: "Gardener", seats: 2, circleId: "c-care", aim: "Tend the beds." });
     await seatHolder(pool, role, { userId: BEN.id, seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") });
 
@@ -56,8 +58,14 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
       overLimit: async () => false,
       members: usersRepo(pool),
       liveHoldersOf: async (cap: string) => (cap === "org.decide" ? state.deciders : cap === "org.seat" ? state.seaters : []),
-      // The Gate desk's readers hold intake.moderate here: the one gate answers from this context.
-      capabilityCtx: async (user: any) => ({ stageIndex: 99, stageIndexOf: () => 0, roleCapabilities: state.desk.includes(String(user?.id)) ? ["intake.moderate"] : [] }),
+      // The Gate desk's readers hold intake.moderate here, and a founder is an admin to the one gate, as
+      // server/index.ts builds it; the one gate answers from this context.
+      capabilityCtx: async (user: any) => ({
+        stageIndex: 99,
+        stageIndexOf: () => 0,
+        roleCapabilities: state.desk.includes(String(user?.id)) ? ["intake.moderate"] : [],
+        isAdmin: user?.role === "founder",
+      }),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -167,14 +175,18 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     expect((await call("POST", `/api/agent-proposals/${r.body.id}/resolve`, { status: "taken" }, BEN.id)).status).toBe(409);
   });
 
-  it("applicant data stays closed until the Anchor records its approval, with who and when", async () => {
+  it("reading applicant data stays closed until the Anchor records its approval, with who and when; drafting does not wait", async () => {
     state.desk = [ANA.id];
     const letter = { applicationRef: await application(), kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." };
-    for (const [m, p, b] of [["POST", "/api/agent-proposals/letters", letter], ["GET", "/api/agent-proposals/letters", undefined], ["GET", "/api/agent-proposals/conversations", undefined]] as const) {
-      const r = await call(m, p, b, ANA.id);
-      expect(r.status).toBe(403);
-      expect(r.body.error).toBe("ai_agents_not_approved");
+    for (const p of ["/api/agent-proposals/letters", "/api/agent-proposals/conversations"]) {
+      const r = await call("GET", p, undefined, ANA.id);
+      expect(r.status, p).toBe(403);
+      expect(r.body.error, p).toBe("ai_agents_not_approved");
     }
+    // A person's draft waits on no approval: it sends nothing, and a person sends every letter.
+    const queued = await call("POST", "/api/agent-proposals/letters", letter, ANA.id);
+    expect(queued.status).toBe(200);
+    expect(queued.body.sent).toBe(false);
     expect((await call("GET", "/api/admin/ai-agents-approval", undefined, ADMIN.id)).body.approved).toBe(false);
     expect((await call("PUT", "/api/admin/ai-agents-approval", { approved: true, note: "Anchor thread" }, ANA.id)).status).toBe(401);
     expect((await call("PUT", "/api/admin/ai-agents-approval", { approved: true }, ADMIN.id)).status).toBe(400);
@@ -183,9 +195,6 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     expect(on.body.approved).toBe(true);
     expect(on.body.by).toMatchObject({ userId: ADMIN.id, name: "Fern Oak" });
     expect(Date.parse(on.body.at)).toBeGreaterThan(0);
-    const queued = await call("POST", "/api/agent-proposals/letters", letter, ANA.id);
-    expect(queued.status).toBe(200);
-    expect(queued.body.sent).toBe(false);
     const mine = await call("GET", "/api/agent-proposals/letters", undefined, ANA.id);
     expect(mine.body.letters).toHaveLength(1);
     expect((await call("GET", "/api/agent-proposals/letters", undefined, BEN.id)).body.letters).toEqual([]);
@@ -244,6 +253,26 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
       expect(letter.status).toBe(200);
       expect(letter.body.sent).toBe(false);
       expect((await call("GET", "/api/agent-proposals/conversations", undefined, ANA.id)).body.error).not.toBe("agent_account");
+    });
+
+    it("a founder's own connector drafts a letter for a live application, with no approval recorded; an agent account never does", async () => {
+      // No approval recorded, no desk role: the founder reads the Gate's desk as an admin to the one gate.
+      state.connector = true;
+      const live = await application();
+      const letter = await call("POST", "/api/agent-proposals/letters", letterFor(live), FOUNDER.id);
+      expect(letter.status).toBe(200);
+      expect(letter.body.sent).toBe(false);
+      const [row] = await q("SELECT application_ref, proposed_by FROM agent_proposals WHERE id = ?", [letter.body.id]);
+      expect(row).toMatchObject({ application_ref: live, proposed_by: FOUNDER.id });
+      // Control: an application no longer at the desk is refused like an unknown one, and writes nothing.
+      const closed = await application("declined");
+      expect((await call("POST", "/api/agent-proposals/letters", letterFor(closed), FOUNDER.id)).status).toBe(404);
+      // Control: the same founder's account marked as an agent's is refused by name, and writes nothing.
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [FOUNDER.id]);
+      const agent = await call("POST", "/api/agent-proposals/letters", letterFor(await application()), FOUNDER.id);
+      expect(agent.status).toBe(403);
+      expect(agent.body.error).toBe("agent_account");
+      expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(1);
     });
 
     it("a letter names only an application the person reads at the Gate's desk, live, with one answer for unknown and not yours", async () => {
