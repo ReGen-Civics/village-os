@@ -1,0 +1,103 @@
+# Spanish for the Gate saying what really became of a letter (QA P4-3). Folded into es.po by main.
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told, said before a press when the village cannot send email"
+msgid "{first}: no email can go, because this village's email is not connected. Tell them yourself."
+msgstr "{first}: no puede salir ningún correo, porque el correo de esta aldea no está conectado. Avísele usted."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no mail connected)"
+msgid "this village's email is not connected yet, so tell them yourself."
+msgstr "el correo de esta aldea aún no está conectado, así que avísele usted."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a bad address)"
+msgid "their address does not look like an email address."
+msgstr "su dirección no parece una dirección de correo."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no address)"
+msgid "their address was taken off."
+msgstr "su dirección fue retirada."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a failure)"
+msgid "the email did not go through, so tell them yourself or try again later."
+msgstr "el correo no se pudo enviar, así que avísele usted o inténtelo más tarde."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the route did not say what became of the letter"
+msgid "Whether a letter went to {first} could not be read here."
+msgstr "Aquí no se pudo saber si a {first} le llegó una carta."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter had gone before under the same key"
+msgid "{first} already had this letter by email: “{subject}”. Nothing new went."
+msgstr "{first} ya tenía esta carta por correo: “{subject}”. No salió nada nuevo."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter went"
+msgid "{first} has been told by email: “{subject}”."
+msgstr "Se le avisó a {first} por correo: “{subject}”."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter waits in the outbox"
+msgid "The letter to {first} is waiting to be sent: “{subject}”."
+msgstr "La carta para {first} está esperando para salir: “{subject}”."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter did not go, and why"
+msgid "No email went to {first}: {why}"
+msgstr "No salió ningún correo para {first}: {why}"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a shortlist: no letter went now; it goes when the next stage starts"
+msgid "No letter went yet. {first} hears by email once References and proposal starts: “{subject}”."
+msgstr "Todavía no salió ninguna carta. {first} recibirá un correo cuando empiece Referencias y propuesta: “{subject}”."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the step sent no letter"
+msgid "No letter went to {first} with this step."
+msgstr "Con este paso no salió ninguna carta para {first}."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the line said after a press of an act that sends a letter: what became of the letter (the server's answer), then what comes next"
+msgid "Done. {letter} Next: {next}"
+msgstr "Listo. {letter} Lo siguiente: {next}"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)"
+msgid "Done. {first} is shortlisted. {letter}"
+msgstr "Listo. {first} está preseleccionado. {letter}"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a move, then what became of the letter (the server's answer)"
+msgid "Done. {letter}"
+msgstr "Listo. {letter}"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's kicker when the village cannot send email"
+msgid "Move"
+msgstr "Mover"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's press when the village cannot send email"
+msgid "Move {first} on"
+msgstr "Pasar a {first} al siguiente paso"
