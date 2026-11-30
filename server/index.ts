@@ -4,7 +4,7 @@ import { readsAsPlainMember } from "./lib/readAsMember";
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
 import { AGENT_STOP_WORDS } from "../shared/agentStop";
 import { agentSendMark } from "./lib/comms/agentSent";
-import { applicantDoorGuard } from "./lib/applicantDoorGuard";
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
@@ -7782,6 +7782,10 @@ async function startServer() {
 
   // Admin: List Submissions
   // GET /api/admin/submissions?type=investor   (Authorization: Bearer <admin password>)
+  // THE APPLICANT DOORS' ONE GUARD on every submissions door (server/lib/applicantDoorGuard.ts): an agent account reads
+  // none and acts on none; a person's own agent may read through the connector, and every write is a person's. Mounted
+  // once, ahead of these routes and of server/routes/submissionHandling.ts's, which register after it.
+  app.use([...APPLICANT_DOOR_PREFIXES.submissions], applicantDoorGuard({ getPool, authedUser }));
   app.get("/api/admin/submissions", async (req, res) => {
     if (!(await isAdmin(req))) {
       return res.status(401).json({ error: "auth_required" });
@@ -7821,8 +7825,8 @@ async function startServer() {
   const SUBMISSION_STATUSES = ["new", "reviewing", "in-conversation", "accepted", "declined"];
   // A PERSON'S ACT, ALWAYS (30 Nov 2026): accepting here can admit a member and can pay for accepted work, so an agent
   // account (its own sign-in or token) never moves a submission and no write through the connector does, whatever
-  // title, power or full-access switch it carries. The one guard of the applicant doors holds it (server/lib/applicantDoorGuard.ts).
-  app.put("/api/admin/submissions/:id/status", applicantDoorGuard({ getPool, authedUser }), async (req, res) => {
+  // title, power or full-access switch it carries. The applicant doors' guard, mounted on every submissions door above, holds it.
+  app.put("/api/admin/submissions/:id/status", async (req, res) => {
     // 0098: `intake.moderate`. The path stays under /api/admin for continuity;
     // the gate is what changed, which is the frame `health.regen` already
     // wrote into this codebase.
