@@ -244,6 +244,7 @@ import { countInWindow, limitState, recordHit as recordRateHit, type LimitState 
 import { assistantDayCapPeek, assistantDayCapState, assistantDayRefusal } from "./lib/assistantDayCap";
 import { register as registerHousingRoutes } from "./routes/housing";
 import { register as registerJourneyRoutes } from "./routes/journey";
+import { register as registerStoreCapitalPlansRoutes } from "./routes/storeCapitalPlans";
 import { keepFirstPlanIfUsed } from "./lib/commandCentrePlanDefault";
 import { keepVillagePathWords } from "./lib/pathWordsKept";
 import { keepGovernanceWords } from "./lib/governanceWordsKept";
@@ -16948,6 +16949,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Journey to Launch: the founding team's own tracker, read and written
   // through the admin gate. Registered at exactly the point it used to sit.
   registerJourneyRoutes(app, { isAdmin, journeyRepo });
+  registerStoreCapitalPlansRoutes(app, { authedUser, getPool, isAdmin, mayAct, capabilityCtx, overLimit }); // the Store's capital plans: links to the village's own planning documents (server/routes/storeCapitalPlans.ts)
 
   // â”€â”€ Email Config (Resend) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€─
 
