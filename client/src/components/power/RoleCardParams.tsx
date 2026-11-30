@@ -10,19 +10,8 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { roleCardView } from "@shared/roleCardView";
-import { lazy, Suspense } from "react";
-import type { CardBooking } from "@shared/cardBooking";
 import { payTbdLine } from "@/lib/payTbdWords";
 import { cardViewWords } from "@/components/power/cardViewWords";
-
-// How each conversation is booked (the lead, 19 Nov 2026), loaded only by a card whose conversations carry a booking.
-const CardBookingLink = lazy(() => import("./CardBookingLink"));
-const book = (b: CardBooking | null | undefined) =>
-  b && (
-    <Suspense fallback={null}>
-      <CardBookingLink b={b} />
-    </Suspense>
-  );
 
 /** Whether the block draws anything for this seat, so a host can say a line in its place (never an empty panel). */
 export function roleCardParamsShown(seat: Record<string, any>): boolean {
@@ -50,16 +39,12 @@ export default function RoleCardParams({ seat }: { seat: Record<string, any> }) 
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{r.label}</dt>
               <dd>
                 {r.lines.length === 1 ? (
-                  <>
-                    {r.lines[0]}
-                    {book(r.bookings?.[0])}
-                  </>
+                  r.lines[0]
                 ) : (
                   <ul className="space-y-0.5">
                     {r.lines.map((l, i) => (
                       <li key={i}>
                         {l}
-                        {book(r.bookings?.[i])}
                       </li>
                     ))}
                   </ul>
