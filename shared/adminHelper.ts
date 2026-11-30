@@ -38,8 +38,8 @@
  * is handed another. With the village's dock on the rules are WIDE: the guide
  * sees every dial that is not sealed, money and selection dials among them,
  * and may advise on any of them (`buildAdvice`: a card with no apply). With
- * the village's money dial on as well (`MONEY_SWITCH`, which ships off and a
- * village turns on) she may place a value for a village-wide money dial on
+ * the village's money dial on as well (`MONEY_SWITCH`, which ships on and a
+ * village may turn off) she may place a value for a village-wide money dial on
  * the save bar, for a person to save. Never, under any rules: a money dial in
  * free text (it names where value goes or who holds it), a dial about choosing
  * people, a sealed or withheld dial, a dial under `agents.`, or one of her own
@@ -262,10 +262,9 @@ export function guideDockOn(saved: unknown, hasOwnKey: boolean): boolean {
 /**
  * The village's switch for money settings (shared/gameVariables.ts): with the
  * dock on, whether the guide may place a village-wide money setting on the
- * save bar. Ships OFF, and a village turns it on: the dock itself is on by
- * default once a village has its own AI key (guideDockOn above), so an "on"
- * here would open money to the guide in every such village unasked. It does
- * nothing while the dock is off.
+ * save bar. Ships ON, and a village may turn it off (Rye, 30 Nov 2026, answering the coordinator's question 18 ("Scarlet's money setting ... Suggestion: land it switched off"): "switched on"). The dock
+ * itself is on by default once a village has its own AI key (guideDockOn
+ * above). It does nothing while the dock is off.
  */
 export const MONEY_SWITCH = "platform.admin_guide_money";
 

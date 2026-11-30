@@ -4492,11 +4492,11 @@ export const VARIABLES: VariableDef[] = [
    * WHAT THE GUIDE MAY PREPARE ABOUT MONEY (the founder, 27 Nov 2026: she may
    * place her suggested value for a village-wide money dial on the save bar
    * for a person to press; and everything is changeable by the village, so
-   * the rule is a dial). It SHIPS OFF and a village turns it on: since 28 Nov
-   * 2026 the dock is on by default once a village has its own AI key
-   * (`guideDockOn`, shared/adminHelper.ts), so a default of on would open
-   * money to the guide in every such village without anyone choosing it.
-   * Whether it may ship on is Rye's to rule. READ by
+   * the rule is a dial). It SHIPS ON, and a village may turn it off: Rye, 30 Nov 2026, answering the coordinator's question 18 ("Scarlet's money setting ... Suggestion: land it switched off"): "switched on".
+   * The dock itself is on by default once a village has its own AI key
+   * (`guideDockOn`, shared/adminHelper.ts), so in every such village the guide
+   * may place a money value on the save bar until the village turns this off;
+   * a person still saves it. READ by
    * server/routes/adminHelper.ts, and only while the dock above is on: on,
    * `proposalRefusal` (shared/adminHelper.ts) lets a money dial with bounds
    * through to the save bar; off, she advises on money in words and prepares
@@ -4509,9 +4509,9 @@ export const VARIABLES: VariableDef[] = [
     category: "Platform",
     label: "The guide prepares money settings",
     description:
-      "Off until your village turns it on. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.",
+      "On unless your village turns it off. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.",
     type: "boolean",
-    default: "false",
+    default: "true",
   },
   /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash

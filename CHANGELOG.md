@@ -38,6 +38,8 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
+- **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+
 ---
 
 ## 1.4.31 (2026-11-30)

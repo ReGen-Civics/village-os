@@ -87,7 +87,7 @@
  * act stays a person's): she sees money and selection dials, never a sealed
  * one, and the answer may carry `advice`, a card with no apply. With the
  * village's money dial on as well (`platform.admin_guide_money`, which ships
- * off and a village turns on) a village-wide money dial with bounds may go to
+ * on and a village may turn off) a village-wide money dial with bounds may go to
  * the save bar like any other dial she prepares.
  *
  * THE SERVER HOLDS THE LINE BETWEEN PREPARING AND ADVISING. A `propose` a rule
@@ -195,7 +195,7 @@ export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" 
   dockOn?(): boolean;
   /** Injected for tests, with `dockOn` absent: what the dial holds ("true", "false", or "auto" when the village never chose). Defaults to the stored dial. */
   dockSaved?(): string;
-  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_money`, which ships off. Read only while the dock is on. */
+  /** Injected for tests. Defaults to the village's dial `platform.admin_guide_money`, which ships on. Read only while the dock is on. */
   moneyDialsOn?(): boolean;
   /**
    * Injected for tests. What publishing each open org chart draft would sweep, read from the drafts and the circles'
