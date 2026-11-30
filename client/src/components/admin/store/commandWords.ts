@@ -45,7 +45,7 @@ export function useCommandWords(tokenName: (slug: string) => string) {
         : t({ message: `In: ${inn}.`, context: "the Store, the This moon in and out vital: its line" }),
     nothingMoved: t({ message: "Nothing yet", context: "the Store, the This moon in and out vital: no money moved" }),
     investorsValue: (n) => (n === 1 ? t({ message: "1 holds a key", context: "the Store, the Investors vital" }) : t({ message: `${n} hold a key`, context: "the Store, the Investors vital" })),
-    investorsLine: t({ message: "to the investor page. New interest is read at the Gate.", context: "the Store, the Investors vital: its line" }),
+    investorsLine: t({ message: "to the investor page. New interest is decided where it arrives.", context: "the Store, the Investors vital: its line" }),
     andMore: (first, more) => t({ message: `${first} and ${more} more`, context: "the Store, a vital: the first currency and how many more" }),
   };
   const names: Record<StoreTileId, string> = {
@@ -92,13 +92,15 @@ export function useCommandWords(tokenName: (slug: string) => string) {
       books: t({ message: "Held, owed, promised", context: "the Store, a room's name: the three panels of figures" }),
       mint: t({ message: "Tokens and the mint", context: "the Store, a room's name" }),
       record: t({ message: "The record", context: "the Store, a room's name" }),
-    } as Record<"pay" | "books" | "mint" | "record", string>,
+      investors: t({ message: "Investors", context: "the Store, a room's name" }),
+    } as Record<"pay" | "books" | "mint" | "record" | "investors", string>,
     roomLine: {
       pay: t({ message: "From approved work to people paid: invoices, token lines, cash.", context: "the Store, a room's line" }),
       books: t({ message: "Every figure the village holds, owes and has promised, with where it was read.", context: "the Store, a room's line" }),
       mint: t({ message: "Issue a token by hand, and sign a grant.", context: "the Store, a room's line" }),
       record: t({ message: "What moved, by whom and when.", context: "the Store, a room's line" }),
-    } as Record<"pay" | "books" | "mint" | "record", string>,
+      investors: t({ message: "Who holds a key, and what an investor may see.", context: "the Store, a room's line" }),
+    } as Record<"pay" | "books" | "mint" | "record" | "investors", string>,
     lately: t({ message: "Lately", context: "the Store, the command centre: a section" }),
     latelyNone: t({ message: "Nothing has moved yet.", context: "the Store, the command centre: Lately is empty" }),
     openRecord: t({ message: "Open the whole record", context: "the Store, the command centre: under Lately" }),

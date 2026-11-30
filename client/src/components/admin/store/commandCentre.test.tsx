@@ -87,11 +87,11 @@ describe("the payouts waiting", () => {
 });
 
 describe("the doors", () => {
-  it("every Store vital opens a room of the Store or the Stage, never the command centre itself", () => {
+  it("every Store vital opens a room of the Store, never the command centre itself", () => {
     for (const id of STORE_TILES) expect(VITAL_OF[id].door.view).not.toBe("now");
   });
   it("the rooms are in the order the work goes", () => {
-    expect(ROOMS.map((r) => r.key)).toEqual(["pay", "books", "mint", "record"]);
+    expect(ROOMS.map((r) => r.key)).toEqual(["pay", "books", "mint", "record", "investors"]);
   });
 });
 
