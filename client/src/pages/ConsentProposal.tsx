@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, NOTE, TILE, WORLD } from "@/components/journey/look";
 import ProposalForm from "@/components/consent/ProposalForm";
+import ConsentNew from "./ConsentNew";
 import TrialNote from "@/components/consent/TrialNote";
 import { amendProposal, answerProposal, commentOn, fetchProposal, markCallHeld, withdrawProposal } from "@/components/consent/consentClient";
 import { ANSWER_HINTS, ANSWER_WORDS, KIND_WORDS, STATUS_WORDS } from "@/components/consent/consentWords";
@@ -25,7 +26,13 @@ import { ANSWER_HINTS, ANSWER_WORDS, KIND_WORDS, STATUS_WORDS } from "@/componen
 const field = `${FIELD} mt-1 block min-h-11 w-full text-base py-2`;
 const ALERT = "rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive";
 
-export default function ConsentProposal() {
+/** The one lazy page for consent: "new" is the send form, anything else a proposal. */
+export default function ConsentPage() {
+  const { id = "" } = useParams<{ id: string }>();
+  return id === "new" ? <ConsentNew /> : <ConsentProposal />;
+}
+
+function ConsentProposal() {
   const { id = "" } = useParams<{ id: string }>();
   const { user } = useAuth();
   const modules = useModules();

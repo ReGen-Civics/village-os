@@ -255,9 +255,6 @@ const Training = lazyPage(() => import("./pages/Training"));
 const Governance = lazyPage(() => import("./pages/Governance"));
 const GovernanceNow = lazyPage(() => import("./pages/GovernanceNow"));
 const Decisions = lazyPage(() => import("./pages/Decisions"));
-// Consent between meetings: send a proposal to the anchor circle, and one proposal's page (docs/CIRCLE_CONSENT_DESIGN.md).
-const ConsentNew = lazyPage(() => import("./pages/ConsentNew"));
-const ConsentProposal = lazyPage(() => import("./pages/ConsentProposal"));
 const Decision = lazyPage(() => import("./pages/Decision"));
 const OrgDraft = lazyPage(() => import("./pages/OrgDraft"));
 const Propose = lazyPage(() => import("./pages/Propose"));
@@ -565,9 +562,9 @@ function Router() {
           /profile/characters precedes /profile/:handle — wouter takes the first
           match, and a :id above the list would swallow it. */}
       <Route path="/governance/decisions" component={Decisions} />
-      {/* The form before :id, for the same reason. */}
-      <Route path="/governance/consent/new" component={ConsentNew} />
-      <Route path="/governance/consent/:id" component={ConsentProposal} />
+      {/* Consent between meetings, a kind of decision: Decisions draws it from its own chunk (pages/Decisions.tsx).
+          /governance/consent/new is the form; proposal ids start "cp". */}
+      <Route path="/governance/consent/:id" component={Decisions} />
       {/* One org chart draft, before and after, with its revisions and the acts its decide answer allows. */}
       <Route path="/governance/decisions/drafts/:draftId" component={OrgDraft} />
       {/* One change request, before :id for the same reason. The bare list address goes to its section. */}
