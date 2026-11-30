@@ -84,8 +84,9 @@ export const TRANSCRIBE_WORDS = {
   busy: "A few recordings are being written down already. Try again in a moment.",
   tooLong: `Only takes up to ${VOICE_NOTE_MAX_SECONDS / 60} minutes can be written down.`,
   heardNothing: "The service heard no words in this recording. Type what you said, or record again.",
-  /** The recording held no sound at all (server/lib/voiceTranscription.ts, silenceGate): nothing was sent to a service. */
+  /** The dictation door is for a signed-in person (VOICE_DICTATE_PATH). */
   signIn: "Sign in to have your words written down.",
+  /** The recording held no sound at all (server/lib/voiceTranscription.ts SILENT_MAX_DB): nothing was sent to a service. */
   noSound: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again.",
 } as const;
 

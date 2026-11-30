@@ -36,9 +36,7 @@ import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 import { DictationDoorContext } from "@/components/form/dictation";
-
-/** The voice buttons' server take, fetched only when a button finds the speech engine silent (components/form/dictation.ts). */
-const ServerDictationLazy = lazy(() => import("./ServerDictation"));
+import { autoWriteDown, useServerWritesDown } from "./voiceWriteDownStore";
 
 interface ClipsContext {
   voice: VoiceState;
@@ -60,10 +58,10 @@ const Clips = createContext<ClipsContext | null>(null);
 const More = VoiceStepMoreLazy;
 
 export function VoiceClipsProvider({ voice, setVoice, limits = DEFAULT_CLIP_LIMITS, link, aiLineAt, children }: Omit<ClipsContext, "limits"> & { limits?: VoiceClipLimits; children: ReactNode }) {
-  // Every voice button inside the application may fall back to this same door when the browser's speech service is silent (components/form/dictation.ts).
+  // Every voice button inside the application records for this same door, the applicant's switch honoured (components/form/dictation.ts).
   return (
     <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>
-      <DictationDoorContext.Provider value={{ link, Recorder: ServerDictationLazy }}>{children}</DictationDoorContext.Provider>
+      <DictationDoorContext.Provider value={{ link, allowed: autoWriteDown }}>{children}</DictationDoorContext.Provider>
     </Clips.Provider>
   );
 }
@@ -80,12 +78,14 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
   const ctx = useContext(Clips);
   const { t } = useLingui();
   const [support] = useState(voiceSupport);
+  // The server writes the clip down: no browser engine on the same microphone while it records.
+  const serverWrites = useServerWritesDown();
   const recorder = useVoiceRecorder((take) => {
     if (!ctx) return;
     if (take.words) onWords(take.words);
     // A new clip joins the ones already beside this answer (the lead, 28 Nov 2026); none is replaced.
     ctx.setVoice((v) => ({ ...v, clips: [...v.clips, { field, blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }] }));
-  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds);
+  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds, { words: !serverWrites });
   if (!ctx || !support.record || ctx.limits.max <= 0 || !isClipField(field)) return null;
 
   const mine = ctx.voice.clips.filter((c) => c.field === field);

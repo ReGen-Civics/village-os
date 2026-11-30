@@ -231,6 +231,24 @@ describe("the words heard while it records", () => {
     expect(takes).toHaveLength(1);
   });
 
+  it("asks no browser engine while the server writes the take down, even when the page learns that after its first draw (30 Nov 2026)", async () => {
+    (window as any).webkitSpeechRecognition = FakeSpeech;
+    const takes: FinishedTake[] = [];
+    const hook = renderHook(({ words }) => useVoiceRecorder((t) => takes.push(t), undefined, { words }), { initialProps: { words: true } });
+    // The page has just learned the server writes takes down.
+    hook.rerender({ words: false });
+    await act(async () => hook.result.current.start());
+    expect(engines).toHaveLength(0);
+    expect(hook.result.current.noWords).toBe(false);
+    await act(async () => hook.result.current.stop());
+    expect(takes).toHaveLength(1);
+    // CONTROL: with the engine wanted again, the next take asks it.
+    hook.rerender({ words: true });
+    await act(async () => hook.result.current.start());
+    expect(engines).toHaveLength(1);
+    await act(async () => hook.result.current.stop());
+  });
+
   it("gives the microphone back to the recording when the engine would mute it", async () => {
     (window as any).webkitSpeechRecognition = FakeSpeech;
     const { takes, hook } = recorder();

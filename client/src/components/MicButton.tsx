@@ -8,27 +8,34 @@
  * (Firefox, some webviews) the button renders nothing and typing works as it
  * always did — a mic that cannot listen must not be shown.
  *
- * WHEN THE ENGINE IS SILENT (Rye, 30 Nov 2026, components/form/dictation.ts). Opera, and Chromium builds without
- * Google's speech service, ship the API with nothing behind it: the engine ends at once with no error. The button
- * notices (it ended without ever starting to listen, or refused for want of its service) and remembers it for the
- * page. Inside the application it then records and has the village's server write the words down through the same
- * door as a clip (voice/ServerDictation.tsx, which the door's page fetches only then); anywhere else it says in plain words that the
- * browser's speech service did not answer.
+ * THE SERVER FIRST (Rye, 30 Nov 2026: "get this working in every place"; components/form/dictation.ts). Wherever the
+ * village writes recordings down, the button records and the server writes the words down: the application's own door
+ * inside the application (its link, the applicant's switch), and the dictation door for a signed-in person anywhere
+ * (voice/ServerDictation.tsx, fetched on the first press). No browser engine runs during such a take. Only where the
+ * server cannot does the button ask the browser's engine, as below; an engine with no service behind it (Opera, a
+ * Chromium without Google's) ends at once with no error, which the button notices, remembers for the page, and says.
  *
- * WHERE THE SOUND GOES. This village's server never receives the audio, only
- * the text the person keeps. But the BROWSER'S speech service does the
- * transcription, and in most browsers that is a cloud service: Chrome and
+ * WHERE THE SOUND GOES. On the server-first path the recording goes to this
+ * village's server, which has the transcription service an admin chose write it
+ * down (Groq, OpenAI, or the server's own Whisper) and keeps nothing; the first
+ * such recording on a page says so. On the engine path below, this village's
+ * server never receives the audio, only the text the person keeps. There the
+ * BROWSER'S speech service does the transcription, and in most browsers that is
+ * a cloud service: Chrome and
  * Android send the audio to Google, Safari to Apple (on-device for some
  * languages), Edge to Microsoft. Never describe this button as private or
  * say the speech is "sent nowhere"; say the browser's speech service turns it
  * into text.
  */
-import { Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Mic, Square } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
-import { DictationDoorContext, engineSilent, markEngineSilent, onEngineSilent, serviceMissing } from "@/components/form/dictation";
+import { APPLICATION_WORDS_PATH, DictationDoorContext, PERSON_WORDS_PATH, canRecord, engineSilent, markEngineSilent, onEngineSilent, serverWritesDown, serviceMissing, signInToken } from "@/components/form/dictation";
 import type { ServerDictationState } from "@/components/voice/ServerDictation";
+
+/** The server take, fetched on the first press where the server writes words down. */
+const ServerDictation = lazy(() => import("@/components/voice/ServerDictation"));
 
 const SR: any =
   typeof window !== "undefined"
@@ -150,13 +157,29 @@ export default function MicButton({
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
-  // THE SERVER'S DOOR, where the page has one (components/form/dictation.ts), used once the engine is found silent.
+  // THE SERVER'S DOOR (components/form/dictation.ts): the application's inside the application, else a signed-in
+  // person's. Asked once a page whether it writes words down; until it answers, the browser's engine is what there is.
   const door = useContext(DictationDoorContext);
+  const token = door ? null : signInToken();
+  const path = door ? APPLICATION_WORDS_PATH : token ? PERSON_WORDS_PATH : null;
+  const [serverOn, setServerOn] = useState(false);
+  useEffect(() => {
+    if (!path) return setServerOn(false);
+    let live = true;
+    void serverWritesDown(path, token).then((on) => {
+      if (live) setServerOn(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, [path, token]);
+  const [recordable] = useState(canRecord);
+  const serverFirst = Boolean(path) && serverOn && recordable;
   const silent = useSyncExternalStore(onEngineSilent, engineSilent, () => false);
   const [go, setGo] = useState(0);
   const [halt, setHalt] = useState(0);
   const [server, setServer] = useState<ServerDictationState>({ recording: false, said: null, why: null });
-  const [serverFirst, setServerFirst] = useState(false);
+  const [serverTold, setServerTold] = useState(false);
   const recording = server.recording;
 
   // Leaving the page must release the microphone.
@@ -182,10 +205,10 @@ export default function MicButton({
     return () => window.clearTimeout(hide);
   }, [firstUse]);
   useEffect(() => {
-    if (!serverFirst) return;
-    const hide = window.setTimeout(() => setServerFirst(false), FIRST_USE_MS);
+    if (!serverTold) return;
+    const hide = window.setTimeout(() => setServerTold(false), FIRST_USE_MS);
     return () => window.clearTimeout(hide);
-  }, [serverFirst]);
+  }, [serverTold]);
 
   useEffect(() => {
     if (!busy) return;
@@ -195,7 +218,8 @@ export default function MicButton({
     return () => window.clearInterval(tick);
   }, [busy]);
 
-  if (!SR || !policyAllowsMic()) return null;
+  // No way to listen at all (no engine and no server door here), or the page's policy denies the microphone: no button.
+  if (!policyAllowsMic() || (!SR && !serverFirst)) return null;
 
   const stop = () => {
     recRef.current?.stop?.();
@@ -208,18 +232,18 @@ export default function MicButton({
     setGo((n) => n + 1);
   };
 
-  // The engine did not answer: every box on the page stops asking it, and this one records for the server where it can.
+  // The engine did not answer: every box on the page stops asking it, and says so.
   const engineFailed = () => {
     markEngineSilent();
-    if (door) recordForServer();
-    else setProblem("silent");
+    setProblem("silent");
   };
 
   const press = () => {
     if (recording) return setHalt((n) => n + 1);
     if (listening) return stop();
-    if (silent && door) return recordForServer();
-    if (silent) return setProblem("silent");
+    // The server first, wherever it writes words down and (inside the application) the applicant left the switch on.
+    if (serverFirst && (door?.allowed?.() ?? true)) return recordForServer();
+    if (!SR || silent) return setProblem("silent");
     start();
   };
 
@@ -355,20 +379,22 @@ export default function MicButton({
             <span className="sr-only">{t({ message: "Listening. Press stop or Escape when you are done.", context: "mic button, while recording" })}</span>
             <span aria-hidden="true">{clockOf(seconds)}</span>
           </span>
-          {(recording ? serverFirst : firstUse) ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
+          {(recording ? serverTold : firstUse) ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
         </span>
       )}
-      {door && silent ? (
+      {path && go > 0 ? (
         <Suspense fallback={null}>
-          <door.Recorder
-            link={door.link}
+          <ServerDictation
+            path={path}
+            link={door?.link}
+            token={token}
             go={go}
             halt={halt}
             onText={(words) => onTextRef.current(words)}
             onState={setServer}
             onRecording={() => {
               onListen?.();
-              setServerFirst(!serverToldThisPage);
+              setServerTold(!serverToldThisPage);
               serverToldThisPage = true;
             }}
           />
