@@ -471,18 +471,22 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("GET", `/api/application-status/${id}?token=nope`)).status).toBe(404);
   });
 
-  it("WITHDRAW (the lead): the applicant's own quiet act, by their link; no letter goes, and it closes once", async () => {
+  it("WITHDRAW (the lead): the applicant's own act, by their link; one receipt letter goes, and it closes once", async () => {
     const id = await confirmed("withdraw@example.test");
     state.fresh.length = 0;
     const out = await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {});
     expect(out.status, out.text).toBe(200);
-    expect(state.fresh).toEqual([]);
+    // The one-line receipt (the lead, 30 Nov 2026), to the address, under its own key.
+    expect(state.fresh.map((m) => [m.idempotencyKey, m.to.email, m.subject])).toEqual([[`open-proposal:${id}:update:withdrawn`, "withdraw@example.test", "You withdrew your proposal"]]);
+    expect(state.fresh[0].text).toContain("is withdrawn. Nothing more is needed from you");
     expect(String((await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]))[0].status)).toBe("withdrawn");
     const page = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(page.body.status.outcome).toBe("withdrawn");
     // Again: nothing more happens. CONTROL: a wrong token is the 404 a stranger gets.
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {})).status).toBe(409);
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=nope`, {})).status).toBe(404);
+    // CONTROL: the second press and the stranger send no second receipt.
+    expect(state.fresh).toHaveLength(1);
   });
 
   it("THE TEAM'S REFERENCES (the lead): claim one, the standard questions, mark it done; the applicant sees only reached or not", async () => {

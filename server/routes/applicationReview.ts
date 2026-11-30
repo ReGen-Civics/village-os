@@ -136,7 +136,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   });
 
   // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────
-  /* By the emailed link, or signed in as the applicant. Quiet: no letter goes. */
+  /* By the emailed link, or signed in as the applicant. One receipt letter goes (the lead, 30 Nov 2026). */
   app.post("/api/application-status/:ref/withdraw", async (req, res) => {
     const ref = refOf(req);
     const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";

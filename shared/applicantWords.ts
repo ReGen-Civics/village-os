@@ -82,6 +82,9 @@ export interface ApplicantMessages {
     /** A shortlisted applicant is asked for references (shared/applicantOnboarding.ts). The form is on their status page. */
     referencesTitle: string;
     references(roles: string): string;
+    /** The receipt when the applicant withdraws from their page (the lead, 30 Nov 2026). */
+    withdrawnTitle: string;
+    withdrawn(roles: string): string;
   };
 
   /** THE INVITATION (our review said yes): the conversations in order, from the role's own list. */
@@ -491,6 +494,8 @@ const en: ApplicantMessages = {
     notInvited: (roles) => `Thank you for applying to hold ${roles}. We have found someone more closely matched to this role. We encourage you to explore quests, and we'd love to stay in touch.`,
     referencesTitle: "Next up: your references",
     references: (roles) => `You're on our shortlist for ${roles}, and next up are your references. Add people connected with this work, ideally people who could become allies or partners of the village. For each one we need their email, plus a WhatsApp number, a US phone number or a Signal number. Add them on your page, and let them know we'll be in touch.`,
+    withdrawnTitle: "You withdrew your proposal",
+    withdrawn: (roles) => `Your proposal to hold ${roles} is withdrawn. Nothing more is needed from you, and thank you for thinking of us.`,
   },
 
   invite: {
@@ -875,6 +880,8 @@ const es: ApplicantMessages = {
     notInvited: (roles) => `Gracias por postularse para ocupar ${roles}. Encontramos a alguien que encaja más de cerca con este rol. Le animamos a explorar misiones, y nos encantaría seguir en contacto.`, // needs-native-review: new words, 16 Nov 2026
     referencesTitle: "Lo que sigue: sus referencias", // needs-native-review: the voice pass, 27 Nov 2026
     references: (roles) => `Está en nuestra lista corta para ${roles}, y lo que sigue son sus referencias. Agregue a personas vinculadas con este trabajo, idealmente personas que podrían ser aliadas o socias de la aldea. De cada una necesitamos su correo, y además un número de WhatsApp, un teléfono de EE. UU. o un número de Signal. Agréguelas en su página, y avíseles que nos pondremos en contacto.`, // needs-native-review: the voice pass, 27 Nov 2026
+    withdrawnTitle: "Retiró su propuesta", // needs-native-review: the withdrawal receipt, 30 Nov 2026
+    withdrawn: (roles) => `Su propuesta para ocupar ${roles} quedó retirada. No hace falta nada más de su parte, y gracias por pensar en nosotros.`, // needs-native-review: the withdrawal receipt, 30 Nov 2026
   },
 
   // needs-native-review: the invitation and the not-invited letter
