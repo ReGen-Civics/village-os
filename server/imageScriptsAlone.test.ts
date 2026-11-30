@@ -47,7 +47,10 @@ function loadAlone(name: string, text: string): { ok: boolean; stderr: string } 
   fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "dir");
   const file = path.join(dir, "scripts", path.basename(name));
   fs.writeFileSync(file, text);
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(new URL(`file://${file}`).href)});`], {
+  // A loader file beside it with one static import: the script loads as the image would load it, and runs no main.
+  const loader = path.join(dir, "load.mjs");
+  fs.writeFileSync(loader, `import "./scripts/${path.basename(name)}";\n`);
+  const r = spawnSync(process.execPath, [loader], {
     cwd: dir,
     encoding: "utf8",
     timeout: 60_000,
