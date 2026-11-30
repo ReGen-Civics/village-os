@@ -1,6 +1,7 @@
 /**
  * THE DOCK'S OWN PIECES (GuideDock.tsx draws them): a change the guide
- * prepared for the page's Save, a change she drafted for the review page, the
+ * prepared for the page's Save, a change she drafted for the review page, her
+ * advice on a setting a person changes by hand, the
  * choice between the village's guide and Sera, what the launch and organizing
  * guides say they read, and her face. (How an address in a reply is drawn is
  * ./replyLinks.tsx.)
@@ -15,7 +16,7 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { HelperFiled, HelperFiling, HelperProposal, HelperProvider } from "@shared/adminHelper";
+import type { HelperAdvice, HelperFiled, HelperFiling, HelperPress, HelperProposal, HelperProvider } from "@shared/adminHelper";
 import { GARDEN_GUIDE_URL } from "@shared/gardenArt";
 import type { GuideConsulted } from "../adminHelperApi";
 import { proposalHref, secondaryBtn, type ProposalState } from "../helperPieces";
@@ -181,6 +182,144 @@ export function FilingCard({
             </button>
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * HER ADVICE ON ONE SETTING (the founder, 27 Nov 2026: she may advise and
+ * suggest on money, pay, votes and signatures; the act stays a person's).
+ * What the setting holds now, the value she would set when the server kept
+ * one, and her reason. It prepares nothing: there is no apply, no save and
+ * nothing waiting, and the one control takes the person to the setting's own
+ * place, reached from its key the way a prepared change's is. Every field but
+ * the reason and the value was read by the server from the setting itself
+ * (shared/adminHelper.ts, `buildAdvice`). The reason is the model's text, so
+ * it is drawn as plain words and never as a link.
+ *
+ * NO VALUE OF HERS FOR SOME SETTINGS, and the server decides which
+ * (`advice.yours`): her own switches, the agents' settings and free text about
+ * money. For free text the card says in one line that the value is the
+ * person's to type, so the place a value would stand does not look broken.
+ * For her own switches and the agents' settings the closing line already says
+ * the change is the person's, and nothing is added.
+ */
+export function AdviceCard({
+  advice,
+  words,
+  card,
+}: {
+  advice: HelperAdvice;
+  words: DockWords["advice"];
+  /** The prepared change's own words for what a setting holds, an empty value, and the way to its place. */
+  card: Pick<DockWords["card"], "now" | "blank" | "open">;
+}) {
+  const href = proposalHref(advice);
+  return (
+    <div data-testid="guide-advice" className="mt-2 rounded-xl border border-border bg-card p-3 text-sm">
+      <p className="text-xs uppercase tracking-wider text-muted-foreground">{words.eyebrow}</p>
+      <p className="mt-1 break-words font-semibold text-foreground">{advice.label}</p>
+      <p className="text-xs text-muted-foreground">{advice.category}</p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-muted-foreground">{card.now}</dt>
+        <dd className="break-words font-mono text-foreground">{advice.now || card.blank}</dd>
+        {advice.suggested !== null && (
+          <>
+            <dt className="text-muted-foreground">{words.wouldSet}</dt>
+            <dd className="break-words font-mono font-semibold text-foreground">{advice.suggested || card.blank}</dd>
+          </>
+        )}
+      </dl>
+      {(advice.yours === "address" || advice.yours === "text") && (
+        <p className="mt-2 text-foreground" data-testid="guide-advice-yours">
+          {advice.yours === "address" ? words.address : words.text}
+        </p>
+      )}
+      {advice.why && <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{advice.why}</p>}
+      <p className="mt-2 text-foreground">{words.nothing}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <a
+          href={href}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            goTo(href);
+          }}
+          className={secondaryBtn}
+        >
+          {card.open}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+/** An address inside this app: one leading slash, and never a second or a backslash, which a browser reads as another host. */
+const inApp = (href: string): boolean => /^\/(?![/\\])[^\\]*$/.test(href);
+
+/**
+ * A PRESS THAT IS YOURS ALONE, said before you press it (the overseer, 28 Nov
+ * 2026). She named an act a person presses, and the server answered with what
+ * that press does (server/lib/guidePress.ts). The lines under "What it moves"
+ * are the Ledger's, read by the server from the village's own records: the
+ * fact, the amount, where it goes. They are drawn as plain words, exactly as
+ * they came, ABOVE the way to the control, so they are read before the press.
+ * A line's `about` (a draft's title) is somebody's typed text: it stands
+ * beside the sentence as a label and is never a link.
+ *
+ * Nothing here presses anything. The one control is a link to the act's own
+ * place, and it is drawn only for an address inside this app.
+ */
+export function PressCard({
+  press,
+  words,
+  card,
+}: {
+  press: HelperPress;
+  words: DockWords["press"];
+  /** The prepared change's own words for the way to a control's place. */
+  card: Pick<DockWords["card"], "open">;
+}) {
+  const href = inApp(press.href) ? press.href : null;
+  return (
+    <div data-testid="guide-press" className="mt-2 rounded-xl border border-border bg-card p-3 text-sm">
+      <p className="text-xs uppercase tracking-wider text-muted-foreground">{words.eyebrow}</p>
+      <p className="mt-1 break-words font-semibold text-foreground">{press.title}</p>
+      {press.consequence.length > 0 && (
+        <div className="mt-2" data-testid="guide-press-consequence">
+          <p className="text-xs text-muted-foreground">{words.moves}</p>
+          <ul className="mt-1 space-y-2">
+            {press.consequence.map((c, i) => (
+              <li key={i} className="break-words text-foreground">
+                {c.about && <span className="block text-xs text-muted-foreground">{c.about}</span>}
+                {c.line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {press.tells && (
+        <div className="mt-2" data-testid="guide-press-tells">
+          <p className="text-xs text-muted-foreground">{words.tells}</p>
+          <p className="mt-1 break-words text-foreground">{press.tells}</p>
+        </div>
+      )}
+      <p className="mt-2 text-foreground">{words.nothing}</p>
+      {href && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a
+            href={href}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              goTo(href);
+            }}
+            className={secondaryBtn}
+          >
+            {card.open}
+          </a>
+        </div>
       )}
     </div>
   );

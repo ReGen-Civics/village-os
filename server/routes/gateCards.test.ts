@@ -419,6 +419,44 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(Object.values(read.body.lastStep).every((v) => typeof v === "string")).toBe(true);
   });
 
+  it("WRITE TO <NAME> (the lead, 30 Nov 2026): a holder writes in their own words, the post office sends it once, and the story says who wrote, never what", async () => {
+    const id = await confirmed("gc-write@example.test", "Wren Write");
+    const write = (body: unknown, as: string | null) => call("POST", `/api/governance/applications/${id}/write`, body, as);
+    const letter = { subject: "A question about your proposal", body: "PRIVATE-LETTER-WORDS Could you say more about the books?", nonce: "nonce-write-0001" };
+    state.sent.length = 0;
+    // Who may: the power to fill roles here (or the welcoming role). A reader of the desk who holds neither may not; nor a stranger, nor an agent.
+    expect((await write(letter, MOD.id)).status).toBe(403);
+    expect((await write(letter, OUTSIDER.id)).status).toBe(403);
+    expect((await write(letter, AGENT.id)).status).toBe(403);
+    expect((await write(letter, null)).status).toBe(401);
+    expect(state.sent).toEqual([]);
+    // A press that is not a letter says which part is missing, and sends nothing.
+    expect((await write({ ...letter, subject: "" }, FOUNDER.id)).body.error).toBe("subject");
+    expect((await write({ ...letter, body: " " }, FOUNDER.id)).body.error).toBe("body");
+    expect((await write({ ...letter, nonce: "x" }, FOUNDER.id)).body.error).toBe("nonce");
+    expect(state.sent).toEqual([]);
+
+    const out = await write(letter, FOUNDER.id);
+    expect(out.status, JSON.stringify(out.body)).toBe(200);
+    expect(out.body).toMatchObject({ success: true, again: false });
+    expect(state.sent).toHaveLength(1);
+    const mail = state.sent[0];
+    expect(mail.idempotencyKey).toBe(`open-proposal:${id}:personal:nonce-write-0001`);
+    expect(mail.to.email).toBe("gc-write@example.test");
+    expect(mail.subject).toBe("A question about your proposal");
+    expect(mail.text).toContain("Could you say more about the books?");
+    expect(mail.text).toContain("Fern");
+    // The same letter pressed again is written once: the same key, so the post office sends nothing twice.
+    const again = await write(letter, FOUNDER.id);
+    expect(again.body).toMatchObject({ again: true });
+    expect(state.sent.map((m) => m.idempotencyKey)).toEqual([mail.idempotencyKey, mail.idempotencyKey]);
+    expect(await q("SELECT kind, subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'wrote'", [id])).toEqual([{ kind: "wrote", subject: "nonce-write-0001", actor_user_id: FOUNDER.id, detail_json: null }]);
+
+    const story = (await timeline(id, MOD.id)).body.timeline;
+    expect(story.entries.find((e: any) => e.event === "wrote_letter")).toMatchObject({ actor: "person", by: "Fern" });
+    expect(JSON.stringify(story)).not.toContain("PRIVATE-LETTER-WORDS");
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);

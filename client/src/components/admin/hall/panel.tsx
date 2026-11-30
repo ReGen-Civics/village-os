@@ -17,9 +17,9 @@ import HallCountLine from "./HallCountLine";
 import { useHallArrangement } from "./HallArrangement";
 
 /** The review list in the Hall: arranged in the Hall's groups, with its Next card, on the Waiting view. */
-function HallList({ view }: { view: string }) {
+function HallList({ view, base }: { view: string; base: string }) {
   const arrange = useHallArrangement();
-  return <AdminReviewBody base={HALL_BASE} inPlace arrange={view === "waiting" ? arrange : undefined} />;
+  return <AdminReviewBody base={base} inPlace arrange={view === "waiting" ? arrange : undefined} />;
 }
 
 /** The Hall's views that are a page beside Admin, whole, as the outside pages' table names them. */
@@ -34,13 +34,22 @@ export function Rail({ view, onOpenView }: { view: string | null; onOpenView: Pl
   return <HallRail view={view} onOpenView={onOpenView} />;
 }
 
-export function View({ view, params, onOpenView }: PlaceViewProps) {
+/**
+ * The review views, drawn at `base`: the Hall's own address, or the Fire's once it holds them (6B step 4, Rye 29 Nov
+ * 2026: "the Fire weaves in everything that's in the Hall right now"). The same list, rail and pages in both, so the
+ * weave changes where they live and nothing of what they do.
+ */
+export function ReviewView({ view, params, onOpenView, base }: Pick<PlaceViewProps, "view" | "params" | "onOpenView"> & { base: string }) {
   if (view === "page") return <OutsidePageView params={params} />;
   if (PAGE_OF_VIEW[view]) return <OutsidePageView page={PAGE_OF_VIEW[view]} />;
   return (
     <HallFrame rail={<Rail view={view} onOpenView={onOpenView} />}>
       {view === "waiting" ? <HallCountLine /> : null}
-      <HallList view={view} />
+      <HallList view={view} base={base} />
     </HallFrame>
   );
+}
+
+export function View({ view, params, onOpenView }: PlaceViewProps) {
+  return <ReviewView view={view} params={params} onOpenView={onOpenView} base={HALL_BASE} />;
 }

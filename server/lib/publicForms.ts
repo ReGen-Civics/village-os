@@ -57,6 +57,7 @@ import { MEMBER_BATCH_PREFIX, VISITOR_BATCH_PREFIX, openIdeas, withIdeaLock } fr
 import { villageId } from "./economy";
 import { containsEmail, countDrop, type DropReason } from "./externalProposals";
 import { proposeQuest, type ProposeQuestResult } from "./questProposals";
+import { stampIntake } from "../../shared/proposalIntake";
 import { alignSigning, judgeSigning, sealLetter, type SigningAlignment, type SigningRefusal } from "./membershipLetter";
 
 export { ideasProposedBy } from "../repos/questProposals";
@@ -206,13 +207,20 @@ export async function proposeQuestFromSubmission(pool: Pool, entry: SubmissionEn
  * how. `letter` is what the village's inputs are now; a member's signing that
  * drew another version is `refused`, and nothing is written. Without `letter`
  * a member's signing is refused too, because nothing could say what they read.
+ *
+ * `senderInside` is the server's reading of the sender: signed in AND holding the
+ * village's membership. It becomes `data.intake.from` on a business proposal, which
+ * the Gate reads (every proposal goes to the Gate, members included); the request cannot set it.
  */
 export async function landPublicSubmission(
   submissionsRepo: { insert(entry: any, alsoInTransaction?: (conn: PoolConnection) => Promise<void>): Promise<unknown> },
   pool: Pool,
   entry: SubmissionEntry,
   letter?: LetterSource,
+  senderInside = false,
 ): Promise<{ proposal: IdeaOutcome | null; refused?: SigningRefusal; aligned?: SigningAlignment }> {
+  // A business proposal carries the server's fact of whether its sender was inside the village (shared/proposalIntake.ts).
+  entry.data = stampIntake(entry.type, entry.data, senderInside);
   const judged = judgeSigning(entry, letter ?? null);
   if ("refused" in judged) return { proposal: null, refused: judged.refused };
   if (judged.align) {

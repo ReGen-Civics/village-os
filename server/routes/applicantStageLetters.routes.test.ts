@@ -425,7 +425,12 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
     const s = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(s.status, s.text).toBe(200);
-    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: LINK.ops }] });
+    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: expect.stringMatching(/\?name=/) }] });
+    // FILLED IN FOR THEM (the lead, 30 Nov 2026): the role's own link, with the applicant's name, address and proposal.
+    const filled = new URL(s.body.status.bookNow.links[0].url);
+    expect(`${filled.origin}${filled.pathname}`).toBe(LINK.ops);
+    expect(filled.searchParams.get("email")).toBe("button@example.test");
+    expect(filled.searchParams.get("ref")).toBe(id);
     // CONTROL: with no short label the full name stands, still with no person.
     await variable("org.role_short_labels", "");
     try {
@@ -466,18 +471,42 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("GET", `/api/application-status/${id}?token=nope`)).status).toBe(404);
   });
 
-  it("WITHDRAW (the lead): the applicant's own quiet act, by their link; no letter goes, and it closes once", async () => {
+  it("WITHDRAW (the lead): the applicant's own act, by their link; one receipt letter goes, and it closes once", async () => {
     const id = await confirmed("withdraw@example.test");
     state.fresh.length = 0;
     const out = await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {});
     expect(out.status, out.text).toBe(200);
-    expect(state.fresh).toEqual([]);
+    // The one-line receipt (the lead, 30 Nov 2026), to the address, under its own key.
+    expect(state.fresh.map((m) => [m.idempotencyKey, m.to.email, m.subject])).toEqual([[`open-proposal:${id}:update:withdrawn`, "withdraw@example.test", "You withdrew your proposal"]]);
+    expect(state.fresh[0].text).toContain("is withdrawn. Nothing more is needed from you");
     expect(String((await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]))[0].status)).toBe("withdrawn");
     const page = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(page.body.status.outcome).toBe("withdrawn");
     // Again: nothing more happens. CONTROL: a wrong token is the 404 a stranger gets.
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {})).status).toBe(409);
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=nope`, {})).status).toBe(404);
+    // CONTROL: the second press and the stranger send no second receipt.
+    expect(state.fresh).toHaveLength(1);
+  });
+
+  it("SEND ME MY LINK AGAIN (the lead, 30 Nov 2026): a fresh page link to the address on file only, and the same answer for an address with none", async () => {
+    const id = await confirmed("link-again@example.test");
+    state.fresh.length = 0;
+    const known = await call("POST", "/api/application-status/link-again", { email: "Link-Again@example.test" });
+    const stranger = await call("POST", "/api/application-status/link-again", { email: "nobody-here@example.test" });
+    // The same answer either way, given before any letter is written.
+    expect([known.status, stranger.status]).toEqual([200, 200]);
+    expect(known.body).toEqual(stranger.body);
+    // The letter goes out after the answer: wait for it.
+    for (let i = 0; i < 50 && state.fresh.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(state.fresh.map((m) => [m.to.email, m.subject])).toEqual([["link-again@example.test", "The link to your proposal's page"]]);
+    // The link in it opens the page.
+    const link = new URL(/(https:\/\/\S+\/application-status\/\S+)/.exec(state.fresh[0].text)![1]);
+    expect(link.pathname).toBe(`/application-status/${id}`);
+    expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(link.searchParams.get("token") as string)}`)).status).toBe(200);
+    // CONTROL: an address that is not one is refused for its shape alone.
+    expect((await call("POST", "/api/application-status/link-again", { email: "not an address" })).status).toBe(400);
   });
 
   it("THE TEAM'S REFERENCES (the lead): claim one, the standard questions, mark it done; the applicant sees only reached or not", async () => {

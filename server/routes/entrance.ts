@@ -51,6 +51,8 @@ import { entryLook, markEntryInvited, markEntryVerified, type EntryLook } from "
 import { makeInvite } from "./invites";
 import { registerVisitor } from "./visitorProfile";
 import { deleteVisitorAt, latestVerifiedEntry } from "../repos/portalVisitors";
+import { draftByTokenHash } from "../repos/applicationDrafts";
+import { DRAFT_KEEP_MS, isDraftToken } from "../../shared/applicationDrafts";
 import { INVITE_DAYS, invitePath } from "../lib/invites";
 import { deletePortalEntriesFor, insertPortalEntry, insertPortalView, journeysFor, listPortalEntries, markPortalSync, portalEmailsFor, portalEntryById, portalEntryExists, setUpdatesAnswer, sweepPortalViews, unsyncedOptedIn, viewsFor } from "../repos/portalEntries";
 import { brevoOn, removeFromBrevo, syncToBrevo, type BrevoDeps } from "../lib/portalSync";
@@ -429,6 +431,47 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     if (!pass) return res.status(400).json({ error: "pass_invalid", message: "This invitation link has run out or is not ours. Enter the portal, or ask your host for a new one." });
     res.setHeader("Set-Cookie", eventPassCookieHeader(value, pass.exp, now(), secureOf(req)));
     res.json({ ok: true, eventId: pass.eventId });
+  });
+
+  // A saved application's private resume link, opened on another device (the lead, 30 Nov 2026): the link passes the
+  // entrance by its token, the way the confirm and status links do. Its holder already entered once to save, with the
+  // name and address the draft keeps, so the device is let in under that address: their newest verified entry when
+  // there is one, else one entry made now from the draft's own name and address. A token that is not a live draft's,
+  // or a draft with no address, opens nothing and says the same thing either way.
+  app.post("/api/entrance/resume-pass", async (req, res) => {
+    if (await deps.overLimit(`entrance-resume:${ipBucket(deps.clientIp(req))}`, 30, 60 * 60 * 1000)) {
+      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+    }
+    const token = req.body?.token;
+    const gone = () => res.status(400).json({ error: "pass_invalid", message: "This link has run out or is not ours. Enter the portal to start again." });
+    if (!isDraftToken(token)) return gone();
+    const draft = await draftByTokenHash(deps.getPool(), crypto.createHash("sha256").update(token).digest("hex"));
+    if (!draft || !draft.email || now() - draft.updatedAt.getTime() > DRAFT_KEEP_MS) return gone();
+    const known = await latestVerifiedEntry(deps.getPool(), emailKeyOf(draft.email));
+    let id = known?.id ?? null;
+    if (!id) {
+      id = `pe-${crypto.randomBytes(10).toString("hex")}`;
+      const name = typeof draft.body?.name === "string" && draft.body.name.trim() ? draft.body.name.trim().slice(0, 120) : draft.email.split("@")[0].slice(0, 120);
+      await insertPortalEntry(deps.getPool(), {
+        id,
+        name,
+        email: draft.email,
+        emailKey: emailKeyOf(draft.email),
+        whatsapp: null,
+        link: null,
+        consentWords: "Came back by the private link to a saved application.",
+        nextPath: "/propose-a-role",
+        locale: null,
+        human: "resume_link",
+        isTest: false,
+        at: new Date(now()),
+        interest: null,
+        codeRequired: false,
+        verifiedAt: null,
+      });
+    }
+    res.setHeader("Set-Cookie", entryCookieHeader(signEntry(deps.secret, id, now()), secureOf(req)));
+    res.json({ ok: true });
   });
 
   // ── The admin half ────────────────────────────────────────────────────────

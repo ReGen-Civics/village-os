@@ -98,7 +98,7 @@ const answerPlace = () => {
   fireEvent.change(document.querySelector('[data-place-question="experienceYears"] input[type=range]') as HTMLElement, { target: { value: "5" } });
   fireEvent.click(document.querySelector('[data-place-question="wouldLive"] input[value="yes"]') as HTMLElement);
 };
-const send = () => fireEvent.click(screen.getByRole("button", { name: /Send proposal/ }));
+const send = () => fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
 
 describe("every field in the Work With Us spec reaches the page", () => {
   it("renders a distinct marker typed into each field a visitor sees", async () => {
@@ -334,7 +334,7 @@ describe("set up for a venture", () => {
   });
 
   it("CONTROL: another kind in the query is not a venture", async () => {
-    window.history.replaceState(null, "", "/work-with-us?kind=partner");
+    window.history.replaceState(null, "", "/work-with-us?kind=quest");
     render(<WorkWithUs />);
     expect(await screen.findByRole("heading", { level: 1, name: "Build and grow alongside Willowbrook" })).toBeTruthy();
   });
@@ -359,5 +359,66 @@ describe("the three questions on every proposal (the lead, 30 Nov 2026)", () => 
     const data = (sent.calls[0] as unknown[])[1];
     expect(data).toMatchObject({ location: { choice: "nearby", place: "Uvita, Costa Rica" }, experienceYears: 5, wouldLive: "yes" });
     expect(data).not.toHaveProperty("place");
+  });
+});
+
+describe("the one intake for business with the village (Rye, 30 Nov 2026)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/work-with-us"));
+
+  it("asks what is being proposed, with the three kinds and the page's own kind marked", async () => {
+    window.history.replaceState(null, "", "/work-with-us");
+    render(<WorkWithUs />);
+    const kinds = await waitFor(() => {
+      const found = Array.from(document.querySelectorAll("[data-kind-chooser] a[data-kind]"));
+      expect(found).toHaveLength(3);
+      return found;
+    });
+    expect(kinds.map((a) => [a.getAttribute("data-kind"), a.getAttribute("href")])).toEqual([
+      ["venture", "/work-with-us?kind=venture"],
+      ["partner", "/work-with-us?kind=partner"],
+      ["offer", "/work-with-us"],
+    ]);
+    expect(kinds.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("data-kind"))).toEqual(["offer"]);
+  });
+
+  it("says what happens next before sending, and promises no reply time", async () => {
+    render(<WorkWithUs />);
+    const next = await waitFor(() => {
+      const el = document.querySelector("[data-next-steps]");
+      expect(el).toBeTruthy();
+      return el as HTMLElement;
+    });
+    expect(next.textContent).toContain("A person in the village reads it.");
+    expect(next.textContent).toContain("No software ranks or scores it.");
+    expect(document.body.textContent).not.toMatch(/moon cycle/);
+    expect(document.body.textContent).not.toMatch(/within \d+ days/);
+  });
+
+  it("?kind=partner draws the partner questions here, and the form sends as a partner", async () => {
+    window.history.replaceState(null, "", "/work-with-us?kind=partner");
+    render(<WorkWithUs />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Become a partner" })).toBeTruthy();
+    expect(document.querySelector("[data-partner-form]")).toBeTruthy();
+    expect(screen.getByLabelText("Your project or business")).toBeTruthy();
+    // The partner kind has no guide conversation and no switch to one.
+    expect(screen.queryByText("Fill the form yourself")).toBeNull();
+    expect(document.querySelector('[data-kind="partner"]')?.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("tells a signed-in reader their details are filled in, and a signed-out one that no account is needed", async () => {
+    viewer.user = { name: "Ana", email: "ana@example.org" };
+    const { unmount } = render(<WorkWithUs />);
+    expect((await screen.findByText("You are signed in, so your name and email are filled in for you.")).textContent).toBeTruthy();
+    unmount();
+    viewer.user = null;
+    render(<WorkWithUs />);
+    expect(await screen.findAllByText("No account needed.")).toBeTruthy();
+  });
+
+  it("says make proposal on the send button, with the contractor tooltip (Rye, 30 Nov 2026)", async () => {
+    render(<WorkWithUs />);
+    const button = await screen.findByRole("button", { name: /Make proposal/ });
+    expect(button.getAttribute("title")).toBe("As a contractor you're making a proposal for the work you want to bring.");
+    expect(screen.queryByRole("button", { name: /Send proposal/ })).toBeNull();
   });
 });

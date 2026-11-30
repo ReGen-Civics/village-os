@@ -28,14 +28,14 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1662,
+   "count": 1667,
    "withoutWords": 969
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 464,
+   "count": 467,
    "withoutWords": 0
   },
   "power": {
@@ -49,7 +49,7 @@
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 836,
+   "count": 839,
    "withoutWords": 0
   },
   "notice": {
@@ -105,7 +105,7 @@
    "file": "steps.json",
    "idForm": "step:<source>.<id>, source one of seed, need",
    "source": "setup seeds (shared/guilds.ts) and module needs (shared/setupNeeds.ts, through shared/modules.ts)",
-   "count": 64,
+   "count": 66,
    "withoutWords": 0
   }
  },

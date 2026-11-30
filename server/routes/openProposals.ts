@@ -153,8 +153,8 @@ import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_I
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
 import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
-import { providersNow, readTranscriptionChoice, transcriptionSettings, writeTranscriptionChoice } from "../lib/voiceTranscription";
-import { TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
+import { providersNow, readTranscriptionChoice, transcriptionSettings, writeSelfHosted, writeTranscriptionChoice } from "../lib/voiceTranscription";
+import { SELF_HOSTED_WORDS, TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
 import { countInWindow, limitState } from "../repos/rateHits";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
@@ -1140,11 +1140,23 @@ confirmedAt: p.confirmedAt,
   app.put("/api/admin/voice-transcription", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (!(await guardCapability(req, res, "operator.secrets"))) return;
+    // The village's own speech server (the lead, 30 Nov 2026): its address and model, with or without a new choice.
+    const sh = req.body?.selfHosted;
     const raw = req.body?.choice;
-    if (!(TRANSCRIPTION_CHOICES as readonly string[]).includes(String(raw))) return res.status(400).json({ error: "Choose one of the services listed." });
-    const before = await readTranscriptionChoice(getPool());
-    await writeTranscriptionChoice(getPool(), transcriptionChoiceOf(raw));
-    console.info(`[voice-transcription] choice ${before} -> ${String(raw)}`);
+    if (sh === undefined && raw === undefined) return res.status(400).json({ error: "Choose one of the services listed." });
+    if (raw !== undefined && !(TRANSCRIPTION_CHOICES as readonly string[]).includes(String(raw))) return res.status(400).json({ error: "Choose one of the services listed." });
+    if (sh !== undefined) {
+      if (!sh || typeof sh !== "object") return res.status(400).json({ error: SELF_HOSTED_WORDS.notAddress });
+      const wrote = await writeSelfHosted(getPool(), { url: sh.url, model: sh.model });
+      if (!wrote.ok) return res.status(400).json({ error: wrote.error });
+      // Never the address itself in the log: it can name the village's own hosting.
+      console.info(`[voice-transcription] self-hosted address ${typeof sh.url === "string" && sh.url.trim() ? "set" : "cleared"}`);
+    }
+    if (raw !== undefined) {
+      const before = await readTranscriptionChoice(getPool());
+      await writeTranscriptionChoice(getPool(), transcriptionChoiceOf(raw));
+      console.info(`[voice-transcription] choice ${before} -> ${String(raw)}`);
+    }
     res.json(await transcriptionSettings(getPool()));
   });
 

@@ -40,6 +40,7 @@ import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip,
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
 import CardVotes from "./CardVotes";
 import CardTimeline from "./CardTimeline";
+import WriteLetter from "./WriteLetter";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
@@ -242,7 +243,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const total = board.total;
   const pending = move;
   const votes = read.votes;
-  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load() });
+  const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
 
@@ -271,6 +272,16 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
       </div>
+
+      {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.
+          The same pick as Coming in's card (comingInModel.ts `yourTurn`); it orders nothing on the board. */}
+      {read.model.yourTurn && read.model.yourTurn.kind !== "waiting" ? (
+        <p className="gate-card-line" data-gate-open-next={read.model.yourTurn.ref}>
+          <a className="gate-open" {...door(read.model.yourTurn)}>
+            {t({ message: `Open the next: ${read.model.yourTurn.firstName}'s proposal, waiting longest on you`, context: "admin gate board, open the oldest proposal waiting on this reader" })}
+          </a>
+        </p>
+      ) : null}
 
       <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
@@ -378,7 +389,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-panel`, onClick: () => undefined });
 
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
-type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void };
+type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void; /** A booking from the calendar was flagged (shared/calendarBooking.ts). */ calendarFlagged?: boolean };
 
 function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; still?: boolean }) {
   const { t } = useLingui();
@@ -408,7 +419,13 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         {chip.arrived ? " · " : null}
         {chip.yours ? <Trans context="admin gate board, a card that waits on this reader">Your move</Trans> : <Trans context="admin gate board, a card that waits on someone else">Waiting on {who}</Trans>}
       </p>
+      {votes.calendarFlagged ? (
+        <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
+          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>
+        </p>
+      ) : null}
       <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+      <WriteLetter cardRef={chip.ref} first={first} />
       <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
       <div className="gate-card-acts">
         {movable ? (

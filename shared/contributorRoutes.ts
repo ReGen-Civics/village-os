@@ -92,6 +92,19 @@ export function isVentureQuery(search: string | null | undefined): boolean {
   return params.get("kind") === VENTURE_KIND;
 }
 
+/**
+ * ONE INTAKE FOR BUSINESS WITH THE VILLAGE (Rye, 30 Nov 2026): /work-with-us, in three kinds: a venture, a partnership
+ * and a general offer. A partnership is `?kind=partner`; its old page, /partner, redirects here.
+ */
+export const PARTNER_KIND = "partner";
+export const PARTNER_INTAKE_HREF = `/work-with-us?kind=${PARTNER_KIND}`;
+
+/** The kind a `?kind=` query asks for, or null for the general offer. */
+export function intakeKindFromQuery(search: string | null | undefined): typeof VENTURE_KIND | typeof PARTNER_KIND | null {
+  const k = new URLSearchParams(String(search ?? "").replace(/^\?/, "")).get("kind");
+  return k === VENTURE_KIND || k === PARTNER_KIND ? k : null;
+}
+
 /** The submissions pipeline's type for a partner proposal (POST /api/forms/submit). */
 export const PARTNER_FORM = "partner";
 
