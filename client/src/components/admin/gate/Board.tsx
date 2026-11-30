@@ -77,10 +77,11 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
 
 /**
  * The views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and
- * where they're at in the process". The one board (the lead, 30 Nov 2026) adds the Roles tab's sections (layout C):
- * each role with how many are proposing and how many wait on you. Every tab opens on Ranked.
+ * where they're at in the process". On the one board (the lead, 30 Nov 2026) the Roles tab's Ranked is its role
+ * sections (layout C): each role with how many are proposing and how many wait on you, its cards in vote order. Every
+ * tab opens on Ranked.
  */
-type View = "ranked" | "roles" | "kanban";
+type View = "ranked" | "kanban";
 
 /** A move in hand: being checked, waiting on its one confirm, sending, or not a press from the board (and why). */
 type Move =
@@ -398,7 +399,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       ) : null}
 
       {/* THE TABS (the lead, 30 Nov 2026): each kind of proposal in its own tab, with its count. Roles is the first;
-          Ventures holds the pitches for a future venture; Questions, Investors and Joining join as each one's source arrives. */}
+          Ventures holds the pitches for a future venture; Questions, Investors and Joining join as each one's source arrives.
+          Roles' Ranked is its role sections; every other tab's Ranked is one list. */}
       <div className="gate-tabs" role="tablist" aria-label={t({ message: "Kinds of proposal", context: "admin gate board, the row of tabs" })}>
         {DESK_TABS.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className="gate-tab" onClick={() => openTab(k)} data-gate-tab={k}>
@@ -411,11 +413,6 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
           <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
         </button>
-        {tab === "roles" ? (
-          <button type="button" className="gate-retry" aria-pressed={view === "roles"} onClick={() => setView("roles")} data-gate-board-view="roles">
-            <Trans context="admin gate board, the view with a section for each role">By role</Trans>
-          </button>
-        ) : null}
         <button type="button" className="gate-retry" aria-pressed={view === "kanban"} onClick={() => setView("kanban")} data-gate-board-view="kanban">
           <Trans context="admin gate board, the kanban view: every card in its step's column">Kanban</Trans>
         </button>
@@ -436,12 +433,14 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
-      {view === "ranked" ? (
+      {view === "ranked" && tab !== "roles" ? (
+        // Every other tab's Ranked is one list in people's vote order (layout A).
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {ranked.map(cardOf)}
         </ol>
-      ) : view === "roles" ? (
-        <div className="gate-role-sections" data-gate-role-sections="">
+      ) : view === "ranked" ? (
+        // The Roles tab's Ranked (the lead, 30 Nov 2026): a section per role, each in people's vote order.
+        <div className="gate-role-sections" data-gate-ranked="" data-gate-role-sections="" role="group" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {sections.map((sec) => {
             const id = `gate-role-${sec.role ?? "none"}`.replace(/[^a-zA-Z0-9-]/g, "-");
             const n = sec.count;
