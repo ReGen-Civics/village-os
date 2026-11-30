@@ -438,6 +438,12 @@ export interface PlanWrite {
   plannedCell: string | null;
   becomesManual: boolean;
   adoptionCleared: boolean;
+  /**
+   * This read set the line's `adopted_at` to its own read time. The plan's digest marks exactly
+   * these as "@read", so a preview and its confirm a moment later digest alike. Never matched by
+   * value: a stored stamp is a whole second, and a read can land on that very millisecond.
+   */
+  stamped?: boolean;
 }
 
 export interface ImportPlan {
@@ -866,7 +872,7 @@ export function planImport(input: PlanInput): ImportPlan {
           continue;
         }
         const adoptedAs = (clean(r.row.adoptedAs) || input.byAs || BUDGET_KEEPER).slice(0, 120);
-        plan.writes.push({ op: "adopt", row: r.n, line: { ...t, adoptedAt: input.readAt, adoptedAs }, before: t, plannedCell: null, becomesManual: false, adoptionCleared: false });
+        plan.writes.push({ op: "adopt", row: r.n, line: { ...t, adoptedAt: input.readAt, adoptedAs }, before: t, plannedCell: null, becomesManual: false, adoptionCleared: false, stamped: true });
         continue;
       }
       if (r.row.action === "lock") {
@@ -1023,8 +1029,9 @@ export function planImport(input: PlanInput): ImportPlan {
     }
     if (!t) {
       // Under a source's standing switch in auto mode, a synced line counts as soon as it lands (R18).
-      if (mayAutoAdopt(line)) Object.assign(line, { adoptedAt: input.readAt, adoptedAs: input.standing!.adoptedAs });
-      plan.writes.push({ op: "add", row: r.n, line, before: null, plannedCell: cells.plannedCell, becomesManual: false, adoptionCleared: false });
+      const stamped = mayAutoAdopt(line);
+      if (stamped) Object.assign(line, { adoptedAt: input.readAt, adoptedAs: input.standing!.adoptedAs });
+      plan.writes.push({ op: "add", row: r.n, line, before: null, plannedCell: cells.plannedCell, becomesManual: false, adoptionCleared: false, stamped });
       continue;
     }
     if (input.source === "upload" && t.source === "manual") {
@@ -1061,10 +1068,12 @@ export function planImport(input: PlanInput): ImportPlan {
     if (t.fxRate && !lockStays) plan.flags.push({ row: r.n, cell: "row", kind: "rate_unlocked", message: RATE_UNLOCKED, ids: [t.id] });
     const moved = adoptionFacts(next) !== adoptionFacts(t);
     let cleared = false;
+    let stamped = false;
     if (sera) {
       if (mayAutoAdopt(next)) {
         // Auto mode (R18): a changed line counts at its new values at once, and a line that waited is adopted now.
-        if (moved || !t.adoptedAt) Object.assign(next, { adoptedAt: input.readAt, adoptedAs: input.standing!.adoptedAs });
+        stamped = moved || !t.adoptedAt;
+        if (stamped) Object.assign(next, { adoptedAt: input.readAt, adoptedAs: input.standing!.adoptedAs });
       } else if (t.adoptedAt && (moved || next.nameHeld)) {
         // Review mode, a source that is off, held words, or the setter's own role: it stops counting until a person adopts it.
         next.adoptedAt = null;
@@ -1077,7 +1086,7 @@ export function planImport(input: PlanInput): ImportPlan {
       plan.unchanged.push({ row: r.n, id: t.id });
       continue;
     }
-    plan.writes.push({ op: t.status === "withdrawn" ? "restore" : "change", row: r.n, line: next, before: t, plannedCell: cells.plannedCell, becomesManual: false, adoptionCleared: cleared });
+    plan.writes.push({ op: t.status === "withdrawn" ? "restore" : "change", row: r.n, line: next, before: t, plannedCell: cells.plannedCell, becomesManual: false, adoptionCleared: cleared, stamped });
   }
 
   // An upload's own rows, read: its default withdrawal scope, never a line it names by id, keeps, or finds withdrawn.
@@ -1521,12 +1530,14 @@ const preview = (l: StoredLine, row: number | null, plannedCell: string | null, 
 
 /**
  * A row as the plan's digest reads it: what it does, never an id that does not
- * exist yet, and the read time as one marker, so a preview and its confirm a
- * moment later digest alike when the standing switch adopts at read time.
+ * exist yet, and the stamp this read set as one marker, so a preview and its
+ * confirm a moment later digest alike when the standing switch adopts at read
+ * time. Only a write the plan marked `stamped` carries the marker: matching the
+ * read time by value also caught a stored stamp the read happened to land on.
  */
-const planDigest = (plan: ImportPlan, readAt: string) =>
+const planDigest = (plan: ImportPlan) =>
   digest({
-    w: plan.writes.map((w) => [w.op, w.row, w.line.lineKey, valueOf(w.line).slice(2).map((v) => (v === readAt ? "@read" : v)), w.becomesManual, w.adoptionCleared]),
+    w: plan.writes.map((w) => [w.op, w.row, w.line.lineKey, valueOf(w.stamped ? { ...w.line, adoptedAt: "@read" } : w.line).slice(2), w.becomesManual, w.adoptionCleared]),
     u: plan.unchanged,
     k: plan.kept,
     kw: plan.keptWithdrawn,
@@ -1700,7 +1711,7 @@ async function prepare(db: Pool | PoolConnection, input: ImportInput, e: BudgetE
   const touched = existing.filter((l) => touchedIds.has(l.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).map(valueOf);
   return {
     turnOff,
-    touchedRevision: revisionOf([touched, planDigest(plan, readAt)]),
+    touchedRevision: revisionOf([touched, planDigest(plan)]),
     timezone: e.timezone(),
     villageCircleId,
     village: villageCurrency,
@@ -1710,7 +1721,7 @@ async function prepare(db: Pool | PoolConnection, input: ImportInput, e: BudgetE
     plan,
     after,
     stateRevision: state,
-    revision: revisionOf([state, planDigest(plan, readAt)]),
+    revision: revisionOf([state, planDigest(plan)]),
     shareBefore: shareState(moonId, figureFor(existing, moonId, committed, e), base),
     shareAfter: shareState(moonId, figureFor(after, moonId, committed, e), base),
   };

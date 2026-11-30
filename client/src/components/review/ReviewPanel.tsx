@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
 import MicInput from "@/components/form/MicInput";
+import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 interface Card {
   booking?: { mode: "block" | "split"; words: string };
@@ -271,6 +272,8 @@ function MoonDoor({ applicationRef, onChanged }: { applicationRef: string; onCha
         onClick={async () => {
           setBusy(true);
           const a = await call(`/api/governance/open-proposals/${encodeURIComponent(applicationRef)}/adopt`, "POST", { forCurrentMoon: true });
+          // What really became of the letter, for the Gate's Next act (QA P4-3).
+          if (a.ok) noteLetterAnswer(applicationRef, a.data);
           setBusy(false);
           setText(String(a.data?.message ?? a.data?.error ?? ""));
           if (a.ok) onChanged?.();
