@@ -54,7 +54,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **/work-with-us takes every kind of proposal,** members' included, to the Gate. Its buttons say "Make proposal". Accepting an investor whose address nobody proved now asks first.
 - **The Fire holds the review views** that were in the Hall. Every old address lands there.
 - **The village's own speech server.** An admin can point dictation at an OpenAI-compatible speech server the village runs; the card says whether it answers. A comparison script times each engine.
-- **For applicants:** a withdraw sends a one-line receipt; a lost status link can be sent again to the address on file (the answer never says whether an address exists); a resume link works on another device; `?lang=es` opens a page in Spanish.
+- **For applicants:** a withdraw sends a one-line receipt; a lost status link can be sent again to the address on file (the answer never says whether an address exists); a resume link works on another device.
 - **The admin side:** the companion menu fits its panel; the Store and the Watchtower count investors waiting for an answer; the inbox says how many proposals wait on you.
 - **Steadier checks:** the browser smoke runs Firefox too.
 
