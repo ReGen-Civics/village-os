@@ -40,6 +40,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.26 (2026-11-30)
+
+### What changed for your village
+
+- **Votes, comments and tags on the Gate's cards, and a kanban.** Anyone who sees the Gate's cards can vote a card up or down, and the cards are ordered by people's votes. A vote only sorts: it moves nobody and sends nothing, and no software scores or ranks anyone. The onboarding team sees the totals; everyone else sees only the order. Each card takes notes the applicant never sees, carries its step's name, and the Kanban view shows every card by step.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). Going back to 1.4.25 is safe: the older release does not read them.
+
+---
+
 ## 1.4.25 (2026-11-30)
 
 ### What changed for your village
