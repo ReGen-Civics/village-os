@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: es\n"
-
-# needs-native-review: the member garden's row of a place's own pages, 2026-11-30
-msgctxt "member garden, the row of a place's own pages"
-msgid "This place's pages"
-msgstr "Las páginas de este lugar"
