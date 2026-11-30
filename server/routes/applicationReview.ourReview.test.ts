@@ -281,6 +281,8 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { note: "We loved your budget." }, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);
     expect(out.body.emailed).toBe(true);
+    // QA P4-3: the answer says the letter went.
+    expect(out.body.letter).toEqual({ state: "sent" });
     expect((await interviews(id)).map((i: any) => i.state)).toEqual(["open", "waiting", "waiting"]);
     expect(state.notices.filter((n) => n.type === "application_interview_turn").map((n) => n.userId)).toEqual([IA.id]);
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:invited`)!;
@@ -313,14 +315,19 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     // Written up, not yet shortlisted: the second stays waiting, and no letter about it goes.
     expect((await interviews(id)).map((i: any) => i.state).slice(0, 2)).toEqual(["scored", "waiting"]);
     expect(state.sent.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`))).toEqual([]);
-    expect((await call("POST", `/api/governance/applications/${id}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+    const shortlisted = await call("POST", `/api/governance/applications/${id}/shortlist`, { answer: "yes" }, FOUNDER.id);
+    expect(shortlisted.status).toBe(200);
     expect((await interviews(id)).map((i: any) => i.state).slice(0, 2)).toEqual(["scored", "open"]);
+    // QA P4-3: the shortlist's answer matches the mail door, whichever letter the opened conversation sent.
+    const toThem = state.sent.filter((m) => m.to.email === "second-waits@example.test");
+    expect(shortlisted.body.letter).toEqual(toThem.length ? { state: "sent" } : { state: "none" });
   });
 
   it("the not-invited letter is warm, points to the village's way to stay close, quests and events, and closes the application", async () => {
     const { id } = await confirmed("not-invited@example.test");
     const out = await call("POST", `/api/governance/open-proposals/${id}/not-invited`, {}, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);
+    expect(out.body.letter).toEqual({ state: "sent" });
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
     expect(letter.subject).toBe("Thank you for applying to Test Village");
     // Ruling 12: "we can't say yes this time", and the roles open again with the next season.

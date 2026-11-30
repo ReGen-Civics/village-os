@@ -1043,6 +1043,12 @@ msgctxt "player card, pay by month"
 msgid "Paid by the calendar month"
 msgstr "Pago por mes calendario"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the line said after a press of an act that sends a letter: what became of the letter (the server's answer), then what comes next"
+msgid "Done. {letter} Next: {next}"
+msgstr "Listo. {letter} Lo siguiente: {next}"
+
 # needs-native-review: Admin save bar, 2026-11-25
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, save bar"
@@ -28976,6 +28982,12 @@ msgctxt "terms commitment"
 msgid "Your commitment"
 msgstr "Su compromiso"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a move, then what became of the letter (the server's answer)"
+msgid "Done. {letter}"
+msgstr "Listo. {letter}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Use the photo or leave it out first."
@@ -30950,9 +30962,9 @@ msgstr "Aprobado."
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/NextAct.tsx
-msgctxt "admin gate, the line said after a press that sent a letter"
-msgid "Done. {first} has been told by email: “{subject}”. Next: {next}"
-msgstr "Listo. {first} recibió un correo: “{subject}”. Sigue: {next}"
+#~ msgctxt "admin gate, the line said after a press that sent a letter"
+#~ msgid "Done. {first} has been told by email: “{subject}”. Next: {next}"
+#~ msgstr "Listo. {first} recibió un correo: “{subject}”. Sigue: {next}"
 
 # needs-native-review: launch facts, where the village stands, 27 Nov 2026
 #: client/src/lib/launchWords.ts
@@ -34476,6 +34488,12 @@ msgctxt "Stay, placeholder"
 msgid "Anything the stewards should know?"
 msgstr "¿Algo que los custodios deban saber?"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter waits in the outbox"
+msgid "The letter to {first} is waiting to be sent: “{subject}”."
+msgstr "La carta para {first} está esperando para salir: “{subject}”."
+
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
@@ -36675,6 +36693,12 @@ msgstr "La aldea ya decidió esto antes"
 msgctxt "admin compare"
 msgid "Adopting all of them goes above the role's limit. Each proposal's page asks you to confirm before it adopts one above the limit."
 msgstr "Adoptar a todas supera el límite del rol. La página de cada propuesta le pide confirmar antes de adoptar a una por encima del límite."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's kicker when the village cannot send email"
+msgid "Move"
+msgstr "Mover"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -43893,9 +43917,9 @@ msgstr "Su nombre y su rol van en la carta de inicio y en su perfil."
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, said after a move that sent a letter"
-msgid "Done. {first} has been told by email: “{subject}”."
-msgstr "Listo. Se le avisó a {first} por correo: “{subject}”."
+#~ msgctxt "admin gate board, said after a move that sent a letter"
+#~ msgid "Done. {first} has been told by email: “{subject}”."
+#~ msgstr "Listo. Se le avisó a {first} por correo: “{subject}”."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -47643,6 +47667,12 @@ msgctxt "Admin Today, needs you now"
 msgid "The review list did not load, so this cannot say what is waiting."
 msgstr "La lista de revisión no se cargó, así que no se puede decir qué espera."
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no mail connected)"
+msgid "this village's email is not connected yet, so tell them yourself."
+msgstr "el correo de esta aldea aún no está conectado, así que avísele usted."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SaberraConfigPanel.tsx
 msgctxt "SaberraConfigPanel, p"
@@ -51330,6 +51360,12 @@ msgstr "{n} de {of}"
 msgctxt "Housing, Link"
 msgid "Learn About Residency<0/>"
 msgstr "Conozca la residencia<0/>"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a failure)"
+msgid "the email did not go through, so tell them yourself or try again later."
+msgstr "el correo no se pudo enviar, así que avísele usted o inténtelo más tarde."
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
@@ -61356,9 +61392,9 @@ msgstr "<0/> cada {0}"
 
 # needs-native-review: said after a shortlist from the Gate board (QA P4-4), 2026-11-29
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, said after a shortlist from the board"
-msgid "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
-msgstr "Listo. {first} quedó preseleccionado y recibirá un correo cuando empiece Referencias y propuesta: “{subject}”."
+#~ msgctxt "admin gate board, said after a shortlist from the board"
+#~ msgid "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
+#~ msgstr "Listo. {first} quedó preseleccionado y recibirá un correo cuando empiece Referencias y propuesta: “{subject}”."
 
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review: the price"
@@ -64255,6 +64291,12 @@ msgstr "La lista de cuentas de agentes no se cargó, así que aquí no se muestr
 msgctxt "sera changes"
 msgid "Show"
 msgstr "Mostrar"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)"
+msgid "Done. {first} is shortlisted. {letter}"
+msgstr "Listo. {first} está preseleccionado. {letter}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentsPanel.tsx
@@ -68449,6 +68491,12 @@ msgctxt "circle card, next meeting"
 msgid "Next meeting: {words}"
 msgstr "Próxima reunión: {words}"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no address)"
+msgid "their address was taken off."
+msgstr "su dirección fue retirada."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/BatchCard.tsx
 msgctxt "proposed changes: a batch"
@@ -70240,6 +70288,12 @@ msgstr "<0/> SVG"
 msgctxt "Decision, p"
 msgid "Members read the document once they sign in."
 msgstr "Los miembros leen el documento cuando inician sesión."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter went"
+msgid "{first} has been told by email: “{subject}”."
+msgstr "Se le avisó a {first} por correo: “{subject}”."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -72762,6 +72816,12 @@ msgstr "Mostrar el tablero como ejemplos"
 msgctxt "PoolStatement, p"
 msgid "This is what this village’s own usage says. The pool is settled across every village at once, so these shares are a reading and not a payment."
 msgstr "Esto es lo que dice el uso propio de esta aldea. El fondo común se reparte entre todas las aldeas a la vez, así que estas partes son una lectura y no un pago."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter did not go, and why"
+msgid "No email went to {first}: {why}"
+msgstr "No salió ningún correo para {first}: {why}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/fireflyPath/reviewExtras.ts
@@ -75773,6 +75833,12 @@ msgstr "Guardado."
 #: client/src/components/journey/TestRun.tsx
 msgid "This writes nothing. No balance moves, no recognition is recorded, and nothing is issued. It reads your settings and works out what each moon would do."
 msgstr "Esto no escribe nada. Ningún saldo se mueve, no se registra ningún reconocimiento y no se emite nada. Lee su configuración y calcula lo que haría cada luna."
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the route did not say what became of the letter"
+msgid "Whether a letter went to {first} could not be read here."
+msgstr "Aquí no se pudo saber si a {first} le llegó una carta."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: numbers.days
@@ -84534,6 +84600,12 @@ msgctxt "ObjectionPanel, legend"
 msgid "How does this land?"
 msgstr "¿Cómo le cae esto?"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the step sent no letter"
+msgid "No letter went to {first} with this step."
+msgstr "Con este paso no salió ninguna carta para {first}."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -92913,6 +92985,12 @@ msgstr "¿Qué le atrae de {villageName}?"
 msgid "Read the village's exit policy"
 msgstr "Lea la política de salida de la aldea"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told, said before a press when the village cannot send email"
+msgid "{first}: no email can go, because this village's email is not connected. Tell them yourself."
+msgstr "{first}: no puede salir ningún correo, porque el correo de esta aldea no está conectado. Avísele usted."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/ProposedChanges.tsx
 msgctxt "proposed changes: filter"
@@ -94499,6 +94577,12 @@ msgctxt "founding application, save and finish later: too big"
 msgid "This application is too long to save. Shorten the longest answer and try again."
 msgstr "Esta solicitud es demasiado larga para guardarla. Acorte la respuesta más larga e inténtelo de nuevo."
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's press when the village cannot send email"
+msgid "Move {first} on"
+msgstr "Pasar a {first} al siguiente paso"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/HistoryPanel.tsx
 msgctxt "role editor history"
@@ -95869,6 +95953,12 @@ msgctxt "review inbox: a row, what it is"
 msgid "A cycle to settle"
 msgstr "Un ciclo por cerrar"
 
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a bad address)"
+msgid "their address does not look like an email address."
+msgstr "su dirección no parece una dirección de correo."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.default_precision, choice km, label"
@@ -96915,6 +97005,12 @@ msgstr "Nombre y lugar en el menú para {name}"
 msgctxt "HostRecapPanel, button"
 msgid "Draft it for me"
 msgstr "Redáctelo por mí"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter had gone before under the same key"
+msgid "{first} already had this letter by email: “{subject}”. Nothing new went."
+msgstr "{first} ya tenía esta carta por correo: “{subject}”. No salió nada nuevo."
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -99086,6 +99182,12 @@ msgstr "Publicar no inicia una votación. Primero la aldea la siente, y alguien 
 msgctxt "role discover admin"
 msgid "Profile lines"
 msgstr "Líneas del perfil"
+
+# needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a shortlist: no letter went now; it goes when the next stage starts"
+msgid "No letter went yet. {first} hears by email once References and proposal starts: “{subject}”."
+msgstr "Todavía no salió ninguna carta. {first} recibirá un correo cuando empiece Referencias y propuesta: “{subject}”."
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts

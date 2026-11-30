@@ -21,6 +21,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { insertPortalView, sweepPortalViews } from "../repos/portalEntries";
 import { portalGoogleVisitor, register } from "./entrance";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 
 const configured = testDbConfigured();
 const SECRET = "test-secret-for-the-entrance-routes-only"; // module-review-ok: a test fixture key for the HMAC, never a real credential
@@ -357,5 +359,83 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     expect(rows.map((r) => r.inviter_user_id)).toEqual(["u-member"]);
     expect(JSON.stringify(after)).not.toContain(body.path.split("=").pop());
     member = false;
+  });
+
+  // ── The role that welcomes people reads the list (Rye, 30 Nov 2026: a yes to "May holders of the onboarding role
+  //    read the list of people applying from outside (today it asks intake.moderate)?") ──────────────────────────────
+
+  describe("Asking to come in, for the role that welcomes people", () => {
+    const LIST = "/api/admin/entrance/entries";
+    const setVariable = async (key: string, value: string) => {
+      await read("INSERT INTO game_variables (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [key, value]);
+      await loadVariables(pool);
+    };
+    /** Reads the list as u-member, holding no intake.moderate, and says the status. */
+    const asMember = async (headers: Record<string, string> = {}) => {
+      member = true;
+      canModerate = false;
+      try {
+        return await call(LIST, { headers });
+      } finally {
+        member = false;
+        canModerate = true;
+      }
+    };
+
+    beforeAll(async () => {
+      await read("INSERT IGNORE INTO users (id, name, email, password_hash) VALUES ('u-member', 'Steward Test', 'steward@example.test', 'x')");
+      await read("INSERT IGNORE INTO circles (id, name, aliases, is_example) VALUES ('c-welcome', 'Welcome Circle', '[]', 0)");
+      const role = await createOrgRole(pool, { id: "role-welcome", name: "Welcome Steward", seats: 1, circleId: "c-welcome", aim: "Welcome people." });
+      await seatHolder(pool, role, { userId: "u-member", seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") });
+    });
+    afterAll(async () => {
+      await read("UPDATE users SET is_agent = 0 WHERE id = 'u-member'");
+      await setVariable("org.onboarding_role", "");
+    });
+
+    it("a person holding the onboarding role reads it without intake.moderate; CONTROL: with no onboarding role named, the same person is refused", async () => {
+      await setVariable("org.onboarding_role", "");
+      expect((await asMember()).status).toBe(403);
+      await setVariable("org.onboarding_role", "role-welcome");
+      const r = await asMember();
+      expect(r.status).toBe(200);
+      const body = (await r.json()) as { entries: unknown[] };
+      expect(Array.isArray(body.entries)).toBe(true);
+    });
+
+    it("a plain member, not in the role and without intake.moderate, is refused; CONTROL: the same member in the role reads it", async () => {
+      await setVariable("org.onboarding_role", "role-other");
+      expect((await asMember()).status).toBe(403);
+      await setVariable("org.onboarding_role", "role-welcome");
+      expect((await asMember()).status).toBe(200);
+    });
+
+    it("an agent account seated in the role is refused; CONTROL: the same seat on a person's account reads it", async () => {
+      await setVariable("org.onboarding_role", "role-welcome");
+      await read("UPDATE users SET is_agent = 1 WHERE id = 'u-member'");
+      try {
+        expect((await asMember()).status).toBe(403);
+      } finally {
+        await read("UPDATE users SET is_agent = 0 WHERE id = 'u-member'");
+      }
+      expect((await asMember()).status).toBe(200);
+    });
+
+    it("through the connector the role does not open it", async () => {
+      await setVariable("org.onboarding_role", "role-welcome");
+      expect((await asMember({ "x-village-connector": "1" })).status).toBe(403);
+    });
+
+    it("the role reads the list only: the export still asks intake.moderate", async () => {
+      await setVariable("org.onboarding_role", "role-welcome");
+      member = true;
+      canModerate = false;
+      try {
+        expect((await call("/api/admin/entrance/entries.csv")).status).toBe(403);
+      } finally {
+        member = false;
+        canModerate = true;
+      }
+    });
   });
 });
