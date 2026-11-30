@@ -427,6 +427,12 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     const keys = (await ok("keys", call("GET", "/api/admin/investor-access", undefined, P.founder.token))).json.keys as any[];
     expect(keys).toHaveLength(1);
     expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { holders: 1 } });
+    // The agent account, admin title and all, reads no investor's answer or key and closes none.
+    for (const r of ["/api/admin/submissions?type=investor-interest", "/api/admin/submissions?type=resident", "/api/admin/submissions?type=work-with-us", "/api/admin/investor-access"]) {
+      expect((await call("GET", r, undefined, P.agent.token)).json?.error, `agent GET ${r}`).toBe("agent_account");
+    }
+    expect((await call("DELETE", `/api/admin/investor-access/${encodeURIComponent(keys[0].key)}`, undefined, P.agent.token)).json?.error).toBe("agent_account");
+    expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access, "the agent's refused close changed nothing").toBe(true);
     await ok("close", call("DELETE", `/api/admin/investor-access/${encodeURIComponent(keys[0].key)}`, undefined, P.founder.token));
     expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access).toBe(false);
   });
