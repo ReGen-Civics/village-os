@@ -178,7 +178,8 @@ describe("nothing on a plaque or a strip card is ever cut", () => {
       expect(w.length, GARDEN_PLACE_KEYS[i]).toBeGreaterThan(0);
       expect(w.length, `${GARDEN_PLACE_KEYS[i]}: ${w}`).toBeLessThanOrEqual(PLACE_SHORT_MAX);
     });
-    expect(words).toEqual(["Today", "Decisions", "People", "Words", "What runs", "Money", "Messages", "Health", "Village board", "Road to launch", "Agents", "Vitals"]);
+    // The Hall "People" and the Gate "Coming in" since the regroup (the lead, 30 Nov 2026, "YES").
+    expect(words).toEqual(["Today", "People", "Coming in", "Words", "What runs", "Money", "Messages", "Health", "Village board", "Road to launch", "Agents", "Vitals"]);
   });
 
   it("draws only the plaque word on the map, and says the full line aloud", () => {

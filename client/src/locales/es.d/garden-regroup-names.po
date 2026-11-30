@@ -22,3 +22,16 @@ msgstr "Todas las personas que proponen unirse o trabajar con la aldea"
 msgctxt "admin search, where a person from the roster opens"
 msgid "On the Players page, in the Hall"
 msgstr "En la página de Jugadores, en el Salón"
+
+# needs-native-review: the Hall's plaque line (6B step 7; the lead, 30 Nov "YES"), 2026-11-30
+#: client/src/components/admin/garden/places.ts
+#: client/src/components/admin/hall/place.ts
+msgctxt "garden place, what it holds"
+msgid "People, roles and powers"
+msgstr "Personas, roles y poderes"
+
+# needs-native-review: the Gate's one-word plaque label (6B step 7; the lead, 30 Nov "YES"), 2026-11-30
+#: client/src/components/admin/garden/places.ts
+msgctxt "garden place, its plaque word"
+msgid "Coming in"
+msgstr "Quienes llegan"

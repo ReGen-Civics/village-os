@@ -32,6 +32,8 @@ export const PLACE: PlaceMeta = {
     { key: "page", label: msg({ message: "A page", context: "admin garden, the Hall's hidden view: a page beside Admin" }), hidden: true },
   ],
   first: "waiting",
-  subtitle: msg({ message: "Review and proposals", context: "admin garden, the Hall's line on its plaque" }),
+  // The lead, 30 Nov 2026, "YES": the Hall's plaque says "People, roles and powers" (the regroup's second reading, 29 Nov).
+  // The same catalogue entry as garden/places.ts.
+  subtitle: msg({ message: "People, roles and powers", context: "garden place, what it holds" }),
   whenOff: "/admin/review?view={view}",
 };
