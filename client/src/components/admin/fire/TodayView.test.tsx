@@ -68,6 +68,11 @@ describe("Today", () => {
     serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
     const { container, unmount } = render(<TodayView onOpenTab={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
+    // With nothing for them, the way to ask for a power or a role (the lead, 30 Nov 2026: "apply for admin or other
+    // powers if you want more to do here"): the raised-hand path that already exists.
+    const ask = container.querySelector("[data-fire-ask] a");
+    expect(ask?.getAttribute("href")).toBe("/powers");
+    expect(ask?.textContent).toBe("Want more to do here? Ask for a power or a role");
     unmount();
     serve({ ...BODY, items: [], sections: [{ source: "cash", state: "failed" }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: ["cash"], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [], failedSources: ["cash"] });
     const again = render(<TodayView onOpenTab={() => {}} />);

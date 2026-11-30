@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Fire's door to ask for a power or a role when nothing waits (the lead, 30 Nov), 2026-11-30
+#: client/src/components/admin/fire/TodayView.tsx
+msgctxt "the Fire, the door to ask for a power or a role when nothing waits"
+msgid "Want more to do here? Ask for a power or a role"
+msgstr "¿Quiere hacer más aquí? Pida un poder o un rol"
