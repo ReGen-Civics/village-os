@@ -4,6 +4,8 @@ import { roleApplicationRows, roleApplicationsSentence } from "./roleApplication
 const desk = {
   proposals: [
     { id: "op1", name: "Graham", roles: [{ name: "Legal, Finance & Structure Steward (Anchor Circle)" }], createdAt: "2026-11-16T10:00:00Z", confirmedAt: "2026-11-16T10:05:00Z" },
+    // Adopted, in its first week: the desk shows it under Start, and it waits on no decision.
+    { id: "op2", adopted: true, name: "Started", roles: [{ name: "Z" }], createdAt: "2026-11-01T10:00:00Z", confirmedAt: "2026-11-01T10:05:00Z" },
   ],
 };
 const members = {

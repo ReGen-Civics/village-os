@@ -269,9 +269,13 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     // The decider page carries the review and the conversations in order; adopt and decline stand aside.
     const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
     expect(page.body.proposal.review).toEqual({ stage: "review", conversations: [{ role: "Channel Role", minutes: 60 }, { role: "Data Role", minutes: 30 }, { role: "Build Role", minutes: 30 }] });
-    expect(page.body.proposal.you).toMatchObject({ mayReview: true, mayAdopt: false, mayDecline: false });
-    // Adopt and decline are refused while our review waits.
-    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body.error).toBe("review_first");
+    // Accept stands at every step, our review included (the lead, 30 Nov 2026); decline waits for the review's answer.
+    expect(page.body.proposal.you).toMatchObject({ mayReview: true, mayAdopt: true, mayDecline: false });
+    expect(page.body.proposal.beforeAdopt.skipped).toEqual(["review", "conversations", "anchor_circle"]);
+    // Accepting asks first, naming the review it skips.
+    const ask = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+    expect(ask.body).toMatchObject({ error: "skips_steps", skipped: ["review", "conversations", "anchor_circle"] });
+    expect(ask.body.message).toContain("Our review hasn't answered yet.");
     expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id)).body.error).toBe("review_first");
   });
 
@@ -329,11 +333,11 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(out.status, JSON.stringify(out.body)).toBe(200);
     expect(out.body.letter).toEqual({ state: "sent" });
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
-    expect(letter.subject).toBe("Thank you for applying to Test Village");
+    expect(letter.subject).toBe("Thank you for proposing to Test Village");
     // Ruling 12: "we can't say yes this time", and the roles open again with the next season.
     expect(letter.text).toContain("We can't say yes this time.");
     expect(letter.text).not.toContain("more closely matched");
-    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to apply again: ${ORIGIN}/roles`);
+    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to make a proposal again: ${ORIGIN}/roles`);
     expect(letter.text, "the lead cut the paragraph explaining it is not personal (12 Nov 2026)").not.toContain("it is not personal");
     expect(letter.text).toContain(`Friends of the Village: ${ORIGIN}/resident`);
     expect(letter.text).toContain(`Take a quest: ${ORIGIN}/quests`);

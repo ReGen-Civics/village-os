@@ -43,7 +43,7 @@ describe("open proposals, the decision: the pure half", () => {
     expect(whyNotSent({ reason: "no_api_key" })).toBe("not_set_up");
     expect(whyNotSent({ reason: "bad_address" })).toBe("bad_address");
     expect(whyNotSent({ reason: "provider_error" })).toBe("failed");
-    expect(DECIDE_WORDS.adoptedNotEmailed("not_set_up")).toBe("Adopted. Email is not set up yet, so nothing went out. Copy their invitation below and send it to them yourself.");
+    expect(DECIDE_WORDS.adoptedNotEmailed("not_set_up")).toBe("Accepted. Email is not set up yet, so nothing went out. Copy their invitation below and send it to them yourself.");
   });
 
   it("the letters name the village, the roles and the next step", () => {

@@ -60,9 +60,9 @@ export default function SaveLater({ state, onSave, email }: { state: SaveLaterSt
       case "too_many_asks":
         return t({ message: "That is a lot of saves from here in a short while. Please wait a little and try again.", context: "founding application, save and finish later: rate limited" });
       case "gone":
-        return t({ message: "This saved application is no longer kept. Save again to start a new link.", context: "founding application, save and finish later: draft gone" });
+        return t({ message: "This saved proposal is no longer kept. Save again to start a new link.", context: "founding application, save and finish later: draft gone" });
       case "too_big":
-        return t({ message: "This application is too long to save. Shorten the longest answer and try again.", context: "founding application, save and finish later: too big" });
+        return t({ message: "This proposal is too long to save. Shorten the longest answer and try again.", context: "founding application, save and finish later: too big" });
       case "files":
       case "upload_gone":
         return problem.message ?? t({ message: "A file did not save. Check it and try again.", context: "founding application, save and finish later: a file failed" });
@@ -108,7 +108,7 @@ export function ResumedNote() {
   const { t } = useLingui();
   return (
     <p role="status" className={`mt-3 ${TILE} text-sm text-foreground`} data-draft-resumed="">
-      {t({ message: "Your application is saved. Pick up where you left off.", context: "founding application, opened from a save and finish later link" })}
+      {t({ message: "Your proposal is saved. Pick up where you left off.", context: "founding application, opened from a save and finish later link" })}
     </p>
   );
 }

@@ -187,7 +187,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await signedIn(req, res);
     if (!user) return;
     if (await refuseAgentAccount(res, user)) return;
-    if (!(await approved())) return closed(res);
+    // A PERSON'S OWN AGENT DRAFTS FOR THEM (Rye, 30 Nov 2026: "just make sure my agent is able (the one I access in my
+    // session here)"). Drafting waits on no village approval: it sends nothing, a person reads and sends every letter,
+    // and the letter may only name a live application this person deals with at the Gate's desk (below). An agent
+    // account is refused above, whatever it holds. Reading applicants' conversations still waits on the approval.
     if (await overLimit(`agent-proposal:${String(user.id)}`, 30, LIMIT_WINDOW_MS)) return res.status(429).json({ error: "too_many" });
     const parsed = parseLetter((req.body ?? {}) as Record<string, unknown>);
     if (!parsed.ok) return res.status(400).json({ error: "bad_request", message: parsed.error });

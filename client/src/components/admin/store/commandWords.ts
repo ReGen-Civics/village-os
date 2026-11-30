@@ -45,7 +45,11 @@ export function useCommandWords(tokenName: (slug: string) => string) {
         : t({ message: `In: ${inn}.`, context: "the Store, the This moon in and out vital: its line" }),
     nothingMoved: t({ message: "Nothing yet", context: "the Store, the This moon in and out vital: no money moved" }),
     investorsValue: (n) => (n === 1 ? t({ message: "1 holds a key", context: "the Store, the Investors vital" }) : t({ message: `${n} hold a key`, context: "the Store, the Investors vital" })),
-    investorsLine: t({ message: "to the investor page. New interest is decided where it arrives.", context: "the Store, the Investors vital: its line" }),
+    investorsLine: t({ message: "to the investor page. No new interest waits.", context: "the Store, the Investors vital: its line when no investor answer waits for a decision" }),
+    investorsWaiting: (n) =>
+      n === 1
+        ? t({ message: "to the investor page. 1 investor waits for an answer.", context: "the Store, the Investors vital: its line, one investor answer waiting for a decision" })
+        : t({ message: `to the investor page. ${n} investors wait for an answer.`, context: "the Store, the Investors vital: its line, investor answers waiting for a decision" }),
     andMore: (first, more) => t({ message: `${first} and ${more} more`, context: "the Store, a vital: the first currency and how many more" }),
   };
   const names: Record<StoreTileId, string> = {

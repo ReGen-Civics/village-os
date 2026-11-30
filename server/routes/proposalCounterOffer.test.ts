@@ -546,7 +546,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const adopted = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { whenASeatOpens: true }, FOUNDER.id);
       expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
       expect(adopted.body.decided).toContain("for when a place opens");
-      expect(adopted.body.message).toContain("Adopted for when a place opens");
+      expect(adopted.body.message).toContain("Accepted for when a place opens");
       const letter = state.sent.filter((m) => m.origin === "open_proposal.adopted").pop();
       expect(letter?.text).toContain("Every place in Bee Keeper is filled right now, so your role starts when a place opens.");
       expect(letter?.text).not.toContain("within the hour");

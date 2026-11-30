@@ -13,7 +13,7 @@ describe("rosterOf: the roles held now, one card per person (Rye, 17 Nov 2026)",
     expect(r[0].roles.map((x) => x.id)).toEqual(["tech", "memory"]);
   });
   it("orders people alphabetically, so the order says nothing about anyone", () => {
-    expect(rosterOf([{ id: "a", name: "A", holders: ["rye"] }, { id: "b", name: "B", holders: ["Jessica"] }, { id: "c", name: "C", holders: ["Lexi"] }]).map((e) => e.name)).toEqual(["Jessica", "Lexi", "rye"]);
+    expect(rosterOf([{ id: "a", name: "A", holders: ["rye"] }, { id: "b", name: "B", holders: ["Jessica"] }, { id: "c", name: "C", holders: ["Noor"] }]).map((e) => e.name)).toEqual(["Jessica", "Noor", "rye"]);
   });
   it("a role held by two people sits on both their cards; a full name shows by its first word only", () => {
     const r = rosterOf([{ id: "ops", name: "Ops", holders: ["Rye Ashby", "Jessica"] }]);

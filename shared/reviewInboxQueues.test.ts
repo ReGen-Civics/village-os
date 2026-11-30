@@ -93,6 +93,6 @@ describe("the queues that sat on pages of their own", () => {
     const merged = mergeSections([{ source: "report", state: "ok", items: [...fromMessageReports(MESSAGES), ...fromForumReports(FORUM)] }]);
     expect(merged.map((i) => i.key)).toEqual(["report:forum:17", "report:message:4", "report:forum:18"]);
     const all = [...merged, ...fromPlaceReports(PLACES), ...fromExits(EXITS), ...fromInviteRequests(INVITES)];
-    expect(decisionCounts(all, [])).toEqual({ decisions: 8, applications: 0, blocked: 0, unknown: [] });
+    expect(decisionCounts(all, [])).toEqual({ decisions: 8, applications: 0, applicationsYours: 0, blocked: 0, unknown: [] });
   });
 });

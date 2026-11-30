@@ -182,14 +182,19 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayShortlist",
     kind: "sends",
     asksFirst: false,
-    // QA P4-4: a yes opens the next conversation only once the first is written up (openAfterShortlist), and only then
-    // does the application reach References and proposal and its letter go. Before that it stays at Our review.
-    does: () => i18n._(msg({ message: "Once the first conversation is written up, opens the next conversation to book, which starts References and proposal and sends its letter. Until then the application stays at Our review and no letter goes.", context: "admin gate, what shortlisting does" })),
+    // A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026): the yes is what lets the applicant book, so the
+    // conversation open to them goes by email with its link now. QA P4-4 still holds for the rest: References and
+    // proposal, and its letter, begin once the first conversation is written up.
+    does: () => i18n._(msg({ message: "Lets the applicant book: the conversation open to them goes by email with its booking link, now. Once the first conversation is written up, References and proposal begins and its letter goes.", context: "admin gate, what shortlisting does" })),
     subject: (f) => letter("references", f),
     letterAt: "references",
     told: (f) => {
+      const first = f.first;
       const told = byEmail(f, letter("references", f));
-      return [i18n._(msg({ message: `${told}, once the references are asked for and any first conversation is written up`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up" }))];
+      return [
+        i18n._(msg({ message: `${first}, by email: the link to book the conversation open to them`, context: "admin gate, who is told after a shortlist: the applicant, by email, with the booking link (the lead, 30 Nov 2026)" })),
+        i18n._(msg({ message: `${told}, once the references are asked for and any first conversation is written up`, context: "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up" })),
+      ];
     },
   },
   {

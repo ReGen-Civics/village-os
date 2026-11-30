@@ -183,7 +183,7 @@ describe("Join the founding team", () => {
     expect(within(line).getByRole("link", { name: "See the roles opening next" }).getAttribute("href")).toBe("#opening-next");
     const next = await screen.findByRole("region", { name: "More roles, opening next" });
     expect(next.id).toBe("opening-next");
-    expect(next.textContent).toMatch(/so it may be a while before we reply\. You're welcome to apply now/);
+    expect(next.textContent).toMatch(/so it may be a while before we reply\. You're welcome to make a proposal now/);
     expect(within(next).getByRole("heading", { level: 3, name: "Village Cook" })).toBeTruthy();
     // Hear first (Rye, 15 Nov 2026): the community calls always; the newsletter only once the village has one.
     const hear = next.querySelector("[data-hear-first]") as HTMLElement;
@@ -277,7 +277,7 @@ describe("Join the founding team", () => {
     // The callout shows wherever the piece shows pay, ranges hidden or not.
     // Loaded lazily, off the route's first view (guard-route-first-views).
     expect((await within(pay).findByTestId("value-callout")).textContent).toContain("Value in equals value out.");
-    const apply = within(card).getAllByRole("link", { name: /Apply for this role/ });
+    const apply = within(card).getAllByRole("link", { name: /Make a proposal for this role/ });
     expect(apply).toHaveLength(1);
     expect(apply[0].getAttribute("href")).toBe("/propose-a-role?role=finance");
     // Read-only: no editor door for a visitor.
@@ -583,7 +583,7 @@ describe("the founding card, piece by piece (Rye, 14 Nov 2026; replaces the D-03
     expect(card.querySelector('[data-one-minute-fact="commitment"] dd')?.textContent).toBe("Full time");
     expect(card.querySelector('[data-one-minute-fact="where"] dd')?.textContent).toBe("On the land or remote");
     // One act: in the seat column on a desktop, riding the bottom of the screen on a phone (jsdom is narrow).
-    expect(within(card).getAllByRole("link", { name: /Apply for this role/ })).toHaveLength(1);
+    expect(within(card).getAllByRole("link", { name: /Make a proposal for this role/ })).toHaveLength(1);
     // Each concept once: the details under "How you're chosen" leave out the track the facts say.
     expect(within(card).getByTestId("role-card-params").textContent).not.toContain("Paid contractor");
   });
@@ -716,11 +716,11 @@ describe("the founding team as positions (Rye, 14 Nov 2026: team sheet by defaul
     await waitFor(() => expect(roster.querySelector('[data-roster-person="p:Rye"]')).toBeTruthy());
     const rye = roster.querySelector('[data-roster-person="p:Rye"]') as HTMLElement;
     expect(rye.textContent).toContain("More players welcome");
-    expect(within(rye).getByRole("link", { name: /Apply/ }).getAttribute("href")).toBe("/propose-a-role?role=ops");
+    expect(within(rye).getByRole("link", { name: /Make a proposal/ }).getAttribute("href")).toBe("/propose-a-role?role=ops");
     // CONTROL: the held role with its door closed shows no Apply and no line.
     const ana = roster.querySelector('[data-roster-person="p:Ana"]') as HTMLElement;
     expect(ana.textContent).toContain("Bookkeeper");
-    expect(within(ana).queryByRole("link", { name: /Apply/ })).toBeNull();
+    expect(within(ana).queryByRole("link", { name: /Make a proposal/ })).toBeNull();
     expect(ana.textContent).not.toContain("More players welcome");
     // It stays held: neither role moves to "opening next".
     const next = await screen.findByRole("region", { name: "More roles, opening next" });

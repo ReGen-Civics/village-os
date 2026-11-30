@@ -310,7 +310,7 @@ describe.skipIf(!configured)("waiting on you, on a real schema", () => {
     const adopted = await h.call("POST", `/api/governance/role-applications/${app.id}/adopt`);
     expect(adopted.status, adopted.text).toBe(200);
     expect(adopted.body.status).toBe("adopted");
-    expect(h.notices.some((x) => x.userId === A && x.title.startsWith("Adopted:"))).toBe(true);
+    expect(h.notices.some((x) => x.userId === A && x.title.startsWith("Accepted:"))).toBe(true);
 
     // It leaves every holder's group.
     expect(await rowIds(B)).not.toContain(app.id);

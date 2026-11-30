@@ -51,7 +51,7 @@ const LETTER = { version: "lv-0123456789abcdef", title: "Membership agreement", 
 let posted: any[] = [];
 /** How each post went: its files, and the headers set by hand. */
 let sentAs: Array<{ files: File[]; headers: RequestInit["headers"] }> = [];
-/** The parts sent ahead of the application (components/openProposal/sendParts.ts): their list and file. */
+/** The parts sent ahead of the proposal (components/openProposal/sendParts.ts): their list and file. */
 let partsSent: Array<{ kind: string; file: File }> = [];
 
 function serve(form: unknown, answer: { status: number; body: unknown } = { status: 200, body: { sent: true, message: "The server's own English words, never shown." } }) {
@@ -79,12 +79,12 @@ function serve(form: unknown, answer: { status: number; body: unknown } = { stat
   );
 }
 
-/** Open the application as a role card's Apply link does. */
+/** Open the proposal as a role card's Apply link does. */
 const applyFor = async (id = "r-gate", form: unknown = FORM, answer?: { status: number; body: unknown }) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(form, answer);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
 };
 
 /** About you, as the step asks it. */
@@ -94,7 +94,7 @@ const fillAbout = () => {
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
   fireEvent.click(screen.getByLabelText(/agree to the background check/i));
 };
-/** Everything the application asks before it will send. */
+/** Everything the proposal asks before it will send. */
 const completeAll = async () => {
   fillAbout();
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
@@ -114,7 +114,7 @@ afterEach(() => {
 });
 
 describe("one role per application", () => {
-  it("the card's Apply link opens \"Apply: [role]\" with that role chosen, and nothing to tick for a second one", async () => {
+  it("the card's Apply link opens \"Make a proposal: [role]\" with that role chosen, and nothing to tick for a second one", async () => {
     await applyFor("r-host");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(OPEN_WORDS.heading("Welcome Host"));
     expect(document.querySelector("[data-role-beside]")?.textContent).toContain("Welcome Host");
@@ -130,11 +130,11 @@ describe("one role per application", () => {
     const doors = within(document.querySelector("[data-role-choice]") as HTMLElement).getAllByRole("button");
     expect(doors.map((d) => d.getAttribute("data-role"))).toEqual(["r-gate", "r-host"]);
     expect(document.querySelector("[data-open-proposal]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Apply: Gate Keeper/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make a proposal: Gate Keeper/ }));
     expect(await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") })).toBeTruthy();
     expect(window.location.search).toBe("?role=r-gate");
     // A way back to choose a different one, which never adds a second.
-    fireEvent.click(screen.getByRole("button", { name: "Apply for a different role" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for a different role" }));
     expect(await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading })).toBeTruthy();
     expect(window.location.search).toBe("");
   });
@@ -148,7 +148,7 @@ describe("one role per application", () => {
     expect(within(first).getAllByRole("button").map((d) => d.getAttribute("data-role"))).toEqual(["r-gate"]);
     expect(within(later).getAllByRole("button").map((d) => d.getAttribute("data-role"))).toEqual(["r-host"]);
     expect(later.textContent).toMatch(/it may be a while before we reply/);
-    fireEvent.click(within(later).getByRole("button", { name: /Apply: Welcome Host/ }));
+    fireEvent.click(within(later).getByRole("button", { name: /Make a proposal: Welcome Host/ }));
     await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
     expect(document.querySelector("[data-opens-later]")?.textContent).toMatch(/opens after the founding team/);
   });
@@ -189,7 +189,7 @@ describe("one role per application", () => {
     fireEvent.click(screen.getByLabelText(/I would like a ramp-up/));
     sendNow();
     expect(await screen.findByRole("heading", { name: "Check your email" })).toBeTruthy();
-    expect(screen.getByText("Check rowan@example.test. We sent a link to confirm it's you. Your application reaches us once you open it.")).toBeTruthy();
+    expect(screen.getByText("Check rowan@example.test. We sent a link to confirm it's you. Your proposal reaches us once you open it.")).toBeTruthy();
     expect(screen.queryByText(/server's own English/)).toBeNull();
     expect(posted).toHaveLength(1);
     const body = posted[0].body;
@@ -216,13 +216,13 @@ describe("one role per application", () => {
       terms: { answers: {} },
     });
     expect(body.membership).toEqual({ letterVersion: LETTER.version });
-    // No payment anywhere on the application: nothing posted names money.
+    // No payment anywhere on the proposal: nothing posted names money.
     expect(JSON.stringify(body)).not.toMatch(/contribution|amount|payment|dues/i);
     // Shaping the role is optional: no suggestion written, none sent (control for the test below).
     expect(body.pieceSuggestions).toBeUndefined();
   });
 
-  it("SHAPE THE ROLE: a suggestion written on a piece of the role card travels with the application (Rye, 14 Nov 2026)", async () => {
+  it("SHAPE THE ROLE: a suggestion written on a piece of the role card travels with the proposal (Rye, 14 Nov 2026)", async () => {
     await applyFor();
     // The box starts ticked (the lead, 19 Nov 2026).
     expect((screen.getByLabelText("Remember my answers on this device") as HTMLInputElement).checked).toBe(true);
@@ -236,7 +236,7 @@ describe("one role per application", () => {
     });
     // The card inside an application carries no Apply act of its own.
     expect(shape.querySelector("[data-apply-role]")).toBeNull();
-    // An arrow key inside the card moves the card's piece, never the application's step.
+    // An arrow key inside the card moves the card's piece, never the proposal's step.
     const stepBefore = shown();
     fireEvent.keyDown(shape.querySelector("[data-piece-next]") as HTMLElement, { key: "ArrowRight" });
     expect(shown()).toEqual(stepBefore);
@@ -245,9 +245,9 @@ describe("one role per application", () => {
     expect((shape.querySelector('[data-piece="purpose"]') as HTMLElement).hidden).toBe(false);
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "Who keeps the key when I am away." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     expect(within(bar).getByText("Who keeps the key when I am away.")).toBeTruthy();
-    expect(within(shape).getByText("1 suggestion travels with your application.")).toBeTruthy();
+    expect(within(shape).getByText("1 suggestion travels with your proposal.")).toBeTruthy();
     // The piece's chip on the rail carries a dot, and the words wait in the draft on this device (they ticked to remember).
     // The tab that holds the piece carries it (five tabs, the lead, 20 Nov 2026): Purpose sits in The role.
     expect(shape.querySelector('[data-piece-tab="role"] [data-piece-marked]')).toBeTruthy();
@@ -296,7 +296,7 @@ describe("a role that can be shared (Rye, 14 Nov 2026)", () => {
     });
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "A legal review each quarter." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     fireEvent.click(document.querySelector("[data-adjust-price]") as HTMLElement);
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText("Propose my own compensation"));
@@ -339,7 +339,7 @@ describe("a role that can be shared (Rye, 14 Nov 2026)", () => {
     window.history.pushState({}, "", "/propose-a-role?role=r-gate&commitment=60&split=50.50.0");
     serve(SPLIT);
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
     // The link's commitment lands once the role's terms settle, which can be a tick after the heading.
     await waitFor(() => expect((screen.getByLabelText("Your commitment") as HTMLSelectElement).value).toBe("60"));
     // At 60% of $13,000 the suggested price is $7,800; the card's 50/50/0 split is shown at it (the control loads lazily).
@@ -682,7 +682,7 @@ describe("the six steps", () => {
     });
     fireEvent.click(within(bar).getByText("Something's missing"));
     fireEvent.change(within(bar).getByLabelText("What is missing from this piece?"), { target: { value: "A legal review each quarter." } });
-    fireEvent.click(within(bar).getByText("Add to my application"));
+    fireEvent.click(within(bar).getByText("Add to my proposal"));
     walk();
     const review = document.querySelector("[data-review]") as HTMLElement;
     const price = review.querySelector('[data-review-row^="x3"]') as HTMLElement;
@@ -921,7 +921,7 @@ describe("what the form kept from the Firefly Path", () => {
     expect(screen.queryByLabelText(LETTER.intent)).toBeNull();
   });
 
-  it("links and files: a link is sent with its label, a file goes ahead as a part and the application names it, and the data promise is on the form", async () => {
+  it("links and files: a link is sent with its label, a file goes ahead as a part and the proposal names it, and the data promise is on the form", async () => {
     await applyFor();
     expect(document.querySelector("[data-attachments-promise]")?.textContent).toBe(ATTACHMENT_WORDS.promise);
     fireEvent.change(screen.getByLabelText("Link 1: what it is"), { target: { value: "Gates I built" } });
@@ -932,13 +932,13 @@ describe("what the form kept from the Firefly Path", () => {
     sendNow();
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body.links).toEqual([{ label: "Gates I built", url: "https://gates.example.org/rowan" }]);
-    // The file went first, in a request of its own (the host's five-minute body limit), and the application names it.
+    // The file went first, in a request of its own (the host's five-minute body limit), and the proposal names it.
     expect(partsSent.map((p) => [p.kind, p.file.name])).toEqual([["files", "portfolio.pdf"]]);
     expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [] });
     expect(sentAs[0]).toEqual({ files: [], headers: { "Content-Type": "application/json" } });
   });
 
-  it("without files the application goes as JSON, and blank link rows are not sent", async () => {
+  it("without files the proposal goes as JSON, and blank link rows are not sent", async () => {
     await applyFor();
     await completeAll();
     sendNow();
@@ -1010,9 +1010,9 @@ describe("what the form kept from the Firefly Path", () => {
   });
 
   it("QA2-14: the village's note shows under the title while it is set, and nothing shows while it is empty", async () => {
-    await applyFor("r-gate", { ...FORM, founding: { ...SETUP, updatedNote: "We updated this application on 14 November. Your saved answers are still here." } });
+    await applyFor("r-gate", { ...FORM, founding: { ...SETUP, updatedNote: "We updated this proposal on 14 November. Your saved answers are still here." } });
     const note = document.querySelector("[data-updated-note]");
-    expect(note?.textContent).toBe("We updated this application on 14 November. Your saved answers are still here.");
+    expect(note?.textContent).toBe("We updated this proposal on 14 November. Your saved answers are still here.");
     // Under the title: the note sits in the page header with the heading.
     expect(note?.closest("header")?.querySelector("h1")).toBeTruthy();
     cleanup();
@@ -1049,7 +1049,7 @@ describe("the sent threshold", () => {
     const steps = document.querySelector("[data-dated-steps]") as HTMLElement;
     expect(steps.querySelectorAll("li")).toHaveLength(2);
     expect(steps.textContent).toMatch(/Open the link in that email by /);
-    expect(steps.textContent).toMatch(/Our review: we read every application, and write to you by /);
+    expect(steps.textContent).toMatch(/Our review: we read every proposal, and write to you by /);
     const panel = document.querySelector("[data-wait-doors]") as HTMLElement;
     const doors = within(panel).getAllByRole("link").filter((a) => !a.closest("[data-wait-routes]")).map((a) => a.getAttribute("href"));
     expect(doors).toEqual(["/roles", "/love-letter"]);
@@ -1091,7 +1091,7 @@ describe("the sent threshold", () => {
     expect(document.querySelector("[data-open-proposal]")).toBeNull();
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBe(kept);
     // Another open role is one press away.
-    fireEvent.click(screen.getByRole("button", { name: "Apply for a different role" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make a proposal for a different role" }));
     expect(await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.chooseHeading })).toBeTruthy();
   });
 
@@ -1136,9 +1136,9 @@ describe("kept, though our confirmation email failed (Rye, 14 Nov 2026)", () => 
     await completeAll();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: address } });
     sendNow();
-    expect(await screen.findByRole("heading", { name: "We have your application" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "We have your proposal" })).toBeTruthy();
     expect(screen.getByText(OPEN_WORDS.keptNotSent(address))).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Follow your application/ }).getAttribute("href")).toBe("/application-status/op-1?token=s3cret");
+    expect(screen.getByRole("link", { name: /Follow your proposal/ }).getAttribute("href")).toBe("/application-status/op-1?token=s3cret");
     expect(document.querySelector('[data-threshold="kept"]')).toBeTruthy();
     // Nothing to open in an inbox, and no "check your email".
     expect(screen.queryByRole("heading", { name: "Check your email" })).toBeNull();
@@ -1149,7 +1149,7 @@ describe("kept, though our confirmation email failed (Rye, 14 Nov 2026)", () => 
     await applyFor("r-gate", FORM, { status: 200, body: { sent: true, kept: true, statusPath: "https://elsewhere.example/x" } });
     await completeAll();
     sendNow();
-    await screen.findByRole("heading", { name: "We have your application" });
+    await screen.findByRole("heading", { name: "We have your proposal" });
     expect(document.querySelector("[data-status-link]")).toBeNull();
   });
 });
@@ -1160,7 +1160,7 @@ describe("the confirmation link", () => {
     serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed } });
     render(<ConfirmProposal />);
     expect(await screen.findByRole("heading", { name: "Confirmed" })).toBeTruthy();
-    expect(screen.getByText(/Your application is with us now/)).toBeTruthy();
+    expect(screen.getByText(/Your proposal is with us now/)).toBeTruthy();
     expect(document.body.textContent?.match(/Confirmed/g)).toHaveLength(1);
     await waitFor(() => expect(document.querySelector('[data-met="true"]')).toBeTruthy());
     await waitFor(() => expect(posted[0]).toEqual({ url: "/api/open-proposals/confirm", body: { token: "abc" } }));
@@ -1170,13 +1170,13 @@ describe("the confirmation link", () => {
     window.history.pushState({}, "", "/propose-a-role/confirm?token=abc");
     serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret" } });
     render(<ConfirmProposal />);
-    const link = await screen.findByRole("link", { name: "Follow your application" });
+    const link = await screen.findByRole("link", { name: "Follow your proposal" });
     expect(link.getAttribute("href")).toBe("/application-status/op-1?token=s3cret");
     cleanup();
     serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "https://elsewhere.example/x" } });
     render(<ConfirmProposal />);
     await screen.findByRole("heading", { name: "Confirmed" });
-    expect(screen.queryByRole("link", { name: "Follow your application" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Follow your proposal" })).toBeNull();
   });
 
   it("draws the steps after submit when the confirm route carries them (lane A2's one list), in order", async () => {
@@ -1198,7 +1198,7 @@ describe("the confirmation link", () => {
     serve({}, { status: 400, body: { error: "should not be asked" } });
     render(<ConfirmProposal />);
     expect(await screen.findByText(/That link has run out or was already used/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Apply again" }).getAttribute("href")).toBe("/propose-a-role");
+    expect(screen.getByRole("link", { name: "Make a proposal again" }).getAttribute("href")).toBe("/propose-a-role");
     expect(posted.filter((p) => p.url === "/api/open-proposals/confirm")).toEqual([]);
   });
 
@@ -1207,12 +1207,12 @@ describe("the confirmation link", () => {
     serve({}, { status: 410, body: { error: OPEN_WORDS.confirmGone } });
     render(<ConfirmProposal />);
     expect(await screen.findByText(OPEN_WORDS.confirmGone)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Apply again" }).getAttribute("href")).toBe("/propose-a-role");
+    expect(screen.getByRole("link", { name: "Make a proposal again" }).getAttribute("href")).toBe("/propose-a-role");
   });
 });
 
 describe("on a phone with the keyboard up (M2, batch 158)", () => {
-  it("keeps one bar at the bottom: the tab bar steps out while the application is open", async () => {
+  it("keeps one bar at the bottom: the tab bar steps out while the proposal is open", async () => {
     await applyFor();
     expect(document.querySelector("form[data-open-proposal]")?.hasAttribute("data-hides-tabbar-phone")).toBe(true);
   });
@@ -1373,7 +1373,7 @@ describe("a form that would not load (performance QA sweep, resilience P2-6)", (
     expect((await screen.findByRole("alert")).textContent).toMatch(/didn't load/);
     expect(screen.queryByText("Not open right now")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
     expect(tries).toBe(2);
   });
 

@@ -30,6 +30,7 @@
  * holding the pay shape, the details and the act, so the act stays beside what
  * a reader is reading.
  */
+import ProposalTip from "@/components/roleCard/ProposalTip";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Bird, Cat, Dog, Feather, Fish, PawPrint, Rabbit, Snail, Squirrel, Turtle } from "lucide-react";
@@ -295,7 +296,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
       {/* The waitlist stays first; a strong fit may apply early (the lead, 20 Nov 2026). */}
       <p className="text-sm leading-relaxed text-muted-foreground"><EarlyWords /></p>
       <Link href={`${applyHrefForRole(id)}&early=1`} className={`w-full ${BTN_NOTICE}`} data-apply-early={id}>
-        {t({ message: `Apply early for ${String(seat?.name ?? "")}`, context: "founding application, add a coming-soon role as an early application" })}
+        {t({ message: `Make an early proposal for ${String(seat?.name ?? "")}`, context: "founding application, add a coming-soon role as an early proposal" })}
       </Link>
     </div>
   ) : apply ? (
@@ -305,10 +306,11 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
       <Fireflies block>
         <Link href={applyHrefForRole(id, choiceLink)} className={`w-full ${BTN_PRIMARY}`} data-apply-role={id}>
           {/* A venture is brought, not only applied for (the lead, 20 Nov 2026); the same apply flow either way. */}
-          {seat?.futureVenture === true ? t({ message: "Bring your venture", context: "full role card: the one act, on a venture" }) : <Trans context="full role card: the one act">Apply for this role</Trans>}
+          {seat?.futureVenture === true ? t({ message: "Bring your venture", context: "full role card: the one act, on a venture" }) : <Trans context="full role card: the one act, make a proposal">Make a proposal for this role</Trans>}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </Fireflies>
+      {seat?.futureVenture !== true && <ProposalTip className="mt-2" />}
       {/* A venture's pitch note is long: on a phone it follows Apply, so Apply is on the first screen. */}
       {!wide && <StateNote role={seat} className="mt-3" />}
       {/* The two-speed way in (the lead, 20 Nov 2026, idea 14): two minutes now, the full proposal shaped together later. */}

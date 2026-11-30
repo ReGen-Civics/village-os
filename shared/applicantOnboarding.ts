@@ -59,10 +59,59 @@ export function parseShortlistAnswer(raw: unknown): ShortlistAnswer | null {
   return raw === "yes" || raw === "no" ? raw : null;
 }
 
-/** The shortlist's answer from the stored steps, or null when nobody has answered. */
+/**
+ * The shortlist's answer from the stored steps, in their order, or null when nobody has answered. A shortlist "no"
+ * may be REOPENED (the lead, 30 Nov 2026: a recorded "reopen after a shortlist no"): the `reopened` step after it
+ * clears the answer, and the next answer stands. So the LATEST of the two kinds decides.
+ */
 export function shortlistOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): ShortlistAnswer | null {
-  const d = steps.find((s) => s.kind === "shortlist")?.detail as { answer?: unknown } | null | undefined;
-  return parseShortlistAnswer(d?.answer);
+  let answer: ShortlistAnswer | null = null;
+  for (const s of steps) {
+    if (s.kind === "shortlist") answer = parseShortlistAnswer((s.detail as { answer?: unknown } | null | undefined)?.answer);
+    else if (s.kind === "reopened") answer = null;
+  }
+  return answer;
+}
+
+/** How many times the shortlist was reopened: the round the next answer belongs to. PURE. */
+export function shortlistRoundOf(steps: ReadonlyArray<{ kind: string }>): number {
+  return steps.filter((s) => s.kind === "reopened").length;
+}
+
+/**
+ * A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026: "applicants should only be exposed a booking link when
+ * they are shortlisted"). An applicant who was not shortlisted had booked a call through a link a letter carried, because
+ * the first conversation opens as they confirm and its link rode on the first letters and the status page.
+ *
+ * Every link that reaches an open proposal's applicant is read through `stepBookingOf` (server/lib/applicationReview.ts),
+ * and this is the one rule it asks. True only when a person has said yes:
+ *   - the default track: the shortlist's answer is yes;
+ *   - the review-first track, where the invitation opens the first conversation as part of our review and the shortlist
+ *     answers after it: the invitation stands in the shortlist's place (`review` answered `invited`).
+ * Never after a no (not shortlisted, not invited) and never once the proposal is decided. PURE.
+ */
+export function mayBookOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): boolean {
+  if (steps.some((s) => s.kind === "decided")) return false;
+  const shortlist = shortlistOf(steps);
+  if (shortlist === "no") return false;
+  if (shortlist === "yes") return true;
+  const confirmed = steps.find((s) => s.kind === "confirmed")?.detail as { reviewFirst?: unknown } | null | undefined;
+  if (confirmed?.reviewFirst !== true) return false;
+  const review = (steps.find((s) => s.kind === "review")?.detail as { answer?: unknown } | null | undefined)?.answer;
+  return review === "invited";
+}
+
+/** How long an adopted person's first week runs, in days, from the day they start. */
+export const FIRST_WEEK_DAYS = 7;
+
+/**
+ * STILL STARTING (the lead, 30 Nov 2026: "adopted people stay in Start until their first week is done"). An adopted
+ * proposal stays on the Gate's board, in Start, until the first week after its start day is over. The start day is the
+ * one its letter gave (`startPlanOf`); when that cannot be read, the adoption itself. PURE.
+ */
+export function inFirstWeek(startsAt: Date | null, adoptedAt: Date, now: Date): boolean {
+  const from = startsAt ?? adoptedAt;
+  return now.getTime() < from.getTime() + FIRST_WEEK_DAYS * 86_400_000;
 }
 
 // ── The references ──────────────────────────────────────────────────────────
@@ -314,6 +363,11 @@ export interface TrackRoles {
   finalCall: string | null;
   /** The anchor circle, by its own name, which reviews the proposal at Agreement; null names it "the anchor circle". */
   anchorCircle?: string | null;
+  /**
+   * The roles that act for the power to place people (the roles carrying it, and the welcoming role beside them), by
+   * name: "Operations or Stewards". Null or absent where none can be named, which reads PLACING_POWER_WORDS.
+   */
+  placing?: string | null;
 }
 
 export interface Track {
@@ -391,7 +445,9 @@ export function readyForFinalOf(f: TrackFacts): boolean {
  * one stage: none waits for the others.
  */
 export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
-  const deciders = roles.finalCall ?? PLACING_POWER_WORDS;
+  // The waits line names the role (the lead, 30 Nov 2026): the roles that place people, by name, when the server knows them.
+  const placing = roles.placing?.trim() || PLACING_POWER_WORDS;
+  const deciders = roles.finalCall ?? placing;
   const { state, now } = trackStates(f);
   const stages = TRACK.map((key) => ({ key, label: TRACK_WORDS[key], state: state[key] }));
   const talks = f.interviews.filter((i) => !i.final);
@@ -401,23 +457,23 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
 
   if (f.decided === "adopted")
     // Start (QA pass 2: "says nobody acts"): the welcoming role welcomes them and is their buddy unless another was picked.
-    return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", primary: "welcome" };
+    return { stages, now, who: roles.welcome ?? placing, next: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", primary: "welcome" };
   if (f.decided) return { stages, now, who: "Nobody. The decision is made.", next: "Nothing is left to do here.", primary: "none" };
   switch (now) {
     case "review":
       if (no) return { stages, now, who: deciders, next: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", primary: "decide" };
       if (f.reviewStage === "review")
-        return { stages, now, who: PLACING_POWER_WORDS, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
+        return { stages, now, who: placing, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
       // D1 (the Gate's overseer, 28 Nov 2026): the first reply is its own act. It was "review", a link to a panel that
       // holds only Adopt and Decline, so on the default path the shortlist below was never reached.
-      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Send the applicant a first reply.", primary: "first_reply" };
+      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? placing, next: "Send the applicant a first reply.", primary: "first_reply" };
       // REVIEW-FIRST IN STEP WITH THE SIX STAGES (QA pass 2): the invitation opened the first conversation, which is
       // part of Our review, exactly as the applicant's page says. It is held first, then the shortlist answers.
       if (f.reviewStage === "invited" && f.shortlist === null && talks[0] && talks[0].state === "open")
         return {
           stages,
           now,
-          who: talks[0].role ? `${talks[0].role}` : PLACING_POWER_WORDS,
+          who: talks[0].role ? `${talks[0].role}` : placing,
           next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
           primary: "conversation",
         };
@@ -425,14 +481,14 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         return {
           stages,
           now,
-          who: PLACING_POWER_WORDS,
+          who: placing,
           next: f.reviewStage === "invited" ? "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal." : "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
           primary: "shortlist",
         };
       return {
         stages,
         now,
-        who: talks[0]?.role ? `${talks[0].role}` : PLACING_POWER_WORDS,
+        who: talks[0]?.role ? `${talks[0].role}` : placing,
         next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
         primary: "conversation",
       };
@@ -445,7 +501,7 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         const blocked = !roles.finalCall && !finals.some((i) => i.state === "waiting");
         return { stages, now, who: deciders, next: blocked ? `${ready} ${ONBOARDING_WORDS.finalNoRole}` : ready, primary: "add_final" };
       }
-      if (!f.refsAsked) return { stages, now, who: PLACING_POWER_WORDS, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
+      if (!f.refsAsked) return { stages, now, who: placing, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
       if (!f.refsGiven) return { stages, now, who: "The applicant", next: "The applicant adds their references, refines their proposal and books the next conversation, from their status page.", primary: "wait_applicant" };
       return {
         stages,
@@ -471,7 +527,7 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         stages,
         now: "agreement",
         who: anchor,
-        next: `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then adopt it. A placer presses accept or counter on the circle's behalf.`,
+        next: `${anchor} accepts the proposal as it is, or counters it. Counter until both sides agree, then accept it. A placer presses accept or counter on the circle's behalf.`,
         primary: "decide",
       };
   }
@@ -491,7 +547,8 @@ export const MEMBER_TRACK: readonly TrackStage[] = ["received", "references", "a
  * WHERE A MEMBER'S FIRST-ROLE APPLICATION STANDS on its references: asked, given, followed up, then the agreement on
  * the application's own page. Who acts is said as a role, never a person, never a score.
  */
-export function memberTrackOf(f: MemberTrackFacts): Track {
+export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null = null): Track {
+  const placing = placingRoles?.trim() || PLACING_POWER_WORDS;
   const followedUp = f.refsGiven && f.references.every((r) => r.followedUp);
   const state: Record<TrackStage, TrackState> = {
     received: "done",
@@ -511,10 +568,10 @@ export function memberTrackOf(f: MemberTrackFacts): Track {
   if (!f.refsGiven) {
     return f.refsAsked
       ? { stages, now: "references", who: "The applicant", next: "The member adds their references on their application's page.", primary: "wait_applicant" }
-      : { stages, now: "references", who: PLACING_POWER_WORDS, next: "Ask the member for references. This is their first long-term role.", primary: "ask_references" };
+      : { stages, now: "references", who: placing, next: "Ask the member for references. This is their first long-term role.", primary: "ask_references" };
   }
   if (!followedUp) return { stages, now: "references", who: "The follow-up owners", next: "Each owner follows up with their reference and writes notes.", primary: "follow_up" };
-  return { stages, now: "agreement", who: "The people who adopt this application", next: "Read the follow-up notes, then adopt or decline on this page.", primary: "decide" };
+  return { stages, now: "agreement", who: "The people who accept this proposal", next: "Read the follow-up notes, then accept or decline the proposal on this page.", primary: "decide" };
 }
 
 /** The order of the admin list: by stage, then by the day the application arrived. Never by anything about the person. */
@@ -552,6 +609,9 @@ export const ONBOARDING_WORDS = {
   shortlisted: "Shortlisted.",
   notShortlisted: "Not shortlisted. The decision stays with the people who decide: decline with its letter when you are ready.",
   shortlistDone: "This application already has a shortlist answer.",
+  reopened: "Reopened. The shortlist waits for its answer again.",
+  reopenNeedsNo: "Only a shortlist answered no can be reopened.",
+  reopenShortlist: "Reopen the shortlist",
   shortlistWaitsReview: "Our review comes first: invite the applicant to the conversations before the shortlist.",
   referencesHeading: "References and follow-ups",
   referencesKicker: "Who vouches for them",
@@ -567,10 +627,10 @@ export const ONBOARDING_WORDS = {
   },
   startNow: {
     button: "Start now",
-    ask: "Start them the day they are adopted, not on the next season's first all-hands day? Ops decides this.",
+    ask: "Start them the day they are accepted, not on the next season's first all-hands day? Ops decides this.",
     yes: "Start now",
     keep: "Not now",
-    chosen: "Ops chose to start now: their roles start the day they are adopted.",
+    chosen: "Ops chose to start now: their roles start the day they are accepted.",
   },
   startNowDone: "Start now is already chosen.",
   referencesAsked: "References were asked for. The applicant adds them from their status page.",
@@ -604,7 +664,7 @@ export const ONBOARDING_WORDS = {
   gatheredKicker: "Before the final conversation",
   gatheredShort: (role: string) => `Everything ${role} reads, as written.`,
   gatheredMore: "What this holds",
-  decideBelow: "Adopt or decline below.",
+  decideBelow: "Accept or decline the proposal below.",
   gatheredIntro: (role: string) => `Everything ${role} reads before the final conversation and the decision: each reference's follow-up notes and each conversation's scorecard. Nothing is totalled or ranked.`,
   gatheredHidden: "This view is for the role that makes the final call and the people who decide.",
   scorecardsHidden: "Scorecards open to you once you have added your own.",

@@ -89,7 +89,7 @@ const fillRest = async () => {
   fireEvent.click(screen.getByLabelText(/confidentiality agreement before I see/));
 };
 
-describe("the application with Sera's drafting help", () => {
+describe("the proposal with Sera's drafting help", () => {
   it("draws no button for a visitor with no account", async () => {
     await open();
     expect(document.querySelector("[data-ask-sera]")).toBeNull();
@@ -107,7 +107,7 @@ describe("the application with Sera's drafting help", () => {
     await fillRest();
     fillGoals();
     sendNow();
-    // Held on "Your value", where the draft sits: Continue names it before the application goes on.
+    // Held on "Your value", where the draft sits: Continue names it before the proposal goes on.
     expect(stoneNow()).toBe("value");
     expect((await screen.findByRole("alert")).textContent).toContain(DRAFT_WORDS.blocked(["aim"]));
     expect(posted).toHaveLength(0);

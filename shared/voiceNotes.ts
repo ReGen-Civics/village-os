@@ -294,8 +294,8 @@ export const VOICE_WORDS = {
   reopen: "Talk to us instead",
   heardLabel: "What we heard, in your words",
   heardHint: "Your browser's speech service turns what you say into text as you talk: Google's in Chrome, Apple's in Safari. Fix anything it got wrong.",
-  consent: "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them.",
-  kept: "Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.",
+  consent: "Keep my voice recordings with my proposal. The people who decide it and the village's admins will listen to them.",
+  kept: "Only the people who decide your proposal and the village's admins hear them. We delete them with your proposal, and at the latest 90 days after we decide.",
   notKept: "Without the tick, your recordings are not sent. They stay on this page until you close it.",
   /** Where the village's server writes the take down (#2044): no browser speech service is used while recording. */
   heardHintServer: "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong.",
@@ -312,7 +312,7 @@ export const VOICE_WORDS = {
   clipAnother: "Record another clip",
   clipRemove: "Remove clip",
   clipLabel: "Your voice for this answer",
-  clipsFull: (max: number) => `You've recorded ${max} clips, the most one application holds. Remove one to record another.`,
+  clipsFull: (max: number) => `You've recorded ${max} clips, the most one proposal holds. Remove one to record another.`,
   clipsFullHere: `This answer has ${VOICE_CLIPS_PER_ANSWER} clips, the most one answer holds. Remove one to record another.`,
   tooManyClips: (max: number) => `Send up to ${max} clips beside your answers.`,
   tooManyClipsHere: `Send up to ${VOICE_CLIPS_PER_ANSWER} clips beside one answer.`,
@@ -332,7 +332,7 @@ export const VOICE_WORDS = {
   reachedLimit: `That's ${VOICE_NOTE_MAX_SECONDS / 60} minutes, the most for one recording. Your words are kept. Record again to add more.`,
   cutShort: "The recording stopped before you pressed Stop, perhaps because another app needed the microphone. What you said until then is kept below: play it back, and record another if anything is missing.",
   emptyTake: "No sound reached the recording, so there is nothing to keep. Check that your microphone is on, then record again.",
-  cantPlay: "This browser can't play the recording back here. It is still kept, and it goes with your application when you tick below. You can save a copy to this device.",
+  cantPlay: "This browser can't play the recording back here. It is still kept, and it goes with your proposal when you tick below. You can save a copy to this device.",
   saveCopy: "Save a copy",
   heardNothing: "Your browser didn't write any words down this time. Type a few lines about what you said, or leave this empty: your recording is enough.",
   // Refusals, each with what to do.
@@ -345,7 +345,7 @@ export const VOICE_WORDS = {
   clipWordsTooLong: `Keep the words with each clip under ${VOICE_CLIP_WORDS_MAX} characters.`,
   // The deciders' page.
   heardHeading: "Their voice",
-  heardNote: "Only the people who decide this application and the village's admins hear it. It is deleted with the application, and at the latest 90 days after the decision.",
+  heardNote: "Only the people who decide this proposal and the village's admins hear it. It is deleted with the proposal, and at the latest 90 days after the decision.",
   listen: "Listen",
   transcriptFold: "What the browser heard (their words, not checked)",
   unplayable: "This recording didn't play. Try again in a moment.",

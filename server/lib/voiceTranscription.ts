@@ -55,6 +55,10 @@ import { VOICE_NOTE_TYPES } from "../../shared/voiceNotes";
 import { uploadedFilePath } from "./uploadDisk";
 import {
   TRANSCRIPTION_PROVIDER_IDS,
+  SELF_HOSTED_DEFAULT_MODEL,
+  selfHostedModelOf,
+  selfHostedUrlOf,
+  type SelfHostedReach,
   VOICE_TRANSCRIBE_TEXT_MAX,
   transcriptionChoiceOf,
   type TranscriptionChoice,
@@ -71,8 +75,11 @@ export interface HttpProviderDef {
   /** Who it is, as an admin knows them. */
   name: string;
   /** The secrets-store slot holding the village's own key. */
-  slot: "voice_transcription_groq_key" | "voice_transcription_key";
-  /** The one address the bytes go to. Fixed in code: an admin types a key, never an address. */
+  slot: "voice_transcription_groq_key" | "voice_transcription_key" | "voice_transcription_selfhosted_key";
+  /**
+   * The one address the bytes go to. Fixed in code for Groq and OpenAI. The village's own speech server's is the one
+   * an admin types (SELF_HOSTED below), cleaned by `selfHostedUrlOf` and dialled through the same guard.
+   */
   url: string;
   model: string;
   /**
@@ -84,10 +91,23 @@ export interface HttpProviderDef {
   sendsLanguage: boolean;
 }
 
-export const HTTP_PROVIDERS: Readonly<Record<HttpProviderId, HttpProviderDef>> = {
+export const HTTP_PROVIDERS: Readonly<Record<Exclude<HttpProviderId, "selfhosted">, HttpProviderDef>> = {
   groq: { id: "groq", name: "Groq", slot: "voice_transcription_groq_key", url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", sendsLanguage: false },
   openai: { id: "openai", name: "OpenAI", slot: "voice_transcription_key", url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-transcribe", sendsLanguage: false },
 };
+
+/**
+ * THE VILLAGE'S OWN SPEECH SERVER (the lead, 30 Nov 2026; shared/voiceTranscribe.ts SELF_HOSTED_DEFAULT_MODEL).
+ * OpenAI-compatible, so it is asked exactly as OpenAI is, at the address an admin typed. A key is sent only when one is
+ * set. It runs on the village's own CPU, so it gets this server's Whisper's longer time, not a cloud service's.
+ */
+export interface SelfHosted {
+  url: string;
+  model: string;
+}
+export function selfHostedDef(sh: SelfHosted): HttpProviderDef {
+  return { id: "selfhosted", name: "the village's speech server", slot: "voice_transcription_selfhosted_key", url: `${sh.url}/v1/audio/transcriptions`, model: sh.model, sendsLanguage: false };
+}
 
 /** Where this server's own Whisper lives. The image ships both (Dockerfile, `whisper` stage); a host may point elsewhere. */
 export interface LocalWhisper {
@@ -149,13 +169,22 @@ function keyOf(def: HttpProviderDef, env: NodeJS.ProcessEnv): string {
  * ready one, Groq first; a named provider is that one alone, when it is ready;
  * `off` is none. Pure apart from reading the keys.
  */
-export function providerOrder(choice: TranscriptionChoice, opts: { env?: NodeJS.ProcessEnv; localReady: boolean; local?: LocalWhisper }): ReadyProvider[] {
+export function providerOrder(choice: TranscriptionChoice, opts: { env?: NodeJS.ProcessEnv; localReady: boolean; local?: LocalWhisper; selfHosted?: SelfHosted | null }): ReadyProvider[] {
   const env = opts.env ?? process.env;
-  const wanted: TranscriptionProviderId[] = choice === "off" ? [] : choice === "auto" ? [...TRANSCRIPTION_PROVIDER_IDS] : [choice];
+  // The village's own server falls back to this server's Whisper when it has no address or does not answer.
+  const wanted: TranscriptionProviderId[] = choice === "off" ? [] : choice === "auto" ? [...TRANSCRIPTION_PROVIDER_IDS] : choice === "selfhosted" ? ["selfhosted", "local"] : [choice];
   const out: ReadyProvider[] = [];
   for (const id of wanted) {
     if (id === "local") {
       if (opts.localReady) out.push({ id: "local", local: opts.local ?? localWhisperOf(env) });
+      continue;
+    }
+    if (id === "selfhosted") {
+      // Ready with an address; its key is optional, sent only when set.
+      if (opts.selfHosted?.url) {
+        const def = selfHostedDef(opts.selfHosted);
+        out.push({ id: "selfhosted", def, key: keyOf(def, env) });
+      }
       continue;
     }
     const def = HTTP_PROVIDERS[id];
@@ -169,36 +198,90 @@ export function providerOrder(choice: TranscriptionChoice, opts: { env?: NodeJS.
 
 export const TRANSCRIPTION_SETTINGS_KEY = "voice-transcription";
 
-/** The choice an admin made under Integrations, read fresh; `auto` when none was made or the store cannot be read. */
-export async function readTranscriptionChoice(pool: Pool): Promise<TranscriptionChoice> {
+/** The whole document: the choice and the village's own server, read fresh. A store that cannot be read is `auto` and no server. */
+export async function readTranscriptionDoc(pool: Pool): Promise<{ choice: TranscriptionChoice; selfHosted: SelfHosted | null }> {
   try {
     const doc = dbDocument(pool, TRANSCRIPTION_SETTINGS_KEY, {} as Record<string, unknown>);
     await doc.load();
-    return transcriptionChoiceOf(doc.get().choice);
+    const d = doc.get();
+    const url = selfHostedUrlOf(d.selfHostedUrl);
+    const model = selfHostedModelOf(d.selfHostedModel);
+    return { choice: transcriptionChoiceOf(d.choice), selfHosted: url.ok && url.url ? { url: url.url, model: model.ok ? model.model : SELF_HOSTED_DEFAULT_MODEL } : null };
   } catch {
-    return "auto";
+    return { choice: "auto", selfHosted: null };
   }
 }
 
+/** The choice an admin made under Integrations, read fresh; `auto` when none was made or the store cannot be read. */
+export async function readTranscriptionChoice(pool: Pool): Promise<TranscriptionChoice> {
+  return (await readTranscriptionDoc(pool)).choice;
+}
+
+/** One field of the document changed; the others kept as they are. */
+async function mergeTranscriptionDoc(pool: Pool, change: Record<string, unknown>): Promise<void> {
+  const doc = dbDocument(pool, TRANSCRIPTION_SETTINGS_KEY, {} as Record<string, unknown>);
+  await doc.load();
+  await doc.put({ ...doc.get(), ...change });
+}
+
 export async function writeTranscriptionChoice(pool: Pool, choice: TranscriptionChoice): Promise<void> {
-  await dbDocument(pool, TRANSCRIPTION_SETTINGS_KEY, {} as Record<string, unknown>).put({ choice });
+  await mergeTranscriptionDoc(pool, { choice });
+}
+
+/** The village's own server's address and model, cleaned as `selfHostedUrlOf` and `selfHostedModelOf` say; "" clears it. */
+export async function writeSelfHosted(pool: Pool, raw: { url: unknown; model: unknown }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const url = selfHostedUrlOf(raw.url);
+  if (!url.ok) return url;
+  const model = selfHostedModelOf(raw.model);
+  if (!model.ok) return model;
+  await mergeTranscriptionDoc(pool, { selfHostedUrl: url.url, selfHostedModel: model.model });
+  return { ok: true };
 }
 
 /** The providers to ask now: the admin's choice, among those ready. */
 export async function providersNow(pool: Pool, env: NodeJS.ProcessEnv = process.env): Promise<ReadyProvider[]> {
-  const choice = await readTranscriptionChoice(pool);
-  return providerOrder(choice, { env, localReady: choice === "auto" || choice === "local" ? await localWhisperReady(env) : false });
+  const { choice, selfHosted } = await readTranscriptionDoc(pool);
+  return providerOrder(choice, { env, selfHosted, localReady: choice === "auto" || choice === "local" || choice === "selfhosted" ? await localWhisperReady(env) : false });
 }
 
-/** What the Integrations picker shows: the choice, what it resolves to, and which providers are ready. */
-export async function transcriptionSettings(pool: Pool, env: NodeJS.ProcessEnv = process.env): Promise<TranscriptionSettings> {
-  const choice = await readTranscriptionChoice(pool);
+/** How long the card's look at the village's own server may take. */
+export const SELF_HOSTED_PROBE_MS = 5000;
+
+/**
+ * Whether the village's own server answers now, for the card: its model list (`GET /v1/models`, which every
+ * OpenAI-compatible server serves), with the key when one is set, through the same guard. Never throws.
+ */
+export async function probeSelfHosted(sh: SelfHosted, key: string, fetchImpl?: TranscribeFetch): Promise<SelfHostedReach> {
+  try {
+    const headers: Record<string, string> = { Accept: "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) };
+    const signal = AbortSignal.timeout(SELF_HOSTED_PROBE_MS);
+    const res = fetchImpl
+      ? await fetchImpl(`${sh.url}/v1/models`, { method: "GET", headers, body: new Uint8Array(), signal })
+      : await guardedFetch(`${sh.url}/v1/models`, { method: "GET", headers, signal });
+    await res.body?.cancel().catch(() => undefined);
+    if (res.ok) return "ok";
+    return res.status === 401 || res.status === 403 ? "refused" : "unreachable";
+  } catch {
+    return "unreachable";
+  }
+}
+
+/** What the Integrations picker shows: the choice, what it resolves to, which providers are ready, and the village's own server. */
+export async function transcriptionSettings(pool: Pool, env: NodeJS.ProcessEnv = process.env, deps: { fetchImpl?: TranscribeFetch } = {}): Promise<TranscriptionSettings> {
+  const { choice, selfHosted } = await readTranscriptionDoc(pool);
   const localReady = await localWhisperReady(env);
-  const ready = providerOrder("auto", { env, localReady }).map((p) => p.id);
+  const ready = providerOrder("auto", { env, localReady, selfHosted }).map((p) => p.id);
+  const key = selfHosted ? keyOf(selfHostedDef(selfHosted), env) : "";
   return {
     choice,
-    order: providerOrder(choice, { env, localReady }).map((p) => p.id),
+    order: providerOrder(choice, { env, localReady, selfHosted }).map((p) => p.id),
     providers: TRANSCRIPTION_PROVIDER_IDS.map((id) => ({ id, ready: ready.includes(id) })),
+    selfHosted: {
+      url: selfHosted?.url ?? "",
+      model: selfHosted?.model ?? SELF_HOSTED_DEFAULT_MODEL,
+      keySet: !!key,
+      reach: selfHosted ? await probeSelfHosted(selfHosted, key, deps.fetchImpl) : null,
+    },
   };
 }
 
@@ -342,8 +425,9 @@ export function cleanWords(text: string): string {
 export async function transcribeWithHttp(input: TranscribeInput, provider: { def: HttpProviderDef; key: string }, fetchImpl?: TranscribeFetch): Promise<TranscribeResult> {
   const doFetch: TranscribeFetch = fetchImpl ?? ((url, init) => guardedFetch(url, init as RequestInit));
   const hint = provider.def.sendsLanguage ? languageHint(input.lang) : null;
-  const fields: Record<string, string> = { model: provider.def.model, ...(provider.def.id === "groq" ? { response_format: "json" } : {}), ...(hint ? { language: hint } : {}) };
-  const timeout = AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS);
+  const fields: Record<string, string> = { model: provider.def.model, ...(provider.def.id === "groq" || provider.def.id === "selfhosted" ? { response_format: "json" } : {}), ...(hint ? { language: hint } : {}) };
+  // The village's own server runs on the village's CPU, as this server's Whisper does, so it gets that one's time.
+  const timeout = AbortSignal.timeout(provider.def.id === "selfhosted" ? LOCAL_TIMEOUT_MS : TRANSCRIBE_TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([timeout, input.signal]) : timeout;
   const started = Date.now();
   const failed = (reason: "refused" | "failed", kind: TranscribeFailureKind, more: { status?: number; code?: string } = {}): TranscribeResult => ({
@@ -361,7 +445,8 @@ export async function transcribeWithHttp(input: TranscribeInput, provider: { def
     const { body, contentType } = multipartBody(fields, { name: `take.${input.kind}`, type: VOICE_NOTE_TYPES[input.kind], bytes });
     const res = await doFetch(provider.def.url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${provider.key}`, "Content-Type": contentType, Accept: "application/json" },
+      // A key only when one is set: the village's own server may run without one.
+      headers: { ...(provider.key ? { Authorization: `Bearer ${provider.key}` } : {}), "Content-Type": contentType, Accept: "application/json" },
       body,
       signal,
     });
@@ -618,7 +703,7 @@ export async function transcribeTake(
 
 /* ── The Integrations cards ─────────────────────────────────────────────── */
 
-type Card = { key: "voice_transcription_groq_key" | "voice_transcription_key"; title: string; unlocks: string; getAt: string; placeholder: string };
+type Card = { key: "voice_transcription_groq_key" | "voice_transcription_key" | "voice_transcription_selfhosted_key"; title: string; unlocks: string; getAt: string; placeholder: string };
 
 /**
  * The key cards (Admin, Integrations), which `integrationCards()` in
@@ -628,6 +713,14 @@ type Card = { key: "voice_transcription_groq_key" | "voice_transcription_key"; t
  * (client/src/components/admin/VoiceTranscriptionPicker.tsx).
  */
 export const VOICE_TRANSCRIPTION_CARDS: readonly Card[] = [
+  {
+    key: "voice_transcription_selfhosted_key",
+    title: "Voice transcription, the village's speech server",
+    unlocks:
+      "The key the village's own speech server asks for, when it asks for one (its API_KEY; docs/SELF_HOSTED_SPEECH.md). Its address and model are typed in the voice transcription choice above. Blank: the server is asked with no key.",
+    getAt: "The key set as API_KEY on the speech server's own service, where it runs beside this one.",
+    placeholder: "the speech server's API_KEY",
+  },
   {
     key: "voice_transcription_groq_key",
     title: "Voice transcription, Groq (free tier)",

@@ -42,7 +42,7 @@ export default function StoneBar({ keyboard, stone, last, nextName, sending, onB
       ) : (
         <Fireflies key="send" className="min-w-0 flex-1 justify-end sm:flex-none">
           <button type="submit" disabled={sending} className={`${BUTTON} w-full sm:w-auto`}>
-            {sending ? t({ message: "Sending...", context: "open proposal send" }) : t({ message: "Send my application", context: "founding application send" })}
+            {sending ? t({ message: "Sending...", context: "open proposal send" }) : t({ message: "Send my proposal", context: "founding application send" })}
             {!sending && <ArrowRight className="size-5" aria-hidden="true" />}
           </button>
         </Fireflies>

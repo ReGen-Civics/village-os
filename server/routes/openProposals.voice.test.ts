@@ -766,7 +766,8 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       stored.calls.length = 0;
       let release!: () => void;
       stored.hold = new Promise<void>((r) => (release = r));
-      const waitingBefore = (await desk()).proposals.reduce((n: number, p: any) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r: any) => !p.voice.written[r.id]).length, 0);
+      // Only the proposals still waiting for a decision: the desk also shows the accepted ones in their first week (`adopted`).
+      const waitingBefore = (await desk()).proposals.filter((p: any) => !p.adopted).reduce((n: number, p: any) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r: any) => !p.voice.written[r.id]).length, 0);
       const start = await fetch(`${base}${VOICE_TRANSCRIBE_WAITING_PATH}`, { method: "POST" }); // module-review-ok: a test calling its own local server
       expect(start.status).toBe(202);
       expect(await start.json()).toEqual({ started: Math.min(waitingBefore, 40), waiting: waitingBefore });

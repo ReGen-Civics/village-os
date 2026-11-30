@@ -4,7 +4,9 @@
  *
  * Three things, and no act:
  *   - the tiles: how many hold a key (the Store's vital, from the one read), whether the investor page is kept for them
- *     (the dial `investors.gate`, whose home is the Greenhouse), and a door to where new interest is decided;
+ *     (the dial `investors.gate`, whose home is the Greenhouse), and how many investor answers wait for a decision
+ *     (the lead, 30 Nov 2026: counted at the Store and the Watchtower, from the same read), with a door to where they
+ *     are decided;
  *   - who holds a key, read the way the Stage's Investors view reads it (#2029): the keys themselves (`GET /api/admin/
  *     investor-access`) with the answers (`GET /api/admin/submissions?type=investor-interest`), through the same pure
  *     function (`investorGroups(rows, keys)`), so a closed key drops out of both; when the keys cannot be read, the
@@ -67,7 +69,11 @@ export default function InvestorsRoom({ token }: { token: string }) {
   };
   useEffect(load, [token]);
 
-  const keys = tileOf("store.investors", vitals.of("store.investors"), w.tiles);
+  const keysVital = vitals.of("store.investors");
+  const keys = tileOf("store.investors", keysVital, w.tiles);
+  // New interest, counted from the same read as the key holders (the lead, 30 Nov 2026): whoever may not read the
+  // answers gets no number, only the tile's own refusal.
+  const waiting = keysVital.state === "known" ? keysVital.fact.waiting : null;
   const groups = read.phase === "ready" ? investorGroups(read.rows, read.keys) : null;
   const locale = i18n.locale || "en";
   const reached = (r: "account" | "proven" | "unproven") =>
@@ -108,9 +114,17 @@ export default function InvestorsRoom({ token }: { token: string }) {
         <KitTile
           id="store.investor-interest"
           name={t({ message: "New interest", context: "the Store, Investors: a tile" })}
-          value={t({ message: "Not counted here", context: "the Store, Investors: new interest is never counted at the Store" })}
-          line={t({ message: "Read and decided where it arrives", context: "the Store, Investors: a tile's line" })}
-          state="known"
+          value={
+            waiting === null
+              ? keys.value
+              : waiting === 0
+                ? t({ message: "None waiting", context: "the Store, Investors: no investor answer waits for a decision" })
+                : waiting === 1
+                  ? t({ message: "1 waits", context: "the Store, Investors: one investor answer waits for a decision" })
+                  : t({ message: `${waiting} wait`, context: "the Store, Investors: investor answers waiting for a decision" })
+          }
+          line={waiting === null ? undefined : t({ message: "For an answer, read and decided where it arrives", context: "the Store, Investors: a tile's line" })}
+          state={waiting === null ? keys.state : "known"}
           href={NEW_INTEREST_DOOR}
           onOpen={(href) => openAddress(href)}
           where={t({ message: "Open new interest", context: "the Store, Investors: where a tile goes" })}

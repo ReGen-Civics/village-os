@@ -33,6 +33,7 @@ describe("roleCardView", () => {
       "2. Technical Operations Steward, 20 minutes",
       "3. Visionary Channel, 20 minutes, the final conversation",
       "100 minutes of conversations in all",
+      "Once you are shortlisted, we send you a link to book each conversation.",
       "Paid roles are consented by Anchor Circle",
     ]);
     expect(v.applyAllowed).toBe(true);
