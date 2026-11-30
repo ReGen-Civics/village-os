@@ -5,8 +5,10 @@
  * Three things, and no act:
  *   - the tiles: how many hold a key (the Store's vital, from the one read), whether the investor page is kept for them
  *     (the dial `investors.gate`, whose home is the Greenhouse), and a door to where new interest is decided;
- *   - who holds a key, read from the same answer the Stage's Investors view reads (`GET /api/admin/submissions?type=
- *     investor-interest`) through the same pure function (`investorGroups`), so the two never disagree;
+ *   - who holds a key, read the way the Stage's Investors view reads it (#2029): the keys themselves (`GET /api/admin/
+ *     investor-access`) with the answers (`GET /api/admin/submissions?type=investor-interest`), through the same pure
+ *     function (`investorGroups(rows, keys)`), so a closed key drops out of both; when the keys cannot be read, the
+ *     answers decide and the page says so;
  *   - what an investor may see, as the platform keeps it today.
  *
  * Nothing here lets anyone in or closes a key: those are the Stage's acts today, and the powers lane's close act when it
@@ -19,14 +21,27 @@ import { KitTile, KitTiles } from "@/components/kit/KitTile";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { CARD, CHIP_SOFT, H2, HINT, LEDE } from "@/components/journey/look";
 import { useGardenVitals } from "@/components/admin/vitals/useGardenVitals";
-import { INVESTOR_INTEREST, investorGroups, type InterestRow } from "../stage/investorList";
+import { INVESTOR_INTEREST, investorGroups, type AccessKeyRow, type InterestRow } from "../stage/investorList";
 import { useInvestorGate } from "../stage/useInvestorGate";
 import { openAddress } from "./openAddress";
 import { useCommandWords } from "./commandWords";
 import { tileOf } from "./vitalTiles";
 import { dayText } from "./storeWords";
 
-type Read = { phase: "loading" } | { phase: "refused" } | { phase: "failed" } | { phase: "ready"; rows: InterestRow[] };
+type Read = { phase: "loading" } | { phase: "refused" } | { phase: "failed" } | { phase: "ready"; rows: InterestRow[]; keys: AccessKeyRow[] | null };
+
+/**
+ * The keys themselves (`GET /api/admin/investor-access`, an admin's read), or null when they cannot be read: then, as on
+ * the Stage's Investors view (#2029), who holds a key is read from the accepted answers and the page says so.
+ */
+export const readKeys = (token: string): Promise<AccessKeyRow[] | null> =>
+  fetch(`${API_BASE}/admin/investor-access`, { headers: authHeaders(token) })
+    .then(async (r) => {
+      if (!r.ok) return null;
+      const body = await r.json().catch(() => null);
+      return Array.isArray(body?.keys) ? (body.keys as AccessKeyRow[]) : null;
+    })
+    .catch(() => null);
 
 /** Where new interest is read and decided today: the Stage's Investors view. */
 export const NEW_INTEREST_DOOR = "/admin?place=stage&view=investors";
@@ -45,14 +60,15 @@ export default function InvestorsRoom({ token }: { token: string }) {
       .then(async (r) => {
         if (r.status === 401 || r.status === 403) return setRead({ phase: "refused" });
         const body = await r.json().catch(() => null);
-        setRead(r.ok && Array.isArray(body) ? { phase: "ready", rows: body } : { phase: "failed" });
+        if (!r.ok || !Array.isArray(body)) return setRead({ phase: "failed" });
+        setRead({ phase: "ready", rows: body, keys: await readKeys(token) });
       })
       .catch(() => setRead({ phase: "failed" }));
   };
   useEffect(load, [token]);
 
   const keys = tileOf("store.investors", vitals.of("store.investors"), w.tiles);
-  const groups = read.phase === "ready" ? investorGroups(read.rows) : null;
+  const groups = read.phase === "ready" ? investorGroups(read.rows, read.keys) : null;
   const locale = i18n.locale || "en";
   const reached = (r: "account" | "proven" | "unproven") =>
     r === "account"
@@ -110,7 +126,7 @@ export default function InvestorsRoom({ token }: { token: string }) {
           <p className={HINT}>{t({ message: "The investor answers are closed to you.", context: "the Store, Investors: the read was refused" })}</p>
         ) : read.phase === "failed" ? (
           <p className="text-sm text-destructive" data-store-keys-failed="">{t({ message: "Who holds a key could not be read just now.", context: "the Store, Investors: the read failed" })}</p>
-        ) : groups && groups.holding.length === 0 ? (
+        ) : groups && groups.holding.length === 0 && groups.keysAlone.length === 0 ? (
           <p className="text-sm text-foreground">{t({ message: "Nobody holds a key yet.", context: "the Store, Investors: no key holders" })}</p>
         ) : (
           <ul className="space-y-2">
@@ -124,8 +140,19 @@ export default function InvestorsRoom({ token }: { token: string }) {
                 <span className={CHIP_SOFT}>{reached(one.reached)}</span>
               </li>
             ))}
+            {groups!.keysAlone.map((k) => (
+              <li key={k.key} className="store-figure flex flex-wrap items-center justify-between gap-3" data-store-holder-key={k.key}>
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-foreground">{k.name || t({ message: "Someone let in", context: "the Store, Investors: a key whose holder has no name on record" })}</span>
+                </p>
+                <span className={CHIP_SOFT}>{t({ message: "A key with no answer on record", context: "the Store, Investors: a key no accepted answer names" })}</span>
+              </li>
+            ))}
           </ul>
         )}
+        {groups && !groups.fromKeys ? (
+          <p className={HINT} data-store-keys-from="answers">{t({ message: "The keys themselves could not be read, so this list is read from the accepted answers. A key closed since may still show here.", context: "the Store, Investors: the keys could not be read" })}</p>
+        ) : null}
         {groups && groups.acceptedNobody.length ? (
           <p className="text-sm text-destructive" data-store-keys-nobody={groups.acceptedNobody.length}>
             {groups.acceptedNobody.length === 1
