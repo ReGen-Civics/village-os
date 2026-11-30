@@ -34,7 +34,7 @@ describe("every press on an application's path says what it does and who is told
 
   it("says the applicant's first name and the role's own words, in the act's own sentence", () => {
     const by = (k: string) => GATE_ACTS.find((a) => a.key === k)!;
-    expect(by("first_reply").does(FACTS)).toBe("Tells Maya that a person has their application. The first reply's clock stops.");
+    expect(by("first_reply").does(FACTS)).toBe("Tells Maya that a person has their proposal. The first reply's clock stops.");
     expect(by("add_final").does(FACTS)).toContain("Visionary");
     expect(by("send_to_circle").does(FACTS)).toContain("Community Life Council");
     expect(by("adopt").does(FACTS)).toContain("Maya is accepted for Seed Librarian");

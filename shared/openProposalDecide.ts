@@ -200,7 +200,7 @@ export const DECIDE_WORDS = {
 
   // Refusals, each with what to do.
   notAHolder: "Accepting or declining a proposal is for a live holder of the power to place people in roles.",
-  pending: "That address already has an application waiting for one of these roles. Decide that one on its page first.",
+  pending: "That address already has a proposal waiting for one of these roles. Decide that one on its page first.",
   decided: "This proposal has been decided, so there is nothing left to decide.",
   raced: "Somebody else decided this proposal a moment ago. Read it again.",
   noTermsForAnAgent: "An agent holds a role with no pay, allowance or commitment, so there are no terms to change.",
@@ -235,7 +235,7 @@ export const DECIDE_WORDS = {
     heading: "Our review",
     line: "Read it through, then answer.",
     conversations: "The conversations, in order",
-    noConversations: "This role names no conversations, so an invitation takes the application straight to the circle's decision.",
+    noConversations: "This role names no conversations, so an invitation takes the proposal straight to the circle's decision.",
     invite: "Invite to the conversations",
     notInvite: "Send the not-invited letter",
     notInviteAsk: "Send the not-invited letter? It thanks them, says we found someone more closely matched to this role, and points to open ways to stay close. It names no reason of its own, and your note rides with it only if you write one.",
@@ -246,8 +246,8 @@ export const DECIDE_WORDS = {
     notInvitedEmailed: "The not-invited letter went by email.",
     notInvitedNotEmailed: (why: NotSentWhy) => `Recorded as not invited. ${NOT_SENT[why]}`,
     first: "Our review comes first: invite them to the conversations, or send the not-invited letter.",
-    done: "Our review of this application is already answered.",
-    none: "This application has no review step, so there is nothing to invite to.",
+    done: "Our review of this proposal is already answered.",
+    none: "This proposal has no review step, so there is nothing to invite to.",
     invited: "Invited to the conversations",
     inReview: "Waiting for our review",
   },

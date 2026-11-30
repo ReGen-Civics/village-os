@@ -249,7 +249,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         ? t({ message: `Done. ${first} is shortlisted. ${letter}`, context: "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)" })
         : ok
         ? t({ message: `Done. ${letter}`, context: "admin gate board, said after a move, then what became of the letter (the server's answer)" })
-        : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the application.`, context: "admin gate board, a move that failed" }),
+        : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the proposal.`, context: "admin gate board, a move that failed" }),
     );
     await load();
   }, [move, load, t]);
@@ -283,8 +283,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   if (read.phase === "refused") {
     return (
       <section className="gate-coming" data-gate-view="board" data-gate-board-refused="">
-        <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone applying</Trans></h3>
-        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in.</Trans></p>
+        <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone proposing</Trans></h3>
+        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone proposing is for the people who welcome newcomers, the admins and the founders. An agent account reads no proposal, whatever its title. Anything waiting on you is under Coming in.</Trans></p>
       </section>
     );
   }
@@ -343,7 +343,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     <section className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
       <div>
         <h3 id="gate-board-title" className="gate-title">
-          <Trans context="admin gate board, the title">Everyone applying</Trans>{" "}
+          <Trans context="admin gate board, the title">Everyone proposing</Trans>{" "}
           <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
         </h3>
         {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
@@ -445,7 +445,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
           board.members.length ? (
             <section className="gate-band" data-gate-board-members="" aria-labelledby="gate-board-members">
               <h4 id="gate-board-members" className="gate-col-head">
-                <span><Trans context="admin gate board, members applying for a role">Members applying for a role</Trans></span>{" "}
+                <span><Trans context="admin gate board, members applying for a role">Members proposing for a role</Trans></span>{" "}
                 <span className="gate-col-count" data-gate-col-count={board.members.length}>{board.members.length}</span>
               </h4>
               <ul className="gate-cards">
@@ -461,7 +461,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       {read.membersOk ? null : (
         <div className="gate-note" role="alert" data-gate-members-failed="">
-          <p><Trans context="admin gate board, members did not load">Applications from members did not load, so the total leaves them out.</Trans></p>
+          <p><Trans context="admin gate board, members did not load">Proposals from members did not load, so the total leaves them out.</Trans></p>
           <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate board, retry">Try again</Trans></button>
         </div>
       )}
@@ -524,7 +524,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
             </button>
           </details>
         ) : null}
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
   );
@@ -542,7 +542,7 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
         <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
   );
@@ -569,7 +569,7 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
           )}
         </p>
         <p className="gate-small">
-          <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s application</Trans></a>{" "}
+          <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s proposal</Trans></a>{" "}
           <button type="button" className="gate-retry" onClick={onKeep}><Trans context="admin gate board, close the move panel">Close</Trans></button>
         </p>
       </div>

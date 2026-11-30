@@ -129,7 +129,7 @@ export default function NextAct({ appId, version }: { appId: string; version: nu
   if (served === "not-yours") {
     return (
       <section className="gate-next" data-gate-next-act="not-yours">
-        <p><Trans context="admin gate, the next act is for the application's own team (the server answered: not here for you)">What comes next is with this application's own team.</Trans></p>
+        <p><Trans context="admin gate, the next act is for the application's own team (the server answered: not here for you)">What comes next is with this proposal's own team.</Trans></p>
       </section>
     );
   }
