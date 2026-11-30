@@ -249,6 +249,33 @@ describe("the words heard while it records", () => {
     await act(async () => hook.result.current.stop());
   });
 
+  it("stops the live engine when the take reads as digital silence while it runs, and the take carries on (30 Nov 2026)", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"] });
+    (window as any).webkitSpeechRecognition = FakeSpeech;
+    class SilentContext {
+      state = "running";
+      createMediaStreamSource() {
+        return { connect() {}, disconnect() {} };
+      }
+      createAnalyser() {
+        return { fftSize: 2048, getFloatTimeDomainData: (b: Float32Array) => b.fill(0) };
+      }
+      close() {}
+    }
+    vi.stubGlobal("AudioContext", SilentContext);
+    const { takes, hook } = recorder();
+    await act(async () => hook.result.current.start());
+    expect(engines).toHaveLength(1);
+    await act(async () => void vi.advanceTimersByTime(2600));
+    expect(engines[0].aborted).toBe(true);
+    expect(hook.result.current.starved).toBe(true);
+    expect(hook.result.current.noWords).toBe(true);
+    // The take was never stopped, and it is kept.
+    expect(hook.result.current.recording).toBe(true);
+    await act(async () => hook.result.current.stop());
+    expect(takes).toHaveLength(1);
+  });
+
   it("gives the microphone back to the recording when the engine would mute it", async () => {
     (window as any).webkitSpeechRecognition = FakeSpeech;
     const { takes, hook } = recorder();

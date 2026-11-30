@@ -32,6 +32,7 @@ import { msg } from "@lingui/core/macro";
 import { SeedGlint } from "@/components/sacred/living";
 import { BTN_SECONDARY, HINT } from "@/components/journey/look";
 import { speechLang } from "@/lib/speechLang";
+import { writingEstimateSeconds } from "@/components/form/dictation";
 import { VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceKindOfType, voiceLength } from "@shared/voiceNotes";
 import { TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
 import { autoWriteDown, markTried, running, setAutoWriteDown, subscribeAutoWriteDown, transcriptionOn, triedBefore } from "./voiceWriteDownStore";
@@ -190,9 +191,12 @@ function useWriteDown(blob: Blob | undefined, seconds: number, written: boolean,
     if (!auto) setPhase((p) => (p.kind === "busy" ? { kind: "stopped" } : p));
   }, [auto]);
 
+  const upTo = writingEstimateSeconds(seconds);
   const status =
     phase.kind === "busy"
-      ? t({ message: "Writing down your words. A long take can take a few minutes.", context: "voice transcription" })
+      ? upTo
+        ? t({ message: `Writing down your words. This can take up to about ${upTo} seconds.`, context: "voice transcription" })
+        : t({ message: "Writing down your words.", context: "voice transcription" })
       : phase.kind === "done"
         ? t({ message: "Your words are in the box. Read them and fix anything we got wrong.", context: "voice transcription" })
         : phase.kind === "stopped"

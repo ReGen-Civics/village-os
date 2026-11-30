@@ -80,6 +80,8 @@ export const TRANSCRIBE_WORDS = {
   closed: "Applications are closed just now, so recordings can't be written down.",
   off: "Writing recordings down isn't switched on here. Type what you said instead.",
   tooMany: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.",
+  /** The same, for a signed-in person on the dictation door: their own count, never "a connection". */
+  tooManyPerson: "You've had a lot of recordings written down for now. Type what you said, or try again later.",
   unavailable: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.",
   busy: "A few recordings are being written down already. Try again in a moment.",
   tooLong: `Only takes up to ${VOICE_NOTE_MAX_SECONDS / 60} minutes can be written down.`,

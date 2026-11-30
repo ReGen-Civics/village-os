@@ -75,12 +75,17 @@ export interface HttpProviderDef {
   /** The one address the bytes go to. Fixed in code: an admin types a key, never an address. */
   url: string;
   model: string;
-  /** Whether the provider takes a `language` field (Groq's Whisper does; OpenAI's gpt-transcribe detects it). */
+  /**
+   * Whether the provider is told a language. None is, since 30 Nov 2026: Whisper's `language` forces the language it
+   * writes in, and English spoken on a Spanish page came back as made-up Spanish ("Y así mi fellowamericanas, ¿por qué
+   * no?"). Left to detect it, the same model wrote English speech in English and Spanish speech in Spanish
+   * (whisperArgs, below). Kept as a field so a provider with a hint that does not force can take one.
+   */
   sendsLanguage: boolean;
 }
 
 export const HTTP_PROVIDERS: Readonly<Record<HttpProviderId, HttpProviderDef>> = {
-  groq: { id: "groq", name: "Groq", slot: "voice_transcription_groq_key", url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", sendsLanguage: true },
+  groq: { id: "groq", name: "Groq", slot: "voice_transcription_groq_key", url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", sendsLanguage: false },
   openai: { id: "openai", name: "OpenAI", slot: "voice_transcription_key", url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-transcribe", sendsLanguage: false },
 };
 
@@ -468,6 +473,16 @@ function run(bin: string, args: string[], timeoutMs: number, signal?: AbortSigna
 }
 
 /**
+ * whisper.cpp's arguments for one recording. The language is always `auto`, never the page's: forced, it rewrites
+ * speech in the wrong language as made-up words in the page's (measured with the image's model, 30 Nov 2026: English
+ * forced to Spanish came back "Y así, mis amiguitos de americanos…"; auto wrote it word for word, and wrote Spanish
+ * speech in Spanish). A starting prompt in the page's language changed nothing, so none is given.
+ */
+export function whisperArgs(local: LocalWhisper, wav: string, out: string): string[] {
+  return ["-m", local.model, "-f", wav, "-l", "auto", "-t", String(local.threads), "-nt", "-np", "-otxt", "-of", out];
+}
+
+/**
  * One recording through this server's own Whisper: ffmpeg makes the 16 kHz
  * mono WAV the model reads, whisper.cpp writes the words to a text file, both
  * in a private scratch folder removed whatever happens. Never throws.
@@ -499,9 +514,8 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
       input.signal,
     );
     if (decoded.exit !== 0) return failed("decode", decoded.code);
-    const lang = languageHint(input.lang) ?? "auto";
     const left = Math.max(10_000, LOCAL_TIMEOUT_MS - (Date.now() - started));
-    const wrote = await run(local.bin, ["-m", local.model, "-f", wav, "-l", lang, "-t", String(local.threads), "-nt", "-np", "-otxt", "-of", out], left, input.signal);
+    const wrote = await run(local.bin, whisperArgs(local, wav, out), left, input.signal);
     if (wrote.exit !== 0) return failed("whisper", wrote.code);
     const text = await fs.promises.readFile(`${out}.txt`, "utf8").catch(() => null);
     if (text === null) return failed("output");

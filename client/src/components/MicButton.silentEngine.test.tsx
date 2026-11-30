@@ -158,6 +158,21 @@ describe("a silent speech engine, outside the application", () => {
     expect(within(screen.getByTestId("aim")).getByRole("status").textContent).toContain("speech service didn't answer");
   });
 
+  it("an engine that never starts listening (no event at all) is said after a few seconds, not left listening", async () => {
+    const { MicButton } = await load();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    try {
+      render(<MicButton onText={() => {}} />);
+      await act(async () => fireEvent.click(screen.getByRole("button")));
+      expect(screen.getByRole("button", { name: "Stop voice input" })).toBeTruthy();
+      await act(async () => void vi.advanceTimersByTime(4100));
+      expect(screen.getByRole("status").textContent).toContain("speech service didn't answer");
+      expect(screen.getByRole("button", { name: /speech service didn't answer/ })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("names the missing service, never the connection, when the engine says network while the device is online", async () => {
     const { MicButton } = await load();
     render(<MicButton onText={() => {}} />);
@@ -189,7 +204,7 @@ describe("a silent speech engine, outside the application", () => {
 describe("the server first, wherever the village writes words down", () => {
   const appDoor = (DictationDoorContext: any, allowed?: () => boolean) => (n: ReactNode) => <DictationDoorContext.Provider value={{ link: "join-link", allowed }}>{n}</DictationDoorContext.Provider>;
 
-  it("inside the application, every box records for the server at once, no engine asked, and each gets its own words", async () => {
+  it("inside the application, every box records for the server at once, and each gets its own words", async () => {
     const { MicButton, DictationDoorContext } = await load();
     const heard: Record<string, string[]> = {};
     threeBoxes(MicButton, heard, appDoor(DictationDoorContext));
@@ -202,8 +217,8 @@ describe("the server first, wherever the village writes words down", () => {
       await act(async () => fireEvent.click(mic(box)));
       await waitFor(() => expect(heard[box]).toEqual([words]));
     }
-    // The browser's engine was never asked, so nothing competed for the microphone.
-    expect(engines).toHaveLength(0);
+    // The browser's engine ran beside each take for live words only (the lead, 30 Nov 2026); every take went to the server.
+    expect(engines).toHaveLength(3);
     expect(recorders).toHaveLength(3);
     expect(heard).toEqual({ name: ["first words"], why: ["second words"], aim: ["third words"] });
     // Each take went to the application's door as a clip, with its link and no token.
@@ -247,7 +262,7 @@ describe("the server first, wherever the village writes words down", () => {
     await waitFor(() => expect(screen.getByTestId("why").querySelector("[data-mic-recording='server']")).toBeTruthy());
     await act(async () => fireEvent.click(mic("why")));
     await waitFor(() => expect(heard.why).toEqual(["first words"]));
-    expect(engines).toHaveLength(0);
+    expect(engines).toHaveLength(1);
     expect(posts.map((p) => [p.url, p.auth])).toEqual([["/api/voice/dictate", "Bearer member-token"]]);
     expect(gets).toContainEqual(["/api/voice/dictate", "Bearer member-token"]);
   });
@@ -323,5 +338,66 @@ describe("the server first, wherever the village writes words down", () => {
     await act(async () => engines[0].onend?.());
     expect(recorders).toHaveLength(0);
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe("live words beside a server take (the lead, 30 Nov 2026: \"show live words as you talk where the browser manages it, then replace them with the server's text when you stop\")", () => {
+  const appDoor = (DictationDoorContext: any) => (n: ReactNode) => <DictationDoorContext.Provider value={{ link: "join-link" }}>{n}</DictationDoorContext.Provider>;
+  const say = (e: SilentEngine, words: string, isFinal: boolean) =>
+    e.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: words }], { isFinal })] });
+
+  it("shows the browser's words as they talk, and the server's text replaces them in the box at the stop", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    const heard: string[] = [];
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={(t) => heard.push(t)} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    await waitFor(() => expect(engines).toHaveLength(1));
+    await act(async () => {
+      engines[0].onstart?.();
+      say(engines[0], "we plant the beans", true);
+      say(engines[0], "at the new", false);
+    });
+    expect(document.querySelector("[data-mic-live='words']")?.textContent).toBe("we plant the beans at the new");
+    // Nothing is in the box yet: the live words are a preview.
+    expect(heard).toEqual([]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop voice input" })));
+    await waitFor(() => expect(heard).toEqual(["first words"]));
+    expect(document.querySelector("[data-mic-live]")).toBeNull();
+  });
+
+  it("where the server cannot write it down, the live words are kept in the box, and that is said", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    replies.post = () => new Response(JSON.stringify({ error: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said." }), { status: 503 });
+    const heard: string[] = [];
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={(t) => heard.push(t)} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    await waitFor(() => expect(engines).toHaveLength(1));
+    await act(async () => {
+      engines[0].onstart?.();
+      say(engines[0], "we plant the beans", true);
+    });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop voice input" })));
+    await waitFor(() => expect(heard).toEqual(["we plant the beans"]));
+    expect(screen.getByRole("status").textContent).toContain("we kept the words your browser heard");
+  });
+
+  it("where live words fail (a silent engine), says so plainly and keeps recording for the server", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    const heard: string[] = [];
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={(t) => heard.push(t)} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    await waitFor(() => expect(engines).toHaveLength(1));
+    // The engine ends unasked, twice, without a start: no live words.
+    await act(async () => engines[0].onend?.());
+    await act(async () => new Promise((r) => setTimeout(r, 200)));
+    await act(async () => engines[engines.length - 1].onend?.());
+    await waitFor(() => expect(document.querySelector("[data-mic-live='note']")?.textContent).toContain("Live words aren't available here"));
+    // The take never stopped.
+    expect(screen.getByRole("button", { name: "Stop voice input" })).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop voice input" })));
+    await waitFor(() => expect(heard).toEqual(["first words"]));
   });
 });

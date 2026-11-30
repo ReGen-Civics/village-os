@@ -66,6 +66,7 @@ import {
 import { uploadWindowMs } from "../../shared/applyLimits";
 import { liftRequestTimeout } from "../lib/uploadWindow";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { voiceSmokeStubFor, voiceSmokeTranscribe } from "../lib/voiceSmokeStub";
 import { errorCodeOf, transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -96,6 +97,11 @@ export interface VoiceTranscribeDeps {
    * org.voice_dictation_*). Absent, the shared defaults. 0 means zero: the door says it is off.
    */
   dictateCaps?: () => { perHour: number; perPersonDay: number; perDay: number };
+  /**
+   * The browser smoke's stand-in (server/lib/voiceSmokeStub.ts): asked only for a request that holds all three of its
+   * locks, which no village's boot or visitor does. Absent, the module's own; a suite hands in its own.
+   */
+  smokeStub?: { forRequest: (req: Request) => boolean; transcribe: (input: TranscribeInput) => Promise<TranscribeResult> };
   /** Whether an account is an agent's (users.is_agent). Absent, the dictation door refuses everybody: it fails closed. */
   isAgent?: (userId: string) => Promise<boolean>;
 }
@@ -118,6 +124,9 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
     storage: streamToDisk(deps.incoming ? path.join(deps.incoming, "takes") : path.join(incomingDir(), "takes")),
     limits: { fileSize: VOICE_NOTE_MAX_BYTES, files: 1, fields: 6, fieldSize: 4096, parts: 8 },
   }).single("voice");
+  const smoke = deps.smokeStub ?? { forRequest: (req: Request) => voiceSmokeStubFor(req), transcribe: voiceSmokeTranscribe };
+  /** On for this request: the village's service, or the smoke's stand-in for the smoke's own request. */
+  const onFor = async (req: Request) => smoke.forRequest(req) || (await isOn());
   let reading = 0;
   const log = deps.log ?? ((line: string) => console.warn(line));
   const notWritten = (fields: string) => {
@@ -130,13 +139,13 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
 
   app.get(VOICE_TRANSCRIBE_PATH, async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ on: await isOn() });
+    res.json({ on: await onFor(_req) });
   });
 
   /** The take, streamed to disk behind the busy and size checks. */
   const receive = async (req: Request, res: Response, next: NextFunction) => {
       res.setHeader("Cache-Control", "no-store");
-      if (!(await isOn())) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
+      if (!(await onFor(req))) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
       const length = Number(req.headers["content-length"]);
       if (!Number.isFinite(length) || length > VOICE_NOTE_MAX_BYTES + ENVELOPE_BYTES) {
         return void res.status(Number.isFinite(length) ? 413 : 411).json({ error: VOICE_WORDS.tooBig });
@@ -245,7 +254,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
           if (got === "over") {
             const count = deps.countHits ? await deps.countHits(key, windowMs).catch(() => null) : null;
             notWritten(`${said} why=cap-over cap=${cap} count=${count ?? "unknown"} max=${max} status=${status}`);
-            return res.status(status).json({ error: status === 429 ? TRANSCRIBE_WORDS.tooMany : TRANSCRIBE_WORDS.unavailable });
+            return res.status(status).json({ error: status === 429 ? (mode === "person" ? TRANSCRIBE_WORDS.tooManyPerson : TRANSCRIBE_WORDS.tooMany) : TRANSCRIBE_WORDS.unavailable });
           }
         }
 
@@ -255,7 +264,8 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         res.on("close", () => {
           if (!res.writableEnded) stop.abort();
         });
-        const got = await transcribe({ path: file.path, kind, lang, signal: stop.signal });
+        const input = { path: file.path, kind, lang, signal: stop.signal };
+        const got = smoke.forRequest(req) ? await smoke.transcribe(input) : await transcribe(input);
         if (!got.ok && got.reason === "cancelled") return res.status(499).end();
         if (!got.ok && got.reason === "off") return res.status(404).json({ error: TRANSCRIBE_WORDS.off });
         if (!got.ok) {
@@ -282,7 +292,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   // application's door; a person, never an agent's account; counts of its own.
   app.get(VOICE_DICTATE_PATH, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ on: dictateOpen() && (await isOn()) && !!(await personOf(req)) });
+    res.json({ on: dictateOpen() && (await onFor(req)) && !!(await personOf(req)) });
   });
   app.post(VOICE_DICTATE_PATH, personOnly, receive, writeDown("person"));
 }
