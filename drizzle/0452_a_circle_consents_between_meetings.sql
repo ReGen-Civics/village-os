@@ -15,7 +15,9 @@
 -- The window is computed, never stored as one instant: it closes at
 -- `window_started_at` plus the window's hours plus `paused_seconds`, and while
 -- `paused_since` is set it does not run. `clear_yes` holds the kinds that
--- always need a clear yes, so silence never closes the proposal. The outcome
+-- always need a clear yes, so silence never closes the proposal.
+-- `is_high_priority` is the proposer's mark that at least one person's yes is
+-- needed as well (the lead, 30 Nov 2026). The outcome
 -- keeps the human yes (`yes_count`) and the silence (`silence_count`) apart.
 -- `trial` is the trial dial as it read when the outcome was written.
 --
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS `consent_proposals` (
   `why_text` text NULL,
   `changes_text` text NULL,
   `clear_yes` json NULL,
+  `is_high_priority` tinyint(1) NOT NULL DEFAULT 0,
   `round` int NOT NULL DEFAULT 1,
   `status` varchar(16) NOT NULL DEFAULT 'open',
   `window_started_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

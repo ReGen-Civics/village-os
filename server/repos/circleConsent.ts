@@ -37,6 +37,7 @@ export interface StoredConsentProposal {
   why: string | null;
   changes: string | null;
   clearYes: ClearYesKind[];
+  highPriority: boolean;
   round: number;
   status: ProposalStatus;
   windowStartedAt: Date;
@@ -54,7 +55,7 @@ export interface StoredConsentProposal {
 }
 
 const PROPOSAL_COLUMNS =
-  "id, circle_id, proposer_user_id, proposer_role_id, title, what_text, why_text, changes_text, clear_yes, round, status, " +
+  "id, circle_id, proposer_user_id, proposer_role_id, title, what_text, why_text, changes_text, clear_yes, is_high_priority, round, status, " +
   "UNIX_TIMESTAMP(window_started_at) AS started_s, window_hours, UNIX_TIMESTAMP(paused_since) AS paused_s, paused_seconds, outcome, " +
   "UNIX_TIMESTAMP(outcome_at) AS outcome_s, yes_count, silence_count, decided_words, trial, agenda_library_id, UNIX_TIMESTAMP(created_at) AS created_s";
 
@@ -85,6 +86,7 @@ function toProposal(r: any): StoredConsentProposal {
     why: r.why_text ?? null,
     changes: r.changes_text ?? null,
     clearYes: clearYesOf(r.clear_yes),
+    highPriority: !!Number(r.is_high_priority ?? 0),
     round: Number(r.round ?? 1),
     status: oneOf(PROPOSAL_STATUSES, r.status, "open"),
     windowStartedAt: fromSeconds(r.started_s) as Date,
@@ -106,13 +108,13 @@ export async function insertProposal(
   db: Db,
   p: {
     id: string; circleId: string; proposerUserId: string; proposerRoleId: string; title: string; what: string; why: string | null;
-    changes: string | null; clearYes: ClearYesKind[]; windowHours: number; trial: boolean; now: Date;
+    changes: string | null; clearYes: ClearYesKind[]; highPriority: boolean; windowHours: number; trial: boolean; now: Date;
   },
 ): Promise<void> {
   await db.query(
-    "INSERT INTO consent_proposals (id, circle_id, proposer_user_id, proposer_role_id, title, what_text, why_text, changes_text, clear_yes, round, status, " +
-      "window_started_at, window_hours, paused_since, paused_seconds, trial, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,'open',?,?,NULL,0,?,?,?)",
-    [p.id, p.circleId, p.proposerUserId, p.proposerRoleId, p.title, p.what, p.why, p.changes, JSON.stringify(p.clearYes), p.now, p.windowHours, p.trial ? 1 : 0, p.now, p.now],
+    "INSERT INTO consent_proposals (id, circle_id, proposer_user_id, proposer_role_id, title, what_text, why_text, changes_text, clear_yes, is_high_priority, round, status, " +
+      "window_started_at, window_hours, paused_since, paused_seconds, trial, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,1,'open',?,?,NULL,0,?,?,?)",
+    [p.id, p.circleId, p.proposerUserId, p.proposerRoleId, p.title, p.what, p.why, p.changes, JSON.stringify(p.clearYes), p.highPriority ? 1 : 0, p.now, p.windowHours, p.trial ? 1 : 0, p.now, p.now],
   );
 }
 
@@ -297,12 +299,12 @@ export async function setPause(db: Db, id: string, pausedSince: Date | null, add
 /** A new round: the words replaced, the clock started again, the pause cleared. */
 export async function openRound(
   db: Db,
-  p: { id: string; round: number; title: string; what: string; why: string | null; changes: string | null; clearYes: ClearYesKind[]; windowHours: number; now: Date },
+  p: { id: string; round: number; title: string; what: string; why: string | null; changes: string | null; clearYes: ClearYesKind[]; highPriority: boolean; windowHours: number; now: Date },
 ): Promise<void> {
   await db.query(
-    "UPDATE consent_proposals SET round = ?, title = ?, what_text = ?, why_text = ?, changes_text = ?, clear_yes = ?, status = 'open', window_started_at = ?, " +
+    "UPDATE consent_proposals SET round = ?, title = ?, what_text = ?, why_text = ?, changes_text = ?, clear_yes = ?, is_high_priority = ?, status = 'open', window_started_at = ?, " +
       "window_hours = ?, paused_since = NULL, paused_seconds = 0, outcome = NULL, outcome_at = NULL, yes_count = 0, silence_count = 0, decided_words = NULL, updated_at = ? WHERE id = ?",
-    [p.round, p.title, p.what, p.why, p.changes, JSON.stringify(p.clearYes), p.now, p.windowHours, p.now, p.id],
+    [p.round, p.title, p.what, p.why, p.changes, JSON.stringify(p.clearYes), p.highPriority ? 1 : 0, p.now, p.windowHours, p.now, p.id],
   );
 }
 

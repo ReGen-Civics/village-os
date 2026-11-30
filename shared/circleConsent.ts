@@ -50,11 +50,16 @@ export function isYes(a: ConsentAnswer | null): boolean {
 }
 
 /**
- * At least one person must say yes before silence can count (the role-proposal
- * rule, kept by the coordinator on 30 Nov 2026 and put to the lead as a
- * question). One named constant, so it can become a dial without hunting.
+ * HIGH PRIORITY (the lead, 30 Nov 2026: "option A that's the point - if it's
+ * set at 'high priority' then it's option B"). By default, silence that
+ * reached the person counts as consent even when nobody said yes (option A).
+ * A proposal its proposer marks high priority needs at least one person's yes
+ * as well (option B). The kinds that need a clear yes never close on silence
+ * either way.
  */
-export const NEEDS_ONE_HUMAN_YES = true;
+export function needsOneYes(highPriority: boolean): boolean {
+  return highPriority;
+}
 
 // ── The dials ───────────────────────────────────────────────────────────────
 
@@ -185,8 +190,11 @@ export interface Settlement {
   yesCount: number;
   silenceCount: number;
   /** Why it lapsed, when it did. */
-  lapseReason: "tagged" | "not_reached" | "no_human_yes" | null;
+  lapseReason: LapseReason | null;
 }
+
+export const LAPSE_REASONS = ["tagged", "not_reached", "no_human_yes"] as const;
+export type LapseReason = (typeof LAPSE_REASONS)[number];
 
 /**
  * THE OUTCOME OF A ROUND, or null while it is still open. PURE.
@@ -195,10 +203,10 @@ export interface Settlement {
  *   - before the close (or while paused for a call): nothing settles;
  *   - at the close, an objection standing: objected;
  *   - at the close, silence: consented only when every silent person was
- *     reached, the proposal carries no clear-yes kind, and (NEEDS_ONE_HUMAN_YES)
- *     somebody said yes. Otherwise lapsed, with the reason.
+ *     reached, the proposal carries no clear-yes kind, and, on a high-priority
+ *     proposal only, somebody said yes. Otherwise lapsed, with the reason.
  */
-export function settle(asks: readonly AskIn[], tagged: boolean, windowClosed: boolean, paused: boolean): Settlement | null {
+export function settle(asks: readonly AskIn[], tagged: boolean, windowClosed: boolean, paused: boolean, highPriority = false): Settlement | null {
   const t = tally(asks);
   if (t.asked > 0 && t.humanYes === t.asked) return { outcome: "consented", yesCount: t.humanYes, silenceCount: 0, lapseReason: null };
   if (!windowClosed || paused || t.callsOpen > 0) return null;
@@ -207,7 +215,7 @@ export function settle(asks: readonly AskIn[], tagged: boolean, windowClosed: bo
   const lapse = (lapseReason: Settlement["lapseReason"]): Settlement => ({ outcome: "lapsed", yesCount: t.humanYes, silenceCount: 0, lapseReason });
   if (silent > 0 && tagged) return lapse("tagged");
   if (t.silentNotReached > 0) return lapse("not_reached");
-  if (NEEDS_ONE_HUMAN_YES && t.humanYes === 0) return lapse("no_human_yes");
+  if (needsOneYes(highPriority) && t.humanYes === 0) return lapse("no_human_yes");
   return { outcome: "consented", yesCount: t.humanYes, silenceCount: t.silentReached, lapseReason: null };
 }
 
@@ -219,6 +227,7 @@ export interface ProposalInput {
   why: string | null;
   changes: string | null;
   clearYes: ClearYesKind[];
+  highPriority: boolean;
   proposerRoleId: string;
 }
 
@@ -254,7 +263,7 @@ export function parseProposal(body: unknown): ({ ok: true } & ProposalInput) | R
     if (!(CLEAR_YES_KINDS as readonly unknown[]).includes(k)) return { ok: false, field: "clearYes", error: CONSENT_COPY.unknownKind };
     if (!clearYes.includes(k as ClearYesKind)) clearYes.push(k as ClearYesKind);
   }
-  return { ok: true, title, what, why: why || null, changes: changes || null, clearYes, proposerRoleId };
+  return { ok: true, title, what, why: why || null, changes: changes || null, clearYes, highPriority: b.highPriority === true, proposerRoleId };
 }
 
 export function parseAnswer(body: unknown): { ok: true; answer: ConsentAnswer; comment: string | null } | Refusal {
@@ -338,7 +347,7 @@ export const TASK_SOURCE = "consent";
 
 export const CONSENT_COPY = {
   trialBanner: "Trial: nothing here binds yet. Everything runs so the circle can practise, and the outcome is a record only.",
-  needsOneYes: "Needs at least one person's yes.",
+  needsOneYes: "High priority: needs at least one person's yes.",
   clearYesNote: "Tagged proposals always need a clear yes: silence never counts for them.",
   notReachedNote: "Not reached, so silence does not count.",
   reachedNote: "Reached: the notice was delivered and the mail service accepted the email.",
@@ -372,8 +381,8 @@ export const CONSENT_COPY = {
   lapseWords: {
     tagged: "It carries a kind that always needs a clear yes, and not everyone said yes.",
     not_reached: "Somebody stayed silent whom the message never reached.",
-    no_human_yes: "Nobody said yes, and it needs at least one person's yes.",
-  } as Record<NonNullable<Settlement["lapseReason"]>, string>,
+    no_human_yes: "Nobody said yes, and a high-priority proposal needs at least one person's yes.",
+  } as Record<LapseReason, string>,
 } as const;
 
 // ── The Hub record ─────────────────────────────────────────────────────────
@@ -397,6 +406,8 @@ export interface HubRecord {
   why: string | null;
   changes: string | null;
   clearYesTags: ClearYesKind[];
+  /** Set by the proposer: at least one person's yes was needed. */
+  highPriority: boolean;
   outcome: RoundOutcome;
   counts: { asked: number; humanYes: number; advised: number; bySilence: number; objected: number; notReached: number };
   answersByRole: Array<{ role: string | null; answer: ConsentAnswer | "none"; comment: string | null; reached: boolean }>;
@@ -430,6 +441,7 @@ export function hubRecordDocument(r: HubRecord): { args: Record<string, unknown>
     `Counted by silence (reached, untagged): ${r.counts.bySilence}`,
     `Objections: ${r.counts.objected}. Not reached: ${r.counts.notReached}. Asked: ${r.counts.asked}`,
     tags ? `Needs a clear yes: ${tags}` : null,
+    r.highPriority ? "High priority: at least one person's yes was needed." : null,
     r.trial ? "Trial mode: this outcome binds nothing." : null,
     `Record: ${r.key}`,
   ]
