@@ -10,7 +10,7 @@
  * 30 Nov 2026: a member who is not on the onboarding team sees only the order).
  */
 import type { Pool } from "mysql2/promise";
-import { inOrder, letterKindOf, type ApplicantTimeline, type TimelineActor, type TimelineEntry } from "../../shared/applicantTimeline";
+import { inOrder, LETTER_KINDS, letterKindOf, type ApplicantTimeline, type TimelineActor, type TimelineEntry } from "../../shared/applicantTimeline";
 import { answerOfPost } from "../../shared/letterAnswer";
 import { counterOfferOf } from "../../shared/counterOffer";
 import { kindOfRef } from "../../shared/applicationReview";
@@ -113,6 +113,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   // ── The review's own steps ────────────────────────────────────────────────
   /** Conversations whose booking was stamped as a step: their saying is in the story, so the row's time is not added again. */
   const bookedSaid = new Set<number>();
+  const interviews = await reads.interviewsFor(pool, ref);
   for (const s of await review.stepsOf(pool, ref)) {
     const d = (s.detail ?? {}) as Record<string, unknown>;
     const at = iso(s.at);
@@ -131,7 +132,8 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         if (d.skipped) push({ at, event: "conversation_skipped", actor: "system", by: null, n: Number(s.subject) || undefined });
         break;
       case "scores_in":
-        push({ at, event: "conversations_done", actor: "system", by: null });
+        // With no conversation set for the role, the step is stamped at arrival: say that, never "every one is written up".
+        push({ at, event: interviews.length ? "conversations_done" : "no_conversations", actor: "system", by: null });
         break;
       case "consent":
         push({ at, event: "consent_asked", actor: "system", by: null });
@@ -186,7 +188,6 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   }
 
   // ── The conversations, the notes, the follow-ups, the step-outs ───────────
-  const interviews = await reads.interviewsFor(pool, ref);
   const roleNames = await review.roleNamesById(pool, Array.from(new Set(interviews.map((i) => i.roleId))));
   for (const i of interviews) {
     const role = roleNames.get(i.roleId) ?? undefined;
@@ -213,7 +214,13 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
 
   // ── The letters, after the acts that sent them (see `inOrder`: the post office keeps whole seconds) ──
   if (kind === "open") {
-    for (const l of await reads.lettersFor(pool, ref)) {
+    // The post office keeps whole seconds and a random id, so two letters written in the same second are put in the
+    // order a story sends them (LETTER_KINDS: the confirmation, then where the application is, then the first reply...).
+    const rank = (k: string) => (LETTER_KINDS as readonly string[]).indexOf(k);
+    const letters = (await reads.lettersFor(pool, ref))
+      .map((l) => ({ l, k: letterKindOf(l.key) }))
+      .sort((a, b) => Math.floor(a.l.at.getTime() / 1000) - Math.floor(b.l.at.getTime() / 1000) || rank(a.k.kind) - rank(b.k.kind));
+    for (const { l } of letters) {
       const k = letterKindOf(l.key);
       const a = answerOfPost({ status: l.status, reason: l.reason });
       push({ at: iso(l.at), event: "letter", actor: "system", by: null, letter: k.kind, ...(k.stage ? { stage: k.stage } : {}), letterState: a.state, ...(a.why ? { letterWhy: a.why } : {}) });
