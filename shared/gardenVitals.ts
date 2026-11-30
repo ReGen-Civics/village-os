@@ -16,8 +16,9 @@
  * WHO MAY SEE A VITAL is the room's own rule, never re-decided here: the server reads each route over the loopback AS the
  * person asking (the review inbox's way), so the one capability gate, every module switch and the applicant doors'
  * guard answer exactly as they answer on the building's own page. On top of that, an `applicant` vital (a number about
- * people applying) is refused to an agent account and to any request that came through an agent or the connector, and a
- * client shows it in the two homes `APPLICANT_TOTAL_HOMES` names and nowhere else.
+ * people applying) is refused to an agent account (its sign-in or its token), and to a person's own agent through the
+ * connector until the village has approved AI agents; a client shows it in the two homes `APPLICANT_TOTAL_HOMES` names
+ * and nowhere else.
  *
  * Pure: no database, no Express, no React. Read by the server's route and by the garden's admin chunks only.
  */
@@ -91,7 +92,7 @@ export interface VitalDeclaration {
   reads: readonly VitalRoute[];
   /** Who may see it, in words: always the room's own rule. */
   sees: string;
-  /** A number about people applying: two homes only, and never an agent's. */
+  /** A number about people applying: two homes only; never an agent account's; a connector's only with AI agents approved. */
   applicant?: true;
   /**
    * "server": answered by the one read. "building": a state, never a total, that its building works out from reads of its
@@ -101,7 +102,7 @@ export interface VitalDeclaration {
 }
 
 const ROOM = "Whoever the room's own read answers: the read is made as the person asking.";
-const APPLICANT_ROOM = `${ROOM} Never an agent account, an agent or the connector.`;
+const APPLICANT_ROOM = `${ROOM} Never an agent account; a person's own agent through the connector only once the village has approved AI agents.`;
 
 const waitingHere = (place: (typeof LANTERN_PLACES)[number], door: VitalDeclaration["door"], applicant = false): VitalDeclaration => ({
   id: `${place}.waiting` as VitalId,

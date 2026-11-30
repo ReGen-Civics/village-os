@@ -11,9 +11,12 @@
  * switch and the applicant doors' guard answer here as they answer there. A route refused to the person makes the vital
  * "refused"; a route that failed makes it "unknown". Never 0.
  *
- * One rule is added, and it only takes away: an applicant vital (a number about people applying) is refused to an
- * agent account and to any request that came through an agent token or the connector. Whether Scarlet and the connector
- * may say that number is Rye's open question; until he answers, they receive nothing they did not receive before.
+ * One rule is added, and it only takes away: an applicant vital (a number about people applying) is refused to an agent
+ * ACCOUNT, by its own sign-in or its agent token (Rye: "Actually 2 is no"). A person's own agent, through the connector,
+ * reads it once the village has recorded its approval of AI agents, the same approval every applicant read through an
+ * agent waits on (shared/agentProposals.ts `parseAiApproval`, the `ai-agents-approval` document). Rye, 30 Nov 2026: "the
+ * can have the number and information so they can tell me if I ask for it and help me process the MANY applications
+ * we're getting and will get."
  *
  * READ-ONLY. Each route is read once per request, however many vitals share it. The `/admin/` prefix names the page,
  * not a gate: a steward who is not an admin reads this and is refused only the vitals whose rooms are closed to them.
@@ -25,6 +28,8 @@ import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { markAdminGate } from "../lib/adminGate";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { getPool } from "../db/pool";
+import { readConfigDocument } from "../repos/appConfigDocs";
+import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
 import { answerVital, GARDEN_VITALS, VITAL_ROUTES, type GardenVitalsBody, type RouteRead, type ServerVitalId, type VitalAnswers, type VitalRoute } from "../../shared/gardenVitals";
 
 export type ReadAs = (path: string) => Promise<RouteRead>;
@@ -36,6 +41,8 @@ type Deps = Pick<AppDeps, "authedUser" | "overLimit"> & {
   readAs?: (req: express.Request) => ReadAs;
   /** Whether this account is an agent's. Left out everywhere but a test: the users table's own flag. */
   isAgent?: (userId: string) => Promise<boolean>;
+  /** Whether the village has approved AI agents reading applicant data. Left out everywhere but a test: its own document. */
+  applicantDataOpen?: () => Promise<boolean>;
 };
 
 /** Each route's own read, as the person in this request. Timed out or unreadable is a failed read, never an empty one. */
@@ -93,6 +100,7 @@ export async function answerVitals(ids: readonly ServerVitalId[], read: ReadAs, 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, overLimit } = deps;
   const isAgent = deps.isAgent ?? ((id: string) => isAgentAccount(getPool(), id));
+  const applicantDataOpen = deps.applicantDataOpen ?? (async () => parseAiApproval(await readConfigDocument(getPool(), AI_APPROVAL_DOC)).approved);
 
   app.get("/api/admin/garden/vitals", async (req, res) => {
     const user = await authedUser(req);
@@ -101,19 +109,29 @@ export function register(app: Express, deps: Deps): void {
     // default-deny under /api/admin, which otherwise refuses a 2xx no gate was asked about.
     markAdminGate(req);
     if (await overLimit(`garden-vitals:${String(user.id)}`, 60, 60_000)) return res.status(429).json({ error: "too_many" });
-    // An agent account, an agent token or the connector gets no applicant number (Rye: "Actually 2 is no"). When the
-    // agent flag cannot be read, this steps aside as the applicant doors' guard does ("Let it through"): the desk's own
-    // read behind the vital still asks the same guard.
-    let agent = cameThroughAnAgent(req);
-    if (!agent) {
+    // An agent ACCOUNT gets no applicant number, by its own sign-in or its agent token (Rye: "Actually 2 is no"). When
+    // the agent flag cannot be read, this steps aside as the applicant doors' guard does ("Let it through"): the desk's
+    // own read behind the vital still asks the same guard.
+    let agentAccount = !!(req as { agentToken?: unknown }).agentToken;
+    if (!agentAccount) {
       try {
-        agent = await isAgent(String(user.id));
+        agentAccount = await isAgent(String(user.id));
       } catch {
-        agent = false;
+        agentAccount = false;
+      }
+    }
+    // A person's own agent, through the connector, reads it once the village has approved AI agents (Rye, 30 Nov 2026).
+    // An approval that cannot be read is not given: it starts off.
+    let connectorShut = false;
+    if (!agentAccount && cameThroughAnAgent(req)) {
+      try {
+        connectorShut = !(await applicantDataOpen());
+      } catch {
+        connectorShut = true;
       }
     }
     const read = (deps.readAs ?? ((r) => loopback(r, deps)))(req);
-    const vitals = await answerVitals(idsAsked(req.query.ids), read, agent);
+    const vitals = await answerVitals(idsAsked(req.query.ids), read, agentAccount || connectorShut);
     const body: GardenVitalsBody = { at: new Date().toISOString(), vitals };
     res.set("Cache-Control", "no-store");
     res.json(body);
