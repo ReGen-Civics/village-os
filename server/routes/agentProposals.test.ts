@@ -18,6 +18,7 @@ import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { forgetAgentForMember } from "../repos/memberAgent";
 import { insertOpenProposal } from "../repos/openProposals";
+import { AI_APPROVAL_DOC } from "../../shared/agentProposals";
 import { register } from "./agentProposals";
 
 const configured = testDbConfigured();
@@ -90,7 +91,7 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
     await q("DELETE FROM agent_proposals");
     await q("DELETE FROM org_draft_changes");
     await q("DELETE FROM org_drafts");
-    await q("DELETE FROM app_config WHERE `key` = 'ai-agents-approval'").catch(() => undefined);
+    await q("DELETE FROM app_config WHERE config_key = ?", [AI_APPROVAL_DOC]);
   });
 
   const call = async (method: string, path: string, body?: unknown, as: string | null = state.viewer) => {
