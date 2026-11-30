@@ -20,6 +20,9 @@
  *                           and the floor again, and refuses every other caller.
  */
 import type { ToolDef, RouteAnswer } from "./agentMcp";
+import { boundEcho, personYesFor } from "./agentPersonYes";
+import { echoHash } from "./agentTokens";
+import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS } from "../../shared/agentWriteConfirm";
 import { ALIAS_WORDS, KIND_ALIAS_NAMES, KIND_WORDS, PROPOSAL_KINDS, PROPOSAL_LIMITS, normalizeCode } from "../../shared/proposedChanges";
 import { CONTENT_DOCUMENTS, vocabularySlotsLine } from "../../shared/contentDocuments";
 import { ACCEPT_PROPOSAL_WORDS, approvalCovers, FULL_ACCESS_WORDS } from "../../shared/agentFullAccess";
@@ -227,8 +230,18 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
       const held = picked.filter((i) => i.stuck).map((i) => ({ id: i.id, code: i.code, summary: i.summary, why: "it may already have landed, so a person checks its page first" }));
       if (!items.length) return { ok: false, error: ACCEPT_PROPOSAL_WORDS.nothing, detail: { held } };
       const echo = { action, items: items.map((i) => ({ id: i.id, code: i.code, batchCode: i.batchCode, kind: i.kind, summary: i.summary })) };
+      // A PERSON'S YES (shared/agentWriteConfirm.ts): accepting or putting aside with full access waits for the holder
+      // to press Yes in the app on exactly these changes, and the token is bound to that yes.
+      if (!ctx.personYes) return { ok: false, error: AGENT_CONFIRM_WORDS.notWired, detail: { code: "person_yes_not_wired" } };
       if (args.confirmToken === undefined) {
-        const { token, expiresAt } = ctx.mintConfirm("accept_proposals", echo);
+        const asked = await ctx.personYes.ask({
+          tool: "accept_proposals", kind: "accept_proposals", method: "POST", path: ACCEPT_AS_HOLDER_PATH, echoHash: echoHash(echo),
+          summary: `${action === "accept" ? "Accept" : "Put aside"} ${items.length} proposed change${items.length === 1 ? "" : "s"} for you`,
+          platformSays: null,
+          detail: { items: items.map((i) => ({ code: i.code, summary: i.summary })) },
+          agentSays: null,
+        });
+        const { token, expiresAt } = ctx.mintConfirm("accept_proposals", boundEcho(echo, asked.id));
         return {
           ok: true,
           result: {
@@ -237,15 +250,19 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
             held,
             confirmToken: token,
             expiresAt,
-            message: `Nothing was ${action === "accept" ? "accepted" : "put aside"}. Show the person every change listed here, by code and summary. ${ACCEPT_PROPOSAL_WORDS.note}`,
+            personYes: { id: asked.id, status: asked.status, where: AGENT_CONFIRM_HREF, expiresAt: asked.expiresAt },
+            message: `Nothing was ${action === "accept" ? "accepted" : "put aside"}. Show the person every change listed here, by code and summary. ${ACCEPT_PROPOSAL_WORDS.note} ${AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)}`,
           },
         };
       }
       const approval = readLeadApproval({ approvedBy: args.approvedBy, approvalNote: args.approvalNote });
       if (!approval.ok) return { ok: false, error: `${approval.words} ${ACCEPT_PROPOSAL_WORDS.note}`, detail: { code: "approval_required" } };
       if (!approvalCovers(approval.approvalNote, echo.items)) return { ok: false, error: ACCEPT_PROPOSAL_WORDS.notCovered, detail: { code: "approval_not_covering" } };
-      const check = ctx.verifyConfirm("accept_proposals", args.confirmToken, echo);
+      const found = await personYesFor(ctx, "accept_proposals", echo);
+      if (!found.ok) return { ok: false, error: found.error, detail: { code: found.code } };
+      const check = ctx.verifyConfirm("accept_proposals", args.confirmToken, boundEcho(echo, found.yes.id));
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
+      if (!(await ctx.personYes.spend(found.yes.id))) return { ok: false, error: AGENT_CONFIRM_WORDS.gone, detail: { code: "person_yes_spent" } };
       const a = await ctx.dispatch("POST", ACCEPT_AS_HOLDER_PATH, { action, ids: items.map((i) => i.id), approvedBy: approval.approvedBy, approvalNote: approval.approvalNote });
       if (a.status !== 200) return refusal(`Nothing was ${action === "accept" ? "accepted" : "put aside"}`, a);
       const results = ((a.body as { results?: Array<Record<string, unknown>> })?.results ?? []).map((r) => {
