@@ -189,12 +189,8 @@ export function LocaleProvider({
   useEffect(() => {
     // A member's saved choice is mirrored into this browser, so the next cold
     // start (and the server's first byte) is already in their language.
-    // A shared address in a language (`?lang=es`, the lead, 30 Nov 2026: outreach links) is a choice made for this
-    // visitor and is remembered like one; a member's own saved choice still comes first. A tag this village does not
-    // offer resolves the way any saved tag does (shared/i18nResolve.ts).
-    const pick = sources.saved ?? new URLSearchParams(location.search).get("lang");
-    if (pick) rememberChoice(pick);
-    load(choose(pick ?? storedText("local", LOCALE_STORAGE_KEY)), true);
+    if (sources.saved) rememberChoice(sources.saved);
+    load(choose(sources.saved ?? storedText("local", LOCALE_STORAGE_KEY)), true);
     // A member's saved choice arriving after sign-in re-runs this.
   }, [choose, load, sources.saved]);
 
