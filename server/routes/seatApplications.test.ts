@@ -508,7 +508,7 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
     expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/put-to-village`)).status).toBe(409);
     // The applicant's story names who put it to the vote (applicant timeline, 30 Nov 2026); the second click stamps nothing.
     const sa = String(a.body.id).startsWith("sa-") ? a.body.id : `sa-${a.body.id}`;
-    const [steps] = await pool.query<mysql.RowDataPacket[]>("SELECT kind, actor_user_id FROM application_steps WHERE application_ref = ? AND kind = 'to_village'", [sa]);
+    const [steps] = await pool.query<mysql.RowDataPacket[]>("SELECT kind, actor_user_id FROM application_steps WHERE application_ref = ? AND kind = 'to_village'", [sa]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     expect(steps.map((x) => [x.kind, x.actor_user_id])).toEqual([["to_village", "u-hal"]]);
   });
 
