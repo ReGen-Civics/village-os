@@ -878,6 +878,11 @@ msgctxt "player card, pay by month"
 msgid "Paid by the calendar month"
 msgstr "Paid by the calendar month"
 
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the line said after a press of an act that sends a letter: what became of the letter (the server's answer), then what comes next"
+msgid "Done. {letter} Next: {next}"
+msgstr "Done. {letter} Next: {next}"
+
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, save bar"
 msgid "the {moduleName} categories"
@@ -24614,6 +24619,11 @@ msgctxt "terms commitment"
 msgid "Your commitment"
 msgstr "Your commitment"
 
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a move, then what became of the letter (the server's answer)"
+msgid "Done. {letter}"
+msgstr "Done. {letter}"
+
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Use the photo or leave it out first."
 msgstr "Use the photo or leave it out first."
@@ -26286,9 +26296,9 @@ msgid "Approved."
 msgstr "Approved."
 
 #: client/src/components/admin/gate/NextAct.tsx
-msgctxt "admin gate, the line said after a press that sent a letter"
-msgid "Done. {first} has been told by email: “{subject}”. Next: {next}"
-msgstr "Done. {first} has been told by email: “{subject}”. Next: {next}"
+#~ msgctxt "admin gate, the line said after a press that sent a letter"
+#~ msgid "Done. {first} has been told by email: “{subject}”. Next: {next}"
+#~ msgstr "Done. {first} has been told by email: “{subject}”. Next: {next}"
 
 #: client/src/lib/launchWords.ts
 msgctxt "where the village stands: its launch vote is open"
@@ -29279,6 +29289,11 @@ msgctxt "Stay, placeholder"
 msgid "Anything the stewards should know?"
 msgstr "Anything the stewards should know?"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter waits in the outbox"
+msgid "The letter to {first} is waiting to be sent: “{subject}”."
+msgstr "The letter to {first} is waiting to be sent: “{subject}”."
+
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
 msgid "Approving it lets it go live."
@@ -31144,6 +31159,11 @@ msgstr "The village has decided this before"
 msgctxt "admin compare"
 msgid "Adopting all of them goes above the role's limit. Each proposal's page asks you to confirm before it adopts one above the limit."
 msgstr "Adopting all of them goes above the role's limit. Each proposal's page asks you to confirm before it adopts one above the limit."
+
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's kicker when the village cannot send email"
+msgid "Move"
+msgstr "Move"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable map.photos_per_place, label"
@@ -37252,9 +37272,9 @@ msgid "Their name and role go in the start letter and on their profile."
 msgstr "Their name and role go in the start letter and on their profile."
 
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, said after a move that sent a letter"
-msgid "Done. {first} has been told by email: “{subject}”."
-msgstr "Done. {first} has been told by email: “{subject}”."
+#~ msgctxt "admin gate board, said after a move that sent a letter"
+#~ msgid "Done. {first} has been told by email: “{subject}”."
+#~ msgstr "Done. {first} has been told by email: “{subject}”."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: secretaryLabel"
@@ -40449,6 +40469,11 @@ msgctxt "Admin Today, needs you now"
 msgid "The review list did not load, so this cannot say what is waiting."
 msgstr "The review list did not load, so this cannot say what is waiting."
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no mail connected)"
+msgid "this village's email is not connected yet, so tell them yourself."
+msgstr "this village's email is not connected yet, so tell them yourself."
+
 #: client/src/components/admin/SaberraConfigPanel.tsx
 msgctxt "SaberraConfigPanel, p"
 msgid "Reading the connection…"
@@ -43567,6 +43592,11 @@ msgstr "{n} of {of}"
 msgctxt "Housing, Link"
 msgid "Learn About Residency<0/>"
 msgstr "Learn About Residency<0/>"
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a failure)"
+msgid "the email did not go through, so tell them yourself or try again later."
+msgstr "the email did not go through, so tell them yourself or try again later."
 
 #: client/src/pages/AdminReview.tsx
 msgctxt "review inbox: decided"
@@ -52091,9 +52121,9 @@ msgid "<0/> {0}ly"
 msgstr "<0/> {0}ly"
 
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, said after a shortlist from the board"
-msgid "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
-msgstr "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
+#~ msgctxt "admin gate board, said after a shortlist from the board"
+#~ msgid "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
+#~ msgstr "Done. {first} is shortlisted, and hears by email once References and proposal starts: “{subject}”."
 
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review: the price"
@@ -54552,6 +54582,11 @@ msgstr "The list of agent accounts didn't load, so which acts were an agent's is
 msgctxt "sera changes"
 msgid "Show"
 msgstr "Show"
+
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)"
+msgid "Done. {first} is shortlisted. {letter}"
+msgstr "Done. {first} is shortlisted. {letter}"
 
 #: client/src/components/admin/AgentsPanel.tsx
 msgctxt "proposed changes"
@@ -58112,6 +58147,11 @@ msgctxt "circle card, next meeting"
 msgid "Next meeting: {words}"
 msgstr "Next meeting: {words}"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (no address)"
+msgid "their address was taken off."
+msgstr "their address was taken off."
+
 #: client/src/components/proposals/BatchCard.tsx
 msgctxt "proposed changes: a batch"
 msgid "Open the changes"
@@ -59622,6 +59662,11 @@ msgstr "<0/> SVG"
 msgctxt "Decision, p"
 msgid "Members read the document once they sign in."
 msgstr "Members read the document once they sign in."
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter went"
+msgid "{first} has been told by email: “{subject}”."
+msgstr "{first} has been told by email: “{subject}”."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.voice_weighting, choice equal, hint"
@@ -61752,6 +61797,11 @@ msgstr "Show the board as examples"
 msgctxt "PoolStatement, p"
 msgid "This is what this village’s own usage says. The pool is settled across every village at once, so these shares are a reading and not a payment."
 msgstr "This is what this village’s own usage says. The pool is settled across every village at once, so these shares are a reading and not a payment."
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter did not go, and why"
+msgid "No email went to {first}: {why}"
+msgstr "No email went to {first}: {why}"
 
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review, several roles"
@@ -64296,6 +64346,11 @@ msgstr "Saved."
 #: client/src/components/journey/TestRun.tsx
 msgid "This writes nothing. No balance moves, no recognition is recorded, and nothing is issued. It reads your settings and works out what each moon would do."
 msgstr "This writes nothing. No balance moves, no recognition is recorded, and nothing is issued. It reads your settings and works out what each moon would do."
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the route did not say what became of the letter"
+msgid "Whether a letter went to {first} could not be read here."
+msgstr "Whether a letter went to {first} could not be read here."
 
 #. placeholder {0}: numbers.days
 #: client/src/components/admin/comms/CommsOverview.tsx
@@ -71747,6 +71802,11 @@ msgctxt "ObjectionPanel, legend"
 msgid "How does this land?"
 msgstr "How does this land?"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the step sent no letter"
+msgid "No letter went to {first} with this step."
+msgstr "No letter went to {first} with this step."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "Everything you upload stays private. The public request form emails only the documents you tick as in the packet."
@@ -78848,6 +78908,11 @@ msgstr "What draws you to {villageName}?"
 msgid "Read the village's exit policy"
 msgstr "Read the village's exit policy"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, who is told, said before a press when the village cannot send email"
+msgid "{first}: no email can go, because this village's email is not connected. Tell them yourself."
+msgstr "{first}: no email can go, because this village's email is not connected. Tell them yourself."
+
 #: client/src/pages/ProposedChanges.tsx
 msgctxt "proposed changes: filter"
 msgid "Anyone"
@@ -80186,6 +80251,11 @@ msgctxt "founding application, save and finish later: too big"
 msgid "This application is too long to save. Shorten the longest answer and try again."
 msgstr "This application is too long to save. Shorten the longest answer and try again."
 
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the confirm's press when the village cannot send email"
+msgid "Move {first} on"
+msgstr "Move {first} on"
+
 #: client/src/components/roleEdit/HistoryPanel.tsx
 msgctxt "role editor history"
 msgid "Changed"
@@ -81356,6 +81426,11 @@ msgctxt "review inbox: a row, what it is"
 msgid "A cycle to settle"
 msgstr "A cycle to settle"
 
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: why no email went (a bad address)"
+msgid "their address does not look like an email address."
+msgstr "their address does not look like an email address."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.default_precision, choice km, label"
 msgid "About 1 km"
@@ -82235,6 +82310,11 @@ msgstr "Menu name and place for {name}"
 msgctxt "HostRecapPanel, button"
 msgid "Draft it for me"
 msgstr "Draft it for me"
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a press: the letter had gone before under the same key"
+msgid "{first} already had this letter by email: “{subject}”. Nothing new went."
+msgstr "{first} already had this letter by email: “{subject}”. Nothing new went."
 
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: total allocation"
@@ -84083,6 +84163,11 @@ msgstr "Publishing does not start a vote. The village senses it first, and someo
 msgctxt "role discover admin"
 msgid "Profile lines"
 msgstr "Profile lines"
+
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, after a shortlist: no letter went now; it goes when the next stage starts"
+msgid "No letter went yet. {first} hears by email once References and proposal starts: “{subject}”."
+msgstr "No letter went yet. {first} hears by email once References and proposal starts: “{subject}”."
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, full moon"
