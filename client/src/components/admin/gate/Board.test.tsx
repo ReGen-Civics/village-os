@@ -484,6 +484,30 @@ describe("people's votes, comments and the step's tag", () => {
     expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
   });
 
+  it("THE CHIP ROW (the lead, 30 Nov 2026): Waits on me, Role and Step stand above the cards, the rest behind More filters", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const chips = container.querySelector("[data-gate-chips]") as HTMLElement;
+    expect(chips.querySelector("[data-gate-waiting-filter]")).toBeTruthy();
+    expect(chips.querySelector("[data-gate-filter]")).toBeTruthy();
+    expect(chips.querySelector("[data-gate-filter-step]")).toBeTruthy();
+    // Location joins the row once any proposal carries the answer (the card face test).
+    expect(chips.querySelector("[data-gate-filter-location]")).toBeNull();
+    const more = container.querySelector("[data-gate-filters]") as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters");
+    expect(more.querySelector("[data-gate-filter-step], [data-gate-waiting-filter], [data-gate-filter]")).toBeNull();
+    expect(more.querySelector("[data-gate-filter-arrived]")).toBeTruthy();
+    // Every chip is off to start; one chosen is marked on, and More filters counts only its own.
+    expect(chips.querySelectorAll("[data-on]")).toHaveLength(0);
+    fireEvent.change(chips.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    expect(chips.querySelectorAll("[data-on]")).toHaveLength(1);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters");
+    fireEvent.click(more.querySelector("[data-gate-filter-comments]")!);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters (1 on)");
+  });
+
   it("THE CARD'S FACE (the lead, 30 Nov 2026): where they live, their years, living here; an older proposal says not asked", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/open-proposals"] = () =>
@@ -495,8 +519,10 @@ describe("people's votes, comments and the step's tag", () => {
     expect(face.textContent).toContain("7 years");
     expect(face.textContent).toContain("Would live here: maybe later");
     expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-face]')!.textContent).toBe("Where they live, years, living here: not asked");
-    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default.
-    expect(container.querySelector("[data-gate-filter-location]")).not.toBeNull();
+    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default. Where they
+    // live is a chip in the row; the others are behind More filters.
+    expect(container.querySelector("[data-gate-chips] [data-gate-filter-location]")).not.toBeNull();
+    expect(container.querySelector("[data-gate-filters] [data-gate-filter-experience]")).not.toBeNull();
     expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]"))).toHaveLength(6);
   });
 

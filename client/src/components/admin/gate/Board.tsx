@@ -37,7 +37,7 @@ import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage, roleSectionsOf } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
-import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
+import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
 import ComingInPage from "./ComingIn";
@@ -402,34 +402,13 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <p className="gate-note" role="alert" data-gate-votes-failed=""><Trans context="admin gate board, people's votes did not load">People's votes did not load, so the cards stand in the order they arrived.</Trans></p>
       ) : null}
 
-      {board.roles.length > 1 ? (
-        <label className="gate-filter">
-          <span><Trans context="admin gate board, the filter by role">Role</Trans></span>
-          <select value={role ?? ""} onChange={(e) => setRole(e.target.value || null)} data-gate-filter="">
-            <option value="">{t({ message: "Every role", context: "admin gate board, the filter's all choice" })}</option>
-            {board.roles.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      <label className="gate-filter">
-        <span><Trans context="admin gate board, the filter by how long a card has waited on the reader">Waits on me</Trans></span>
-        <select value={waiting ?? ""} onChange={(e) => setWaiting(e.target.value ? Number(e.target.value) : null)} data-gate-waiting-filter="">
-          <option value="">{t({ message: "Every card", context: "admin gate board, the waiting filter's all choice" })}</option>
-          {WAITING_DAYS.map((d) => (
-            <option key={d} value={d}>{t({ message: `For more than ${d} days`, context: "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this" })}</option>
-          ))}
-        </select>
-      </label>
+      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
       {shown !== null ? (
         <p className="gate-note" data-gate-waiting-shown={shown}>
           {t({ message: `${shown} of ${total} wait on you for more than ${waiting} days since their last step. The order is still people's votes.`, context: "admin gate board, said while the waiting filter is on" })}
         </p>
       ) : null}
 
-      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} />
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 
