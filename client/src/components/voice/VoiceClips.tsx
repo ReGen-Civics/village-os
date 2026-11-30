@@ -35,7 +35,8 @@ import { forField } from "@/components/form/fieldName";
 import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
-import { DictationDoorContext } from "@/components/form/dictation";
+import { APPLICATION_WORDS_PATH, DictationDoorContext } from "@/components/form/dictation";
+import { speechLang } from "@/lib/speechLang";
 import { autoWriteDown, useServerWritesDown } from "./voiceWriteDownStore";
 
 interface ClipsContext {
@@ -85,7 +86,7 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
     if (take.words) onWords(take.words);
     // A new clip joins the ones already beside this answer (the lead, 28 Nov 2026); none is replaced.
     ctx.setVoice((v) => ({ ...v, clips: [...v.clips, { field, blob: take.blob, seconds: take.seconds, url: URL.createObjectURL(take.blob), words: take.words }] }));
-  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds);
+  }, ctx?.limits.seconds ?? DEFAULT_CLIP_LIMITS.seconds, { pieces: serverWrites && ctx ? { path: APPLICATION_WORDS_PATH, link: ctx.link, kind: "clip", lang: speechLang() } : null });
   if (!ctx || !support.record || ctx.limits.max <= 0 || !isClipField(field)) return null;
 
   const mine = ctx.voice.clips.filter((c) => c.field === field);
