@@ -55,6 +55,19 @@ describe("the line", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it("follows the recipient's known language: Spanish alone, English alone, or both when it is not known", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-mail-es-"));
+    const id = messageId(AGENT_MAIL_SMALL_PRINT.message, AGENT_MAIL_SMALL_PRINT.context);
+    fs.writeFileSync(path.join(dir, "es.json"), JSON.stringify({ messages: { [id]: "Un agente envió este correo automáticamente, en nombre de {name}." } }));
+    expect(smallPrintLines("Ana", [dir], "es")).toEqual(["Un agente envió este correo automáticamente, en nombre de Ana."]);
+    expect(smallPrintLines("Ana", [dir], "en")).toEqual(["An agent sent this email automatically, on behalf of Ana."]);
+    expect(smallPrintLines("Ana", [dir], null)).toHaveLength(2);
+    // Spanish known, and the catalog has none: English, never nothing. (The speaker is read once per language.)
+    forgetSpeakers();
+    expect(smallPrintLines("Ana", [path.join(os.tmpdir(), "no-such-catalog-dir")], "es")).toEqual(["An agent sent this email automatically, on behalf of Ana."]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it("escapes the holder's name in the html", () => {
     expect(withAgentSmallPrint(email, { holder: "<b>Ana" }, []).html).toContain("&lt;b&gt;Ana");
   });
