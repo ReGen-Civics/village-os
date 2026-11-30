@@ -130,7 +130,7 @@ describe("the dictation door, over real HTTP", () => {
     state.caps = { perHour: 2, perPersonDay: 40, perDay: 200 };
     expect((await send("41")).status).toBe(200);
     expect((await send("41")).status).toBe(200);
-    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
+    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson } });
     state.caps = { perHour: 20, perPersonDay: 40, perDay: 0 };
     expect(await on("42")).toBe(false);
     expect(await send("42")).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, on: false } });
@@ -151,7 +151,7 @@ describe("the dictation door, over real HTTP", () => {
 
   it("caps each person at their own hour, counted apart from an applicant's clips", async () => {
     for (let i = 0; i < VOICE_DICTATE_PER_HOUR; i += 1) expect((await send("41")).status).toBe(200);
-    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
+    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson } });
     // Another person still has theirs.
     expect((await send("42")).status).toBe(200);
     expect([...state.hits.keys()].every((k) => k.startsWith("voice-dictate:"))).toBe(true);

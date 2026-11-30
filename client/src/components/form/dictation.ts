@@ -53,6 +53,7 @@ export const SERVER_SAYS = {
   closed: "Applications are closed just now, so recordings can't be written down.",
   off: "Writing recordings down isn't switched on here. Type what you said instead.",
   tooMany: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.",
+  tooManyPerson: "You've had a lot of recordings written down for now. Type what you said, or try again later.",
   unavailable: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.",
   busy: "A few recordings are being written down already. Try again in a moment.",
   heardNothing: "The service heard no words in this recording. Type what you said, or record again.",

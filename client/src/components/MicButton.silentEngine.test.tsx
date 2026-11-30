@@ -158,6 +158,21 @@ describe("a silent speech engine, outside the application", () => {
     expect(within(screen.getByTestId("aim")).getByRole("status").textContent).toContain("speech service didn't answer");
   });
 
+  it("an engine that never starts listening (no event at all) is said after a few seconds, not left listening", async () => {
+    const { MicButton } = await load();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    try {
+      render(<MicButton onText={() => {}} />);
+      await act(async () => fireEvent.click(screen.getByRole("button")));
+      expect(screen.getByRole("button", { name: "Stop voice input" })).toBeTruthy();
+      await act(async () => void vi.advanceTimersByTime(4100));
+      expect(screen.getByRole("status").textContent).toContain("speech service didn't answer");
+      expect(screen.getByRole("button", { name: /speech service didn't answer/ })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("names the missing service, never the connection, when the engine says network while the device is online", async () => {
     const { MicButton } = await load();
     render(<MicButton onText={() => {}} />);

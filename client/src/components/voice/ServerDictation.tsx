@@ -93,6 +93,8 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
         return t({ message: "Applications are closed just now, so recordings can't be written down.", context: "voice transcription refusal" });
       case "off":
         return t({ message: "Writing recordings down isn't switched on here. Type what you said instead.", context: "voice transcription refusal" });
+      case "tooManyPerson":
+        return t({ message: "You've had a lot of recordings written down for now. Type what you said, or try again later.", context: "mic button, the server's refusal" });
       case "tooMany":
         return t({ message: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.", context: "mic button, the server's refusal" });
       case "busy":

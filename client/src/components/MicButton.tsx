@@ -31,7 +31,7 @@ import { lazy, Suspense, useContext, useEffect, useRef, useState, useSyncExterna
 import { Mic, Square } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
-import { APPLICATION_WORDS_PATH, DictationDoorContext, PERSON_WORDS_PATH, canRecord, engineSilent, markEngineSilent, onEngineSilent, serverWritesDown, serviceMissing, signInToken } from "@/components/form/dictation";
+import { APPLICATION_WORDS_PATH, DictationDoorContext, LIVE_START_MS, PERSON_WORDS_PATH, canRecord, engineSilent, markEngineSilent, onEngineSilent, serverWritesDown, serviceMissing, signInToken } from "@/components/form/dictation";
 import type { ServerDictationState } from "@/components/voice/ServerDictation";
 
 /** The server take, fetched on the first press where the server writes words down. */
@@ -262,11 +262,27 @@ export default function MicButton({
     // Final results only: interim text fighting the member's own typing in
     // one input is worse than a beat of delay after each phrase.
     rec.interimResults = false;
+    // An engine that never starts listening has no service behind it either (form/dictation.ts LIVE_START_MS): without
+    // this the button stood "listening" with no words and no reason (the browser check, 30 Nov 2026).
+    const hang = window.setTimeout(() => {
+      if (!began && !ended && recRef.current === rec) {
+        ended = true;
+        try {
+          rec.abort?.();
+        } catch {
+          /* already stopped */
+        }
+        setListening(false);
+        engineFailed();
+      }
+    }, LIVE_START_MS);
     rec.onstart = rec.onaudiostart = () => {
       began = true;
+      window.clearTimeout(hang);
     };
     rec.onresult = (e: any) => {
       began = true;
+      window.clearTimeout(hang);
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
         const text = r.isFinal ? String(r[0]?.transcript ?? "").trim() : "";
@@ -277,6 +293,7 @@ export default function MicButton({
     // the button must tell the truth about whether anyone is listening.
     // An end with no start, no word and no error, that nobody asked for, is an engine with no service behind it.
     rec.onend = () => {
+      window.clearTimeout(hang);
       setListening(false);
       if (!began && !ended && recRef.current === rec) engineFailed();
     };

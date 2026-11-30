@@ -245,7 +245,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
           if (got === "over") {
             const count = deps.countHits ? await deps.countHits(key, windowMs).catch(() => null) : null;
             notWritten(`${said} why=cap-over cap=${cap} count=${count ?? "unknown"} max=${max} status=${status}`);
-            return res.status(status).json({ error: status === 429 ? TRANSCRIBE_WORDS.tooMany : TRANSCRIBE_WORDS.unavailable });
+            return res.status(status).json({ error: status === 429 ? (mode === "person" ? TRANSCRIBE_WORDS.tooManyPerson : TRANSCRIBE_WORDS.tooMany) : TRANSCRIBE_WORDS.unavailable });
           }
         }
 
