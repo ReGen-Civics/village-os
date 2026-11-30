@@ -11,7 +11,7 @@
  *
  * Where each goes (the lead, 23 Nov 2026): a role to the founding team on the roles page, `/roles#founding-team`; a
  * venture to the open ventures there, `/roles#open-ventures` (on /roles itself both scroll down the page and focus the
- * section's heading, client/src/lib/sectionAnchor.ts); a partnership to /partner; a quest to /propose-quest. The Open
+ * section's heading, client/src/lib/sectionAnchor.ts); a partnership to the one intake, /work-with-us?kind=partner (/partner redirects there); a quest to /propose-quest. The Open
  * ventures group's own button pitches a venture on the village's general proposal form, /work-with-us (a village that
  * switched that page off gets the member's door for a new role, /role-proposals/new).
  *
@@ -27,7 +27,7 @@ import { useGameConfig } from "@/lib/gameApi";
 import { useStoryPageShown } from "@/lib/brochure";
 import { useNewcomerOrVisitor } from "@/lib/newcomer";
 import { BTN_NOTICE, BTN_PRIMARY, DOOR, EYEBROW, HINT, LABEL, TILE } from "@/components/journey/look";
-import { replyMoonsOf, routesExcept, type ContributorRoute } from "@shared/contributorRoutes";
+import { PARTNER_INTAKE_HREF, replyMoonsOf, routesExcept, type ContributorRoute } from "@shared/contributorRoutes";
 import { goToSection, ROLES_SECTIONS, samePageHash } from "@/lib/sectionAnchor";
 
 /** The proposal page, as the village's story-page switch names it. */
@@ -61,6 +61,15 @@ export function useVentureHref(): string | null {
 
 /** The open ventures on /roles: where a venture goes for a reader with no pitch form to open. */
 export const OPEN_VENTURES_HREF = ROUTE_DOORS.venture.href;
+
+/**
+ * Where a partnership is proposed: the one intake, set up for a partner (Rye, 30 Nov 2026), while the village serves
+ * /work-with-us, and the old partner address (which then holds the same questions) when it has switched that page off.
+ */
+export function usePartnerHref(): string {
+  const shown = useStoryPageShown();
+  return shown(VENTURE_PITCH_PAGE) ? PARTNER_INTAKE_HREF : ROUTE_DOORS.partner.href;
+}
 
 /** The moon cycles a proposer is told they will hear back within, once they have sent (`org.reply_window_moons`). */
 export function useReplyMoons(): number {
@@ -193,7 +202,8 @@ export default function ContributorRoutes({
   // The compact tiles sit at the top of /roles and scroll to its open ventures; every other Start a venture opens the
   // proposal form set up for a venture (the lead, 24 Nov 2026).
   const ventureForm = useVentureHref();
-  const hrefOf = (r: ContributorRoute): string => hrefs[r] ?? (r === "venture" && variant !== "tiles" ? (ventureForm ?? ROUTE_DOORS.venture.href) : ROUTE_DOORS[r].href);
+  const partnerForm = usePartnerHref();
+  const hrefOf = (r: ContributorRoute): string => hrefs[r] ?? (r === "venture" && variant !== "tiles" ? (ventureForm ?? ROUTE_DOORS.venture.href) : r === "partner" ? partnerForm : ROUTE_DOORS[r].href);
   const Heading = headingAs;
   const go = (r: ContributorRoute, cls: string, children: React.ReactNode) => {
     const href = hrefOf(r);

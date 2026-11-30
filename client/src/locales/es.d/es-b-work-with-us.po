@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the kind of proposal, a general offer"
+msgid "Offer work or an idea"
+msgstr "Ofrecer trabajo o una idea"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the kind of proposal, a general offer, in a few words"
+msgid "A garden, a service, a craft, a program, or something we haven't imagined."
+msgstr "Un huerto, un servicio, un oficio, un programa, o algo que no hemos imaginado."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the question above the three kinds"
+msgid "What are you proposing?"
+msgstr "¿Qué está proponiendo?"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the other two of the four ways to build"
+msgid "Looking for something else?"
+msgstr "¿Busca otra cosa?"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the heading over the steps"
+msgid "What happens next"
+msgstr "Qué sucede después"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: what happens next, first step"
+msgid "You send your proposal. A person in the village reads it."
+msgstr "Usted envía su propuesta. Una persona de la aldea la lee."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: what happens next, second step"
+msgid "No software ranks or scores it."
+msgstr "Ningún programa la clasifica ni la puntúa."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: what happens next, third step"
+msgid "They may write to the email you give, with questions or a next step."
+msgstr "Pueden escribirle al correo que indique, con preguntas o un siguiente paso."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: what happens next, fourth step"
+msgid "Nothing is agreed until you and the village both say so."
+msgstr "Nada queda acordado hasta que usted y la aldea lo digan."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: said to a signed-in reader"
+msgid "You are signed in, so your name and email are filled in for you."
+msgstr "Usted ya inició sesión, así que su nombre y su correo se completan solos."
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "Opportunities, Link: the door to the one intake for business proposals"
+msgid "Propose business with us"
+msgstr "Proponga un negocio con nosotros"
