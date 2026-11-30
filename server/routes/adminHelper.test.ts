@@ -489,7 +489,7 @@ describe("the guide's dock", () => {
 
     it("CASE 1, its own key and nothing saved: the dock is ON, and the status says so with no lent key", async () => {
       const out = await setup({ owner: "own", dock: { saved: "auto" } }).call("GET", "/api/admin/helper");
-      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true });
+      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: false } });
     });
 
     it("CASE 2, no key and nothing saved: the dock is OFF, the platform's lent key is not borrowed, and the status is what it always was", async () => {
@@ -508,9 +508,9 @@ describe("the guide's dock", () => {
     it("CASE 4, saved On with no key of its own: the dock is ON and the lent-key rules apply (a lent key answers; none says why she is quiet)", async () => {
       lent([]);
       const lentOn = await setup({ owner: "platform", dock: { saved: "true" } }).call("GET", "/api/admin/helper");
-      expect(lentOn.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true });
+      expect(lentOn.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true, rules: { wide: true, moneyDials: false } });
       const none = setup({ owner: "none", dock: { saved: "true" } });
-      expect((await none.call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true });
+      expect((await none.call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true, rules: { wide: true, moneyDials: false } });
       expect(await none.call("POST", "/api/admin/helper/ask", ask("hi"))).toEqual({ status: 503, body: { error: "helper-off", off: "key" } });
     });
 
@@ -523,7 +523,7 @@ describe("the guide's dock", () => {
     it("answers with the dock on, and the status says dock and lent and still never a key or where one is kept", async () => {
       lent([]);
       const out = await setup({ dock: true, owner: "platform" }).call("GET", "/api/admin/helper");
-      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true, rules: { wide: true, moneyDials: true } });
+      expect(out.body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, lent: true, rules: { wide: true, moneyDials: false } });
       const raw = JSON.stringify(out.body);
       expect(raw).not.toContain("lent-by-the-platform");
       expect(raw).not.toContain("PLATFORM_ASSISTANT_KEY");
@@ -531,9 +531,9 @@ describe("the guide's dock", () => {
     });
 
     it("is never said of the village's own key, which still wins the moment it is there", async () => {
-      expect((await setup({ dock: true, owner: "own" }).call("GET", "/api/admin/helper")).body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: true } });
+      expect((await setup({ dock: true, owner: "own" }).call("GET", "/api/admin/helper")).body).toEqual({ on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: false } });
       // The dock on with no key anywhere is still off, asking for a key.
-      expect((await setup({ dock: true, owner: "none" }).call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true, rules: { wide: true, moneyDials: true } });
+      expect((await setup({ dock: true, owner: "none" }).call("GET", "/api/admin/helper")).body).toEqual({ on: false, guide: "Sol", off: "key", provider: null, available: [], names: {}, dock: true, rules: { wide: true, moneyDials: false } });
     });
 
     it("sends the ask on the lent key, counted on the engine's own cap for borrowed calls", async () => {
@@ -751,12 +751,13 @@ describe("the rules the guide answers under", () => {
   const next = String(Number(NUMBER.default) + 1);
 
   describe("the dial", () => {
-    it("exists, ships ON, sits beside the dock's dial, and the guide may never propose it under any rules", () => {
+    it("exists, ships OFF, sits beside the dock's dial, and the guide may never propose it under any rules", () => {
       const def = VARIABLES.find((v) => v.key === MONEY_SWITCH)!;
       const dock = VARIABLES.find((v) => v.key === DOCK_SWITCH)!;
       expect(def).toBeTruthy();
       expect(def.type).toBe("boolean");
-      expect(def.default).toBe("true");
+      // Off until a village turns it on: the dock is on by default once a village has its own key (guideDockOn).
+      expect(def.default).toBe("false");
       expect(def.category).toBe(dock.category);
       for (const rules of [undefined, OPEN, ADVISING]) expect(mayPropose(def, rules)).toBe(false);
     });
@@ -773,8 +774,9 @@ describe("the rules the guide answers under", () => {
       }
     });
 
-    it("read from the village's own dials when nothing is injected: on with the dock, the money dial stands as it ships", async () => {
-      expect((await setup({ dock: true }).call("GET", "/api/admin/helper")).body.rules).toEqual({ wide: true, moneyDials: true });
+    it("read from the village's own dials when nothing is injected: on with the dock, the money dial off as it ships, on only when turned on", async () => {
+      expect((await setup({ dock: true }).call("GET", "/api/admin/helper")).body.rules).toEqual({ wide: true, moneyDials: false });
+      expect((await setup({ dock: true, moneyDials: true }).call("GET", "/api/admin/helper")).body.rules).toEqual({ wide: true, moneyDials: true });
       expect((await setup({ dock: true, moneyDials: false }).call("GET", "/api/admin/helper")).body.rules).toEqual({ wide: true, moneyDials: false });
     });
   });
