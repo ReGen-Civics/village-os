@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: dictation in every box, usted, 2026-11-30
+msgctxt "mic button refusal"
+msgid "Your browser's speech service didn't answer, so spoken words can't be written down in this box. Type here, or try another browser."
+msgstr "El servicio de voz de su navegador no respondió, así que no se pueden escribir palabras habladas en este cuadro. Escriba aquí o pruebe otro navegador."
+
+# needs-native-review: dictation in every box, usted, 2026-11-30
+msgctxt "mic button, while the village's server writes a recording down"
+msgid "Writing your words down."
+msgstr "Escribiendo sus palabras."
+
+# needs-native-review: dictation in every box, usted, 2026-11-30
+msgctxt "mic button, the first recording the village's server writes down"
+msgid "This box records you, and when you press stop the village's server has an AI service write your words down. The sound is never kept, and nothing is sent until you send it."
+msgstr "Este cuadro le graba, y cuando pulse detener, el servidor de la aldea hace que un servicio de IA escriba sus palabras. El sonido nunca se guarda, y nada se envía hasta que usted lo envíe."
+
+# needs-native-review: dictation in every box, usted, 2026-11-30
+msgctxt "mic button, the server's refusal"
+msgid "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour."
+msgstr "Son muchas grabaciones escritas para una sola conexión. Escriba lo que dijo, o inténtelo de nuevo en una hora."
+
+# needs-native-review: dictation in every box, usted, 2026-11-30
+msgctxt "mic button, the server's refusal"
+msgid "We couldn't write this recording down just now. Try again in a moment, or type what you said."
+msgstr "No pudimos escribir esta grabación ahora mismo. Inténtelo de nuevo en un momento, o escriba lo que dijo."
