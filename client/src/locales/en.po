@@ -1507,6 +1507,11 @@ msgctxt "ProposeQuest, p"
 msgid "Tell us about the Quest you want to create. Anyone can propose one, and the {projectName} team will reach out to explore it with you."
 msgstr "Tell us about the Quest you want to create. Anyone can propose one, and the {projectName} team will reach out to explore it with you."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This group's settings did not arrive as a set of fields."
+msgstr "This group's settings did not arrive as a set of fields."
+
 #: client/src/components/governance/GoalsList.tsx
 msgid "The role goal it moves"
 msgstr "The role goal it moves"
@@ -3469,6 +3474,11 @@ msgstr "My card today: {0}. {focus}."
 #: client/src/components/hiddenMap/CoverTool.tsx
 msgid "{0, plural, one {# area covered.} other {# areas covered.}}"
 msgstr "{0, plural, one {# area covered.} other {# areas covered.}}"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "{code} is not a currency code the platform knows. It is kept as written."
+msgstr "{code} is not a currency code the platform knows. It is kept as written."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, toast"
@@ -9447,6 +9457,11 @@ msgctxt "what the launch guide read"
 msgid "References: {0}."
 msgstr "References: {0}."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This runs from {min} to {max}."
+msgstr "This runs from {min} to {max}."
+
 #: client/src/components/power/CircleWall.tsx
 msgctxt "CircleWall, aria-label"
 msgid "Every circle, as cards"
@@ -12564,6 +12579,11 @@ msgstr "Redemptions waiting"
 msgctxt "stage, after showing the story pages"
 msgid "Thanks. Your story pages are showing. Visitors now open your home page and {n} more."
 msgstr "Thanks. Your story pages are showing. Visitors now open your home page and {n} more."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Measures arrive as a list."
+msgstr "Measures arrive as a list."
 
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, her first words at a first meeting, brief"
@@ -16567,6 +16587,11 @@ msgctxt "TimePollEditor, button"
 msgid "Add this time"
 msgstr "Add this time"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A currency is a three letter code."
+msgstr "A currency is a three letter code."
+
 #: client/src/components/NextStepBox.tsx
 msgctxt "next step box, when the quest starts"
 msgid "Starts {at}"
@@ -16888,6 +16913,11 @@ msgstr "Adding..."
 msgctxt "ModuleStewardPanel, p"
 msgid "Not connected yet. Set the address under this module's settings (hypha.org_url), and every Hypha button appears."
 msgstr "Not connected yet. Set the address under this module's settings (hypha.org_url), and every Hypha button appears."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A date reads year, month, day."
+msgstr "A date reads year, month, day."
 
 #: client/src/components/Layout.tsx
 #~ msgctxt "Layout, h2"
@@ -18653,6 +18683,11 @@ msgctxt "moon recap: ROLE_AUDIT_WORDS: hand_back"
 msgid "Hand back"
 msgstr "Hand back"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Commitment is set under Clocks, as commitmentPct, in steps of 10."
+msgstr "Commitment is set under Clocks, as commitmentPct, in steps of 10."
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, label"
 msgid "Written on or before"
@@ -19355,6 +19390,11 @@ msgctxt "player card, term"
 msgid "Term"
 msgstr "Term"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Quiet days arrive as a list."
+msgstr "Quiet days arrive as a list."
+
 #: client/src/pages/HiddenMap.tsx
 msgctxt "hidden map page"
 msgid "Declined"
@@ -19583,6 +19623,11 @@ msgstr "North field"
 msgctxt "garden, a small count said as a word"
 msgid "seven"
 msgstr "seven"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Each quiet day once."
+msgstr "Each quiet day once."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module rites, data"
@@ -22615,6 +22660,11 @@ msgctxt "agent paths"
 msgid "Path"
 msgstr "Path"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Whole numbers only."
+msgstr "Whole numbers only."
+
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Thank you. We have your answers."
 #~ msgstr "Thank you. We have your answers."
@@ -24020,6 +24070,11 @@ msgstr "Label"
 msgctxt "Profile, h2"
 msgid "Your contributions"
 msgstr "Your contributions"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The highest amount is below the lowest."
+msgstr "The highest amount is below the lowest."
 
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription choice"
@@ -26420,6 +26475,11 @@ msgstr "Anything else you want to say (optional)"
 #~ msgid "A later change also edits this. Accept this one anyway?"
 #~ msgstr "A later change also edits this. Accept this one anyway?"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A time reads hours and minutes, 09:30."
+msgstr "A time reads hours and minutes, 09:30."
+
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: withdrawn"
 msgid "This proposal was withdrawn, so answers are closed."
@@ -26763,6 +26823,11 @@ msgstr "No character chosen yet. <0>Choose who you will be</0>"
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "The two of us talk it through, in person. In the room: the two of us."
 msgstr "The two of us talk it through, in person. In the room: the two of us."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Preset provenance arrives as a list."
+msgstr "Preset provenance arrives as a list."
 
 #: client/src/pages/Home.tsx
 msgctxt "landing, the steward card's label while the founding team is on"
@@ -27241,6 +27306,11 @@ msgstr "under an hour"
 msgctxt "ModuleDetail, span"
 msgid "Not on yet"
 msgstr "Not on yet"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Gatherings arrive as a list."
+msgstr "Gatherings arrive as a list."
 
 #: client/src/components/admin/gardenOutside/OutsideRow.tsx
 msgctxt "admin garden, a place's pages outside Admin"
@@ -28653,6 +28723,11 @@ msgstr "The village's rites, their spoken lines, every word on the joining scree
 msgctxt "budget upload preview"
 msgid "{0} to add, {1} to change, {2} to withdraw, {3} the same as now."
 msgstr "{0} to add, {1} to change, {2} to withdraw, {3} the same as now."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
+msgstr "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
 
 #. placeholder {0}: band.pct
 #: client/src/components/roleCard/commitmentWords.ts
@@ -31031,6 +31106,11 @@ msgstr "Nobody for now"
 #~ msgid "Six steps. Your name and email come from your account, and your answers are saved on this device as you go."
 #~ msgstr "Six steps. Your name and email come from your account, and your answers are saved on this device as you go."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A scoreboard measures the work. It never ranks people."
+msgstr "A scoreboard measures the work. It never ranks people."
+
 #: client/src/components/profile/InventoryCard.tsx
 msgctxt "InventoryCard, h4"
 msgid "Borrowed from the library"
@@ -31096,6 +31176,11 @@ msgstr "Quiet for now."
 msgctxt "waitlist letter: the result, the ones that did not go"
 msgid "{0} skipped because they asked for no mail, {1} did not go through."
 msgstr "{0} skipped because they asked for no mail, {1} did not go through."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The most tasks a moon is below the fewest."
+msgstr "The most tasks a moon is below the fewest."
 
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, h3"
@@ -31616,6 +31701,11 @@ msgstr "<0/>What this village is for"
 msgctxt "ModuleConfigPanels, p"
 msgid "Read on every sync and every publish. Without a channel id nothing is ever pulled in."
 msgstr "Read on every sync and every publish. Without a channel id nothing is ever pulled in."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick one of the offered choices."
+msgstr "Pick one of the offered choices."
 
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the visitor view's eyebrow"
@@ -32529,6 +32619,11 @@ msgstr "Every line that touches this moon. A withdrawn line stays on the record 
 msgctxt "Agents section, who is told when an agent is stopped"
 msgid "Nobody is told. The act is kept in the admin record."
 msgstr "Nobody is told. The act is kept in the admin record."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A preset's version is a whole number."
+msgstr "A preset's version is a whole number."
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, a step that is done"
@@ -35044,6 +35139,11 @@ msgstr "{0, plural, =0 {Nobody holds this role now.} one {One person holds this 
 msgctxt "site menu"
 msgid "Your work"
 msgstr "Your work"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Lowest and highest amounts belong to a range."
+msgstr "Lowest and highest amounts belong to a range."
 
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: h2"
@@ -41894,6 +41994,11 @@ msgctxt "the agenda library: confirm taking an item off"
 msgid "Remove"
 msgstr "Remove"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This needs to be words."
+msgstr "This needs to be words."
+
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: state"
 msgid "Under a village vote"
@@ -46238,6 +46343,11 @@ msgctxt "CommsOverview, p"
 msgid "Pause all is on. Gathering emails, path emails and letters wait in the queue until it is lifted in Comms Settings."
 msgstr "Pause all is on. Gathering emails, path emails and letters wait in the queue until it is lifted in Comms Settings."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "\"{key}\" is not one of this group's settings."
+msgstr "\"{key}\" is not one of this group's settings."
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "founding application lede"
 #~ msgid "Six steps. Your name and email come from your account."
@@ -48346,6 +48456,11 @@ msgctxt "circle hearth, what we decided"
 msgid "By consent, {0}"
 msgstr "By consent, {0}"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Up to {gatherings} standing gatherings."
+msgstr "Up to {gatherings} standing gatherings."
+
 #. placeholder {0}: short(p.notes[0].text)
 #. placeholder {1}: n - 1
 #: client/src/components/fireflyPath/reviewExtras.ts
@@ -49827,6 +49942,11 @@ msgstr "Keep what we heard under {VOICE_TRANSCRIPT_MAX} characters."
 msgctxt "game variable unit"
 msgid "change requests"
 msgstr "change requests"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The suggested wordings arrive as one line for each setting."
+msgstr "The suggested wordings arrive as one line for each setting."
 
 #. placeholder {0}: n(max)
 #. placeholder {1}: halfMinutes(minutesOfTalk(max))
@@ -54304,6 +54424,11 @@ msgctxt "role goals: check"
 msgid "Add at least one goal for your first moon."
 msgstr "Add at least one goal for your first moon."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Commitment runs from 0 to 100 in steps of 10."
+msgstr "Commitment runs from 0 to 100 in steps of 10."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable library.loan_days_default, label"
 msgid "Loan length"
@@ -54328,6 +54453,11 @@ msgstr "Session title"
 msgctxt "pay page, amount pad key"
 msgid "Delete the last digit"
 msgstr "Delete the last digit"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Every task has a done when. That part is always on."
+msgstr "Every task has a done when. That part is always on."
 
 #: client/src/components/admin/search/AdminSearch.tsx
 msgctxt "admin search, kind of result"
@@ -55169,6 +55299,11 @@ msgctxt "live session room: nobodyYet"
 msgid "Nobody yet"
 msgstr "Nobody yet"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a sign the platform can count."
+msgstr "That is not a sign the platform can count."
+
 #: client/src/components/review/SeraDifferences.tsx
 msgid "Until it is on, each small change waits for you in this list."
 msgstr "Until it is on, each small change waits for you in this list."
@@ -55993,6 +56128,11 @@ msgstr "Where you are based"
 msgctxt "module rites, benefit 1"
 msgid "The village names its rites, and each member's card shows them waiting, then stamped when witnessed"
 msgstr "The village names its rites, and each member's card shows them waiting, then stamped when witnessed"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "These settings were written for a different version of the platform."
+msgstr "These settings were written for a different version of the platform."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable quest.self_consent_until_members, label"
@@ -57162,6 +57302,11 @@ msgstr "The last accept left some fields out of the draft"
 #~ msgid "Send"
 #~ msgstr "Send"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This is a yes or a no."
+msgstr "This is a yes or a no."
+
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, placeholder"
 msgid "https://calendar.google.com/calendar/ical/.../basic.ics"
@@ -57643,6 +57788,11 @@ msgstr "Who may change it: said on save."
 msgctxt "module stays, for whom"
 msgid "Villages hosting guests, arriving residents, or work-exchangers."
 msgstr "Villages hosting guests, arriving residents, or work-exchangers."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "An end date and a length in moons cannot both be set. Keep one."
+msgstr "An end date and a length in moons cannot both be set. Keep one."
 
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "Admin, p"
@@ -59751,6 +59901,11 @@ msgctxt "SpringPackets, dt"
 msgid "Grants"
 msgstr "Grants"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Name {fewest} to {most} measures of how we'll know it's working."
+msgstr "Name {fewest} to {most} measures of how we'll know it's working."
+
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: investor type"
 msgid "A fund or institution"
@@ -59919,6 +60074,11 @@ msgstr "{who}: skipped. Nothing was sent."
 msgctxt "garden place, its plaque word"
 msgid "Vitals"
 msgstr "Vitals"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Terms record money in a currency. Tokens are paid through the village's own rules."
+msgstr "Terms record money in a currency. Tokens are paid through the village's own rules."
 
 #. placeholder {0}: where[read]
 #. placeholder {1}: timeOf(at, locale)
@@ -60826,6 +60986,11 @@ msgstr "What does the circle call this meeting?"
 msgctxt "admin helper, proposal"
 msgid "Waiting on the save bar at the bottom. Nothing changes until you press Save there."
 msgstr "Waiting on the save bar at the bottom. Nothing changes until you press Save there."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick one."
+msgstr "Pick one."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: sitAgain"
@@ -61899,6 +62064,11 @@ msgctxt "account emails: lede"
 msgid "Sign in with any address on this list. Add another one, such as a village address beside your personal one, and choose where your email goes."
 msgstr "Sign in with any address on this list. Add another one, such as a village address beside your personal one, and choose where your email goes."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Up to {measures} measures."
+msgstr "Up to {measures} measures."
+
 #: client/src/components/setupGame/SpringPlot.tsx
 msgctxt "SpringPlot, span"
 msgid "Nothing planted yet."
@@ -62612,6 +62782,11 @@ msgctxt "Admin, p"
 msgid "Nothing recorded yet."
 msgstr "Nothing recorded yet."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This looks like a bank or card number. Payment details are never stored in a role's terms."
+msgstr "This looks like a bank or card number. Payment details are never stored in a role's terms."
+
 #: client/src/pages/LoveLetter.tsx
 msgctxt "LoveLetter, aria-label"
 msgid "Your custom monthly contribution"
@@ -63243,6 +63418,11 @@ msgstr "Bring in the needs, circles and roles your project designed in the Seaso
 msgctxt "SeasonPlanWindowFields, p"
 msgid "When members plan this season. Leave both empty to open one moon before it starts and close a moon after."
 msgstr "When members plan this season. Leave both empty to open one moon before it starts and close a moon after."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick a day."
+msgstr "Pick a day."
 
 #: client/src/components/admin/StageFloorPicker.tsx
 msgctxt "StageFloorPicker, p"
@@ -66388,6 +66568,11 @@ msgstr "Recent sessions"
 #~ msgid "What would you like to talk about?"
 #~ msgstr "What would you like to talk about?"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a time zone name."
+msgstr "That is not a time zone name."
+
 #. placeholder {0}: circleWords(row.circleName)
 #: client/src/components/sessions/ComingUp.tsx
 msgctxt "sessions coming up, the list of one circle's meeting rhythms"
@@ -68512,6 +68697,11 @@ msgctxt "admin protocols editor"
 msgid "Loading."
 msgstr "Loading."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Voice is never a term of a role. Every member's say comes from the village's own rules."
+msgstr "Voice is never a term of a role. Every member's say comes from the village's own rules."
+
 #: client/src/pages/RoleDraft.tsx
 msgctxt "role draft season"
 msgid "This season's goals: {seasonName}"
@@ -69486,6 +69676,11 @@ msgstr "Not now"
 #~ msgid "<0/>What is being voted on<1/>"
 #~ msgstr "<0/>What is being voted on<1/>"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A role's settings arrive as a set of groups."
+msgstr "A role's settings arrive as a set of groups."
+
 #: client/src/components/modules/SuggestDial.tsx
 msgctxt "send one suggestion to a vote alone"
 msgid "Send it on its own"
@@ -69604,6 +69799,11 @@ msgstr "Join the waitlist for {0}"
 msgctxt "steward question form"
 msgid "No account needed. We write back to the email you give."
 msgstr "No account needed. We write back to the email you give."
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A range records its lowest and highest amounts."
+msgstr "A range records its lowest and highest amounts."
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, p"
@@ -76059,6 +76259,11 @@ msgctxt "module library lede: what the page holds"
 msgid "Every tool this platform has."
 msgstr "Every tool this platform has."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A split is up to {shares} shares, each a label and a whole percent, adding to no more than 100."
+msgstr "A split is up to {shares} shares, each a label and a whole percent, adding to no more than 100."
+
 #. placeholder {0}: photos.length
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgid "{0, plural, one {# photo ready.} other {# photos ready.}}"
@@ -79120,6 +79325,11 @@ msgctxt "sera pay"
 msgid "Set pay for {n} roles, one at a time"
 msgstr "Set pay for {n} roles, one at a time"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Each group starts from one preset."
+msgstr "Each group starts from one preset."
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, what the helper conversation is for, brief"
 msgid "Finds things. Prepares changes."
@@ -80730,6 +80940,11 @@ msgstr "Every kind"
 msgctxt "rites"
 msgid "witnessed"
 msgstr "witnessed"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This needs a few words."
+msgstr "This needs a few words."
 
 #: client/src/components/fireflyPath/limitProblems.ts
 msgctxt "founding application check, a box over its limit"
@@ -84073,6 +84288,11 @@ msgctxt "moon recap: ADMIN_WORDS: settings.holdNote"
 msgid "Note"
 msgstr "Note"
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a preset's id."
+msgstr "That is not a preset's id."
+
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
 msgid "We contact your references only after our first conversation, and only with your OK."
@@ -85656,6 +85876,11 @@ msgctxt "greenhouse shelf row line"
 msgid "Chosen, and waiting on a few answers before it can run."
 msgstr "Chosen, and waiting on a few answers before it can run."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Deferred pay is written as a pay kind with a note."
+msgstr "Deferred pay is written as a pay kind with a note."
+
 #: client/src/pages/InvestorJourney.tsx
 #~ msgctxt "InvestorJourney, label"
 #~ msgid "Preferred Time"
@@ -86157,6 +86382,11 @@ msgstr "The record keeps fixed words for a role application, so it never names t
 msgctxt "moon recap: ADMIN_WORDS: settings.seraInbox"
 msgid "Sera's inbox (email address)"
 msgstr "Sera's inbox (email address)"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Keep this to {max} characters."
+msgstr "Keep this to {max} characters."
 
 #: client/src/components/admin/stage/place.ts
 msgctxt "stage, the place line"
@@ -90492,6 +90722,11 @@ msgstr "Add to my notebook"
 msgctxt "admin, how the menu is used: column"
 msgid "Visits"
 msgstr "Visits"
+
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "An unpaid or honorary role records no amount."
+msgstr "An unpaid or honorary role records no amount."
 
 #: client/src/components/AccountEmailsPanel.tsx
 msgctxt "account emails: button"
