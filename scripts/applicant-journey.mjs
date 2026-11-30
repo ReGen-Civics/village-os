@@ -29,6 +29,12 @@ import { gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
+/**
+ * A browser's own notice that is no fault of the page: WebKit raises "ResizeObserver loop completed with undelivered
+ * notifications" as an error event when a layout settles over two frames, which every engine treats as benign.
+ */
+const BENIGN = /ResizeObserver loop/;
+
 /** A WAV of a voice-like tone (or silence): what the fake microphone hears. Written once into a temp folder. */
 export function writeWav(file, { seconds = 4, silent = false } = {}) {
   const rate = 16000;
@@ -62,7 +68,9 @@ function lettersTo(mail, address) {
     .filter((b) => (Array.isArray(b?.to) ? b.to : [b?.to]).some((t) => String(t).toLowerCase().includes(address.toLowerCase())));
 }
 
-const decode = (s) => String(s ?? "").replace(/&amp;/g, "&").replace(/&#x3D;|&#61;/g, "=");
+// One pass, so an entity that a replacement produces is never decoded a second time.
+const ENTITIES = { "&amp;": "&", "&#x3D;": "=", "&#61;": "=" };
+const decode = (s) => String(s ?? "").replace(/&amp;|&#x3D;|&#61;/g, (m) => ENTITIES[m]);
 
 /** The first link in a letter whose path starts with `prefix`, from its text or its html. */
 export function linkIn(letter, prefix) {
@@ -121,8 +129,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       record(p.label, "launch", p.optional ? "skipped" : "failed", `the browser would not start: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`);
       continue;
     }
-    const contextFor = async () => {
-      const ctx = await browser.newContext({ ...p.context, extraHTTPHeaders: { "x-forwarded-for": p.ip }, locale: "en-US" });
+    const contextFor = async (locale = "en-US") => {
+      const ctx = await browser.newContext({ ...p.context, extraHTTPHeaders: { "x-forwarded-for": p.ip }, locale });
       if (p.engine === "chromium") await ctx.grantPermissions(["microphone"], { origin: baseUrl }).catch(() => {});
       return ctx;
     };
@@ -139,7 +147,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       const who = { name: `Test Applicant ${n}`, email: `test-applicant-${n}-${stamp}@example.com` };
       const ctx = await contextFor();
       const errors = [];
-      ctx.on("page", (pg) => pg.on("pageerror", (e) => errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
+      ctx.on("page", (pg) => pg.on("pageerror", (e) => BENIGN.test(String(e?.message ?? e)) || errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
       const entered = await enterPortal(ctx, opts, `${p.engine}-${n}`);
       if (entered.status === "failed") record(p.label, "entrance", "failed", entered.detail);
 
@@ -222,7 +230,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       record(p.label, "confirm letter", "passed", `"${confirmLetter.subject}"`);
       const confirmUrl = linkIn(confirmLetter, "/propose-a-role/confirm").replace(/^https?:\/\/[^/]+/, baseUrl);
       const fresh = await contextFor();
-      fresh.on("page", (pg) => pg.on("pageerror", (e) => errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
+      fresh.on("page", (pg) => pg.on("pageerror", (e) => BENIGN.test(String(e?.message ?? e)) || errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
       try {
         const cp = await fresh.newPage();
         await cp.goto(confirmUrl, { waitUntil: "load", timeout: STEP_MS });
@@ -254,7 +262,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         const statusUrl = statusLetter ? linkIn(statusLetter, "/application-status/").replace(/^https?:\/\/[^/]+/, baseUrl) : statusHref ? baseUrl + statusHref : null;
         if (!statusUrl) return;
         const fresh2 = await contextFor();
-        fresh2.on("page", (pg) => pg.on("pageerror", (e) => errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
+        fresh2.on("page", (pg) => pg.on("pageerror", (e) => BENIGN.test(String(e?.message ?? e)) || errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
         try {
           const sp = await fresh2.newPage();
           await sp.goto(statusUrl, { waitUntil: "load", timeout: STEP_MS });
@@ -302,8 +310,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       // 7. Spanish: the application in Spanish, walked to Review and sent, and its letter.
       if (p.spanish) {
         const es = { name: `Test Applicant ${n}b`, email: `test-applicant-${n}b-${stamp}@example.com` };
-        const ep = await ctx.newPage();
-        await ep.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}&lang=es`, { waitUntil: "load", timeout: STEP_MS });
+        // A browser set to Spanish, fresh, as a Spanish speaker's phone: the village has no ?lang= address, so the
+        // language comes from the browser (client/src/i18n/LocaleProvider.tsx). Fresh, too, so nothing of the first
+        // application is carried over into this one.
+        const esCtx = await contextFor("es-CR");
+        await enterPortal(esCtx, opts, `${p.engine}-${n}-es`);
+        const ep = await esCtx.newPage();
+        await ep.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
         await ep.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
         await ep.waitForTimeout(500);
         const h2 = (await ep.locator("[data-open-proposal] h2").first().innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -315,9 +328,9 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           const t = (await ep.locator("[data-threshold]").first().innerText()).replace(/\s+/g, " ").slice(0, 160);
           record(p.label, "spanish apply", /correo|Revisa/i.test(t) ? "passed" : "failed", `the sent screen says: ${t}`);
           const l = await waitForLetter(mail, es.email, (x) => !!linkIn(x, "/propose-a-role/confirm"));
-          record(p.label, "spanish letter", l ? "info" : "failed", l ? `"${l.subject}"` : "no confirm letter reached the address");
+          record(p.label, "spanish letter", !l ? "failed" : /^Confirm your/i.test(String(l.subject)) ? "failed" : "passed", l ? `"${l.subject}"` : "no confirm letter reached the address");
         }
-        await ep.close();
+        await esCtx.close().catch(() => {});
       }
 
       // 8. Work with us: the form filled and sent, and what the person sees after.
@@ -330,7 +343,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         const res = await dp.goto(`${baseUrl}${door}`, { waitUntil: "load", timeout: STEP_MS }).catch(() => null);
         await dp.waitForTimeout(1200);
         const d = await whatIsDrawn(dp);
-        const bad = !res || res.status() >= 400 || errors.length > before;
+        const bad = !res || res.status() >= 400 || errors.length > before || d.h1 === "Off the trail";
         record(p.label, `door ${door}`, bad ? "failed" : "passed", `${res?.status() ?? "no answer"} at ${dp.url().replace(baseUrl, "")}: "${d.h1}"${errors.length > before ? `; errors: ${errors.slice(before).join(" | ")}` : ""}`);
         await dp.close();
       }

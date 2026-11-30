@@ -143,7 +143,7 @@ async function seed() {
   // The garden's dial ON, so /admin draws the grounds for the founder and the smoke can press every painting
   // ("every painting opens its place"). The variable ships off (ADMIN_GARDEN_DEFAULT in shared/gameVariables.ts).
   must(await call("PUT", "/api/admin/variables/platform.admin_garden", { value: true }, F), "garden dial on");
-  return { roleId: String(role.json.id) };
+  return { roleId: String(role.json.id), founderToken: F };
 }
 
 async function run() {
@@ -226,6 +226,9 @@ async function run() {
     if (process.env.APPLICANT_JOURNEY === "0") return code;
     const req = createRequire(process.env.PLAYWRIGHT_MODULE ? path.join(process.env.PLAYWRIGHT_MODULE, "package.json") : import.meta.url);
     const pw = req(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+    // The story pages (/work-with-us, /resident, /investor) ship off; the journey's doors need them on. After the
+    // smoke, so the smoke's village is unchanged.
+    must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
     const started = Date.now();
     const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId });
     const failed = results.filter((r) => r.status === "failed");
