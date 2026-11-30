@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { fillStep, gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend, pressNext } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -137,7 +137,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     try {
       await journeyFor(p, n);
     } catch (e) {
-      record(p.label, "journey", "failed", `crashed: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ").slice(0, 400)}`);
+      record(p.label, "journey", "failed", `crashed: ${String(e?.message ?? e).split("\n").slice(0, 2).join(" | ").slice(0, 1500)}`);
     } finally {
       await browser.close().catch(() => {});
     }
@@ -161,8 +161,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           return;
         }
         // The draft of an earlier walk in this context would fill the step: this page is fresh.
-        await page.locator("[data-stone-next]").first().click();
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
+        await pressNext(page);
         const gaps = await gapsShown(page);
         const focus = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || "");
         if ((await stepNow(page)) === "about" && gaps.length) record(p.label, "validation", "passed", `Continue on an empty About you stayed and listed: ${gaps.slice(0, 4).join(" / ")}; the cursor is on ${focus}`);
@@ -403,7 +403,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         const page = await ctx.newPage();
         await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
         await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
         await fillStep(page, who);
         const button = page.locator("[data-save-later-button]:visible").first();
         if (!(await button.count())) {
