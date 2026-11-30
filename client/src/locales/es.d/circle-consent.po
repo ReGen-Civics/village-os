@@ -425,8 +425,8 @@ msgstr "Leyendo la propuesta."
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 msgctxt "consent between meetings: the send page, who is asked"
-msgid "It asks {0} people in {circle}. They have {1} hours, and the clock pauses while a call waits."
-msgstr "Consulta a {0} personas de {circle}. Tienen {1} horas, y el reloj se pausa mientras una llamada esté pendiente."
+msgid "People asked in {circle}: {0}. They have {1} hours, and the clock pauses while a call waits."
+msgstr "Personas consultadas en {circle}: {0}. Tienen {1} horas, y el reloj se pausa mientras una llamada esté pendiente."
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 msgctxt "consent between meetings: the proposer's panel"

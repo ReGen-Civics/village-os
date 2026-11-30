@@ -94,7 +94,7 @@ export default function ConsentNew() {
               ) : (
                 <p className={HINT}>
                   <Trans context="consent between meetings: the send page, who is asked">
-                    It asks {start.askedCount} people in {circle}. They have {start.windowHours} hours, and the clock pauses while a call waits.
+                    People asked in {circle}: {start.askedCount}. They have {start.windowHours} hours, and the clock pauses while a call waits.
                   </Trans>
                 </p>
               )}
