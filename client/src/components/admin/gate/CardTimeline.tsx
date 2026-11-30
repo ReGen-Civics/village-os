@@ -21,7 +21,11 @@ type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void 
 
 const DAY = 86_400_000;
 
-export default function CardTimeline({ cardRef, first, waitingOn, yours, door, decide }: { cardRef: string; first: string; waitingOn: string; yours: boolean; door: Door; decide: Door }) {
+/**
+ * On a card every part is drawn. On the one-application page (ApplicationPath) the page itself is the application and its
+ * Next act panel already says whose move it is, so `waitingOn` and the doors are left out and only the story is drawn.
+ */
+export default function CardTimeline({ cardRef, first, waitingOn, yours = false, door, decide }: { cardRef: string; first: string; waitingOn?: string; yours?: boolean; door?: Door; decide?: Door }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState<ApplicantTimeline | null | "failed" | "refused">(null);
@@ -38,7 +42,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
   }, [cardRef]);
 
   const fmt = (iso: string) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-  const name = (read && typeof read === "object" && read.first) || first;
+  const name = (read && typeof read === "object" && read.first) || first || t({ message: "the applicant", context: "admin gate story, the applicant when their name is not known or was taken off" });
 
   const LETTER: Record<LetterKind, string> = {
     confirm: t({ message: "confirm your address", context: "admin gate story, the name of a letter to the applicant" }),
@@ -149,6 +153,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
             <p className="gate-note" role="alert"><Trans context="admin gate story, did not load">The story did not load.</Trans></p>
           ) : (
             <>
+              {waitingOn !== undefined ? (
               <p className="gate-card-line" data-gate-story-waiting="">
                 {yours
                   ? days
@@ -158,6 +163,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
                   ? t({ message: `It waits on ${waitingOn}, ${days} days since the last step (${since}).`, context: "admin gate story, who the application waits on and for how long" })
                   : t({ message: `It waits on ${waitingOn}, since today (${since}).`, context: "admin gate story, who the application waits on, today" })}
               </p>
+              ) : null}
               <ol className="gate-story-list" data-gate-story-list="">
                 {entries.map((e, i) => (
                   <li key={`${e.event}-${e.at}-${i}`} className="gate-story-item" data-gate-story-event={e.event}>
@@ -165,10 +171,12 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours, door, d
                   </li>
                 ))}
               </ol>
+              {door && decide ? (
               <p className="gate-card-acts" data-gate-story-acts="">
                 <a className="gate-open" {...door} data-gate-story-act="open"><Trans context="admin gate story, open the application, one press">Open the application</Trans></a>
                 <a className="gate-open" {...decide} data-gate-story-act="decide"><Trans context="admin gate story, go to the decision, one press">Decide</Trans></a>
               </p>
+              ) : null}
             </>
           )}
         </div>

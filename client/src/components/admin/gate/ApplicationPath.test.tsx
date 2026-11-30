@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const seen: Array<{ id: string; back: unknown; bare: unknown; frame: string }> = [];
 let changed: (() => void) | undefined;
@@ -32,6 +32,33 @@ describe("one application, inside the Gate", () => {
     expect(opIdOf("op-abc123")).toBe("op-abc123");
     expect(opIdOf("op-op-abc123")).toBe("op-abc123");
     for (const bad of [undefined, "", "op-", "op-op-", "sa-12", "abc"]) expect(opIdOf(bad)).toBeNull();
+  });
+
+  it("carries the applicant's whole story one press away, between the Next act and the page, with no card-only parts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("/api/admin/gate-cards/op-p2/timeline")
+          ? new Response(JSON.stringify({ timeline: { ref: "op-p2", first: null, entries: [{ at: "2026-11-25T12:00:00Z", event: "submitted", actor: "applicant", by: null }] } }), { status: 200, headers: { "Content-Type": "application/json" } })
+          : new Response("{}", { status: 404 }),
+      ),
+    );
+    try {
+      const { container } = render(<ApplicationPath appRef="op-p2" />);
+      const details = container.querySelector('[data-gate-story="op-p2"]') as HTMLDetailsElement;
+      expect(details).toBeTruthy();
+      await act(async () => {
+        details.open = true;
+        fireEvent(details, new Event("toggle"));
+      });
+      // A name taken off reads as "the applicant", never as a blank.
+      await waitFor(() => expect(details.querySelector('[data-gate-story-event="submitted"]')?.textContent).toContain("the applicant applied."));
+      // The page is the application and its Next act says whose move: no waiting line and no doors here.
+      expect(details.querySelector("[data-gate-story-waiting]")).toBeNull();
+      expect(details.querySelector("[data-gate-story-acts]")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("draws the Next act panel above the deciders' page's body, which has no layout, no back link and no world of its own", () => {
