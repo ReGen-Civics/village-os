@@ -306,11 +306,15 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           else {
             await erase.click();
             await sp.locator("[data-erase-yes]").first().click();
-            await sp.waitForTimeout(1500);
-            await sp.reload({ waitUntil: "load" });
             const cleared = await sp.locator("[data-closed-link]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
-            const d = await whatIsDrawn(sp);
-            record(p.label, "erase", cleared ? "passed" : "failed", `after erasing and a reload: ${d.text.slice(0, 200)}`);
+            const now = await whatIsDrawn(sp);
+            // Then the link opens nothing of theirs: the review keeps no link hash once cleared (clearReviewOf), so the
+            // letter's link reads as one that matches nothing, and a signed link as closed. Either way, no step and no act.
+            await sp.reload({ waitUntil: "load" });
+            await sp.waitForTimeout(1500);
+            const left = await sp.locator("[data-application-step], [data-withdraw-open], [data-erase-open]").count();
+            const after = await whatIsDrawn(sp);
+            record(p.label, "erase", cleared && left === 0 ? "passed" : "failed", `at once: ${now.text.slice(0, 120)}; after a reload: ${after.text.slice(0, 120)}${left ? ` (still drawn: ${left} of their steps or acts)` : ""}`);
           }
         } finally {
           await fresh2.close().catch(() => {});
