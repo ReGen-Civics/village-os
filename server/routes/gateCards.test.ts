@@ -239,6 +239,60 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(state.notices).toEqual([]);
   });
 
+  // ── One applicant's timeline (the lead, 30 Nov 2026: "track every point of interaction in this process") ──
+
+  const timeline = (ref: string, as: string) => call("GET", `/api/admin/gate-cards/${ref}/timeline`, undefined, as);
+  const events = (body: any) => (body?.timeline?.entries ?? []).map((e: any) => e.event);
+
+  it("the timeline tells the story in order, from what is recorded, with who did what", async () => {
+    const id = await confirmed("gc-story@example.test", "Sol Story");
+    // The team's first reply, as the path's own button sends it.
+    expect((await call("POST", `/api/governance/applications/${id}/first-reply`, {}, FOUNDER.id)).status).toBe(200);
+    await comment(id, "Warm, and clear about the books.", MOD.id);
+    // A letter the post office recorded for this application, as it records one (no address or words read back).
+    await q(
+      "INSERT INTO comms_messages (id, idempotency_key, to_email, email_key, kind, origin, subject, status, skip_reason, created_at) VALUES (?, ?, ?, ?, 'essential', 'open_proposal.update', 'We have your proposal', 'skipped', 'not_configured', NOW(3))",
+      [`m-${id}`, `open-proposal:${id}:update:first_reply`, "gc-story@example.test", "gc-story@example.test"],
+    );
+    const r = await timeline(id, FOUNDER.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.timeline.first).toBe("Sol");
+    const ev = events(r.body);
+    expect(ev.slice(0, 2)).toEqual(["submitted", "confirmed"]);
+    expect(ev).toEqual(expect.arrayContaining(["first_reply", "commented", "letter"]));
+    const entries = r.body.timeline.entries as any[];
+    expect(entries.find((e) => e.event === "first_reply")).toMatchObject({ actor: "person", by: "Fern" });
+    expect(entries.find((e) => e.event === "commented")).toMatchObject({ actor: "person", by: "Mara" });
+    expect(entries.find((e) => e.event === "letter")).toMatchObject({ letter: "first_reply", letterState: "not_sent", letterWhy: "not_set_up" });
+    expect(entries.find((e) => e.event === "submitted")).toMatchObject({ actor: "applicant" });
+    // In time order, to the second (some records keep whole seconds), and the letter after the reply that sent it.
+    const secs = entries.map((e) => Math.floor(Date.parse(e.at) / 1000));
+    expect([...secs].sort((a, b) => a - b)).toEqual(secs);
+    expect(ev.indexOf("letter")).toBeGreaterThan(ev.indexOf("first_reply"));
+    // Never the content: no comment's words, no address.
+    const raw = JSON.stringify(r.body);
+    expect(raw).not.toContain("Warm, and clear");
+    expect(raw).not.toContain("gc-story@example.test");
+  });
+
+  it("the timeline answers only the card's readers: an agent account, a plain member and a stranger get nothing", async () => {
+    const id = await confirmed("gc-story-who@example.test");
+    expect((await timeline(id, AGENT.id)).status).toBe(403);
+    expect((await timeline(id, OUTSIDER.id)).status).toBe(403);
+    expect((await call("GET", `/api/admin/gate-cards/${id}/timeline`, undefined, null)).status).toBe(401);
+    expect((await timeline(id, MOD.id)).status).toBe(200);
+    expect((await timeline("op-00000000000000000000", FOUNDER.id)).status).toBe(404);
+  });
+
+  it("a vote's direction stands in the timeline only for the onboarding team; another card reader sees no vote", async () => {
+    const id = await confirmed("gc-story-votes@example.test");
+    await vote(id, "up", MOD.id);
+    const team = (await timeline(id, FOUNDER.id)).body.timeline.entries as any[];
+    expect(team.find((e) => e.event === "voted")).toMatchObject({ by: "Mara", vote: "up" });
+    const other = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(other.some((e) => e.event === "voted")).toBe(false);
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);
