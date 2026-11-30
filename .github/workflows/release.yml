@@ -234,7 +234,7 @@ jobs:
           # THE TRAIN'S OWN RUN (the lead, 28 Nov 2026: skip the second full
           # ci wait on main once it had found nothing, 33 of 33 green). A merge
           # commit whose push run has not finished passes when its pull
-          # request's latest run went green on all nine jobs, testing a merge
+          # request's latest run went green on all ten of ci's jobs, testing a merge
           # with exactly its parents and its tree. It is the same proof
           # tag-release.yml's guard accepted, asked through the same function
           # (scripts/tag-release-check.mjs, whose header says why it is sound),

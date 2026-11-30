@@ -67,11 +67,11 @@ The standing lines go in every brief, word for word:
 
 ## 6. Reading CI and merging
 
-- **A green is all 13 checks at the frozen head:** verify, test 1/6 to 6/6, tests-ran-once, browser-smoke, build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL.
+- **A green is every check at the frozen head:** build, verify, test 1/6 to 6/6, tests-ran-once, browser-smoke, analyze javascript-typescript and CodeQL (12), plus compose (the Docker image smoke) when the pull request touches a path `selfhost-smoke.yml` lists. A train always does, through its version bump, so a train's green is 13.
   - Assert the count as a floor: jobs appear one by one, so an incomplete run reads as 7 of 7.
   - A draft's run skips everything, and that is not a green.
   - A cancelled run is not a red: a new push cancels the old run.
-- **Watch with a loop that reads the head sha and counts:** `gh pr view <n> --json headRefOid,statusCheckRollup`. Stop on the first FAILURE, or when nothing is pending and the count is 13 or more. PAID: `gh run watch`'s exit code lies, so never trust it.
+- **Watch with a loop that reads the head sha and counts:** `gh pr view <n> --json headRefOid,statusCheckRollup`. Stop on the first FAILURE, or when nothing is pending and the count is 13 or more (12 for a pull request that runs no compose). PAID: `gh run watch`'s exit code lies, so never trust it.
 - **When a job fails, read the failing step's log** (`gh run view --job <id> --log`) before changing anything.
   - PAID: a red `compose` was a Dockerfile `COPY --chmod` that made a folder unreadable.
   - PAID: a red size gate was the first view of `/` over its ceiling by 0.4 KB.
