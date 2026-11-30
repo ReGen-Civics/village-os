@@ -40,6 +40,7 @@ import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip,
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
+import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
 import CardFace, { type CardFaceFacts } from "./CardFace";
 import CardTimeline from "./CardTimeline";
@@ -281,12 +282,9 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     );
   }
   if (read.phase === "refused") {
-    return (
-      <section className="gate-coming" data-gate-view="board" data-gate-board-refused="">
-        <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone proposing</Trans></h3>
-        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone proposing is for the people who welcome newcomers, the admins and the founders. An agent account reads no proposal, whatever its title. Anything waiting on you is under Coming in.</Trans></p>
-      </section>
-    );
+    // ONE PLACE (the lead, 30 Nov 2026): a reader the desk refuses (an agent account, or someone it does not let read
+    // the whole list) sees Coming in's page here: what waits on them and members' proposals, with no total.
+    return <ComingInPage token={token} onOpenView={onOpenView} />;
   }
 
   const whole = boardOf(read.model, role);

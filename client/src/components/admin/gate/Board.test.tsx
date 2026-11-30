@@ -140,10 +140,12 @@ describe("the board", () => {
     expect(names).toEqual(["Tess Talk", "Cy Late"]);
   });
 
-  it("gives an agent account (refused by the desk) no card and no total", async () => {
+  it("gives an agent account (refused by the desk) Coming in's page in the one place, with no board and no total", async () => {
     answers["/api/admin/open-proposals"] = () => json({ error: "agents_may_not_read_applications" }, 403);
     const { container } = render(<Board token="t" />);
-    await waitFor(() => expect(container.querySelector("[data-gate-board-refused]")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector("[data-gate-desk-refused]")).toBeTruthy());
+    expect(container.querySelector('[data-gate-view="coming-in"]')).toBeTruthy();
+    expect(container.querySelector("[data-gate-ranked], [data-gate-board]")).toBeNull();
     expect(container.querySelector("[data-gate-total]")).toBeNull();
     expect(container.querySelector("[data-gate-card]")).toBeNull();
     expect(container.querySelector("[data-gate-col-count]")).toBeNull();

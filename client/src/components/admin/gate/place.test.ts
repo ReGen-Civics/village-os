@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { firstView, hasView, viewForTab, viewsOf } from "@/components/admin/gardenMount/placeKit";
+import { firstView, hasView, movedAddress, placeWhenOff, viewForTab, viewFromSearch, viewsOf } from "@/components/admin/gardenMount/placeKit";
 
 describe("the Gate declares itself from its own folder", () => {
-  it("is a place with the board as its first page (Rye, 29 Nov 2026) and Coming in beside it, and none of the old rail's keys", () => {
-    expect(viewsOf("gate").map((v) => v.key)).toEqual(["board", "coming-in"]);
+  it("is one place: the board is its one page (the lead, 30 Nov 2026), and none of the old rail's keys", () => {
+    expect(viewsOf("gate").map((v) => v.key)).toEqual(["board"]);
     expect(firstView("gate")).toBe("board");
-    expect(hasView("gate", "coming-in")).toBe(true);
+    expect(hasView("gate", "coming-in")).toBe(false);
     expect(hasView("gate", "players")).toBe(false);
   });
 
@@ -14,6 +14,13 @@ describe("the Gate declares itself from its own folder", () => {
     expect(viewsOf("gate", true).find((v) => v.key === "application")?.hidden).toBe(true);
     expect(hasView("gate", "application")).toBe(true);
     expect(firstView("gate")).toBe("board");
+  });
+
+  it("lands Coming in's old address on the board, and the bar is offered the new address", () => {
+    expect(viewFromSearch("?place=gate&view=coming-in")).toEqual({ place: "gate", view: "board", params: {} });
+    expect(movedAddress("?place=gate&view=coming-in")).toBe("/admin?place=gate&view=board");
+    expect(movedAddress("?place=gate&view=board")).toBeNull();
+    expect(placeWhenOff("gate", "board")).toBe("gate");
   });
 
   it("takes no old tab over yet: every old Gate tab still opens as it did", () => {

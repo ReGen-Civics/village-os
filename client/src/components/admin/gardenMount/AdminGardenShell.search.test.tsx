@@ -68,15 +68,7 @@ describe("Admin search finds the garden's places", () => {
     expect(within(dialog).getAllByRole("option")[0].textContent).not.toContain("Admin sign-in gate");
     await userEvent.keyboard("{Enter}");
     expect(window.location.search).toBe("?place=gate&view=board");
-    // The Gate opens on its board (Rye, 29 Nov 2026); Coming in is the next row below.
-  });
-
-  it("'Coming in' lands on the Gate's Coming in page", async () => {
-    show();
-    await find("Coming in");
-    await waitFor(() => expect(screen.getAllByRole("option")[0].textContent).toContain("Coming in"));
-    await userEvent.keyboard("{Enter}");
-    expect(window.location.search).toBe("?place=gate&view=coming-in");
+    // The Gate opens on its one board (the lead, 30 Nov 2026: "The board" and "Coming in" become one place).
   });
 
   it("every page a place shows in its row is found by its name, at its own address", async () => {

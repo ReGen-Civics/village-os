@@ -46,6 +46,8 @@ export const VIEW_HOMES: readonly ViewHome[] = [
   { from: "hall:decisions", to: "fire:decisions", step: 4 },
   // Step 6: the Gate widens to investors (Rye, 30 Nov, Q6). The Stage's own row points at it.
   { from: "stage:investors", to: "gate:investors", step: 6 },
+  // Step 6, folded into the one Gate board (the lead, 30 Nov 2026): "The board" and "Coming in" become one place.
+  { from: "gate:coming-in", to: "gate:board", step: 6 },
 ];
 
 const split = (ref: ViewRef): { place: string; view: string } => {
