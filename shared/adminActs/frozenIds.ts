@@ -337,6 +337,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "store.economy.rule",
   "store.economy.read",
   "store.economics.read",
+  "store.plans.save",
   "tower.mail.run-now",
   "tower.journeys.set-state",
   "tower.journeys.edit-step",
