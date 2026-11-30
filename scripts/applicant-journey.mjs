@@ -468,6 +468,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         if (!(await t.inputValue().catch(() => "x"))) await t.fill("Test answer from the applicant journey suite. Never a real offer.").catch(() => {});
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
+      // The three questions on every proposal: the first choice of each, and a key on the years slider.
+      for (const q of ["location", "wouldLive"]) await form.locator(`[data-place-question="${q}"] input[type=radio]`).first().check({ force: true }).catch(() => {});
+      const years = form.locator('[data-place-question="experienceYears"] input[type=range]').first();
+      if (await years.count()) {
+        await years.focus().catch(() => {});
+        await wp.keyboard.press("ArrowRight").catch(() => {});
+      }
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
       const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
