@@ -20,6 +20,13 @@
  *                          (vitest's ` FAIL  file > describe > test` lines)
  *   any other job          to "<job> / <first failed step>"
  * A key that never went green is a real failure, not a flake, and is left out.
+ * An attempt in which EVERY job was skipped ran nothing and has no verdict: a
+ * draft pull request's run skips them all, and since lanes open as drafts
+ * (25 Nov 2026) every head had one. Counted as green, it made a branch's own
+ * real red read as a flake. Measured on 30 Nov over ci runs since 25 Nov: 28 of
+ * 40 "flake" keys went green only that way, among them all four events against
+ * routePreload and SetPassword, each of which fails three runs in three on its
+ * own head.
  *
  * WHAT IT CANNOT SEE: a flake that fired on code that was never run again; a
  * pull_request run whose API record has no base sha (it is keyed on the head
@@ -53,9 +60,11 @@ export function keyOf(run) {
   return run.head_sha;
 }
 
-/** One attempt's verdict from its jobs. Cancelled or unfinished attempts carry no verdict. */
+/** One attempt's verdict from its jobs. Cancelled or unfinished attempts, and one that skipped every job, carry no verdict. */
 export function outcomeOf(jobs) {
   if (!jobs.length || jobs.some((j) => j.status !== "completed" || j.conclusion === "cancelled")) return null;
+  // A draft's run: every job skipped, nothing tested. It is no green, so it cannot make a red a flake.
+  if (jobs.every((j) => j.conclusion === "skipped")) return null;
   const failed = jobs.filter((j) => j.conclusion === "failure" || j.conclusion === "timed_out");
   return {
     green: failed.length === 0 && jobs.every((j) => j.conclusion === "success" || j.conclusion === "skipped"),
