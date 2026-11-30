@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { DEFAULT_ROUTES, applyBoxProblems, entranceDoorProblems, longAnswer, parseArgs } from "./browser-smoke.mjs";
+import { DEFAULT_ROUTES, applyBoxProblems, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs } from "./browser-smoke.mjs";
 
 const SMOKE = path.resolve(import.meta.dirname, "browser-smoke.mjs");
 let checks = 0;
@@ -29,6 +29,33 @@ const o = parseArgs(["--base-url", "https://staging.example/", "--browsers", "we
 expect("parses the options", o.baseUrl === "https://staging.example" && o.browsers.join() === "webkit" && o.requireApply && o.token === "t" && o.whyChars === 3600, JSON.stringify(o));
 const d = parseArgs([], {});
 expect("defaults to both engines, every key route and a 7500-character why", d.browsers.join() === "chromium,webkit" && d.routes === DEFAULT_ROUTES && d.whyChars === 7500 && DEFAULT_ROUTES.includes("/propose-a-role"), JSON.stringify(d));
+// The garden's doors step takes its admin from the environment, and is skipped (not failed) without one unless required.
+const g = parseArgs(["--base-url", "https://staging.example/", "--require-garden"], { SMOKE_GARDEN_EMAIL: "a@village.example.test", SMOKE_GARDEN_PASSWORD: "pw" });
+expect("reads the garden's admin and whether the step is required", g.requireGarden && g.gardenAdmin?.email === "a@village.example.test" && g.gardenAdmin?.password === "pw", JSON.stringify(g));
+expect("no garden admin and not required: the step has nothing to sign in as and is not required", d.gardenAdmin === null && d.requireGarden === false, JSON.stringify(d));
+// The garden's count follows shared/gardenArt.ts, and a place missing from the grounds, or one the list does not name, is named.
+const places = gardenPlaceKeys();
+expect("reads twelve places from GARDEN_PLACE_KEYS, the Fire first and the Watchtower among them", places.length === 12 && places[0] === "fire" && places.includes("watchtower") && new Set(places).size === 12, JSON.stringify(places));
+const short = gardenCount(places.filter((k) => k !== "watchtower").concat("well"), places);
+expect("names a place the grounds did not draw and one the list does not name", short.missing.join() === "watchtower" && short.unknown.join() === "well", JSON.stringify(short));
+expect("a full grounds has nothing missing and nothing unknown", JSON.stringify(gardenCount(places, places)) === JSON.stringify({ missing: [], unknown: [] }));
+// A village's deploy runs the smoke from a checkout that carries only scripts/ (no shared/). Train 164's garden step read
+// shared/gardenArt.ts even with no garden admin given, and the deploy's staging smoke crashed on ENOENT. The step reads
+// the list only when it really walks a garden, and walks without the count when the list is not there.
+{
+  const fsm = await import("node:fs");
+  const os = await import("node:os");
+  const lone = fsm.mkdtempSync(path.join(os.tmpdir(), "smoke-lone-"));
+  fsm.mkdirSync(path.join(lone, "scripts"));
+  fsm.copyFileSync(SMOKE, path.join(lone, "scripts", "browser-smoke.mjs"));
+  const m = await import(path.join(lone, "scripts", "browser-smoke.mjs"));
+  expect("without shared/ the place list is null, never a crash", m.gardenPlaceKeys() === null);
+  const untouchable = { newContext: () => { throw new Error("the browser must not be used without a garden admin"); } };
+  let r;
+  try { r = await m.checkGardenDoors(untouchable, { gardenAdmin: null, requireGarden: false, timeoutMs: 1000 }); } catch (e) { r = { status: "threw", detail: String(e?.message ?? e) }; }
+  expect("without shared/ and without a garden admin the garden step is skipped, not crashed", r.status === "skipped", JSON.stringify(r));
+  fsm.rmSync(lone, { recursive: true, force: true });
+}
 const a = longAnswer(7500);
 expect("the long answer is exactly as long as asked and reads like a person", a.length === 7500 && /María/.test(a) && a.split(". ").length > 40);
 

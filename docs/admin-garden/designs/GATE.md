@@ -1,6 +1,6 @@
 # The Gate: from a person applying to that person seated, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-whole` at `b23072f3` (read only), against `docs/DESIGN_RULE.md`, `docs/REVIEW_INBOX_PLAN.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md` (list (a), items 1 and 3), `lanes\frame-scarlet\ROUTE-HOMES.md` (Gate, and the `/api/governance` family), `lanes\PARITY-LEDGER-195.md`, `end-test\FINDINGS.md`, and `design\HALL.md`, whose structure this follows. The coordinator's steward powers lane (main `b2b14cf0`, writing `docs/POWER_SOURCES.md` and a snapshot tool) supplied the facts that section 1.5 checks against this tree.
+Design only. Written 28 Nov 2026 against main at `b23072f3`.
 
 Rules this design keeps:
 
@@ -13,8 +13,6 @@ Rules this design keeps:
 - With `platform.admin_garden` off, nothing anyone sees changes.
 
 How steps are counted: one step is one press or one typed entry. Scrolling is not counted, and the document says wherever a long scroll stands in for a press. "Old" is today's admin with the garden switch off, desktop at 1280, starting on `/admin` Home. "Garden now" is today's garden with the switch on, starting on the grounds. "New" is this design, starting on the grounds. Presses made by someone other than the person doing the task (the applicant, an interviewer, the circle) are counted in their own column.
-
-Paths below are relative to `wt-garden-whole\`.
 
 ---
 
@@ -69,7 +67,7 @@ Paths below are relative to `wt-garden-whole\`.
 
 ### 1.2 The stages and the email each one sends
 
-Six stages, derived on every read from the steps the application has (`shared/applicantOnboarding.ts:220-235`, the founder's order of 27 Nov). A member's first role application walks four of them (`MEMBER_TRACK`, `:480`). The three calls are set per role in the editor ("Interviewers, in order"); for Amora they are Ops, Community and the final call with the Visionary (`org.final_call_role`, `shared/gameVariables.ts:3019`).
+Six stages, derived on every read from the steps the application has (`shared/applicantOnboarding.ts:220-235`, the founder's order of 27 Nov). A member's first role application walks four of them (`MEMBER_TRACK`, `:480`). The three calls are set per role in the editor ("Interviewers, in order"); for example Ops, Community and the final call with the Visionary (`org.final_call_role`, `shared/gameVariables.ts:3019`).
 
 | Stage | The call in it | What moves it | Who may press | Email to the applicant (key, subject) |
 |---|---|---|---|---|
@@ -133,16 +131,16 @@ The only path that reaches the end from the client is the one with `org.review_b
 
 Dead ends:
 
-- **D1. The first reply has no button, so on the default path the shortlist never appears.** `POST /api/governance/applications/:ref/first-reply` exists (`server/routes/applicationReview.ts:344`) and nothing in `client/src` calls it (searched for `first-reply`, `firstReply` and `first_reply`: only a letter label, a bell word and a step label). With review first off, the walkthrough says "Send the applicant a first reply." and its one act is "Go to our review" (`shared/applicantOnboarding.ts:411`), an anchor to `#op-decide-panel`, which holds only Adopt and Decline. The shortlist branch (`:422-429`) is reached only after a first reply is stamped. Sending a drafted first reply from Players does not stamp it either (`server/routes/letterDrafts.ts`).
-- **D2. Member applications have no scorecards and no "Step out".** `ReviewPanel` is mounted only in `OpenProposal.tsx:504`. `SeatApplication.tsx:495` draws the walkthrough, so its "Go to the conversation" links (`Walkthrough.tsx:217-219`) and the server's notice links (`scorecardHref`, `server/lib/applicationReview.ts:131`) land on nothing. Its references have no page either (`Walkthrough.tsx:326` builds the link only on `/open-proposals/`).
-- **D3. "Make a link to the full proposal" always fails.** `WayInNote.tsx:22` posts to `/api/open-proposals/:id/full-proposal-link`; the server has only `/api/governance/open-proposals/:id/full-proposal-link` (`server/routes/openProposalDecide.ts:806`). Every press reads "The link could not be made."
-- **D4. Choosing who follows up a reference has words and no screen.** "Pick who follows up" and "Give it to them" exist (`onboardingWords.ts:77,81`), `references.mayAssign` is served and never read, and the route header names `/references/:id/owner` (`server/routes/applicantOnboarding.ts:10`) with no handler registered.
+- **D1. The first reply had no button, so on the default path the shortlist never appeared.** Fixed 28 Nov (#1933).
+- **D2. Member applications have no scorecards and no "Step out".** The score card panel is drawn only on the deciders' page, so a member's application has no call cards and its references have no page; drawing them there is planned (Q3). The server's notice links were fixed 28 Nov (#1933).
+- **D3. "Make a link to the full proposal" posted to the wrong address and always failed.** Fixed 28 Nov (#1933).
+- **D4. Choosing who follows up a reference has words and no screen.** "Pick who follows up" and "Give it to them" exist as words; nothing draws them yet.
 - **D5. The Gate door opens Players, and its lantern is always dark.** The first row is Players (`groundTabs.ts:78-80`). Only the Hall gets a count (`AdminGardenShell.tsx:102-118`), so the Gate reads "Nothing waiting." while invitation requests, seat asks and applications wait.
 - **D6. A member with admin access through a power group finds the Gate closed.** `simpleNav` keeps only Home, All Forms and Feedback for any account role below admin (`adminFeelState.ts:26-41`), before the garden reads its rows (`Admin.tsx:7746`), so the place says "Nothing here is open to you." even to an `org.seat` holder.
 - **D7. The steward's Portal visitors prints `auth_required`**, and Home and All Forms silently leave out open proposals she may not read (`FINDINGS.md`, the steward's panel).
 - **D8. A role cannot be closed.** No control retires a role; the nearest is Unlisted or the door (`RoleEditor.tsx:298-410`). `rest_seat` exists only as a structure draft op (`server/lib/orgDrafts.ts:1086`).
-- **D9. A removal that says it worked and did not.** Power groups lists holders that include seat bridged ones (`server/index.ts:24588`); its × deletes only direct rows (`:25486-25488`) and toasts "Removed" while the person keeps the powers through their seat.
-- **D10. The applicant's "Read the role again" opens plain `/roles`**, not their role (`ApplicationStatus.tsx:718-746`); the deciders' back link is always "Your profile" (`OpenProposal.tsx:293-300`).
+- **D9. A removal that said it worked and did not.** Power groups toasted "Removed" while the person kept the powers through their seat. Fixed 28 Nov in #1933: the toast now says when a role keeps the powers.
+- **D10. The applicant's "Read the role again" opens plain `/roles`**, not their role; the deciders' back link is always "Your profile".
 
 Duplicates:
 
@@ -163,7 +161,7 @@ Confusing spots:
 - **C6. A player card does not say what a person holds**: no seats, power groups, powers, weight, warnings or departure, and no link to their public sheet (`PlayerCard.tsx:381-494`).
 - **C7. The desk shows the applicant's email in plain**, which the deciders' page does not.
 - **C8. "Right now" on How roles are going has no Received stage**, while the desk counts Received (`shared/applicationStageTiming.ts:38`).
-- **C9. The conversations "split" is not the pay split.** `POST .../applications/:ref/split` asks to hold the calls over separate days (`server/routes/applicationReview.ts:274-300`, D30) and no client calls it. The applicant's cash, equity and Credits split is stored as `paySplit` (`shared/proposalSplitStored.ts`) and shown to deciders; the counter offer saves words, commitment and roles (`POST .../open-proposals/:id/terms`) and I found no control that counters the split itself.
+- **C9. The conversations "split" is not the pay split.** Holding the calls over separate days has no control yet. The applicant's cash, equity and Credits split is shown to deciders; a counter offer that changes the split is planned (Q7).
 
 ### 1.5 Who holds what, today
 
@@ -177,7 +175,7 @@ The founder asked for "foundational and extreme care in how we migrate and impro
   3. **A badge**, on badge grantable keys; on a village held key only badges awarded by a vote count. A warning badge's deny wins on deniable keys.
   4. **A stage**, at or past the rung that opens it (`STAGE_UNLOCKS`, `:428-535`).
   5. **A greater power that carries it** (`member.superVouch` carries `member.vouch`, `:1505`).
-  6. **The village holding it** (`capability_holding`, migration 0098) gives nothing by itself: it only removes the admin pass. Live Amora holds none, so every power today falls to the admin pass.
+  6. **The village holding it** (`capability_holding`, migration 0098) gives nothing by itself: it only removes the admin pass. Before launch a village usually holds none of its powers, so each falls to the admin pass.
   - Agents get no role powers and seven money and approval keys are forced off for them (`index.ts:3257,3282-3300`). After launch, `holderDoor` shuts the admin door once a steward is seated (`server/lib/holderDoor.ts:192-196`).
 - **"Steward" means four things in code today** (finding F1):
   1. the reserved role `steward`, and any role carrying `steward.veto`, filled only by the launch slate or a `role_seat` ballot, which takes every hand on power at launch (`server/lib/stewardship.ts:1794-1816,1979`);
@@ -190,11 +188,11 @@ The founder asked for "foundational and extreme care in how we migrate and impro
   - `isAdmin(req)` counts admin access groups and route powers (`index.ts:1961,1971`); the gate counts only the account role.
   - `GET /api/me/capabilities` tells an admin they hold all 59 (`server/routes/myCapabilities.ts:27`), including village held keys, `records.confidential` without an alignment and `qa.live_view`, which the gate refuses.
   - Holder counts (`liveHoldersOfCapability`, `server/lib/roleGrants.ts:132-168`) count agents' direct rows and skip stage.
-  - A power group's stage floor is checked only at seating, never while holding (`index.ts:21703,25448`), though the tab says "Each group's stage floor still applies" (`GameRolesTab.tsx:206`).
-  - D9's removal that leaves the seat's powers in place.
+  - Whether a holder still meets a power group's stage floor is planned to be shown on the map and the person sheet.
+  - D9's removal, which said "Removed" while a seat kept the powers (fixed 28 Nov, #1933).
   - Caches: roles and holders in process, the seat snapshot up to 1 second old and refreshed every 30 for jobs (`seatGrants.ts:181-198`), and the client's `mayAsk` for the whole session (`client/src/lib/myCapabilities.ts:14-33`).
   - The Handover shows 35 powers, `/powers` all 59, the steward checklist 34 plus the everyday floors. The hand over dialog still says it can be brought back "from this tab later", which since 23 Sep needs a `power_return` vote or the break glass (`HandoverTab.tsx:408`). A re pointed power keeps its first date (`capabilityHolding.ts:312-315`).
-- **Held by nobody is possible today** (finding F3): a village held power whose holding role is empty or deleted; a group whose power was removed after it was handed over (`PUT /api/admin/roles/:id/capabilities` never checks the holding, `index.ts:10099-10149`); `qa.live_view` (seeded empty, admins excluded); `records.confidential` for anyone not aligned. Only warnings guard it (`HandoverTab.tsx:52-57`, `roleGrants.ts:224`); a block exists only for the last admin (`groupAdmin.ts:112`).
+- **Held by nobody is possible today** (finding F3): a village held power whose holding role is empty or deleted; a group whose power was removed after it was handed over (changing a group's powers is planned to refuse removing a power the village holds through that group); `qa.live_view` (seeded empty, admins excluded); `records.confidential` for anyone not aligned. Only warnings guard it; a block exists only for the last admin.
 - **Held only by default**: every power the village does not hold falls to the admin pass ("The admin panel looks after this one.", `client/src/lib/powersCopy.ts:73-74`); `power.assign` falls to an admin when nobody holds it (`server/lib/holderOnly.ts:47-80`).
 - **History** (finding F4): no table records grants and removals over time. `role_holders` keeps `granted_by` and `granted_at` until a removal deletes the row; `role_holder_terms` (migration 0176) is append only but written only by the ballot close and the launch, and read by no route. What exists is audit text in `health_events` (`role:capabilities:…`, `capability:moved`, `org_role:groups`, `capability:handed-to-village` and others, `index.ts:10133-21478`, `stewardHandover.ts:148-408`), readable only as the newest 200 admin events with no filter (`GET /api/admin/audit`, `index.ts:8537-8545`), and the generic row for a holder add or remove does not name who.
 - **Raised hands**: any member raises a hand for a power their own catalogue recommends (`POST /api/powers/:key/raise-hand`, `server/routes/powerHands.ts:219-294`), which writes a `power-application` row into All forms and tells every admin. It is answered by moving that row's status (a hand grants nothing), or by `POST /api/powers/hands/:id/put-to-village`, which opens a `role_seat` ballot (`:421,604-728`). The hands show on `/powers` (`HandsForPower`).
@@ -376,7 +374,7 @@ The shape it needs from that answer, for every key in `ALL_CAPABILITIES`:
 **The map.** Grouped by the ten places, in the grounds' order, each place an h3 with its powers under it. Each **power row** reads:
 
 - the power's words, with its key in small type;
-- **Held by**: role first with the people in brackets: "Ops Steward (Rye) · Steward Circle (Rye, Jess) · Admin, by title (Cal)". Each person carries a source chip and its end: "role · until 31 Dec", "title · until taken away", "badge · until taken away", "given directly · until 15 Jan", "raised hand, answered by vote", "held by default". Where two sources give the same power, both chips show;
+- **Held by**: role first with the people in brackets: "Ops Steward (Rye) · Steward Circle (Rye, Ada) · Admin, by title (Cal)". Each person carries a source chip and its end: "role · until 31 Dec", "title · until taken away", "badge · until taken away", "given directly · until 15 Jan", "raised hand, answered by vote", "held by default". Where two sources give the same power, both chips show;
 - **the flags** a founder needs, as words on the row and as a line at the top of the section ("3 powers are held by nobody. 12 are held only by default. 9 are held by one person alone."). These count powers, never people:
   - **Held by nobody**: "Nobody holds this. Nothing that needs it can happen until someone does." The founder's rule forbids it, so the row offers the way to fill it first;
   - **Held only by default**: "Only the admin panel holds this, by default. No one is named.";
@@ -493,7 +491,7 @@ Her lines:
 | A long voice note | Scarlet | That note runs twelve minutes. Here's a summary in her own words, with the player beside it. Listen whenever you like. | 12 min. Summary beside the player. |
 | Asked to choose or rank | Scarlet | I don't compare or choose people. That's the three calls and the circle. I've opened the role so you can see where each one stands. | I don't rank people. Role open. |
 | A letter prepared | Scarlet | I drafted a first reply for Maya. It's in Drafted letters, and nothing is sent. Read it and send it if it's right. | First reply drafted. Not sent. |
-| A pay question | Scarlet, Ledger | At 60% the listed pay is $7,800 a moon, and the cap is $9,360. Setting the terms is yours. | $7,800 at 60%. Cap $9,360. Yours to set. |
+| A pay question | Scarlet, Ledger | At {n}% the listed pay is {amount} a moon, and the cap is {cap}. Setting the terms is yours. | {amount} at {n}%. Cap {cap}. Yours to set. |
 | A power held by nobody | Scarlet, Ledger | Nobody holds the power to confirm redemptions. Until someone does, nothing that needs it can happen. Giving it is yours. | Nobody holds it. Yours to give. |
 | Could not read | Scarlet | I couldn't read the Gate just now, so I can't tell you who's coming in. Ask me again in a moment. | Couldn't read the Gate. Ask again. |
 
@@ -612,7 +610,7 @@ Honest notes:
 | `/open-proposals/:id` | everything from read to adopt (WEAVE (a) 1) | the path, `&app=op-<id>`; in the garden it redirects there, with its anchors | unchanged |
 | `/open-proposals/:id/references` | the references | the References stone | unchanged |
 | `/role-applications/:id`, `/seat-applications/:id` | consent, adopt, put to the village, withdraw | the path, `&app=sa-<id>` | unchanged |
-| `/application-status/:ref`, the first reply | the applicant's page; the first reply has no caller | the applicant's page is theirs and unchanged; the first reply is "Send the first reply" on the Received stone | unchanged |
+| `/application-status/:ref`, the first reply | the applicant's page; the first reply had no caller until 28 Nov (#1933) | the applicant's page is theirs and unchanged; the first reply is "Send the first reply" on the Received stone | unchanged |
 | `/roles`: the role editor | save, revert, import, new from card | Edit this role and New role from a card on Seats | unchanged |
 | `/roles`: waiting lists | see, remove, write to everyone | Seats role rows (see, remove); writing to them stays the Tower's (WEAVE) with a door | unchanged |
 | `/roles/:slug` need tags | | a door from the role row | unchanged |
@@ -631,7 +629,7 @@ From ROUTE-HOMES' Gate list (33), the `/api/governance` admissions family (about
 
 | Route | Act | Where today | In the Gate |
 |---|---|---|---|
-| `POST /api/governance/applications/:ref/first-reply` | Send the first reply | no caller (D1) | Received: Send the first reply (Q2) |
+| `POST /api/governance/applications/:ref/first-reply` | Send the first reply | the old deciders' page, since 28 Nov (D1, #1933) | Received: Send the first reply (Q2) |
 | `POST /api/governance/open-proposals/:id/invite` | Invite to the conversations | deciders' page, Our review | Received (review first) |
 | `POST /api/governance/open-proposals/:id/not-invited` | Send the not invited letter | same | Received (review first) |
 | `GET /api/governance/applications/:ref/walkthrough` | the stages, whose move | deciders' page | the path's trail, Next act panel and chips |
@@ -658,7 +656,7 @@ From ROUTE-HOMES' Gate list (33), the `/api/governance` admissions family (about
 | `POST /api/governance/open-proposals/:id/adopt` | Adopt | the decide panel | Agreement |
 | `POST /api/governance/open-proposals/:id/decline` | Decline | the decide panel | Decline kindly, every stone |
 | `POST /api/governance/open-proposals/:id/invitation` | Make a new invitation | after adoption | Start |
-| `POST /api/governance/open-proposals/:id/full-proposal-link` | Make a link to the full proposal | WayInNote, broken (D3) | Received, for a "conversation" kind, after Q4 |
+| `POST /api/governance/open-proposals/:id/full-proposal-link` | Make a link to the full proposal | WayInNote (D3, fixed 28 Nov, #1933) | Received, for a "conversation" kind, after Q4 |
 | `POST /api/governance/open-proposals/:id/to-the-village` | Take it to the village's vote | ReviewPanel | Agreement, where the route allows |
 | `GET /api/governance/open-proposals/:id`, `.../files/:fileId`, `.../voice/:noteId`, `POST .../voice/:noteId/transcribe` | the page, files, voice, transcribe | deciders' page | Received |
 | `POST /api/governance/role-applications/:id/adopt`, `.../put-to-village`, `.../withdraw` | the member door's decisions | SeatApplication | Agreement; withdraw stays the candidate's |
@@ -703,9 +701,9 @@ The Gate's own reads, unchanged: the desk (`GET /api/admin/open-proposals`), the
 ### 4.4 Questions for the founder: nothing is merged, retired or newly wired to an unused route without a yes
 
 - **Q1.** Show the new path to deciders and interviewers who are not admins, at `/open-proposals/:id` and `/role-applications/:id`, once the Hall's Q5 garden for power holders lands, with no new gate? Recommended: yes.
-- **Q2.** Wire "Send the first reply" to its existing route in the Gate (D1)? And, as a separate small pull request off main, on the old deciders' page too, since it is a dead end there today? Recommended: yes to both.
+- **Q2.** Wire "Send the first reply" to its existing route in the Gate (D1)? And, as a separate small pull request off main, on the old deciders' page too? Recommended: yes to both. (The old page was fixed 28 Nov, #1933.)
 - **Q3.** Draw call cards, scorecards and Step out on members' applications (D2), through the routes that already take `sa-` refs? It changes what interviewers can do on a member's application. Recommended: yes.
-- **Q4.** Fix "Make a link to the full proposal" (D3), which posts to the wrong address, in the same small pull request as Q2? Recommended: yes.
+- **Q4.** Fix "Make a link to the full proposal" (D3) in the same small pull request as Q2? Recommended: yes. (Fixed 28 Nov, #1933.)
 - **Q5.** Choosing who follows up a reference (D4) needs its route registered (`/references/:id/owner`), a new route with the claim's own gate. Build it? Until then, "I'll follow up" only.
 - **Q6.** A member's application has no decline; it ends only through its ballot. Add one? That is a new route and yours.
 - **Q7.** Nothing counters the applicant's cash, equity and Credits split; the counter offer changes words, commitment and roles (C9). Add the split to the counter offer? Money, so yours.
@@ -719,7 +717,7 @@ The Gate's own reads, unchanged: the desk (`GET /api/admin/open-proposals`), the
 - **Q15.** The guide drafts first replies and decision letters as drafted letters that a person sends. Confirm, given applicants are told on the form.
 - **Q16.** Voting weights: the Gate in the garden, or stone 6 before launch (WEAVE (b))?
 - **Q17.** Agent accounts and AI approval move to the Spring (ledger H7, H8), with a door from the person sheet. Confirm.
-- **Q18.** The Power groups × that toasts "Removed" while a seat still gives the powers (D9): the Gate says it before the press. Fix the old tab's toast too, off main? Recommended: yes.
+- **Q18.** The Power groups × that toasted "Removed" while a seat still gave the powers (D9): the Gate says it before the press. The old tab's toast was fixed 28 Nov in #1933: it now says when a role keeps the powers.
 - **Q19.** Your rule says stewards hold every power by default. In code the default holder is the admin pass (admin and founder titles), and the `steward` role takes the hand on set only at launch. Make the steward the default holder before launch? A change to how powers are held: it lands only with the snapshot proof of 2.7.
 - **Q20.** Scope a new steward's powers at the moment they are seated, per person? Today scoping is per role (`org_role_power_groups`). A per person scope is a new model.
 - **Q21.** "Steward" means four things in code (F1). Which one is "the steward" for the map, the hand over and the server? Recommended: the reserved `steward` role, with the others named as what they are.
@@ -819,14 +817,14 @@ The browser tests (`scripts/` beside `browser-smoke-local.mjs`, Chromium at 1280
 
 ## 7. The overseer's first round (28 Nov)
 
-Read against the four gates. The design is approved to build, in the order of 5.3, with the rulings below. I checked two of its live findings in the code at train 150 (e75beb54) myself: no file in `client/src` posts to `/first-reply` (D1), and `WayInNote.tsx:22` posts to `/api/open-proposals/:id/full-proposal-link` while the server serves only `/api/governance/open-proposals/:id/full-proposal-link` (D3). Both are true on the live site today.
+Read against the four gates. The design is approved to build, in the order of 5.3, with the rulings below. Two of its findings, D1 (the first reply had no button) and D3 (the full proposal link posted to the wrong address), were fixed on 28 Nov in #1933.
 
 How I ruled: a fix to a dead end, a control for a route that already exists behind its own gate, and a line that says a consequence before a press are mine to approve. A new route, a change to who may do something, anything about money, and anything that takes a power from a person are Rye's, and wait. Each is listed for him at the final showing.
 
 | Q | Ruling | For Rye at the end |
 |---|---|---|
 | Q1 | Yes. Deciders and interviewers who are not admins get the new path once the garden opens for power holders. No new gate. | |
-| Q2 | Yes to both. "Send the first reply" is wired to its existing route in the Gate. The same fix on the old deciders' page goes to the coordinator's applicant flow lane as a small pull request off main, because the default application path cannot be finished on the live site today. | Told as a live defect, fixed. |
+| Q2 | Yes to both. "Send the first reply" is wired to its existing route in the Gate. The same fix on the old deciders' page was made on 28 Nov in #1933. | Fixed 28 Nov (#1933). |
 | Q3 | Yes. Call cards, score cards and Step out are drawn on members' applications through the routes that already take them, with today's rule on who reads a card. The links the server already sends stop landing on nothing. | Listed: interviewers can now do on a member's application what the server already allowed. |
 | Q4 | Yes, in the same small pull request as Q2. | |
 | Q5 | Held. A new route. Until Rye's yes the Gate offers "I'll follow up" only and says so. The finding goes to the coordinator's applicant flow lane, which owns that route's header. | Asks: build "Pick who follows up"? |
@@ -842,7 +840,7 @@ How I ruled: a fix to a dead end, a control for a route that already exists behi
 | Q15 | Yes. Scarlet drafts, a person reads and sends. She never presses send. | |
 | Q16 | One home, in the Gate. Stone 6 on the road opens that same control before launch. Never a second copy. | |
 | Q17 | Yes, the Spring, with a door from the person sheet. | |
-| Q18 | Yes. The old tab's toast is corrected in a small pull request off main: a line that says "Removed" while the powers remain is untrue. | |
+| Q18 | Yes. Fixed 28 Nov in #1933: the old tab's toast now says when a role keeps the powers. | |
 | Q19 | Ruled in principle by Rye on 28 Nov ("As a default stewards hold every power"). The steward powers lane designs it. It lands only on his word in the coordinator's session, with the snapshot proof. The Gate builds nothing here. | His word in the coordinator's session. |
 | Q20 | The same: ruled in principle ("when creating a new steward we can scope what powers they have at that moment"). A new model, so the steward powers lane's design, his word, the snapshot proof. | His word in the coordinator's session. |
 | Q21 | For Rye, through the coordinator, who puts two readings to him. His own words on 28 Nov name steward as a title beside admin and founder ("titles (admin, founder, steward) so that if someone gets a badge or title they keep that power until taken away"). The design recommends the reserved `steward` role, which is filled by the launch slate or a vote. These differ in how a steward is made and how the title ends. Until he answers, the map names all four as they are. | Asks: is "steward" a title a founder gives, or the reserved role a vote fills? |
@@ -860,7 +858,7 @@ Steps 1 to 3 of 5.3, then step 4 (Q2 is a yes). Before step 1, a walk of today's
 
 ### What goes to other lanes
 
-- **The coordinator's applicant flow lane** (its branch `wt/admissions-dead-ends`, off main): D1 and D3 on the old pages (live dead ends), D2's notice links and D9's toast if small; D4 and C9 (a route named and never registered; a split nothing counters), D10.
+- **The coordinator's applicant flow lane** (off main): D2's score cards on members' applications, D4, C9 and D10, as planned design work. D1, D3, D9 and D2's notice links were fixed on 28 Nov in #1933.
 - **The coordinator's steward powers lane:** all of 1.5, findings F1 to F4, D9, and Q19 to Q25.
 - **The frame lane:** D6 (`simpleNav` empties the Gate for a power holder who is not an admin, before the garden reads its rows). This is part of the open-or-closed view.
 - **The registry lane:** 4.3 (every Gate route with its place) and 2.5 (what each press does and who is told), which are the words its entries need.

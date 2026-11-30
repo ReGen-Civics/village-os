@@ -1,6 +1,6 @@
 # The Dovecote: every agent act, who directed it, and the power to use agents
 
-Design only. Written 28 Nov 2026 from `wt-garden-built5` at `1f9973e7` (train 150's tree with the garden mounted, read only), the money fix at `origin/wt/frame-money-floor` (`shared/valueRoutes.ts`), the registry's rulings at `origin/wt/frame-route-homes` (`shared/adminActs/ruled.ts`), the steward powers lane's model at `origin/wt/stewards-hold-powers` (`docs/POWER_SOURCES.md`), `design\SPRING.md` (its 1.2, 2.5, Q5, Q7, Q11, Q14 and every settled answer), `showing\PASS-2.md`, the end of `showing\RELEASE-1.md`, `lanes\VOICE.md`, and `QUESTIONS-FOR-RYE.md` items 18 to 23 and 44.
+Design only. Written 28 Nov 2026 against main at `1f9973e7`.
 
 The request, verbatim (Rye, 28 Nov 2026): "Any account with agent permissions to act on the Game (currently only founders/stewards and the Game Role that I hold in Ops) But this is a power "Agent powers" in admin. We need a new Section for all agent actions and who directed them in the new "Agent" section in admin that would have all the admin powers, who holds them, ability to assign them, their history, and anything else you think this new section should have".
 
@@ -47,14 +47,14 @@ The rule is one line: **only a holder `isAdmin` admits may mint the `admin` scop
 |---|---|---|---|---|
 | `agent_actions` (0321, `drizzle/0321_agents_in_the_village.sql:47-65`) | `recordAgentAction` (`server/repos/agentAccounts.ts:110`), from `admin_request` (`server/lib/agentMcp.ts:823-836`) and Sera's tools (`server/lib/seraAgent.ts:99,284`) | the token, `actor_user_id` (the token's holder: the agent account, or the person whose connector it is), scope, tool, method, path, subject, a hash of what was asked, state `done`, `refused`, `asked` or `undone` | the words asked, who told it, from where, why a refusal happened | `GET /api/admin/agent-actions` (`agentAccounts.ts:199`, `isAdmin`, filters by scope only, 100 newest); the only page reading it asks for Sera's scope (`SeraActionsPanel.tsx` on a person's list) |
 | `health_events`, kind `agent_mcp` | every connector write tool (`server/routes/agentMcp.ts:243-252`) | a machine line: tool, token prefix, "written", "refused" or "asked", `actorKind: "agent"` | the same | `GET /api/admin/audit`, the 200 newest admin events, no page (SPRING D1) |
-| `health_events`, kind `audit`, lead approved writes | `recordLeadApproval` (`server/lib/agentLeadApproval.ts:121-139`), before the write | what was written, the approver's name **as the agent typed it**, their words, the summary the agent gave | any proof a person confirmed in the app | `GET /api/admin/agent-approvals`, the last 50 (`ApprovedWritesPanel.tsx`) |
-| `health_events`, kind `audit`, full access writes | `recordFullAccessWrite` (`server/lib/agentFullAccess.ts:76-78`), before the write | method, path, summary, recipients of a send, approver and note as typed | the same | the audit read only |
+| `health_events`, kind `audit`, lead approved writes | `recordLeadApproval`, before the write | what was written, the approver's name and words as the agent states them, the summary the agent gave | a person's in-app confirmation (planned) | the last 50 approved writes (`ApprovedWritesPanel.tsx`) |
+| `health_events`, kind `audit`, full access writes | `recordFullAccessWrite`, before the write | method, summary, recipients of a send, approver and note as the agent states them | the same | the audit read only |
 
-So: **"for whom" is recorded** (the holder), **"directed by" is recorded only as words the agent typed**, and only for approved and full-access writes. The confirm token proves a second call happened; it does not record who said yes.
+So: **"for whom" is recorded** (the holder), and **"directed by" is recorded** for approved and full-access writes. Approvals are recorded as the agent states them; a person's in-app confirmation is planned.
 
 ### 1.4 How an agent is stopped today
 
-- **Sign out everywhere** on its card in Players (`POST /api/admin/users/:id/revoke-sessions`, `server/index.ts:8442-8449`): bumps the account's token version and ends every agent token, inbox, own model key and calendar address (`endAgentReach`, `agentTokens.ts:447`). It is not held: anyone who signs in as the account can mint a new key the same minute (SPRING C6, Q5).
+- **Sign out everywhere** on its card in Players ends an agent's keys. A stop that holds is planned (SPRING Q5).
 - **The holder revokes a token** on Your agent (`DELETE /api/agent/tokens/:id`).
 - **Mark as a person's account again** also ends the tokens, and lets the account hold roles, which is the opposite of a stop.
 - Rye ruled a held stop on 28 Nov: "22. Let's go with yes" (no new key and no sign-in until a person lifts it, built by the steward powers lane after the steward model). Not built at this head.
@@ -112,7 +112,7 @@ Two thirds for the work, the side panel in the right third with Find anything ab
 |---|---|---|---|
 | Lede | Frame | Everything software did in the village, newest first: for whom, on whose word, and what a guard stopped. | What agents did. |
 | Empty | Waiting on others | No agent has acted yet. | No agent acts. |
-| Filter finds nothing | Waiting on others | No act for Jess among the 300 newest. | None for Jess. |
+| Filter finds nothing | Waiting on others | No act for Ada among the 300 newest. | None for Ada. |
 | Loading | Frame | Reading what agents did. | Reading. |
 | Failed | Alert | What agents did didn't load. Reload to try again. | Didn't load. Retry. |
 | Refused | Block | Opens to admins. Ask a founder to open it for you. | Admins only. |
@@ -135,14 +135,14 @@ Two thirds for the work, the side panel in the right third with Find anything ab
 - **Take away**: "Take Agent powers from {name}? Their agent's admin keys end now. Nothing it already did is undone." · **Yes, take it away** · **Not yet**. The server ends the holder's `admin` scope tokens as `endAgentReach` does today for the agent's reach only (P2).
 - The account of an agent can hold none of this: Give refuses an agent account by name (POWER_SOURCES 2.9), and the picker never lists one.
 
-**States.** Empty: "Nobody may have an agent act for them yet. Give the power to the first person." (Missing, fillable). Refused for a reader who may see but not give: "Giving Agent powers opens to whoever holds the power to assign it: Rye, Jess." (Block). Before P1 lands, the panel draws today's truth in the Frame kind: "Today every admin may have an agent act for them. This becomes its own power when Rye says yes." with the admin list as holders and no Give.
+**States.** Empty: "Nobody may have an agent act for them yet. Give the power to the first person." (Missing, fillable). Refused for a reader who may see but not give: "Giving Agent powers opens to whoever holds the power to assign it: Rye, Ada." (Block). Before P1 lands, the panel draws today's truth in the Frame kind: "Today every admin may have an agent act for them. This becomes its own power when Rye says yes." with the admin list as holders and no Give.
 
 ### 2.5 What agents may do
 
 **Three shelves**, read as data from the money fix's lists and the connector's rules, each row in plain words from the registry (section 4), each with the ruling that put it there:
 
 1. **Never: a person's alone.** The `ALWAYS_A_PERSON` rules (`shared/agentAdmin.ts:242-324`) said once each, the seven money keys an agent account can never hold ("It never pays, mints, approves pay or a moon's settlement, or uses the veto."), `CLOSED_NOW` (`shared/valueRoutes.ts`, the six admin routes and the vote, Rye 28 Nov), the registry's `RULED_PERSON_ONLY` ("No AI selects, ranks, scores or recommends applicants.") and `ARRIVES_PERSON_ONLY` ("Arrives person-only, awaiting Rye's ruling"). Score cards and recusals stay closed (item 23).
-2. **Only on a recorded instruction.** `AWAITING_INSTRUCTION_CHECK`, grouped by place (62 routes at this head), with the shelf's own line: "These move value. An agent may do them only when a person expressly tells it to, and the instruction and its source are recorded. Until that record exists, each stays as the connector's rules decide today." and each route's state today in one word (Refused today, Open today). Item 21's circles, season roll and gatherings sit here once the design moves them.
+2. **Only on a recorded instruction.** `AWAITING_INSTRUCTION_CHECK`, grouped by place, with the shelf's own line: "These move value. An agent may do them only when a person expressly tells it to, and the instruction and its source are recorded. Until that record exists, each stays as the connector's rules decide today." and each route's state today in one word (Refused today, Open today). Item 21's circles, season roll and gatherings sit here once the design moves them.
 3. **Open by ruling.** `OPENED_BY_RULING`, each with its ruling quoted ("For my role only (ops) I should have the power for agents to just about everything for me ...", the lead, 20 Nov 2026) and what keeps the value branch shut, or its question for the founder; then the shared path list (`agent-admin-paths`) and the shipped reads, each with who confirms a write.
 
 **Per holder.** Choose a holder: "What Rye's agent may do for Rye": the shelves crossed with Rye's own powers (`powersOf(userId)`, POWER_SOURCES 2.2) and his full-access standing. Every row the holder cannot do themselves reads "Rye can't do this, so his agent can't either." Stated once at the top: **"An agent never does more than the person it acts for."** True in code, because every call runs as the holder (`asHolder`). Narrowing one holder's agent to fewer paths is new and later (Q6).
@@ -161,7 +161,7 @@ One card per agent account, then the full-access connector, then a closing card 
 | Its holder | "Answers to Rye." when a holder is named; until the holder link exists (Q5): "Marked by Rye on 3 Nov. No holder is named yet." | the mark's audit line |
 | Keys and sessions | per live key: its name, prefix, scopes in words, made, last used, expires; "No live key." when none; never a value | `agentsWithReach` (`server/repos/agentAccounts.ts:177`) gives scopes today; names and dates need a read (P5) |
 | Stop it | the line, the ask, the result, as SPRING 2.5 | `revoke-sessions` |
-| Held stop | once built: "Stopped by Jess on 28 Nov: "it kept retrying a refused path". It gets no new key and cannot sign in until a person lifts the stop." and **Lift the stop** | the steward lane's stop record |
+| Held stop | once built: "Stopped by Ada on 28 Nov: "it kept retrying a refused path". It gets no new key and cannot sign in until a person lifts the stop." and **Lift the stop** | the steward lane's stop record |
 | What it did | its last five acts, then **All it did** (What agents did, filtered) | as 2.3 |
 | Value it moved | "None. An agent cannot move value." until item 19's record exists | none |
 
@@ -169,13 +169,13 @@ Lift the stop asks: "Lift the stop on {name}? It can make a key and sign in agai
 
 ### 2.7 History
 
-Every give, pass on, take away, lapse, stop and lift, newest first, one line each: "28 Nov, 21:04. Rye gave Agent powers to Jess, until 31 Jan: "covering Ops while I travel"." Read from `power_events` filtered to `agent.powers` (POWER_SOURCES 2.10) and the stop record, merged with the audit lines of today's agent acts (marks, path list saves, full access on or off, reads open, the approval of AI agents). Until `power_events` exists: "History of Agent powers starts when it becomes its own power. Earlier changes to agents are below." with today's audit lines. Empty: "Nothing has changed yet." (Waiting on others).
+Every give, pass on, take away, lapse, stop and lift, newest first, one line each: "28 Nov, 21:04. Rye gave Agent powers to Ada, until 31 Jan: "covering Ops while I travel"." Read from `power_events` filtered to `agent.powers` (POWER_SOURCES 2.10) and the stop record, merged with the audit lines of today's agent acts (marks, path list saves, full access on or off, reads open, the approval of AI agents). Until `power_events` exists: "History of Agent powers starts when it becomes its own power. Earlier changes to agents are below." with today's audit lines. Empty: "Nothing has changed yet." (Waiting on others).
 
 ### 2.8 Also in the section
 
 | Addition | Why, in one line | When |
 |---|---|---|
-| The village's approval of AI agents, at the top of Agent powers | it opens applicants' words to every agent and Scarlet, so it belongs where agents are governed (moved from SPRING 2.5; Rye records it himself on the live village) | now |
+| The village's approval of AI agents, at the top of Agent powers | it opens applicants' words to every agent and Scarlet, so it belongs where agents are governed (moved from SPRING 2.5) | now |
 | A test run: "Would this be allowed?" | choose a holder and a path, and read the decision `adminRequestDecision` gives, with its words, without calling anything; labelled "The server decides at the call." | now |
 | Repeated refusals | a guard stopping one agent three times in a day lights the lantern with "A guard stopped Ops agent 3 times today." | now |
 | A weekly line for founders, "What agents did this week" | read on the Fire's Since you were last here (section 5) | later |
@@ -191,7 +191,7 @@ Two states, no number. Lit exactly when `gardenNeeds` (FIRE.md 2.3) holds a row 
 - an agent was stopped by someone else since then, or a held stop waits for a person to lift it;
 - Agent powers has no named holder (the model's `byDefault`), once P1 lands.
 
-Not lit by an ordinary act, a Sera act inside its Undo window, or a letter draft (the Tower's). A failed read lights it with the Alert line. Declared in `place.ts` as data when the shell's lantern contract lands (RELEASE-1, Release 2 item 6); until then no lantern of its own.
+Not lit by an ordinary act, a Sera act inside its Undo window, or a letter draft (the Tower's). A failed read lights it with the Alert line. Declared in `place.ts` as data when the shell's lantern contract lands; until then no lantern of its own.
 
 ### 2.10 Scarlet in the Dovecote
 
@@ -284,7 +284,7 @@ Each step leaves the section working; the first three need no server work.
 6. **Should a holder be able to narrow their own agent to fewer paths than the shared list?** Suggested: later, after the recorded-instruction check. Until then: one shared list, said so.
 7. **"All the admin powers, who holds them, ability to assign them": did you mean every power is assigned here, or the agent side of each?** Suggested: the agent side here, with every power's holders and assigning kept in the Gate's powers view, one home, and a door each way. Until then: built as suggested.
 8. **An export of the agent record?** Suggested: later, admins only, each export recorded. Until then: none.
-9. **Do the 62 routes on the instruction shelf stay as they are today until the check exists?** Suggested: yes, each listed by name with its state today. Until then: as today.
+9. **Do the routes on the instruction shelf stay as they are today until the check exists?** Suggested: yes, each listed by name with its state today. Until then: as today.
 
 ---
 
@@ -315,7 +315,7 @@ Read against the four gates. The design is approved as the answer to Rye's reque
 
 **Waits for Rye's word in the coordinator's session**, each in its own pull request: "Agent powers" as its own power; who may give it and take it away; the held stop; any route moving between the three shelves; the new reads; the recorded-instruction check.
 
-His nine questions are on the questions page as items 46 to 54, each with the design's suggestion. My own view on the first: an eleventh place is right, for the reason the design gives (the controls over agents should not live inside the guide's own panel), and it costs one new painting and a spot on the map, so the views are built to move.
+His nine questions are listed as items 46 to 54, each with the design's suggestion. My own view on the first: an eleventh place is right, for the reason the design gives (the controls over agents should not live inside the guide's own panel), and it costs one new painting and a spot on the map, so the views are built to move.
 
 What goes to other lanes: the steward powers lane (the power in the one model, its history, the held stop); the frame lane (the money fix's three lists as data; the recorded-instruction record: who, to which agent, the words, the source, the time, what it authorised, when it lapses); the registry lane (each route's plain words); the garden lane (an eleventh place, if he says yes).
 
@@ -327,10 +327,10 @@ What goes to other lanes: the steward powers lane (the power in the one model, i
 |---|---|---|
 | 1 (page no. 46) | "Actually can you have it be an animal grounds the "Macaw Nest" in a large tree - since Scarlet lives there. You can make the painting icon to match the rest." | The section is THE MACAW NEST, an eleventh place, in a large tree, where Scarlet lives. Place key `nest`. Wherever this design says "the Dovecote", read "the Macaw Nest". A painting is made to match the other ten. |
 | 2 (47) | "yes" | "Agent powers" becomes its own power, seeded so nobody gains or loses it on the day. Its own pull request, on his word in the coordinator's session. |
-| 3 (48) | "Not the highest village vote, I suggest tier 2, but also the roles that are responsible for the org (the ops roles that I hold have these powers too and the Tech lead (roles rick are holding) have these powers to start." | DIFFERS from the design's suggestion. Giving and taking it is by a tier 2 village vote, not the highest. From the start it is held by founders before launch, stewards by title, and the organisation's responsible roles: the Ops roles and the Tech lead roles. Stored documents name the roles, never the people; the coordinator confirms from the org chart which roles are the Tech lead's. |
+| 3 (48) | "Not the highest village vote, I suggest tier 2, but also the roles that are responsible for the org (the ops roles that I hold have these powers too and the Tech lead's roles have these powers to start." | DIFFERS from the design's suggestion. Giving and taking it is by a tier 2 village vote, not the highest. From the start it is held by founders before launch, stewards by title, and the organisation's responsible roles: the Ops roles and the Tech lead roles. Stored documents name the roles, never the people; the coordinator confirms from the org chart which roles are the Tech lead's. |
 | 4 (49) | the suggestion stands | No badge carries it. |
 | 5 (50) | the suggestion stands | Every agent account names the one person it answers to. |
 | 6 (51) | the suggestion stands | Narrowing one agent's reach comes later. |
 | 7 (52) | the suggestion stands | The Macaw Nest holds the agent side; all powers stay in the Gate, with a door each way. |
 | 8 (53) | the suggestion stands | An export of the record comes later, admins only, each export recorded. |
-| 9 (54) | "NO leave them open to agents." | DIFFERS from the design and from the overseer's page, which suggested they stay closed. The 62 routes marked for a recorded instruction STAY OPEN to agents, as they are today. Nothing in the money fix or this section closes them. The middle shelf says what is true: open to an agent today, and marked for a recorded instruction when that exists. |
+| 9 (54) | "NO leave them open to agents." | DIFFERS from the design and from the overseer's page, which suggested they stay closed. The routes marked for a recorded instruction STAY OPEN to agents, as they are today. Nothing in the money fix or this section closes them. The middle shelf says what is true: open to an agent today, and marked for a recorded instruction when that exists. |

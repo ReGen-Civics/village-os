@@ -1,12 +1,12 @@
 # The Fire: today, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-built` at `f48d5b26` (read only), against `docs/DESIGN_RULE.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md`, `lanes\PARITY-LEDGER-195.md`, `lanes\frame-scarlet\WALK-LIST.md` and `ROUTE-HOMES.md`, the end test (`end-test\FINDINGS.md`, `FINDINGS-garden-a79324b.md`, `TASKS-b23072f.md`), and the four finished designs (`HALL.md`, `GATE.md`, `GREENHOUSE.md`, `TOWER.md`) with their overseer's rulings.
+Design only. Written 28 Nov 2026 against main at `f48d5b26`.
 
 Rules this design keeps: no permission changes and no new server gates; a read a person cannot make today is never made for them by the Fire; nothing moves value from the Fire, and the Fire decides nothing itself (every press opens the thing where it is decided); no person is scored, ranked or counted; lanterns are two-state and mean only "needs you"; with `platform.admin_garden` off, nothing anyone sees changes.
 
 How steps are counted: one step is one press or one typed entry. Scrolling is not counted, and the document says wherever a long scroll stands in for a press. "Old" is today's admin with the garden switch off, desktop at 1280, starting on `/admin` with the start page left on Home. "Garden now" is today's garden with the switch on, starting on the grounds. "New" is this design, starting on the grounds.
 
-Names used below for the end test's seeded people (`end-test\FINDINGS.md`): Ada (founder), Bea (second founder), Cal (admin, not a founder), Dee (steward with the Steward Circle's default admin access), Eli (holds `intake.moderate`, no admin access), Fay (Treasury seat: `cash.pay`, `role.pay`, no admin access), Gus (member), Hal (guest), and the signed-out browser.
+Names used below for the end test's seeded people: Ada (founder), Bea (second founder), Cal (admin, not a founder), Dee (steward with the Steward Circle's default admin access), Eli (holds `intake.moderate`, no admin access), Fay (Treasury seat: `cash.pay`, `role.pay`, no admin access), Gus (member), Hal (guest), and the signed-out browser.
 
 ---
 
@@ -77,14 +77,14 @@ Where two of these disagree, from the code:
 - **X2. The Hall's lantern counts the Hall's kinds, and its door opens All forms** (`GROUND_FIRST = { hall: "submissions" }`, `groundTabs.ts:83`), which lists forms only. The Gate's lantern counts `intake`, `invite`, `hand` and `erasure`, and its door opens the first Gate row in the menu.
 - **X3. A blocked row lights nothing.** `decisionsByPlace` skips blocked rows (`gardenLanterns.ts:66`), while `orderInbox` puts them first because "it needs a hand before anybody can decide it" (`shared/reviewInbox.ts:631-653`). A village whose only waiting item is a blocked org chart draft has every lantern dark.
 - **X4. Applicants are counted on Home in two places, from two reads.** Needs you now prints "Applications for a role (3)" and "Proposals from outside the village (2)" (`NeedsYouNow.tsx:112`), while `DecisionsLine` is told `listsApplications={false}` so as not to (`HomeBase.tsx:153`). Right under it, the role applications list says "3 role applications are waiting." (`roleApplicationsWaiting.ts:104`) from a different read: every open application on the desk and every open member application, where the inbox lists only those asked of this person (`fromWaitingOnMe`, `shared/reviewInbox.ts:294`). The two numbers differ whenever a founder is not the decider on some application.
-- **X5. A refused read is said as nothing.** `fetchWaitingRoleApplications` reads a refusal or a failure as an empty list (`roleApplicationsWaiting.ts:109`). The end test found the steward's Home silently leaving out the open proposals (`/api/admin/open-proposals` 401). The Inbox area does the same for its four reads (`UnifiedInbox.tsx:75-79`).
-- **X6. The proposed changes number is a second count.** `/api/admin/proposals/count` runs the waiting query with no limit and no reader filter (`server/repos/proposedChanges.ts:228-231`), while the list is cut at 500 (`:212-216`) and the inbox reads the list as the person. Whether the list route narrows what a non-admin reader sees, and the count does not, was not traced: the builder checks `reader()` in `server/routes/proposedChanges.ts` before reusing either number.
-- **X7. "Waiting" over "0 decisions waiting on you."** `needsFrom` takes `counts.waiting`, which includes applications and blocked rows, so a founder with one application and nothing else sees the mark "Waiting" over the line "0 decisions waiting on you." (`HomeBase.tsx:47-48,116`).
-- **X8. "All clear for today." beside "3 things need you before the village can open."** `AllClear` shows when the glance string equals "Nothing is waiting, and every connection is fine." (`HomeBase.tsx:134`), which never reads the launch blockers, while the card under it says the launch blockers when the list is empty (`:49-52`). Both appear together on a fresh village with clean connections. The test is also a parser keyed on display copy.
+- **X5. A refused read is said as nothing.** The role applications list and the Inbox area read a refusal or a failure as an empty list, so a steward's Home can leave out the open proposals without a word. A refused read should say so (planned).
+- **X6. The proposed changes number is a second count.** The count and the list share one reader gate and one query; only the list stops at 500.
+- **X7. "Waiting" over "0 decisions waiting on you."** The mark counts applications and blocked rows, so a founder with one application and nothing else sees "Waiting" over "0 decisions waiting on you." Waiting should count decisions only (planned).
+- **X8. "All clear for today." beside "3 things need you before the village can open."** The all clear line is keyed on display copy and does not read the launch blockers, while the card under it does, so both can appear together on a fresh village with clean connections. All clear should read the launch blockers (planned).
 - **X9. "Since your last look" is a difference of two numbers** ("2 fewer decisions since ..."), kept on one device. It cannot say what arrived, what was decided, or who did it.
 - **X10. The week recap counts forms only.** Only `SubmissionHandling.tsx` fires `admin:handled`. A week of votes, approvals and reports reads "0 handled".
 - **X11. The Inbox area is a second list.** It reads forms (first 30, every status), feedback (every status, first 30), Sera's member tasks and quest claims itself (`UnifiedInbox.tsx:74-101`), while the one read counts feedback only when new (`fromFeedback`, `shared/reviewInbox.ts:455-462`). Sera's member tasks (`/api/admin/member-tasks/bridge`) are on no other list at all. Quest work opens `/review`, an old address.
-- **X12. A key's planter is asked to co-sign it.** `GET /api/admin/planting-requests` answers `waiting` with each row's `requestedBy`, and `me` (`server/routes/plantingRequests.ts:74-78`). `fromPlanting` reads every waiting row as asked of the reader without comparing the two (`shared/reviewInbox.ts:427-435`), and a co-sign is "a second person" by the route's own words. The person who planted it is counted as asked, and the door opens a page where they cannot co-sign.
+- **X12. A key's planter is asked to co-sign it.** A co-sign is "a second person" by its own words, yet the inbox counts the person who planted the key as asked, and the door opens a page where they cannot co-sign. A planter should not be asked to co-sign their own key (Q12, planned).
 - **X13. The member menu's dot is blind to money.** It counts only rows decided on `/governance/work` (`WaitingCount.tsx:31,45-56`). Fay's cash owed rows are decided on `/governance/treasury#cash` and her recaps on the moon review queue, so her dot stays dark while they wait.
 - **X14. Scarlet is never told what waits.** `GuideDock` defaults `oneThing` to null and `nothingWaits` to false (`GuideDock.tsx:263-264`) and no caller sets either, so `helperFirst` always falls back to "Ask me where something lives..." The voice sheet's greeting ("One thing has a deadline: the Team page words lapse Monday.") is never said. In the garden the dock slot is not mounted at all on this head (`pages/Admin.tsx:7877-7891` passes no `dock`).
 - **X15. The band says nothing about what waits.** It carries the launch lines or the village's name (`AdminGardenShell.tsx:135-143`). "Amora tonight: four places need you." (VOICE, garden moments) is not built.
@@ -307,7 +307,7 @@ A short, true record, newest first, at most eight lines, then "See the whole rec
 - **The last look.** Kept per person. Today it is this browser (`admin.lastGlance`, with whose it was). The record says which: "Since Thursday 9:40 PM, on this device." Q10 asks to keep it on the server in the person's own prefs, the way the bell keeps `seenAt` (`server/index.ts:16768`).
 - **What arrived**: the inbox rows whose date is after the last look, said by kind with the sender when the row carries one: "Rowan sent a form to join.", "2 reports arrived."
 - **What was decided, and by whom**, from reads that already name the decider:
-  - the connector's decided list (`GET /api/admin/proposals`, `decided`, with first names, `server/routes/proposedChanges.ts:472-479`): "Jess accepted B-71.2 on the Team page.";
+  - the connector's decided list (`GET /api/admin/proposals`, `decided`, with first names, `server/routes/proposedChanges.ts:472-479`): "Ada accepted B-71.2 on the Team page.";
   - the approvals' decided list (`GET /api/approval-inbox`, as the Hall's Decided view reads it).
 - **What admins changed** (after Q11): the admin record (`GET /api/admin/audit`, admins only, the same `isAdmin` gate) read through a words table, `fireRecordWords.ts`, for the most frequent prefixes (the builder measures them on a seeded run and writes words for at least the twenty most common). Names come from the Players read an admin already makes (`GET /api/admin/players`). A prefix with no words is said as "2 other recorded changes", never as raw text.
 - **For a person a read refuses**, its part is left out and the record says "This record shows what you may see."
@@ -372,7 +372,7 @@ Open, at the foot (never folded: a fold would cost a press old never spent): Tou
 - **The sentence and the count line**, then **Find** at full width.
 - **The Next card.** Its door is also a bar under the thumb (`YourTurn` with the bar shape): "Open the next". Drawn only while the next act is a door.
 - **Needs you**: one column; each row's place name moves under the summary. The first 8 show, then "Show the rest".
-- **Waiting on others** and **Since you were last here** fold to their heading and their first line (Since shows its brief summary, "Since Thu: 2 accepted by Jess, 2 forms in.", so what old's since line said is still read with no press); one press opens the rest.
+- **Waiting on others** and **Since you were last here** fold to their heading and their first line (Since shows its brief summary, "Since Thu: 2 accepted by Ada, 2 forms in.", so what old's since line said is still read with no press); one press opens the rest.
 - **The road to launch** or **The Game tonight**, as a tile after the list.
 - **The pills** show Today and Since, plus **More** (On this device, Village brain).
 - Targets are 44px; nothing is wider than the screen; the band's Desk switch is not drawn on a phone (ruled).
@@ -427,7 +427,7 @@ Her lines:
 | Greets, something blocked first | Scarlet | Evening, Rye. One draft can't be published as the village stands, and it needs a hand first. Shall I open it in the Hall? | Hi Rye. 1 blocked draft. Open it? |
 | Greets, nothing waits | Scarlet, stance | Evening, Rye. Nothing needs you tonight. The Game is running without you, which is the point. | Nothing needs you. |
 | Greets, a queue unknown | Scarlet | Evening, Rye. I couldn't read the Tower's queue just now, so I can't say whether mail needs you. Everything I could read is quiet. | Couldn't read the Tower. The rest is quiet. |
-| Since you were last here | Scarlet | Since Thursday, Jess accepted two changes to the Team page and two forms arrived. One of them is the oldest thing waiting. | Since Thursday: 2 accepted by Jess, 2 forms in. |
+| Since you were last here | Scarlet | Since Thursday, Ada accepted two changes to the Team page and two forms arrived. One of them is the oldest thing waiting. | Since Thursday: 2 accepted by Ada, 2 forms in. |
 | Asked to do a row's act | Scarlet, Ledger | That one's yours. I've opened it in the Hall and the controls are there. I don't decide for you. | Yours to do. Opened it. |
 | Asked about money | Scarlet, Ledger | That one's yours. I've opened Cash to pay out and marked the row. I don't move money. | Yours to do. Opened Cash to pay out. |
 | An application | Scarlet | I can tell you what they wrote, in their words. I don't score or rank anyone, and the choice is yours. | Their words only. Your choice. |
@@ -465,7 +465,7 @@ New lines live in one file, `client/src/components/admin/fire/fireWords.ts`, eac
 | Since heading | Frame | Since you were last here | Since your last look |
 | Since anchor | Frame | Since Thursday 9:40 PM, on this device. | Since Thu 9:40 PM. |
 | An arrival | Frame | Rowan sent a form to join. / 2 reports arrived. | Rowan: a form. / 2 reports. |
-| A decision | Frame | Jess accepted B-71.2 on the Team page. | Jess accepted B-71.2. |
+| A decision | Frame | Ada accepted B-71.2 on the Team page. | Ada accepted B-71.2. |
 | Unworded record lines | Frame | 2 other recorded changes. | 2 more changes. |
 | See the whole record | Door to a working place | See the whole record | Whole record |
 | Road to launch heading | Frame | The road to launch | Launch |
@@ -734,7 +734,7 @@ Unit tests:
 - **The frame and garden lanes:** two-state `Place`; `lanternFor` fed by `gardenNeeds`; the failed note for every place; the band's sentence and door; the Fire plaque's quick row (GREENHOUSE Q17); the dock's `fireNeeds` prop.
 - **The Tower's and the Greenhouse's builders:** export their waiting rows as pure functions the Fire can call with reads already made.
 - **The Store's design:** `recap`, `cash`, `owed`, `mint`, `cycle`, `exit` doors, which the Fire's table names as today's pages until the Store moves them.
-- **The coordinator** (off main, small, after Q12): the planted key compare; the old Home's X7 and X8 (a mark word over zero, an all clear beside a launch blocker), which are untrue lines on the live site today.
+- **The coordinator** (off main, small, after Q12): the planted key compare; the old Home's X7 and X8 (Waiting should count decisions only; All clear should read the launch blockers), as planned wording fixes.
 - **The registry lane:** the three new acts and G34 (4.3); `fire.today.inbox`'s new address.
 - **The end-test lane:** the seed of 5.4 and `fire.agree` as the Fire's proof.
 
@@ -779,7 +779,7 @@ Read against the four gates. Approved to build in the order of 5.3, with the rul
 | Q9 | Yes to both. | |
 | Q10 | Yes, its own commit: it writes only the signed-in person's own setting. Until it lands the line says "on this device". | |
 | Q11 | Yes, as a short record with a door. The searchable record has one home, the Spring's Record view (SPRING.md Q2); the Fire shows the newest lines in plain words and opens the Spring for more. Never two readers of the trail that can disagree. | |
-| Q12 | The co-sign fix: yes, off main, small, through the coordinator. A person asked to co-sign their own key is a wrong ask on the live site. The bell: in the garden only. | Told as a live defect. |
+| Q12 | Q12 open: a planter should not be asked to co-sign their own key (planned, off main, small). The bell: in the garden only. | |
 | Q13 | Rides the holders' garden pull request, on his word in the coordinator's session. | His word in the coordinator's session. |
 | Q14 | Confirmed, under his ruling that admins may mark launch steps. | |
 | Q15 | The menu lane's. The Fire changes nothing there. | Asks: should the member menu's dot count every door a holder can open, so a treasurer's cash rows light it? |
@@ -790,12 +790,12 @@ Read against the four gates. Approved to build in the order of 5.3, with the rul
 
 ### What the builder does first
 
-Step 1 is the function and its test: for every person the end test seeds, the Fire's list, every lantern, the band's line and Scarlet's greeting agree. Nothing else is built on a second count. The untrue lines found on the live site ("All clear for today." above "3 things need you"; "Waiting" over "0 decisions waiting on you"; a refused read shown as empty) are the first cases in that test.
+Step 1 is the function and its test: for every person the end test seeds, the Fire's list, every lantern, the band's line and Scarlet's greeting agree. Nothing else is built on a second count. The three planned wording fixes (Waiting should count decisions only; All clear should read the launch blockers; a refused read should say so) are the first cases in that test.
 
 ### What goes to other lanes
 
 - **The frame lane:** `gardenNeeds` and the band's "Open the next".
-- **The coordinator** (small fixes off main): Q12's co-sign fix; the all-clear line that can sit above waiting work; refused reads shown as empty on Home.
+- **The coordinator** (small fixes off main): Q12's co-sign fix; All clear should read the launch blockers; a refused read on Home should say so.
 - **The Hall's builder:** Q2, Q3 and Q18's amendment. **The Tower's builder:** Q18's amendment.
 - **The frame lane, Scarlet's slice:** she is never told what waits today, and in the garden her dock is not mounted with it; her greeting reads `gardenNeeds`.
 - **The registry lane:** the table of every count and sentence that claims something waits (1.2), with where each comes from.
