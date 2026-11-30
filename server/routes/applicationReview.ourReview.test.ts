@@ -329,11 +329,11 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(out.status, JSON.stringify(out.body)).toBe(200);
     expect(out.body.letter).toEqual({ state: "sent" });
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
-    expect(letter.subject).toBe("Thank you for applying to Test Village");
+    expect(letter.subject).toBe("Thank you for proposing to Test Village");
     // Ruling 12: "we can't say yes this time", and the roles open again with the next season.
     expect(letter.text).toContain("We can't say yes this time.");
     expect(letter.text).not.toContain("more closely matched");
-    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to apply again: ${ORIGIN}/roles`);
+    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to make a proposal again: ${ORIGIN}/roles`);
     expect(letter.text, "the lead cut the paragraph explaining it is not personal (12 Nov 2026)").not.toContain("it is not personal");
     expect(letter.text).toContain(`Friends of the Village: ${ORIGIN}/resident`);
     expect(letter.text).toContain(`Take a quest: ${ORIGIN}/quests`);

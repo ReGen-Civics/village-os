@@ -736,7 +736,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     try {
       const id = await confirmed("window@example.test");
       const first = state.posted.find((m) => m.idempotencyKey === `open-proposal:${id}:status`)!;
-      expect(first.text).toContain("We review applications 1 to 2 weeks after");
+      expect(first.text).toContain("We review proposals 1 to 2 weeks after");
       expect(first.text).not.toContain("within one moon cycle");
       const before = (await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`)).body.status;
       expect(before.reviewAfter).toBe(deadline);
@@ -779,8 +779,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
       await cardApplyBy(pastDay);
       const late = await confirmed("window-late@example.test");
       const lateMail = state.posted.find((m) => m.idempotencyKey === `open-proposal:${late}:status`)!;
-      expect(lateMail.text).toContain("Applications for this role closed on");
-      expect(lateMail.text).not.toContain("We review applications 1 to 2 weeks after");
+      expect(lateMail.text).toContain("Proposals for this role closed on");
+      expect(lateMail.text).not.toContain("We review proposals 1 to 2 weeks after");
     } finally {
       await cardApplyBy(null);
     }

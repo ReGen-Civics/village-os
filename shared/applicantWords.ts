@@ -452,8 +452,8 @@ const en: ApplicantMessages = {
   replyPromise: (moons) =>
     moons === null ? "We're filling our founding team first, so it may be a while before we reply. We'll write to you as soon as we're ready to talk." : moons === 1 ? "You'll hear from us within one moon cycle." : `You'll hear from us within ${moons} moon cycles.`,
   noteIntro: "A note from us:",
-  reviewWindow: (day) => `We review applications 1 to 2 weeks after ${day}, when applications close.`,
-  lateApplication: (day) => `Applications for this role closed on ${day}. We'll still read yours, and write to you.`,
+  reviewWindow: (day) => `We review proposals 1 to 2 weeks after ${day}, when proposals close.`,
+  lateApplication: (day) => `Proposals for this role closed on ${day}. We'll still read yours, and write to you.`,
   day: dayIn("en-GB"),
 
   confirm: {
@@ -486,16 +486,16 @@ const en: ApplicantMessages = {
     declinedTitle: (v) => `Your proposal to ${v}`,
     declined: (roles) => `Thank you for proposing to hold ${roles}. We can't say yes this time. We encourage you to explore quests, look at other open roles, or propose again next season.`,
     invitedTitle: "We would love to talk with you",
-    invited: (roles) => `We read your application to hold ${roles} with care, and we would love to invite you for the next step to meet the team. The details are in your email.`,
-    notInvitedTitle: (v) => `Thank you for applying to ${v}`,
-    notInvited: (roles) => `Thank you for applying to hold ${roles}. We have found someone more closely matched to this role. We encourage you to explore quests, and we'd love to stay in touch.`,
+    invited: (roles) => `We read your proposal to hold ${roles} with care, and we would love to invite you for the next step to meet the team. The details are in your email.`,
+    notInvitedTitle: (v) => `Thank you for proposing to ${v}`,
+    notInvited: (roles) => `Thank you for proposing to hold ${roles}. We have found someone more closely matched to this role. We encourage you to explore quests, and we'd love to stay in touch.`,
     referencesTitle: "Next up: your references",
     references: (roles) => `You're on our shortlist for ${roles}, and next up are your references. Add people connected with this work, ideally people who could become allies or partners of the village. For each one we need their email, plus a WhatsApp number, a US phone number or a Signal number. Add them on your page, and let them know we'll be in touch.`,
   },
 
   invite: {
     subject: (v) => `An invitation to talk with ${v}`,
-    headline: (roles) => `Thank you for applying to hold ${roles}. We read your application with care, and we'd love to meet you.`,
+    headline: (roles) => `Thank you for proposing to hold ${roles}. We read your proposal with care, and we'd love to meet you.`,
     conversationsIntro: "Your conversations, in order:",
     conversation: (role) => `- A conversation with ${role}`,
     finalConversation: (role) => `- A final conversation with ${role}`,
@@ -520,28 +520,28 @@ const en: ApplicantMessages = {
     inviteAfter: (anchor) => `Along the way you add your references and keep refining your proposal. Then ${theCircle(anchor)} reviews it.`,
     adoptWho: "You. Make your profile, and it shows what to align with before you start.",
     closedNext: "Nothing more to do. If you'd like to stay close:",
-    closedAgain: "- Apply again whenever a role calls to you.",
-    closedWho: "You, if you choose to apply again.",
+    closedAgain: "- Make a proposal again whenever a role calls to you.",
+    closedWho: "You, if you choose to make a proposal again.",
   },
 
   notInvited: {
-    subject: (v) => `Thank you for applying to ${v}`,
-    thanks: (roles, v) => `Thank you for applying to hold ${roles} in ${v}, and for the care you put into it.`,
+    subject: (v) => `Thank you for proposing to ${v}`,
+    thanks: (roles, v) => `Thank you for proposing to hold ${roles} in ${v}, and for the care you put into it.`,
     matched: "We can't say yes this time. Thank you for your time.",
     stayClose: "We would love to stay in touch, and there are open ways to be part of the village:",
     program: (name, url) => `${name}: ${url}`,
     quest: (url) => `Take a quest: ${url}`,
     events: (url) => `Come to an event: ${url}`,
-    nextSeason: (name, day, url) => `Our roles open again each season. ${name ? `${name} begins` : "The next season begins"} ${day}, and you're welcome to apply again: ${url}`,
+    nextSeason: (name, day, url) => `Our roles open again each season. ${name ? `${name} begins` : "The next season begins"} ${day}, and you're welcome to make a proposal again: ${url}`,
     closing: "We hope to meet you soon.",
   },
 
   closed: {
-    subject: (v) => `Your application to ${v}`,
-    thanks: (roles, v) => `Thank you for applying to hold ${roles} in ${v}.`,
-    closed: "We weren't able to answer your application in time, so we've closed it. Thank you for your time and your care.",
+    subject: (v) => `Your proposal to ${v}`,
+    thanks: (roles, v) => `Thank you for proposing to hold ${roles} in ${v}.`,
+    closed: "We weren't able to answer your proposal in time, so we've closed it. Thank you for your time and your care.",
     quest: (url) => `- Take a quest: ${url}`,
-    page: (link) => `Your application's page: ${link}`,
+    page: (link) => `Your proposal's page: ${link}`,
     signed: (team) => `With care,\nThe ${team} team`,
   },
 
@@ -597,8 +597,8 @@ const en: ApplicantMessages = {
 
   status: {
     heading: "Where your proposal is",
-    headingApplication: "Where your application is",
-    kicker: "Your application",
+    headingApplication: "Where your proposal is",
+    kicker: "Your proposal",
     missing: "That link does not match a proposal. Check the link in your email.",
     nextLabel: "What happens next",
     by: (day) => `By ${day}`,
@@ -635,14 +635,14 @@ const en: ApplicantMessages = {
       adoptedAccount: "Sign in to see your roles.",
       withdrawn: "Nothing more is needed. You withdrew this proposal.",
       declined: "Nothing more is needed from you. We have answered.",
-      review: "Our move: we read your application with care, then invite you to the conversations or write to thank you.",
+      review: "Our move: we read your proposal with care, then invite you to the conversations or write to thank you.",
       decision: "Our move: the circle weighs everything and decides by consent. We write to you with its answer.",
       notInvited: "Nothing more is needed from you. We have written to you.",
-      closed: "Nothing more is needed from you. This application is closed.",
+      closed: "Nothing more is needed from you. This proposal is closed.",
     },
     closed: {
       step: "Closed",
-      heading: "This application is closed",
+      heading: "This proposal is closed",
       line: "We weren't able to answer it in time. Thank you for your time and interest. You're welcome to explore:",
       quests: "Explore quests",
       roles: "See the open roles",
@@ -655,13 +655,13 @@ const en: ApplicantMessages = {
       failed: "That didn't go through. Please try again.",
     },
     notInvited: {
-      heading: "Thank you for applying",
+      heading: "Thank you for proposing",
       line: "We can't say yes this time. Thank you for your time and the care you put into it. We'd love you to stay close:",
       program: (name) => name,
       quests: "Take a quest",
       events: "Come to an event",
       roles: "See the roles",
-      nextSeason: (name, day) => `Our roles open again each season. ${name ? `${name} begins` : "The next season begins"} ${day}, and you're welcome to apply again.`,
+      nextSeason: (name, day) => `Our roles open again each season. ${name ? `${name} begins` : "The next season begins"} ${day}, and you're welcome to make a proposal again.`,
     },
     booking: {
       label: "How the conversations are booked",
@@ -744,7 +744,7 @@ const en: ApplicantMessages = {
       heading: "Your references",
       line: "You're on our shortlist. Add people who know your work, ideally people who could become allies or partners of the village.",
       lineFirstRole: "This is your first long-term role with us, so we ask for references. Add the people connected with this work who know you, ideally people who could also become allies or partners of the village.",
-      privacy: "Only the people who review your application, and the person who follows up with each reference, read these details. No AI reads them. They are deleted with your application.",
+      privacy: "Only the people who review your proposal, and the person who follows up with each reference, read these details. No AI reads them. They are deleted with your proposal.",
       name: "Their name",
       contact: "How to reach them",
       contactHint: "An email address or a phone number.",
@@ -796,7 +796,7 @@ const en: ApplicantMessages = {
       failed: "That did not save. Try again.",
       commitment: "Commitment",
     },
-    closedLink: "This application is closed, and its details were removed. You're welcome to apply again any time.",
+    closedLink: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.",
     adoptedLine: {
       account: "The circle said yes. We'd love you on the team. Sign in to see your roles.",
       invite: "The circle said yes. We'd love you on the team. Your invitation to make your account is in your email.",
@@ -809,8 +809,8 @@ const en: ApplicantMessages = {
     },
     withdraw: {
       step: "Withdrawn",
-      button: "Withdraw my application",
-      ask: "Withdraw it? This closes your application, and you can apply again any time.",
+      button: "Withdraw my proposal",
+      ask: "Withdraw it? This closes your proposal, and you can make a proposal again any time.",
       yes: "Yes, withdraw it",
       keep: "Keep it",
       failed: "That didn't go through. Try again.",
@@ -836,8 +836,8 @@ const es: ApplicantMessages = {
       ? "Primero estamos completando nuestro equipo fundador, así que puede pasar un tiempo antes de que respondamos. Le escribiremos en cuanto estemos listos para conversar." // needs-native-review: new words, 14 Nov 2026
       : moons === 1 ? "Tendrá noticias nuestras dentro de un ciclo lunar." : `Tendrá noticias nuestras dentro de ${moons} ciclos lunares.`, // needs-native-review: new words, 24 Nov 2026
   noteIntro: "Una nota de parte nuestra:",
-  reviewWindow: (day) => `Revisamos las postulaciones de 1 a 2 semanas después del ${day}, cuando cierran las postulaciones.`, // needs-native-review: the review window, 27 Nov 2026
-  lateApplication: (day) => `Las postulaciones para este rol cerraron el ${day}. Igual leeremos la suya, y le escribiremos.`, // needs-native-review: QA round 5
+  reviewWindow: (day) => `Revisamos las propuestas de 1 a 2 semanas después del ${day}, cuando cierran las propuestas.`, // needs-native-review: the review window, 27 Nov 2026
+  lateApplication: (day) => `Las propuestas para este rol cerraron el ${day}. Igual leeremos la suya, y le escribiremos.`, // needs-native-review: QA round 5
   day: dayIn("es"),
 
   confirm: {
@@ -870,9 +870,9 @@ const es: ApplicantMessages = {
     declinedTitle: (v) => `Su propuesta a ${v}`,
     declined: (roles) => `Gracias por proponerse para ocupar ${roles}. Esta vez no podemos decir que sí. Le animamos a explorar misiones, ver otros roles abiertos o volver a proponer la próxima temporada.`, // check: "misión" for quest; needs-native-review: new words, 12 Nov 2026
     invitedTitle: "Nos encantaría conversar con usted",
-    invited: (roles) => `Leímos con cuidado su postulación para ocupar ${roles}, y nos encantaría invitarle al siguiente paso para conocer al equipo. Los detalles están en su correo.`, // check: "postulación" for application; needs-native-review: new words, 12 Nov 2026
-    notInvitedTitle: (v) => `Gracias por postularse a ${v}`,
-    notInvited: (roles) => `Gracias por postularse para ocupar ${roles}. Encontramos a alguien que encaja más de cerca con este rol. Le animamos a explorar misiones, y nos encantaría seguir en contacto.`, // needs-native-review: new words, 16 Nov 2026
+    invited: (roles) => `Leímos con cuidado su propuesta para ocupar ${roles}, y nos encantaría invitarle al siguiente paso para conocer al equipo. Los detalles están en su correo.`, // check: "propuesta" for application; needs-native-review: new words, 12 Nov 2026
+    notInvitedTitle: (v) => `Gracias por su propuesta a ${v}`,
+    notInvited: (roles) => `Gracias por su propuesta para ocupar ${roles}. Encontramos a alguien que encaja más de cerca con este rol. Le animamos a explorar misiones, y nos encantaría seguir en contacto.`, // needs-native-review: new words, 16 Nov 2026
     referencesTitle: "Lo que sigue: sus referencias", // needs-native-review: the voice pass, 27 Nov 2026
     references: (roles) => `Está en nuestra lista corta para ${roles}, y lo que sigue son sus referencias. Agregue a personas vinculadas con este trabajo, idealmente personas que podrían ser aliadas o socias de la aldea. De cada una necesitamos su correo, y además un número de WhatsApp, un teléfono de EE. UU. o un número de Signal. Agréguelas en su página, y avíseles que nos pondremos en contacto.`, // needs-native-review: the voice pass, 27 Nov 2026
   },
@@ -880,7 +880,7 @@ const es: ApplicantMessages = {
   // needs-native-review: the invitation and the not-invited letter
   invite: {
     subject: (v) => `Una invitación a conversar con ${v}`,
-    headline: (roles) => `Gracias por postularse para ocupar ${roles}. Leímos su postulación con cuidado, y nos encantaría invitarle a reservar horarios para las conversaciones.`, // needs-native-review: new words, 12 Nov 2026
+    headline: (roles) => `Gracias por su propuesta para ocupar ${roles}. Leímos su propuesta con cuidado, y nos encantaría invitarle a reservar horarios para las conversaciones.`, // needs-native-review: new words, 12 Nov 2026
     conversationsIntro: "Sus conversaciones, en orden:",
     conversation: (role) => `- Una conversación con ${role}`,
     finalConversation: (role) => `- Una conversación final con ${role}`,
@@ -906,29 +906,29 @@ const es: ApplicantMessages = {
     inviteAfter: (anchor) => `En el camino agrega sus referencias y sigue mejorando su propuesta. Luego ${anchor ? `el ${anchor}` : "el círculo"} la revisa.`, // needs-native-review: names the anchor circle, 27 Nov 2026
     adoptWho: "Usted. Cree su perfil, y le muestra con qué alinearse antes de empezar.",
     closedNext: "No necesita hacer nada más. Si quiere seguir cerca:",
-    closedAgain: "- Postúlese de nuevo cuando un rol le llame.",
-    closedWho: "Usted, si decide postularse de nuevo.",
+    closedAgain: "- Haga una propuesta de nuevo cuando un rol le llame.",
+    closedWho: "Usted, si decide hacer una propuesta de nuevo.",
   },
 
   notInvited: {
-    subject: (v) => `Gracias por postularse a ${v}`,
-    thanks: (roles, v) => `Gracias por postularse para ocupar ${roles} en ${v}, y por el cuidado que puso en ello.`,
+    subject: (v) => `Gracias por su propuesta a ${v}`,
+    thanks: (roles, v) => `Gracias por su propuesta para ocupar ${roles} en ${v}, y por el cuidado que puso en ello.`,
     matched: "Esta vez no podemos decir que sí. Gracias por su tiempo.", // needs-native-review: ruling 12, 27 Nov 2026
     stayClose: "Nos encantaría seguir en contacto, y hay caminos abiertos para ser parte de la aldea:",
     program: (name, url) => `${name}: ${url}`,
     quest: (url) => `Tome una misión: ${url}`,
     events: (url) => `Venga a un evento: ${url}`,
-    nextSeason: (name, day, url) => `Nuestros roles se abren de nuevo cada temporada. ${name ? `${name} empieza` : "La próxima temporada empieza"} el ${day}, y puede postularse de nuevo: ${url}`, // needs-native-review: ruling 12, 27 Nov 2026
+    nextSeason: (name, day, url) => `Nuestros roles se abren de nuevo cada temporada. ${name ? `${name} empieza` : "La próxima temporada empieza"} el ${day}, y puede hacer una propuesta de nuevo: ${url}`, // needs-native-review: ruling 12, 27 Nov 2026
     closing: "Esperamos conocerle pronto.",
   },
 
   // needs-native-review: the closed letter, new words, 15 Nov 2026
   closed: {
-    subject: (v) => `Su postulación a ${v}`,
-    thanks: (roles, v) => `Gracias por postularse para ocupar ${roles} en ${v}.`,
-    closed: "No pudimos responder a su postulación a tiempo, así que la cerramos. Gracias por su tiempo y su cuidado.",
+    subject: (v) => `Su propuesta a ${v}`,
+    thanks: (roles, v) => `Gracias por su propuesta para ocupar ${roles} en ${v}.`,
+    closed: "No pudimos responder a su propuesta a tiempo, así que la cerramos. Gracias por su tiempo y su cuidado.",
     quest: (url) => `- Tome una misión: ${url}`,
-    page: (link) => `La página de su postulación: ${link}`,
+    page: (link) => `La página de su propuesta: ${link}`,
     signed: (team) => `Con cariño,\nEl equipo de ${team}`,
   },
 
@@ -985,8 +985,8 @@ const es: ApplicantMessages = {
   // needs-native-review: the whole status block below
   status: {
     heading: "Dónde está su propuesta",
-    headingApplication: "Dónde está su postulación",
-    kicker: "Su postulación",
+    headingApplication: "Dónde está su propuesta",
+    kicker: "Su propuesta",
     missing: "Ese enlace no corresponde a ninguna propuesta. Revise el enlace de su correo.",
     nextLabel: "Lo que sigue",
     by: (day) => `Para el ${day}`,
@@ -1023,15 +1023,15 @@ const es: ApplicantMessages = {
       adoptedAccount: "Inicie sesión para ver sus roles.", // needs-native-review: QA round 5
       withdrawn: "No hace falta nada más. Usted retiró esta propuesta.",
       declined: "No hace falta nada más de su parte. Ya respondimos.",
-      review: "Nos toca a nosotros: leemos su postulación con cuidado, y luego le invitamos a las conversaciones o le escribimos para darle las gracias.",
+      review: "Nos toca a nosotros: leemos su propuesta con cuidado, y luego le invitamos a las conversaciones o le escribimos para darle las gracias.",
       decision: "Nos toca a nosotros: el círculo lo considera todo y decide por consentimiento. Le escribimos con su respuesta.",
       notInvited: "No hace falta nada más de su parte. Ya le escribimos.",
-      closed: "No hace falta nada más de su parte. Esta postulación está cerrada.", // needs-native-review: new words, 15 Nov 2026
+      closed: "No hace falta nada más de su parte. Esta propuesta está cerrada.", // needs-native-review: new words, 15 Nov 2026
     },
     // needs-native-review: the closed card and the new-invitation door, new words, 15 Nov 2026
     closed: {
       step: "Cerrada",
-      heading: "Esta postulación está cerrada",
+      heading: "Esta propuesta está cerrada",
       line: "No pudimos responderla a tiempo. Gracias por su tiempo y su interés. Le invitamos a explorar:",
       quests: "Explorar misiones",
       roles: "Ver los roles abiertos",
@@ -1044,13 +1044,13 @@ const es: ApplicantMessages = {
       failed: "No se pudo enviar. Inténtelo de nuevo.",
     },
     notInvited: {
-      heading: "Gracias por postularse",
+      heading: "Gracias por su propuesta",
       line: "Esta vez no podemos decir que sí. Gracias por su tiempo y por el cuidado que puso. Nos encantaría que siga cerca:", // needs-native-review: ruling 12, 27 Nov 2026
       program: (name) => name,
       quests: "Tome una misión",
       events: "Venga a un evento",
       roles: "Ver los roles", // needs-native-review: ruling 12, 27 Nov 2026
-      nextSeason: (name, day) => `Nuestros roles se abren de nuevo cada temporada. ${name ? `${name} empieza` : "La próxima temporada empieza"} el ${day}, y puede postularse de nuevo.`, // needs-native-review: ruling 12, 27 Nov 2026
+      nextSeason: (name, day) => `Nuestros roles se abren de nuevo cada temporada. ${name ? `${name} empieza` : "La próxima temporada empieza"} el ${day}, y puede hacer una propuesta de nuevo.`, // needs-native-review: ruling 12, 27 Nov 2026
     },
     booking: {
       label: "Cómo se agendan las conversaciones",
@@ -1136,7 +1136,7 @@ const es: ApplicantMessages = {
       heading: "Sus referencias",
       line: "Está en nuestra lista corta. Agregue a las personas vinculadas con este trabajo que le conocen, idealmente personas que también podrían ser aliadas o socias de la aldea.",
       lineFirstRole: "Este es su primer rol de largo plazo con nosotros, así que pedimos referencias. Agregue a las personas vinculadas con este trabajo que le conocen, idealmente personas que también podrían ser aliadas o socias de la aldea.",
-      privacy: "Solo las personas que revisan su postulación, y quien da seguimiento a cada referencia, leen estos datos. Ninguna IA los lee. Se borran con su postulación.",
+      privacy: "Solo las personas que revisan su propuesta, y quien da seguimiento a cada referencia, leen estos datos. Ninguna IA los lee. Se borran con su propuesta.",
       name: "Su nombre",
       contact: "Cómo contactarla",
       contactHint: "Un correo electrónico o un número de teléfono.",
@@ -1189,7 +1189,7 @@ const es: ApplicantMessages = {
       failed: "No se guardó. Inténtelo de nuevo.", // needs-native-review: QA round 5
       commitment: "Dedicación", // needs-native-review: QA round 5
     },
-    closedLink: "Esta postulación está cerrada, y sus datos se eliminaron. Puede postularse de nuevo cuando quiera.", // needs-native-review: QA round 5
+    closedLink: "Esta propuesta está cerrada, y sus datos se eliminaron. Puede hacer una propuesta de nuevo cuando quiera.", // needs-native-review: QA round 5
     adoptedLine: {
       account: "El círculo dijo que sí. Nos encantaría tenerle en el equipo. Inicie sesión para ver sus roles.", // needs-native-review: QA round 5
       invite: "El círculo dijo que sí. Nos encantaría tenerle en el equipo. Su invitación para crear su cuenta está en su correo.", // needs-native-review: QA round 5
@@ -1202,8 +1202,8 @@ const es: ApplicantMessages = {
     },
     withdraw: {
       step: "Retirada", // needs-native-review: QA round 4, 27 Nov 2026
-      button: "Retirar mi postulación",
-      ask: "¿La retira? Esto cierra su postulación, y puede postularse de nuevo cuando quiera.",
+      button: "Retirar mi propuesta",
+      ask: "¿La retira? Esto cierra su propuesta, y puede hacer una propuesta de nuevo cuando quiera.",
       yes: "Sí, retirarla",
       keep: "Mantenerla",
       failed: "No se pudo. Inténtelo de nuevo.",
@@ -1238,7 +1238,7 @@ export interface ApplicantStepWords {
 
 export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey, ApplicantStepWords>> = {
   en: {
-    received: { name: "Received", when: () => "Your application reaches us the moment you confirm your address." },
+    received: { name: "Received", when: () => "Your proposal reaches us the moment you confirm your address." },
     review: { name: "Our review", when: (moons) => moons === null ? "Once our founding team is in place, we invite you to book conversation times or write to thank you." : `Within ${moons === 1 ? "one moon cycle" : `${moons} moon cycles`}, we invite you to book conversation times or write to thank you.` },
     invitation: { name: "Invitation", when: () => "An invitation by email lists the conversations in order, with how long each one is." },
     conversations: { name: "Conversations", when: () => "One after another with the roles you would work beside, usually within two weeks of the invitation." },
@@ -1247,7 +1247,7 @@ export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey,
   },
   // needs-native-review
   es: {
-    received: { name: "Recibida", when: () => "Su postulación nos llega en cuanto confirma su correo." },
+    received: { name: "Recibida", when: () => "Su propuesta nos llega en cuanto confirma su correo." },
     review: { name: "Nuestra revisión", when: (moons) => moons === null ? "Cuando nuestro equipo fundador esté completo, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias." : `Dentro de ${moons === 1 ? "un ciclo lunar" : `${moons} ciclos lunares`}, le invitamos a reservar horarios para las conversaciones o le escribimos para darle las gracias.` }, // needs-native-review: new words, 24 Nov 2026
     invitation: { name: "Invitación", when: () => "Una invitación por correo enumera las conversaciones en orden, con la duración de cada una." },
     conversations: { name: "Conversaciones", when: () => "Una tras otra con los roles con los que trabajaría, por lo general dentro de las dos semanas siguientes a la invitación." },
@@ -1269,8 +1269,8 @@ export const wordsIn = (lang: ApplicantLanguage | null | undefined): ApplicantMe
 
 /** "Below" said from the applicant's profile, where the form and the button are on the application's own page. */
 const ON_PAGE: Record<ApplicantLanguage, [RegExp, string]> = {
-  en: [/\bbelow\b/g, "on your application's page"],
-  es: [/\babajo\b/g, "en la página de su postulación"],
+  en: [/\bbelow\b/g, "on your proposal's page"],
+  es: [/\babajo\b/g, "en la página de su propuesta"],
 };
 
 /**
