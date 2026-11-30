@@ -1,7 +1,7 @@
 /**
  * WHAT THE STORE HANDS THE SHELL (gardenMount/placeKit.ts, RELEASE-1 "Release 2"), loaded only when the Store opens:
  *
- *   View   draws one of the Store's own pages (place.ts names them): Now
+ *   View   draws one of the Store's own pages (place.ts names them): Now, The record, Capital plans
  *   Rail   This moon and Needs you, on the work's left (design/STORE.md 2.3, 2.5)
  *
  * The Store has no `Dock` yet: Now moves nothing, so it has no main act for the thumb. Today `frame.tsx` hands the
@@ -15,6 +15,7 @@ import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
 import { StoreFrame } from "./frame";
+import CapitalPlansView from "./CapitalPlansView";
 import NowView from "./NowView";
 import PayView from "./PayView";
 import PersonView from "./PersonView";
@@ -31,7 +32,7 @@ export function View({ view, token, params, onOpenView }: PlaceViewProps) {
   const v = storeView(view);
   return (
     <StoreFrame rail={<Rail onOpenView={onOpenView} />}>
-      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : <NowView token={token} onOpenView={onOpenView} />}
+      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "plans" ? <CapitalPlansView token={token} /> : <NowView token={token} onOpenView={onOpenView} />}
     </StoreFrame>
   );
 }

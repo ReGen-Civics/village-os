@@ -108,6 +108,8 @@ describe("the outside pages", () => {
     for (const a of ADMIN_ACTS) {
       if (!a.path || a.path.startsWith("/api/")) continue;
       let path = a.path.replace(/[?#].*$/, "");
+      // A garden address (`/admin?place=<place>&view=<view>`) is its own place's view: it is home when it names its own place.
+      if (path === "/admin" && new URLSearchParams(a.path.split("?")[1] ?? "").get("place") === a.place) continue;
       path = redirects.get(path) ?? path;
       if (NOT_MOUNTED[path]) continue;
       // A home is a page drawn inside its place, or a door to it in its place's row.
