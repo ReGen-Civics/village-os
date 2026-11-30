@@ -111,6 +111,17 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
     for (const place of g.places) expect(reach.includes(place) || place === "gate", place).toBe(true);
   });
 
+  it("Q12 (Rye, 30 Nov 2026: \"Go with the rest of your suggestions\"): each holder of the placing and people powers sees the Fire, its door Today", () => {
+    for (const power of ["org.seat", "power.assign", "operator.accounts", "intake.moderate", "org.decide", "operator.config"]) {
+      const g = gardenFor("member", onRung({ roleCapabilities: [power] }), false, true);
+      expect(g.places, power).toContain("fire");
+      expect(g.doors.fire, power).toBe("/admin?place=fire&view=today");
+    }
+    // A key outside them does not open it, and an agent account holding them never does.
+    expect(gardenFor("member", onRung({ roleCapabilities: ["cash.pay"] }), false, true).places).not.toContain("fire");
+    expect(gardenFor("member", onRung({ roleCapabilities: ["org.seat", "intake.moderate"] }), false, true, { agent: true, welcoming: false }).places).toEqual([]);
+  });
+
   it("AGENTS NEVER: an agent account seated in a role, or one of the welcoming role's people, gets no garden", () => {
     for (const who of [{ agent: true, welcoming: false }, { agent: true, welcoming: true }]) {
       expect(gardenFor("member", onRung({ roleCapabilities: ["intake.moderate", "cash.pay"] }), false, true, who)).toEqual({ on: true, member: false, places: [], doors: {} });

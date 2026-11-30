@@ -22,4 +22,11 @@ export interface PlaceOpening {
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
   gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=coming-in" },
+  // THE FIRE, for the holders of the placing and people powers, each seeing only their own rows (Rye, 30 Nov 2026,
+  // answering the regroup's 13 questions: "Go with the rest of your suggestions", which took the inventory's Q12). The
+  // placing power (`org.seat`) and the people powers (`power.assign`, `operator.accounts`, `intake.moderate`), and the
+  // two that decided review work in the Hall before it moved here (`org.decide`, `operator.config`), so nobody who
+  // reached that work loses it. Its door is Today, read from the review list's one read, which answers each person
+  // only the rows they may decide (server/routes/reviewInbox.ts).
+  fire: { powers: ["org.seat", "power.assign", "operator.accounts", "intake.moderate", "org.decide", "operator.config"], door: "/admin?place=fire&view=today" },
 };

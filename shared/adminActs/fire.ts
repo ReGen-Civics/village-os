@@ -1,12 +1,122 @@
 /**
- * THE FIRE: today. What needs a person now, and the switches Home keeps on this device.
+ * THE FIRE: where you decide. The review list and what is decided from it (moved from the Hall in 6B, ids unchanged),
+ * then today: what needs a person now, and the switches Home keeps on this device.
  *
- * Nothing here writes to the server: Home reads lists the other places own, and its switches live in the browser
- * (client/src/components/admin/HomeBase.tsx, AdminFeel.tsx). So every row is a read.
+ * Today's rows write nothing to the server: Home reads lists the other places own, and its switches live in the browser
+ * (client/src/components/admin/HomeBase.tsx, AdminFeel.tsx).
  */
-import { inPlace } from "./types";
+import { POST, PUT, list, long, inPlace } from "./types";
+
+const REVIEW = "/admin/review";
+const CHANGES = "/admin/proposals";
 
 export const FIRE_ACTS = inPlace("fire", [
+  // ── The review list, the connector's changes, and what is decided here (6B; Rye, 29 Nov 2026: "the Fire weaves in
+  // everything that's in the Hall right now"; and, 30 Nov, "Go with the rest of your suggestions", which took the
+  // inventory's Q11 and Q12: publishing an org chart draft is the Fire's act, drafting stays in the Hall, and the Fire
+  // opens to the holders of the placing and people powers, each seeing only their own rows). Ids unchanged: an id is an
+  // address (shared/adminActs/frozenIds.ts).
+  {
+    id: "hall.review.waiting", parity: ["B2"], path: REVIEW, power: "signed-in",
+    title: "Review: what is waiting",
+    help: "Every queue as one list: what waits on you to decide, oldest first.",
+    synonyms: ["review", "waiting", "queue", "inbox", "decide", "to review"],
+  },
+  {
+    id: "hall.review.held", parity: ["B5"], path: REVIEW, power: "admin",
+    title: "Review: what is held",
+    help: "Changes held back from going live until somebody releases or clears them.",
+    synonyms: ["held", "on hold", "held changes", "paused changes"],
+  },
+  {
+    id: "hall.review.decided", parity: ["B6", "B8"], path: REVIEW, power: "admin",
+    title: "Review: what was decided",
+    help: "What was accepted or put aside, and by whom.",
+    synonyms: ["decided", "history", "accepted", "put aside", "past decisions"],
+  },
+  {
+    id: "hall.review.find", parity: ["B1"], path: REVIEW, power: "signed-in",
+    title: "Find a review item by its code",
+    help: "Type a code such as B-71 or B-71.2 to open that batch or that one change.",
+    synonyms: ["find by code", "code", "batch code", "change code", "look up"],
+  },
+  {
+    id: "hall.changes.accept", parity: ["B3", "B7"], path: CHANGES, power: "admin",
+    title: "Accept proposed changes",
+    help: "Accept the changes you selected. Each one runs through its own page's door as you.",
+    synonyms: ["accept", "approve changes", "bulk accept", "agent proposals", "connector changes"],
+    route: POST("/api/admin/proposals/accept"),
+    fields: [list("items", "The changes to accept")],
+  },
+  {
+    id: "hall.changes.discard", parity: ["B3", "B7"], path: CHANGES, power: "admin",
+    title: "Put proposed changes aside",
+    help: "Put aside the changes you selected. Nothing live moves.",
+    synonyms: ["discard", "reject changes", "put aside", "dismiss"],
+    route: POST("/api/admin/proposals/discard"),
+    fields: [list("ids", "The changes to put aside")],
+  },
+  {
+    id: "hall.changes.edit", parity: ["B3", "B7"], path: CHANGES, power: "admin",
+    title: "Edit a proposed change before accepting it",
+    help: "Change the proposed words in place. The difference is kept so the next proposal learns from it.",
+    synonyms: ["edit proposal", "tweak", "change the text", "draft"],
+    route: PUT("/api/admin/proposals/:id/draft"),
+    fields: [long("body", "The change as you want it")],
+  },
+  {
+    id: "hall.changes.put-back", parity: ["B3", "B7"], path: CHANGES, power: "admin",
+    title: "Put a decided change back to waiting",
+    help: "Return a change that was put aside or failed to the waiting list.",
+    synonyms: ["put back", "reopen", "undo discard", "restore proposal"],
+    route: POST("/api/admin/proposals/:id/put-back"),
+  },
+  {
+    id: "hall.changes.release-held", parity: ["B5"], path: REVIEW, power: "admin",
+    title: "Release a held change",
+    help: "Let a held change go ahead.",
+    synonyms: ["release", "unhold", "let through"],
+    route: POST("/api/admin/proposals/held/:id/release"),
+  },
+  {
+    id: "hall.changes.clear-held", parity: ["B5"], path: REVIEW, power: "admin",
+    title: "Clear a held change",
+    help: "Drop a held change without applying it.",
+    synonyms: ["clear held", "drop held", "remove held"],
+    route: POST("/api/admin/proposals/held/:id/clear"),
+  },
+  {
+    id: "hall.org-drafts.publish", parity: ["B4"], path: REVIEW, power: "admin", holder: "org.decide",
+    title: "Publish an org chart draft",
+    help: "Put a drafted change to circles and roles straight onto the chart.",
+    synonyms: ["publish draft", "org draft", "chart draft", "apply draft"],
+    route: POST("/api/admin/org/drafts/:id/publish"),
+  },
+  {
+    id: "hall.structure.accept", parity: ["H4"], path: "/review", power: "intake.moderate",
+    title: "Accept structure changes from a sync",
+    help: "Accept the circles and roles a sync proposed, one batch at a time, after a dry run.",
+    synonyms: ["structure review", "sync", "batch", "circles and roles", "dry run"],
+    route: POST("/api/review/batches/:batchId/structure/accept"),
+    fields: [list("ids", "The changes to accept")],
+    partial: true,
+  },
+  {
+    id: "hall.keys.cosign", parity: ["D14"], path: "/setup-game", power: "admin",
+    title: "Co-sign a production key",
+    help: "Give the second signature a production key waits for. It takes a second admin, signed in as themselves.",
+    synonyms: ["co-sign", "second signature", "production key", "waiting keys", "sign key"],
+    route: POST("/api/admin/planting-requests/:id/cosign"),
+  },
+  {
+    id: "hall.keys.decline", parity: ["D15"], path: "/setup-game", power: "admin",
+    title: "Decline a production key",
+    help: "Refuse a production key that waits for a second signature.",
+    synonyms: ["decline key", "refuse key", "object to key"],
+    route: POST("/api/admin/planting-requests/:id/decline"),
+  },
+
+  // ── Today ───────────────────────────────────────────────────────────────
   {
     id: "fire.today.needs-you", parity: ["A1", "G30", "G31"], tab: "home", power: "admin",
     title: "What needs you now",
