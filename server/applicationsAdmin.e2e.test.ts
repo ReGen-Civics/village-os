@@ -421,12 +421,15 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     const interest = ((await call("GET", "/api/admin/submissions?type=investor-interest", undefined, P.founder.token)).json as any[]).find((s) => String(s.userId) === P.member.id);
     expect(interest, "the member's interest is on the desk").toBeTruthy();
     expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access).toBe(false);
+    // New investor interest is counted for the Store and the Watchtower (the lead, 30 Nov 2026), never for an agent.
+    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { waiting: 1 } });
+    expect((await vitals(P.agent.token))["store.investors"].state).toBe("refused");
     const letIn = await ok("accept", call("PUT", `/api/admin/submissions/${interest.id}/status`, { status: "accepted" }, P.founder.token));
     expect(letIn.json.investor).toMatchObject({ letIn: true, holder: "account" });
     expect((await call("GET", "/api/investor/access", undefined, P.member.token)).json?.access).toBe(true);
     const keys = (await ok("keys", call("GET", "/api/admin/investor-access", undefined, P.founder.token))).json.keys as any[];
     expect(keys).toHaveLength(1);
-    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { holders: 1 } });
+    expect((await vitals(P.founder.token))["store.investors"]).toMatchObject({ state: "known", fact: { holders: 1, waiting: 0 } });
     // The agent account, admin title and all, reads no investor's answer or key and closes none.
     for (const r of ["/api/admin/submissions?type=investor-interest", "/api/admin/submissions?type=resident", "/api/admin/submissions?type=work-with-us", "/api/admin/investor-access"]) {
       expect((await call("GET", r, undefined, P.agent.token)).json?.error, `agent GET ${r}`).toBe("agent_account");

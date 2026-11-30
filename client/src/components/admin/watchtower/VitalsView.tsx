@@ -174,10 +174,14 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
         };
       }
       case "store.investors": {
-        const n = (v as ClientVital<"store.investors"> & { state: "known" }).fact.holders;
+        const { holders: n, waiting } = (v as ClientVital<"store.investors"> & { state: "known" }).fact;
         return {
           value: <Plural context="the Sun Watchtower, investors: how many hold a key" value={n} one="# holds a key" other="# hold a key" />,
-          line: <Trans context="the Sun Watchtower, investors: its line">To the investor page. New interest is not counted here.</Trans>,
+          line: waiting > 0 ? (
+            <Plural context="the Sun Watchtower, investors: how many investor answers wait for a decision" value={waiting} one="# investor waits for an answer." other="# investors wait for an answer." />
+          ) : (
+            <Trans context="the Sun Watchtower, investors: its line when no investor answer waits">To the investor page. No new interest waits.</Trans>
+          ),
         };
       }
       case "tower.mail":
