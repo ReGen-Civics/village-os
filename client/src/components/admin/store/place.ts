@@ -1,6 +1,7 @@
 /**
  * THE STORE'S OWN PAGES, declared to the garden (gardenMount/placeKit.ts, RELEASE-1 "Release 2"). Read at once by the
- * shell: no React, no data. Each view's address is `/admin?place=store&view=<view>`; the door opens Now.
+ * shell: no React, no data. Each view's address is `/admin?place=store&view=<view>`; the door opens the command centre
+ * (`now`, the address it always had), and the three panels that were Now are `books`.
  *
  * Budgets and Mint join the views when their steps land (design/STORE.md 5.3). Until then every old tab
  * stays behind "More rooms", and no `serves` is named: Now replaces no old tab whole.
@@ -13,7 +14,8 @@ import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 
 export const PLACE: PlaceMeta = {
   views: [
-    { key: "now", label: msg({ message: "Now", context: "the Store, a page: what the village holds, owes and has promised" }) },
+    { key: "now", label: msg({ message: "Command centre", context: "the Store, a page: its vitals, what needs you, money in and out, its rooms" }) },
+    { key: "books", label: msg({ message: "Held, owed, promised", context: "the Store, a page: what the village holds, owes and has promised" }) },
     { key: "record", label: msg({ message: "The record", context: "the Store, a page: what moved, by whom and when" }) },
     { key: "plans", label: msg({ message: "Capital plans", context: "the Store, a page: links to the village's own planning documents" }) },
     // Opened by address only: one person's money (`&id=<userId>`), from Find a person or a record row.
@@ -26,8 +28,8 @@ export const PLACE: PlaceMeta = {
 };
 
 /** The Store's view keys, as the address names them. */
-export type StoreView = "now" | "record" | "person" | "pay" | "plans";
+export type StoreView = "now" | "books" | "record" | "person" | "pay" | "plans";
 
 export function storeView(view: string): StoreView {
-  return view === "record" || view === "person" || view === "pay" || view === "plans" ? view : "now";
+  return view === "books" || view === "record" || view === "person" || view === "pay" || view === "plans" ? view : "now";
 }
