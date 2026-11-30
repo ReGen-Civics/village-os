@@ -87,6 +87,8 @@ export interface LeadApprovalRecord {
   summary?: string;
   /** One key per write: derived from the spent confirm token. */
   writeKey: string;
+  /** Who pressed Yes in the app, and when, when the write waited for it (shared/agentWriteConfirm.ts). */
+  confirmed?: { userId: string; at: string };
 }
 
 /** The outbox writer, a seam so a test can make the memory side fail. */
@@ -102,8 +104,14 @@ export const queueToMemory = (pool: Pool): QueueRecord => (key, payload) =>
  * person approved anything. Every line this file writes says "the agent says X approved", never "approved by X".
  * The lasting fix is a person confirming the change in the app; until then the record must not read as verified.
  */
+/** The words a record carries once the holder pressed Yes in the app, read back by `recentApprovedWrites`. */
+export const CONFIRMED_IN_APP_MARK = "confirmed it in the app at";
+
 export const AGENT_SAYS = {
   audit: (what: string, by: string, note: string) => `${what}. The agent says ${by} approved it: "${note}". No person confirmed this in the app`,
+  /** The same, once the holder pressed Yes in the app (shared/agentWriteConfirm.ts): the press is a fact, the approval still the agent's statement. */
+  confirmed: (what: string, by: string, note: string, holderId: string, at: string) =>
+    `${what}. The agent says ${by} approved it: "${note}". The person who holds the agent (${holderId}) ${CONFIRMED_IN_APP_MARK} ${at}`,
   notice: (act: string, role: string, by: string) => `Our agent ${act} in ${role}. It says ${by} approved`,
   refused: (what: string) => `${what}: the admin path refused it, so nothing was written`,
 } as const;
@@ -128,7 +136,7 @@ export async function recordLeadApproval(
   // The approval can name people, so the line is admin-audience, and it names the agent as the actor.
   await recordEvent(deps.pool, {
     kind: "audit",
-    text: `connector (${deps.tokenPrefix}...): ${AGENT_SAYS.audit(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000))}${a.summary ? `. Summary given: "${a.summary.slice(0, 400)}"` : ""}`,
+    text: `connector (${deps.tokenPrefix}...): ${a.confirmed ? AGENT_SAYS.confirmed(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${subject.what}${where}`, a.approvedBy, a.approvalNote.slice(0, 1000))}${a.summary ? `. Summary given: "${a.summary.slice(0, 400)}"` : ""}`,
     actorUserId: deps.agentUserId,
     actorKind: "agent",
     entityType: APPROVAL_EVENT_ENTITY,
@@ -202,8 +210,10 @@ export interface ApprovedWriteItem {
   at: string;
   what: string;
   target: string | null;
-  /** Who the AGENT says approved it, in its own words. Never verified: no person confirmed it in the app. */
+  /** Who the AGENT says approved it, in its own words: its statement, never verified by itself. */
   approvedBy: string | null;
+  /** Whether the person who holds the agent pressed Yes in the app for this write (shared/agentWriteConfirm.ts). */
+  confirmedInApp: boolean;
   approvalNote: string | null;
   /** The event's own line, for a write whose memory record is gone or was never queued. */
   text: string;
@@ -236,6 +246,7 @@ export async function recentApprovedWrites(pool: Pool, limit = 50): Promise<Appr
       approvedBy: p?.approvedBy ?? null,
       approvalNote: p?.approvalNote ?? null,
       text: e.text,
+      confirmedInApp: e.text.includes(CONFIRMED_IN_APP_MARK),
       memory,
       memoryError: row?.lastError ?? null,
     };

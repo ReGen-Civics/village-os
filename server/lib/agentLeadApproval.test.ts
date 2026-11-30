@@ -7,6 +7,7 @@
  *   facts     a veto seat read from the real tables refuses, a plain seat passes (database)
  *   record    the audit event is stored, admin-audience, naming the approver and quoting the approval (database)
  */
+import { fakePersonYes } from "../db/personYesFixture";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "mysql2/promise";
 import { handleMcpMessage, MCP_TOOLS, type RouteAnswer, type ToolContext } from "./agentMcp";
@@ -55,6 +56,8 @@ function agent(opts: { on: boolean; seat?: Partial<LeadSeatFacts> }) {
     },
     adminPaths: async () => LIST,
     recordAction: async () => {},
+    // The holder presses Yes as soon as they are asked (server/db/personYesFixture.ts), so these flows walk as before.
+    personYes: fakePersonYes("yes").personYes,
     leadApproved: {
       on: async () => opts.on,
       seat: async () => ({ found: true, roleId: "r-gardener", isExample: false, capabilities: ["quest.consent"], grantsAdmin: false, seatingUserId: "u-ana", ...opts.seat }),
@@ -116,6 +119,23 @@ describe("admin_request under the lead-approved writes", () => {
     expect(a.recorded).toHaveLength(1);
     expect(a.recorded[0]).toMatchObject({ kind: "seat", roleId: "r-gardener", approvedBy: "The lead", approvalNote: "Yes, seat Ana as Gardener from today." });
     expect(String(a.recorded[0].writeKey)).toMatch(/^[0-9a-f]{24}$/);
+  });
+
+  it("waits for the holder's yes in the app before it seats anybody, and says who pressed it in the record", async () => {
+    const a = agent({ on: true });
+    const yes = fakePersonYes("waiting", "agent-1");
+    a.ctx.personYes = yes.personYes;
+    const first = await ask(call(SEAT), a.ctx);
+    const token = first.result.structuredContent.confirmToken;
+    expect(yes.rows[0]!.asked.kind).toBe("lead_approved");
+    const early = await ask(call({ ...SEAT, confirmToken: token }), a.ctx);
+    expect(early.result.structuredContent.detail.code).toBe("person_yes_waiting");
+    expect(a.routes).toEqual([]);
+    expect(a.recorded).toEqual([]);
+    yes.press(yes.rows[0]!.id, true);
+    const second = await ask(call({ ...SEAT, confirmToken: token }), a.ctx);
+    expect(second.result.structuredContent.written).toBe(true);
+    expect(a.recorded[0]).toMatchObject({ confirmed: { userId: "agent-1" } });
   });
 
   it("refuses a seating with no approval, calling no route and recording nothing", async () => {
@@ -429,6 +449,12 @@ describe.skipIf(!configured)("the seat's facts and the record, on the real table
     expect(seated).toMatchObject({ memory: "waiting", what: "Seated a member in a role", target: "r-tend", approvedBy: "The lead" });
     // Newest first.
     expect(list[0].writeKey).toBe(rec.writeKey);
+    // Neither was pressed in the app, so neither says a person confirmed it.
+    expect(list.every((w) => w.confirmedInApp === false)).toBe(true);
+    // One the holder pressed Yes for says so, from the record's own line.
+    const pressed = { ...rec, writeKey: "aaaabbbbccccddddeeeeffff", confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" } };
+    await recordLeadApproval(deps, pressed);
+    expect((await recentApprovedWrites(pool)).find((w) => w.writeKey === pressed.writeKey)?.confirmedInApp).toBe(true);
   });
 });
 
