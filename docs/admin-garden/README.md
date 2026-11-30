@@ -17,6 +17,7 @@
      - **Still to build:** every other total the garden knows also stands in the Watchtower, each linking to its building. The Gate's board is the first home of the applicant total, and the Watchtower is the second. Nowhere else.
   4. On the applicant guard when an account's agent flag cannot be read: "Let it through". The guard stays as it is: it steps aside. Do not change it.
   5. On the Gate's cards (this answers section 8's questions 6 to 8): "Anyone who can see those cards can give an up or down vote on it to help prioritize how we go through them. This is simply a sorting mechanism where cards are ranked by vote. and I should be able to add a comment directly on the card there to add a comment box (where again, all comment boxes should have the ability to voice dictate). And these cards can have a tag saying what part of the process they're in and a separate kanban view to show all cards and where they're at in the process." **This is the next large piece: see 6C2.**
+  6. On who runs next week: "Instead give it all your lessons on how to be a coordinator and this session getting this prompt would be the coordinator and it would then spin up it's working sessions under it for smaller things or entirety new session to own larger contexts". So the session that reads this file is the coordinator (section 2), and the lessons are in `docs/COORDINATOR.md`.
 
 Words in "quotes" attributed to Rye are his exact words. Anything called a proposal or a reading is the previous overseer's and may be improved, but never against his words.
 
@@ -48,8 +49,14 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
 
 ## 2. Who decides, and how work reaches main
 
-- **You never merge to `main`, never push to `main`, never edit `.github/workflows/ci.yml`, and never touch production or any remote database.** A session called the coordinator, on the founder's computer, lands every pull request through numbered release trains. You cannot message it from the cloud.
-- **So your output is pull requests.** One piece of work, one branch named `wt/<short-name>` cut from `origin/main`, one pull request. Open it as a DRAFT and mark it ready when the piece is done: a draft's CI run creates the jobs and skips them all, so only the run after "ready for review" judges it. A green is all **13 checks** on the pull request: the nine `ci.yml` jobs `CLAUDE.md` names (verify, test 1/6 to 6/6, tests-ran-once, browser-smoke), plus build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL. A branch with no pull request gets no CI run at all. Rye or the coordinator reads the pull request; nothing else carries your context.
+- **You are the coordinator.** Rye, 29 Nov 2026: "this session getting this prompt would be the coordinator and it would then spin up it's working sessions under it for smaller things or entirety new session to own larger contexts". Read `docs/COORDINATOR.md`, the coordinators' handbook, before anything else in this section.
+  - You split the work: subagents for bounded pieces, new sessions (lanes) for whole pieces with their own branch.
+  - You land every piece on `main` through numbered release trains, merging only at a green head.
+  - You release only on Rye's word (handbook section 7).
+  - You never push to `main` directly. You never touch production, a live account, a host variable or any remote database: those acts are Rye's.
+  - You may raise a size gate in `.github/workflows/ci.yml` only by its measured cost, or to a number Rye names, in its own commit.
+  - No other session lands work while you hold this role. The session that coordinated this week, on the founder's computer, has stopped.
+- **Every piece, yours or a lane's, is a pull request.** One piece of work, one branch named `wt/<short-name>` cut from `origin/main`, one pull request. Open it as a DRAFT and mark it ready when the piece is done: a draft's CI run creates the jobs and skips them all, so only the run after "ready for review" judges it. A green is all **13 checks** on the pull request: the nine `ci.yml` jobs `CLAUDE.md` names (verify, test 1/6 to 6/6, tests-ran-once, browser-smoke), plus build, compose (the Docker image smoke), analyze javascript-typescript and CodeQL. A branch with no pull request gets no CI run at all. Rye, and any later coordinator, read the pull request; nothing else carries its context.
 - **What every pull request body carries, so the coordinator can land it without a question:**
   1. the `origin/main` sha it was cut from, and that main was merged in before it was marked ready;
   2. the lines from `pnpm build` then `node scripts/check-dist-budget.mjs` on that merged tree: Admin-only, Members' side, Total, First-page JS, and any route first-view line that moved;
@@ -60,7 +67,7 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
   7. for any change to who may do what, to pay, money or the applicant rules: Rye's exact words, and the pull request stays a draft until he gives them;
   8. a presses table (before and after) and an acts-moved table (id, old place, new place) when an act moved;
   9. the files it shares with another open pull request.
-- **The coordinator lands the work.** It composes trains (a version bump plus the pieces), reads CI, merges at the green head, releases, and closes the piece's pull request. It may add a small fix on top of your piece and will say so in the train's body. Read the train's pull request when yours is merged.
+- **How you land the work** is in the handbook, sections 4 to 7. In short: compose a train (a version bump, then each piece merged with `--no-ff`), measure it, push it, read all 13 checks, merge with `--match-head-commit`, then release on Rye's word. Hold every lane's pull request body to the nine points above before it enters a train.
 - **Push by naming the ref on both sides:** `git push origin refs/heads/wt/<name>:refs/heads/wt/<name>`. A branch cut from `origin/main` can inherit `origin/main` as its upstream, and a bare `git push` would then push to main. Create branches with `--no-track`.
 - **A permission, pay or gate change lands only on Rye's word.** If a piece changes who may do what, build it, hold it in a draft, and say in the body which words of his it rests on. A relay of his words authorizes code, never a write on the live village.
 - **You run on a different Claude account from the sessions that built this** (the village organisation's own). You share nothing with them: no memory, no files, no messages, no budget. If you cannot push a branch to the repository, fork it and open pull requests from the fork, as `CONTRIBUTING.md` describes for an outside contributor.
@@ -108,7 +115,7 @@ Section 6 below changes what the Fire, the Hall and the Gate hold. That is the m
   - first-page JS 677 of 750 KB;
   - the first view of "/ (story pages off)" about 226 of 226 KB, with no spare room.
 
-  Admin code now has room. Keep it lazy anyway, inside its place's own panel chunk: nothing may reach a member's page, and `guard-admin-chunks` refuses an admin import on one. Any gate a piece fills is raised only by its measured cost from `node scripts/check-dist-budget.mjs`, which you state in the pull request; the coordinator makes the raise in its own commit. Never edit `ci.yml` yourself.
+  Admin code now has room. Keep it lazy anyway, inside its place's own panel chunk: nothing may reach a member's page, and `guard-admin-chunks` refuses an admin import on one. Any gate a piece fills is raised only by its measured cost from `node scripts/check-dist-budget.mjs`, which you state in the pull request; as coordinator you make the raise in its own commit (handbook section 5).
 - **Words.** A file that uses `msg` from `@lingui/core/macro` must also import `@lingui/core` as a value, or the build fails ("English message(s) reached the bundle uncompiled"). Spanish lives in fragments under `client/src/locales/es.d/`; Spanish written by a session is marked for review, never called reviewed. Shipped copy passes `node scripts/check-voice.mjs`: no em-dashes or en-dashes, no "rather than" or "not X but Y", no filler.
 - **Generated docs and catalogs are committed by a bot on main.** Do not commit regenerated docs in your branch.
 - **Migrations:** expand, never contract (see `CLAUDE.md`). Name a new one `9999_<name>.sql` in your branch and say so in the pull request; the integrator gives it its real number.
