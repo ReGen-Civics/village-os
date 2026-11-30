@@ -58,7 +58,7 @@ describe("the reviewed status path", () => {
     expect(s.path.map((p) => p.label)).toEqual(["Received", "Our review"]);
     const es = statusView("es", { step: s.step, actsNext: s.actsNext, path: s.path, booking: null, mode: "block", outcome: "declined", reviewFirst: true, notInvited: true });
     expect(es.notInvited).toBe(true);
-    expect(es.heading).toBe("Dónde está su postulación");
+    expect(es.heading).toBe("Dónde está su propuesta");
     expect(es.path.map((p) => p.label)).toEqual(["Recibida", "Nuestra revisión"]);
     expect(es.move).toBe("No hace falta nada más de su parte. Ya le escribimos.");
   });

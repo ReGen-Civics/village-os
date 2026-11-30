@@ -135,8 +135,8 @@ describe("the phone's Apply, visible from the start (the lead, after 1.3.38)", (
     expect(tiles).toBeTruthy();
     expect(inflow.compareDocumentPosition(tiles!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(bar.hidden).toBe(true));
-    expect(within(el).getAllByRole("link", { name: /Apply for this role/ })).toHaveLength(1);
-    expect(within(inflow).getAllByRole("link", { name: /Apply for this role/ })).toHaveLength(1);
+    expect(within(el).getAllByRole("link", { name: /Make a proposal for this role/ })).toHaveLength(1);
+    expect(within(inflow).getAllByRole("link", { name: /Make a proposal for this role/ })).toHaveLength(1);
     // Scrolled on: the act in the flow has gone above the screen, so the bar rides the foot, opaque, and the act in
     // the flow is inert, so one Apply is offered.
     scrolled = 700;
@@ -147,7 +147,7 @@ describe("the phone's Apply, visible from the start (the lead, after 1.3.38)", (
     expect(bar.className).toMatch(/(^|\s)bg-card(\s|$)/);
     expect(bar.className).not.toMatch(/bg-card\/|backdrop-blur/);
     expect(inflow.hasAttribute("inert")).toBe(true);
-    expect(within(bar).getAllByRole("link", { name: /Apply for this role/ })).toHaveLength(1);
+    expect(within(bar).getAllByRole("link", { name: /Make a proposal for this role/ })).toHaveLength(1);
     // Still the card's last child, so the end of the card keeps its controls above the bar's own slot.
     expect(el.lastElementChild).toBe(bar);
     expect(el.querySelector('[data-testid="last-edited"]')).toBeTruthy();

@@ -1,0 +1,274 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application backup email subject"
+msgid "Role proposal backup - {roles}"
+msgstr "Respaldo de propuesta de rol - {roles}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, a coming-soon role added early"
+msgid "An early proposal. This role isn't open yet: we may not get back to you, and the card details may change."
+msgstr "Una propuesta anticipada. Este rol aún no está abierto: puede que no le respondamos, y los detalles de la tarjeta pueden cambiar."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "voice invite"
+msgid "This browser can't play the recording back here. It is still kept, and it goes with your proposal when you tick below. You can save a copy to this device."
+msgstr "Este navegador no puede reproducir la grabación aquí. Sigue guardada, y va con su propuesta cuando marque la casilla de abajo. Puede guardar una copia en este dispositivo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application choose"
+msgid "Choose the role you are proposing for. Each proposal is for one role."
+msgstr "Elija el rol para el que hace su propuesta. Cada propuesta es para un solo rol."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, save and finish later: draft gone"
+msgid "This saved proposal is no longer kept. Save again to start a new link."
+msgstr "Ya no guardamos esta propuesta. Guárdela de nuevo para crear un enlace nuevo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application backup file"
+msgid "Role proposal backup"
+msgstr "Copia de respaldo de la propuesta a un rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application sent"
+msgid "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own."
+msgstr "¿No llega el correo después de unos minutos? Mire en spam o promociones, o corrija la dirección y envíe de nuevo. Una propuesta que nadie confirma se borra sola."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application send"
+msgid "Send my proposal"
+msgstr "Enviar mi propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application confirm"
+msgid "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within {OPEN_CONFIRM_HOURS} hours."
+msgstr "Ese enlace venció o ya se usó. Si ya lo abrió antes, su propuesta ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su propuesta de nuevo y abra el enlace nuevo dentro de {OPEN_CONFIRM_HOURS} horas."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application safety net"
+msgid "Something went wrong sending your proposal. Your answers are still on this page, so keep it open."
+msgstr "Algo salió mal al enviar su propuesta. Sus respuestas siguen en esta página, así que manténgala abierta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application"
+msgid "Opening the proposal"
+msgstr "Abriendo la propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application next"
+msgid "Our review: we read every proposal, and write to you by {by}, with an invitation to the conversations or with our thanks."
+msgstr "Nuestra revisión: leemos cada propuesta y le escribimos antes del {by}, con una invitación a las conversaciones o con nuestro agradecimiento."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "voice invite"
+msgid "Only the people who decide your proposal and the village's admins hear them. We delete them with your proposal, and at the latest 90 days after we decide."
+msgstr "Solo las escuchan las personas que deciden su propuesta y quienes administran la aldea. Las borramos con su propuesta, y a más tardar 90 días después de decidir."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application steps"
+msgid "The {count} steps of your proposal"
+msgstr "Los {count} pasos de su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, save and finish later: too big"
+msgid "This proposal is too long to save. Shorten the longest answer and try again."
+msgstr "Esta propuesta es demasiado larga para guardarla. Acorte la respuesta más larga e inténtelo de nuevo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "start a conversation: a coming-soon role"
+msgid "Not open yet. Choosing it makes this an early proposal."
+msgstr "Aún no está abierto. Elegirlo hace de esta una propuesta temprana."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, the send failed"
+msgid "We couldn't send your proposal. Check your connection and send again: everything you wrote is still here on the page."
+msgstr "No pudimos enviar su propuesta. Revise su conexión y envíela de nuevo: todo lo que escribió sigue aquí en la página."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application check, uploads"
+msgid "Your files and recordings are {size} more than one proposal can carry. Remove a file or a recording to send."
+msgstr "Sus archivos y grabaciones superan en {size} lo que puede llevar una propuesta. Quite un archivo o una grabación para enviarla."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application kept"
+msgid "We have your proposal. Our confirmation email didn't go out, so we'll write to you at {sentTo} soon."
+msgstr "Recibimos su propuesta. Nuestro correo de confirmación no salió, así que le escribiremos pronto a {sentTo}."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application carried over"
+msgid "We filled in what you wrote in your earlier proposal: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh."
+msgstr "Rellenamos lo que escribió en su propuesta anterior: su nombre, su contacto, lo que contó sobre usted, lo que aporta y las palabras de su nota de voz. Cambie lo que quiera. Las respuestas para este rol, su precio, las referencias, el consentimiento y las grabaciones empiezan de cero."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application refusal"
+msgid "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours."
+msgstr "Ese enlace venció o ya se usó. Si ya lo abrió antes, su propuesta ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su propuesta de nuevo y abra el enlace nuevo dentro de 48 horas."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application confirm"
+msgid "Follow your proposal"
+msgstr "Siga su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application review"
+msgid "1 recording, sent with your proposal"
+msgstr "1 grabación, enviada con su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application choose"
+msgid "Make a proposal: {0}"
+msgstr "Haga una propuesta: {0}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application backup email body"
+msgid "Hello,\n\nI tried to send my role proposal on your site and it did not go through. Before sending this email, I will attach the proposal file I downloaded from the page, and any files I meant to upload (a CV, for example).\n\nThank you."
+msgstr "Hola:\n\nIntenté enviar mi propuesta de rol en su sitio y no se envió. Antes de enviar este correo, voy a adjuntar el archivo de la propuesta que descargué de la página y los archivos que quería subir (un CV, por ejemplo).\n\nGracias."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application refusal"
+msgid "Choose the role you are proposing for."
+msgstr "Elija el rol para el que hace su propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application refusal"
+msgid "A role you added isn't open yet, so it can't be part of this proposal. Remove it, and join its waitlist on the roles page."
+msgstr "Un rol que agregó aún no está abierto, así que no puede ser parte de esta propuesta. Quítelo y únase a su lista de espera en la página de roles."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application refusal"
+msgid "This role isn't open yet, so it takes no proposals. Join its waitlist on the roles page to hear when it opens."
+msgstr "Este rol aún no está abierto, así que no recibe propuestas. Únase a su lista de espera en la página de roles para saber cuándo abre."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application confirm"
+msgid "Your proposal is with us now. We read every word, and we write to you by email."
+msgstr "Su propuesta ya está con nosotros. Leemos cada palabra y le escribimos por correo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application confirm"
+msgid "Make a proposal again"
+msgstr "Hacer una propuesta de nuevo"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application confirm"
+msgid "Confirming your proposal"
+msgstr "Confirmando su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "open proposal kept"
+msgid "We have your proposal"
+msgstr "Recibimos su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, roles added to one application"
+msgid "Up to {max} roles in one proposal, in any circle, each with its own commitment, compensation and agreement. The amounts add up: two roles at 50% are compensated like one whole role."
+msgstr "Hasta {max} roles en una propuesta, en cualquier círculo, cada uno con su propio compromiso, compensación y acuerdo. Los montos se suman: dos roles al 50% se compensan como un rol completo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application safety net"
+msgid "Something went wrong sending your proposal. Your answers are safe on this device."
+msgstr "Algo salió mal al enviar su propuesta. Sus respuestas están seguras en este dispositivo."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "voice clip beside an answer"
+msgid "You've recorded {max} clips, the most one proposal holds. Remove one to record another."
+msgstr "Grabaste {max} respuestas, el máximo que admite una propuesta. Quita una para grabar otra."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application"
+msgid "We'll only write to you about this proposal."
+msgstr "Solo le escribiremos sobre esta propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "start a conversation"
+msgid "Fill in the full proposal instead"
+msgstr "Completar la propuesta entera"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application next"
+msgid "Our review: we read every proposal, and write to you with an invitation to the conversations or with our thanks."
+msgstr "Nuestra revisión: leemos cada propuesta y le escribimos con una invitación a las conversaciones o con nuestro agradecimiento."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application sent"
+msgid "Check {sentTo}. We sent a link to confirm it's you. Your proposal reaches us once you open it."
+msgstr "Revise {sentTo}. Le enviamos un enlace para confirmar que es usted. Su propuesta nos llega cuando lo abre."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application safety net"
+msgid "Download my proposal"
+msgstr "Descargar mi propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, opened from a save and finish later link"
+msgid "Your proposal is saved. Pick up where you left off."
+msgstr "Su propuesta está guardada. Siga donde lo dejó."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "application backup file"
+msgid "This file was made on your device because your proposal did not reach us. Email it to us, and attach any files you meant to upload."
+msgstr "Este archivo se creó en su dispositivo porque su propuesta no nos llegó. Envíenoslo por correo y adjunte los archivos que quería subir."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "voice invite"
+msgid "Keep my voice recordings with my proposal. The people who decide it and the village's admins will listen to them."
+msgstr "Guardar mis grabaciones de voz con mi propuesta. Las escucharán las personas que la deciden y quienes administran la aldea."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application review"
+msgid "{n} recordings, sent with your proposal"
+msgstr "{n} grabaciones, enviadas con su propuesta"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application title"
+msgid "Make a proposal: {0}"
+msgstr "Haga una propuesta: {0}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "open proposal sent"
+msgid "Make a proposal for another role too"
+msgstr "Haga también una propuesta para otro rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application choose, later roles note"
+msgid "You are welcome to make a proposal for these now. We are filling the founding team first, so it may be a while before we reply."
+msgstr "Puede hacer una propuesta para estos desde ya. Primero estamos formando el equipo fundador, así que puede pasar un tiempo antes de que le respondamos."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application"
+msgid "Make a proposal for a different role"
+msgstr "Hacer una propuesta para otro rol"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application refusal"
+msgid "One proposal takes up to 3 roles. Remove one, and make a separate proposal for it."
+msgstr "Una propuesta admite hasta 3 roles. Quite uno y haga una propuesta aparte para él."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application value"
+msgid "The village has not set its goals for this season yet. You can still make a proposal: say in each item what it brings."
+msgstr "La aldea aún no ha fijado sus metas para esta temporada. Aún puede hacer una propuesta: diga en cada punto lo que aporta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application know us"
+msgid "We will share how to meet us once you make your proposal."
+msgstr "Le contaremos cómo conocernos una vez que haga su propuesta."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application intro"
+msgid "Before you make a proposal, come and meet us."
+msgstr "Antes de hacer una propuesta, venga a conocernos."
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, add a coming-soon role as an early application"
+msgid "Make an early proposal for {0}"
+msgstr "Haga una propuesta anticipada para {0}"
+
+# needs-native-review: proposal, never application (the lead, 30 Nov 2026)
+msgctxt "founding application, later role note"
+msgid "This role opens after the founding team. You are welcome to make a proposal now. We are filling the founding team first, so it may be a while before we reply."
+msgstr "Este rol abre después del equipo fundador. Puede hacer una propuesta desde ya. Primero estamos formando el equipo fundador, así que puede pasar un tiempo antes de que le respondamos."

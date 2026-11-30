@@ -52,7 +52,7 @@ describe("the applicant's next step on their profile", () => {
     expect(screen.getByText(/Book your final conversation with Visionary/)).toBeTruthy();
     const book = screen.getByRole("link", { name: "Book with Visionary" });
     expect(book.getAttribute("href")).toBe("https://cal.example.test/v");
-    expect(screen.getByRole("link", { name: /Open your application/ }).getAttribute("href")).toBe("/application-status/op-1");
+    expect(screen.getByRole("link", { name: /Open your proposal/ }).getAttribute("href")).toBe("/application-status/op-1");
   });
 
   it("a later step's link never shows early: the final's button waits for the Final conversation", async () => {
@@ -63,7 +63,7 @@ describe("the applicant's next step on their profile", () => {
     expect(document.body.innerHTML).not.toContain("cal.example.test/v");
     // The page's "below" points to the application's page from here.
     expect(document.querySelector("[data-application-next-move]")?.textContent).not.toMatch(/\bbelow\b/);
-    expect(document.querySelector("[data-application-next-move]")?.textContent).toContain("on your application's page");
+    expect(document.querySelector("[data-application-next-move]")?.textContent).toContain("on your proposal's page");
   });
 
   it("draws nothing when no application of theirs waits", async () => {

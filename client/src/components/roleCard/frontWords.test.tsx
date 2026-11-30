@@ -59,7 +59,7 @@ describe("the front's words", () => {
 
   it("gives the stamp its pieces, and the days left only inside the last week", () => {
     const far = applyByParts(i18n, "2026-12-15", "2026-11-24");
-    expect(far && { ...far }).toEqual({ eyebrow: "Apply by", day: "15", month: "Dec", weekday: "Tuesday", line: "Applications close Tue\u00a015\u00a0Dec", label: "Applications close Tuesday 15 December", plain: "Apply by 15 December", daysLeft: 21, soon: null });
+    expect(far && { ...far }).toEqual({ eyebrow: "Propose by", day: "15", month: "Dec", weekday: "Tuesday", line: "Proposals close Tue\u00a015\u00a0Dec", label: "Proposals close Tuesday 15 December", plain: "Make a proposal by 15 December", daysLeft: 21, soon: null });
     expect(applyByParts(i18n, "2026-11-30", "2026-11-24")?.soon).toBe("6 days left");
     expect(applyByParts(i18n, "2026-11-30", "2026-11-23")?.soon).toBe("7 days left");
     expect(applyByParts(i18n, "2026-11-30", "2026-11-22")?.soon).toBeNull();
@@ -129,8 +129,8 @@ describe("the team sheet's front", () => {
     // Plain text in both places now (the team, 26 Nov 2026: "just keep it the text"): no circle, no tilt, no gold band.
     for (const sel of ["[data-apply-stamp]", "[data-apply-ribbon]"]) {
       const el = frame("a").querySelector(sel)!;
-      expect(el.querySelector(".sr-only")?.textContent, sel).toBe("Applications close Monday 30 November. 7 days left.");
-      expect(el.querySelector("[aria-hidden]")?.textContent, sel).toBe("Apply by 30 November");
+      expect(el.querySelector(".sr-only")?.textContent, sel).toBe("Proposals close Monday 30 November. 7 days left.");
+      expect(el.querySelector("[aria-hidden]")?.textContent, sel).toBe("Make a proposal by 30 November");
       expect(el.querySelector("[data-apply-soon]")?.textContent, sel).toBe("7 days left");
       expect(el.outerHTML, sel).not.toMatch(/rotate|rounded-full|bg-dash-gold|border-dash-gold/);
     }

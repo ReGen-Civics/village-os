@@ -16,7 +16,7 @@ export function useApplyWords() {
     t({ message: "Review & submit", context: "founding application step" }),
   ] as const;
   const intro = [
-    t({ message: "Before you apply, come and meet us.", context: "founding application intro" }),
+    t({ message: "Before you make a proposal, come and meet us.", context: "founding application intro" }),
     t({ message: "Who you are, and why this role, now. A few honest lines is enough: the people who decide read every word.", context: "founding application intro" }),
     t({ message: "The value you would bring in your first months, item by item.", context: "founding application intro" }),
     t({ message: "A starting point we agree together.", context: "founding application intro" }),

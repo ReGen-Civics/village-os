@@ -76,7 +76,7 @@ describe("the applicant's six stages", () => {
     const v = statusView("en", served({ sixStages: { ...six("agreement", { open: false, frozen: true, why: "", aim: "", versions: 1 })!, anchorCircle: "Anchor Circle" }, offer: { mayAnswer: true, rows: [{}] } as any }));
     expect(v.tasks?.map((t) => [t.key, t.action, t.href])).toEqual([["terms", "Answer the counter-offer", "#changed-terms"]]);
     expect(sayOnProfile("en", "Book your first conversation with Ops below. It's part of our review.", true)).toBe("Book your first conversation with Ops. It's part of our review.");
-    expect(sayOnProfile("en", "Book your first conversation with Ops below.")).toBe("Book your first conversation with Ops on your application's page.");
+    expect(sayOnProfile("en", "Book your first conversation with Ops below.")).toBe("Book your first conversation with Ops on your proposal's page.");
   });
 
   it("an adopted applicant reads Start as done; a declined one keeps its own answer and the older path", () => {

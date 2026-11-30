@@ -234,14 +234,14 @@ describe("the letters already on main, in the same shape (the lead, 27 Nov 2026)
 
   it("the closed letter: a list of ways to stay close, and who acts next", () => {
     const c = closedLetter({ firstName: "Rowan", village: "V", roleNames: ["Lead Role"], site: "https://v.example.test", team: "Ops", statusLink: null, lang: "en" });
-    expect(c.text).toContain("Next step:\nNothing more to do. If you'd like to stay close:\n- Take a quest: https://v.example.test/quests\n- Apply again whenever a role calls to you.");
-    expect(c.text).toContain("Who acts next:\nYou, if you choose to apply again.");
+    expect(c.text).toContain("Next step:\nNothing more to do. If you'd like to stay close:\n- Take a quest: https://v.example.test/quests\n- Make a proposal again whenever a role calls to you.");
+    expect(c.text).toContain("Who acts next:\nYou, if you choose to make a proposal again.");
     expect(closedLetter({ firstName: null, village: "V", roleNames: [], site: "https://v.example.test", team: "Ops", statusLink: null, lang: "es" }).text).toContain("Quién actúa ahora:");
   });
 
   it("the profile says the page's 'below' as the application's page", () => {
-    expect(sayOnProfile("en", "Book your conversation with Ops below.")).toBe("Book your conversation with Ops on your application's page.");
-    expect(sayOnProfile("es", "Reserve abajo su conversación.")).toBe("Reserve en la página de su postulación su conversación.");
+    expect(sayOnProfile("en", "Book your conversation with Ops below.")).toBe("Book your conversation with Ops on your proposal's page.");
+    expect(sayOnProfile("es", "Reserve abajo su conversación.")).toBe("Reserve en la página de su propuesta su conversación.");
   });
 });
 

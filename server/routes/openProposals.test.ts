@@ -399,10 +399,10 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
   describe("nothing unconfirmed reaches a person", () => {
     it("a proposal is kept unconfirmed and its address gets one essential email with a link, and nothing else", async () => {
       const { id, mail } = await send();
-      expect(mail).toMatchObject({ kind: "essential", origin: "open_proposal.confirm", to: { email: "rowan@example.test", name: "Rowan" }, subject: "Confirm your application to Test Village" });
+      expect(mail).toMatchObject({ kind: "essential", origin: "open_proposal.confirm", to: { email: "rowan@example.test", name: "Rowan" }, subject: "Confirm your proposal to Test Village" });
       // A listed role is applied for (Phase A vocabulary): the email says application.
-      expect(mail.text).toContain("You applied for Gate Keeper in Test Village.");
-      expect(mail.text).toContain("Confirm it's you, and your application reaches us:");
+      expect(mail.text).toContain("You made a proposal for Gate Keeper in Test Village.");
+      expect(mail.text).toContain("Confirm it's you, and your proposal reaches us:");
       expect(mail.text).toContain(`${ORIGIN}/propose-a-role/confirm?token=`);
       expect(state.sent).toHaveLength(1);
       const row = await readOpenProposal(pool, id);
@@ -445,7 +445,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       const r = await call("POST", "/api/open-proposals", proposal({ email: "outage@example.test" }));
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body).toMatchObject({ sent: true, kept: true, email: "outage@example.test", message: OPEN_WORDS.keptNotSent("outage@example.test") });
-      expect(r.body.message).toBe("We have your application. Our confirmation email didn't go out, so we'll write to you at outage@example.test soon.");
+      expect(r.body.message).toBe("We have your proposal. Our confirmation email didn't go out, so we'll write to you at outage@example.test soon.");
       // The status page is offered on screen, since no email carried it.
       expect(r.body.statusPath).toEqual(expect.stringMatching(/^\/application-status\/op-[0-9a-f]+\?token=/));
       expect((await q("SELECT COUNT(*) AS n FROM open_role_proposals"))[0].n).toBe(before + 1);
@@ -524,7 +524,7 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       await retryOwedConfirmations(retryDeps(), new Date());
       const mail = state.sent.find((m) => m.to.email === "later@example.test") as OutgoingEmail;
       expect(mail.idempotencyKey).toMatch(new RegExp(`^open-proposal:${id}:confirm-again:`));
-      expect(mail.text).toContain("We already have your application.");
+      expect(mail.text).toContain("We already have your proposal.");
       expect((await readOpenProposal(pool, id))?.addressUnconfirmed).toMatchObject({ owed: false, sentAt: expect.any(Date) });
       // Sent once: the next hour sends it nothing more.
       state.sent.length = 0;

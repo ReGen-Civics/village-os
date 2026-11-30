@@ -71,7 +71,7 @@ describe("the letter's subject is read from the letter files, never typed twice"
 
   it("types none of them in gateActs.ts", () => {
     const src = readFileSync(path.resolve(__dirname, "gateActs.ts"), "utf8");
-    for (const typed of ["We've picked up your proposal", "Next up:", "Thank you for applying", "An invitation to talk with", "accepted your proposal", "Your proposal is with", "Your proposal to "]) {
+    for (const typed of ["We've picked up your proposal", "Next up:", "Thank you for proposing", "An invitation to talk with", "accepted your proposal", "Your proposal is with", "Your proposal to "]) {
       expect(src, typed).not.toContain(typed);
     }
   });
