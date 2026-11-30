@@ -1,0 +1,153 @@
+/**
+ * THE GATE'S CARDS: PEOPLE'S VOTES AND COMMENTS (Rye, 29 Nov 2026; the contract is shared/gateCards.ts).
+ *
+ *   GET    /api/admin/gate-cards                         every card's order (and totals, for the onboarding team)
+ *   POST   /api/admin/gate-cards/:ref/vote                { vote: "up" | "down" | "none" }
+ *   GET    /api/admin/gate-cards/:ref/comments            the card's comments
+ *   POST   /api/admin/gate-cards/:ref/comments            { body }
+ *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
+ *
+ * WHO: the board's own reader rule, the desk's (`GET /api/admin/open-proposals`): a person holding the onboarding role
+ * now, or anyone `intake.moderate` lets read the desk. "Anyone who can see those cards can give an up or down vote".
+ * The applicant doors' guard runs first on this prefix (server/lib/applicantDoorGuard.ts): an agent ACCOUNT gets no
+ * card, no vote, no comment and no count, and a write through the connector is refused, because voting and writing
+ * about an applicant is a person's act. Nobody votes on, or comments on, their own application.
+ *
+ * WHAT A VOTE DOES: it sorts. Nothing here calls a stage, a letter, a conversation or a notice.
+ */
+import type { Express, Request, Response } from "express";
+import type { Pool } from "mysql2/promise";
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
+import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
+import { kindOfRef } from "../../shared/applicationReview";
+import { cleanComment, parseVote, ranksOf, seesVoteTotals, voteChoice, voteValue, type CardVotes, type GateCardsRead, type GateComment } from "../../shared/gateCards";
+import * as repo from "../repos/gateCards";
+import { readOpenProposal } from "../repos/openProposals";
+import { readApplication } from "../repos/seatApplications";
+
+export interface GateCardsDeps {
+  getPool(): Pool;
+  authedUser(req: any): Promise<any | null>;
+  guardCapability(req: any, res: any, capability: string, refusal?: { status: number; body: unknown }): Promise<boolean>;
+  liveHoldersOf(capability: string): Promise<string[]>;
+  overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  /** Whether this person is the application's own applicant (server/lib/applicationReview.ts `isApplicant`). */
+  isApplicant(ref: string, userId: string): Promise<boolean>;
+  /** A member's name, for the first name a comment is signed with. */
+  nameOf(userId: string): Promise<string | null>;
+  now?: () => Date;
+}
+
+const BASE = "/api/admin/gate-cards";
+const NOT_HERE = { error: "not_found", message: "That card is not here." };
+const MINUTE = 60_000;
+
+export const GATE_CARD_WORDS = {
+  own: "Your own application is decided by others: you do not vote or comment on it.",
+  vote: "Say up, down or none.",
+  comment: "Write a comment of up to 2000 characters.",
+} as const;
+
+export function registerGateCards(app: Express, deps: GateCardsDeps): void {
+  app.use([...APPLICANT_DOOR_PREFIXES.gateCards], applicantDoorGuard(deps));
+  const now = () => (deps.now ? deps.now() : new Date());
+
+  /** The person who may see the cards, by the desk's rule, or null after answering. */
+  async function reader(req: Request, res: Response): Promise<{ id: string; name: string; welcomer: boolean } | null> {
+    const me = await deps.authedUser(req);
+    if (me?.id == null) {
+      res.status(401).json({ error: "auth_required" });
+      return null;
+    }
+    const welcomer = await welcomesPeople(req, deps.getPool(), me);
+    if (!welcomer && !(await deps.guardCapability(req, res, "intake.moderate"))) return null;
+    return { id: String(me.id), name: String(me.name ?? ""), welcomer };
+  }
+
+  /** The application this ref names, if it exists. */
+  async function exists(ref: string): Promise<boolean> {
+    const pool = deps.getPool();
+    if (kindOfRef(ref) === "open") return !!(await readOpenProposal(pool, ref));
+    if (kindOfRef(ref) === "member") return !!((await readApplication(pool, ref)) ?? (await readApplication(pool, ref.slice(3))));
+    return false;
+  }
+
+  /** The card a write is about, for a person who may write on it, or null after answering. */
+  async function writable(req: Request, res: Response, bucket: string): Promise<{ ref: string; userId: string } | null> {
+    const who = await reader(req, res);
+    if (!who) return null;
+    if (await deps.overLimit(`gate-cards-${bucket}:${who.id}`, 60, 10 * MINUTE)) {
+      res.status(429).json({ error: "too_many" });
+      return null;
+    }
+    const ref = String(req.params.ref ?? "");
+    if (!kindOfRef(ref) || !(await exists(ref))) {
+      res.status(404).json(NOT_HERE);
+      return null;
+    }
+    if (await deps.isApplicant(ref, who.id)) {
+      res.status(403).json({ error: "own", message: GATE_CARD_WORDS.own });
+      return null;
+    }
+    return { ref, userId: who.id };
+  }
+
+  app.get(BASE, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    const pool = deps.getPool();
+    const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
+    const totals = seesVoteTotals(onTeam);
+    const [tallies, mine, comments] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool)]);
+    const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
+    const cards: Record<string, CardVotes> = {};
+    for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
+      const t = tallies.get(ref);
+      cards[ref] = { rank: ranks.get(ref) ?? 0, mine: voteChoice(mine.get(ref)), comments: comments.get(ref) ?? 0, ...(totals && t ? { up: t.up, down: t.down } : {}) };
+    }
+    const body: GateCardsRead = { totals, cards };
+    res.set("Cache-Control", "private, no-store").json(body);
+  });
+
+  app.post(`${BASE}/:ref/vote`, async (req, res) => {
+    const vote = parseVote(req.body?.vote);
+    if (!vote) return res.status(400).json({ error: "vote", message: GATE_CARD_WORDS.vote });
+    const w = await writable(req, res, "vote");
+    if (!w) return;
+    // ONE PERSON, ONE VOTE: the unique key on (application, person) replaces a second vote; "none" removes it.
+    await repo.setVote(deps.getPool(), { ref: w.ref, userId: w.userId, vote: voteValue(vote), at: now() });
+    res.json({ success: true, vote });
+  });
+
+  app.get(`${BASE}/:ref/comments`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    const ref = String(req.params.ref ?? "");
+    if (!kindOfRef(ref)) return res.status(404).json(NOT_HERE);
+    const pool = deps.getPool();
+    const stored = await repo.commentsOf(pool, ref);
+    const first = new Map<string, string>();
+    for (const id of Array.from(new Set(stored.map((c) => c.authorUserId)))) first.set(id, String((await deps.nameOf(id)) ?? "").trim().split(/\s+/)[0] ?? "");
+    const comments: GateComment[] = stored.map((c) => ({ id: c.id, by: first.get(c.authorUserId) || "A member", body: c.body, at: c.createdAt.toISOString(), mine: c.authorUserId === who.id }));
+    res.set("Cache-Control", "private, no-store").json({ comments });
+  });
+
+  app.post(`${BASE}/:ref/comments`, async (req, res) => {
+    const body = cleanComment(req.body?.body);
+    if (!body) return res.status(400).json({ error: "comment", message: GATE_CARD_WORDS.comment });
+    const w = await writable(req, res, "comment");
+    if (!w) return;
+    // A person's note for the people who see the cards. It is never sent to the applicant: nothing here posts mail.
+    const id = await repo.addComment(deps.getPool(), { ref: w.ref, userId: w.userId, body, at: now() });
+    res.json({ success: true, id });
+  });
+
+  app.delete(`${BASE}/:ref/comments/:id`, async (req, res) => {
+    const w = await writable(req, res, "comment");
+    if (!w) return;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(404).json(NOT_HERE);
+    if (!(await repo.removeOwnComment(deps.getPool(), { ref: w.ref, id, userId: w.userId }))) return res.status(404).json(NOT_HERE);
+    res.json({ success: true });
+  });
+}
