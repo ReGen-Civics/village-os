@@ -58,6 +58,7 @@ export const VITAL_ROUTES = {
   payBoard: "/api/moon-review/pay-board",
   moonFlow: "/api/admin/store/moon-flow",
   investorInterest: "/api/admin/submissions?type=investor-interest",
+  investorKeys: "/api/admin/investor-access",
 } as const;
 export type VitalRoute = keyof typeof VITAL_ROUTES;
 
@@ -222,7 +223,8 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     label: "Investors",
     counts: "How many people hold a key to the investor page. New interest is decided at the Gate and is not counted here.",
     door: { place: "store", view: "investors" },
-    reads: ["investorInterest"],
+    // The keys decide who holds one; when they cannot be read the answers do, as on the Stage (`FALLBACK_READS`).
+    reads: ["investorInterest", "investorKeys"],
     sees: `${ROOM} Whoever may read the forms desk's investor answers.`,
     answeredBy: "server",
   },
@@ -289,6 +291,15 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     answeredBy: "server",
   },
 ];
+
+/**
+ * Reads a vital falls back from rather than failing on: when one of these is refused or fails, the vital is still known,
+ * from its other reads, and its fact says which. Each is named here so the truth rule ("a failed read is unknown") has
+ * its exceptions written down, and gardenVitals.test.ts holds each one to its fallback.
+ */
+export const FALLBACK_READS: Readonly<Partial<Record<VitalId, readonly VitalRoute[]>>> = {
+  "store.investors": ["investorKeys"],
+};
 
 export const VITAL_OF: Readonly<Record<VitalId, VitalDeclaration>> = Object.fromEntries(GARDEN_VITALS.map((v) => [v.id, v])) as Record<VitalId, VitalDeclaration>;
 
@@ -505,8 +516,15 @@ export function answerVital<K extends ServerVitalId>(id: K, reads: readonly Rout
       return gate(reads, outstandingOf) as A;
     case "store.flow":
       return gate(reads, flowOf) as A;
-    case "store.investors":
-      return gate(reads, investorsOf) as A;
+    case "store.investors": {
+      // The answers are the room's own read: refused or failed there, so is the vital. The keys only sharpen it: when
+      // they are refused (an admin's read) or failed, the count falls back to the answers and says so (`fromKeys`).
+      const [answers, keys] = reads;
+      const g = gate(answers ? [answers] : [], () => true);
+      if (g.state !== "known") return g as A;
+      const fact = investorsOf(answers!.body, keys && isOk(keys.status) ? keys.body : null);
+      return (fact ? { state: "known", fact } : UNKNOWN) as A;
+    }
     case "tower.mail": {
       // The messages module switched off answers 404 `module_disabled`: that is a state the Tower says, not a failure.
       const r = reads[0];

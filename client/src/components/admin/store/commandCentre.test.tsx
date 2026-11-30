@@ -65,7 +65,7 @@ describe("each tile, worked out", () => {
     expect(t.line).toBe("In: USD 1250.00. Reversed: USD 20.00.");
   });
   it("investors: how many hold a key", () => {
-    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5 } }, W).value).toBe("5 hold a key");
+    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5, fromKeys: true } }, W).value).toBe("5 hold a key");
   });
 });
 
@@ -109,7 +109,7 @@ beforeEach(() => {
     "store.invoices": { state: "unknown" },
     "store.outstanding": { state: "known", fact: { tokens: [{ token: "seeds", amount: 40 }], issuesAtLaunch: false } },
     "store.flow": { state: "known", fact: { in: [], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }] } },
-    "store.investors": { state: "known", fact: { holders: 5 } },
+    "store.investors": { state: "known", fact: { holders: 5, fromKeys: true } },
   };
   vi.stubGlobal(
     "fetch",

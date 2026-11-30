@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { flowOf, holdsAKey, investorsOf, invoicesOf, outstandingOf, owedOf } from "@shared/storeVitals";
-import { investorGroups, type InterestRow } from "../stage/investorList";
+import { investorGroups, keyHolder, type AccessKeyRow, type InterestRow } from "../stage/investorList";
 
 const ROWS: InterestRow[] = [
   { id: "a", type: "investor-interest", status: "accepted", submittedAt: "2026-11-10", userId: "u7", data: { name: "A" } },
@@ -18,7 +18,8 @@ const ROWS: InterestRow[] = [
 
 describe("who holds a key", () => {
   it("the vital counts exactly the Stage's holders", () => {
-    expect(investorsOf(ROWS)).toEqual({ holders: investorGroups(ROWS).holding.length });
+    // From the answers alone (the keys unread): the Stage's holders, each person once.
+    expect(investorsOf(ROWS)).toEqual({ holders: investorGroups(ROWS).holding.length, fromKeys: false });
     for (const r of ROWS) expect(holdsAKey(r as never)).toBe(investorGroups([r]).holding.length === 1);
   });
 });
@@ -37,6 +38,36 @@ describe("an answer out of shape is unknown, never zero", () => {
     expect(owedOf({ unpaid: [] })).toEqual({ people: 0, lines: 0, amounts: [] });
     expect(invoicesOf({ rows: [] })).toEqual({ count: 0, atLeast: false });
     expect(outstandingOf({ members: [] })).toEqual({ tokens: [], issuesAtLaunch: false });
-    expect(investorsOf([])).toEqual({ holders: 0 });
+    expect(investorsOf([])).toEqual({ holders: 0, fromKeys: false });
+  });
+});
+
+describe("the keys decide (#2029), as on the Stage", () => {
+  const KEYS: AccessKeyRow[] = [
+    { key: "user:u7", kind: "account" as const, userId: "u7", emailKey: null, submissionId: "a", grantedAt: "2026-11-10", name: "A" },
+    { key: "visitor:b@x.test", kind: "visitor" as const, userId: null, emailKey: "b@x.test", submissionId: "b", grantedAt: "2026-11-11", name: "B" },
+  ];
+  /** The Stage's holders with the keys read: the answers whose key is open, and the keys no answer names, each person once. */
+  const stageCount = (keys: AccessKeyRow[]) => {
+    const g = investorGroups(ROWS, keys);
+    return new Set([...g.holding.map((h) => h.holder), ...g.keysAlone.map((k) => keyHolder(k))]).size;
+  };
+  it("counts the open keys, as many as the Stage lists", () => {
+    expect(investorsOf(ROWS, { keys: KEYS })).toEqual({ holders: stageCount(KEYS), fromKeys: true });
+  });
+  it("a closed key drops out of both", () => {
+    const one = [KEYS[0]];
+    expect(investorsOf(ROWS, { keys: one })).toEqual({ holders: 1, fromKeys: true });
+    expect(stageCount(one)).toBe(1);
+    expect(investorGroups(ROWS, one).keyClosed.map((k) => k.id)).toEqual(["b"]);
+  });
+  it("a key no answer names still counts, as the Stage lists it", () => {
+    const more: AccessKeyRow[] = [...KEYS, { key: "user:u99", kind: "account" as const, userId: "u99", emailKey: null, submissionId: null, grantedAt: "2026-11-12", name: "Z" }];
+    expect(investorsOf(ROWS, { keys: more })).toEqual({ holders: stageCount(more), fromKeys: true });
+    expect(stageCount(more)).toBe(3);
+  });
+  it("keys out of shape are not read: the answers decide", () => {
+    expect(investorsOf(ROWS, { keys: [{ kind: "account" }] })).toEqual({ holders: 2, fromKeys: false });
+    expect(investorsOf(ROWS, null)).toEqual({ holders: 2, fromKeys: false });
   });
 });

@@ -33,7 +33,7 @@ const HAPPY: VitalAnswers = {
   "store.invoices": { state: "known", fact: { count: 2, atLeast: false } },
   "store.outstanding": { state: "known", fact: { tokens: [{ token: "seeds", amount: 40 }], issuesAtLaunch: false } },
   "store.flow": { state: "known", fact: { in: [], returned: [], out: [{ currency: "USD", minor: 221000, count: 7 }] } },
-  "store.investors": { state: "known", fact: { holders: 5 } },
+  "store.investors": { state: "known", fact: { holders: 5, fromKeys: true } },
   "tower.mail": { state: "known", fact: { kind: "live" } },
   "tower.troubles": { state: "known", fact: { count: 2, atLeast: false } },
   "tower.waiting": { state: "known", fact: { count: 0, atLeast: false } },

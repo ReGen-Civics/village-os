@@ -114,6 +114,15 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
    * or off for one role's agent, and the Anchor Circle is told, so the village can
    * see it. A decision about who acts for the village, read when it happens.
    */
+  /*
+   * A person's yes, pressed in the app (shared/agentWriteConfirm.ts): your own agent asked to make a change for you, and
+   * it waits for your yes in Your work. A decision only you make.
+   */
+  agent_confirm: {
+    group: "decisions",
+    celebrate: false,
+    waits: true,
+  },
   agent_full_access: {
     group: "decisions",
     celebrate: false,

@@ -58,6 +58,8 @@ import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
 import { HANDOFF_LIMITS, HANDOFF_REFUSALS, HANDOFFS_URL } from "../../shared/roleTaskHandoff";
 import { isDayKey } from "../../shared/memberTasks";
 import { echoHash, type AgentScope } from "./agentTokens";
+import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
+import { boundEcho, personYesFor } from "./agentPersonYes";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 
@@ -154,15 +156,39 @@ export interface ToolContext {
     on: () => Promise<boolean>;
     /** Reads open (the lead, 25 Nov 2026): a person opened this role's agent's reads, under the read floor. Absent reads as closed. */
     readsOpen?: () => Promise<boolean>;
-    recorded: (a: { method: string; path: string; summary: string; approvedBy: string; approvalNote: string; recipients?: FullAccessRecipients | null }) => Promise<void>;
+    recorded: (a: { method: string; path: string; summary: string; approvedBy: string; approvalNote: string; recipients?: FullAccessRecipients | null; confirmed?: ConfirmedInApp }) => Promise<void>;
     /**
      * Who an email send reaches (the lead, 24 Nov 2026), read fresh by the server at both calls, or null when it
      * cannot say. A send with no answer is refused, so nothing goes to people the preview did not name.
      */
     recipients?: (send: { kind: FullAccessSendKind; params: Record<string, string> }, body: Record<string, unknown> | undefined) => Promise<FullAccessRecipients | null>;
   };
+  /**
+   * A PERSON'S YES, PRESSED IN THE APP (shared/agentWriteConfirm.ts): ask the holder for it on one write, read the
+   * yes for a write (waiting, confirmed or declined, never lapsed), and spend it once. Absent: every write that needs
+   * the press is refused, so nothing waits on a yes nobody can give.
+   */
+  personYes?: {
+    ask: (a: { tool: string; kind: ConfirmKind; method: string | null; path: string | null; echoHash: string; summary: string; platformSays: string | null; detail: AgentConfirmation["detail"]; agentSays: AgentConfirmation["agentSays"] }) => Promise<{ id: string; status: ConfirmState; expiresAt: string }>;
+    find: (tool: string, echoHash: string) => Promise<PersonYes | null>;
+    spend: (id: string) => Promise<boolean>;
+  };
   /** Writes one `agent_actions` row. Only the admin and Sera tools record through it. */
   recordAction?: (a: { scope: string; tool: string; method: string | null; path: string | null; echoHash: string; state: "done" | "refused" | "asked" }) => Promise<void>;
+}
+
+/** A person's yes as the second call reads it. */
+export interface PersonYes {
+  id: string;
+  status: ConfirmState;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}
+
+/** Who pressed Yes in the app, and when: written into the records as a fact, beside the agent's statement. */
+export interface ConfirmedInApp {
+  userId: string;
+  at: string;
 }
 
 /** One lead-approved write as its record names it (server/lib/agentLeadApproval.ts). */
@@ -177,6 +203,8 @@ export interface LeadApprovalRecordInput {
   approvalNote: string;
   summary?: string;
   writeKey: string;
+  /** Who pressed Yes in the app, when the write waited for it. Absent: no person confirmed it in the app. */
+  confirmed?: ConfirmedInApp;
 }
 
 /** What a tool answers: a result to show, or a refusal in words. */
@@ -918,8 +946,24 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           : full
             ? "A change made with the operations role's full access"
             : null;
+      // A PERSON'S YES (shared/agentWriteConfirm.ts): every full-access write, and a lead-approved one while the switch
+      // says so, waits for the holder to press Yes in the app, and the token is bound to that yes.
+      const pressKind: ConfirmKind | null = full ? "full_access" : lead && LEAD_APPROVED_NEEDS_PRESS ? "lead_approved" : null;
+      if (pressKind && !ctx.personYes) {
+        await record("refused");
+        return { ok: false, error: AGENT_CONFIRM_WORDS.notWired, detail: { code: "person_yes_not_wired" } };
+      }
       if (args.confirmToken === undefined) {
-        const { token, expiresAt } = ctx.mintConfirm("admin_request", echo);
+        let asked: { id: string; status: ConfirmState; expiresAt: string } | null = null;
+        if (pressKind) {
+          const approval = readLeadApproval(body);
+          asked = await ctx.personYes!.ask({
+            tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
+            detail: recipients ? { recipients: { to: recipients.to, count: recipients.count } } : null,
+            agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
+          });
+        }
+        const { token, expiresAt } = ctx.mintConfirm("admin_request", boundEcho(echo, asked?.id ?? null));
         await record("asked");
         return {
           ok: true,
@@ -931,15 +975,31 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             echo,
             confirmToken: token,
             expiresAt,
-            message: `${summary}${platformSays ? ` The platform describes it as: ${platformSays}.` : ""} Nothing was written. Call admin_request again with the same arguments and this confirmToken to make it.`,
+            ...(asked ? { personYes: { id: asked.id, status: asked.status, where: AGENT_CONFIRM_HREF, expiresAt: asked.expiresAt } } : {}),
+            message: `${summary}${platformSays ? ` The platform describes it as: ${platformSays}.` : ""} ${asked ? (asked.status === "confirmed" ? AGENT_CONFIRM_WORDS.pressed : AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)) : "Nothing was written. Call admin_request again with the same arguments and this confirmToken to make it."}`,
           },
         };
       }
-      const check = ctx.verifyConfirm("admin_request", args.confirmToken, echo);
+      let yes: PersonYes | null = null;
+      if (pressKind) {
+        const found = await personYesFor(ctx, "admin_request", echo);
+        if (!found.ok) {
+          await record("refused");
+          return { ok: false, error: found.error, detail: { code: found.code } };
+        }
+        yes = found.yes;
+      }
+      const check = ctx.verifyConfirm("admin_request", args.confirmToken, boundEcho(echo, yes?.id ?? null));
       if (!check.ok) {
         await record("refused");
         return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       }
+      // The yes is spent once, by this write: a second spend of the same yes finds it gone.
+      if (yes && !(await ctx.personYes!.spend(yes.id))) {
+        await record("refused");
+        return { ok: false, error: AGENT_CONFIRM_WORDS.gone, detail: { code: "person_yes_spent" } };
+      }
+      const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString() } : undefined;
       // RECORDED BEFORE IT IS WRITTEN (audit, 15 Nov 2026): keyed on the spent confirm token, so one write is one key
       // and a retried record is a no-op. A record that cannot be stored stops the write: nothing is dispatched.
       let approvalRecord: LeadApprovalRecordInput | null = null;
@@ -956,6 +1016,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             approvalNote: approval.approvalNote,
             summary,
             writeKey: echoHash({ token: String(args.confirmToken) }).slice(0, 24),
+            ...(confirmed ? { confirmed } : {}),
           };
           try {
             await ctx.leadApproved.recorded(approvalRecord);
@@ -971,7 +1032,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         const approval = readLeadApproval(body);
         try {
           if (!approval.ok || !ctx.fullAccess) throw new Error("no approval to record");
-          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}) });
+          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}), ...(confirmed ? { confirmed } : {}) });
         } catch (err) {
           console.error("[agent-mcp] the full-access record failed, so the write was not made", err);
           await record("refused");

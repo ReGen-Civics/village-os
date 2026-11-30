@@ -1053,3 +1053,44 @@ describe.skipIf(!DB_CONFIGURED)("the live view for QA: a seated holder's token r
     expect(logs.join("")).not.toContain(live);
   });
 });
+
+/*
+ * WHAT SCARLET MAY TELL THE PERSON ASKING (Rye, 30 Nov 2026, Q2; server/routes/adminHelper.ts `applicationsAs`),
+ * against the Gate's real routes on the built server: the founder reads the desk; an agent account reads nothing,
+ * ever; a call through the connector reads nothing until the Anchor records its approval of AI agents.
+ */
+describe.skipIf(!DB_CONFIGURED)("the guide's applications read, as the person asking", () => {
+  it("answers the founder, refuses an agent account, and holds the connector to the AI-agents approval", async () => {
+    const { applicationsAs } = await import("./routes/adminHelper");
+    const { closePool } = await import("./db/pool");
+    const before = { url: process.env.DATABASE_URL, port: process.env.PORT };
+    process.env.DATABASE_URL = testDb!.url;
+    process.env.PORT = String(PORT);
+    // Who each session names: the suite knows its own tokens. The Gate's routes still read the token themselves.
+    const ids = new Map<string, string>([[founderToken, founderId]]);
+    const whoIs = async (req: any) => {
+      const id = ids.get(String(req.headers.authorization ?? "").replace(/^Bearer /, ""));
+      return id ? { id } : null;
+    };
+    const ask = (token: string, connector = false) => applicationsAs({ headers: { authorization: `Bearer ${token}`, ...(connector ? { "x-village-connector": "1" } : {}) } } as any, "", whoIs);
+    try {
+      const mine = await ask(founderToken);
+      expect(mine, JSON.stringify(mine)).toMatchObject({ ok: true, outside: { total: expect.any(Number) } });
+
+      const bot = await register("Ledger Bot", "guide-apps-bot");
+      ids.set(bot.token, bot.id);
+      await pool.query("UPDATE users SET is_agent = 1, role = 'admin' WHERE id = ?", [bot.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      expect(await ask(bot.token)).toEqual({ ok: false, error: "An agent account reads no application." });
+
+      expect(await ask(founderToken, true)).toMatchObject({ ok: false, error: expect.stringContaining("approval of AI agents") });
+      // Control: once the Anchor's approval is recorded, the founder's own connector reads what the founder reads.
+      const approved = await call("PUT", "/api/admin/ai-agents-approval", { approved: true, note: "Anchor thread, 30 Nov" });
+      expect(approved.status, approved.text).toBe(200);
+      expect(await ask(founderToken, true)).toMatchObject({ ok: true });
+    } finally {
+      await closePool().catch(() => undefined);
+      process.env.DATABASE_URL = before.url;
+      process.env.PORT = before.port;
+    }
+  });
+});

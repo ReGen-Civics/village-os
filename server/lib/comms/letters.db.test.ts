@@ -5,7 +5,8 @@ import { pathJourney } from "../../../shared/comms/defaults/journeys";
 import type { LetterAudience } from "../../../shared/comms/letters";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../../db/testDb";
 import { upsertContact } from "../../repos/commsContacts";
-import { applyReportStatus, insertMessage, markSent } from "../../repos/commsMessages";
+import { applyReportStatus, insertMessage, markSent, requeueFailed } from "../../repos/commsMessages";
+import { knownLanguageOf, withAgentMark } from "./agentSent";
 import { upsertPermission } from "../../repos/commsPermissions";
 import { usersRepo } from "../../repos/users";
 import {
@@ -278,6 +279,55 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     expect(await runLettersJob(deps())).toMatchObject({ sent: 1 });
     const letter = (await rows("SELECT state, posted_count FROM comms_letters WHERE id = ?", [id]))[0];
     expect(letter).toMatchObject({ state: "sent", posted_count: 3 });
+  });
+
+  /*
+   * THE SMALL PRINT ON MAIL AN AGENT SENDS (server/lib/comms/agentSent.ts; the coordinator, 30 Nov 2026). A letter an
+   * agent schedules keeps its holder on the letter, and the job, outside any request, posts it with the line. A
+   * person's never carries it. A retry re-queues the stored email as it was written, so it neither gains nor loses it.
+   */
+  it("a letter an agent scheduled carries the small print when the job sends it; a person's never does", async () => {
+    const LINE = "An agent sent this email automatically, on behalf of Ana.";
+    const at = new Date(Date.now() + 5 * 60_000).toISOString();
+    const agentLetter = await previewed();
+    expect(await withAgentMark("Ana", () => sendLetter(deps(), agentLetter.id, { confirmToken: agentLetter.p.confirmToken, sendKey: key(), scheduledFor: at }))).toMatchObject({ ok: true, state: "scheduled" });
+    expect((await rows("SELECT agent_holder FROM comms_letters WHERE id = ?", [agentLetter.id]))[0].agent_holder).toBe("Ana");
+    await exec("UPDATE comms_letters SET scheduled_for = CURRENT_TIMESTAMP - INTERVAL 1 MINUTE WHERE id = ?", [agentLetter.id]);
+    expect(await runLettersJob(deps())).toMatchObject({ sent: 1 });
+    const agents = await rows("SELECT id, body_html, body_text FROM comms_messages WHERE letter_id = ?", [agentLetter.id]);
+    expect(agents).toHaveLength(3);
+    for (const m of agents) {
+      expect(String(m.body_html)).toContain(LINE);
+      expect(String(m.body_text)).toContain(LINE);
+    }
+
+    await forgetWindow();
+    const personLetter = await previewed();
+    expect(await sendLetter(deps(), personLetter.id, { confirmToken: personLetter.p.confirmToken, sendKey: key(), scheduledFor: at })).toMatchObject({ ok: true, state: "scheduled" });
+    expect((await rows("SELECT agent_holder FROM comms_letters WHERE id = ?", [personLetter.id]))[0].agent_holder).toBeNull();
+    await exec("UPDATE comms_letters SET scheduled_for = CURRENT_TIMESTAMP - INTERVAL 1 MINUTE WHERE id = ?", [personLetter.id]);
+    expect(await runLettersJob(deps())).toMatchObject({ sent: 1 });
+    const persons = await rows("SELECT id, body_html FROM comms_messages WHERE letter_id = ?", [personLetter.id]);
+    for (const m of persons) expect(String(m.body_html)).not.toContain("An agent sent this email");
+
+    // A retry, even one an agent presses: the stored words go again exactly as written, the line once or not at all.
+    for (const [m, has] of [[agents[0], true], [persons[0], false]] as const) {
+      await exec("UPDATE comms_messages SET status = 'failed' WHERE id = ?", [m.id]);
+      expect(await withAgentMark("Ana", () => requeueFailed(pool, String(m.id)))).toBe(true);
+      const after = String((await rows("SELECT body_html FROM comms_messages WHERE id = ?", [m.id]))[0].body_html);
+      expect(after).toBe(String(m.body_html));
+      expect(after.split("An agent sent this email").length - 1).toBe(has ? 1 : 0);
+    }
+  });
+
+  it("knows a recipient's language only from their own saved choice or the address book", async () => {
+    await exec("UPDATE users SET prefs = ? WHERE id = ?", [JSON.stringify({ locale: "es-CR" }), ada.userId]);
+    await exec("UPDATE comms_contacts SET locale = 'en' WHERE id = ?", [cleo.id]);
+    expect(await knownLanguageOf(pool, { email: ada.email, userId: ada.userId })).toBe("es");
+    expect(await knownLanguageOf(pool, { email: cleo.email })).toBe("en");
+    // Nothing saved and nothing in the address book: not known, so the line goes in English with the Spanish beneath.
+    expect(await knownLanguageOf(pool, { email: ben.email, userId: ben.userId })).toBeNull();
+    await exec("UPDATE users SET prefs = '{}' WHERE id = ?", [ada.userId]);
   });
 
   it("resumes a send that stopped part way, once its claim is stale", async () => {
