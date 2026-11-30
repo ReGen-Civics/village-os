@@ -83,7 +83,11 @@ const upload = (lines: ImportRow[], over: Partial<ImportInput> = {}) =>
 async function confirm(input: Omit<Partial<ImportInput>, "lines"> & { lines: ImportRow[] }) {
   const base: ImportInput = { source: "upload", by: "u-treasurer", byAs: "Treasury", dryRun: true, format: EN, ...input };
   const p = await importBudgetLines(pool, base);
-  return importBudgetLines(pool, { ...base, dryRun: false, revision: p.revision });
+  const r = await importBudgetLines(pool, { ...base, dryRun: false, revision: p.revision });
+  // A preview and its own confirm a moment later must agree. Said here, so a stale confirm is named where it
+  // happens and not two assertions later as a write that never landed (M7 on CI, 2026-11-28).
+  expect(r.code, "a confirm of its own preview came back stale").not.toBe("stale");
+  return r;
 }
 
 const lines = async () => q("SELECT id, label, source, status, planned_minor, period_kind, period_key, circle_id, role_id, changed_by, changed_as, adopted_at FROM budget_lines ORDER BY label");
@@ -806,6 +810,32 @@ describe.skipIf(!configured)("the one write path and the moon's figure", () => {
     const reup = await upload([row({ label: "Upload line" })]);
     expect(reup.changed).toEqual([]);
     expect(reup.keptWithdrawn.map((k) => k.id)).toEqual([up]);
+  });
+
+  it("M7, the clock: a confirm read on the very millisecond a line was stamped agrees with its preview, and a stamp this read sets still reads as the read", async () => {
+    // A stored stamp is a whole second. A confirm whose read time lands on exactly that millisecond once
+    // read the line's own stored `adopted_at` as "this read's stamp", so the confirm's revision differed
+    // from its preview's and the withdraw came back 409 stale (CI, 2026-11-28). The fake clock pins it.
+    await q("DELETE FROM budget_sources");
+    await sourceOn("auto");
+    const id = (await sync([seraRow()])).lineIds[0];
+    const stampOf = async (ref: string) => (await q("SELECT adopted_at FROM budget_lines WHERE source_ref = ?", [ref]))[0].adopted_at as Date;
+    const at = async (when: Date, input: Omit<ImportInput, "dryRun">) => {
+      const p = await importBudgetLines(pool, { ...input, dryRun: true });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(when);
+        return await importBudgetLines(pool, { ...input, dryRun: false, revision: p.revision });
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    const withdraw: Omit<ImportInput, "dryRun"> = { source: "manual", by: "u-treasurer", byAs: "Treasury", format: EN, lines: [{ id, action: "withdraw" }] };
+    expect(await at(await stampOf("rec-s"), withdraw), "a stored stamp is never this read's").toMatchObject({ ok: true, written: true });
+    // The other side: auto mode re-stamps a moved line at read time, and the read landing on the old stamp still agrees.
+    await sync([seraRow({ sourceRef: "rec-m", label: "Moved" })]);
+    const moved: Omit<ImportInput, "dryRun"> = { source: "sera", by: null, byAs: null, format: EN, scope: { whole: false }, lines: [seraRow({ sourceRef: "rec-m", label: "Moved", plannedMinor: 120_000 })] };
+    expect(await at(await stampOf("rec-m"), moved), "this read's own stamp reads as the read").toMatchObject({ ok: true, written: true });
   });
 
   it("M8: treats a period wholly in an ended moon as closed for every write, and a source's closed line sent unchanged as unchanged", async () => {
