@@ -38,6 +38,7 @@ const W: TileWords = {
   nothingMoved: "Nothing yet",
   investorsValue: (n) => `${n} hold a key`,
   investorsLine: "to the investor page",
+  investorsWaiting: (n) => `${n} waiting`,
   andMore: (f, m) => `${f} and ${m} more`,
 };
 
@@ -65,7 +66,11 @@ describe("each tile, worked out", () => {
     expect(t.line).toBe("In: USD 1250.00. Reversed: USD 20.00.");
   });
   it("investors: how many hold a key", () => {
-    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5, fromKeys: true } }, W).value).toBe("5 hold a key");
+    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5, fromKeys: true, waiting: 0 } }, W).value).toBe("5 hold a key");
+  });
+  it("investors: its line says how many wait for an answer, and says none when none do", () => {
+    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5, fromKeys: true, waiting: 2 } }, W).line).toBe("2 waiting");
+    expect(tileOf("store.investors", { state: "known", at: null, fact: { holders: 5, fromKeys: true, waiting: 0 } }, W).line).toBe(W.investorsLine);
   });
 });
 

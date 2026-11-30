@@ -91,6 +91,15 @@ export const FIRE_ACTS = inPlace("fire", [
     help: "Put a drafted change to circles and roles straight onto the chart.",
     synonyms: ["publish draft", "org draft", "chart draft", "apply draft"],
     route: POST("/api/admin/org/drafts/:id/publish"),
+    // She may help with the draft. Publishing it is a person's press (server/lib/orgDraftDecide.ts, `publishOrgDraft`).
+    personPresses: true, because: "publishing",
+    tells: {
+      notices: ["role_access", "role_appointed"],
+      line: "Each person seated by the draft gets a notice that they took up the role. Where the draft ends somebody's role, the holders of the role that gives each access get a notice to take it back, or every admin does where nobody holds that role. The person whose role ends gets no notice, and nobody else does.",
+    },
+    // A draft that retires a circle sweeps what the circle holds, after the commit (`applyCircleStatusChanges`). The
+    // amount and where it goes are read when a person asks (server/lib/guidePress.ts), never typed here.
+    moves: { sources: ["circle_treasury_dormant"] },
   },
   {
     id: "hall.structure.accept", parity: ["H4"], path: "/review", power: "intake.moderate",

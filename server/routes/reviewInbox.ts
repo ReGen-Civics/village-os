@@ -96,8 +96,19 @@ async function opensAdminNow(req: express.Request, deps: Deps): Promise<boolean>
  */
 const APPLICANT_RULES: ReadonlySet<string> = new Set(["personal", "voice", "compare"]);
 
-/** Every path prefix the applicant doors' one guard holds (server/lib/applicantDoorGuard.ts): each carries applicants. */
-const APPLICANT_PREFIXES: readonly string[] = Array.from(new Set(Object.values(APPLICANT_DOOR_PREFIXES).flat()));
+/**
+ * THE FORMS QUEUE IS READ WITHOUT THE APPROVAL (Rye, 30 Nov 2026: "should be able to read"). A person's own connector
+ * re-reads the forms people sent (`GET /api/admin/submissions`) without waiting on the Anchor's approval of AI agents.
+ * Only the read: the doors' guard still refuses every connector write there and every agent account, and the
+ * connector's own rule for a direct read (`connectorDirectRead` below) still decides whether this holder reaches it.
+ */
+export const READ_WITHOUT_APPROVAL: readonly string[] = APPLICANT_DOOR_PREFIXES.submissions;
+
+/**
+ * Every path prefix the applicant doors' one guard holds (server/lib/applicantDoorGuard.ts): each carries applicants,
+ * and each waits on the approval, apart from the forms queue above.
+ */
+const APPLICANT_PREFIXES: readonly string[] = Array.from(new Set(Object.values(APPLICANT_DOOR_PREFIXES).flat())).filter((p) => !READ_WITHOUT_APPROVAL.includes(p));
 
 /**
  * Whether the connector may not re-read this path for its holder: it carries applicant data, by the applicant doors'

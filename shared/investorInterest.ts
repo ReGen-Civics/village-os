@@ -20,6 +20,16 @@
 /** The submission type an investor interest answer is stored under. */
 export const INVESTOR_INTEREST_FORM = "investor-interest";
 
+/**
+ * Whether accepting this stored answer lets a person in: an account, or an address the entrance proved. The same test the
+ * server applies (`decided`, server/routes/investorAccess.ts). Pure, so the forms desk and the Stage read one rule without
+ * the desk importing the garden's code.
+ */
+export function namesAHolder(row: { userId?: string | null; data?: { identity?: unknown; provenEmail?: unknown } | null }): boolean {
+  if (row.userId) return true;
+  return row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string" && row.data.provenEmail !== "";
+}
+
 /** The page the gate stands in front of. */
 export const INVESTOR_PAGE = "/investor";
 

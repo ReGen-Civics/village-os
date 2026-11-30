@@ -11,6 +11,8 @@
  * holders are read from the accepted answers and the page says so.
  */
 
+import { namesAHolder as rowNamesAHolder } from "@shared/investorInterest";
+
 export const INVESTOR_INTEREST = "investor-interest";
 
 export interface InterestRow {
@@ -55,11 +57,8 @@ export const keyHolder = (k: AccessKeyRow): string => (k.kind === "account" ? `a
 const holderOf = (row: InterestRow): string | null =>
   row.userId ? `account:${row.userId}` : namesAHolder(row) ? `visitor:${String(row.data?.provenEmail)}` : null;
 
-/** Whether accepting this answer lets a person in: the same test the server applies. */
-export function namesAHolder(row: InterestRow): boolean {
-  if (row.userId) return true;
-  return row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string" && row.data.provenEmail !== "";
-}
+/** Whether accepting this answer lets a person in: the same test the server applies (shared/investorInterest.ts). */
+export const namesAHolder = (row: InterestRow): boolean => rowNamesAHolder(row);
 
 const reachedOf = (row: InterestRow): Reached => (row.userId ? "account" : namesAHolder(row) ? "proven" : "unproven");
 

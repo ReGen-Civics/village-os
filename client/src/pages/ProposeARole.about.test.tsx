@@ -67,7 +67,7 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-/** Open the application for one role, as its card's Apply link does. */
+/** Open the proposal for one role, as its card's Apply link does. */
 const applyFor = async (id: string) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(FORM);
@@ -109,7 +109,7 @@ describe("About you, on the open form", () => {
     expect(order("[data-goals-list]")).toBeLessThan(order("[data-commitment]"));
   });
 
-  it("Human Design or Gene Keys is optional, says the deciders never see it, and goes with the application on its own", async () => {
+  it("Human Design or Gene Keys is optional, says the deciders never see it, and goes with the proposal on its own", async () => {
     await applyFor("r-gate");
     expect(screen.getByText(/The people who decide never see it/)).toBeTruthy();
     await fillRest();
@@ -139,7 +139,7 @@ describe("About you, on the open form", () => {
     expect(posted).toHaveLength(0);
   });
 
-  it("with references given and no role always checked, the tick is not asked and the references go with the application", async () => {
+  it("with references given and no role always checked, the tick is not asked and the references go with the proposal", async () => {
     await applyFor("r-gate");
     await fillRest();
     ref(1, "Ines Vargas", "We built a fence together", "ines@example.org");

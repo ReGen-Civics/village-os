@@ -9,14 +9,14 @@
  *   - THE VOTE is the reader's own: up, down, or pressed again to take it back. It sorts the ranked view and does
  *     nothing else. The totals are drawn only when the server served them (the onboarding team, Rye's ruling of 30 Nov
  *     2026); everyone else sees the order alone.
- *   - THE COMMENTS are people's notes, in the house growing text box with its voice button, never sent to the applicant.
+ *   - THE COMMENTS are people's notes, never sent to the applicant, each with the step it was written at (CardComments.tsx).
  */
 import "./gate.css";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import GrowingTextField from "@/components/form/GrowingTextField";
 import { gameFetch } from "@/lib/gameApi";
-import { COMMENT_MAX, type CardVotes as Served, type GateComment, type VoteChoice } from "@shared/gateCards";
+import { type CardVotes as Served, type VoteChoice } from "@shared/gateCards";
+import CardComments from "./CardComments";
 
 const base = (ref: string) => `/api/admin/gate-cards/${encodeURIComponent(ref)}`;
 
@@ -34,9 +34,6 @@ export default function CardVotes({ cardRef, first, tag, served, totals, onVoted
   const mine: VoteChoice = served?.mine ?? "none";
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
-  const [open, setOpen] = useState(false);
-  const [comments, setComments] = useState<GateComment[] | null | "failed">(null);
-  const [draft, setDraft] = useState("");
 
   const vote = async (want: "up" | "down") => {
     setBusy(true);
@@ -48,43 +45,8 @@ export default function CardVotes({ cardRef, first, tag, served, totals, onVoted
     onVoted();
   };
 
-  const loadComments = useCallback(async () => {
-    try {
-      const res = await gameFetch(`${base(cardRef)}/comments`, { method: "GET", cache: "no-store" });
-      const body = res.ok ? await res.json() : null;
-      setComments(Array.isArray(body?.comments) ? (body.comments as GateComment[]) : "failed");
-    } catch {
-      setComments("failed");
-    }
-  }, [cardRef]);
-
-  const add = async () => {
-    const body = draft.trim();
-    if (!body) return;
-    setBusy(true);
-    const out = await send(`${base(cardRef)}/comments`, "POST", { body });
-    setBusy(false);
-    if (!out.ok) {
-      setSaid(String(out.data?.message ?? t({ message: "Your comment did not save. Try again.", context: "admin gate card, a comment that did not save" })));
-      return;
-    }
-    setDraft("");
-    setSaid("");
-    await loadComments();
-    onVoted();
-  };
-
-  const remove = async (id: number) => {
-    setBusy(true);
-    await send(`${base(cardRef)}/comments/${id}`, "DELETE");
-    setBusy(false);
-    await loadComments();
-    onVoted();
-  };
-
   const up = served?.up ?? 0;
   const down = served?.down ?? 0;
-  const n = served?.comments ?? 0;
   return (
     <div className="gate-card-votes" data-gate-card-votes={cardRef}>
       <p className="gate-tag" data-gate-tag="">{tag}</p>
@@ -99,46 +61,7 @@ export default function CardVotes({ cardRef, first, tag, served, totals, onVoted
           <span className="gate-card-line" data-gate-vote-totals="">{t({ message: `${up} up, ${down} down`, context: "admin gate card, the votes on a card, shown to the onboarding team" })}</span>
         ) : null}
       </div>
-      <details
-        className="gate-comments"
-        onToggle={(e) => {
-          const isOpen = (e.currentTarget as HTMLDetailsElement).open;
-          setOpen(isOpen);
-          if (isOpen && comments === null) void loadComments();
-        }}
-      >
-        <summary className="gate-open" data-gate-comments-open="">
-          {n ? t({ message: `Comments (${n})`, context: "admin gate card, open the card's comments, with how many there are" }) : t({ message: "Comment", context: "admin gate card, open the card's comment box" })}
-        </summary>
-        {open ? (
-          <div className="gate-comments-body">
-            {comments === "failed" ? (
-              <p className="gate-note" role="alert"><Trans context="admin gate card, the comments did not load">The comments did not load.</Trans></p>
-            ) : comments === null ? null : comments.length ? (
-              <ul className="gate-comment-list">
-                {comments.map((c) => (
-                  <li key={c.id} className="gate-comment" data-gate-comment={c.id}>
-                    <p className="gate-card-line">{c.by}</p>
-                    <p className="gate-comment-body">{c.body}</p>
-                    {c.mine ? (
-                      <button type="button" className="gate-retry" disabled={busy} onClick={() => void remove(c.id)} data-gate-comment-remove="">
-                        <Trans context="admin gate card, remove your own comment">Remove</Trans>
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <label className="gate-comment-field">
-              <span className="gate-card-line"><Trans context="admin gate card, the comment box's label: people's notes, never sent to the applicant">A note for the people who see this card. {first} never sees it.</Trans></span>
-              <GrowingTextField value={draft} maxLength={COMMENT_MAX} onChange={(e) => setDraft(e.target.value)} data-gate-comment-box="" />
-            </label>
-            <button type="button" className="gate-retry" disabled={busy || !draft.trim()} onClick={() => void add()} data-gate-comment-add="">
-              <Trans context="admin gate card, save the comment">Add comment</Trans>
-            </button>
-          </div>
-        ) : null}
-      </details>
+      <CardComments cardRef={cardRef} first={first} count={served?.comments ?? 0} onChanged={onVoted} />
       <p className="gate-live" role="status" aria-live="polite">{said}</p>
     </div>
   );

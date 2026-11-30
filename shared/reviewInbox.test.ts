@@ -184,13 +184,13 @@ describe("one list", () => {
       { source: "quest" as const, state: "failed" as const },
       { source: "mint" as const, state: "refused" as const },
     ];
-    expect(decisionCounts(items, sections)).toEqual({ decisions: 4, applications: 3, blocked: 1, unknown: ["quest"] });
+    expect(decisionCounts(items, sections)).toEqual({ decisions: 4, applications: 3, applicationsYours: 3, blocked: 1, unknown: ["quest"] });
     expect(LISTED_NOT_COUNTED).toEqual(["application", "open"]);
     // Nothing waiting is a real zero, and a paged list carries the same count as the whole one.
-    expect(decisionCounts([], [])).toEqual({ decisions: 0, applications: 0, blocked: 0, unknown: [] });
+    expect(decisionCounts([], [])).toEqual({ decisions: 0, applications: 0, applicationsYours: 0, blocked: 0, unknown: [] });
     const paged = pageInbox([{ source: "form", state: "ok", items: Array.from({ length: 23 }, (_, n) => row(`form:f${n}`)) }, { source: "application", state: "ok", items: [row("application:a1")] }]);
     expect(paged.items.filter((i) => i.source === "form")).toHaveLength(INBOX_PAGE);
-    expect(paged.counts).toEqual({ decisions: 23, applications: 1, blocked: 0, unknown: [] });
+    expect(paged.counts).toEqual({ decisions: 23, applications: 1, applicationsYours: 0, blocked: 0, unknown: [] });
   });
 
   it("BY DOOR: the one count split by the page each decision is made on, so a number on a door equals what that page lists", () => {
@@ -267,10 +267,14 @@ describe("one list", () => {
     // A queue that did not load has no number at all, whatever it was told it left out.
     expect(pageInbox([{ source: "quest", state: "failed", items: [], unlisted: 112 }]).sections[0]).toMatchObject({ count: null, atLeast: 0 });
     // The one count adds the rows left out, for a queue that is counted and for one that is listed and never counted.
-    expect(decisionCounts(sent, cut)).toEqual({ decisions: 612, applications: 0, blocked: 0, unknown: [] });
+    expect(decisionCounts(sent, cut)).toEqual({ decisions: 612, applications: 0, applicationsYours: 0, blocked: 0, unknown: [] });
     const apps = [row("application:a1")];
-    expect(decisionCounts(apps, [{ source: "application", state: "ok", unlisted: 4 }])).toEqual({ decisions: 0, applications: 5, blocked: 0, unknown: [] });
+    // The waiting-on-me queue's held-back rows all wait on the reader; the listed row here is one they may only read.
+    expect(decisionCounts(apps, [{ source: "application", state: "ok", unlisted: 4 }])).toEqual({ decisions: 0, applications: 5, applicationsYours: 4, blocked: 0, unknown: [] });
     expect(decisionCounts(sent, [{ source: "quest", state: "failed", unlisted: 112 }]).decisions).toBe(500);
+    // QA #7: an admin with no seat reads the desk, and none of it waits on them; a blocked row waits on nobody yet.
+    const desk = [row("open:o1"), row("open:o2"), row("open:o3", { touchesPerson: true }), row("open:o4", { touchesPerson: true, blocked: { count: 1, reads: null, why: "x" } })];
+    expect(decisionCounts(desk, [])).toMatchObject({ applications: 4, applicationsYours: 1, decisions: 0 });
   });
 
   it("the review queue says how many it holds beyond the rows it sent, and an older answer says nothing is left out", () => {

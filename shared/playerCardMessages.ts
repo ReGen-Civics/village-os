@@ -36,7 +36,7 @@ export const CARD_MESSAGES = {
   fullTime: { message: "Full-time", context: "player card, full time" },
   aboutHours: { message: "About {n} hours a week", context: "player card, about hours a week" },
   portraitAlt: { message: "{name}'s character portrait", context: "player card, portrait alt" },
-  applyDoor: { message: "Apply for a role", context: "player card, apply door" },
+  applyDoor: { message: "Make a proposal for a role", context: "player card, apply door" },
   planDoor: { message: "Plan my season", context: "player card, plan door" },
   myRoles: { message: "My roles", context: "player card, my roles" },
   proposedRoles: { message: "The roles I am proposing for", context: "player card, proposed roles" },

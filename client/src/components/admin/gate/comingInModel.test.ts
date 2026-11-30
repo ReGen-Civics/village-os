@@ -158,7 +158,8 @@ describe("members' applications", () => {
 
 describe("whose move, in few words", () => {
   it("shortens the placing power's phrase and a decided application's, and leaves a role's own name alone", () => {
-    expect(shortWho(PLACING_POWER_WORDS)).toBe("the placing power's holders");
+    expect(shortWho(PLACING_POWER_WORDS)).toBe("no role named yet");
+    expect(shortWho("Operations or Stewards")).toBe("Operations or Stewards");
     expect(shortWho("Nobody. The decision is made.")).toBe("nobody");
     expect(shortWho("Ops Steward")).toBe("Ops Steward");
     expect(shortWho("the applicant")).toBe("the applicant");
@@ -171,7 +172,7 @@ describe("whose move, in few words", () => {
   it("keeps the walkthrough's whole phrase on the chip for the path to say", () => {
     const [chip] = comingInOf([app("op-x", "Xan", "2026-11-20", [["r", "R"]], stage("review", PLACING_POWER_WORDS))]).bands[0].byStage.review;
     expect(chip.who).toBe(PLACING_POWER_WORDS);
-    expect(chip.whoShort).toBe("the placing power's holders");
+    expect(chip.whoShort).toBe("no role named yet");
   });
 });
 

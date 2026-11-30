@@ -73,7 +73,7 @@ interface ServedWalkthrough {
   /** The proposal's earlier versions, when the applicant refined it (shared/proposalRefine.ts), and its words now. */
   proposalVersions?: ProposalVersion[];
   proposalNow?: { why: string; aim: string } | null;
-  you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean; mayReopenShortlist?: boolean };
 }
 
 /**
@@ -238,6 +238,15 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
           </a>
         );
       case "decide":
+        // A SHORTLIST "NO" MAY BE REOPENED (the lead, 30 Nov 2026), as a recorded act, beside the decision.
+        if (w.you.mayReopenShortlist) {
+          return (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void act("/shortlist/reopen")} data-walk-reopen="">{OW.reopenShortlist}</button>
+              <a className={BTN_NOTICE} href={decideHref} data-walk-decide="edged">{label}</a>
+            </div>
+          );
+        }
         // Below md the decide panel floats its own Adopt and Decline (DecideDock), so a second door to the same choice
         // only covered the track (QA round 4): there the words point below. From md up there is no floating bar, so
         // the link stays, gold-edged (QA round 5).

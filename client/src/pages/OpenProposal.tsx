@@ -67,10 +67,27 @@ import { DOOR, type DoorReason } from "@shared/openProposalDecide";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
-import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
+
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+
+/** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
+const NOTES: TeamNotesClasses = {
+  details: `mt-3 ${QUIET}`,
+  summary: `cursor-pointer ${LABEL}`,
+  body: "mt-3 grid gap-3",
+  list: "grid gap-2",
+  item: "grid gap-1 rounded-lg border border-border/60 p-3",
+  line: HINT,
+  text: "whitespace-pre-wrap break-words text-foreground",
+  field: "grid gap-1",
+  button: BTN_SECONDARY,
+  alert: NOTE,
+  live: HINT,
+};
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
 export interface ServedOpenProposal {
@@ -119,6 +136,9 @@ export interface ServedOpenProposal {
   offer?: ServedDeciderOffer | null;
   /** What is left before Adopt, for a decider (audit M10, B3): conversations not written up, roles with every seat taken. */
   beforeAdopt?: {
+    /** The steps it has not been through (the lead, 30 Nov 2026: accepted at any step), and their sentences. */
+    skipped?: string[];
+    skippedWords?: string[];
     conversations: Array<{ roleId: string; role: string; unheld: boolean; words: string }>;
     seatsFull: Array<{ name: string; seats: number; taken: number }>;
     seatsWords: string | null;
@@ -266,6 +286,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   // Every seat taken: adopting is for when a seat opens, chosen on purpose (audit B3).
   const [forASeat, setForASeat] = useState(false);
+  // Accepted before every step (the lead, 30 Nov 2026): a deliberate tick, never a default.
+  const [anyway, setAnyway] = useState(false);
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
   const [aboveLimit, setAboveLimit] = useState(false);
@@ -346,7 +368,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
   const record = p?.consent.record ?? null;
   // Adopt waits on open talks not yet acknowledged, conversations still open, or a full role not chosen on purpose.
-  const adoptWaits = !!p && ((!!p.offer?.openTalks.length && !knowsOpenTalks && !p.agent) || !!p.beforeAdopt?.conversations.length || (!!p.beforeAdopt?.seatsFull.length && !forASeat) || (!!p.beforeAdopt?.overLimit?.roles.length && !aboveLimit));
+  const adoptWaits = !!p && ((!!p.offer?.openTalks.length && !knowsOpenTalks && !p.agent) || (!!p.beforeAdopt?.skipped?.length && !anyway) || (!!p.beforeAdopt?.seatsFull.length && !forASeat) || (!!p.beforeAdopt?.overLimit?.roles.length && !aboveLimit));
   // On a wide screen the decision sits in a panel beside the proposal, held in view while the steward reads (lead, 11 Nov 2026).
   // After the decision the two columns stay (D-08): the panel then says what was decided.
   const side = state === "ready" && !!p && (p.status === "confirmed" || p.status === "adopted" || p.status === "declined" || !!said);
@@ -534,6 +556,20 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 nobodyAtTheDoor={p.door.because !== DOOR.aRoleHolds}
               />
             )}
+
+            {/* The team's notes, the Gate card's comments, at every step (4b, the lead's upgrade of 30 Nov 2026): the same
+                readers as the card, and nothing at all for anyone else. Never sent to the applicant. */}
+            {!p.agent && (
+              <div data-op-team-notes="">
+                <TeamNotes
+                  cls={NOTES}
+                  cardRef={p.id}
+                  first={(p.proposer ?? "").trim().split(/\s+/)[0] || t({ message: "The applicant", context: "open proposal: the team's notes, the applicant unnamed" })}
+                  quietWhenRefused
+                  title={<h2 className={H2}>{t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" })}</h2>}
+                />
+              </div>
+            )}
             </div>
 
             {side && (
@@ -571,7 +607,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                   />
                 ) : p.you.mayAdopt || p.you.mayDecline ? (
                   <>
-                    <p className="mt-1 text-foreground">{p.you.formerMember ? DW.formerMember : record ? consentWords().recordLine : DW.deciderLine}</p>
+                    <p className="mt-1 text-foreground">{p.you.formerMember ? DW.formerMember : record ? DW.consentedLine : DW.deciderLine}</p>
                     <div className="mt-4" data-applicant-note-field="">
                       <label htmlFor="op-note" className="mb-2 block text-sm font-semibold text-card-foreground">
                         {t`A note for the applicant (they will see this)`}
@@ -590,7 +626,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       </p>
                     </div>
                     {p.you.mayAdopt && p.offer && !p.agent && <div className="mt-3"><OpenTalksWarning settings={p.offer.openTalks} confirmed={knowsOpenTalks} onConfirm={setKnowsOpenTalks} /></div>}
-                    {p.you.mayAdopt && <BeforeAdopt left={p.beforeAdopt ?? null} forASeat={forASeat} onForASeat={setForASeat} />}
+                    {p.you.mayAdopt && <BeforeAdopt left={p.beforeAdopt ?? null} forASeat={forASeat} onForASeat={setForASeat} anyway={anyway} onAnyway={setAnyway} />}
                     {p.you.mayAdopt && !p.agent && <BuddyPicker applicationRef={p.id} value={buddy} onChange={setBuddy} />}
                     {p.you.mayAdopt && <div className="mt-3"><OverLimitWarning over={p.beforeAdopt?.overLimit} confirmed={aboveLimit} onConfirm={setAboveLimit} /></div>}
                     {!declining ? (
@@ -599,7 +635,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       <DecideDock
                         float={stage === null || stage === "agreement"}
                         label={DW.deciderHeading}
-                        note={adoptWaits ? t({ message: "Something waits before you can adopt. It is in the card further down.", context: "open proposal: the floating decision row on a phone" }) : undefined}
+                        note={adoptWaits ? t({ message: "Something waits before you can accept the proposal. It is in the card further down.", context: "open proposal: the floating decision row on a phone" }) : undefined}
                       >
                       <div className="flex flex-wrap gap-2">
                         {p.you.mayAdopt && (
@@ -607,13 +643,13 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             type="button"
                             disabled={busy || adoptWaits}
                             aria-describedby={p.beforeAdopt && (p.beforeAdopt.conversations.length || p.beforeAdopt.seatsFull.length) ? "op-before-adopt" : undefined}
-                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
+                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
-                            {p.beforeAdopt?.seatsFull.length ? DW.adoptWhenASeatOpens : (record ?? DW.adopt)}
+                            {p.beforeAdopt?.seatsFull.length ? DW.adoptWhenASeatOpens : DW.adopt}
                           </button>
                         )}
                         {p.you.mayDecline && (
@@ -820,18 +856,32 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
 }
 
 /**
- * WHAT IS LEFT BEFORE YOU CAN ADOPT (audit M10, B3): each conversation not written up, by role,
- * with a door to the chart when nobody holds that role; and, when every seat of a role is taken,
- * the sentence with the seat count and the deliberate choice to adopt for when a seat opens.
- * Adopt stays disabled until the list is clear, so it never answers a refusal the page could have shown.
+ * WHAT IS LEFT BEFORE YOU ACCEPT (audit M10, B3; the lead, 30 Nov 2026): the steps it has not been through, each
+ * named, with the deliberate tick to accept it anyway ("we can accept a proposal at any step (it's up to us)"); each
+ * conversation not written up, by role, with a door to the chart when nobody holds that role; and, when every seat of
+ * a role is taken, the seat count and the deliberate choice to accept for when a seat opens. Accept stays disabled
+ * until each is ticked, so it never answers a refusal the page could have shown.
  */
-function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal["beforeAdopt"] | null; forASeat: boolean; onForASeat: (v: boolean) => void }) {
+function BeforeAdopt({ left, forASeat, onForASeat, anyway, onAnyway }: { left: ServedOpenProposal["beforeAdopt"] | null; forASeat: boolean; onForASeat: (v: boolean) => void; anyway: boolean; onAnyway: (v: boolean) => void }) {
   const DW = useDecideWords();
   const { t } = useLingui();
-  if (!left || (!left.conversations.length && !left.seatsFull.length)) return null;
+  const skipped = left?.skippedWords ?? [];
+  if (!left || (!skipped.length && !left.conversations.length && !left.seatsFull.length)) return null;
   return (
     <div id="op-before-adopt" className="mt-3 rounded-xl border-2 border-notice/60 bg-card p-4" data-before-adopt="">
       <p className="font-semibold text-foreground">{DW.leftHeading}</p>
+      {skipped.length > 0 && (
+        <div className="mt-2" data-skipped-steps={(left.skipped ?? []).join(" ")}>
+          {skipped.map((line) => (
+            <p key={line} className="text-sm text-foreground">{line}</p>
+          ))}
+          <p className="mt-1 text-sm text-foreground">{DW.skipsAsk}</p>
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={anyway} onChange={(e) => onAnyway(e.target.checked)} className="size-5" data-accept-anyway="" />
+            {DW.skipsYes}
+          </label>
+        </div>
+      )}
       {left.conversations.length > 0 && (
         <ul className="mt-2 grid gap-2 text-sm text-foreground">
           {left.conversations.map((c) => (
@@ -854,7 +904,7 @@ function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal[
           <p className="text-sm text-foreground">{left.seatsWords}</p>
           <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={forASeat} onChange={(e) => onForASeat(e.target.checked)} className="size-5" />
-            {t`Adopt them for when a place opens`}
+            {t`Accept them for when a place opens`}
           </label>
         </div>
       )}

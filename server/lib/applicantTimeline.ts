@@ -9,7 +9,9 @@
  * doors' guard). One more rule here: a vote is shown with its direction only to a reader who sees vote totals (Rye,
  * 30 Nov 2026: a member who is not on the onboarding team sees only the order).
  */
+import { SKIPPABLE_STEPS, type SkippableStep } from "../../shared/openProposalDecide";
 import type { Pool } from "mysql2/promise";
+import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 import { inOrder, LETTER_KINDS, letterKindOf, type ApplicantTimeline, type TimelineActor, type TimelineEntry } from "../../shared/applicantTimeline";
 import { answerOfPost } from "../../shared/letterAnswer";
 import { counterOfferOf } from "../../shared/counterOffer";
@@ -158,20 +160,41 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         // Who decided: the step's actor, recorded from 30 Nov 2026 on; older steps name nobody.
         const decider = by;
         if (how === "withdrawn") push({ at, event: d.quiet ? "closed_quietly" : "withdrawn", actor: d.quiet ? "system" : d.byApplicant ? "applicant" : decider.actor, by: null }, d.quiet || d.byApplicant ? undefined : decider.id);
-        else if (how === "adopted" || how === "declined") push({ at, event: how, actor: decider.actor, by: null }, decider.id);
+        else if (how === "adopted" || how === "declined") {
+          // Accepted before every step (the lead, 30 Nov 2026): which were skipped, named in the story.
+          const skipped = Array.isArray(d.skipped) ? (d.skipped as unknown[]).filter((x): x is SkippableStep => (SKIPPABLE_STEPS as readonly unknown[]).includes(x)) : [];
+          push({ at, event: how, actor: decider.actor, by: null, ...(how === "adopted" && skipped.length ? { skipped } : {}) }, decider.id);
+        }
         break;
       }
       case "cleared":
         push({ at, event: "cleared", actor: "system", by: null });
         break;
-      case "booked": {
-        // Who said the conversation's time, and when they said it (stamped from 30 Nov 2026 on).
+      case "booked":
+      case "unbooked": {
         const n = Number(d.position) || undefined;
-        if (n) bookedSaid.add(n);
         const when = typeof d.at === "string" ? d.at : undefined;
+        // From the village's booking calendar (server/lib/calendarBookings.ts): booked, moved or cancelled, with its flag.
+        if (d.via === "calendar") {
+          const event = s.kind === "unbooked" ? "calendar_cancelled" : d.action === "rescheduled" ? "calendar_rescheduled" : "calendar_booked";
+          const flag = typeof d.flag === "string" && (CALENDAR_FLAGS as readonly string[]).includes(d.flag) ? (d.flag as CalendarFlag) : undefined;
+          if (n && !flag) bookedSaid.add(n);
+          push({ at, event, actor: "applicant", by: null, ...(n ? { n } : {}), ...(when ? { when } : {}), ...(flag ? { flag } : {}) });
+          break;
+        }
+        if (s.kind === "unbooked") break;
+        // Who said the conversation's time, and when they said it (stamped from 30 Nov 2026 on).
+        if (n) bookedSaid.add(n);
         push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
         break;
       }
+      case "reopened":
+        push({ at, event: "shortlist_reopened", actor: by.actor, by: null }, by.id);
+        break;
+      case "wrote":
+        // A person's own letter (shared/applicantLetter.ts): who wrote it. Its post office row says what became of it.
+        push({ at, event: "wrote_letter", actor: by.actor, by: null }, by.id);
+        break;
       case "to_village":
         push({ at, event: "put_to_vote", actor: by.actor, by: null }, by.id);
         break;

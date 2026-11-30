@@ -88,6 +88,21 @@ describe("the review inbox, read through the connector", () => {
     reach = { fullAccess: true, readsOpen: true };
   });
 
+  it("through the connector: the forms queue is read with no approval recorded, carrying the mark, and its section is ok", async () => {
+    reach = { fullAccess: true, readsOpen: true };
+    const r = await inbox({ "x-village-connector": "1" });
+    expect(seen).toContainEqual({ path: "/api/admin/submissions", connector: true });
+    expect(r.body.sections.find((s: any) => s.source === "form")?.state).toBe("ok");
+    // Control: a holder whose own reach does not open the forms queue still never reads it through the inbox.
+    reach = { fullAccess: false, readsOpen: false };
+    const allowed = directReadFrom(DEFAULT_AGENT_ADMIN_PATHS, "u-holder", { applicantDataOpen: false, fullAccess: false, readsOpen: false });
+    expect(allowed("/api/admin/submissions").ok).toBe(false);
+    const narrow = await inbox({ "x-village-connector": "1" });
+    expect(seen.map((s) => s.path)).not.toContain("/api/admin/submissions");
+    expect(narrow.body.sections.find((s: any) => s.source === "form")?.state).not.toBe("ok");
+    reach = { fullAccess: true, readsOpen: true };
+  });
+
   it("control: a person's own read carries no mark and reads every queue, the applicant ones too", async () => {
     await inbox({});
     for (const s of seen) expect(s.connector, s.path).toBe(false);
@@ -100,6 +115,8 @@ describe("the review inbox, read through the connector", () => {
       expect(await applicantReadClosed(p, async () => true), p).toBe(false);
     }
     expect(await applicantReadClosed("/api/review/queue", async () => false)).toBe(false);
+    // The forms queue is read without the approval (Rye, 30 Nov 2026: "should be able to read").
+    expect(await applicantReadClosed("/api/admin/submissions", async () => false)).toBe(false);
     // An applicant's voice and comparing proposals stay closed whatever the approval says.
     expect(await applicantReadClosed("/api/admin/open-proposals/op-1/voice/n-1", async () => true)).toBe(true);
     expect(await applicantReadClosed("/api/admin/proposal-compare", async () => true)).toBe(true);

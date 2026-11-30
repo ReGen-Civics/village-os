@@ -32,7 +32,10 @@
  * below (the band's own all-clear is the garden's, ../garden/speaking.tsx).
  * WHAT SHE SAYS SHE READS is `reads`, true to the code as it stands (the
  * helper's readers and its refusals, server/routes/adminHelper.ts). When what
- * she may read changes, it changes here, once.
+ * she may read changes, it changes here, once. Under the dock's wide rules
+ * (`GuideRules`, shared/adminHelper.ts; the status sends them while the
+ * village's dock is on) it is `readsWide`, with `moneyOpen` or `moneyClosed`
+ * after it by the village's money dial: each true of one rule set.
  *
  * The off states (no key yet, switched off) are the helper panel's own steps
  * (../helperPieces.tsx) and are not rewritten here: they are setup steps for
@@ -79,6 +82,11 @@ export interface DockWords {
   helperFirst: (input: FirstWordsInput) => string;
   /** What she reads and never reads. */
   reads: string;
+  /** The same under the wide rules: she reads money and selection settings too. */
+  readsWide: string;
+  /** After `readsWide`: what she may do about money while the village's money dial is on, and while it is closed. */
+  moneyOpen: string;
+  moneyClosed: string;
   /** Her first words on the road to launch: what blocks. `blocking` is null when the page has not said. */
   launchFirst: (input: { dayPart: DayPart; firstName: string; blocking: number | null }) => string;
   organizeFirst: (input: { dayPart: DayPart; firstName: string }) => string;
@@ -115,6 +123,34 @@ export interface DockWords {
     already: (code: string) => string;
     held: string;
     openReview: string;
+  };
+  /** Her advice on a setting a person changes by hand: nothing is prepared, and nothing waits. */
+  advice: {
+    eyebrow: string;
+    /** Beside the value she would set, when she named one the setting would take. */
+    wouldSet: string;
+    /**
+     * Where the server kept every value of hers off the card because the setting is free text about money
+     * (`HelperAdvice.yours`): one plain line, so the empty place does not look broken. `address` where the setting
+     * holds an address, `text` for any other free text (an account, a token name, a currency list).
+     */
+    address: string;
+    text: string;
+    /** What she did and what she left: she prepared nothing, and the change is the person's. */
+    nothing: string;
+  };
+  /**
+   * A press that is a person's alone. What it moves and who is told are the server's own lines (the Ledger's, never
+   * hers), so these are only the few words around them: whose press it is, the two labels, and what she left.
+   */
+  press: {
+    eyebrow: string;
+    /** Over the lines that say what the press moves. */
+    moves: string;
+    /** Over the line that says who is told. */
+    tells: string;
+    /** What she did and what she left: she pressed nothing, and the press is the person's. */
+    nothing: string;
   };
 }
 
@@ -239,6 +275,37 @@ export function useDockWords(quiet: boolean): DockWords {
       }),
     ),
 
+    readsWide: say(
+      t({
+        message: "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read applications, proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
+        context: "guide dock, what she reads and never reads under the wide rules",
+      }),
+      t({
+        message: "Reads settings, money and selection ones included, help text and the org chart's shape. Never applications, proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
+        context: "guide dock, what she reads and never reads under the wide rules, brief",
+      }),
+    ),
+    moneyOpen: say(
+      t({
+        message: "On money, pay, votes and signatures I can say what I would do and why. I can also prepare a change to a village-wide money setting, and nothing changes until you save it. A person makes every change.",
+        context: "guide dock, what she may do about money, the village's money dial on",
+      }),
+      t({
+        message: "Advises on money, pay, votes and signatures. Prepares village-wide money settings, and nothing changes until you save. A person makes every change.",
+        context: "guide dock, what she may do about money, the village's money dial on, brief",
+      }),
+    ),
+    moneyClosed: say(
+      t({
+        message: "On money, pay, votes and signatures I can say what I would do and why. Your village keeps money settings for people to set, so I prepare none of them. A person makes every change.",
+        context: "guide dock, what she may do about money, the village's money dial off",
+      }),
+      t({
+        message: "Advises on money, pay, votes and signatures. Prepares no money setting: your village keeps those for people. A person makes every change.",
+        context: "guide dock, what she may do about money, the village's money dial off, brief",
+      }),
+    ),
+
     launchFirst: ({ dayPart, firstName, blocking }) => {
       if (blocking === null) {
         return say(
@@ -348,6 +415,33 @@ export function useDockWords(quiet: boolean): DockWords {
         t({ message: "Held before review.", context: "guide dock, a drafted change was held before review, brief" }),
       ),
       openReview: say(t({ message: "Open the review page", context: "guide dock, opens the review page" }), t({ message: "Review page", context: "guide dock, opens the review page, brief" })),
+    },
+
+    advice: {
+      eyebrow: say(t({ message: "My advice", context: "guide dock, her advice on a setting a person changes" }), t({ message: "Advice", context: "guide dock, her advice on a setting a person changes, brief" })),
+      wouldSet: say(t({ message: "I would set", context: "guide dock, her advice: the value she would set" }), t({ message: "Suggested", context: "guide dock, her advice: the value she would set, brief" })),
+      address: say(
+        t({ message: "An address is yours to type.", context: "guide dock, her advice: the setting holds an address, and no value of hers is shown" }),
+        t({ message: "Yours to type.", context: "guide dock, her advice: the setting holds an address, and no value of hers is shown, brief" }),
+      ),
+      text: say(
+        t({ message: "This one is yours to type.", context: "guide dock, her advice: the setting holds free text about money, and no value of hers is shown" }),
+        t({ message: "Yours to type.", context: "guide dock, her advice: the setting holds free text about money, and no value of hers is shown, brief" }),
+      ),
+      nothing: say(
+        t({ message: "I have prepared nothing here, and nothing has changed. If you agree, you make this change yourself.", context: "guide dock, her advice: nothing was prepared and the person makes the change" }),
+        t({ message: "Nothing prepared. Yours to change.", context: "guide dock, her advice: nothing was prepared and the person makes the change, brief" }),
+      ),
+    },
+
+    press: {
+      eyebrow: say(t({ message: "This one is yours to press", context: "guide dock, an act only a person presses" }), t({ message: "Yours to press", context: "guide dock, an act only a person presses, brief" })),
+      moves: say(t({ message: "What it moves", context: "guide dock, an act only a person presses: over what pressing it moves" }), t({ message: "Moves", context: "guide dock, an act only a person presses: over what pressing it moves, brief" })),
+      tells: say(t({ message: "Who is told", context: "guide dock, an act only a person presses: over who is told when it goes out" }), t({ message: "Told", context: "guide dock, an act only a person presses: over who is told when it goes out, brief" })),
+      nothing: say(
+        t({ message: "I have pressed nothing, and nothing has changed. When you are ready, you press it yourself.", context: "guide dock, an act only a person presses: she pressed nothing and the press is the person's" }),
+        t({ message: "Nothing pressed. Yours to press.", context: "guide dock, an act only a person presses: she pressed nothing and the press is the person's, brief" }),
+      ),
     },
   };
 }

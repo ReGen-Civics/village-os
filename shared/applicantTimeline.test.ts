@@ -25,6 +25,7 @@ describe("letterKindOf", () => {
     expect(letterKindOf("open-proposal:op-1:update:first_reply")).toEqual({ kind: "first_reply" });
     expect(letterKindOf("open-proposal:op-1:stage:references:r1")).toEqual({ kind: "stage", stage: "references" });
     expect(letterKindOf("open-proposal:op-1:not-invited")).toEqual({ kind: "not_invited" });
+    expect(letterKindOf("open-proposal:op-1:personal:nonce-1")).toEqual({ kind: "personal" });
     expect(letterKindOf("open-proposal:op-1:adopted:abcdef0123456789")).toEqual({ kind: "adopted" });
     expect(letterKindOf("open-proposal:op-1:confirm-again:abc")).toEqual({ kind: "confirm" });
     expect(letterKindOf("open-proposal:op-1:something-new")).toEqual({ kind: "other" });

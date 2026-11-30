@@ -118,7 +118,7 @@ export default function SubmissionHandling({
         }
       } else {
         const status = action === "done" ? "accepted" : "in-conversation";
-        const moved = await putSubmissionStatus(password, submission.id, status, submission.type);
+        const moved = await putSubmissionStatus(password, submission.id, status, submission.type, {}, submission as any);
         if (!moved) throw new Error("The reason was kept, and the request is still here.");
       }
       rememberHandled();
@@ -141,7 +141,7 @@ export default function SubmissionHandling({
     try {
       const saved = effect.handling === "done" ? await postReason("done") : {};
       if (effect.status && !statusAlready(submission.status, act)) {
-        const moved = await putSubmissionStatus(password, submission.id, effect.status, submission.type);
+        const moved = await putSubmissionStatus(password, submission.id, effect.status, submission.type, {}, submission as any);
         if (!moved) throw new Error(effect.handling ? "The reason was kept, and the request is still here." : "That did not save. Nothing was changed.");
       }
       if (effect.snooze) snoozeUntil(submission.id, effect.snooze === "tomorrow" ? tomorrow() : nextWeek());

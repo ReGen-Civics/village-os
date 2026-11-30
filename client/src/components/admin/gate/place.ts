@@ -4,7 +4,8 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
 /**
  * THE GATE'S DECLARATION (Release 2, 28 Nov 2026): read at once by the shell, so no React and no data here.
  *
- * The Gate is the road from a person applying to that person seated, and who holds what. Its own pages are views, never
+ * The Gate is the road from a person proposing to that person seated: everyone proposing to join or work with the
+ * village. Who holds what is the Hall's (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!"). Its own pages are views, never
  * rows of the old rail and never keys in shared/adminTabs.ts. "Coming in" is its first page (design/GATE.md 5.3, step 1):
  * every application by role and by stage, in the order they arrived, with no count of applicants anywhere. "One
  * application" is the path a person walks one application along (step 2); it is HIDDEN: it has no button in the row and
@@ -25,8 +26,5 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
-  // The Gate's plaque line, accepted by the lead on 30 Nov 2026 with the merged Gate board plan ("Yes love all your
-  // suggestions"), in place of the 29 Nov "Everyone asking to come in". Who holds what moved to the Hall (6B steps 2
-  // and 3). The same catalogue entry as garden/places.ts, and the same words as the Gate lane's.
-  subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "garden place, what it holds" }),
+  subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "admin gate, the plaque's line" }),
 };

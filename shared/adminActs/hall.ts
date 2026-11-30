@@ -28,6 +28,16 @@ export const HALL_ACTS = inPlace("hall", [
     help: "Undo a draft that was published, putting the chart back as it was.",
     synonyms: ["revert draft", "undo publish", "roll back chart"],
     route: POST("/api/admin/org/drafts/:id/revert"),
+    // It undoes a publish for everyone the publish reached (`revertDraft`, server/lib/orgDrafts.ts). It posts nothing to the ledger.
+    personPresses: true, because: "undoing",
+    tells: {
+      notices: ["role_access"],
+      line: "Where the revert ends somebody's role, the holders of the role that gives each access get a notice to take it back, or every admin does where nobody holds that role. The people whose roles end or come back get no notice, and nobody else does.",
+    },
+    moves: {
+      sources: [],
+      line: "Reverting moves nothing on the ledger. A circle the draft retired comes back as it was, and what was swept out of it does not come back. A circle the draft created goes dormant and keeps what it holds.",
+    },
   },
 
   // ── Forms and requests to join ───────────────────────────────────────────
@@ -273,6 +283,10 @@ export const HALL_ACTS = inPlace("hall", [
     synonyms: ["edit circle", "rename circle", "circle purpose", "anchor circle"],
     route: PUT("/api/admin/circles/:id"),
     fields: [text("name", "Name"), long("purpose", "Purpose"), text("parentCircleId", "Parent circle"), text("layer", "Layer"), text("status", "Status"), bool("isAnchor", "Anchor circle")],
+    // Setting its status to dormant runs the dormancy hook, which sweeps what the circle holds (server/lib/circleTreasury.ts).
+    personPresses: true, because: "retiring",
+    tells: { notices: [], line: "Nobody gets a notice." },
+    moves: { sources: ["circle_treasury_dormant"], line: "Setting a circle dormant sweeps everything it holds out of it. Any other change to a circle moves nothing." },
   },
   {
     id: "gate.org.remove-circle", tab: "org-chart", power: "admin", holder: "org.declare",

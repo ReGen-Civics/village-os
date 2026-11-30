@@ -40,7 +40,7 @@ describe("the saved draft", () => {
     for (const never of ["Ines", "ines@example.org", "consent", "portfolio.pdf", "references", "agreed", "nda"]) expect(written).not.toContain(never);
   });
 
-  it("keeps the roles added to the application, each with its own commitment, ask and split, and drops what is not one (the lead, 18 Nov 2026)", () => {
+  it("keeps the roles added to the proposal, each with its own commitment, ask and split, and drops what is not one (the lead, 18 Nov 2026)", () => {
     const extras = [
       { roleId: "r-host", terms: { answers: {}, commitmentPct: 40, payAsk: { kind: "amount" as const, monthly: 3000 }, paySplit: [{ label: "Cash", pct: 70 }, { label: "Equity", pct: 30 }] } },
       { roleId: "r-well", terms: { answers: {}, commitmentPct: 20, payAsk: null } },

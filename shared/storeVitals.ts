@@ -113,7 +113,16 @@ export interface InvestorsFact {
    * Stage's Investors view does in the same case.
    */
   fromKeys: boolean;
+  /**
+   * How many investor answers wait for a decision: every `investor-interest` answer neither accepted nor declined, each
+   * answer once (the lead, 30 Nov 2026: the Store and the Watchtower count new investor interest). Read from the same
+   * answers as the holders, so whoever may not read those answers (an agent account among them) gets no count at all.
+   */
+  waiting: number;
 }
+
+/** An answer still waiting for a decision: neither accepted nor declined. */
+export const answerWaits = (row: Record<string, unknown>): boolean => row.status !== "accepted" && row.status !== "declined";
 
 /** The person an accepted answer lets in, in the Stage's own words (`holderOf`, stage/investorList.ts); null for nobody. */
 export function holderOfAnswer(row: Record<string, unknown>): string | null {
@@ -156,12 +165,14 @@ export function keyHoldersOf(body: unknown): Set<string> | null {
 export function investorsOf(answers: unknown, keys: unknown = null): InvestorsFact | null {
   if (!Array.isArray(answers)) return null;
   const fromAnswers = new Set<string>();
+  let waiting = 0;
   for (const r of answers) {
     if (!obj(r)) return null;
     if (r.type !== "investor-interest") continue;
     const h = holderOfAnswer(r);
     if (h) fromAnswers.add(h);
+    if (answerWaits(r)) waiting += 1;
   }
   const open = keyHoldersOf(keys);
-  return open ? { holders: open.size, fromKeys: true } : { holders: fromAnswers.size, fromKeys: false };
+  return open ? { holders: open.size, fromKeys: true, waiting } : { holders: fromAnswers.size, fromKeys: false, waiting };
 }

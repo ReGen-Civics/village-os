@@ -38,8 +38,8 @@ export interface BackupInput {
 }
 
 const W = {
-  title: msg({ message: "Role application backup", context: "application backup file" }),
-  lede: msg({ message: "This file was made on your device because your application did not reach us. Email it to us, and attach any files you meant to upload.", context: "application backup file" }),
+  title: msg({ message: "Role proposal backup", context: "application backup file" }),
+  lede: msg({ message: "This file was made on your device because your proposal did not reach us. Email it to us, and attach any files you meant to upload.", context: "application backup file" }),
   village: msg({ message: "Village", context: "application backup file" }),
   roles: msg({ message: "Roles", context: "application backup file" }),
   made: msg({ message: "Made", context: "application backup file" }),
@@ -82,7 +82,7 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 /** The file's name: plain letters, the role and the day, so it is easy to find and attach. */
 export function backupFileName(roleName: string, now: Date): string {
   const slug = roleName.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "role";
-  return `application-${slug}-${now.toISOString().slice(0, 10)}.html`;
+  return `proposal-${slug}-${now.toISOString().slice(0, 10)}.html`;
 }
 
 /** The whole file, as one self-contained .html page. Every value the applicant wrote is escaped. */
@@ -142,9 +142,9 @@ export function backupHtml(input: BackupInput, i18n: I18n = appI18n): string {
 }
 
 const MAIL = {
-  subject: msg({ message: "Role application backup - {roles}", context: "application backup email subject" }),
+  subject: msg({ message: "Role proposal backup - {roles}", context: "application backup email subject" }),
   body: msg({
-    message: "Hello,\n\nI tried to send my role application on your site and it did not go through. Before sending this email, I will attach the application file I downloaded from the page, and any files I meant to upload (a CV, for example).\n\nThank you.",
+    message: "Hello,\n\nI tried to send my role proposal on your site and it did not go through. Before sending this email, I will attach the proposal file I downloaded from the page, and any files I meant to upload (a CV, for example).\n\nThank you.",
     context: "application backup email body",
   }),
 };
