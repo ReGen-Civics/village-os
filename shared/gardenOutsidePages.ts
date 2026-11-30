@@ -80,6 +80,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
       { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
+      // Consent between meetings, a kind of decision drawn by the Decisions page (docs/CIRCLE_CONSENT_DESIGN.md).
+      { path: "/governance/consent/:id", label: "A proposal sent for consent" },
       { path: "/forum", label: "Forum proposals", href: "/forum", module: "forum", door: true, ledger: "I23" },
     ],
   },
