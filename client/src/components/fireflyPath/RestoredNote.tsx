@@ -19,7 +19,7 @@ export function RestoredNote({ kind }: { kind: "draft" | "carry" }) {
   }
   return (
     <p className="mt-2 text-sm text-foreground" data-draft-restored="">
-      {t({ message: "We kept your answers from last time. References, files and recordings are never saved, so add them again.", context: "founding application draft" })}
+      {t({ message: "We kept your answers from last time. References, the background check tick, the agreements, files and recordings are never saved, so add them again.", context: "founding application draft" })}
     </p>
   );
 }
