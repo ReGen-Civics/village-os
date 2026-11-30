@@ -15,6 +15,7 @@
  * note's words, a recusal's reason, an objection's reason. The timeline says that something happened, who did it and
  * when; the content stays behind the doors that already guard it. No software ranks or judges anyone here.
  */
+import type { SkippableStep } from "./openProposalDecide";
 import type { LetterState, LetterAnswer } from "./letterAnswer";
 import type { CalendarFlag } from "./calendarBooking";
 
@@ -105,6 +106,8 @@ export interface TimelineEntry {
   stage?: string;
   /** Why a booking from the calendar was flagged, never silently taken (shared/calendarBooking.ts). */
   flag?: CalendarFlag;
+  /** An acceptance before every step (the lead, 30 Nov 2026): which were skipped (shared/openProposalDecide.ts). */
+  skipped?: SkippableStep[];
   /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
   other?: string;
 }

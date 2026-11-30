@@ -638,19 +638,33 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
     });
   });
 
-  describe("nothing is adopted while a conversation is still to be written up", () => {
-    it("refuses an adoption until the last card is in, then lets the holder adopt and stamps the decision", async () => {
+  describe("ACCEPTED AT ANY STEP (the lead, 30 Nov 2026: \"we can accept a proposal at any step (it's up to us)\")", () => {
+    it("asks first, naming each step it skips, and never accepts on the first press", async () => {
       const { id } = await confirmed("adopt@example.test");
       const early = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
       expect(early.status).toBe(409);
-      expect(early.body.error).toBe("interviews_not_done");
+      expect(early.body).toMatchObject({ error: "skips_steps", skipped: ["conversations", "anchor_circle"], canAcceptAnyway: true });
+      expect(early.body.message).toContain("The conversations aren't all written up yet.");
+      expect(early.body.message).toContain("Accept the proposal anyway?");
+      expect(await stepKinds(id)).not.toContain("decided");
       await scoreAll(id);
-      // Ruling 23 (QA round 5): every card in is not enough; the proposal is sent to the Anchor Circle first.
-      expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body.error).toBe("send_first");
+      // Every card in: only the send to the anchor circle is left to skip.
+      expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body.skipped).toEqual(["anchor_circle"]);
       await sendOn(id);
+      // Through every step: no question at all.
       const done = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
       expect(done.status, JSON.stringify(done.body)).toBe(200);
       expect(await stepKinds(id)).toContain("decided");
+    });
+
+    it("accepts on the deliberate yes, and the story names the steps it skipped", async () => {
+      const { id } = await confirmed("adopt-early@example.test");
+      // The role's one place went to the case above, so this acceptance is for when a place opens.
+      const yes = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { confirmSkipped: true, whenASeatOpens: true }, FOUNDER.id);
+      expect(yes.status, JSON.stringify(yes.body)).toBe(200);
+      const { timelineFor } = await import("../lib/applicantTimeline");
+      const story = (await timelineFor({ getPool: () => pool, nameOf: async () => "Fern" }, id, { withVotes: false }))!.entries as any[];
+      expect(story.find((e) => e.event === "adopted")).toMatchObject({ skipped: ["conversations", "anchor_circle"] });
     });
   });
 

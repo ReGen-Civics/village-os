@@ -107,6 +107,14 @@ export const DOOR = {
   scaffoldingHolds: "the-scaffolding-holds-it",
 } as const satisfies Record<string, DoorReason>;
 
+/**
+ * THE STEPS A PROPOSAL MAY BE ACCEPTED BEFORE (the lead, 30 Nov 2026: "we can accept a proposal at any step (it's up to
+ * us) but likely we keep moving them through as the process is just to get more clarity on wether or not to accept").
+ * Each was a refusal; each is now a confirm that names it, and the Story keeps which were skipped.
+ */
+export const SKIPPABLE_STEPS = ["review", "conversations", "anchor_circle"] as const;
+export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
+
 export const DECIDE_WORDS = {
   moonEnded: "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so.",
   // The page.
@@ -215,6 +223,14 @@ export const DECIDE_WORDS = {
   chartLink: "Open the chart",
 
   // Our review (Phase A): invite to the conversations, or send the not-invited letter. Calm, and never personal.
+  /** The confirm before accepting a proposal that has not been through every step, one sentence per step skipped. */
+  skips: {
+    review: "Our review hasn't answered yet.",
+    conversations: "The conversations aren't all written up yet.",
+    anchor_circle: "The proposal hasn't gone to the anchor circle yet.",
+  } satisfies Record<SkippableStep, string>,
+  skipsAsk: "Accept the proposal anyway?",
+  skipsYes: "Yes, accept it anyway",
   review: {
     heading: "Our review",
     line: "Read it through, then answer.",

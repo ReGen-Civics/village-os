@@ -136,6 +136,9 @@ export interface ServedOpenProposal {
   offer?: ServedDeciderOffer | null;
   /** What is left before Adopt, for a decider (audit M10, B3): conversations not written up, roles with every seat taken. */
   beforeAdopt?: {
+    /** The steps it has not been through (the lead, 30 Nov 2026: accepted at any step), and their sentences. */
+    skipped?: string[];
+    skippedWords?: string[];
     conversations: Array<{ roleId: string; role: string; unheld: boolean; words: string }>;
     seatsFull: Array<{ name: string; seats: number; taken: number }>;
     seatsWords: string | null;
@@ -283,6 +286,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   // Every seat taken: adopting is for when a seat opens, chosen on purpose (audit B3).
   const [forASeat, setForASeat] = useState(false);
+  // Accepted before every step (the lead, 30 Nov 2026): a deliberate tick, never a default.
+  const [anyway, setAnyway] = useState(false);
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
   const [aboveLimit, setAboveLimit] = useState(false);
@@ -363,7 +368,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
   const record = p?.consent.record ?? null;
   // Adopt waits on open talks not yet acknowledged, conversations still open, or a full role not chosen on purpose.
-  const adoptWaits = !!p && ((!!p.offer?.openTalks.length && !knowsOpenTalks && !p.agent) || !!p.beforeAdopt?.conversations.length || (!!p.beforeAdopt?.seatsFull.length && !forASeat) || (!!p.beforeAdopt?.overLimit?.roles.length && !aboveLimit));
+  const adoptWaits = !!p && ((!!p.offer?.openTalks.length && !knowsOpenTalks && !p.agent) || (!!p.beforeAdopt?.skipped?.length && !anyway) || (!!p.beforeAdopt?.seatsFull.length && !forASeat) || (!!p.beforeAdopt?.overLimit?.roles.length && !aboveLimit));
   // On a wide screen the decision sits in a panel beside the proposal, held in view while the steward reads (lead, 11 Nov 2026).
   // After the decision the two columns stay (D-08): the panel then says what was decided.
   const side = state === "ready" && !!p && (p.status === "confirmed" || p.status === "adopted" || p.status === "declined" || !!said);
@@ -621,7 +626,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       </p>
                     </div>
                     {p.you.mayAdopt && p.offer && !p.agent && <div className="mt-3"><OpenTalksWarning settings={p.offer.openTalks} confirmed={knowsOpenTalks} onConfirm={setKnowsOpenTalks} /></div>}
-                    {p.you.mayAdopt && <BeforeAdopt left={p.beforeAdopt ?? null} forASeat={forASeat} onForASeat={setForASeat} />}
+                    {p.you.mayAdopt && <BeforeAdopt left={p.beforeAdopt ?? null} forASeat={forASeat} onForASeat={setForASeat} anyway={anyway} onAnyway={setAnyway} />}
                     {p.you.mayAdopt && !p.agent && <BuddyPicker applicationRef={p.id} value={buddy} onChange={setBuddy} />}
                     {p.you.mayAdopt && <div className="mt-3"><OverLimitWarning over={p.beforeAdopt?.overLimit} confirmed={aboveLimit} onConfirm={setAboveLimit} /></div>}
                     {!declining ? (
@@ -638,7 +643,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             type="button"
                             disabled={busy || adoptWaits}
                             aria-describedby={p.beforeAdopt && (p.beforeAdopt.conversations.length || p.beforeAdopt.seatsFull.length) ? "op-before-adopt" : undefined}
-                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
+                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
@@ -851,18 +856,32 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
 }
 
 /**
- * WHAT IS LEFT BEFORE YOU CAN ADOPT (audit M10, B3): each conversation not written up, by role,
- * with a door to the chart when nobody holds that role; and, when every seat of a role is taken,
- * the sentence with the seat count and the deliberate choice to adopt for when a seat opens.
- * Adopt stays disabled until the list is clear, so it never answers a refusal the page could have shown.
+ * WHAT IS LEFT BEFORE YOU ACCEPT (audit M10, B3; the lead, 30 Nov 2026): the steps it has not been through, each
+ * named, with the deliberate tick to accept it anyway ("we can accept a proposal at any step (it's up to us)"); each
+ * conversation not written up, by role, with a door to the chart when nobody holds that role; and, when every seat of
+ * a role is taken, the seat count and the deliberate choice to accept for when a seat opens. Accept stays disabled
+ * until each is ticked, so it never answers a refusal the page could have shown.
  */
-function BeforeAdopt({ left, forASeat, onForASeat }: { left: ServedOpenProposal["beforeAdopt"] | null; forASeat: boolean; onForASeat: (v: boolean) => void }) {
+function BeforeAdopt({ left, forASeat, onForASeat, anyway, onAnyway }: { left: ServedOpenProposal["beforeAdopt"] | null; forASeat: boolean; onForASeat: (v: boolean) => void; anyway: boolean; onAnyway: (v: boolean) => void }) {
   const DW = useDecideWords();
   const { t } = useLingui();
-  if (!left || (!left.conversations.length && !left.seatsFull.length)) return null;
+  const skipped = left?.skippedWords ?? [];
+  if (!left || (!skipped.length && !left.conversations.length && !left.seatsFull.length)) return null;
   return (
     <div id="op-before-adopt" className="mt-3 rounded-xl border-2 border-notice/60 bg-card p-4" data-before-adopt="">
       <p className="font-semibold text-foreground">{DW.leftHeading}</p>
+      {skipped.length > 0 && (
+        <div className="mt-2" data-skipped-steps={(left.skipped ?? []).join(" ")}>
+          {skipped.map((line) => (
+            <p key={line} className="text-sm text-foreground">{line}</p>
+          ))}
+          <p className="mt-1 text-sm text-foreground">{DW.skipsAsk}</p>
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={anyway} onChange={(e) => onAnyway(e.target.checked)} className="size-5" data-accept-anyway="" />
+            {DW.skipsYes}
+          </label>
+        </div>
+      )}
       {left.conversations.length > 0 && (
         <ul className="mt-2 grid gap-2 text-sm text-foreground">
           {left.conversations.map((c) => (

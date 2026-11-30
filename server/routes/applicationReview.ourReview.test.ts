@@ -269,9 +269,13 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     // The decider page carries the review and the conversations in order; adopt and decline stand aside.
     const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
     expect(page.body.proposal.review).toEqual({ stage: "review", conversations: [{ role: "Channel Role", minutes: 60 }, { role: "Data Role", minutes: 30 }, { role: "Build Role", minutes: 30 }] });
-    expect(page.body.proposal.you).toMatchObject({ mayReview: true, mayAdopt: false, mayDecline: false });
-    // Adopt and decline are refused while our review waits.
-    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body.error).toBe("review_first");
+    // Accept stands at every step, our review included (the lead, 30 Nov 2026); decline waits for the review's answer.
+    expect(page.body.proposal.you).toMatchObject({ mayReview: true, mayAdopt: true, mayDecline: false });
+    expect(page.body.proposal.beforeAdopt.skipped).toEqual(["review", "conversations", "anchor_circle"]);
+    // Accepting asks first, naming the review it skips.
+    const ask = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+    expect(ask.body).toMatchObject({ error: "skips_steps", skipped: ["review", "conversations", "anchor_circle"] });
+    expect(ask.body.message).toContain("Our review hasn't answered yet.");
     expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id)).body.error).toBe("review_first");
   });
 

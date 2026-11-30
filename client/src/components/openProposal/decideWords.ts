@@ -155,6 +155,13 @@ export const DECIDE_MIRROR: WordMirror<typeof DECIDE_WORDS> = {
   conversationMissing: (role) => msg({ message: `The conversation with ${role} is not written up yet.`, context: "open proposal decide: conversationMissing" }),
   conversationUnheld: (role) => msg({ message: `Nobody holds ${role} right now, so nobody can hold that conversation. Seat somebody in ${role} on the chart, and they can hold it.`, context: "open proposal decide: conversationUnheld" }),
   chartLink: msg({ message: "Open the chart", context: "open proposal decide: chartLink" }),
+  skips: {
+    review: msg({ message: "Our review hasn't answered yet.", context: "open proposal decide: skips.review" }),
+    conversations: msg({ message: "The conversations aren't all written up yet.", context: "open proposal decide: skips.conversations" }),
+    anchor_circle: msg({ message: "The proposal hasn't gone to the anchor circle yet.", context: "open proposal decide: skips.anchor_circle" }),
+  },
+  skipsAsk: msg({ message: "Accept the proposal anyway?", context: "open proposal decide: skipsAsk" }),
+  skipsYes: msg({ message: "Yes, accept it anyway", context: "open proposal decide: skipsYes" }),
   review: {
     heading: msg({ message: "Our review", context: "open proposal decide: review.heading" }),
     line: msg({ message: "Read it through, then answer.", context: "open proposal decide: review.line" }),

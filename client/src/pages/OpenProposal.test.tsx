@@ -280,17 +280,26 @@ describe("the open proposal page", () => {
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.copy })).toBeNull();
   });
 
-  it("audit M10: Adopt is disabled while a conversation is not written up, and names whose, with the chart for a role nobody holds", async () => {
+  it("ACCEPTED AT ANY STEP (the lead, 30 Nov 2026): Accept names the steps it skips and waits for a deliberate tick; the chart for a role nobody holds", async () => {
     const conversations = [
       { roleId: "r-a", role: "Channel Role", unheld: false, words: DECIDE_WORDS.conversationMissing("Channel Role") },
       { roleId: "r-b", role: "Data Role", unheld: true, words: DECIDE_WORDS.conversationUnheld("Data Role") },
     ];
-    answer = () => json({ proposal: served({ you: POWER, beforeAdopt: { conversations, seatsFull: [], seatsWords: null } }) });
+    const skipped = ["conversations", "anchor_circle"];
+    const skippedWords = [DECIDE_WORDS.skips.conversations, DECIDE_WORDS.skips.anchor_circle];
+    answer = () => json({ proposal: served({ you: POWER, beforeAdopt: { skipped, skippedWords, conversations, seatsFull: [], seatsWords: null } }) });
     render(<OpenProposal />);
     const adopt = (await screen.findByRole("button", { name: DECIDE_WORDS.adopt })) as HTMLButtonElement;
     expect(adopt.disabled).toBe(true);
+    expect(screen.getByText(DECIDE_WORDS.skips.conversations)).toBeTruthy();
+    expect(screen.getByText(DECIDE_WORDS.skipsAsk)).toBeTruthy();
     expect(screen.getByText(DECIDE_WORDS.conversationMissing("Channel Role"))).toBeTruthy();
     expect(screen.getByRole("link", { name: DECIDE_WORDS.chartLink }).getAttribute("href")).toBe("/map/circles");
+    // The deliberate tick: Accept opens, and the press carries the yes.
+    fireEvent.click(screen.getByRole("checkbox", { name: DECIDE_WORDS.skipsYes }));
+    expect(adopt.disabled).toBe(false);
+    fireEvent.click(adopt);
+    await waitFor(() => expect(asked).toContain(`POST /api/governance/open-proposals/${ID}/adopt`));
   });
 
   it("audit B3: every place filled says the count, and Adopt goes only for when a place opens, chosen on purpose", async () => {

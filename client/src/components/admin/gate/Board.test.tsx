@@ -561,6 +561,17 @@ describe("the story on a card", () => {
     expect(details.querySelector('[data-gate-story-event="calendar_cancelled"]')!.textContent).toContain("Cy cancelled their booking on the calendar.");
   });
 
+  it("ACCEPTED AT ANY STEP (the lead, 30 Nov 2026): the story names the steps an acceptance skipped", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const entries = [...STORY.timeline.entries, { at: "2026-11-29T10:00:00Z", event: "adopted", actor: "member", by: "Fern", skipped: ["conversations", "anchor_circle"] }];
+    answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ timeline: { ...STORY.timeline, entries } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const details = await openStory(container);
+    await waitFor(() => expect(details.querySelector('[data-gate-story-event="adopted"]')).not.toBeNull());
+    expect(details.querySelector('[data-gate-story-event="adopted"]')!.textContent).toContain("Fern accepted Cy. Accepted before the conversations, the anchor circle.");
+  });
+
   it("says the story is not for this reader when the server refuses, and draws no entry", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ error: "agent_account" }, 403);
