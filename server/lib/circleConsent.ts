@@ -556,3 +556,48 @@ export async function myOpenAsks(deps: Pick<ConsentDeps, "pool" | "now" | "trial
   const open = (await store.proposalsByIds(deps.pool, ids)).filter((p) => p.status === "open");
   return (await cards(deps, open, userId)).filter((c) => c.waitingOnMe);
 }
+
+// ── The daily digest (dial consent.daily_digest, off by default) ────────────
+
+/** The hour of the day in the village's zone. */
+function villageHour(at: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: timeZone || "UTC" }).format(at)) % 24;
+}
+
+/** From this hour on, in the village's zone, the day's digest may go. */
+export const DIGEST_FROM_HOUR = 8;
+
+/**
+ * One notice a day to each person with proposals still waiting on their answer,
+ * listing them. Keyed per person per village day, so however often the job
+ * runs it sends once. It is a reminder only: it never counts towards REACHED,
+ * which is the ask's own notice and email.
+ */
+export async function sendDigest(deps: ConsentDeps): Promise<string | void> {
+  if (villageHour(deps.now, deps.timeZone) < DIGEST_FROM_HOUR) return;
+  const day = civilDateKey(deps.now, deps.timeZone);
+  const open = await store.openRounds(deps.pool);
+  if (!open.length) return;
+  const asks = await store.currentAsks(deps.pool, open);
+  const waiting = new Map<string, StoredConsentProposal[]>();
+  for (const p of open) {
+    for (const a of asks.get(p.id) ?? []) {
+      if (a.userId.startsWith("gone-")) continue;
+      if (a.answer == null || (a.answer === "call" && a.callHeldAt != null)) waiting.set(a.userId, [...(waiting.get(a.userId) ?? []), p]);
+    }
+  }
+  let sent = 0;
+  for (const [userId, list] of Array.from(waiting.entries())) {
+    const r = await deps.notify({
+      userId,
+      type: "consent_update",
+      title: CONSENT_COPY.digestTitle(list.length),
+      body: list.map((p) => `${p.title} (${shortMoment(closesAt(p, deps.now), deps.timeZone)})`).join("; ").slice(0, 900),
+      link: list.length === 1 ? CONSENT_HREF(list[0].id) : "/governance/decisions#consent",
+      actorUserId: null,
+      dedupeKey: `cp-digest:${day}:${userId}`,
+    });
+    if (r.fresh) sent += 1;
+  }
+  if (sent) return `${sent} consent digest(s)`;
+}

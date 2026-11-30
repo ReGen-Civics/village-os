@@ -27,7 +27,7 @@ import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { register } from "./circleConsent";
-import { sweep } from "../lib/circleConsent";
+import { sendDigest, sweep } from "../lib/circleConsent";
 import { forgetConsentMember } from "../repos/circleConsent";
 import { CONSENT_COPY, NOTICE_TYPE } from "../../shared/circleConsent";
 
@@ -328,6 +328,24 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     expect((await q("SELECT status FROM consent_proposals WHERE id = ?", [id]))[0].status).toBe("withdrawn");
     expect((await q("SELECT COUNT(*) AS n FROM member_tasks WHERE external_id = ? AND status = 'open'", [`${id}:1`]))[0].n).toBe(0);
     expect((await call("POST", `/api/consent/${id}/withdraw`)).status).toBe(409);
+  });
+
+  it("sends the daily digest once a day, from the morning, to people with open asks", async () => {
+    // Only this case's proposal is open: the earlier cases leave some open.
+    await q("UPDATE consent_proposals SET status = 'withdrawn' WHERE status = 'open'");
+    const id = await sendOne();
+    as(A);
+    await call("POST", `/api/consent/${id}/answer`, { answer: "consent" });
+    const at = (iso: string) => ({ ...deps(), now: new Date(iso), timeZone: "UTC", lapse: { currentSeasonId: null, cadence: "never" }, trial: true, windowHours: 48, sessionsOn: true });
+    const day = new Date(state.now.getTime() + H).toISOString().slice(0, 10);
+    expect(await sendDigest(at(`${day}T05:00:00Z`))).toBeUndefined();
+    const first = await sendDigest(at(`${day}T09:00:00Z`));
+    expect(first).toMatch(/consent digest/);
+    expect(await sendDigest(at(`${day}T15:00:00Z`))).toBeUndefined();
+    const got = await q("SELECT user_id FROM notifications WHERE dedupe_key LIKE ?", [`cp-digest:${day}:%`]);
+    const who = got.map((r: any) => r.user_id);
+    expect(who).toEqual(expect.arrayContaining([B, C]));
+    expect(who).not.toContain(A);
   });
 
   it("forgets a member who leaves and keeps the role they answered from", async () => {

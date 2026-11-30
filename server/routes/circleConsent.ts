@@ -39,10 +39,12 @@ import * as store from "../repos/circleConsent";
 import { effectiveLifecycle } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import type { LapseContext } from "../lib/orgChart";
-import { CONSENT_COPY, TRIAL_DIAL, WINDOW_HOURS_DIAL, windowHoursFrom, NEEDS_ONE_HUMAN_YES } from "../../shared/circleConsent";
+import { CONSENT_COPY, DIGEST_DIAL, TRIAL_DIAL, WINDOW_HOURS_DIAL, windowHoursFrom, NEEDS_ONE_HUMAN_YES } from "../../shared/circleConsent";
 
 export const CONSENT_JOB = "circle-consent";
 export const CONSENT_EVERY_MS = 5 * 60 * 1000;
+export const DIGEST_JOB = "circle-consent-digest";
+export const DIGEST_EVERY_MS = 60 * 60 * 1000;
 const WINDOW_MS = 10 * 60 * 1000;
 const ACTS_PER_WINDOW = 30;
 const SENDS_PER_WINDOW = 5;
@@ -229,6 +231,12 @@ export function register(app: Express, deps: Deps): void {
   registerJob(CONSENT_JOB, CONSENT_EVERY_MS, async () => {
     if (governance() === "off") return;
     return consent.sweep(consentDeps());
+  });
+
+  // The daily digest, off unless the village turns its dial on. Once per person per village day.
+  registerJob(DIGEST_JOB, DIGEST_EVERY_MS, async () => {
+    if (governance() === "off" || !deps.boolVar(DIGEST_DIAL)) return;
+    return consent.sendDigest(consentDeps());
   });
 }
 
