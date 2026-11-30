@@ -42,7 +42,8 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cookieValue, readEntry } from "../lib/entrance";
 import { entryLook } from "../repos/portalEntries";
 import { latestVerifiedEntry } from "../repos/portalVisitors";
-import { grantAccess, hasAccess, revokeAccess, type AccessHolder } from "../repos/investorAccess";
+import { accessKeyOf, grantAccess, hasAccess, listAccess, repointAccess, revokeAccess, revokeAccessByKey, revokeAccessOpenedBy, type AccessHolder } from "../repos/investorAccess";
+import { recordEvent } from "../lib/events";
 
 export interface InvestorAccessDeps {
   getPool(): Pool;
@@ -59,6 +60,10 @@ export interface InvestorAccessDeps {
   submissions: { insert(entry: any): Promise<unknown>; all(): any[] };
   /** The team's alert for a new answer, the one every investor form already sends. Never rejects. */
   alert(entry: any): void;
+  /** The one capability gate (server/index.ts `guardCapability`). Answers the refusal itself and returns false. */
+  guardCapability(req: Request, res: any, cap: "intake.moderate"): Promise<boolean>;
+  /** A member's name, for a key on an account. Null when there is nobody by that id. */
+  nameOf(userId: string): Promise<string | null>;
 }
 
 /** The refusal a reader without access gets from the summary and the packet. */
@@ -74,9 +79,22 @@ export interface InvestorAccess {
   allowed(req: Request): Promise<boolean>;
   /** Access after a status change on the desk: true let in, false taken back, null nothing to do or nobody to let in. */
   decided(row: any, status: string, actorId: string | null): Promise<{ letIn: boolean | null; holder: InvestorIdentity | null } | null>;
+  /** An answer was deleted on the desk: the key its acceptance opened closes with it. True when one closed. */
+  answerDeleted(row: any): Promise<boolean>;
 }
 
+/** Who accepting this answer lets in: their account, or the address the entrance proved. Null for nobody. */
+function holderOfAnswer(row: any): AccessHolder | null {
+  if (!row) return null;
+  if (row.userId) return { kind: "account", userId: String(row.userId) };
+  if (row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string") return { kind: "visitor", emailKey: row.data.provenEmail };
+  return null;
+}
+
+const sameHolder = (a: AccessHolder | null, b: AccessHolder) => !!a && accessKeyOf(a) === accessKeyOf(b);
+
 export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess {
+  const { guardCapability } = deps;
   const now = deps.now ?? (() => Date.now());
   const pool = () => deps.getPool();
 
@@ -198,11 +216,7 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
    */
   async function decided(row: any, status: string, actorId: string | null) {
     if (!row || row.type !== INVESTOR_INTEREST_FORM) return null;
-    const holder: AccessHolder | null = row.userId
-      ? { kind: "account", userId: String(row.userId) }
-      : row.data?.identity === "visitor" && typeof row.data?.provenEmail === "string"
-        ? { kind: "visitor", emailKey: row.data.provenEmail }
-        : null;
+    const holder = holderOfAnswer(row);
     const named: InvestorIdentity | null = holder ? (holder.kind === "account" ? "account" : "visitor") : null;
     if (!holder) return { letIn: null, holder: null };
     if (status === "accepted") {
@@ -213,5 +227,57 @@ export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess
     return { letIn: null, holder: named };
   }
 
-  return { allowed, decided };
+  /*
+   * WHO HOLDS A KEY, READ FROM THE KEYS (Rye, 30 Nov 2026). The Stage used to read the holders off the accepted answers,
+   * which cannot see a key whose answer is gone. Admin-only, as the answers it sits beside are.
+   */
+  app.get("/api/admin/investor-access", async (req, res) => {
+    noSharedCache(res);
+    if (!(await deps.isAdmin(req).catch(() => false))) return res.status(401).json({ error: "auth_required" });
+    const keys = await listAccess(pool());
+    const named = await Promise.all(keys.map(async (k) => ({ ...k, name: k.userId ? await deps.nameOf(k.userId).catch(() => null) : null })));
+    res.json({ keys: named });
+  });
+
+  /*
+   * CLOSE ONE KEY, by its name. The holder of letting in (`intake.moderate`) holds closing too. Nothing is sent to the
+   * person: they find the page closed on their next visit, as when the desk moves their answer to no.
+   */
+  app.delete("/api/admin/investor-access/:key", async (req, res) => {
+    if (!(await guardCapability(req, res, "intake.moderate"))) return; // the same holder as letting in
+    const key = String(req.params.key ?? "");
+    if (!(await revokeAccessByKey(pool(), key))) return res.status(404).json({ error: "not_found", message: "Nobody holds that key now." });
+    const actor = await deps.authedUser(req).catch(() => null);
+    void recordEvent(pool(), {
+      kind: "audit",
+      text: `investor:key-closed:${key}`,
+      actorUserId: actor?.id ? String(actor.id) : null,
+      entityType: "investor_access",
+      entityRef: key,
+      audience: "admin",
+    });
+    res.json({ ok: true, closed: key });
+  });
+
+  /*
+   * DELETING ONE ANSWER NEVER SHUTS OUT SOMEONE ANOTHER ANSWER LET IN (the coordinator, 30 Nov 2026). The key keeps the
+   * first answer that opened it (`grantAccess`), so when that answer goes and another accepted answer still names the
+   * same person, the key stays and now names that answer. Only when no accepted answer is left does the key close.
+   */
+  async function answerDeleted(row: any): Promise<boolean> {
+    if (!row || row.type !== INVESTOR_INTEREST_FORM) return false;
+    const holder = holderOfAnswer(row);
+    const still = holder
+      ? deps.submissions.all().find(
+          (s) => s && String(s.id) !== String(row.id) && s.type === INVESTOR_INTEREST_FORM && s.status === "accepted" && sameHolder(holderOfAnswer(s), holder),
+        )
+      : null;
+    if (still) {
+      await repointAccess(pool(), String(row.id), String(still.id));
+      return false;
+    }
+    return revokeAccessOpenedBy(pool(), String(row.id));
+  }
+
+  return { allowed, decided, answerDeleted };
 }

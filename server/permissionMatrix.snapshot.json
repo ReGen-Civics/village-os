@@ -217,6 +217,8 @@
     "POST /api/admin/identity/signing-key/rotate/decline": [401, 401, 401, 404, 404, 404],
     "GET /api/admin/integrations": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/integrations/:key": [401, 401, 404, 404, 404, 404],
+    "GET /api/admin/investor-access": [401, 401, 401, 200, 200, 200],
+    "DELETE /api/admin/investor-access/:key": [401, 401, 404, 401, 404, 404],
     "GET /api/admin/investor-docs": [401, 401, 401, 200, 200, 200],
     "DELETE /api/admin/investor-docs/:id": [401, 401, 404, 404, 404, 404],
     "PATCH /api/admin/investor-docs/:id": [401, 401, 400, 400, 400, 400],

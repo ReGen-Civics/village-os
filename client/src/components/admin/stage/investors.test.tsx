@@ -33,9 +33,11 @@ const ROWS: InterestRow[] = [
 
 type Call = { url: string; method: string; body: unknown };
 let calls: Call[] = [];
+let keys: unknown = null;
 beforeEach(() => {
   localStorage.clear();
   calls = [];
+  keys = null;
   config = { brochurePages: true, brochureHidden: [], brochureOpen: [] };
   vi.stubGlobal(
     "fetch",
@@ -46,6 +48,7 @@ beforeEach(() => {
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       }
       if (String(url).includes("/admin/submissions")) return new Response(JSON.stringify(ROWS), { status: 200 });
+      if (String(url).includes("/admin/investor-access")) return keys === null ? new Response("{}", { status: 401 }) : new Response(JSON.stringify({ keys }), { status: 200 });
       return new Response(JSON.stringify({ categories: [{ variables: [{ key: "investors.gate", value: true }] }] }), { status: 200 });
     }),
   );
@@ -107,6 +110,52 @@ describe("the investor door", () => {
     config = { brochurePages: false, brochureHidden: [], brochureOpen: [] };
     const { container } = draw("investors");
     expect(container.querySelector("[data-stage-investor-unreachable]")).toBeTruthy();
+  });
+});
+
+describe("who holds a key, read from the keys (Rye, 30 Nov 2026)", () => {
+  const KEY = (over: Record<string, unknown>) => ({ key: "k", kind: "account", userId: null, emailKey: null, submissionId: null, grantedAt: "2026-11-15T10:00:00Z", name: null, ...over });
+
+  it("holds the accepted answers whose key is open, and shows a key no answer names", () => {
+    const g = investorGroups(ROWS, [
+      KEY({ key: "visitor:abc", kind: "visitor", emailKey: "i@x.test", submissionId: "d" }) as any,
+      KEY({ key: "user:u9", userId: "u9", name: "Ola Brook" }) as any,
+    ]);
+    expect(g.fromKeys).toBe(true);
+    expect(g.holding.map((p) => p.id)).toEqual(["d"]);
+    expect(g.keyClosed).toEqual([]);
+    expect(g.keysAlone.map((k) => k.key)).toEqual(["user:u9"]);
+  });
+
+  it("says an accepted answer's key was closed, and offers nothing that would not work", () => {
+    const g = investorGroups(ROWS, []);
+    expect(g.holding).toEqual([]);
+    expect(g.keyClosed.map((p) => p.id)).toEqual(["d"]);
+  });
+
+  it("control: with no read of the keys, the holders come from the answers, as before", () => {
+    const g = investorGroups(ROWS, null);
+    expect(g.fromKeys).toBe(false);
+    expect(g.holding.map((p) => p.id)).toEqual(["d"]);
+    expect(g.keysAlone).toEqual([]);
+  });
+
+  it("closes a key with no answer behind it through the key's own route, with what it does said above the press", async () => {
+    keys = [KEY({ key: "user:u9", userId: "u9", name: "Ola Brook" })];
+    const first = draw("investors");
+    await waitFor(() => expect(first.container.querySelector('[data-stage-close-key="user:u9"]')).toBeTruthy());
+    expect(first.container.textContent).toMatch(/with the key since closed/);
+    cleanup();
+    keys = [KEY({ key: "user:u9", userId: "u9", name: "Ola Brook" }), KEY({ key: "visitor:abc", kind: "visitor", emailKey: "i@x.test", submissionId: "d" })];
+    const { container } = draw("investors");
+    await waitFor(() => expect(container.querySelector('[data-stage-close-key="user:u9"]')).toBeTruthy());
+    expect(container.textContent).toMatch(/Ola Brook, let in on 2026-11-15/);
+    expect(container.textContent).toMatch(/no accepted answer behind them/);
+    expect(container.textContent).toMatch(/Read from the keys themselves\./);
+    fireEvent.click(container.querySelector('[data-stage-close-key="user:u9"]') as HTMLElement);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].method).toBe("DELETE");
+    expect(calls[0].url).toMatch(/\/api\/admin\/investor-access\/user%3Au9$/);
   });
 });
 

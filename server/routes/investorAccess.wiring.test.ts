@@ -37,6 +37,21 @@ describe("the investor gate's doors in server/index.ts", () => {
     expect(body).toMatch(/res\.json\(\{ success: true, rewarded, rewardRefused, notified, admitted, investor \}\)/);
   });
 
+  it("closes the key an investor answer opened before the desk deletes the answer (Rye, 30 Nov 2026)", () => {
+    const route = src.slice(src.indexOf('app.delete("/api/admin/submissions/:id"'));
+    const body = route.slice(0, route.indexOf("\n  });\n"));
+    const closes = body.indexOf("await investorAccess.answerDeleted(gone)");
+    const removes = body.indexOf("submissionsRepo.remove(");
+    expect(closes, "the delete route asks the gate to close the key").toBeGreaterThan(-1);
+    expect(closes).toBeLessThan(removes);
+  });
+
+  it("closes a key behind intake.moderate, the holder of letting in", () => {
+    expect(src).toMatch(/registerInvestorAccess\(app, \{[^\n]*\bguardCapability,/);
+    const route = fs.readFileSync(path.join(__dirname, "investorAccess.ts"), "utf8");
+    expect(route).toMatch(/app\.delete\("\/api\/admin\/investor-access\/:key", async \(req, res\) => \{\n\s*if \(!\(await guardCapability\(req, res, "intake\.moderate"\)\)\) return;/);
+  });
+
   it("keeps the investor pathway's questions behind the gate", () => {
     expect(src).toMatch(/registerFaqRoutes\(app, \{ isAdmin, guardCapability, faqsRepo, mayRead: async \(pathway, req\) => pathway !== "investor" \|\| investorAccess\.allowed\(req\) \}\);/);
   });

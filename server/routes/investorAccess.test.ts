@@ -21,6 +21,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { signEntry } from "../lib/entrance";
 import { INVESTOR_INTEREST_FORM } from "../../shared/investorInterest";
 import { ENTRY_COOKIE as GATE_COOKIE } from "../../shared/entrance";
+import { revokeAccessOfMember } from "../repos/investorAccess";
 import { register, INVESTOR_ONLY, INVESTOR_SECTION, type InvestorAccess } from "./investorAccess";
 import { INVESTOR_JOURNEY } from "../lib/investorJourney";
 import { pageSectionKey } from "../../shared/pageContent/types";
@@ -39,6 +40,7 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
   let signedIn: any = null;
   let admin = false;
   let gateOn = true;
+  let moderator = false;
   const rows: any[] = [];
   const alerts: any[] = [];
 
@@ -69,6 +71,12 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
         all: () => rows,
       },
       alert: (e: any) => alerts.push(e),
+      guardCapability: async (_req: Request, res: any) => {
+        if (moderator) return true;
+        res.status(403).json({ error: "capability_required" });
+        return false;
+      },
+      nameOf: async (id: string) => (id === "u-investor" ? "In Vestor" : null),
     });
     // The routes server/index.ts guards with `allowed`, stood in for here by one that answers the same way.
     app.get("/guarded", async (req: Request, res) => res.status((await gate.allowed(req)) ? 200 : 403).end());
@@ -88,6 +96,7 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
     signedIn = null;
     admin = false;
     gateOn = true;
+    moderator = false;
   });
 
   it("lets everybody in while the village keeps its gate off, the default", async () => {
@@ -218,5 +227,86 @@ describe.skipIf(!configured)("the investor gate, over HTTP", () => {
 
   it("leaves every other kind of submission alone", async () => {
     expect(await gate.decided({ id: "s1", type: "investor", userId: "u-investor", data: {} }, "accepted", "u-steward")).toBeNull();
+  });
+
+  // Rye, 30 Nov 2026: who holds a key is read from the keys, and a key can be closed from the Stage.
+  const keysNow = async () => (await pool.query<any[]>("SELECT access_key FROM investor_access ORDER BY access_key"))[0].map((r) => String(r.access_key)); // module-review-ok: a test reading back its own scratch schema
+
+  it("reads who holds a key to an administrator only, with the member's name", async () => {
+    expect((await call("/api/admin/investor-access")).status).toBe(401);
+    admin = true;
+    const read = await (await call("/api/admin/investor-access")).json();
+    expect(read.keys).toEqual([
+      expect.objectContaining({ key: "user:u-investor", kind: "account", userId: "u-investor", emailKey: null, name: "In Vestor" }),
+    ]);
+  });
+
+  it("closes a key only for the holder of letting in, and the door shuts", async () => {
+    signedIn = { id: "u-investor", name: "In Vestor", email: "investor@example.test" };
+    expect(await guarded()).toBe(200);
+    const refused = await call(`/api/admin/investor-access/${encodeURIComponent("user:u-investor")}`, { method: "DELETE" });
+    expect(refused.status).toBe(403);
+    expect(await guarded(), "control: a refused close leaves the key").toBe(200);
+    moderator = true;
+    const closed = await call(`/api/admin/investor-access/${encodeURIComponent("user:u-investor")}`, { method: "DELETE" });
+    expect(closed.status).toBe(200);
+    expect(await guarded()).toBe(403);
+    const again = await call(`/api/admin/investor-access/${encodeURIComponent("user:u-investor")}`, { method: "DELETE" });
+    expect(again.status).toBe(404);
+    const [trail] = await pool.query<any[]>("SELECT text, audience FROM health_events WHERE text LIKE 'investor:key-closed:%'"); // module-review-ok: a test reading back its own scratch schema
+    expect(trail).toEqual([{ text: "investor:key-closed:user:u-investor", audience: "admin" }]);
+  });
+
+  it("closes the key an answer opened when that answer is deleted, and only that key", async () => {
+    const visitor = rows.find((r) => r.data?.identity === "visitor");
+    const member = rows.find((r) => r.userId === "u-investor");
+    await gate.decided(visitor, "accepted", "u-steward");
+    await gate.decided(member, "accepted", "u-steward");
+    expect(await keysNow()).toHaveLength(2);
+    expect(await gate.answerDeleted({ id: "unrelated", type: INVESTOR_INTEREST_FORM, data: {} }), "control: an answer that opened nothing").toBe(false);
+    expect(await gate.answerDeleted({ ...visitor, type: "visit" }), "control: another kind of submission").toBe(false);
+    expect(await keysNow()).toHaveLength(2);
+    expect(await gate.answerDeleted(visitor)).toBe(true);
+    expect(await guarded(cookie("pe-a0a0a0a0a0a0a0a0a0a0"))).toBe(403);
+    expect(await keysNow()).toEqual(["user:u-investor"]);
+  });
+
+  it("closes a leaving member's keys, on their account and their proven address, and nobody else's", async () => {
+    const visitor = rows.find((r) => r.data?.identity === "visitor");
+    await gate.decided(visitor, "accepted", "u-steward");
+    expect(await keysNow()).toHaveLength(2);
+    await revokeAccessOfMember(pool, "u-someone-else", "nobody@example.test");
+    expect(await keysNow(), "control: another member leaving closes nothing here").toHaveLength(2);
+    await revokeAccessOfMember(pool, "u-investor", "ana@example.test");
+    expect(await keysNow()).toEqual([]);
+  });
+
+  it("keeps a key another accepted answer still names when one answer is deleted, and closes it with the last", async () => {
+    const first = { id: "ans-first", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-twice", data: { identity: "account" } };
+    const second = { id: "ans-second", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-twice", data: { identity: "account" } };
+    rows.push(first, second);
+    await gate.decided(first, "accepted", "u-steward");
+    await gate.decided(second, "accepted", "u-steward");
+    const named = async () => (await pool.query<any[]>("SELECT submission_id FROM investor_access WHERE access_key = 'user:u-twice'"))[0].map((r) => String(r.submission_id)); // module-review-ok: a test reading back its own scratch schema
+    expect(await named(), "the key names the first answer that opened it").toEqual(["ans-first"]);
+    expect(await gate.answerDeleted(first)).toBe(false);
+    expect(await named(), "still open, and now naming the answer that still lets them in").toEqual(["ans-second"]);
+    rows.splice(rows.indexOf(first), 1);
+    // Control: with no other accepted answer left, deleting the last one closes the key.
+    second.status = "accepted";
+    expect(await gate.answerDeleted(second)).toBe(true);
+    expect(await named()).toEqual([]);
+    rows.splice(rows.indexOf(second), 1);
+  });
+
+  it("control: an answer moved to no does not keep the key open", async () => {
+    const kept = { id: "ans-kept", type: INVESTOR_INTEREST_FORM, status: "accepted", userId: "u-once", data: { identity: "account" } };
+    const refused = { id: "ans-refused", type: INVESTOR_INTEREST_FORM, status: "declined", userId: "u-once", data: { identity: "account" } };
+    rows.push(kept, refused);
+    await gate.decided(kept, "accepted", "u-steward");
+    expect(await gate.answerDeleted(kept)).toBe(true);
+    expect((await pool.query<any[]>("SELECT COUNT(*) AS n FROM investor_access WHERE access_key = 'user:u-once'"))[0][0].n).toBe(0); // module-review-ok: a test reading back its own scratch schema
+    rows.splice(rows.indexOf(kept), 1);
+    rows.splice(rows.indexOf(refused), 1);
   });
 });

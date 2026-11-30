@@ -1,7 +1,7 @@
 /**
  * EVERY STAGE LINE HAS ITS SPANISH (design STAGE.md 2.18 and step 13 of 5.3; VOICE.md: "Every line has its Spanish,
  * awaiting a native read"). Reads every message the Stage's files give lingui, by context and words, and fails on one
- * that client/src/locales/es.d/stage.po does not carry with a Spanish value. A new line without its Spanish is red here.
+ * that es.po and the fragments in client/src/locales/es.d/ do not carry with a Spanish value. A new line without its Spanish is red here.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 
 const DIR = join(__dirname);
 /** The fragment this lane adds, and the catalog main folds it into after the merge (the fragment is deleted then). */
-const CATALOGS = [join(__dirname, "../../../locales/es.d/stage.po"), join(__dirname, "../../../locales/es.po")];
+const FRAGMENTS = join(__dirname, "../../../locales/es.d");
+const CATALOGS = [
+  ...(existsSync(FRAGMENTS) ? readdirSync(FRAGMENTS).filter((f) => f.endsWith(".po")).map((f) => join(FRAGMENTS, f)) : []),
+  join(__dirname, "../../../locales/es.po"),
+];
 
 /** The (context, id) of every message in the Stage's own files, as lingui writes the id. */
 function messages(): { ctx: string; id: string; file: string }[] {
