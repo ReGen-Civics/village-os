@@ -422,15 +422,14 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           await rp.goto(resume, { waitUntil: "load", timeout: STEP_MS });
           let up = await rp.locator("[data-open-proposal], [data-entrance] form").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
           if (up && (await rp.locator("[data-entrance] form").count())) {
-            // The resume link sits behind the portal while the confirm and status links do not (shared/entrance.ts
-            // OPEN_PAGES). Opening it to visitors changes who sees what, so it waits on the lead; reported, then passed.
-            record(p.label, "resume link meets the entrance", "known", "a fresh browser opening the emailed resume link is asked to enter the portal first");
+            // Since the lead's ruling of 30 Nov 2026 the link passes the entrance by its token (/api/entrance/resume-pass).
+            record(p.label, "resume link meets the entrance", "failed", "a fresh browser opening the emailed resume link is asked to enter the portal first");
             const passed = await enterPortal(fresh, { baseUrl, timeoutMs: STEP_MS, token, entrancePass: null }, `${p.engine}-${n}-resume`);
             if (passed.status === "failed") record(p.label, "entrance", "failed", passed.detail);
             // The same address with only its fragment would not load again, so leave the page first.
             await rp.goto("about:blank");
             await rp.goto(resume, { waitUntil: "load", timeout: STEP_MS });
-          }
+          } else if (up) record(p.label, "resume link meets the entrance", "passed", "the emailed resume link opened the form on a fresh browser with no entrance");
           up = await rp.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
           // The words come back from the server a moment after the form draws.
           if (up) await rp.waitForFunction(() => (document.querySelector("#propose-name")?.value ?? "") !== "", null, { timeout: 10000 }).catch(() => {});
