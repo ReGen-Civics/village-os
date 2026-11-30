@@ -434,6 +434,26 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=nope`, {})).status).toBe(404);
   });
 
+  it("SEND ME MY LINK AGAIN (the lead, 30 Nov 2026): a fresh page link to the address on file only, and the same answer for an address with none", async () => {
+    const id = await confirmed("link-again@example.test");
+    state.fresh.length = 0;
+    const known = await call("POST", "/api/application-status/link-again", { email: "Link-Again@example.test" });
+    const stranger = await call("POST", "/api/application-status/link-again", { email: "nobody-here@example.test" });
+    // The same answer either way, given before any letter is written.
+    expect([known.status, stranger.status]).toEqual([200, 200]);
+    expect(known.body).toEqual(stranger.body);
+    // The letter goes out after the answer: wait for it.
+    for (let i = 0; i < 50 && state.fresh.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(state.fresh.map((m) => [m.to.email, m.subject])).toEqual([["link-again@example.test", "The link to your proposal's page"]]);
+    // The link in it opens the page.
+    const link = new URL(/(https:\/\/\S+\/application-status\/\S+)/.exec(state.fresh[0].text)![1]);
+    expect(link.pathname).toBe(`/application-status/${id}`);
+    expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(link.searchParams.get("token") as string)}`)).status).toBe(200);
+    // CONTROL: an address that is not one is refused for its shape alone.
+    expect((await call("POST", "/api/application-status/link-again", { email: "not an address" })).status).toBe(400);
+  });
+
   it("THE TEAM'S REFERENCES (the lead): claim one, the standard questions, mark it done; the applicant sees only reached or not", async () => {
     const id = await confirmed("team-refs@example.test");
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);

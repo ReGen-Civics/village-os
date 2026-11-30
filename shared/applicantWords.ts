@@ -230,6 +230,8 @@ export interface ApplicantMessages {
     /** The kicker over the status page's heading (QA round 4). */
     kicker: string;
     missing: string;
+    /** "Send me my link again" under a link that does not open (the lead, 30 Nov 2026). Never says whether the address is known. */
+    linkAgain: { lede: string; label: string; button: string; sent: string; tooMany: string; subject: string; text: string };
     nextLabel: string;
     by(day: string): string;
     /** The eyebrow over the card: the step the proposal is on. */
@@ -600,6 +602,15 @@ const en: ApplicantMessages = {
     headingApplication: "Where your application is",
     kicker: "Your application",
     missing: "That link does not match a proposal. Check the link in your email.",
+    linkAgain: {
+      lede: "Lost the link, or did it stop working? Type the address you proposed with and we'll send it again.",
+      label: "Your email",
+      button: "Send me my link again",
+      sent: "If that address has a proposal with us, its link is on its way. Look in your inbox in a few minutes.",
+      tooMany: "That's a lot of tries for now. Try again in an hour.",
+      subject: "The link to your proposal's page",
+      text: "Here is the link to your proposal's page, as you asked. It shows where your proposal stands and what comes next.",
+    },
     nextLabel: "What happens next",
     by: (day) => `By ${day}`,
     step: {
@@ -988,6 +999,16 @@ const es: ApplicantMessages = {
     headingApplication: "Dónde está su postulación",
     kicker: "Su postulación",
     missing: "Ese enlace no corresponde a ninguna propuesta. Revise el enlace de su correo.",
+    // needs-native-review: "send me my link again", 30 Nov 2026
+    linkAgain: {
+      lede: "¿Perdió el enlace, o dejó de funcionar? Escriba el correo con el que hizo su propuesta y se lo enviamos de nuevo.",
+      label: "Su correo",
+      button: "Envíenme mi enlace de nuevo",
+      sent: "Si ese correo tiene una propuesta con nosotros, su enlace ya va en camino. Revise su bandeja de entrada en unos minutos.",
+      tooMany: "Son muchos intentos por ahora. Inténtelo de nuevo en una hora.",
+      subject: "El enlace a la página de su propuesta",
+      text: "Aquí está el enlace a la página de su propuesta, como lo pidió. Muestra en qué punto está su propuesta y qué sigue.",
+    },
     nextLabel: "Lo que sigue",
     by: (day) => `Para el ${day}`,
     step: {
