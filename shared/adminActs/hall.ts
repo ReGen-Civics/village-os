@@ -346,7 +346,7 @@ export const HALL_ACTS = inPlace("hall", [
     fields: [role("roleId", "The role that will hold it"), long("note", "Note")],
   },
   {
-    id: "gate.handover.make-steward", tab: "handover", power: "founder",
+    id: "hall.handover.make-steward", tab: "handover", power: "founder",
     title: "Make a steward",
     help: "Before the Game starts, a founder makes a steward and chooses the powers they hold from that moment. Every power is chosen unless you leave some out. After the start, a village vote makes a steward.",
     synonyms: ["new steward", "make steward", "steward title", "give every power", "scope powers"],

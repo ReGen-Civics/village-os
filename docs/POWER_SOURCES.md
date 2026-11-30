@@ -375,7 +375,7 @@ the order of building; each step names what it changes and what its proof shows.
    `holdersOf` and `powersOf` (`server/lib/powerSnapshotDiff.ts`). Nothing writes the tables
    yet. The proof: the migration applied to a seeded village, and the strict diff is empty.
 3. **The steward title, made with a scope.** `POST /api/governance/stewards`
-   (`server/routes/stewardTitles.ts`, registered as `gate.handover.make-steward`): a founder,
+   (`server/routes/stewardTitles.ts`, registered as `hall.handover.make-steward`): a founder,
    before the Game starts, makes a steward and chooses the powers they hold from that moment,
    every power by default; after the start the door answers that a village vote makes a steward
    (Q21). The `role_seat` vote that seats somebody in the Steward seat, and the launch slate, give
