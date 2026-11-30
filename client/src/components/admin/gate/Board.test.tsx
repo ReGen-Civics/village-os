@@ -177,21 +177,21 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
   };
 
   it("shows each tab the reader may read, with its count, in the lead's order; Investors only when the read carries it", async () => {
-    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
     expect(Array.from(container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "joining"]);
     expect(container.querySelector('[data-gate-tab="questions"] [data-gate-tab-count]')?.textContent).toBe("2");
     cleanup();
-    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { ...INBOUND, investors: [form("sub-1764000000004-idddd", "investor-interest", "reviewing", "Ivy Invest")] } });
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { ...INBOUND, investors: [form("sub-1764000000004-idddd", "investor-interest", "reviewing", "Ivy Invest")] }, mayMove: true, mayOpen: true });
     const again = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     await waitFor(() => expect(Array.from(again.container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "investors", "joining"]));
   });
 
   it("opens a tab on Ranked, with the same tools on every card, and moves a form one step after one confirm", async () => {
-    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "sub-1764000000005-qeeee": { rank: 1, mine: "none", comments: 0 } } });
     const puts: Array<{ url: string; body: unknown }> = [];
     answers["/api/admin/submissions/1764000000001-qaaaa/status"] = (init) => {
@@ -225,8 +225,23 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Quinn's form is at Being read."));
   });
 
+  it("offers a reader without the power over forms no move and no link to a page that refuses them, and says why", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: false, mayOpen: false });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="questions"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector("[data-gate-move-to], [data-gate-accept-on-page]")).toBeNull();
+    expect(container.querySelector('[data-gate-inbound="questions"] a[href^="/admin?tab=submissions"]')).toBeNull();
+    expect(container.querySelector("[data-gate-inbound-no-move]")?.textContent).toContain("Moving a form takes the power over the forms people send");
+    // The same tools stand: a vote and the story.
+    expect(container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"] [data-gate-vote]')).toBeTruthy();
+    expect(container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"] [data-gate-story]')).toBeTruthy();
+  });
+
   it("never moves a membership letter to accepted: the card opens its own page for that", async () => {
-    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND });
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     await waitFor(() => expect(container.querySelector('[data-gate-tab="joining"]')).toBeTruthy());

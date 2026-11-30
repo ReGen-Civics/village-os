@@ -32,11 +32,15 @@ export interface InboundBoardProps {
   tab: InboundTab;
   cards: readonly InboundCard[];
   votes: GateCardsRead | null;
+  /** This reader may move a form (the pipeline route's own power); a reader without it gets no move to be refused. */
+  mayMove: boolean;
+  /** The form's own page opens for this reader (the forms desk, an admin's or a founder's today). */
+  mayOpen: boolean;
   /** Read the board again, after a vote, a comment or a move. */
   onChanged: () => void;
 }
 
-export default function InboundBoard({ tab, cards, votes, onChanged }: InboundBoardProps) {
+export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onChanged }: InboundBoardProps) {
   const { t, i18n } = useLingui();
   const [view, setView] = useState<View>("ranked");
   const [phoneCol, setPhoneCol] = useState<InboundColumn>(INBOUND_COLUMNS[0]);
@@ -105,18 +109,20 @@ export default function InboundBoard({ tab, cards, votes, onChanged }: InboundBo
         <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
           <CardVotes cardRef={c.ref} first={first} tag={stepWords[c.status]} served={votes?.cards[c.ref]} totals={!!votes?.totals} onVoted={onChanged} />
           <CardTimeline cardRef={c.ref} first={first} form />
-          {c.next ? (
+          {!mayMove ? null : c.next ? (
             <button type="button" className="gate-open" onClick={() => { setLive(""); setMove({ card: c, to: c.next!, phase: "confirm" }); }} data-gate-move-to={c.next}>
               {t({ message: `Move to ${stepWords[c.next]}`, context: "admin gate inbound, a card's move, one step on" })}
             </button>
-          ) : c.status === "in-conversation" && acceptedOnItsPage(c.type) ? (
+          ) : mayOpen && c.status === "in-conversation" && acceptedOnItsPage(c.type) ? (
             <a className="gate-open" href={page} data-gate-accept-on-page="">
               <Trans context="admin gate inbound, accepting this form happens on its own page">Accept or decline on its page</Trans>
             </a>
           ) : null}
-          <a className="gate-open" href={page} aria-label={t({ message: `Open ${first}'s form`, context: "admin gate inbound, a card's door" })}>
-            <Trans context="admin gate board, a card's door, short">Open</Trans>
-          </a>
+          {mayOpen ? (
+            <a className="gate-open" href={page} aria-label={t({ message: `Open ${first}'s form`, context: "admin gate inbound, a card's door" })}>
+              <Trans context="admin gate board, a card's door, short">Open</Trans>
+            </a>
+          ) : null}
         </div>
       </li>
     );
@@ -133,6 +139,11 @@ export default function InboundBoard({ tab, cards, votes, onChanged }: InboundBo
         </button>
       </div>
 
+      {mayMove ? null : (
+        <p className="gate-note" data-gate-inbound-no-move="">
+          <Trans context="admin gate inbound, said to a reader who may not move these forms">You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give.</Trans>
+        </p>
+      )}
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
       {move ? <InboundMovePanel move={move} name={nameOf(move.card)} step={stepWords[move.to]} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} /> : null}
 

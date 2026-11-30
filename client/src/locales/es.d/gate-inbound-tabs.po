@@ -159,3 +159,8 @@ msgstr "Unirse"
 msgctxt "admin gate story, a form's card"
 msgid "{name} sent the form."
 msgstr "{name} envió el formulario."
+# needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
+msgctxt "admin gate inbound, said to a reader who may not move these forms"
+msgid "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
+msgstr "Aquí puedes votar, comentar y leer cada historia. Mover un formulario requiere el poder sobre los formularios que la gente envía, que una persona administradora puede dar."
+

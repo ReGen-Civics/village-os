@@ -36,7 +36,7 @@ import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
-import type { InboundCard, InboundTab } from "@shared/gateInbound";
+import type { InboundCard, InboundRead as InboundBody, InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
 
 /*
@@ -48,7 +48,7 @@ import InboundBoard from "./InboundBoard";
 const BOARD_TABS = ["roles", "ventures", "questions", "investors", "joining"] as const;
 type BoardTab = (typeof BOARD_TABS)[number];
 const isDeskTab = (t: BoardTab): t is DeskTab => t === "roles" || t === "ventures";
-type InboundRead = Partial<Record<InboundTab, InboundCard[]>>;
+type InboundRead = { tabs: Partial<Record<InboundTab, InboundCard[]>>; mayMove: boolean; mayOpen: boolean };
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
@@ -190,8 +190,9 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       gardenRead(`${API_BASE}/admin/gate-cards`, h, (b) => (b && typeof b === "object" && (b as GateCardsRead).cards && typeof (b as GateCardsRead).cards === "object" ? (b as GateCardsRead) : null)),
       // The forms on the inbound tabs, by tab, for this reader (shared/gateInbound.ts).
       gardenRead(`${API_BASE}/admin/gate-cards/inbound`, h, (b) => {
-        const tabs = (b as { tabs?: unknown } | null)?.tabs;
-        return tabs && typeof tabs === "object" && !Array.isArray(tabs) ? (tabs as InboundRead) : null;
+        const body = (b ?? {}) as Partial<InboundBody>;
+        const tabs = body.tabs;
+        return tabs && typeof tabs === "object" && !Array.isArray(tabs) ? ({ tabs, mayMove: body.mayMove === true, mayOpen: body.mayOpen === true } as InboundRead) : null;
       }),
     ]);
     if (desk.phase === "failed") return setRead({ phase: "failed" });
@@ -321,7 +322,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   // this reader (Investors for an admin or a founder alone).
   const everything = boardOf(read.model);
   const inboundCards = (k: InboundTab): InboundCard[] | null => {
-    const list = read.inbound?.[k];
+    const list = read.inbound?.tabs[k];
     return Array.isArray(list) ? list : null;
   };
   const tabCount = (k: BoardTab): number => (isDeskTab(k) ? tabOf(everything, k).total : inboundCards(k)?.length ?? 0);
@@ -440,7 +441,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       </div>
 
       {openInbound && !isDeskTab(tab) ? (
-        <InboundBoard key={tab} tab={tab} cards={openInbound} votes={read.votes} onChanged={() => void load()} />
+        <InboundBoard key={tab} tab={tab} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
       ) : (
       <>
 
