@@ -20,15 +20,22 @@ const ROWS: InterestRow[] = [
   { id: "d", type: "investor-interest", status: "new", submittedAt: "2026-11-21T10:00:00Z", userId: "u8", data: { name: "Paz Stone" } },
 ];
 
+const KEYS = [
+  { key: "user:u7", kind: "account", userId: "u7", emailKey: null, submissionId: "a", grantedAt: "2026-10-12T10:00:00Z", name: "Mara Field" },
+  { key: "visitor:j@x.test", kind: "visitor", userId: null, emailKey: "j@x.test", submissionId: "b", grantedAt: "2026-10-20T10:00:00Z", name: "Jon Park" },
+];
+let keys: unknown[] | null = KEYS;
 let rowsStatus = 200;
-let vitalState: unknown = { state: "known", fact: { holders: 2 } };
+let vitalState: unknown = { state: "known", fact: { holders: 2, fromKeys: true } };
 beforeEach(() => {
   rowsStatus = 200;
-  vitalState = { state: "known", fact: { holders: 2 } };
+  keys = KEYS;
+  vitalState = { state: "known", fact: { holders: 2, fromKeys: true } };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       const u = String(url);
+      if (u.includes("/admin/investor-access")) return keys ? new Response(JSON.stringify({ keys }), { status: 200 }) : new Response(JSON.stringify({ error: "auth_required" }), { status: 401 });
       if (u.includes("/admin/submissions")) return rowsStatus === 200 ? new Response(JSON.stringify(ROWS), { status: 200 }) : new Response(JSON.stringify({ error: "x" }), { status: rowsStatus });
       if (u.includes("/garden/vitals")) return new Response(JSON.stringify({ at: "2026-11-30T14:05:00.000Z", vitals: { "store.investors": vitalState } }), { status: 200 });
       if (u.includes("/admin/variables")) return new Response(JSON.stringify({ categories: [{ variables: [{ key: "investors.gate", value: true }] }] }), { status: 200 });
@@ -46,7 +53,7 @@ describe("who holds a key", () => {
     render(<InvestorsRoom token="tok" />);
     await waitFor(() => expect(document.querySelector('[data-store-keys="ready"]')).toBeTruthy());
     const shown = Array.from(document.querySelectorAll("[data-store-holder]")).map((e) => e.getAttribute("data-store-holder"));
-    expect(shown).toEqual(investorGroups(ROWS).holding.map((h) => h.id));
+    expect(shown).toEqual(investorGroups(ROWS, KEYS as never).holding.map((h) => h.id));
     expect(shown).toEqual(["a", "b"]);
   });
   it("says a yes to an address nobody proved", async () => {
@@ -80,5 +87,29 @@ describe("what the room never does", () => {
   it("says capital plans are never an investor's", async () => {
     render(<InvestorsRoom token="tok" />);
     expect(await screen.findByText("Never. The Store only")).toBeTruthy();
+  });
+});
+
+describe("a closed key (#2029: a key can be closed on the Stage)", () => {
+  it("drops out of the Store's list exactly as it drops out of the Stage's", async () => {
+    keys = [KEYS[0]];
+    render(<InvestorsRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector('[data-store-keys="ready"]')).toBeTruthy());
+    const shown = Array.from(document.querySelectorAll("[data-store-holder]")).map((e) => e.getAttribute("data-store-holder"));
+    expect(shown).toEqual(["a"]);
+    expect(shown).toEqual(investorGroups(ROWS, [KEYS[0]] as never).holding.map((h) => h.id));
+    expect(document.querySelector('[data-store-keys-from="answers"]')).toBeNull();
+  });
+  it("a key no answer names is still a holder", async () => {
+    keys = [...KEYS, { key: "user:u99", kind: "account", userId: "u99", emailKey: null, submissionId: null, grantedAt: "2026-11-01T00:00:00Z", name: "Ida Reed" }];
+    render(<InvestorsRoom token="tok" />);
+    expect(await screen.findByText("Ida Reed")).toBeTruthy();
+  });
+  it("when the keys cannot be read, the answers decide and the page says so", async () => {
+    keys = null;
+    render(<InvestorsRoom token="tok" />);
+    await waitFor(() => expect(document.querySelector('[data-store-keys-from="answers"]')).toBeTruthy());
+    const shown = Array.from(document.querySelectorAll("[data-store-holder]")).map((e) => e.getAttribute("data-store-holder"));
+    expect(shown).toEqual(["a", "b"]);
   });
 });

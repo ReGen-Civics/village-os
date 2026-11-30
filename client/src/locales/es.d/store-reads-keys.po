@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Store's Investors room reads the keys, 2026-11-30
+msgctxt "the Store, Investors: a key whose holder has no name on record"
+msgid "Someone let in"
+msgstr "Alguien admitido"
+
+# needs-native-review: the Store's Investors room reads the keys, 2026-11-30
+msgctxt "the Store, Investors: a key no accepted answer names"
+msgid "A key with no answer on record"
+msgstr "Una llave sin respuesta registrada"
+
+# needs-native-review: the Store's Investors room reads the keys, 2026-11-30
+msgctxt "the Store, Investors: the keys could not be read"
+msgid "The keys themselves could not be read, so this list is read from the accepted answers. A key closed since may still show here."
+msgstr "No se pudieron leer las llaves, así que esta lista se lee de las respuestas aceptadas. Una llave cerrada desde entonces puede seguir apareciendo aquí."

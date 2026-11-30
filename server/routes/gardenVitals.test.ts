@@ -12,7 +12,7 @@ import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { register } from "./gardenVitals";
-import { GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
+import { FALLBACK_READS, GARDEN_VITALS, VITAL_ROUTES, type ServerVitalId, type VitalRoute } from "../../shared/gardenVitals";
 
 type Answer = { status: number; body: unknown };
 const REFUSED: Answer = { status: 403, body: { error: "forbidden" } };
@@ -40,6 +40,10 @@ const HAPPY: Record<VitalRoute, Answer> = {
     { id: "d", type: "investor-interest", status: "new", userId: "u8", data: {} },
     { id: "e", type: "visit", status: "accepted", userId: "u9", data: {} },
   ] },
+  investorKeys: { status: 200, body: { keys: [
+    { key: "user:u7", kind: "account", userId: "u7", emailKey: null, submissionId: "a", grantedAt: "2026-11-10T00:00:00Z", name: "A" },
+    { key: "visitor:p@x.test", kind: "visitor", userId: null, emailKey: "p@x.test", submissionId: "b", grantedAt: "2026-11-11T00:00:00Z", name: "B" },
+  ] } },
 };
 
 const pathOf = (r: VitalRoute) => VITAL_ROUTES[r].split("?")[0];
@@ -148,8 +152,10 @@ describe("the one vitals read", () => {
   });
 
   describe.each(SERVER_VITALS.map((v) => [v.id, v] as const))("%s", (id, v) => {
+    // A read the vital falls back from (FALLBACK_READS) is held to its fallback in its own test below.
+    const strict = v.reads.filter((r) => !(FALLBACK_READS[v.id] ?? []).includes(r));
     it("says a failed read as unknown, never a number", async () => {
-      for (const r of v.reads) {
+      for (const r of strict) {
         override = { [r]: BROKEN };
         const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
         expect(body.vitals[id as ServerVitalId], `${id} with ${r} failing`).toEqual({ state: "unknown" });
@@ -157,7 +163,7 @@ describe("the one vitals read", () => {
     });
 
     it("says an answer out of shape as unknown", async () => {
-      for (const r of v.reads) {
+      for (const r of strict) {
         override = { [r]: { status: 200, body: "not the shape" } };
         const { body } = await vitalsAs("steward", {}, `?ids=${id}`);
         expect(body.vitals[id as ServerVitalId], `${id} with ${r} out of shape`).toEqual({ state: "unknown" });
@@ -260,10 +266,41 @@ describe("the Store's vitals (the command centre, Rye 30 Nov 2026: \"That's an a
   });
   it("investors: an account or a proven address accepted holds a key; an unproven yes, an open ask or another form does not", async () => {
     const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
-    expect(body.vitals["store.investors"].fact).toEqual({ holders: 2 });
+    expect(body.vitals["store.investors"].fact).toEqual({ holders: 2, fromKeys: true });
   });
   it("investors is not an applicant vital: an agent account is refused by the room's own read, not by the vital", async () => {
     const v = GARDEN_VITALS.find((x) => x.id === "store.investors")!;
     expect(v.applicant).toBeUndefined();
+  });
+});
+
+describe("investors: the keys decide, the answers when the keys cannot be read (the Stage's rule, #2029)", () => {
+  it("a closed key drops out of the count, though its accepted answer stays", async () => {
+    override = { investorKeys: { status: 200, body: { keys: [(HAPPY.investorKeys.body as { keys: unknown[] }).keys[0]] } } };
+    try {
+      const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 1, fromKeys: true } });
+    } finally {
+      override = {};
+    }
+  });
+  it("names its fallback reads, and each is a read of the vital", () => {
+    for (const [id, routes] of Object.entries(FALLBACK_READS)) {
+      const v = GARDEN_VITALS.find((x) => x.id === id)!;
+      for (const r of routes ?? []) expect(v.reads).toContain(r);
+    }
+  });
+  it.each([
+    ["refused (an admin's read, to someone who is not)", { status: 403, body: { error: "forbidden" } }],
+    ["failed", { status: 500, body: { error: "boom" } }],
+    ["out of shape", { status: 200, body: "not the shape" }],
+  ])("keys %s: counted from the answers, and it says so", async (_why, keys) => {
+    override = { investorKeys: keys };
+    try {
+      const { body } = await vitalsAs("steward", {}, "?ids=store.investors");
+      expect(body.vitals["store.investors"]).toEqual({ state: "known", fact: { holders: 2, fromKeys: false } });
+    } finally {
+      override = {};
+    }
   });
 });
