@@ -445,7 +445,7 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
     }
   });
 
-  it("refuses a member without the role, an agent seated in it, and her own account through the connector", async () => {
+  it("refuses a member without the role and an agent seated in it; her own agent through the connector reads (Rye, 29 Nov 2026) and saves nothing", async () => {
     stamped.length = 0;
     state.viewer = MEMBER;
     expect((await call()).status).toBe(401);

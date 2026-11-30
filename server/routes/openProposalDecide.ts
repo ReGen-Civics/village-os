@@ -63,7 +63,8 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
-import { isOnboardingPerson, welcomingAuthority } from "../lib/onboardingRole";
+import { deciderAuthority, isOnboardingPerson } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
 import { identityKey, OPEN_NAME_MAX, OPEN_WORDS } from "../../shared/openProposals";
@@ -144,6 +145,8 @@ export type DecideRouteDeps = Pick<
   "authedUser" | "guardCapability" | "getPool" | "notify" | "notifyAdmins" | "overLimit" | "members" | "stageOf" | "recordStageEvent" | "deploymentOrigin" | "projectName" | "escapeHtml" | "seasonState"
 > & {
   liveHoldersOf(capability: string): Promise<string[]>;
+  /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
+  mayAct?: AppDeps["mayAct"];
   /** The permission roles carrying a power, for the authority a holder adopts under. */
   rolesCarrying(capability: string): Array<{ id: string; name: string }>;
   loadRoleHolders(): Array<{ roleId: string; userId: string }>;
@@ -307,6 +310,17 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (may.own === viewerId || (!may.ok && may.body.error === "own_proposal")) return false;
     const holds = may.rule.who === "live-holders" && may.rule.holders.includes(viewerId);
     return holds || may.welcomes || asks.some((a) => a.userId === viewerId);
+  }
+
+  /**
+   * WHO READS THE LINKS, FILES AND VOICE: the deciders above, and the welcome guide (Rye, 29 Nov 2026: "a badge for
+   * "welcome guide / interviewer" ... able to see everything in the onboarding process"), read only, through
+   * `applicants.read` (server/lib/applicantReaders.ts). Never the applicant. Asked by the reads alone: no write
+   * door here asks it, so a guide decides, offers terms and transcribes nothing.
+   */
+  function readsIt(may: Awaited<ReturnType<typeof deciding>>, asks: readonly StoredAsk[], viewerId: string, guide: boolean): boolean {
+    if (may.own === viewerId || (!may.ok && may.body.error === "own_proposal")) return false;
+    return guide || decidesIt(may, asks, viewerId);
   }
 
   /**
@@ -522,6 +536,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const open = p.status === "confirmed";
     const askRoles = await askRolesFor(pool, asks);
     const may = await deciding(p, viewerId);
+    // The welcome guide's read (server/lib/applicantReaders.ts): the substance, never an act.
+    const sees = readsIt(may, asks, viewerId, await readsApplicants(req, deps));
     // The reasons for the circle asked and the applicant only (the lead, 27 Nov 2026); the count for everybody.
     const whole = consentView(asks, at, tz(), viewerId, askRoles);
     const view = mayReadObjectionReasons(asks, viewerId, askRoles, await isTheApplicant(p, viewerId, may.own)) ? whole : withoutObjectionReasons(whole);
@@ -540,24 +556,24 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const former = open && may.ok && !!may.own && (await isFormerMemberAccount(work, may.own));
     const season = seasonOf(p);
     // Links and files, for the deciders only (Rye, 10 Nov 2026). Gone once the proposal is anonymised.
-    const attached = decidesIt(may, asks, viewerId)
+    const attached = sees
       ? { links: p.body.links ?? [], files: (p.body.files ?? []).map((f) => ({ id: f.id, kind: f.kind, name: f.name, size: f.size, href: proposalFileHref(p.id, f.id) })) }
       : null;
     // About you (joining lane PR 2): the references, the check and its consent are third-party data. Same gate as the links and files, nobody else, gone once anonymised.
-    const aboutYou = decidesIt(may, asks, viewerId)
+    const aboutYou = sees
       ? { references: p.body.references ?? [], about: p.body.about ?? {}, backgroundCheck: p.body.backgroundCheck ?? null }
       : null;
     // The founding application's own answers (Phase A): the ways they got to know us and whether they asked for a ramp-up.
     // Deciders only. Human Design or Gene Keys (`selfKnowledge`) is the applicant's own and never reaches a decider.
-    const founding = decidesIt(may, asks, viewerId) && !p.body.agent
+    const founding = sees && !p.body.agent
       ? { knowUs: p.body.knowUs ?? [], rampUp: p.body.rampUp === true }
       : null;
     // Never to an agent, whatever the "personal" rule opens to it (server/lib/voiceForViewer.ts).
     const hearer = await voiceViewerOf(req, pool, viewer);
     // What the applicant would make of each role card's pieces (Rye, 14 Nov 2026): deciders only, read-only, never to an AI.
-    const pieceSuggestions = decidesIt(may, asks, viewerId) ? voiceForViewer(hearer, p.body.pieceSuggestions ?? []) : null;
+    const pieceSuggestions = sees ? voiceForViewer(hearer, p.body.pieceSuggestions ?? []) : null;
     // Their voice note (Rye, 14 Nov 2026), kept only with their tick: the same gate as the files, never to an AI, gone 90 days after the decision.
-    const voice = decidesIt(may, asks, viewerId) && !hearer.agent && p.body.voice
+    const voice = sees && !hearer.agent && p.body.voice
       ? {
           notes: p.body.voice.notes.map((n) => ({ id: n.id, seconds: n.seconds, size: n.size, href: voiceNoteHref(p.id, n.id) })),
           transcript: p.body.voice.transcript,
@@ -566,11 +582,12 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           clips: servedClips(p.body.voice.clips ?? [], (id) => voiceNoteHref(p.id, id)),
           // AI transcripts of these recordings (the lead, 17 Nov 2026), marked as such on the page, and whether one can be asked for now.
           written: p.body.voice.written ?? {},
-          transcribeOn: (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0,
+          // Asking for one is a decider's act, never the welcome guide's read.
+          transcribeOn: decidesIt(may, asks, viewerId) && (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0,
         }
       : null;
     // The commitment, what the role pays at it, the optional ask and the coverage arithmetic (Rye, 14 Nov 2026). Deciders only; never ranked.
-    const commitment = decidesIt(may, asks, viewerId) && !p.body.agent ? await commitmentReviewFor(pool, p.body, await listOrgRoles(pool), may.own ?? null) : null;
+    const commitment = sees && !p.body.agent ? await commitmentReviewFor(pool, p.body, await listOrgRoles(pool), may.own ?? null) : null;
     // The pay adopting would write into the contract, and where it comes from (QA-1115 P0-1). Deciders only.
     // One agreement per role when the proposal names several roles with a commitment for each (the lead, 17 Nov 2026).
     const parts = agreementParts(p.body);
@@ -583,7 +600,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const pricedEach = pricedParts && parts.length > 1 ? parts.map((part, i) => ({ roleId: part.roleIds[0], price: pricedParts[i] })) : undefined;
     // The terms we offer, with the history: for the deciders only (joining lane PR 4). The applicant reads the current offer at their status page, never the log.
     // An agent is never offered a person's pay, allowance or commitment (audit B8a), so its page carries no terms.
-    const subject = !p.body.agent && decidesIt(may, asks, viewerId) ? await loadSubject(pool, p.id) : null;
+    const subject = !p.body.agent && sees ? await loadSubject(pool, p.id) : null;
     const offer = subject ? deciderOffer(subject, await baseOf(pool, subject.roleIds)) : null;
     // What is left before Adopt (audit M10, B3): the conversations not written up, and the roles with every seat taken. Deciders only.
     const deciderHere = open && may.ok && !former && holdsThePower;
@@ -603,7 +620,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // Our review (Phase A): where it stands, and the conversations an invitation opens, in order. Deciders read the conversations.
     const stage = reviewStageOf(await stepsOf(pool, p.id));
     const review = stage
-      ? { stage, conversations: decidesIt(may, asks, viewerId) ? (await conversationsOf(pool, p.id)).map((c) => ({ role: c.role, minutes: c.minutes })) : [] }
+      ? { stage, conversations: sees ? (await conversationsOf(pool, p.id)).map((c) => ({ role: c.role, minutes: c.minutes })) : [] }
       : null;
     const reviewing = open && stage === "review";
     // An agent's proposal (0374): what it is, who keeps it, what it can reach (read live from its tokens) and how to switch it off.
@@ -696,7 +713,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const fileId = String(req.params.fileId ?? "");
     const file = PROPOSAL_FILE_ID.test(fileId) ? (p.body.files ?? []).find((f) => f.id === fileId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!file || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
+    if (!file || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
     const bytes = await readProposalFile(deps.proposalFileDir, p.id, file);
     if (!bytes) return res.status(404).json(MISSING);
     res.setHeader("Content-Type", PROPOSAL_FILE_TYPES[file.kind]);
@@ -727,7 +744,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const noteId = String(req.params.noteId ?? "");
     const note = VOICE_NOTE_ID.test(noteId) ? [...(p.body.voice?.notes ?? []), ...(p.body.voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
     const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
-    if (!note || !deps.proposalFileDir || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
+    if (!note || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
     // A person's ears only: never an agent's (server/lib/voiceForViewer.ts).
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const bytes = await readVoiceNote(deps.proposalFileDir, p.id, note);
@@ -940,8 +957,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const carrying = deps.rolesCarrying(ADOPTING_POWER);
     const seatedIn = deps.loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
-    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
-    const welcoming = await welcomingAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
+    // Decided through the welcoming role or the community role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await deciderAuthority(pool, actorId, await deps.liveHoldersOf(ADOPTING_POWER));
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     // The record names a role, never a person: "after the circle consented", or "by the founder's power".
     const decidedBase = decisionFor(consentState(asks, at), at, tz(), welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));

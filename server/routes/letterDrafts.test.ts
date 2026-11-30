@@ -190,6 +190,30 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
    * people: a person holding the onboarding role (passes), Ana who holds nothing (refused), an agent account seated in
    * the role (refused). Only the letters that name an application are hers.
    */
+  /*
+   * THE COMMUNITY ROLE DECIDES APPLICANTS AND SENDS NO LETTER (Rye, 29 Nov 2026: "Community building steward"; the
+   * letters stay with the role that welcomes people). A person holding `org.community_role` is refused every letter door.
+   */
+  it("the community role's holder reads, edits, sends and discards no letter", async () => {
+    const COMMONER = { id: "u-ld-commoner", name: "Cy Commons", email: "cy-letters@example.test" };
+    await usersRepo(pool).add({ id: COMMONER.id, name: COMMONER.name, email: COMMONER.email, passwordHash: "x", paths: [] } as any);
+    const community = await createOrgRole(pool, { id: "ld-role-community", name: "Community Building Steward", seats: 4, aim: "Build the community." });
+    expect(await seatHolder(pool, community, { userId: COMMONER.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [community]);
+    await loadVariables(pool);
+    try {
+      const id = await draft(REF);
+      for (const [m, path, b] of [["GET", "/api/admin/letter-drafts", undefined], ["PUT", `/api/admin/letter-drafts/${id}`, { subject: "x", body: BODY }], ["POST", `/api/admin/letter-drafts/${id}/send`, undefined], ["POST", `/api/admin/letter-drafts/${id}/discard`, undefined]] as const) {
+        expect((await call(m, path, b, COMMONER.id)).status, `${m} ${path}`).toBe(401);
+      }
+      expect(state.sent).toEqual([]);
+      expect((await proposalById(pool, id))?.status).toBe("waiting");
+    } finally {
+      await q("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', '') ON DUPLICATE KEY UPDATE value = VALUES(value)");
+      await loadVariables(pool);
+    }
+  });
+
   describe("the role that welcomes people (Rye, 29 Nov 2026)", () => {
     const WELCOMER = { id: "u-welcomer", name: "Dee Gatewell", email: "dee-letters@example.test" };
     const AGENT = { id: "u-welcome-agent", name: "Oro Connector", email: "oro-letters@example.test" };
@@ -212,7 +236,7 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
       await variable("");
     });
 
-    it("reads, edits, sends and discards a letter to an applicant; never a member without the role, an agent seated in it, or the connector", async () => {
+    it("reads, edits, sends and discards a letter to an applicant; never a member without the role or an agent seated in it; her own agent reads and changes nothing", async () => {
       const id = await draft(REF);
       const other = await draft(REF, "decision");
       const doors = (letter: string) =>
@@ -225,8 +249,17 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
         expect(agent.body, `${AGENT.id} ${m} ${p}`).toMatchObject({ error: "agent_account" });
       }
       state.viewer = WELCOMER.id;
-      const viaConnector = await fetch(`${base}/api/admin/letter-drafts`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-      expect(viaConnector.status).toBe(401);
+      // Her own agent through the connector reads the list (Rye, 29 Nov 2026: "Agents can read applications if their
+      // role tells them to and has the power"), and every edit, send and discard through it is refused.
+      const viaConnector = (method: string, path: string, body?: unknown) =>
+        fetch(`${base}${path}`, { method, headers: { "x-village-connector": "1", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server, never an outside host
+      const read = await viaConnector("GET", "/api/admin/letter-drafts");
+      expect(read.status).toBe(200);
+      expect(((await read.json()) as any).letters.map((l: any) => l.id)).toContain(id);
+      expect((await viaConnector("PUT", `/api/admin/letter-drafts/${id}`, { subject: "Through my agent", body: BODY })).status).toBe(401);
+      expect((await viaConnector("POST", `/api/admin/letter-drafts/${id}/send`)).status).toBe(401);
+      expect((await viaConnector("POST", `/api/admin/letter-drafts/${other}/discard`)).status).toBe(401);
+      expect((await proposalById(pool, id))?.status).toBe("waiting");
       expect(state.sent).toEqual([]);
 
       const list = await call("GET", "/api/admin/letter-drafts", undefined, WELCOMER.id);

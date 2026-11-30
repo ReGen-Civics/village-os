@@ -53,6 +53,7 @@
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -124,7 +125,8 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
-import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1017,8 +1019,10 @@ export function register(app: Express, deps: Deps): void {
    * village's onboarding role now (`org.onboarding_role`) reads the list of people applying from outside, and keeps
    * its settings and its links, beside everyone `intake.moderate` lets in, and hears the applicants' recordings
    * (Rye, 29 Nov 2026, asked whether the admin desk's voice opens to the same deciders: "Yes"). Starting a transcription
-   * stays an admin's. Never an agent: an agent account, or anything through the connector, is refused here
-   * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
+   * stays an admin's. An agent ACCOUNT is refused here even when it holds the role. The holder's own agent through the
+   * connector READS the list and hears the recordings (Rye, 29 Nov 2026: "Agents can read applications if their role
+   * tells them to and has the power"; `welcomesPeopleReading`) and changes nothing: the settings and the links refuse
+   * it (`welcomesPeople`, with `voiceViewerOf`'s own agent test beside it).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
     if (!onboardingRoleId()) return false;
@@ -1029,15 +1033,32 @@ export function register(app: Express, deps: Deps): void {
     if ((await voiceViewerOf(req, pool, me)).agent) return false;
     return welcomesPeopleNow(req, pool, me);
   };
+  /**
+   * The same holder for the desk's two READS, the list and the Listen door: her own agent through the connector reads
+   * what she reads (Rye, 29 Nov 2026: "Agents can read applications if their role tells them to and has the power").
+   * An agent ACCOUNT seated in the role still counts for nothing. The settings and the links keep `welcomesPeople`.
+   */
+  const welcomesPeopleReading = async (req: Request): Promise<boolean> => {
+    if (!onboardingRoleId()) return false;
+    const me = await authedUser(req);
+    if (me?.id == null) return false;
+    return welcomesPeopleToRead(getPool(), me);
+  };
 
   app.get("/api/admin/open-proposals", async (req, res) => {
     const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
+    // The welcome guide reads the desk too, read only (Rye, 29 Nov 2026; `applicants.read`, server/lib/applicantReaders.ts):
+    // the list and its recordings, never the settings, the links' acts or a transcription.
+    const guide = !welcomer && (await readsApplicants(req, deps));
+    if (!welcomer && !guide && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
     const pool = getPool();
-    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
-    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
+    // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
+    // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
-    const hears = hearer.admin || welcomer;
+    // The recordings are a person's to hear, never through the connector: the applicant's consent tick names people,
+    // and the application page's own voice door refuses the connector for that reason (the 14 Nov sweep). The list
+    // itself reads through the connector for a holder; its voice part does not.
+    const hears = !cameThroughAnAgent(req) && (hearer.admin || welcomer || guide);
     const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1154,9 +1175,13 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    // A person's to hear, never through the connector (the applicant's consent names people; see the desk read above).
+    if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
+    const welcomer = await welcomesPeopleReading(req);
+    // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
+    const listens = welcomer || (await readsApplicants(req, deps));
+    if (!listens && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!listens && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;

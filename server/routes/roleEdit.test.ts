@@ -563,7 +563,29 @@ describe.skipIf(!configured)("Edit this role", () => {
       await variable("");
     });
 
-    it("opens the card door for her, and no door for a member without the role, an agent seated in it, or the connector", async () => {
+    it("gives the community role's holder no card door (Rye, 29 Nov 2026: the community role decides applicants; the cards stay the welcoming role's)", async () => {
+      const COMMONER = "commoner-1";
+      USERS[COMMONER] = { id: COMMONER, name: "Cy Commons", role: "member" };
+      await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [COMMONER, "Cy Commons", `${COMMONER}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      const { id: community } = await seedRole();
+      expect(await seatHolder(pool, community, { userId: COMMONER, seasonId: "s1" })).toMatchObject({ ok: true });
+      await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [community]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await loadVariables(pool);
+      try {
+        const { id } = await seedRole();
+        expect((await call("GET", "/api/org/role-edit/access", COMMONER)).json.door).toBeNull();
+        expect((await call("GET", `/api/org/role-edit/${id}`, COMMONER)).status).toBe(403);
+        expect((await call("POST", `/api/org/role-edit/${id}`, COMMONER, { words: { aim: "Not hers to write" } })).status).toBe(403);
+        expect((await row(id)).aim).toBe("Old aim");
+        // CONTROL: the welcoming role's holder has the door in the same village.
+        expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");
+      } finally {
+        await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', '') ON DUPLICATE KEY UPDATE value = VALUES(value)"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+        await loadVariables(pool);
+      }
+    });
+
+    it("opens the card door for her, no door for a member without the role or an agent seated in it, and her own agent reads and saves nothing", async () => {
       const { id } = await seedRole();
       expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");
       expect((await call("GET", "/api/org/role-edit/access", AGENT)).json.door).toBeNull();
@@ -573,9 +595,14 @@ describe.skipIf(!configured)("Edit this role", () => {
         expect((await call("GET", `/api/org/role-edit/${id}`, who)).status, who).toBe(403);
         expect((await call("POST", `/api/org/role-edit/${id}`, who, body)).status, who).toBe(403);
       }
+      // Her own agent through the connector reads the card (Rye, 29 Nov 2026: "Agents can read applications if their role
+      // tells them to and has the power"); a save and an import through it are refused.
       expect((await viaConnector("GET", "/api/org/role-edit/access")).status).toBe(200);
-      expect(((await (await viaConnector("GET", "/api/org/role-edit/access")).json()) as any).door).toBeNull();
+      expect(((await (await viaConnector("GET", "/api/org/role-edit/access")).json()) as any).door).toBe("card");
+      expect((await viaConnector("GET", `/api/org/role-edit/${id}`)).status).toBe(200);
+      expect((await viaConnector("GET", `/api/org/role-edit/${id}/history`)).status).toBe(200);
       expect((await viaConnector("POST", `/api/org/role-edit/${id}`, body)).status).toBe(403);
+      expect((await viaConnector("POST", `/api/org/role-edit/${id}/import`, { text: "x" })).status).toBe(403);
       expect((await row(id)).aim).toBe("Old aim");
     });
 

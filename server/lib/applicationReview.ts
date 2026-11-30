@@ -337,7 +337,16 @@ async function decided(db: Db, ref: string): Promise<boolean> {
  * evidence. When it was the last, "interviews done" is stamped and, where the
  * village asked for it, the circle's consent round opens.
  */
-export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewId: number; scorerId: string; body: unknown }): Promise<ScoreOutcome> {
+/**
+ * `interviewer`: the route asked `writesAsInterviewer` (server/lib/applicantReaders.ts): a person holding the
+ * "Welcome guide / interviewer" badge's key, never through the connector, never an agent account (Rye, 29 Nov 2026,
+ * asked whether interviewer-badge holders also write their interview notes and scores: "Yes"). It counts them an
+ * interviewer of the conversation that is open, so they write their OWN scorecard there, by the same rules as anybody:
+ * never on their own application, never once they stepped out, once per conversation.
+ * A card accepted only for the badge (the scorer does not hold the conversation's own role) RECORDS ONLY: it closes,
+ * opens, stamps and sends nothing, and never takes the conversation from its role holder.
+ */
+export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewId: number; scorerId: string; body: unknown; interviewer?: boolean }): Promise<ScoreOutcome> {
   const pool = deps.getPool();
   const at = deps.now();
   const d = await confirmedDetail(pool, p.ref);
@@ -352,6 +361,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
 
   let opened: { position: number; roleId: string; minutes: number } | null = null;
   let scoresIn = false;
+  let recordedOnly = false;
   const out = await inTransaction(pool, async (conn): Promise<ScoreOutcome | null> => {
     const list = await repo.interviewsOf(conn, p.ref, true);
     const iv = list.find((i) => i.id === p.interviewId);
@@ -360,7 +370,18 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
     if (iv.state === "skipped") return { ok: false, status: 409, error: REVIEW_WORDS.gone };
     const open = currentInterview(list);
     if (iv.state !== "open" || !open || open.id !== iv.id) return { ok: false, status: 409, error: REVIEW_WORDS.notYourTurn };
-    if (!(await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    const holdsRole = (await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId);
+    if (!holdsRole && !p.interviewer) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    if (!holdsRole) {
+      // THE BADGE RECORDS ONLY: Rye granted the badge its holder's own notes and scores, not stage moves or letters
+      // (whether a badge score should move the application on is still being asked). Stored as this person's card,
+      // it closes nothing, opens nothing, stamps nothing and tells nobody; the role holder's own card still moves it.
+      if (await repo.hasScoredInterview(conn, iv.id, p.scorerId)) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
+      await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
+      await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
+      recordedOnly = true;
+      return null;
+    }
     if (!(await repo.closeInterviewScored(conn, iv.id, p.scorerId, at))) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
     await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
     await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
@@ -380,6 +401,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
     return null;
   });
   if (out) return out;
+  if (recordedOnly) return { ok: true, scoresIn: false };
   await afterMove(deps, p.ref, opened, scoresIn, d.holdConsent);
   return { ok: true, scoresIn };
 }
@@ -518,7 +540,7 @@ export interface ScorecardView {
  * viewer's own card is always theirs. A card is named by the interviewing
  * ROLE, never the person. The applicant gets `null`: nothing at all.
  */
-export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string): Promise<ScorecardView | null> {
+export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean } = {}): Promise<ScorecardView | null> {
   const pool = deps.getPool();
   const d = await confirmedDetail(pool, ref);
   if (!d) return null;
@@ -528,9 +550,11 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const heldRoles = new Set(await repo.rolesHeldBy(pool, viewerId));
   const recused = (await repo.recusedUsers(pool, ref)).includes(viewerId);
   const submitted = scores.some((s) => s.scorerUserId === viewerId);
-  // The placers, the welcoming role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
+  // The placers, the welcoming role and the community role beside the holders of `org.seat` (server/lib/onboardingRole.ts).
   const seatHolders = await applicationDeciders(deps);
-  const mayRead = mayReadScorecards({
+  // The welcome guide (`applicants.read`, asked by the read door) reads every scorecard and scores none: `mayScore`
+  // below reads the conversation roles they hold, and `submitScore` asks again.
+  const mayRead = (!!opts.guide && !recused) || mayReadScorecards({
     isApplicant: false,
     isInterviewer: interviews.some((i) => heldRoles.has(i.roleId)),
     hasSubmitted: submitted,
@@ -541,7 +565,8 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   });
   const names = await repo.roleNamesById(pool, interviews.map((i) => i.roleId));
   const cur = currentInterview(interviews);
-  const mine = cur && heldRoles.has(cur.roleId) && !recused ? cur : null;
+  // The interviewer badge scores the conversation that is open (Rye, 29 Nov 2026: "Yes"), as `submitScore` lets it.
+  const mine = cur && (heldRoles.has(cur.roleId) || !!opts.interviewer) && !recused ? cur : null;
   return {
     // The criteria the score is checked against (`scoreInterview` below), so the form asks exactly what the save
     // needs. A role that named no interviewers stored none, and the save holds it to FALLBACK_CRITERIA: serving the
