@@ -36,3 +36,29 @@
   border-top: 1px solid var(--border);
   padding-top: 0.75rem;
 }
+
+/* ---------- The command centre (6D, D1) ---------- */
+
+/* The rooms: a door each, two across from a tablet up, three on a wide screen. */
+.store-doors { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .store-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .store-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.store-door { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; height: 100%; text-align: left; cursor: pointer; }
+.store-door:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* The picture: in, the purse, out, side by side from a tablet up, with an arrow between; one column on a phone. */
+.store-flow { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 720px) { .store-flow { grid-template-columns: minmax(0, 1fr) 2.25rem minmax(0, 1.25fr) 2.25rem minmax(0, 1fr); } }
+.store-node { min-width: 0; border-radius: 0.75rem; padding: 0.75rem 0.9rem; background: var(--muted); display: flex; flex-direction: column; gap: 0.25rem; }
+.store-node[data-state="unknown"] { background: transparent; border: 1px dashed var(--border); }
+.store-arrow { display: none; align-self: center; width: 2.25rem; height: 1.25rem; fill: none; stroke: var(--notice); stroke-width: 1.5; }
+@media (min-width: 720px) { .store-arrow { display: block; } }
+.store-bar { display: block; width: 100%; height: 0.5rem; }
+.store-bar-track { fill: color-mix(in srgb, var(--border) 45%, transparent); }
+.store-bar-fill { fill: var(--notice); }
+
+/* The payouts waiting, as cards. */
+.store-cards { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .store-cards { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); } }
+.store-card { display: flex; flex-direction: column; border-left: 3px solid var(--notice); }
+.store-initials { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; background: var(--card); border: 1px solid var(--border); flex: none; }
