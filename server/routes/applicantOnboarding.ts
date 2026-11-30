@@ -43,7 +43,7 @@ import { addConversationFile, addConversationText, bookedByTeam, conversationFil
 import { CONVERSATION_FILE_MAX_BYTES, CONVERSATION_NOTES_PER_HOUR, NOTES_WORDS, isConversationNoteKind, storedExtension } from "../../shared/conversationNotes";
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "../lib/uploads";
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
-import { letterAnswered } from "../lib/letterWatch";
+import { letterAnswered, letterSoFar } from "../lib/letterWatch";
 import type { MailReadiness } from "../../shared/letterAnswer";
 
 const TOKEN_MAX = 300;
@@ -143,7 +143,11 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
   app.post("/api/governance/applications/:ref/references/ask", letterAnswered, async (req, res) => {
     const a = await acting(req, res, "ask");
     if (!a) return;
-    answer(res, await askForReferences(work, a.ref, a.viewerId), { message: ONBOARDING_WORDS.referencesAskedNow });
+    const out = await askForReferences(work, a.ref, a.viewerId);
+    // "The letter went" only when it did: with the village's mail not connected (or a send that failed) the ask still
+    // stands, and the answer's `letter` says why nothing went (QA P4-3). A stage letter that went earlier is "none".
+    const went = letterSoFar()?.state;
+    answer(res, out, { message: went === "sent" ? ONBOARDING_WORDS.referencesAskedNow : ONBOARDING_WORDS.referencesAsked });
   });
 
   app.post("/api/governance/applications/:ref/references/:id/claim", async (req, res) => {
