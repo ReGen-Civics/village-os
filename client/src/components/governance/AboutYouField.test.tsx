@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 const links = vi.hoisted(() => ({ contactEmail: "hello@example.org" }));
 
-vi.mock("@/lib/gameApi", () => ({ useVillageLinks: () => ({ contactEmail: links.contactEmail, mailTo: () => "" }) }));
+vi.mock("@/lib/gameApi", () => ({ useVillageLinks: () => ({ contactEmail: links.contactEmail, mailTo: () => "" }), useGameConfig: () => ({ project: { name: "Test Village" } }) }));
 vi.mock("./pickSources", () => ({ loadOrg: () => Promise.resolve({ roles: [] }) }));
 
 import AboutYouField from "./AboutYouField";

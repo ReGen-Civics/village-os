@@ -37,6 +37,7 @@ import {
 } from "@shared/proposalAbout";
 import MicInput from "@/components/form/MicInput";
 import PlaceQuestions from "@/components/openProposal/PlaceQuestions";
+export { placeGaps } from "@/components/openProposal/PlaceQuestions";
 import { isExperienceYears, isLocationChoice, isWouldLive, type LocationChoice, type WouldLive } from "@shared/proposalPlace";
 
 export const ABOUT_FIELD =

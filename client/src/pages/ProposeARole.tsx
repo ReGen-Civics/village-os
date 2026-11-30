@@ -56,7 +56,7 @@ import { draftBlocked } from "@/components/governance/applicationChecks";
 import { BLANK_GOAL, GOAL_LIMITS } from "@shared/proposalGoals";
 import { CARD_LIMITS } from "@shared/openProposalCard";
 import { BreathingLoader } from "@/components/natural";
-import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, type AboutYouValue } from "@/components/openProposal/AboutYou";
+import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, placeGaps, type AboutYouValue } from "@/components/openProposal/AboutYou";
 import { civilDayWords } from "@shared/seasonPlans";
 import { termOf, type OpenProposalTerm } from "@shared/openProposalTerm";
 import { useLingui } from "@lingui/react/macro";
@@ -380,10 +380,7 @@ export default function ProposeARole() {
     if (!name.trim()) add("name", OPEN_WORDS.needName);
     if (!email.trim()) add("email", OPEN_WORDS.needEmail); else if (/[,;]/.test(email) || addressProblem(email)) add("email", OPEN_WORDS.badEmail);
     if (!why.trim()) add("why", OPEN_WORDS.needWhy);
-    // The three questions (shared/proposalPlace.ts), answered on every proposal; the platform only shows them to the people reviewing.
-    if (!about.location) add("location", t({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" }), "#propose-about-location");
-    if (about.experienceYears == null) add("experienceYears", t({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" }), "#propose-about-experience");
-    if (!about.wouldLive) add("wouldLive", t({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" }), "#propose-about-would-live");
+    for (const g of placeGaps(about, t, "propose-about")) add(g.field, g.message, g.target); // the three questions (PlaceQuestions.tsx)
     const aboutProblem = aboutYouProblem(about, role?.alwaysChecked === true || extraRoles.some((r) => r?.alwaysChecked === true));
     if (aboutProblem) add("checkConsent", aboutProblem);
     if (!aim.trim()) add("aim", OPEN_WORDS.needAim);

@@ -19,6 +19,18 @@ const LABEL = "mb-2 block text-sm font-semibold text-card-foreground";
 const PILL =
   "flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-card px-4 py-2 text-sm text-foreground transition-colors peer-checked:border-notice peer-checked:bg-notice/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-ring";
 
+/**
+ * The three questions still unanswered, as the form's gaps: each with its field, the words the form says, and the
+ * place on the page the gap's link takes the cursor to. `t` is the page's own Lingui `t`.
+ */
+export function placeGaps(v: PlaceValue, t: (d: { message: string; context: string }) => string, idPrefix: string): Array<{ field: "location" | "experienceYears" | "wouldLive"; message: string; target: string }> {
+  const out: Array<{ field: "location" | "experienceYears" | "wouldLive"; message: string; target: string }> = [];
+  if (!v.location) out.push({ field: "location", message: t({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-location` });
+  if (v.experienceYears == null) out.push({ field: "experienceYears", message: t({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-experience` });
+  if (!v.wouldLive) out.push({ field: "wouldLive", message: t({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-would-live` });
+  return out;
+}
+
 export interface PlaceValue {
   location: LocationChoice | "";
   experienceYears: number | null;

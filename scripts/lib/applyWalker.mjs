@@ -85,7 +85,12 @@ export async function fillStep(page, who) {
     if (meta.type === "radio") {
       const group = meta.name ? scope.locator(`input[type=radio][name="${meta.name}"]:checked`) : null;
       if (group && (await group.count()) > 0) continue;
-      await f.check({ timeout: 3000, force: true }).then(() => touched++, () => {});
+      // A choice drawn as a pill: press its words (the label), as a person taps it; WebKit does not take a forced
+      // check on a visually hidden box.
+      const pill = f.locator("xpath=ancestor::label[1]");
+      const pressed = (await pill.count()) ? await pill.click({ timeout: 3000 }).then(() => true, () => false) : false;
+      if (!pressed) await f.check({ timeout: 3000, force: true }).catch(() => {});
+      touched++;
       continue;
     }
     if (meta.tag === "select") {
