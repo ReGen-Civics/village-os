@@ -46,6 +46,7 @@ export const TIMELINE_EVENTS = [
   "terms_answered",
   "start_now",
   "adopted",
+  "seat_began",
   "declined",
   "withdrawn",
   "closed_quietly",

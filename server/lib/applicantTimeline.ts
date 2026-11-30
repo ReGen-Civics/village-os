@@ -96,6 +96,10 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     if (origin && from && kindOfRef(from) === "open" && (await readOpenProposal(pool, from))) {
       push({ at: iso(origin.usedAt), event: "came_by_proposal", actor: "applicant", by: null, other: from });
     }
+    // Each seat as it began (U8). A seating renewed by this application began before it was written, and is left out.
+    for (const b of await reads.seatsBegunFor(pool, m.id)) {
+      if (b.at.getTime() >= m.createdAt.getTime()) push({ at: iso(b.at), event: "seat_began", actor: "applicant", by: null, ...(b.role ? { role: b.role } : {}) });
+    }
     if (m.decidedAt) {
       const event = m.status === "adopted" ? "adopted" : m.status === "withdrawn" ? "withdrawn" : m.status === "not-adopted" ? "declined" : null;
       if (event) {

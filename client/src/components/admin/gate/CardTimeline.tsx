@@ -112,6 +112,10 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       closed_quietly: () => t({ message: "Closed after its days ran out with no decision.", context: "admin gate story" }),
       invitation_made: () => t({ message: `${by} made ${name}'s invitation.`, context: "admin gate story" }),
       invitation_remade: () => t({ message: `${by} made ${name}'s invitation again.`, context: "admin gate story" }),
+      seat_began: () =>
+        e.role
+          ? t({ message: `${name} took up the ${e.role} role.`, context: "admin gate story, a role began on its first day" })
+          : t({ message: `${name} took up a role.`, context: "admin gate story, a role began on its first day, role not known" }),
       applied_as_member: () => t({ message: `${name}, now a member, applied for roles.`, context: "admin gate story, links to the member's own application" }),
       came_by_proposal: () => t({ message: `${name} came in through an open proposal, where this story began.`, context: "admin gate story, links to the open proposal the member arrived by" }),
       invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),

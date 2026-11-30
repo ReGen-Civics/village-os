@@ -105,7 +105,7 @@ export async function commentTimesFor(db: Db, ref: string): Promise<Array<{ by: 
 }
 
 /** A member's application's own times. */
-export async function memberApplicationFor(db: Db, id: string): Promise<{ proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null; counterOffer: unknown } | null> {
+export async function memberApplicationFor(db: Db, id: string): Promise<{ id: string; proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null; counterOffer: unknown } | null> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT proposed_by, candidate_user_id, created_at, status, decided_at, adopted_ref, JSON_EXTRACT(answers, '$.counterOffer') AS counter_offer FROM seat_applications WHERE id = ? LIMIT 1",
     [id],
@@ -113,5 +113,17 @@ export async function memberApplicationFor(db: Db, id: string): Promise<{ propos
   const r = rows[0];
   if (!r) return null;
   const co = typeof r.counter_offer === "string" ? (() => { try { return JSON.parse(r.counter_offer); } catch { return null; } })() : (r.counter_offer ?? null);
-  return { proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null, counterOffer: co };
+  return { id, proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null, counterOffer: co };
+}
+
+/**
+ * The seats a member's application put its candidate in, and when each began (U8): adopted with a later start, a seat
+ * is taken up on its first day, after the decision. The role's name and the time only.
+ */
+export async function seatsBegunFor(db: Db, applicationId: string): Promise<Array<{ role: string; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT r.name, a.started_at FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id WHERE a.application_id = ? ORDER BY a.started_at, a.id LIMIT 10",
+    [applicationId],
+  );
+  return rows.map((r) => ({ role: String(r.name ?? ""), at: new Date(r.started_at) }));
 }

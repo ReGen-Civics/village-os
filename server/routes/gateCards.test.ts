@@ -374,6 +374,19 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(other.some((e) => e.event === "came_by_proposal")).toBe(false);
   });
 
+  it("U8: a seat adopted with a later start stands in the story on the day it began; a seating renewed from before does not", async () => {
+    const sa = "sa-gcseatbegan0000001";
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at, decided_at, adopted_ref) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'adopted', '2026-11-10 10:00:00', '2026-11-12 10:00:00', ?)",
+      [sa, OUTSIDER.id, OUTSIDER.id, FOUNDER.id],
+    );
+    await q("INSERT INTO org_role_assignments (id, org_role_id, user_id, holder_key, started_at, application_id) VALUES ('ora-gc-began', ?, ?, ?, '2026-12-01 00:00:00', ?)", [gate, OUTSIDER.id, `${OUTSIDER.id}:began`, sa]);
+    await q("INSERT INTO org_role_assignments (id, org_role_id, user_id, holder_key, started_at, application_id) VALUES ('ora-gc-renewed', ?, ?, ?, '2026-01-01 00:00:00', ?)", [gate, OUTSIDER.id, `${OUTSIDER.id}:renewed`, sa]);
+    const entries = (await timeline(sa, FOUNDER.id)).body.timeline.entries as any[];
+    expect(entries.map((e) => e.event)).toEqual(["submitted", "adopted", "seat_began"]);
+    expect(entries[2]).toMatchObject({ at: "2026-12-01T00:00:00.000Z", role: "Lead Steward", actor: "applicant" });
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);
