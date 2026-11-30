@@ -12,7 +12,7 @@
  *   5. ci passed on the tree at that commit: a green push run at exactly that
  *      commit, OR the train's own run (28 Nov 2026): the commit is a two-parent
  *      merge of a pull request whose latest pull_request run went green on all
- *      nine jobs, testing a merge with exactly the same parents and tree. Each
+ *      ten of ci's jobs, testing a merge with exactly the same parents and tree. Each
  *      refusal of that second proof is shown below on fixtures cut from the
  *      real API responses for 5b9e670c (#1918), and a push run that finished
  *      red refuses both. The tested twin (a merge whose tree equalled a green
@@ -201,7 +201,7 @@ const REAL = {
   RUN: 46170902557,
 };
 
-/** ci's nine jobs, as the guard holds them. */
+/** ci's ten jobs, as the guard holds them. */
 const REQUIRED_JOB_NAMES = [...guard.REQUIRED_CI_JOBS] as string[];
 
 /** GET repos/{o}/{r}/commits/5b9e670c/pulls, one element, cut down. */
@@ -339,7 +339,7 @@ describe("guard 5, the second proof: passes on #1918's own run (the real shapes)
     expect(v.problems).toEqual([]);
     expect(v.proof).toBe("pull_request");
     expect(v.note).toBe(
-      `the train's own run: ci run ${REAL.RUN} on #1918 concluded success with all nine jobs at ${REAL.P2}, testing ${REAL.X}, which merged ${REAL.P2} into ${REAL.P1} exactly as ${REAL.M} does and carries its tree ${REAL.TREE}.`,
+      `the train's own run: ci run ${REAL.RUN} on #1918 concluded success with all 10 jobs at ${REAL.P2}, testing ${REAL.X}, which merged ${REAL.P2} into ${REAL.P1} exactly as ${REAL.M} does and carries its tree ${REAL.TREE}.`,
     );
   });
 
@@ -416,7 +416,7 @@ describe("guard 5, the second proof: every refusal", () => {
     const jobs = realJobs.map((j) => (j.name === "tests-ran-once" ? { ...j, status: "in_progress", conclusion: null } : j));
     refusedFor(ci({ prProof: realProof({ jobs }) }), `job "tests-ran-once" in #1918's latest ci run ${REAL.RUN} (at ${REAL.P2}) is in_progress/none.`);
   });
-  it("refuses a tenth job that did not succeed, though the nine did", () => {
+  it("refuses an eleventh job that did not succeed, though the ten did", () => {
     const jobs = [...realJobs, { ...realJobs[0], id: 1, name: "a new job", conclusion: "skipped" }];
     refusedFor(ci({ prProof: realProof({ jobs }) }), `job "a new job" in #1918's latest ci run ${REAL.RUN} (at ${REAL.P2}) is completed/skipped; every job in the run must succeed.`);
   });
@@ -530,7 +530,7 @@ function ciJobNames(ciYml: string) {
   });
 }
 
-describe("the floor of nine is ci.yml's own jobs", () => {
+describe("the floor of ten is ci.yml's own jobs", () => {
   it("names exactly the jobs ci.yml runs, shards included", () => {
     const ciYml = fs.readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
     const defined = ciJobNames(ciYml);
@@ -548,7 +548,7 @@ describe("--gather-pr-proof's reading, over the real responses", () => {
   const bodies: Record<string, unknown> = {
     [`repos/${repo}/commits/${REAL.M}/pulls?per_page=100`]: [realPull],
     [`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${REAL.P2}&event=pull_request&per_page=100`]: { total_count: 1, workflow_runs: [realRun] },
-    [`repos/${repo}/actions/runs/${REAL.RUN}/jobs?filter=latest&per_page=100`]: { total_count: 9, jobs: realJobs },
+    [`repos/${repo}/actions/runs/${REAL.RUN}/jobs?filter=latest&per_page=100`]: { total_count: 10, jobs: realJobs },
     [`repos/${repo}/git/commits/${REAL.X}`]: realTestMerge,
   };
   const logOf = (id: number) => {
@@ -573,7 +573,7 @@ describe("--gather-pr-proof's reading, over the real responses", () => {
     return { proof, asked };
   }
 
-  it("reads the pull request, its runs, the run's jobs, all nine logs and the test merge, and the result passes", () => {
+  it("reads the pull request, its runs, the run's jobs, all ten logs and the test merge, and the result passes", () => {
     const { proof, asked } = gather();
     expect(proof.errors).toEqual([]);
     expect(asked).toHaveLength(4 + REQUIRED_JOB_NAMES.length);
@@ -775,7 +775,7 @@ describe("the command line, against a real git repository", () => {
     const r = run(dir, ["--version", "1.3.22", "--sha", m], pushGoing(m), "", localProof(dir, m));
     expect(r.text).toContain(`v1.3.22 may be tagged at ${m}`);
     expect(r.status).toBe(0);
-    expect(r.output).toContain(`sha=${m}\ntag=v1.3.22\nversion=1.3.22\nproof=pull_request\nproof_note=ci passed on this tree by the train's own run: ci run 1 on #7 concluded success with all nine jobs at ${side}`);
+    expect(r.output).toContain(`sha=${m}\ntag=v1.3.22\nversion=1.3.22\nproof=pull_request\nproof_note=ci passed on this tree by the train's own run: ci run 1 on #7 concluded success with all 10 jobs at ${side}`);
     expect(r.output.trim().split("\n")).toHaveLength(5);
     expect(r.summary).toContain("### The ci proof for v1.3.22");
     expect(r.summary).toContain("the train's own run: ci run 1 on #7");
