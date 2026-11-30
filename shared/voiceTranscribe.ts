@@ -52,6 +52,20 @@ export const VOICE_TRANSCRIBE_CLIPS_PER_CONNECTION_DAY = 40;
 /** Every clip written down for the whole village in a day, apart from the takes' 60: well inside Groq's free 2,000 requests a day, and nothing at all on the server's own Whisper. */
 export const VOICE_TRANSCRIBE_CLIPS_PER_DAY = 200;
 
+/**
+ * DICTATION IN ANY BOX, FOR A SIGNED-IN PERSON (server/routes/openProposalVoiceTranscribe.ts). The voice button in
+ * every text box records and this door writes the words down, wherever the village transcribes; the browser's own
+ * speech service is used only where it cannot. A person, never an agent's account. Counts of its own, the same size
+ * as an applicant's clips, so a member's dictation never uses up an application's.
+ *
+ *   GET  /api/voice/dictate    { on }    on: the village transcribes and the asker is a signed-in person
+ *   POST /api/voice/dictate    multipart `voice`, `seconds`, `lang`    -> { text } | { text: "", note }
+ */
+export const VOICE_DICTATE_PATH = "/api/voice/dictate";
+export const VOICE_DICTATE_PER_HOUR = VOICE_TRANSCRIBE_CLIPS_PER_HOUR;
+export const VOICE_DICTATE_PER_PERSON_DAY = VOICE_TRANSCRIBE_CLIPS_PER_CONNECTION_DAY;
+export const VOICE_DICTATE_PER_DAY = VOICE_TRANSCRIBE_CLIPS_PER_DAY;
+
 /** Every take written down for the whole village in a day: at most 300 minutes of audio. */
 export const VOICE_TRANSCRIBE_PER_DAY = 60;
 /** Takes being written down at once, across the village. */
@@ -70,6 +84,9 @@ export const TRANSCRIBE_WORDS = {
   busy: "A few recordings are being written down already. Try again in a moment.",
   tooLong: `Only takes up to ${VOICE_NOTE_MAX_SECONDS / 60} minutes can be written down.`,
   heardNothing: "The service heard no words in this recording. Type what you said, or record again.",
+  /** The recording held no sound at all (server/lib/voiceTranscription.ts, silenceGate): nothing was sent to a service. */
+  signIn: "Sign in to have your words written down.",
+  noSound: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again.",
 } as const;
 
 /*
