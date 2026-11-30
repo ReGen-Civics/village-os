@@ -26,6 +26,7 @@
  * client/src/components/form/dictation.test.ts.
  */
 import { createContext } from "react";
+import { authToken } from "@/lib/gameApi";
 
 /** The application's door for spoken words (VoiceClipsProvider): its link, and whether the applicant's switch is on. */
 export interface DictationDoor {
@@ -102,12 +103,14 @@ export function fileEndingOf(type: string): string {
   return "webm";
 }
 
-/** Where a member's session is kept (lib/gameApi.ts TOKEN_KEY). */
-export const SIGN_IN_KEY = "village-auth-token";
-/** The signed-in person's token, or null. Never throws: storage that cannot be read holds no session. */
+/**
+ * The signed-in person's token, or null, from the one module that owns the session (lib/gameApi.ts). Never throws:
+ * a session that cannot be read (blocked storage, or a page's test that stands in its own api module) is no session,
+ * and the button then uses the browser's engine.
+ */
 export function signInToken(): string | null {
   try {
-    return window.localStorage.getItem(SIGN_IN_KEY) || null;
+    return authToken() || null;
   } catch {
     return null;
   }

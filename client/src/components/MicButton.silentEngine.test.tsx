@@ -20,6 +20,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { TOKEN_KEY } from "@/lib/gameApi";
 
 /** Every engine the page made, so a case can see the button stop asking a silent one. */
 let engines: SilentEngine[] = [];
@@ -224,7 +225,7 @@ describe("the server first, wherever the village writes words down", () => {
   });
 
   it("a signed-in member anywhere records for the dictation door, with their token, and gets the words", async () => {
-    window.localStorage.setItem("village-auth-token", "member-token");
+    window.localStorage.setItem(TOKEN_KEY, "member-token");
     const { MicButton } = await load();
     const heard: Record<string, string[]> = {};
     threeBoxes(MicButton, heard);
@@ -240,7 +241,7 @@ describe("the server first, wherever the village writes words down", () => {
 
   it("Firefox (no speech engine at all): the mic appears where the server writes words down, and records for it", async () => {
     vi.stubGlobal("webkitSpeechRecognition", undefined);
-    window.localStorage.setItem("village-auth-token", "member-token");
+    window.localStorage.setItem(TOKEN_KEY, "member-token");
     const { MicButton } = await load();
     const heard: string[] = [];
     render(<MicButton onText={(t) => heard.push(t)} />);
@@ -255,7 +256,7 @@ describe("the server first, wherever the village writes words down", () => {
 
   it("Firefox where the server does not write words down: no mic is drawn", async () => {
     vi.stubGlobal("webkitSpeechRecognition", undefined);
-    window.localStorage.setItem("village-auth-token", "member-token");
+    window.localStorage.setItem(TOKEN_KEY, "member-token");
     replies.get = () => new Response(JSON.stringify({ on: false }), { status: 200 });
     const { MicButton } = await load();
     const { container } = render(<MicButton onText={() => {}} />);
