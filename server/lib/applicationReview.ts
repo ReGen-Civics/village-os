@@ -138,6 +138,11 @@ export const scorecardHref = (ref: string): string => (kindOfRef(ref) === "open"
 
 // ── The role's review setup ─────────────────────────────────────────────────
 
+/** The criteria a conversation is scored against: the role's own, else FALLBACK_CRITERIA, so a scorecard is never empty. */
+export function criteriaOf(stored: readonly Criterion[]): Criterion[] {
+  return stored.length ? [...stored] : [...FALLBACK_CRITERIA];
+}
+
 export interface ReviewSetup {
   interviewers: InterviewerRole[];
   criteria: Criterion[];
@@ -338,7 +343,7 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
   if (await decided(pool, p.ref)) return { ok: false, status: 409, error: REVIEW_WORDS.gone };
   if (await isApplicant(deps, p.ref, p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.own };
   if ((await repo.recusedUsers(pool, p.ref)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.recused };
-  const parsed = parseScoreInput(p.body, d.criteria.length ? d.criteria : [...FALLBACK_CRITERIA]);
+  const parsed = parseScoreInput(p.body, criteriaOf(d.criteria));
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error, ...(parsed.field ? { field: parsed.field } : {}) };
   const gut = parseGutInput(p.body);
   if (!gut.ok) return { ok: false, status: 400, error: gut.error, field: gut.field };
@@ -536,7 +541,11 @@ export async function scorecardsFor(deps: ReviewDeps, ref: string, viewerId: str
   const cur = currentInterview(interviews);
   const mine = cur && heldRoles.has(cur.roleId) && !recused ? cur : null;
   return {
-    criteria: d.criteria,
+    // The criteria the score is checked against (`scoreInterview` below), so the form asks exactly what the save
+    // needs. A role that named no interviewers stored none, and the save holds it to FALLBACK_CRITERIA: serving the
+    // empty list drew a scorecard with no rows that could never be saved, and the application could not leave its
+    // final conversation.
+    criteria: criteriaOf(d.criteria),
     booking: { mode: d.mode, words: bookingWords(interviews.map((i) => names.get(i.roleId) ?? i.roleId)) },
     mayRead,
     mayScore: mine ? { interviewId: mine.id, position: mine.position, minutes: mine.minutes } : null,
