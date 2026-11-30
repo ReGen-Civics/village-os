@@ -76,12 +76,12 @@
 //     b. that pull request's LATEST ci pull_request run at head P2 is
 //        completed and concluded success. A newer run still going refuses,
 //        even beside an older green one;
-//     c. every one of ci's nine jobs (REQUIRED_CI_JOBS, the floor CLAUDE.md
-//        sets) is in that run and concluded success, and no other job in it
+//     c. every one of ci's jobs (REQUIRED_CI_JOBS, ten since build-once; the
+//        floor CLAUDE.md sets) is in that run and concluded success, and no other job in it
 //        concluded anything else. A count of "success" alone is not enough: a
 //        draft's run creates the jobs and skips every one, and jobs appear as
 //        a run goes;
-//     d. each of the nine jobs' own log shows actions/checkout fetching
+//     d. each of those jobs' own log shows actions/checkout fetching
 //        `+X:refs/remotes/pull/N/merge`, one commit X in every line of every
 //        job, and N this pull request;
 //     e. X, read from the API (GET git/commits/X), has parents exactly
@@ -94,7 +94,7 @@
 //   merged against P1; and it compares the trees directly instead of inferring
 //   one from the other. A tree id is a hash of every file in the tree, so
 //   every file each job read (ci.yml among them, which decided what ran) is
-//   the file M carries. (d) ties X to what each of the nine jobs checked out,
+//   the file M carries. (d) ties X to what each of those jobs checked out,
 //   not to the run in general. So the run's green is a green on the tree being
 //   tagged, and M's own push run would test that same tree a second time.
 //
@@ -266,8 +266,10 @@ export function redPushRuns(runs, sha) {
 // ---------------------------------------------------------------------------
 
 /**
- * ci's nine jobs. A green is all nine (CLAUDE.md: "The FLOOR when you assert a
- * job count is 9"); server/tagRelease.test.ts holds this list equal to the job
+ * ci's jobs: ten since build-once (#1944) put `build` in front of the nine. A
+ * green is all of them (CLAUDE.md: "The FLOOR when you assert ci.yml's job count
+ * is 10"), and the messages below count this list rather than naming a number,
+ * so they cannot go stale. server/tagRelease.test.ts holds this list equal to the job
  * names ci.yml defines, shards included, so a job added there fails the test
  * until it is added here.
  */
@@ -360,14 +362,14 @@ export function checkPrProof(sha, commit, proof) {
   }
   if (run.conclusion !== "success") return fail([`${where} concluded ${run.conclusion ?? "nothing"}.`]);
 
-  // c. all nine jobs present and green, and nothing else in the run anything but green.
+  // c. every required job present and green, and nothing else in the run anything but green.
   const problems = [];
   const jobs = (Array.isArray(proof.jobs) ? proof.jobs : []).filter((j) => j && j.run_id === run.id);
   if (!Array.isArray(proof.jobs)) problems.push(`the jobs of ${where} were not read.`);
   for (const name of REQUIRED_CI_JOBS) {
     const named = jobs.filter((j) => j.name === name);
     if (!named.length) {
-      problems.push(`${where} has no job "${name}". A green is all nine of ci's jobs, and a job not yet created is not a pass.`);
+      problems.push(`${where} has no job "${name}". A green is all ${REQUIRED_CI_JOBS.length} of ci's jobs, and a job not yet created is not a pass.`);
       continue;
     }
     for (const j of named) {
@@ -405,7 +407,7 @@ export function checkPrProof(sha, commit, proof) {
     shas.forEach((s) => tested.add(s));
   }
   if (problems.length) return fail(problems);
-  if (tested.size !== 1) return fail([`the nine jobs of ${where} checked out ${tested.size} different commits: ${[...tested].join(", ")}.`]);
+  if (tested.size !== 1) return fail([`the ${REQUIRED_CI_JOBS.length} jobs of ${where} checked out ${tested.size} different commits: ${[...tested].join(", ")}.`]);
   const [x] = tested;
 
   // e. that test merge had M's parents, and carries M's tree.
@@ -425,7 +427,7 @@ export function checkPrProof(sha, commit, proof) {
   return {
     ok: true,
     problems: [],
-    note: `the train's own run: ci run ${run.id} on #${pr.number} concluded success with all nine jobs at ${p2}, testing ${x}, which merged ${p2} into ${p1} exactly as ${sha} does and carries its tree ${commit.tree}.`,
+    note: `the train's own run: ci run ${run.id} on #${pr.number} concluded success with all ${REQUIRED_CI_JOBS.length} jobs at ${p2}, testing ${x}, which merged ${p2} into ${p1} exactly as ${sha} does and carries its tree ${commit.tree}.`,
   };
 }
 
@@ -571,7 +573,7 @@ const CHECKOUT_LINE = /refs\/remotes\/pull\/\d+\/merge/;
  * `errors` and the guard names it. `api(path)` returns a parsed JSON body,
  * `apiText(path)` a body as text; both are `gh api` on the command line.
  * Every read is a GET, so a failed one is tried `attempts` times in all, with
- * `pause()` between: a TLS handshake timeout on one of the nine log reads cost
+ * `pause()` between: a TLS handshake timeout on one of the job log reads cost
  * a real check its proof while this was being measured.
  */
 export function gatherPrProof(sha, { repo, api, apiText, gitRun = git, attempts = 3, pause = () => sleep(2000) }) {

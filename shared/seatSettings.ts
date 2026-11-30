@@ -266,6 +266,13 @@ export interface SettingsProblem {
   /** Dotted path to the field, `pay.amountMinor`, or the group alone. */
   path: string;
   message: string;
+  /**
+   * Which of SETTINGS_WORDS this is, and what it was said with (lane ES-A, 27 Nov 2026): `message` is exactly
+   * SETTINGS_WORDS[code](...values). A page says it in the reader's language from these
+   * (client/src/components/governance/settingsChecks.ts). Every problem the parser writes carries both.
+   */
+  code?: SettingsCode;
+  values?: readonly (string | number)[];
 }
 
 export interface ParsedSettings {
@@ -284,14 +291,14 @@ export interface ParsedSettings {
  * them: a seat's terms never scale a member's voice, and a commitment
  * percentage scaled both pay and voice.
  */
-const REFUSED_KEYS: Record<string, string> = {
-  voice: "Voice is never a term of a role. Every member's say comes from the village's own rules.",
-  voiceWeight: "Voice is never a term of a role. Every member's say comes from the village's own rules.",
-  commitment: "Commitment is set under Clocks, as commitmentPct, in steps of 10.",
-  commitmentPct: "Commitment is set under Clocks, as commitmentPct, in steps of 10.",
-  deferredPct: "Deferred pay is written as a pay kind with a note.",
-  tokenSlug: "Terms record money in a currency. Tokens are paid through the village's own rules.",
-  tokenPerCycle: "Terms record money in a currency. Tokens are paid through the village's own rules.",
+const REFUSED_KEYS: Record<string, "voiceNever" | "commitmentUnderClocks" | "deferredPay" | "tokensNotTerms"> = {
+  voice: "voiceNever",
+  voiceWeight: "voiceNever",
+  commitment: "commitmentUnderClocks",
+  commitmentPct: "commitmentUnderClocks",
+  deferredPct: "deferredPay",
+  tokenSlug: "tokensNotTerms",
+  tokenPerCycle: "tokensNotTerms",
 };
 
 /**
@@ -319,6 +326,71 @@ export const RANKS_PEOPLE =
 
 export const PAYMENT_DETAIL_MESSAGE =
   "This looks like a bank or card number. Payment details are never stored in a role's terms.";
+
+/**
+ * EVERY SENTENCE THE PARSER SAYS, BY CODE (lane ES-A, 27 Nov 2026). `refuse(path, code, ...values)` writes
+ * SETTINGS_WORDS[code](...values) as the message, word for word what each site wrote inline before, and keeps the
+ * code and values beside it so a page can say the same in the reader's language.
+ */
+export const SETTINGS_WORDS = {
+  notAKey: (key: string) => `"${key}" is not one of this group's settings.`,
+  voiceNever: "Voice is never a term of a role. Every member's say comes from the village's own rules.",
+  commitmentUnderClocks: "Commitment is set under Clocks, as commitmentPct, in steps of 10.",
+  deferredPay: "Deferred pay is written as a pay kind with a note.",
+  tokensNotTerms: "Terms record money in a currency. Tokens are paid through the village's own rules.",
+  needsWords: "This needs a few words.",
+  notWords: "This needs to be words.",
+  tooLong: (max: number) => `Keep this to ${max} characters.`,
+  paymentDetails: PAYMENT_DETAIL_MESSAGE,
+  ranksPeople: "A scoreboard measures the work. It never ranks people.",
+  wholeOnly: "Whole numbers only.",
+  outOfRange: (min: number, max: number) => `This runs from ${min} to ${max}.`,
+  badDate: "A date reads year, month, day.",
+  pickOne: "Pick one.",
+  notOffered: "Pick one of the offered choices.",
+  yesOrNo: "This is a yes or a no.",
+  badCurrency: "A currency is a three letter code.",
+  unknownCurrency: (code: string) => `${code} is not a currency code the platform knows. It is kept as written.`,
+  notAGroup: "This group's settings did not arrive as a set of fields.",
+  endAndLength: "An end date and a length in moons cannot both be set. Keep one.",
+  commitmentSteps: "Commitment runs from 0 to 100 in steps of 10.",
+  gatheringsList: "Gatherings arrive as a list.",
+  tooManyGatherings: `Up to ${LIMITS.gatherings} standing gatherings.`,
+  pickDay: "Pick a day.",
+  badTime: "A time reads hours and minutes, 09:30.",
+  quietDaysList: "Quiet days arrive as a list.",
+  quietDayOnce: "Each quiet day once.",
+  badTimeZone: "That is not a time zone name.",
+  unpaidNoAmount: "An unpaid or honorary role records no amount.",
+  tbdNoAmount: "Pay to be determined records no amount yet. Pick fixed or a range once it is set.",
+  rangeNeedsBounds: "A range records its lowest and highest amounts.",
+  boundsNeedRange: "Lowest and highest amounts belong to a range.",
+  highestBelowLowest: "The highest amount is below the lowest.",
+  badSplit: `A split is up to ${PAY_SHAPE_LIMITS.shares} shares, each a label and a whole percent, adding to no more than 100.`,
+  mostBelowFewest: "The most tasks a moon is below the fewest.",
+  doneWhenAlwaysOn: "Every task has a done when. That part is always on.",
+  measuresList: "Measures arrive as a list.",
+  tooManyMeasures: `Up to ${LIMITS.scoreMeasures} measures.`,
+  notASign: "That is not a sign the platform can count.",
+  measuresNew: MEASURES_NEW_MESSAGE,
+  presetsList: "Preset provenance arrives as a list.",
+  notAPresetId: "That is not a preset's id.",
+  badPresetVersion: "A preset's version is a whole number.",
+  onePresetEach: "Each group starts from one preset.",
+  wordsShape: "The suggested wordings arrive as one line for each setting.",
+  notASet: "A role's settings arrive as a set of groups.",
+  otherVersion: "These settings were written for a different version of the platform.",
+} as const;
+
+export type SettingsCode = keyof typeof SETTINGS_WORDS;
+type SettingsArgs<K extends SettingsCode> = (typeof SETTINGS_WORDS)[K] extends (...a: infer A) => string ? A : [];
+
+/** The problem `code` names, said with `values`: its message is exactly SETTINGS_WORDS[code](...values). */
+function settingsProblemOf<K extends SettingsCode>(path: string, code: K, values: SettingsArgs<K>): SettingsProblem {
+  const words = SETTINGS_WORDS[code] as string | ((...a: unknown[]) => string);
+  const message = typeof words === "function" ? words(...values) : words;
+  return { path, message, code, values: values as readonly (string | number)[] };
+}
 
 /** True when a piece of free text carries something shaped like payment details. */
 export function looksLikePaymentDetails(text: string): boolean {
@@ -369,8 +441,8 @@ class Reader {
     this.newWrite = newWrite;
   }
 
-  refuse(path: string, message: string): void {
-    this.problems.push({ path, message });
+  refuse<K extends SettingsCode>(path: string, code: K, ...values: SettingsArgs<K>): void {
+    this.problems.push(settingsProblemOf(path, code, values));
   }
 
   /** Unknown keys are refused, with a reason where the key is a known mistake. */
@@ -378,34 +450,36 @@ class Reader {
     for (const k of Object.keys(obj)) {
       if (allowed.includes(k)) continue;
       const at = path ? `${path}.${k}` : k;
-      this.refuse(at, REFUSED_KEYS[k] ?? `"${k}" is not one of this group's settings.`);
+      const known = Object.prototype.hasOwnProperty.call(REFUSED_KEYS, k) ? REFUSED_KEYS[k] : undefined;
+      if (known) this.refuse(at, known);
+      else this.refuse(at, "notAKey", k);
     }
   }
 
   text(path: string, v: unknown, max: number, opts: { required?: boolean; ranks?: boolean } = {}): string | undefined {
     if (v === undefined || v === null || (typeof v === "string" && !v.trim())) {
-      if (opts.required) this.refuse(path, "This needs a few words.");
+      if (opts.required) this.refuse(path, "needsWords");
       return undefined;
     }
     if (typeof v !== "string") {
-      this.refuse(path, "This needs to be words.");
+      this.refuse(path, "notWords");
       return undefined;
     }
     const s = v.trim();
-    if (s.length > max) this.refuse(path, `Keep this to ${max} characters.`);
-    if (looksLikePaymentDetails(s)) this.refuse(path, PAYMENT_DETAIL_MESSAGE);
-    if (opts.ranks && RANKS_PEOPLE.test(s)) this.refuse(path, "A scoreboard measures the work. It never ranks people.");
+    if (s.length > max) this.refuse(path, "tooLong", max);
+    if (looksLikePaymentDetails(s)) this.refuse(path, "paymentDetails");
+    if (opts.ranks && RANKS_PEOPLE.test(s)) this.refuse(path, "ranksPeople");
     return s;
   }
 
   whole(path: string, v: unknown, min: number, max: number): number | undefined {
     if (v === undefined || v === null) return undefined;
     if (typeof v !== "number" || !Number.isFinite(v) || !Number.isInteger(v)) {
-      this.refuse(path, "Whole numbers only.");
+      this.refuse(path, "wholeOnly");
       return undefined;
     }
     if (v < min || v > max) {
-      this.refuse(path, `This runs from ${min} to ${max}.`);
+      this.refuse(path, "outOfRange", min, max);
       return undefined;
     }
     return v;
@@ -414,7 +488,7 @@ class Reader {
   date(path: string, v: unknown): string | undefined {
     if (v === undefined || v === null || v === "") return undefined;
     if (typeof v !== "string" || !validDate(v)) {
-      this.refuse(path, "A date reads year, month, day.");
+      this.refuse(path, "badDate");
       return undefined;
     }
     return v;
@@ -422,11 +496,11 @@ class Reader {
 
   oneOf<T extends string>(path: string, v: unknown, options: readonly T[], required = false): T | undefined {
     if (v === undefined || v === null || v === "") {
-      if (required) this.refuse(path, "Pick one.");
+      if (required) this.refuse(path, "pickOne");
       return undefined;
     }
     if (typeof v !== "string" || !(options as readonly string[]).includes(v)) {
-      this.refuse(path, "Pick one of the offered choices.");
+      this.refuse(path, "notOffered");
       return undefined;
     }
     return v as T;
@@ -435,7 +509,7 @@ class Reader {
   bool(path: string, v: unknown): boolean | undefined {
     if (v === undefined || v === null) return undefined;
     if (typeof v !== "boolean") {
-      this.refuse(path, "This is a yes or a no.");
+      this.refuse(path, "yesOrNo");
       return undefined;
     }
     return v;
@@ -444,19 +518,19 @@ class Reader {
   currency(path: string, v: unknown): string | undefined {
     if (v === undefined || v === null || v === "") return undefined;
     if (typeof v !== "string" || !CURRENCY_RE.test(v.trim().toUpperCase())) {
-      this.refuse(path, "A currency is a three letter code.");
+      this.refuse(path, "badCurrency");
       return undefined;
     }
     const code = v.trim().toUpperCase();
     if (currencyKnown(code) === false) {
-      this.flags.push({ path, message: `${code} is not a currency code the platform knows. It is kept as written.` });
+      this.flags.push(settingsProblemOf(path, "unknownCurrency", [code]));
     }
     return code;
   }
 
   group(path: string, v: unknown): Record<string, unknown> | null {
     if (!isPlainObject(v)) {
-      this.refuse(path, "This group's settings did not arrive as a set of fields.");
+      this.refuse(path, "notAGroup");
       return null;
     }
     return v;
@@ -486,7 +560,7 @@ function readTerm(r: Reader, raw: unknown): TermSettings | undefined {
     if (d) out.endsOn = d;
   }
   if (typeof out.endsOn === "string" && out.lengthMoons !== undefined) {
-    r.refuse("term.lengthMoons", "An end date and a length in moons cannot both be set. Keep one.");
+    r.refuse("term.lengthMoons", "endAndLength");
   }
   return out;
 }
@@ -498,7 +572,7 @@ function readClocks(r: Reader, raw: unknown): ClockSettings | undefined {
   let commitmentPct: number | undefined;
   if (g.commitmentPct !== undefined && g.commitmentPct !== null) {
     if (typeof g.commitmentPct === "number" && (COMMITMENT_STEPS as readonly number[]).includes(g.commitmentPct)) commitmentPct = g.commitmentPct;
-    else r.refuse("clocks.commitmentPct", "Commitment runs from 0 to 100 in steps of 10.");
+    else r.refuse("clocks.commitmentPct", "commitmentSteps");
   }
   return compact({
     pay: r.oneOf("clocks.pay", g.pay, PAY_CLOCKS),
@@ -513,10 +587,10 @@ function readRhythm(r: Reader, raw: unknown): RhythmSettings | undefined {
   r.onlyKeys("rhythm", g, ["gatherings", "quietDays", "tz"]);
   const out: RhythmSettings = {};
   if (g.gatherings !== undefined) {
-    if (!Array.isArray(g.gatherings)) r.refuse("rhythm.gatherings", "Gatherings arrive as a list.");
+    if (!Array.isArray(g.gatherings)) r.refuse("rhythm.gatherings", "gatheringsList");
     else {
       if (g.gatherings.length > LIMITS.gatherings) {
-        r.refuse("rhythm.gatherings", `Up to ${LIMITS.gatherings} standing gatherings.`);
+        r.refuse("rhythm.gatherings", "tooManyGatherings");
       }
       out.gatherings = g.gatherings.slice(0, LIMITS.gatherings).flatMap((row, i) => {
         const at = `rhythm.gatherings.${i}`;
@@ -525,9 +599,9 @@ function readRhythm(r: Reader, raw: unknown): RhythmSettings | undefined {
         r.onlyKeys(at, m, ["label", "weekday", "time", "every"]);
         const label = r.text(`${at}.label`, m.label, LIMITS.labelChars, { required: true });
         const weekday = r.whole(`${at}.weekday`, m.weekday, 0, 6);
-        if (weekday === undefined && m.weekday === undefined) r.refuse(`${at}.weekday`, "Pick a day.");
+        if (weekday === undefined && m.weekday === undefined) r.refuse(`${at}.weekday`, "pickDay");
         const time = typeof m.time === "string" && TIME_RE.test(m.time) ? m.time : undefined;
-        if (!time) r.refuse(`${at}.time`, "A time reads hours and minutes, 09:30.");
+        if (!time) r.refuse(`${at}.time`, "badTime");
         const every = r.oneOf(`${at}.every`, m.every, GATHERING_EVERY);
         if (!label || weekday === undefined || !time) return [];
         return [compact({ label, weekday, time, every })];
@@ -535,16 +609,16 @@ function readRhythm(r: Reader, raw: unknown): RhythmSettings | undefined {
     }
   }
   if (g.quietDays !== undefined) {
-    if (!Array.isArray(g.quietDays)) r.refuse("rhythm.quietDays", "Quiet days arrive as a list.");
+    if (!Array.isArray(g.quietDays)) r.refuse("rhythm.quietDays", "quietDaysList");
     else {
       const days = g.quietDays.map((d, i) => r.whole(`rhythm.quietDays.${i}`, d, 0, 6));
       const clean = days.filter((d): d is number => d !== undefined);
-      if (new Set(clean).size !== clean.length) r.refuse("rhythm.quietDays", "Each quiet day once.");
+      if (new Set(clean).size !== clean.length) r.refuse("rhythm.quietDays", "quietDayOnce");
       out.quietDays = Array.from(new Set(clean)).sort((a, b) => a - b);
     }
   }
   if (g.tz !== undefined && g.tz !== null && g.tz !== "") {
-    if (typeof g.tz !== "string" || g.tz.length > 64 || !TZ_RE.test(g.tz)) r.refuse("rhythm.tz", "That is not a time zone name.");
+    if (typeof g.tz !== "string" || g.tz.length > 64 || !TZ_RE.test(g.tz)) r.refuse("rhythm.tz", "badTimeZone");
     else out.tz = g.tz;
   }
   return out;
@@ -569,19 +643,19 @@ function readMoney(
   if (!kind) return undefined;
   const carriesAmount = out.amountMinor !== undefined || out.minMinor !== undefined || out.maxMinor !== undefined;
   if ((kind === "none" || kind === "honorary") && carriesAmount) {
-    r.refuse(`${group}.amountMinor`, "An unpaid or honorary role records no amount.");
+    r.refuse(`${group}.amountMinor`, "unpaidNoAmount");
   }
   if (kind === "tbd" && carriesAmount) {
-    r.refuse(`${group}.amountMinor`, "Pay to be determined records no amount yet. Pick fixed or a range once it is set.");
+    r.refuse(`${group}.amountMinor`, "tbdNoAmount");
   }
   if (kind === "range" && out.amountMinor !== undefined) {
-    r.refuse("pay.amountMinor", "A range records its lowest and highest amounts.");
+    r.refuse("pay.amountMinor", "rangeNeedsBounds");
   }
   if (kind !== "range" && (out.minMinor !== undefined || out.maxMinor !== undefined)) {
-    r.refuse("pay.minMinor", "Lowest and highest amounts belong to a range.");
+    r.refuse("pay.minMinor", "boundsNeedRange");
   }
   if (out.minMinor !== undefined && out.maxMinor !== undefined && out.minMinor > out.maxMinor) {
-    r.refuse("pay.maxMinor", "The highest amount is below the lowest.");
+    r.refuse("pay.maxMinor", "highestBelowLowest");
   }
   return out as any;
 }
@@ -595,7 +669,7 @@ function readPay(r: Reader, raw: unknown): PaySettings | undefined {
   const given = g.shape;
   const shares: Array<{ label: string; pct: number }> = [];
   const bad = (): undefined => {
-    r.refuse("pay.shape", `A split is up to ${PAY_SHAPE_LIMITS.shares} shares, each a label and a whole percent, adding to no more than 100.`);
+    r.refuse("pay.shape", "badSplit");
     return undefined;
   };
   if (!Array.isArray(given) || given.length > PAY_SHAPE_LIMITS.shares) return bad() ?? out;
@@ -642,10 +716,10 @@ function readQuests(r: Reader, raw: unknown): QuestSettings | undefined {
     agreedHow: r.text("quests.agreedHow", g.agreedHow, LIMITS.wordsChars),
   });
   if (out.perMoonMin !== undefined && out.perMoonMax !== undefined && out.perMoonMin > out.perMoonMax) {
-    r.refuse("quests.perMoonMax", "The most tasks a moon is below the fewest.");
+    r.refuse("quests.perMoonMax", "mostBelowFewest");
   }
   if (g.doneWhenRequired !== undefined && g.doneWhenRequired !== true) {
-    r.refuse("quests.doneWhenRequired", "Every task has a done when. That part is always on.");
+    r.refuse("quests.doneWhenRequired", "doneWhenAlwaysOn");
   }
   return { ...out, doneWhenRequired: true };
 }
@@ -655,18 +729,18 @@ function readScoreboard(r: Reader, raw: unknown): ScoreboardSettings | undefined
   if (!g) return undefined;
   r.onlyKeys("scoreboard", g, ["measures"]);
   if (!Array.isArray(g.measures)) {
-    r.refuse("scoreboard.measures", "Measures arrive as a list.");
+    r.refuse("scoreboard.measures", "measuresList");
     return undefined;
   }
   if (g.measures.length > LIMITS.scoreMeasures) {
-    r.refuse("scoreboard.measures", `Up to ${LIMITS.scoreMeasures} measures.`);
+    r.refuse("scoreboard.measures", "tooManyMeasures");
   }
   const measures = g.measures.slice(0, LIMITS.scoreMeasures).flatMap((row, i) => {
     const at = `scoreboard.measures.${i}`;
     const m = r.group(at, row);
     if (!m) return [];
     r.onlyKeys(at, m, ["measure", "readFrom", "target", "countedBy", "targetCount"]);
-    if (m.countedBy != null && !isSignKey(m.countedBy)) r.refuse(`${at}.countedBy`, "That is not a sign the platform can count.");
+    if (m.countedBy != null && !isSignKey(m.countedBy)) r.refuse(`${at}.countedBy`, "notASign");
     const measure = r.text(`${at}.measure`, m.measure, LIMITS.measureChars, { required: true, ranks: true });
     const out = compact({
       measure,
@@ -679,7 +753,7 @@ function readScoreboard(r: Reader, raw: unknown): ScoreboardSettings | undefined
   });
   // CCOS, on a new write only: 2 to 4, once any measure is named.
   if (r.newWrite && g.measures.length > 0 && (g.measures.length < MEASURES_NEW.min || g.measures.length > MEASURES_NEW.max)) {
-    r.refuse("scoreboard.measures", MEASURES_NEW_MESSAGE);
+    r.refuse("scoreboard.measures", "measuresNew");
   }
   return { measures };
 }
@@ -697,7 +771,7 @@ function readEnding(r: Reader, raw: unknown): EndingSettings | undefined {
 function readPresets(r: Reader, raw: unknown): PresetProvenance[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!Array.isArray(raw)) {
-    r.refuse("presets", "Preset provenance arrives as a list.");
+    r.refuse("presets", "presetsList");
     return undefined;
   }
   const seen = new Set<string>();
@@ -708,12 +782,12 @@ function readPresets(r: Reader, raw: unknown): PresetProvenance[] | undefined {
     r.onlyKeys(at, p, ["group", "presetId", "presetVersion"]);
     const group = r.oneOf(`${at}.group`, p.group, SETTINGS_GROUPS, true);
     const presetId = typeof p.presetId === "string" && PRESET_ID_RE.test(p.presetId) ? p.presetId : undefined;
-    if (!presetId) r.refuse(`${at}.presetId`, "That is not a preset's id.");
+    if (!presetId) r.refuse(`${at}.presetId`, "notAPresetId");
     const presetVersion = r.whole(`${at}.presetVersion`, p.presetVersion, 1, 1_000_000);
-    if (presetVersion === undefined) r.refuse(`${at}.presetVersion`, "A preset's version is a whole number.");
+    if (presetVersion === undefined) r.refuse(`${at}.presetVersion`, "badPresetVersion");
     if (!group || !presetId || presetVersion === undefined) return [];
     if (seen.has(group)) {
-      r.refuse(at, "Each group starts from one preset.");
+      r.refuse(at, "onePresetEach");
       return [];
     }
     seen.add(group);
@@ -746,7 +820,7 @@ const READERS: { [G in SettingsGroup]: (r: Reader, raw: unknown) => SeatSettings
 function readWords(r: Reader, raw: unknown): TermsWords | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!isPlainObject(raw)) {
-    r.refuse("words", "The suggested wordings arrive as one line for each setting.");
+    r.refuse("words", "wordsShape");
     return undefined;
   }
   r.onlyKeys("words", raw, TERM_KEYS);
@@ -764,11 +838,11 @@ export function parseSeatSettings(raw: unknown, opts: ParseOptions = {}): Parsed
     return { ok: true, settings: emptySettings(), problems: [], flags: [] };
   }
   if (!isPlainObject(raw)) {
-    r.refuse("", "A role's settings arrive as a set of groups.");
+    r.refuse("", "notASet");
     return { ok: false, settings: null, problems: r.problems, flags: r.flags };
   }
   if (raw.v !== undefined && raw.v !== SEAT_SETTINGS_VERSION) {
-    r.refuse("v", "These settings were written for a different version of the platform.");
+    r.refuse("v", "otherVersion");
   }
   r.onlyKeys("", raw, ["v", "presets", "words", ...SETTINGS_GROUPS]);
   const out: SeatSettings = emptySettings();

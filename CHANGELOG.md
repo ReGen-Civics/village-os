@@ -40,6 +40,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.22 (2026-11-30)
+
+### What changed for your village
+
+- **A role's settings problems speak your language.** When a role's settings or an application's terms have a problem, the message now appears in the reader's language (Spanish waits for a native read).
+- **Releases reach you sooner.** A release now publishes the image its checks already tested, with no second build, and the rollback check runs alongside.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.21 is safe.
+
+---
+
 ## 1.4.21 (2026-11-29)
 
 ### What changed for your village

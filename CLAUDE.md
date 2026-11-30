@@ -196,12 +196,17 @@ The composed tree is not an obstacle, because a composed tree can be pushed to a
 will read it there. The one case with no ref to push is a pair-merge scratch, and even there run
 only the suites the two branches share.
 
-**`ci.yml` is four job definitions that run as NINE jobs, and a green is all nine** (Rye, 2026-10-21: "split the tests"; `browser-smoke` added 2026-11-19; six shards since 2026-11-25):
+**`ci.yml` is five job definitions that run as TEN jobs, and a pull request's green is every check
+on it: 12, or 13 when `compose` runs** (Rye, 2026-10-21: "split the tests"; `browser-smoke` added
+2026-11-19; six shards since 2026-11-25; `build` in front of them all since build-once, #1944,
+2026-11-28):
 
-- `verify`: install, both typechecks, every guard, the build and the two budgets. No tests.
+- `build`: `pnpm build`, ONCE per run, uploaded as the dist artifact every job below downloads
+  (none builds for itself). A red `build` turns the other nine red.
+- `verify`: install, both typechecks, every guard, and the budgets measured on `build`'s bundle. No tests.
 - `test (1/6)` to `test (6/6)`: one matrix job, each shard handed its files by recorded time
   (`scripts/plan-shards.mjs`, `scripts/test-timings.json`), each on its own
-  runner with its own MySQL service, its own `pnpm build`, its own provisioning receipt. A shard is
+  runner with its own MySQL service, `build`'s bundle, its own provisioning receipt. A shard is
   a WHOLE run to the hollow-run rule, so each one fails alone with no `TEST_DATABASE_URL` or with
   zero schemas provisioned (`runIsFiltered` in `server/db/provisioningReport.ts`, pinned by its
   test against the exact argv the workflow passes).
@@ -211,12 +216,19 @@ only the suites the two branches share.
 - `browser-smoke`: boots the built server on a scratch schema, draws every key signed-out page in
   Chromium and in an iPhone-profile WebKit, and sends one TEST application through the apply flow
   (`scripts/browser-smoke-local.mjs`). It exists because 1.3.27 shipped a page that crashed iOS
-  Safari while every job above was green. It is part of a green: a run with the other eight passing
+  Safari while every job above was green. It is part of a green: a run with the other nine passing
   and this one red or missing is not a green.
 
-The nine are `verify`, `test (1/6)` through `test (6/6)`, `tests-ran-once` and `browser-smoke`.
-The FLOOR when you assert a job count is 9. To change the shard count, edit the matrix list AND
-`--shards` in tests-ran-once; a mismatch fails tests-ran-once by name.
+The ten are `build`, `verify`, `test (1/6)` through `test (6/6)`, `tests-ran-once` and
+`browser-smoke`; `REQUIRED_CI_JOBS` in `scripts/tag-release-check.mjs` holds the same list, and
+`server/tagRelease.test.ts` fails when ci.yml's jobs and that list differ. Two more workflows
+check every pull request: `codeql.yml`'s `analyze javascript-typescript`, and the `CodeQL` result
+it uploads. So **a pull request's green is 12 checks**, and **13 when it touches a path in
+`selfhost-smoke.yml`'s `paths:` list**, which adds `compose` (the Docker image smoke). Every
+train touches one, because its version bump edits `START_HERE.md` and `docker-compose.yml`
+(measured on 29 Nov: train #1997 carried 13, #1802 carried 12). The FLOOR when you assert ci.yml's
+job count is 10. To change the shard count, edit the matrix list AND `--shards` in
+tests-ran-once; a mismatch fails tests-ran-once by name.
 
 Two things that stop this producing a false green, both paid for on 2026-09-04. Read WHICH JOBS
 RAN and WHICH step in each, never one number: the billing outage produced runs that died in 2 to 3
