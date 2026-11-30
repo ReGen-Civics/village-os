@@ -284,8 +284,20 @@ describe("no AI in selection: the tool layer", () => {
     },
   });
 
-  it("offers only the two reads: settings and help text, and the org chart's shape", () => {
-    expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart"]);
+  it("offers three reads: settings and help text, the org chart's shape, and the applications the asker may open", () => {
+    // Rye, 30 Nov 2026 (Q2): "the can have the number and information so they can tell me if I ask for it and help me
+    // process the MANY applications we're getting and will get." Read as the asker (server/lib/guideApplications.ts).
+    expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart", "applications"]);
+  });
+
+  it("the applications read answers what the asker may open, and the refusal in words when they may not", async () => {
+    const opened = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: true, total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" }) });
+    expect(await opened("applications")).toEqual({ ok: true, key: "applications", data: { total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" } });
+    const refused = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: false, error: "An agent account reads no application." }) });
+    expect(await refused("applications")).toEqual({ ok: false, error: "An agent account reads no application." });
+    // Control: with no reader wired, it is closed.
+    const none = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}) });
+    expect((await none("applications")).ok).toBe(false);
   });
 
   it("refuses every selection and member-data read by name, and reads nothing doing it", async () => {

@@ -13,11 +13,15 @@
  *
  * WHAT IT MAY READ (the coordinator's guardrail, 2026-11-09, from Rye's
  * role-journey rule "no AI in selection"). Settings, help text and the SHAPE
- * of the org chart. Never role applications or open proposals (their words,
- * contact details, time zones), interview scores, role terms or pay, and no
- * person's details. The server's tool layer refuses those reads by name
- * (`DENIED_READS`, server/routes/adminHelper.ts), and the dial search below
- * leaves out every money and selection dial, so the guide never sees them.
+ * of the org chart; and, since Rye's answer of 30 Nov 2026 ("the can have the
+ * number and information so they can tell me if I ask for it and help me
+ * process the MANY applications"), the applications the person asking may open,
+ * exactly as the Gate shows them to that person, without any voice, score or
+ * vote (server/lib/guideApplications.ts). She tells and helps; she never ranks,
+ * scores, selects or recommends anyone, and never writes. Never interview
+ * scores, role terms or pay, or any other person's details: the server's tool
+ * layer refuses those reads by name (`DENIED_READS`, server/routes/adminHelper.ts),
+ * and the dial search below leaves out every money and selection dial.
  *
  * WHAT IT MAY PROPOSE. A game dial (shared/gameVariables.ts), and only one
  * that is not about money. Money actions stay manual (the brief, 2026-11-09:
