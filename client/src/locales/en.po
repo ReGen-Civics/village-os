@@ -2893,6 +2893,11 @@ msgctxt "role pay"
 msgid "Pick a reason"
 msgstr "Pick a reason"
 
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Uncheck anyway"
+msgstr "Uncheck anyway"
+
 #. placeholder {0}: part.pct
 #. placeholder {1}: part.share
 #: client/src/components/profileDash/MyRoleCards.tsx
@@ -3665,6 +3670,11 @@ msgstr "Your goals"
 msgctxt "open proposal decide: decided"
 msgid "This proposal has been decided, so there is nothing left to decide."
 msgstr "This proposal has been decided, so there is nothing left to decide."
+
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty."
+msgstr "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty."
 
 #: client/src/components/LookPanel.tsx
 msgctxt "LookPanel, p"
@@ -89727,6 +89737,11 @@ msgstr "Nothing is written down by a service. Applicants type, or use their brow
 msgid "The newest decisions on {name}, with the note each was decided with, where one was written."
 msgstr "The newest decisions on {name}, with the note each was decided with, where one was written."
 
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite"
+msgid "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong."
+msgstr "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong."
+
 #: client/src/components/CycleClock.tsx
 msgctxt "cycle clock: the moon that turns and the day it turns"
 msgid "<0>Allowances</0> refill when the <1>{month} Moon</1> turns, on {date}."
@@ -91568,6 +91583,11 @@ msgstr "Send me a code"
 #~ msgctxt "companion welcome"
 #~ msgid "Open the hatchery"
 #~ msgstr "Open the hatchery"
+
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Keep them"
+msgstr "Keep them"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable cycle.settlement_vote_days, label"

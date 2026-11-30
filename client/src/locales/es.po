@@ -3414,6 +3414,12 @@ msgctxt "role pay"
 msgid "Pick a reason"
 msgstr "Elija un motivo"
 
+# needs-native-review: voice keep tick, usted, 2026-11-30
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Uncheck anyway"
+msgstr "Desmarcar de todos modos"
+
 # needs-native-review: the portal's next moves, My roles one card per role, 27 Nov 2026
 #. placeholder {0}: part.pct
 #. placeholder {1}: part.share
@@ -4318,6 +4324,12 @@ msgstr "Sus metas"
 msgctxt "open proposal decide: decided"
 msgid "This proposal has been decided, so there is nothing left to decide."
 msgstr "Esta propuesta ya se decidió, así que no queda nada por decidir."
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty."
+msgstr "Sin sus grabaciones, las personas que deciden no oyen nada de lo que dijo, y nada de lo que dijo aquí se envía, ni siquiera las palabras escritas. Si las palabras no llegaron bien, sus respuestas pueden llegar vacías."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/LookPanel.tsx
@@ -105751,6 +105763,12 @@ msgstr "Ningún servicio transcribe nada. Las personas que aplican escriben, o u
 msgid "The newest decisions on {name}, with the note each was decided with, where one was written."
 msgstr "Las decisiones más recientes sobre {name}, con la nota con que se decidió cada una, cuando hay una escrita."
 
+# needs-native-review: voice keep tick, usted, 2026-11-30
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite"
+msgid "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong."
+msgstr "Cuando se detenga, el servidor de la aldea hace que un servicio de IA escriba lo que dijo. Corrija lo que haya salido mal."
+
 # needs-native-review: tooltips on the word, 27 Nov 2026
 #: client/src/components/CycleClock.tsx
 msgctxt "cycle clock: the moon that turns and the day it turns"
@@ -107907,6 +107925,12 @@ msgstr "Envíeme un código"
 #~ msgctxt "companion welcome"
 #~ msgid "Open the hatchery"
 #~ msgstr "Abrir la incubadora"
+
+# needs-native-review: voice keep tick, usted, 2026-11-30
+#: client/src/components/fireflyPath/applyWordsT.ts
+msgctxt "voice invite, before the keep tick comes off"
+msgid "Keep them"
+msgstr "Conservarlas"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
