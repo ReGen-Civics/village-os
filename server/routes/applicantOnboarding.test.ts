@@ -611,6 +611,20 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(desk.body.proposals.find((p: any) => p.id === later)?.stage).toMatchObject({ key: "start" });
     });
 
+    it("THE WAITS LINE NAMES THE ROLE that places people, never their holders in general (the lead, 30 Nov 2026)", async () => {
+      // module-review-ok: a test fixture, one permission group carrying the power to place people.
+      await q("INSERT INTO roles (id, name, description, capabilities, sort_order) VALUES (?,?,?,?,?)", ["grp-placing", "Stewards Group", "", JSON.stringify(["org.seat"]), 99]);
+      try {
+        const id = await confirmed("names-role@example.test");
+        const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);
+        const row = desk.body.proposals.find((p: any) => p.id === id);
+        expect(row.stage.who).toContain("Stewards Group");
+        expect(row.stage.who).not.toMatch(/holders of the power/);
+      } finally {
+        await q("DELETE FROM roles WHERE id = ?", ["grp-placing"]);
+      }
+    });
+
     it("carries each application's stage and who acts next, by role", async () => {
       const { id } = await withReferences("desk@example.test");
       const desk = await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id);

@@ -363,6 +363,11 @@ export interface TrackRoles {
   finalCall: string | null;
   /** The anchor circle, by its own name, which reviews the proposal at Agreement; null names it "the anchor circle". */
   anchorCircle?: string | null;
+  /**
+   * The roles that act for the power to place people (the roles carrying it, and the welcoming role beside them), by
+   * name: "Operations or Stewards". Null or absent where none can be named, which reads PLACING_POWER_WORDS.
+   */
+  placing?: string | null;
 }
 
 export interface Track {
@@ -440,7 +445,9 @@ export function readyForFinalOf(f: TrackFacts): boolean {
  * one stage: none waits for the others.
  */
 export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
-  const deciders = roles.finalCall ?? PLACING_POWER_WORDS;
+  // The waits line names the role (the lead, 30 Nov 2026): the roles that place people, by name, when the server knows them.
+  const placing = roles.placing?.trim() || PLACING_POWER_WORDS;
+  const deciders = roles.finalCall ?? placing;
   const { state, now } = trackStates(f);
   const stages = TRACK.map((key) => ({ key, label: TRACK_WORDS[key], state: state[key] }));
   const talks = f.interviews.filter((i) => !i.final);
@@ -450,23 +457,23 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
 
   if (f.decided === "adopted")
     // Start (QA pass 2: "says nobody acts"): the welcoming role welcomes them and is their buddy unless another was picked.
-    return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", primary: "welcome" };
+    return { stages, now, who: roles.welcome ?? placing, next: "Welcome them on their start day and be their buddy for the first week, unless the adoption named another buddy. Their first-week steps are on their profile.", primary: "welcome" };
   if (f.decided) return { stages, now, who: "Nobody. The decision is made.", next: "Nothing is left to do here.", primary: "none" };
   switch (now) {
     case "review":
       if (no) return { stages, now, who: deciders, next: "Not shortlisted. Send the decline with its letter, or reopen by talking it through with the team.", primary: "decide" };
       if (f.reviewStage === "review")
-        return { stages, now, who: PLACING_POWER_WORDS, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
+        return { stages, now, who: placing, next: "Read the application, then invite the applicant to the conversations or send the not-invited letter.", primary: "review" };
       // D1 (the Gate's overseer, 28 Nov 2026): the first reply is its own act. It was "review", a link to a panel that
       // holds only Adopt and Decline, so on the default path the shortlist below was never reached.
-      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? PLACING_POWER_WORDS, next: "Send the applicant a first reply.", primary: "first_reply" };
+      if (f.reviewStage === null && !f.firstReplied) return { stages, now, who: roles.welcome ?? placing, next: "Send the applicant a first reply.", primary: "first_reply" };
       // REVIEW-FIRST IN STEP WITH THE SIX STAGES (QA pass 2): the invitation opened the first conversation, which is
       // part of Our review, exactly as the applicant's page says. It is held first, then the shortlist answers.
       if (f.reviewStage === "invited" && f.shortlist === null && talks[0] && talks[0].state === "open")
         return {
           stages,
           now,
-          who: talks[0].role ? `${talks[0].role}` : PLACING_POWER_WORDS,
+          who: talks[0].role ? `${talks[0].role}` : placing,
           next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
           primary: "conversation",
         };
@@ -474,14 +481,14 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         return {
           stages,
           now,
-          who: PLACING_POWER_WORDS,
+          who: placing,
           next: f.reviewStage === "invited" ? "Shortlist this application, or say it is not shortlisted. Shortlisting begins References and proposal." : "Shortlist this application, or say it is not shortlisted. Shortlisting opens the first conversation to book.",
           primary: "shortlist",
         };
       return {
         stages,
         now,
-        who: talks[0]?.role ? `${talks[0].role}` : PLACING_POWER_WORDS,
+        who: talks[0]?.role ? `${talks[0].role}` : placing,
         next: talks[0]?.booked ? "The first conversation is booked. Hold it, then write the notes and the scorecard." : "The applicant books the first conversation, which is part of our review. Hold it, then write the notes and the scorecard.",
         primary: "conversation",
       };
@@ -494,7 +501,7 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
         const blocked = !roles.finalCall && !finals.some((i) => i.state === "waiting");
         return { stages, now, who: deciders, next: blocked ? `${ready} ${ONBOARDING_WORDS.finalNoRole}` : ready, primary: "add_final" };
       }
-      if (!f.refsAsked) return { stages, now, who: PLACING_POWER_WORDS, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
+      if (!f.refsAsked) return { stages, now, who: placing, next: "Ask the applicant for references. The letter goes in their language. They refine their proposal and book the next conversation meanwhile.", primary: "ask_references" };
       if (!f.refsGiven) return { stages, now, who: "The applicant", next: "The applicant adds their references, refines their proposal and books the next conversation, from their status page.", primary: "wait_applicant" };
       return {
         stages,
@@ -540,7 +547,8 @@ export const MEMBER_TRACK: readonly TrackStage[] = ["received", "references", "a
  * WHERE A MEMBER'S FIRST-ROLE APPLICATION STANDS on its references: asked, given, followed up, then the agreement on
  * the application's own page. Who acts is said as a role, never a person, never a score.
  */
-export function memberTrackOf(f: MemberTrackFacts): Track {
+export function memberTrackOf(f: MemberTrackFacts, placingRoles: string | null = null): Track {
+  const placing = placingRoles?.trim() || PLACING_POWER_WORDS;
   const followedUp = f.refsGiven && f.references.every((r) => r.followedUp);
   const state: Record<TrackStage, TrackState> = {
     received: "done",
@@ -560,7 +568,7 @@ export function memberTrackOf(f: MemberTrackFacts): Track {
   if (!f.refsGiven) {
     return f.refsAsked
       ? { stages, now: "references", who: "The applicant", next: "The member adds their references on their application's page.", primary: "wait_applicant" }
-      : { stages, now: "references", who: PLACING_POWER_WORDS, next: "Ask the member for references. This is their first long-term role.", primary: "ask_references" };
+      : { stages, now: "references", who: placing, next: "Ask the member for references. This is their first long-term role.", primary: "ask_references" };
   }
   if (!followedUp) return { stages, now: "references", who: "The follow-up owners", next: "Each owner follows up with their reference and writes notes.", primary: "follow_up" };
   return { stages, now: "agreement", who: "The people who adopt this application", next: "Read the follow-up notes, then adopt or decline on this page.", primary: "decide" };

@@ -555,6 +555,12 @@ export async function membersHoldingRoles(db: Db): Promise<Array<{ id: string; n
   return rows.map((r: any) => ({ id: String(r.id), name: holderFirstName(r.name) || "A member" }));
 }
 
+/** Every permission group this village defines, with what it carries, for naming the ones that carry one power. */
+export async function permissionGroups(db: Db): Promise<Array<{ id: string; name: string; capabilities: unknown; isExample: boolean }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, name, capabilities, is_example FROM roles ORDER BY sort_order, id");
+  return rows.map((r: any) => ({ id: String(r.id), name: String(r.name ?? r.id), capabilities: r.capabilities, isExample: !!r.is_example }));
+}
+
 export async function roleNamesById(db: Db, ids: readonly string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const [rows] = await db.query<RowDataPacket[]>("SELECT id, name FROM org_roles WHERE id IN (?)", [[...ids]]);

@@ -48,6 +48,7 @@ import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
+import { rolesCarryingCapability } from "./roleGrants";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import * as repo from "../repos/applicantOnboarding";
 import * as notesRepo from "../repos/applicationConversationNotes";
@@ -564,8 +565,10 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole, ...stored.map((r) => r.ownerRoleId), ...interviews.map((i) => i.roleId)].filter(Boolean));
   const shortlist = member ? null : shortlistOf(steps);
+  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
+  const placing = await placingRolesWords(pool, welcomeName);
   const track = member
-    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) })
+    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing)
     : trackOf(
     {
       decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
@@ -578,7 +581,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: names.get(i.roleId) ?? null, booked: !!i.bookedAt })),
       sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
     },
-    { welcome: welcomeRole ? (names.get(welcomeRole) ?? null) : null, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
+    { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
   );
   // Start (ruling 8): the day they start, and which rule chose it, for the team.
   if (!member && how === "adopted" && decidedStep && track.now === "start" && interviews.length > 0) {
@@ -672,6 +675,18 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
 // ── The stage of every open application, for the admin list ─────────────────
 
 /** Each application's stage and who acts next, by role. No name, contact, note or score: the desk already shows the applicant. */
+/**
+ * WHO ACTS FOR THE POWER TO PLACE PEOPLE, by role name (the lead, 30 Nov 2026: the waits line names the role): every
+ * permission group carrying `org.seat`, then the welcoming role, which takes an application through its steps beside
+ * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
+ */
+export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
+  const carrying = rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name.trim());
+  const names = Array.from(new Set([...carrying, welcome?.trim() ?? ""].filter(Boolean)));
+  if (!names.length) return null;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
 export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next">>> {
   const pool = deps.getPool();
   const out = new Map<string, Pick<Track, "now" | "who" | "next">>();
@@ -680,7 +695,8 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole].filter(Boolean));
-  const roles = { welcome: welcomeRole ? (names.get(welcomeRole) ?? null) : null, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) };
+  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
+  const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
   for (const ref of refs) {
     const steps = await review.stepsOf(pool, ref);
     if (!steps.some((s) => s.kind === "confirmed")) continue;
