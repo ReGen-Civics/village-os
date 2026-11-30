@@ -1,6 +1,6 @@
 # The Spring: the health of the platform, and everything that is not a person acting
 
-Design only. Written 28 Nov 2026 from `wt-garden-built` at `f48d5b26` (read only), against `docs/DESIGN_RULE.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md`, `lanes\PARITY-LEDGER-195.md`, `lanes\frame-scarlet\WALK-LIST.md`, `ROUTE-HOMES.md`, `ROUTE-HOMES.csv` and `ROUTE-FAMILIES.csv`, `lanes\frame-scarlet\AGENT-ACCOUNTS-DELTA.md`, the end-test baseline (`end-test\FINDINGS.md`), and the four finished designs (HALL, GATE, GREENHOUSE, TOWER), whose section 7 rulings this design follows.
+Design only. Written 28 Nov 2026 against main at `f48d5b26`.
 
 Rules this design keeps: no permission changes and no new server gates; nothing here widens what an agent may reach; an agent never moves value, and the Spring builds no path by which one could; no key or secret value is shown, logged, or put in Scarlet's context, only whether it is set, when and by whom; with `platform.admin_garden` off, nothing anyone sees changes.
 
@@ -98,9 +98,9 @@ Duplicates:
 
 Confusing spots:
 
-- **C1. A key's last four characters are shown** on every set card (`Admin.tsx:973-974`, `last4` from `server/lib/secrets.ts:770`). The founder's ruling is that a key is never displayed: only whether it is set, when, and by whom.
+- **C1. A key's last four characters are shown on each set card**, so an admin can tell two saved keys apart (kept by Rye's ruling, no. 6). They never reach the guide, a log line or the live view.
 - **C2. Failures read as nothing.** The strip hides itself when its read fails (`HealthStrip.tsx:31-34`: a failed read sets no rows and the strip returns nothing). Integrations draws an empty page with its header when its read fails or is refused (`Admin.tsx:863-864`: `data` becomes the error body, `cards` an empty list). The agent panel vanishes when either of its reads fails (`AgentsPanel.tsx:73,83`). Only What is failing says "could not be read" (`FailuresTab.tsx:146-158`).
-- **C3. A steward sees parts drawn without a word.** On the end test, Integrations drew for a steward without its refused voice transcription part and without saying so; Portal visitors printed the raw word `auth_required` (`end-test\FINDINGS.md:30`). Every Spring route answers a non-admin with `401 {"error":"auth_required"}` (`agentAccounts.ts:47-55`), so every Spring part would do the same.
+- **C3. A steward sees parts drawn without a word.** On the end test, Integrations drew for a steward without its refused voice transcription part and without saying so; Portal visitors printed the raw word `auth_required`. Every Spring route answers a non-admin with `401 {"error":"auth_required"}` (`agentAccounts.ts:47-55`), so every Spring part would do the same.
 - **C4. Every ask is a browser dialog.** Clear a key, mark an account, full access, reads open, sign out everywhere: `window.confirm` (`Admin.tsx:1025`, `AgentsPanel.tsx:93`, `AgentFullAccessPanel.tsx:71,92`, `PlayersTab.tsx:164`). Not night styled, awkward on a phone.
 - **C5. Three names for one thing.** "the Anchor's approval" (P8), "the village records its approval of AI agents" (PLAN S2), and the registry's "Record the village's approval of AI agents" (`shared/adminActs/spring.ts:96`).
 - **C6. Stopping an agent is hidden in a person's card.** The only immediate stop is Sign out everywhere on that account's Players card; the agent panel never mentions it. "Mark as a person's account" also ends the tokens, and then lets the account hold roles, which is the opposite of stopping it.
@@ -193,11 +193,11 @@ Below the status, **Since you were last here** (only when there is something): t
 - **What it touched**, when the event names one: a person by name, a key by its title, a launch row by its title, each a door to where it lives.
 - **No value is ever shown.** The audit text itself never carries a key's value (the route writes `set` or `cleared`, `server/index.ts:17063`); the Record adds nothing to it.
 
-**Filters change what is shown, never what is kept.** The count line says "12 of the 200 most recent acts." A filter with nothing: "No act by Cal among the 200 most recent." (Waiting on others kind), never "Rick did nothing".
+**Filters change what is shown, never what is kept.** The count line says "12 of the 200 most recent acts." A filter with nothing: "No act by Cal among the 200 most recent." (Waiting on others kind), never "Cal did nothing".
 
 **After Q2** (a deeper read, `GET /api/admin/audit?before=<id>&limit=<n>`, the same `isAdmin` gate, read only, capped at 500 a page, with the actor's name in the answer), **Older** pages back through the whole trail, and the lede drops its caveat.
 
-**Agents in the Record.** Every row an agent made says so: "Ops agent changed ..., on Jess's approval in chat: "yes, seat her"." for an approved write (P7's own fields), and "Ops agent ..." for any other agent act. The Record merges `GET /api/admin/agent-approvals` and `GET /api/admin/agent-actions` into the same list by time, marked as agents' acts, so "who did this" always answers person or agent.
+**Agents in the Record.** Every row an agent made says so: "Ops agent changed ..., on Ada's approval in chat: "yes, seat her"." for an approved write (P7's own fields), and "Ops agent ..." for any other agent act. The Record merges `GET /api/admin/agent-approvals` and `GET /api/admin/agent-actions` into the same list by time, marked as agents' acts, so "who did this" always answers person or agent.
 
 **Where an agent's money instruction would be recorded.** The What rail carries a chip **Told to move value**, drawn disabled with the line: "An agent never moves value on its own. If the village later lets a person tell an agent to move value, each instruction and who gave it will be listed here." No row can appear under it, because no route writes one (Q7).
 
@@ -205,11 +205,10 @@ Below the status, **Since you were last here** (only when there is something): t
 
 **The top of the page: the village's approval of AI agents** (H8). One panel, because it opens or closes applicant data for every agent and for Scarlet's reads alike (AGENT-ACCOUNTS-DELTA, "one switch for both"):
 
-- State, in the Ledger kind: "Recorded by Rye on 28 Nov 2026: "We told them it's okay"." or "Not recorded. Until a person records it, no AI agent reads applicant data, and the guide reads none either."
+- State, in the Ledger kind: "Recorded by {name} on {date}: "{note}"." or "Not recorded. Until a person records it, no AI agent reads applicant data, and the guide reads none either."
 - What it opens and what it never opens, always visible: "It lets an AI agent read applications and draft letters a person sends. No agent scores, ranks, summarises or recommends an applicant, and a person always sends."
 - **Record the village's approval**: a field "Where the village said yes (the thread, the meeting or the date)", then the press, then one ask (Ledger): "Record that the village approves AI agents reading applicants' words? Every agent and the guide can read applications from now on. A person can withdraw it at any time." · **Yes, record it** · **Not yet**. Withdraw: "Withdraw the approval? Agents and the guide stop reading applications at once." · **Yes, withdraw** · **Not yet**.
 - The route is today's `PUT /api/admin/ai-agents-approval`, as the person. The ask is new where today has none (P8 saves on one press): a deliberate exception, because it opens people's data to software (section 3).
-- **For Amora**: the founder records this himself on the live village with the note "We told them it's okay" (PLAN 10, 28 Nov). This panel is where. No lane writes it.
 
 **The shelf.** One card per agent, in the order the accounts were marked (no ranking, no "most active"):
 
@@ -254,7 +253,7 @@ One card per service, from the server's `cards` (unchanged source), grouped by w
 Each card says, and only says:
 
 - **Its state, in one word and a shape**: Working, Not confirmed yet, Failing, Quiet (the verdicts of `healthReading`, `server/lib/integrations.ts:264-307`), or Not set.
-- **Set when, by whom, how held**: "Set on 20 Nov by Rye." / "Set where the village is hosted." (source `env`) / "Saved in the clear, from before keys were sealed." (the `atRest` fact, today's words). **Never the last four characters** (C1, Q1). The read still sends `last4`; the Spring's card never renders it, and a test holds that (5.4).
+- **Set when, by whom, how held**: "Set on 20 Nov by Rye." / "Set where the village is hosted." (source `env`) / "Saved in the clear, from before keys were sealed." (the `atRest` fact, today's words). The last four characters stay shown, as in the old tab (no. 6).
 - **What it is for**: the card's own line from the server, unchanged.
 - **Its last real call**: "Last confirmed working 20 Nov, 14:02." or "Failing since 19 Nov: {detail}." from the health read. "A key being set is not a key that works" stays the rule (`Admin.tsx:982-984`).
 - **Its test, only where a route exists**: the mail key's **Send me a test** and **Ask Resend what this key may do** are the Tower's; the card's door reads "Test it in the Tower". Every other card has no test press, and says: "There is no test for this one yet. Its state comes from the village's last real call." (Q20). No test is invented.
@@ -280,7 +279,7 @@ At the top of the page: the sealing key (N4) and the signing key, `SigningKeyCar
 | One member's own record | "Each member downloads their own from their profile." | none |
 | Every form people sent | "Download all forms" is in the Hall's All forms room (HALL 4.2) | door |
 
-**Backups drilled**: the launch row "Take one backup and restore it once", its state from `GET /api/admin/launch`, with who and when. Before launch, **Mark it done again** uses today's `POST /api/admin/launch/confirm`. After launch the line reads: "Last proved by Jess on 3 Nov. Proving it again after the launch is not built yet." (D4, Q4).
+**Backups drilled**: the launch row "Take one backup and restore it once", its state from `GET /api/admin/launch`, with who and when. Before launch, **Mark it done again** uses today's `POST /api/admin/launch/confirm`. After launch the line reads: "Last proved by {name} on {date}. Proving it again after the launch is not built yet." (D4, Q4).
 
 **Forgetting a person**: "Forgetting someone deletes what the village holds about them, for good. It is done from their sheet in the Gate, and asks once." with the door "Open the Gate". A stuck erasure is the Hall's "Needs a hand" card; its line here: "{n} erasures stopped part way. Open in the Hall." The Spring holds no erase control (GATE Q11).
 
@@ -569,7 +568,7 @@ Old addresses: `?tab=failures`, `?tab=integrations`, `?tab=players` (its agent p
 - **Q16.** The Sera inbox for pay (`/api/moon-review/settings/sera-inbox`) is homed "spring / tab cash-payouts" by ROUTE-FAMILIES. It moves pay, so it is the Store's. Recommended: the Store's, with a door from Agents.
 - **Q17.** The walk list says Integrations admits `operator.secrets` holders; the handler admits admins only (`server/index.ts:17014,17042`). A permission question. Nothing changes here.
 - **Q18.** A refusal names who may open the page, read from `GET /api/org/founding-team` when it answers a non-admin. If it does not, the line says "Ask a founder." Confirm.
-- **Q19.** The old tabs' silent failures (C2: the strip hides, Integrations draws empty, the agent panel vanishes) are wrong on the live site. Fix them in a small pull request off main? Recommended: yes.
+- **Q19.** The old tabs' silent failures (C2: the strip hides, Integrations draws empty, the agent panel vanishes) should say what failed. Fix them in a small pull request off main? Recommended: yes.
 - **Q20.** A test press for each integration would be new routes, one per vendor. Recommended: not now; each card says it has no test yet.
 - **Q21.** Show the release from the public `/api/platform/info` and `/health`. No gate. Confirm.
 - **Q22.** A read only fact on each card, `cosignAfterLaunch: true`, from the same function `plantingDoor` calls, so the card says before the press that a key will wait for a second admin. No gate, no changed answer. Recommended: yes, its own commit.
@@ -633,7 +632,7 @@ Browser tests (`scripts/` beside `browser-smoke-local.mjs`, Chromium at 1280 and
 - the browser console and the server's log for the run (captured from the test server's stdout and stderr);
 - the record rows the run wrote (`health_events`);
 - the context the Spring hands Scarlet (the dock's request bodies to the assistant route, captured), and the golden and injection sets for the Spring, run with the seeded keys present;
-- the HTML of every page with the switch off as well, except the old Integrations tab's `last4`, which the test lists as the known exception until Q1's small pull request lands, and then removes.
+- the HTML of every page with the switch off as well.
 
 Unit tests:
 
@@ -718,7 +717,6 @@ Steps 1 to 4 of 5.3. Before step 1, the tasks of 1.3 walked on the baseline with
 - **The Hall's builder:** Q14, the Spring shows a door to the Hall's approval inbox.
 - **The road lane:** Q4.
 - **The registry lane:** the finding that "an agent" means three things in the code (a marked agent account, a person's own connector, Sera's agent) and that all agent accounts share one path list; its entries should say which of the three an entry speaks of. Also: `AGENT_NEVER_KEYS` lives in `server/index.ts`, not `shared/capabilities.ts`.
-- **Rye himself, on the live village:** recording the village's approval of AI agents with the note "We told them it's okay". The Spring puts that control at the top of Agents.
 
 ---
 
@@ -768,5 +766,4 @@ A yes that changes who may do or see something, or moves or sets value, still la
 | 6 | Spring Q1 | Stop showing the last four characters of a saved key, which today is how an admin tells which key is saved? | No, keep showing them. |
 | 19 | Spring Q7 | When an agent moves value on a person's express instruction, show "Asked for by {source}, {date}" on every money slip and ledger row, and "Told to move value" in the Spring's record, drawn only when the server carries that record? | Yes, those places. |
 | 28 | Spring Q4 | Build a dated record so a founder can prove a hand checked launch item again after launch, such as a backup drill or the custom domain? | Yes. |
-| 41 | Spring (yours on the live village) | Record the village's approval of AI agents, with the note "We told them it's okay"? | Yes. You took the suggestion. This one is yours to do on the live village. |
 | 22 | Spring Q5 | Add a held "stopped" state for an agent, so a stopped agent gets no new keys until a person lifts it? | Yes. An agent gets a held "stopped" state: while it is set, no new key and no sign in for that agent until a person lifts it. His words: "22. Let's go with yes" (28 Nov, coordinator session). The steward powers lane builds it after the steward model. Until then "Stop it" stays sign out everywhere. |
