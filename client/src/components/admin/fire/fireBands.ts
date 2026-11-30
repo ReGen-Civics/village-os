@@ -86,7 +86,10 @@ const ROOM_SOURCES: Readonly<Record<FireRoom, readonly InboxSource[]>> = {
   batches: ["connector"],
   approvals: ["approval"],
   decisions: ["vote", "consent"],
-  decided: ["connector", "change", "suggestion", "structure"],
+  // What was decided at the review list, an admin's view (`hall.review.decided`): the queue only an admin's read holds,
+  // the connector's changes. Structure review, change and suggestion answer "ok" with no rows for every member (the walk
+  // of 30 Nov), so they open nothing here.
+  decided: ["connector"],
   home: ["invite"],
 };
 

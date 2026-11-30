@@ -56,5 +56,7 @@ describe("the Fire's one list", () => {
     expect(roomsFor([{ source: "vote", state: "off" }, { source: "consent", state: "off" }])).toEqual([]);
     expect(roomsFor([{ source: "approval", state: "failed" }])).toEqual(["approvals"]);
     expect(roomsFor([])).toEqual([]);
+    // A member's own change and suggestion queues answer for everybody and open no room (the walk of 30 Nov).
+    expect(roomsFor([{ source: "change", state: "ok" }, { source: "suggestion", state: "ok" }, { source: "structure", state: "ok" }, { source: "vote", state: "ok" }])).toEqual(["decisions"]);
   });
 });
