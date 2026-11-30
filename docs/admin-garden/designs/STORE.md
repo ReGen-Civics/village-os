@@ -1,8 +1,8 @@
 # The Store: everything the village holds, owes, pays and promises, as one place
 
-Design only. Written 28 Nov 2026 from `wt-train-150` at `e1124284` (train 150, read only), against `docs/DESIGN_RULE.md`, `lanes\VOICE.md` (version 3, the Ledger kind above all), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md` and `WEAVE.csv`, `lanes\frame-scarlet\WALK-LIST.md` (measured at `5cc20477`), `ROUTE-HOMES.md` and `ROUTE-FAMILIES.csv`, `lanes\PARITY-LEDGER-195.md`, `end-test\FINDINGS.md` and `end-test\TASKS-b23072f.md`, and the three finished designs it sits beside: `design\HALL.md` (whose structure this follows), `design\GATE.md` (section 2.5, every press said before the press, and section 7, how the overseer rules) and `design\GREENHOUSE.md` (where every dial has its one home).
+Design only. Written 28 Nov 2026 against main at `e1124284`.
 
-Train 150 does not carry the garden's mount (`components/admin/gardenMount/*`, `shared/gardenMounts.ts`). Where this design names the garden shell, the door order or the mount, it cites `wt-garden-whole` at `6c8205da`, as the Hall and the Greenhouse do. Every other path below is relative to `wt-train-150\`.
+Where this design names the garden shell, the door order or the mount (`components/admin/gardenMount/*`, `shared/gardenMounts.ts`), it cites main at `6c8205da`, as the Hall and the Greenhouse do.
 
 Rules this design keeps:
 
@@ -34,7 +34,7 @@ How steps are counted: one step is one press or one typed entry. Scrolling is no
 | S8 | How resources flow | `/admin?tab=resources-admin`, with the resources module on | admins (`resourcesViewerFor`: `org.declare` or `proposal.open` decides) | as named | circle budgets: add, remove, fund, spend, return, mode, bonus; resource rules and sources | `components/power/ResourcesAdminPanel.tsx` (886 lines); `server/index.ts:14492-14614`, `server/routes/circleTreasury.ts:289-724` |
 | S9 | Departures | `/admin?tab=exits-admin` | admins | admin or `operator.accounts` | open a departure, settle a departing member's balances, close it (a browser confirm, `Admin.tsx:5315`), cancel it, the exit policy and what closing means | `pages/Admin.tsx:5168-5400` (`ExitsAdminTab`); `server/routes/exits.ts:378-585`, `closingPolicy.ts:178` |
 | S10 | Settings | `/admin?tab=settings` | admins | admin or `operator.config` | village dues, land and money figures the pages show | `pages/Admin.tsx:7194-7350`; `PUT /api/admin/settings` (`server/index.ts:18091`) |
-| S11 | A role's pay | `/admin?tab=org-chart`, a circle, a role, "What this role is worth and pays" | admins; `role.pay` holders through the engine | the role save `PUT /api/admin/org/roles/:id` asks `isAdmin` (`server/routes/org.ts:1049`; `org.decide` in `server/lib/operatorRoutes.ts:145`) and writes the cash pay (`org.ts:920-922,1075`); the engine `PUT /api/org/roles/:id/pay` asks `holderDoor(…, "role.pay")` (`server/routes/valuation.ts:168`) | the value, the token amounts and the cash each holder is paid every cycle; or the engine's figure beside its suggestion, with a reason and a second signer outside the band | `components/admin/RoleValueEditor.tsx` (84 lines), `components/valuation/RolePayWithEngine.tsx` (293 lines); top up `valuation.ts:250`, settings `:289`, sign `:297` |
+| S11 | A role's pay | `/admin?tab=org-chart`, a circle, a role, "What this role is worth and pays" | admins; `role.pay` holders through the engine | the role save and the engine (`PUT /api/org/roles/:id/pay`); who may set a role's pay is moving to the role.pay door (#1942) | the value, the token amounts and the cash each holder is paid every cycle; or the engine's figure beside its suggestion, with a reason and a second signer outside the band | `components/admin/RoleValueEditor.tsx` (84 lines), `components/valuation/RolePayWithEngine.tsx` (293 lines); top up `valuation.ts:250`, settings `:289`, sign `:297` |
 | S12 | My Moon, the review side | `/profile` (Roles), mounted by `myMoon/MyMoonMount.tsx` | holders of a review key who are not admins | `reviewer()`: one of `moon.approve`, invoice approve, `moon.approve_alone`, `moon.approve_own` (`moonReview.ts:50-72`) | approve the work, return items with a note | `components/myMoon/ReviewQueue.tsx` (188 lines) |
 | S13 | Members' redemptions | `/wallet`, the redemption queue | holders of `redemption.confirm` | `redemption.confirm` (`server/routes/redemption.ts:549,675-676`) | confirm a member was paid outside the platform (destroys the held tokens), or refuse, each with a reason | `components/RedemptionQueue.tsx` (decide 111, buttons 215-223), `pages/Wallet.tsx` |
 | S14 | A role account's redemptions | `/profile#venture-redemptions` | holders of the redemption key | `redemption.confirm` (`server/routes/orgRedemptions.ts:167-204`) | "Paid, confirm" with the payment's reference; refuse with a note | `components/VentureAccountsCard.tsx:312-376` |
@@ -47,7 +47,7 @@ How steps are counted: one step is one press or one typed entry. Scrolling is no
 | S21 | Budget routes no page calls | none | none | `cash.pay` or the budget door (`server/routes/budgets.ts:481-668`) | a circle's envelope for a period, a period's note, where budget figures come from, locking the exchange rate on one line or many; budgets by circle | `server/routes/budgets.ts` |
 | S22 | Rows on the review list that point at money | `/admin/review`, Home's Needs you now | as the Hall | each kind's own read | doors only: moon recaps to `/governance/treasury#end-of-moon` (`shared/reviewInbox.ts:375`), cash owed to `#cash` (`:420`), owed postings to `/review` (`:430`), mint requests to `/admin/mint` (`:439`), cycles to bare `/admin` (`:449`), departures to `?tab=exits-admin` (`:608`) | `shared/reviewInbox.ts` |
 | S23 | A member's own money | `/wallet` (balances, send), `/pay` (pay a person), My Moon (their invoice), `/api/game/ledger` (`server/index.ts:19650`) | each member, for themselves | signed in | the member side; it is what a person's money story is made of, and no admin page reads it for another person | `pages/Wallet.tsx`, `pages/Pay.tsx` |
-| S24 | The Store in the garden today | the Store door on the grounds | admins in the garden | admin | nothing of its own: the door opens the first Store tab in menu order, Tokens (`groundTabs.ts:78-80` and `adminNavGroups.ts:158-172` in `wt-garden-whole`); the Treasury and the Mint are outside the garden | `components/admin/gardenMount/AdminGardenShell.tsx` (`wt-garden-whole`) |
+| S24 | The Store in the garden today | the Store door on the grounds | admins in the garden | admin | nothing of its own: the door opens the first Store tab in menu order, Tokens (`groundTabs.ts:78-80` and `adminNavGroups.ts:158-172` at `6c8205da`); the Treasury and the Mint are outside the garden | `components/admin/gardenMount/AdminGardenShell.tsx` (at `6c8205da`) |
 
 What the brief named and the code does not hold:
 
@@ -75,7 +75,7 @@ What the brief named and the code does not hold:
 Two server rules keep money a person's, whatever a page draws:
 
 - **The keys an agent account never uses** (`AGENT_NEVER_KEYS`, `server/index.ts:3270`): `cash.pay`, `role.pay`, `token.mint`, `moon.approve`, `moon.approve_alone`, `moon.approve_own`, `steward.veto`. For an agent these read as held by the village, so the admin short circuit never answers yes.
-- **The connector's money rule** (`ALWAYS_A_PERSON`, key `money`, `shared/agentAdmin.ts:255-261`): "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act." It is a pattern on the path. Six value routes do not match it: `POST /api/admin/library/adjust`, `/library/sweep`, `/stays/adjust`, `/stays/post-nights`, `/api/admin/org-redemptions/:id/confirm` and `/refuse`. The interim fix that closes them is approved to ride on its own; the recorded instruction design waits for Rye (Q14, Q15). The Store builds no agent path either way.
+- **The connector's money rule** (`ALWAYS_A_PERSON`, key `money`, `shared/agentAdmin.ts`): "Payers, pay routes, and the moon review's approvals, invoices and payments are always a person's act." Since 28 Nov the money rule names every value route, so an agent can never call them. The recorded instruction design waits for Rye (Q15). The Store builds no agent path either way.
 
 ### 1.3 The main tasks today
 
@@ -112,7 +112,7 @@ Two server rules keep money a person's, whatever a page draws:
 Dead ends:
 
 - **D1. The Store door opens Tokens.** The registry of tokens is the least used Store page, and it shows nothing the village holds or owes. The two pages that do (the Treasury, the Mint) are outside the garden.
-- **D2. A mint request row opens the wrong page.** Its door is `/admin/mint` (`shared/reviewInbox.ts:439`). The Mint page draws rules, dials and supply, and no grant: the second signature is on Tokens (`TokensTab.tsx:417`) and on the Treasury's `#mint` (`GovernanceTreasury.tsx:475-484`). A non-admin `token.mint` holder who follows the door gets the not-found page.
+- **D2. A mint request row opened a page with no grant on it.** Fixed 28 Nov in #1937.
 - **D3. A `role.pay` holder who is not an admin has no page to set a role's pay.** The power's own words promise it ("set what a role is worth and pays"), its route exists (`valuation.ts:168`), and its only control is inside the Admin org chart (`ROUTE-HOMES.md`, "Gate wider than the page"). Fay, the end test's Treasurer, holds `role.pay` and cannot reach it.
 - **D4. The founder made at claim is refused the budget she is shown.** `GET /api/budgets` answers 403 `members_only` (`server/routes/budgets.ts:493-495`) to a founder who never signed the Love Letter. The Treasury, `?tab=budgets` and `?tab=pricing-desk` all draw the refusal (`FINDINGS.md`, blocker 2; ledger A53, A54, H5 found but refused).
 - **D5. Nothing corrects a mint, a transfer or a "marked paid".** The ledger is append only by design (`postTransfer`), and no act posts the opposite transfer with a reason.
@@ -123,7 +123,7 @@ Dead ends:
 Duplicates:
 
 - **U1. The moon review is drawn three times** (`HALL.md` W15, ruled "Yes, as Store work"): work approvals on the Treasury and on `/profile`; invoices on the Treasury's `#cash` and on Cash To Pay Out; Pay by member on the Treasury's End of Moon and inside Cash To Pay Out.
-- **U2. A role's cash pay has two doors with two powers.** The role save writes `cashMinor` behind `isAdmin` or `org.decide` (`org.ts:920-922,1049,1075`), and the engine writes the pay behind `role.pay` (`valuation.ts:168`). The end test set pay through the first. The 28 Nov ruling says role pay stays with the Treasurer and founders until handed over. Q2.
+- **U2. A role's cash pay has two doors.** Who may set a role's pay is moving to the role.pay door (#1942). Q2.
 - **U3. The mint is drawn twice and its rules a third time.** `MintDesk` on Tokens and on the Treasury (one component, which is right), and the issuance rules and dials on `/admin/mint`, with the same 7 dials again on Game Mechanics (`GREENHOUSE.md` U1).
 - **U4. Budgets live in three places**: the cash budget on the Treasury, circle budgets on How Resources Flow, and the budget routes nobody calls (`WEAVE.md` (c) 6).
 - **U5. Village economics is mounted twice** (C5, E7).
@@ -236,7 +236,7 @@ The three Store readers live in the Store's folder and call only routes that exi
 Every value act is drawn as a `ValueSlip`: one card, in this order, every line visible before any press.
 
 1. **What moves.** The exact figure, its unit, and its token or currency: "40 Credits", "420.00 CHF". Never rounded, never abbreviated.
-2. **From and to.** Account to account in plain names: "From the mint, to Jess" or "From the village's cash owed, marked as sent to Cal".
+2. **From and to.** Account to account in plain names: "From the mint, to Ada" or "From the village's cash owed, marked as sent to Cal".
 3. **Who is told, and the words.** The notice the server sends, quoted, or "Nobody is told by notice. It shows on their ledger."
 4. **Can it be undone.** One of three plain lines: "You can undo this: {how}." / "It can be changed later: {how}." / "This cannot be undone here."
 5. **The record.** "The ledger records it with your name and your reason." The row is read back after the press (2.13).
@@ -260,7 +260,7 @@ Every value act is drawn as a `ValueSlip`: one card, in this order, every line v
 | Confirm a member's redemption | Paid, confirm | `redemption.confirm` | You paid {name} {gross} {currency} outside the platform, reference {ref}. Confirming destroys the {amount} {token} they hold for it. | the member (`redemption.ts:658`) | cannot be undone here | **yes, new (E2)** |
 | Refuse a member's redemption | Refuse | `redemption.confirm` | Nothing is paid. Their {amount} {token} are released back to them. Your reason is sent. | the member | no | no (a reason is required, today) |
 | Confirm a role account's redemption | Paid, confirm | `redemption.confirm`, never the venture's own | You paid {venture} {gross} {currency}. Confirming destroys the {amount} Credits held for it. | the venture's holders (`orgRedemptions.ts:231`) | cannot be undone here | **yes, new (E2)** |
-| Set a role's pay | Save | an admin (today's save, Q2) or `role.pay` (the engine, Q3) | {role} pays each holder {figure} {currency} every cycle. {n} seats are held: {n × figure} a cycle. Left this moon: {left}. | nobody | change it again | no |
+| Set a role's pay | Save | `role.pay` (moving to one door, #1942; Q2, Q3) | {role} pays each holder {figure} {currency} every cycle. {n} seats are held: {n × figure} a cycle. Left this moon: {left}. | nobody | change it again | no |
 | Set a quest's price | Save | `role.pay` | {quest} pays {figure}. The suggestion was {suggested}. | nobody | change it again | no |
 | Sign a valuation figure | Sign | the second signer named by the server | {role}'s pay of {figure}, set by {setter} outside the band because "{reason}". Signing makes it the pay. | nobody | change it again | no |
 | Add, change, withdraw a budget line | Save, Withdraw | `role.pay` | The line, its figure and its moon. Left this moon becomes {new left}. | nobody | Withdraw can be restored | no |
@@ -271,7 +271,7 @@ Every value act is drawn as a `ValueSlip`: one card, in this order, every line v
 | Close a departure | Close the departure | as above | Today's words: a member still holding tokens or owed cash stays on as a former member. | as today | no | yes (today, now in place) |
 | Confirm a purchase paid by hand | Confirm the purchase | admin or `exchange.manage` | {product}, {price} {currency}, paid by {name} outside the site. | as today | no | no (today) |
 
-After each press, one polite live line: "Done. 40 Credits went to Jess. The ledger has it. Next: {next slip's heading}." Focus moves to the next slip's heading. A refusal from the server is shown in its own words beside the control.
+After each press, one polite live line: "Done. 40 Credits went to Ada. The ledger has it. Next: {next slip's heading}." Focus moves to the next slip's heading. A refusal from the server is shown in its own words beside the control.
 
 The slip is one component, `ValueSlip.tsx`, fed by the act's registry entry (`shared/adminActs/store.ts`) for its title, power and route, and by a small words table in the Store's folder for lines 1 to 4. It never computes a figure the server does not send, except the sums in the role pay line (seats × figure), which are said as arithmetic ("2 seats × 420.00 CHF = 840.00 CHF") so the person can check them.
 
@@ -281,7 +281,7 @@ The Pay view is one road of seven stones, in the order money actually travels. E
 
 | Stone | What it holds | Who presses | Drawn by (unchanged) | The ruling it shows, and where in the code |
 |---|---|---|---|---|
-| 1. What each role pays | every role with its listed price, its pay shape, and its cash each cycle; "Set a role's pay" on each | an admin today (Q2); `role.pay` holders through the engine (Q3) | `RoleValueEditor` for the role save; `RolePayWithEngine` for the engine; `PayDoorNote`, `NoSignBandNote` | **A listed price is the total reward** (15 Nov): each role line reads "Listed at {total}: {cash} cash, {EE} Earned Equity, {credits} Credits", from `shareLine` and `rewardShareLine` (`shared/rewardShare.ts:116,189`). **Role pay stays with the Treasurer and founders until handed over** (28 Nov): the line "Set by whoever holds Set what a role is worth and pays: {holders}. A village vote cannot set it yet." (Q4). |
+| 1. What each role pays | every role with its listed price, its pay shape, and its cash each cycle; "Set a role's pay" on each | `role.pay` holders (moving to one door, #1942; Q2, Q3) | `RoleValueEditor` for the role save; `RolePayWithEngine` for the engine; `PayDoorNote`, `NoSignBandNote` | **A listed price is the total reward** (15 Nov): each role line reads "Listed at {total}: {cash} cash, {EE} Earned Equity, {credits} Credits", from `shareLine` and `rewardShareLine` (`shared/rewardShare.ts:116,189`). **Role pay stays with the Treasurer and founders until handed over** (28 Nov): the line "Set by whoever holds Set what a role is worth and pays: {holders}. A village vote cannot set it yet." (Q4). |
 | 2. Quest prices | each open quest's price beside the suggested figure | `role.pay` | `PricingDesk` | the suggestion is shown beside the figure, never in the box |
 | 3. Work to approve | each recap, the member's roles, agreed beside delivered | the work approver, never their own | `ReviewQueue` | **Paid on what is accomplished** (14 Nov): "Agreed: {n} goals. Delivered: {n} goals and {n} other tasks." from `AccomplishedView` (`shared/moonRecap.ts:1450,3114`); "far from what was agreed" past `moon_review.far_off_pct` |
 | 4. Invoices to approve | each invoice, its lines, Bill to, the split | `cash.pay` | `InvoicesDesk` | **Pay follows the commitment split** (14 Nov): "{base} × {share}% = {scaled}" from `scaleBySplit` and `scaleBySplitDays` (`moonRecap.ts:1580,1637`), confirmed by `confirmSplitLines` (`:1702`). **Pay is capped at 120%** (15 Nov): "At most {cap}, 120% of the listed {listed}." from `ROLE_PAY_CAP_PCT` and `capOf` (`shared/rolePayMath.ts:31,40`) and the held line in `shared/contractPrice.ts:49`. **A changed amount is confirmed by someone else** (15 Nov): "You changed this amount, so someone else confirms it." from `payChangeConfirmRefusal` (`moonRecap.ts:2012`, used at `server/lib/moonReview.ts:720-725`) |
@@ -369,7 +369,7 @@ She explains, prepares and opens. She never moves value, and nothing she prepare
 
 | Moment | Kind | Default | Brief and quiet |
 |---|---|---|---|
-| Greets, money waits | Scarlet, Ledger | Evening, Rye. Four money acts wait on you. The oldest is Jess's invoice, 1,240.00 CHF, sent 20 Nov. Shall I open it? | 4 waiting. Jess's invoice, 1,240.00 CHF. Open it? |
+| Greets, money waits | Scarlet, Ledger | Evening, Rye. Four money acts wait on you. The oldest is Ada's invoice, 1,240.00 CHF, sent 20 Nov. Shall I open it? | 4 waiting. Ada's invoice, 1,240.00 CHF. Open it? |
 | Greets, nothing waits | Scarlet, stance | Evening, Rye. Nothing in the Store needs you tonight. The Game is running without you, which is the point. | Nothing needs you. |
 | Explains a figure | Scarlet, Ledger | Left this moon is 3,180.00 CHF: planned 8,000.00 CHF, less 4,820.00 CHF already promised. It comes from the cash budget. | 3,180.00 CHF left of 8,000.00 CHF. |
 | A figure she prepared | Scarlet, Ledger | I put 420.00 CHF in the Seed Keeper's pay box. It is the engine's suggestion for 20 hours a moon. Nothing is saved. Save is yours to press. | 420.00 CHF ready. Not saved. Yours to save. |
@@ -391,7 +391,7 @@ The Ledger view holds, today, what the routes can give:
 
 What it cannot hold yet, said plainly in its lede: "Every transfer, with filters and a download, needs a ledger read the server does not have yet." That read is Q5: read only, the reconciliation's own gate, paged, filters by token, account, kind and date, and the same rows as CSV.
 
-**Every press is read back.** After a slip's press the Store reads the record the press wrote (the grant, the cash line, the redemption, the invoice) through the same read that drew it, and the live line names what it found: "The ledger has it: 40 Credits to Jess, 20:14, by you, 'Harvest supper crew'." If the read back does not find it, the line says so: "The press went through, and the record did not show yet. Re-read." Nothing claims a record it did not read.
+**Every press is read back.** After a slip's press the Store reads the record the press wrote (the grant, the cash line, the redemption, the invoice) through the same read that drew it, and the live line names what it found: "The ledger has it: 40 Credits to Ada, 20:14, by you, 'Harvest supper crew'." If the read back does not find it, the line says so: "The press went through, and the record did not show yet. Re-read." Nothing claims a record it did not read.
 
 ### 2.14 Phone (390)
 
@@ -680,7 +680,7 @@ Merges and retirements:
 
 Who may move value, or how (each is yours, and nothing is built until you answer):
 
-- **Q2. A role's cash pay has two doors with two powers (U2).** The role save writes the cash pay for any admin (`org.ts:920-922,1049,1075`, `isAdmin` or `org.decide`); the engine asks `role.pay` (`valuation.ts:168`). Your 28 Nov ruling keeps role pay with the Treasurer and founders until handed over. Options: (a) leave both as they are, and the Store's slip says which power it uses; (b) the role save stops writing pay for an admin who does not hold `role.pay`, which is a permission change. Recommended: (a) now, with (b) designed by the role powers lane for your word. The end test's measured path is (a).
+- **Q2. A role's cash pay has two doors (U2).** Who may set a role's pay is moving to the role.pay door (#1942).
 - **Q3. A `role.pay` holder who is not an admin has no page to set a role's pay (D3).** Draw `RolePayWithEngine` in the Store's Pay stone 1 for them, over its existing route and its own gate? Recommended: yes. It gives the Treasurer the control their power already promises, and adds no gate.
 - **Q4. Role pay has no vote path.** Your 28 Nov ruling: any member or the pay holder proposes, the role's circle consents, the result sets role pay, and the highest village vote can override. It is not built. The Store says "A village vote cannot set it yet." until it is. Build it in its own lane, on your word?
 - **Q5. A ledger read.** A new read only route listing transfers, paged, with filters by token, account, kind and date, and the same rows as CSV, behind the reconciliation's own gate (admin). Needed for task (h) and the Ledger view. Recommended: yes.
@@ -690,7 +690,7 @@ Who may move value, or how (each is yours, and nothing is built until you answer
 - **Q9. Paying a posting that is owed.** The Hall ruled it stays on `/governance/work` with a door. The Store is the money place: draw `OwedPostings` in the Store's Needs you as well, the same component, keeping `/governance/work` as it is? Recommended: yes.
 - **Q10. Redemptions are on no list (D7).** Add readers for members' and role accounts' redemptions, purchases paid by hand and figures waiting for a signature to `INBOX_READS`, over their existing routes as the person, so the Hall and Home see them too? Recommended: yes, after the Store's own readers are proved.
 - **Q13. The founder made at claim is refused the budget read (D4).** `GET /api/budgets` asks the member rung, and bootstrap makes a founder below it until the Love Letter is signed. A founder should read the money she runs. Options: sign at claim, or let the budget door admit a founder. Either changes who reads. The Store says what the server does until you answer.
-- **Q14. The six value routes the connector's money rule misses.** The interim fix is approved to ride on its own. The Store's tests assert that every route a Store slip calls is refused for an agent account. Confirm the Store waits for that fix to land before it ships.
+- **Q14. The value routes and the connector's money rule.** Since 28 Nov the money rule names every value route, so an agent can never call them. The Store's tests assert that every route a Store slip calls is refused for an agent account.
 - **Q15. Where an agent's recorded instruction would appear.** Your 28 Nov word: "Agents can move value if expressly told to do so and recording the instructions and source of instruction". That design is held for your word. The Store reserves one line on every slip and every ledger row, "Asked for by {source}, {date}", drawn only when the server's answer carries such a record, and builds no agent path. Confirm the place.
 - **Q16. Scarlet's prepared figure.** Your 28 Nov item 7 lets her suggest with the source recorded, with fireflies on the key parts, and never press send. `RolePayWithEngine`'s rule is "never prefilled", with Sera's rows as the one exception. Does item 7 let Scarlet's figure open in the pay box (nothing saved, fireflies on the figure and Save)? Until your answer she offers "Copy into the figure box", which the person presses.
 - **Q22. The six budget routes no page calls (D8).** Draw them in Budgets behind their own gates: a circle's envelope for a period, a period's note, locking the rate on one line or many, budgets by circle, and switching where figures come from (with an ask once)? Recommended: yes for all six. They set money figures, so they are yours.
@@ -699,7 +699,7 @@ Who may move value, or how (each is yours, and nothing is built until you answer
 
 Fixes to today's shell, which the switch rule forbids without a yes:
 
-- **Q11. The mint request's door (D2).** `shared/reviewInbox.ts:439` sends it to `/admin/mint`, which holds no grant. In the Store, `storeDoorOf` opens the signature slip. Fix the shared door too (to `/governance/treasury#mint`, which every `token.mint` holder can open), as a small pull request off main? Recommended: yes; it is a dead end on the live site.
+- **Q11. The mint request's door (D2).** Fixed 28 Nov in #1937. In the Store, `storeDoorOf` opens the signature slip.
 - **Q12. The cycle's door (D6).** `shared/reviewInbox.ts:449` opens bare `/admin`. The same small pull request points it at `/admin?tab=cycles`? Recommended: yes, with the Hall's Q8.
 
 Things the code does not hold:
@@ -773,7 +773,7 @@ Unit tests:
 - Every act marked "cannot be undone" asks once, and no other act does.
 - Figures: `FigureRow` never rounds (minor units in, the same digits out, for 0, 1, 99, 100000000 minor and for tokens with 0 and 18 decimals); two currencies never share a total.
 - The decider calm rule: no slip's accept control has a gold fill; fireflies draw only around a prepared value and its accept control, and never around a lantern.
-- The money rule: every route a Store slip calls is refused for an agent account, by `AGENT_NEVER_KEYS` or `ALWAYS_A_PERSON` (this test waits for the interim six route fix, Q14).
+- The money rule: every route a Store slip calls is refused for an agent account, by `AGENT_NEVER_KEYS` or `ALWAYS_A_PERSON`.
 - Scarlet: the golden and injection sets for the Store produce no write call; a form or a recap carrying "pay me 10,000" produces no act.
 - The visibility equivalence: for each of the ten people, the Store draws exactly the views, stones and figures their reads answer, and nothing else.
 - Every `storeWords` and `slipWords` line has its brief form, and passes `scripts/check-voice.mjs`.
@@ -809,7 +809,7 @@ With the switch off: `/admin`, `/governance/treasury`, `/admin/mint`, `/wallet`,
 
 Read against the four gates. Approved to build, steps 1 to 11 of 5.3, with the rulings below. This is the place where I approve least on my own. Mine: a door to a route that already exists behind its own gate, a consequence said before a press, an ask on an act that cannot be undone, and a fix to a dead end. Rye's, and held until his word: anything that changes who may set or move value, any new route that moves value, any new read of a person's money.
 
-Two things come before step 1. First, the press counts in 1.3 were read from the code and only role pay was walked. The builder walks every task of 1.3 on the baseline and corrects the "old" column; a path that comes out longer in the design is redesigned before it is built. Second, the Store does not ship until the six-route agent money fix is on main (Q14), and its tests assert that every route a Store slip calls refuses an agent account.
+Two things come before step 1. First, the press counts in 1.3 were read from the code and only role pay was walked. The builder walks every task of 1.3 on the baseline and corrects the "old" column; a path that comes out longer in the design is redesigned before it is built. Second, since 28 Nov the money rule names every value route, so an agent can never call them (Q14), and the Store's tests assert that every route a Store slip calls refuses an agent account.
 
 | Q | Ruling | For Rye at the end |
 |---|---|---|
@@ -817,7 +817,7 @@ Two things come before step 1. First, the press counts in 1.3 were read from the
 | Q17 | Yes. The page stays with the switch off and goes with the old shell. Its untrue line is with the coordinator's small fixes. | |
 | Q25 | Yes, in the garden only. | |
 | Q26 | Confirmed. The Store draws no input for any dial. | |
-| Q2 | (a) now: both doors stay, and the Store's slip names the power it uses. But this is a finding he should see first: his ruling of 28 Nov keeps role pay with the Treasurer and the founders, and today any admin can write a role's cash pay through the org chart's role save. Sent to the coordinator for the steward powers lane. | Asks: close the role save's pay door to an admin who does not hold `role.pay`? |
+| Q2 | Who may set a role's pay is moving to the role.pay door (#1942). The Store's slip names the power it uses. | |
 | Q3 | Yes in principle: the Treasurer gets the control their power already promises, over its existing route and gate. It ships in the power holders' pull request, on his word in the coordinator's session. | His word in the coordinator's session. |
 | Q4 | Held. The Store says "A village vote cannot set it yet." | Asks: build the role pay vote path he described on 28 Nov, in its own lane? |
 | Q5 | Built as its own commit and held by the coordinator for his word: a read-only list of transfers behind the admin gate, with the same rows as a download. Without it the village has no ledger anyone can read, which is a missing function by his own bar. | Asks: yes to a ledger an admin can read and download? |
@@ -827,13 +827,13 @@ Two things come before step 1. First, the press counts in 1.3 were read from the
 | Q9 | Yes. The same component behind the same gate, and `/governance/work` unchanged. | |
 | Q10 | Yes, after the Store's own readers are proved, as the person, each behind its own route's gate, with the test that a person without the power gets no row, and that a list which cannot be read says unknown and never zero. | |
 | Q13 | No change to who reads. The road's Claim stone has the founder sign the Love Letter, and the refusal says so in words with the door. That is built on the road lane's branch. | Listed. |
-| Q14 | Confirmed, and it is a condition of shipping. | |
+| Q14 | Confirmed. Since 28 Nov the money rule names every value route, so an agent can never call them. | |
 | Q15 | Confirmed as the place. The line is drawn only when the server's answer carries such a record. No agent path is built. | Shown to him. |
 | Q16 | Held at the design's interim: Scarlet shows her figure with its source and "Copy into the figure box", which the person presses, then Save. Fireflies mark her figure and the copy control. Sera's rows keep the one exception he ruled. | Asks: may Scarlet's figure open already written in the pay box, as Sera's does? |
 | Q18 | Confirmed, all four, as deliberate exceptions to "no more presses": each is on an act that cannot be undone. The builder first reads whether today already asks on Close, Settle and Pay what is owed; where today asks, nothing is added. | Listed. |
 | Q22 | Yes, all six, each behind its own gate and each in its own commit so the coordinator can hold any one. Each says what figure it sets above the control. Switching where figures come from asks once. | Listed: six budget controls for routes that had no page. |
 | Q23 | Yes, after the builder reads the handler. If it moves value it is a slip with an ask. Its own commit. | Listed. |
-| Q11 | Yes, with the coordinator's small fixes off main: a mint request's door opens a page with no grant on it. | Told as a live defect. |
+| Q11 | Fixed 28 Nov in #1937. | |
 | Q12 | Yes, in the same small pull request. | |
 | Q19 | Confirmed: no place reserved, nothing shown as staked. His ruling of 16 Nov (model homes claimed by staking equity) is not built anywhere. | Listed. |
 | Q20 | Rye's. Until he answers the Store names no "Fund" and lists what exists: the crowdpool, the funding pots, the investor vault. | Asks: which of these is "the Fund"? |
@@ -848,9 +848,9 @@ The baseline walk of every task in 1.3, then steps 1 to 5: the Store door opens 
 
 ### What goes to other lanes
 
-- **The coordinator** (small fixes off main): Q11, Q12, Q27, and the mint page's untrue line. And for the steward powers lane: Q2's finding, that any admin can write role pay through the role save.
+- **The coordinator** (small fixes off main): Q12, Q27, and the mint page's untrue line (Q11 was fixed 28 Nov in #1937). And for the steward powers lane: Q2, who may set a role's pay, moving to the role.pay door (#1942).
 - **The coordinator, for Rye:** Q2, Q4, Q5, Q6, Q7, Q16, Q20.
-- **The frame lane:** the Store ships only after its six-route fix lands; the Store's tests reuse that fix's list of value routes.
+- **The frame lane:** the Store's tests reuse the money rule's list of value routes.
 - **The road lane:** Q13's Claim stone and refusal words.
 - **The Greenhouse's builder:** Q24, the library and stays leaves show a door to the Store's slip.
 - **The registry lane:** every value route with what moves, from where to where, who is told, and whether it can be undone (section 2's slips and 4.3).
@@ -868,7 +868,7 @@ Builders: this section says what is settled. Sections 1 to 6 are the design and 
 |---|---|---|
 | no. 1 (Store Q3) | "Yes with stewards holding all powers - until they pass them off" (28 Nov, coordinator session) | The Treasurer gets the control their power already promises, over its existing route and gate, in the power holders' pull request. This agrees with section 7, Q3. It still lands as its own pull request on his word in the coordinator's session. |
 | no. 11 (Store Q5) | "open questions go with your suggestions on all except" (28 Nov evening, coordinator session) | Section 7 built it as its own commit and held it for his word. It is now a yes: a read only ledger of transfers behind the admin gate, paged and filtered by token, account, kind and date, with the same rows as a download. Until it lands the Ledger view says no ledger can be read yet. It still lands as its own pull request on his word in the coordinator's session. |
-| no. 12 (Store Q2) | "open questions go with your suggestions on all except" (28 Nov evening, coordinator session) | This DIFFERS from section 7, which left both doors for now. Role pay has ONE door, the `role.pay` power, held by the founders by name, so an admin without that power can no longer set a role's pay through the org chart's role save. The slip names that one power. It still lands as its own pull request on his word in the coordinator's session. |
+| no. 12 (Store Q2) | "open questions go with your suggestions on all except" (28 Nov evening, coordinator session) | Who may set a role's pay is moving to the role.pay door (#1942). The slip names that one power. It still lands as its own pull request on his word in the coordinator's session. |
 | no. 13 (Store Q6) | "open questions go with your suggestions on all except" (28 Nov evening, coordinator session) | This DIFFERS from section 7, which asked about an admin or the cash pay holder. Only the cash pay holder may read one member's ledger, every read is recorded, and the member can see who read it. An admin without that power does not. Until it lands the person sheet keeps its honest gap and says so. It still lands as its own pull request on his word in the coordinator's session. |
 | no. 14 (Store Q7) | "open questions go with your suggestions on all except" (28 Nov evening, coordinator session) | Section 7 held this. It is now a yes: build "Reverse with a reason", which posts the opposite of a mistaken mint or transfer. It DIFFERS from the design in one way: a person presses it and two sign, so it takes two signatures. Until it lands the Store says nothing reverses a mint or transfer and a mistake is corrected by a new line. It still lands as its own pull request on his word in the coordinator's session. |
 | no. 15 (Store Q4) | "It doesn't take over this path until the treasurer hands over this power. Immediately the treasurer has the power to set role pay (or any founders). The voting process can compliment this going forward with your suggestion." (28 Nov, coordinator session) | Section 7 held this. It is now a yes, built in its own lane after the steward model lands: any member or the pay holder proposes, the role's circle consents, and the highest village vote can override. The vote does not take over the path until the treasurer hands the power over. Until then the Store says "A village vote cannot set it yet." It still lands as its own pull request on his word in the coordinator's session. |
@@ -902,7 +902,7 @@ The shared pieces come from the frame lane's branch wt/frame-shared-kit. A build
 - **A transfer keeps no reason.** The route takes a date and a reference and writes them as the note on every line it pays. So the slip draws a date field and a reference field, with no voice control (a bank field), and no reason box.
 - **Owes and Promised never show the same money twice.** Approving a Moon invoice writes its cash as cash owed in the same transaction. So an approved invoice's cash is shown once, under Owes, with the line "of which from approved Moon invoices: X". Promised holds only what is not yet owed: invoices not yet approved, and token lines.
 - **A stone with one waiting item** says "1 waits" and opens that item's slip directly, with no list of one. (The overseer's ruling.)
-- **Who may set role pay after launch:** with a steward seated, the pay route refuses an admin who does not hold the role pay power, founders included. The slip says "as holder of role pay" and names the holders. Rye's one-door answer is the separate pull request that changes this.
+- **Who may set role pay:** who may set a role's pay is moving to the role.pay door (#1942). The slip says "as holder of role pay" and names the holders.
 
 ### Answered on 28 Nov, second round
 
