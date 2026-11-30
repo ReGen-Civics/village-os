@@ -7,6 +7,7 @@
  * route then writes the smoke's take down with the fixed words. Over real HTTP: a normal boot's take goes to the
  * village's own service even with the smoke's header on it.
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -19,7 +20,10 @@ import { registerVoiceTranscribe } from "../routes/openProposalVoiceTranscribe";
 import { VOICE_TRANSCRIBE_PATH } from "../../shared/voiceTranscribe";
 import { TINY_WEBM_OPUS } from "./voiceRecordingFixtures";
 
-const TOKEN = "smoke-token-long-enough-1234";
+// Made at run time, so no token-shaped value sits in the code (module intake reads one as a credential).
+const TOKEN = crypto.randomBytes(16).toString("hex");
+const OTHER = crypto.randomBytes(16).toString("hex");
+const GUESS = crypto.randomBytes(16).toString("hex");
 
 describe("the locks", () => {
   it("a normal boot (no token, no seal) is never armed", () => {
@@ -33,7 +37,7 @@ describe("the locks", () => {
   });
 
   it("a seal made for another token, or a token too short, never arms it", () => {
-    expect(voiceSmokeStubArmed({ SMOKE_TEST_TOKEN: TOKEN, [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal("another-token-also-long") })).toBe(false);
+    expect(voiceSmokeStubArmed({ SMOKE_TEST_TOKEN: TOKEN, [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal(OTHER) })).toBe(false);
     expect(voiceSmokeStubArmed({ SMOKE_TEST_TOKEN: "short", [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal("short") })).toBe(false);
   });
 
@@ -41,7 +45,7 @@ describe("the locks", () => {
     const env = { SMOKE_TEST_TOKEN: TOKEN, [VOICE_SMOKE_SEAL_ENV]: voiceSmokeSeal(TOKEN) };
     expect(voiceSmokeStubArmed(env)).toBe(true);
     expect(voiceSmokeStubFor({ headers: {} }, env)).toBe(false);
-    expect(voiceSmokeStubFor({ headers: { [SMOKE_HEADER]: "a-guess-at-the-token-1234" } }, env)).toBe(false);
+    expect(voiceSmokeStubFor({ headers: { [SMOKE_HEADER]: GUESS } }, env)).toBe(false);
     // CONTROL: all three locks, and it answers.
     expect(voiceSmokeStubFor({ headers: { [SMOKE_HEADER]: TOKEN } }, env)).toBe(true);
   });

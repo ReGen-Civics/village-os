@@ -336,8 +336,12 @@ export async function checkDictation(pw, opts, engine) {
       await enterPortal(context, opts, engine);
       const page = await context.newPage();
       await page.goto(`${opts.baseUrl}/roles`, { waitUntil: "load", timeout: opts.timeoutMs });
+      // A WebKit that can neither record nor listen draws no mic at all, which is the right answer there: say so.
+      const canRecord = await page.evaluate(() => typeof MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function");
+      const canListen = await page.evaluate(() => "SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+      if (!canRecord && !canListen) return { status: "observed", detail: "this WebKit can neither record nor listen (no getUserMedia, no speech engine), so no mic is drawn", rows };
       const got = await dictateName(page, opts, 2000);
-      return { status: "observed", detail: `the Name box held ${JSON.stringify(got.value ?? "")} and said ${JSON.stringify(got.said ?? got.detail ?? "")}`, rows };
+      return { status: "observed", detail: `recorder ${canRecord ? "yes" : "no"}, speech engine ${canListen ? "yes" : "no"}; the Name box held ${JSON.stringify(got.value ?? "")} and said ${JSON.stringify(got.said ?? got.detail ?? "")}`, rows };
     } finally {
       await browser.close();
     }
