@@ -676,6 +676,13 @@ export default function ApplicationStatus() {
                 onDone={() => setS((cur) => (cur ? { ...cur, outcome: "withdrawn" } : cur))}
               />
             )}
+            {/* Erasing their details, at any stage, asked once (the lead, 30 Nov 2026). After it the link reads as closed and cleared. */}
+            <WithdrawApplication
+              act="erase"
+              url={token ? `/api/application-status/${encodeURIComponent(ref)}/erase?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/erase`}
+              words={w.status.erase}
+              onDone={() => setState("closed")}
+            />
             {view.references && (
               <p className="text-sm text-muted-foreground" data-references-given="">{view.references}</p>
             )}

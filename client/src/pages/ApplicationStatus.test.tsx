@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/Layout", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -56,6 +56,22 @@ const WAITING = {
 const goldActs = () => Array.from(document.querySelectorAll("a.bg-notice, button.bg-notice"));
 
 afterEach(cleanup);
+
+describe("erase my details (the lead, 30 Nov 2026)", () => {
+  it("offers it at any stage, asks once, and then reads as closed and cleared", async () => {
+    served = WAITING;
+    render(<ApplicationStatus />);
+    await screen.findByRole("heading", { level: 1 });
+    const open = document.querySelector("[data-erase-open]") as HTMLElement;
+    expect(open.textContent).toBe("Erase my details");
+    // Its own button, apart from Withdraw.
+    expect(document.querySelectorAll("[data-withdraw-open]").length).toBeLessThanOrEqual(1);
+    fireEvent.click(open);
+    expect(screen.getByText(/Erase your details\? Your name, address, references, files and recordings go now/)).toBeTruthy();
+    fireEvent.click(document.querySelector("[data-erase-yes]") as HTMLElement);
+    expect(await screen.findByText((_, el) => el?.hasAttribute("data-closed-link") ?? false)).toBeTruthy();
+  });
+});
 
 describe("a founding application's status page (D-07)", () => {
   it("while it waits there is no gold act: the role to read again, edged, and a quiet link to the events", async () => {

@@ -300,6 +300,18 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           record(p.label, "withdraw", stillOffered ? "failed" : "passed", `after withdrawing and a reload: "${after.h1}": ${after.text.slice(0, 200)}${stillOffered ? " (Withdraw is still offered)" : ""}`);
           const withdrawLetter = await waitForLetter(mail, who.email, (l) => /withdr|retir/i.test(`${l.subject}`), 4000);
           record(p.label, "withdraw letter", "info", withdrawLetter ? `"${withdrawLetter.subject}"` : `no letter says the withdrawal was received (${lettersBefore} letter(s) to the address in all)`);
+          // Erasing their details (the lead, 30 Nov 2026): asked once, and then the link reads as closed and cleared.
+          const erase = sp.locator("[data-erase-open]").first();
+          if (!(await erase.count())) record(p.label, "erase", "failed", "the status page offers no way to erase the details");
+          else {
+            await erase.click();
+            await sp.locator("[data-erase-yes]").first().click();
+            await sp.waitForTimeout(1500);
+            await sp.reload({ waitUntil: "load" });
+            const cleared = await sp.locator("[data-closed-link]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
+            const d = await whatIsDrawn(sp);
+            record(p.label, "erase", cleared ? "passed" : "failed", `after erasing and a reload: ${d.text.slice(0, 200)}`);
+          }
         } finally {
           await fresh2.close().catch(() => {});
         }

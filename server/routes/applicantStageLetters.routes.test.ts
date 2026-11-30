@@ -434,6 +434,24 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=nope`, {})).status).toBe(404);
   });
 
+  it("ERASE MY DETAILS (the lead, 30 Nov 2026): by their link, the member erasure's own path for one proposal; the link then reads as closed", async () => {
+    const id = await confirmed("erase-me@example.test");
+    state.fresh.length = 0;
+    const out = await call("POST", `/api/application-status/${id}/erase?token=${statusToken(id)}`, {});
+    expect(out.status, out.text).toBe(200);
+    const row = (await q("SELECT status, name, email, email_key, anonymised_at FROM open_role_proposals WHERE id = ?", [id]))[0];
+    expect([row.status, row.name, row.email, row.email_key, row.anonymised_at != null]).toEqual(["withdrawn", null, null, null, true]);
+    // The record says it closed by the applicant's own hand.
+    const decided = (await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [id])) as any[];
+    expect(decided.map((d) => JSON.parse(String(d.detail_json)))).toEqual([{ how: "withdrawn", byApplicant: true, erased: true }]);
+    // No letter: the address is among what went.
+    expect(state.fresh).toEqual([]);
+    expect((await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`)).status).toBe(410);
+    // Again, and a stranger: nothing more happens.
+    expect((await call("POST", `/api/application-status/${id}/erase?token=${statusToken(id)}`, {})).status).toBe(404);
+    expect((await call("POST", `/api/application-status/${id}/erase?token=nope`, {})).status).toBe(404);
+  });
+
   it("THE TEAM'S REFERENCES (the lead): claim one, the standard questions, mark it done; the applicant sees only reached or not", async () => {
     const id = await confirmed("team-refs@example.test");
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);

@@ -8,6 +8,7 @@
  *   GET  /api/governance/applications/:ref/status              the applicant's page, signed in
  *   POST /api/application-status/:ref/split?token=             the applicant asks for the conversations over days (D30)
  *   POST /api/application-status/:ref/new-invitation?token=    the applicant's invitation expired: tell the holders, never reissue
+ *   POST /api/application-status/:ref/erase?token=             "Erase my details": the member erasure's own path, for one proposal
  *   POST /api/governance/applications/:ref/split               the same, signed in as the applicant or a holder
  *   GET  /api/governance/applications/:ref/scorecards          what this reader may read, and what they may write
  *   POST /api/governance/applications/:ref/interviews/:id/score  one interviewer's scorecard
@@ -56,6 +57,7 @@ import * as repo from "../repos/applicationReview";
 import * as store from "../repos/openProposals";
 import type { DecideRouteDeps } from "./openProposalDecide";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
+import { eraseOpenProposal } from "../lib/applicantErasure";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
 import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, withdrawApplication } from "../lib/applicantOnboarding";
@@ -150,6 +152,42 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
     const out = await withdrawApplication(work, ref);
     out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  // ── The applicant erases their details (the lead, 30 Nov 2026) ─────────────
+  /* "Erase my details", asked once on the page. The same path a member's whole erasure takes for each of their
+     applications (server/lib/applicantErasure.ts): closed if it still waits, anonymised, its files, recordings and the
+     review's words gone. A proposal still waiting is stamped decided as withdrawn first, so the record says it closed
+     by the applicant's own hand. No letter goes: the address is among what is erased. The link stops opening the page
+     after this, which then reads as closed and cleared. */
+  const eraseOwn = async (ref: string) => {
+    const at = now();
+    const p = await store.readOpenProposal(getPool(), ref);
+    // Nothing left to erase: the details are already gone (the page then reads as closed).
+    if (!p || (await store.isAnonymised(getPool(), ref))) return false;
+    const steps = await repo.stepsOf(getPool(), ref);
+    if (p.status === "confirmed" && steps.some((s) => s.kind === "confirmed") && !steps.some((s) => s.kind === "decided")) {
+      await repo.stampStep(getPool(), { ref, kind: "decided", at, detail: { how: "withdrawn", byApplicant: true, erased: true } });
+    }
+    await eraseOpenProposal(getPool(), ref, at, deps.proposalFileDir);
+    return true;
+  };
+
+  app.post("/api/application-status/:ref/erase", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-erase:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || kindOfRef(ref) !== "open" || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    (await eraseOwn(ref)) ? res.json({ success: true }) : res.status(404).json(NOT_HERE);
+  });
+
+  app.post("/api/governance/applications/:ref/erase", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-erase:${String(viewer.id)}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open" || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    (await eraseOwn(ref)) ? res.json({ success: true }) : res.status(404).json(NOT_HERE);
   });
 
   // ── Send it to the anchor circle (ruling 7, the lead, 27 Nov 2026) ────────

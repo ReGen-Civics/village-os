@@ -393,6 +393,8 @@ export interface ApplicantMessages {
     private: string;
     /** The quiet "withdraw my application" button, with its confirm step (the lead, 27 Nov 2026). */
     withdraw: { button: string; ask: string; yes: string; keep: string; failed: string; /** The card's eyebrow once withdrawn (QA pass 1 read "FIRST REPLY"). */ step: string };
+    /** "Erase my details" (the lead, 30 Nov 2026): asked once, then everything naming them goes. */
+    erase: { button: string; ask: string; yes: string; keep: string; failed: string };
     /** What the circle raised in its consent round, naming nobody (the lead, 27 Nov 2026). */
     objections: { heading: string; line: string };
     /** The counter-offer block, in the application's own language (QA round 5: it showed English on a Spanish page). */
@@ -815,6 +817,13 @@ const en: ApplicantMessages = {
       keep: "Keep it",
       failed: "That didn't go through. Try again.",
     },
+    erase: {
+      button: "Erase my details",
+      ask: "Erase your details? Your name, address, references, files and recordings go now, and this proposal closes. This can't be undone, and this link stops working.",
+      yes: "Yes, erase them",
+      keep: "Keep them",
+      failed: "That didn't go through. Try again.",
+    },
     wait: {
       heading: "While you wait",
       line: "The village is open to you. Here are three ways to look around:",
@@ -1207,6 +1216,14 @@ const es: ApplicantMessages = {
       yes: "Sí, retirarla",
       keep: "Mantenerla",
       failed: "No se pudo. Inténtelo de nuevo.",
+    },
+    // needs-native-review: "erase my details", 30 Nov 2026
+    erase: {
+      button: "Borrar mis datos",
+      ask: "¿Borra sus datos? Su nombre, correo, referencias, archivos y grabaciones se eliminan ahora, y esta propuesta se cierra. No se puede deshacer, y este enlace deja de funcionar.",
+      yes: "Sí, bórrelos",
+      keep: "Conservarlos",
+      failed: "No se pudo completar. Inténtelo de nuevo.",
     },
     wait: {
       heading: "Mientras espera",
