@@ -218,7 +218,7 @@ for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("cli
   expect("each door is recorded where its place finished going, never half-way", opened.length === 4 && opened.every((r) => r.to === `/admin?place=${r.place}&view=x`), JSON.stringify(doors.rows));
 }
 
-{
+if (havePlaywright) {
   // THE OPENED CARD'S SCROLL, waited for in a real browser: the card scrolls into view smoothly after a frame, as
   // FoundingTeam does, and the wait returns only once it is in view and still. CONTROL: a card that never scrolls is
   // reported as never scrolled, and the wait gives up at its limit rather than hanging.
