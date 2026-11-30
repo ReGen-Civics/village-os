@@ -15,6 +15,7 @@ import { navGroups } from "@/components/admin/adminNavGroups";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { EYEBROW } from "@/components/journey/look";
 import { KitTextBox } from "@/components/kit/textBox";
+import { useNarrow } from "./useNarrow";
 import { GreenhouseFrame } from "./frame";
 import ChangesView from "./ChangesView";
 import SeasonView from "./SeasonView";
@@ -42,6 +43,7 @@ const moduleHref = (id: string) => `/admin${viewSearch("module", { module: id })
  * carries on there.
  */
 export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+  const narrow = useNarrow();
   return (
     <div className="gh-rail-sticky flex flex-col gap-1">
       <label htmlFor="gh-find-rail" className="text-sm font-semibold text-foreground">{words.dials.find}</label>
@@ -49,7 +51,7 @@ export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpe
       <KitTextBox
         id="gh-find-rail"
         rows={1}
-        placeholder={words.dials.placeholder}
+        placeholder={narrow ? words.dials.placeholderNarrow : words.dials.placeholder}
         autoComplete="off"
         onKeyDown={(e) => {
           if (e.key === "Enter") e.preventDefault();

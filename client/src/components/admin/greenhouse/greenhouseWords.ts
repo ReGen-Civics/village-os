@@ -150,6 +150,8 @@ export function useGreenhouseWords() {
       ),
       find: t({ message: "Find a dial", context: "greenhouse, the dial finder's label" }),
       placeholder: say(t({ message: "A word, a key, or a question like: how many vouches admit a member?", context: "greenhouse, the dial finder's hint" }), t({ message: "Word or question", context: "greenhouse, the dial finder's hint, brief" })),
+      // The same short words for a narrow screen (the long hint is cut at 390), whichever way the person speaks.
+      placeholderNarrow: t({ message: "Word or question", context: "greenhouse, the dial finder's hint, brief" }),
       matches: (n: number, total: number) =>
         say(t({ message: `${plural(n, { one: "# dial answers that", other: "# dials answer that" })}, of ${total}.`, context: "greenhouse, the dial finder's match line" }), t({ message: `${n} of ${total}.`, context: "greenhouse, the dial finder's match line, brief" })),
       none: (q: string) => say(t({ message: `No dial answers "${q}". Try one word from what it changes.`, context: "greenhouse, nothing found" }), t({ message: "No dial answers that.", context: "greenhouse, nothing found, brief" })),
