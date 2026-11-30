@@ -1,6 +1,6 @@
 # The Tower: everything the village sends, and how it sends, as one place
 
-Design only. Written 28 Nov 2026 from `wt-garden-whole` at `6c8205da` (read only; the end test's task walk ran at `b23072f`), against `docs/DESIGN_RULE.md`, `lanes\VOICE.md` (version 3), `PLAN.md` sections 3, 6, 7 and 10, `WEAVE.md` and `WEAVE.csv`, `lanes\frame-scarlet\WALK-LIST.md` and `ROUTE-HOMES.md`, `lanes\PARITY-LEDGER-195.md`, the end test (`end-test\FINDINGS.md`, `FINDINGS-garden-a79324b.md`, `TASKS-b23072f.md`) and `design\HALL.md`, whose structure this file follows.
+Design only. Written 28 Nov 2026 against main at `6c8205da`.
 
 Rules this design keeps: no permission changes and no new server gates; nothing is sent from the Tower without a person's press; no test sends real mail; no dial changes its key or its stored value; with `platform.admin_garden` off, nothing anyone sees changes.
 
@@ -94,7 +94,7 @@ So the end test needs three things to walk this task: a local mail stand-in (`RE
 
 Dead ends:
 
-- **D1. A letter on a fresh village has no way forward.** Section 1.2. The preview's line names the problem and offers no door to where members say yes (`/profile/settings`, Email from the village), and the page never says a visitor can say yes on a public form.
+- **D1. A letter on a fresh village had no way forward.** Section 1.2. The empty-audience dead end on the old Letters page was fixed on 28 Nov (v1.4.10); the desk below says how members and visitors say yes.
 - **D2. The Tower door opens the Calendar.** A person who came to send a letter lands on events (`groundTabs.ts` `firstOnGround`, `adminNavGroups.ts:139`). With the events module off it opens Overview; with comms off as well it opens Sent mail.
 - **D3. No letter reaches a circle, a role's holders or one person.** Section 1.1, what does not exist.
 - **D4. Nothing in Admin says mail is broken.** Failures appear only inside Overview and Sent mail. No lantern, no Home row and no health strip line reads them (searched: the only readers of the overview or the status route are the comms tabs and `lib/landing.ts`). `GET /api/admin/comms/status` has no client caller (ROUTE-HOMES, what I could not determine).
@@ -229,7 +229,7 @@ Then the button: **Send to 214 people now**, or **Schedule for Fri 5 Dec, 18:00*
 | Row | What it says before any press | Acts (existing routes) | After |
 |---|---|---|---|
 | A scheduled letter | "Fri 5 Dec, 18:00 · Letter: Harvest supper · to 214" | **Move** (a time field in the row, then "Move it"); **Cancel**, asked once in the page: "Cancel this letter? It does not go out. You can change it and send it later." · Yes, cancel it · Keep it; **Change it**, asked once: "Changing it takes it off the schedule. Check who it reaches and schedule it again when you are done." · Yes, change it · Keep it, which cancels and opens it in the desk | "Cancelled. Open it from the Record to send it later." |
-| A queued email | "As soon as the post office runs · Welcome to Amora · to bea@… (Welcome for a new member)" | **Cancel this email** (only while it waits; "It will not be sent, and this cannot be undone."); for a journey's email, a door "Their journeys" to the person's record | "It will not be sent." |
+| A queued email | "As soon as the post office runs · Welcome to {village} · to bea@… (Welcome for a new member)" | **Cancel this email** (only while it waits; "It will not be sent, and this cannot be undone."); for a journey's email, a door "Their journeys" to the person's record | "It will not be sent." |
 | The weekly brief | "Sun 18:00 · The weekly brief · to every member, as each one chose" | the switch on or off, and its evening and hour, saving as the Calendar does today (`EventsAdminPanel.tsx:254-269`); **Preview** (sends nothing) | "The weekly brief is off. Members get no brief until it is on." |
 | A recap that can still go | "Harvest supper began Fri 28 Nov · its recap can go until {date} · to the 14 who came", for each gathering inside `comms.recap_window_days` whose recap is not sent, read with the recap route the Calendar uses (`GET /api/events/:id/recap`) | **Write the recap**, which opens `HostRecapPanel` in place, unchanged ("Draft it for me", then "Send to {n} people") | "Thanks. The recap went to 14 people." |
 | What the village sends as things happen | one line, not a row per message: "Also this week, as things happen: notification emails, gathering reminders and path steps, each as members chose." | door "What each member chose" to the Record | |
@@ -560,7 +560,7 @@ No key, label or stored value changes. "Where" is where the Tower draws it; the 
 - **Q6. Move the key-rights check into Connection** (D12; the ledger says move). Recommended: yes, keeping the setup game's copy.
 - **Q7. What lights the Tower's lantern** (2.7): a broken connection, a failed test, failures and spam complaints of the last 7 days, delivery reports not connected. A bounce alone does not. Confirm.
 - **Q8. The Tower for a holder of `comms.manage` who is not an admin**, inside the power holders' garden Rye ruled on 28 Nov. It ships in that pull request. Confirm.
-- **Q9. Does "never picks the send button" bind connector agents?** Today the full-access role's agent may send a letter, a waiting list letter, tests and retries, and turn a journey on or off, on its holder's yes in chat (`shared/agentAdmin.ts:547-577`, the lead's ruling of 24 Nov). This design changes nothing there; Scarlet never sends either way. The held list already asked this; it is Rye's.
+- **Q9 (settled, no. 20).** A connector agent may send on its holder's express permission, with small print saying it was sent automatically (planned). Scarlet never sends either way.
 - **Q10. Letters an agent drafted** (first replies and decision letters) sit in Players beside the agent accounts. Draw the same panel in the Tower's Record too, and keep it in Players? Recommended: yes.
 - **Q11. Homes for the mail and message dials kept outside Mail settings** (4.5). `DIAL_PLACE_BY_CATEGORY` is empty on purpose and waits for Rye. Recommended: doors from the Tower now, homes with his dial ruling.
 - **Q12. Overview.** Every reading of it is on the Tower's front. Keep the Overview room for "Run now" and its full numbers? Recommended: keep it.
@@ -569,7 +569,7 @@ No key, label or stored value changes. "Where" is where the Tower draws it; the 
 - **Q15. Words written in code** (applicant letters, join answers, the weekly brief, season reminders) cannot be changed by a village. Make them editable? Recommended: later, as its own design. The shelf says plainly that they are platform words.
 - **Q16. A fresh village has nobody who said yes to letters.** The desk now says how members and visitors say yes. Should the village also ask its members once (a notice asking them to choose)? That would itself be a send to everyone. Recommended: no automatic ask; Scarlet may draft a forum post a person posts.
 - **Q17. "Change it" on a scheduled letter cancels it and reopens it** in the desk, because the server refuses edits to a scheduled letter. Confirm the least change.
-- **Q18. Fix the old Letters page too**: add the "how they say yes" line and door to `LetterComposer`'s empty preview (D1), and ask in the page in place of the two `window.confirm` dialogs (C2). Both change today's shell, which the switch rule forbids without a yes. Recommended: yes, as a separate small pull request off main, since D1 is a dead end on the live site.
+- **Q18. Fix the old Letters page too.** The empty-audience dead end on the old Letters page (D1) was fixed on 28 Nov (v1.4.10). Asking in the page in place of the two `window.confirm` dialogs (C2) is planned as a separate small pull request off main.
 
 ---
 
@@ -623,7 +623,7 @@ All new files go in one folder, `client/src/components/admin/tower/`, as small f
 The browser tests (`scripts/` beside `browser-smoke-local.mjs`, Chromium at 1280 and WebKit at 390) run on a local server seeded with: comms at `members`, events on; a verified sending domain and a sender (through the existing settings routes against the fake); four members, two of whom said yes to letters (through `PUT /api/comms/me` as each of them); one path with one person on it; one gathering that began yesterday with two who came; one role with a waiting list of three, two of whom ticked "write to me"; one scheduled letter for tomorrow; one queued email; one email the fake refused (told to answer 422 once); one address the fake reported as bounced (a signed webhook); the weekly brief on. A second seed is a fresh village: no key, no sender, nobody said yes. Each test runs with the switch on and off, and asserts the press count and the record written:
 
 - `tower.a.letter`: grounds, Tower, Subject, The letter, Check who it reaches, Send to 2 people now: 5 presses. The letter row is `sent`, its two recipient rows are posted, the fake received two `POST /emails` with `Idempotency-Key` `letter:<id>:<emailKey>`, and Sent mail holds two rows of kind `letters`. With the switch off, today's path takes 6 presses with `/^Send it now to \d+$/`, and writes the same rows.
-- `tower.a.empty`: the fresh seed. The desk shows "Nobody in this group has said yes to letters yet." with its two doors, draws no send control, and the fake received nothing. The letter row is `draft`. With the switch off, the old page shows its line, and the test records D1 as known until Q18.
+- `tower.a.empty`: the fresh seed. The desk shows "Nobody in this group has said yes to letters yet." with its two doors, draws no send control, and the fake received nothing. The letter row is `draft`. With the switch off, the old page shows its line, and the test checks D1 as fixed (28 Nov, v1.4.10).
 - `tower.a.no-mail`: the fresh seed with one member who said yes. The desk shows the not connected block in place of the press; Save the draft works; no `POST .../send` is made; the connection line reads "Mail is not connected yet".
 - `tower.a.path` and `tower.a.waitlist`: 6 presses each; the path letter's recipients are exactly the path's; the waiting list letter is written by `roleWaitlistLetters` with the shown count, and the fake received two.
 - `tower.b.week`: cancel the scheduled letter (3 presses, state `cancelled`), move it (3, `scheduled_for` changed), cancel the queued email (2, message `cancelled`), Pause all (2, settings `paused` true; a letter then waits and a password link still goes), the weekly brief off (2, the events module config's `brief.enabled` false), Change it (7, the letter scheduled again with a new hash).
@@ -682,7 +682,7 @@ Read against the four gates. Approved to build in the order of 5.3, with the rul
 | Q6 | Yes, keeping the setup game's copy. | |
 | Q7 | Confirmed. A bounce alone is not "needs you". | |
 | Q8 | Yes in principle, in the power holders' pull request, on his word in the coordinator's session. | His word in the coordinator's session. |
-| Q9 | Rye's. The design changes nothing: Scarlet never sends. His rulings of 28 Nov ("AI never presses send"; an agent acts on value only when expressly told, with the instruction and its source recorded) and the lead's of 24 Nov (a full-access role's agent may send on its holder's yes in chat) need one answer for mail. The Tower's Record shows, for every send, who pressed and whether an agent carried it, so whichever way he rules is visible. | Asks: may a connector agent send a letter on its holder's recorded yes? |
+| Q9 | Settled (no. 20): a connector agent may send on its holder's express permission, with small print saying it was sent automatically (planned). Scarlet never sends. The Tower's Record shows, for every send, who pressed and whether an agent carried it. | |
 | Q10 | Yes, in both. | |
 | Q11 | Settled by the Greenhouse's Q1: Email and reminders, Messages, Calendar, Events and Feed are reached from the Tower by a door. Their home stays the Greenhouse. Never a second copy. | In the table shown to him. |
 | Q12 | Keep the Overview room. | |
@@ -691,7 +691,7 @@ Read against the four gates. Approved to build in the order of 5.3, with the rul
 | Q15 | Later, as its own design. The shelf says they are the platform's words. | Listed. |
 | Q16 | No automatic ask. The desk says how a member says yes, and Scarlet may draft a forum post that a person posts. The road lane is told, so a founder learns before launch that letters reach only people who said yes. | Listed. |
 | Q17 | Confirmed, with the consequence said before the press: "This cancels the scheduled send. Nothing goes out until you schedule it again." | |
-| Q18 | Yes, off main, small, through the coordinator: the empty audience is a dead end on the live site, and a browser dialog on a send to many is the wrong ask. | Told as a live defect. |
+| Q18 | Yes, off main, small, through the coordinator. The empty-audience dead end on the old Letters page was fixed on 28 Nov (v1.4.10); the in-page ask in place of a browser dialog on a send to many is planned. | |
 
 ### What the builder does first
 
@@ -699,7 +699,7 @@ Steps 1 to 4 of 5.3. Before step 1, the tasks of 1.3 walked on the baseline with
 
 ### What goes to other lanes
 
-- **The coordinator** (off main, small): Q18's two fixes to the old Letters page.
+- **The coordinator** (off main, small): Q18's in-page ask on the old Letters page (its empty-audience fix landed 28 Nov, v1.4.10).
 - **The end-test lane:** the reason its "send a message" task stopped (1.2), and the set-up that lets it finish: the fake provider, a sender, a member who said yes, and the control's real name, "Send it now to {n}".
 - **The frame and garden lanes:** the Tower's door opens the desk, not the Calendar; its lantern through `gardenLanterns` by 2.7.
 - **The road lane:** Q5 (the Connect stone opens Connection) and Q16.

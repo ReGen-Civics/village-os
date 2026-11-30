@@ -171,6 +171,8 @@ import {
   STEWARD_ROLE_NAME,
   type SeatingReport,
 } from "./stewardship";
+import { villageHeldCapabilities } from "./capabilityHolding";
+import { makeSteward } from "./stewardTitle";
 
 export interface LaunchSeatingDeps {
   pool: Pool;
@@ -363,6 +365,23 @@ export async function seatFoundersAtLaunch(deps: LaunchSeatingDeps): Promise<Lau
       `bal:${deps.ballotId}:launch-seating-held`,
     );
     return { ...nothing, held, report };
+  }
+
+  /*
+   * THE LAUNCH MAKES ITS STEWARDS STEWARDS (docs/POWER_SOURCES.md 2.7; Q19 to Q21, 28 Nov 2026). Everybody the
+   * slate seated, and everybody already sitting there, holds the steward title with every power a steward may
+   * hold, beside the seat that carries the veto. Asked once per person and idempotent: somebody who is a
+   * steward already keeps the title they have. A refusal (an agent) is logged and never stops the launch.
+   */
+  for (const userId of [...report.seated, ...report.alreadySeated]) {
+    const titled = await makeSteward(deps.pool, {
+      userId,
+      givenBy: null,
+      ballotId: deps.ballotId,
+      reason: "seated as a steward by the launch vote",
+      villageHeld: await villageHeldCapabilities(deps.pool),
+    });
+    if (!titled.ok && titled.code !== "already") console.warn(`[launch seating] ${userId} was not made a steward: ${titled.error}`);
   }
 
   const holdsTheSeat = report.seated.length + report.alreadySeated.length > 0;

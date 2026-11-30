@@ -70,6 +70,7 @@ import { civilDayWords } from "@shared/seasonPlans";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, WORLD } from "@/components/journey/look";
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
 export interface ServedOpenProposal {
@@ -292,6 +293,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
     setSaid(null);
     const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}) };
     const answer = await ask<{ message?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
+    // What really became of the letter, for the Gate's Next act (QA P4-3).
+    if (answer.ok) noteLetterAnswer(id, answer.data);
     setBusy(false);
     if (!answer.ok) {
       setSaid({ ok: false, text: answer.error });

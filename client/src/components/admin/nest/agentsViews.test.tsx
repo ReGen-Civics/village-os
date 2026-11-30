@@ -195,7 +195,7 @@ describe("What agents may do", () => {
     expect(await screen.findByRole("heading", { name: "A person's alone" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "62 routes that can move value, left as they are" })).toBeTruthy();
     // Every number in the first line is computed: refused to a listed agent on the shipped list, reached under full access.
-    expect(screen.getByText("The founder left these 62 routes as they are. Today the connector refuses an agent on the agents' list 62 of the 62, and the full-access role's agent reaches 2.")).toBeTruthy();
+    expect(screen.getByText("The founder left these 62 routes as they are. Today the connector refuses an agent on the agents' list 62 of the 62, and the full-access role's agent reaches 1.")).toBeTruthy();
     // The route lists fold to one line each; the first shelf's rules stay open.
     const folds = Array.from(document.querySelectorAll("details.agents-fold")) as HTMLDetailsElement[];
     expect(folds.length).toBeGreaterThan(10);

@@ -1248,7 +1248,11 @@ export function register(app: Express, deps: Deps): void {
     });
   }
   // Review, interviews and selection (role journey L5): scorecards, recusal, the applicant's page and the ballot fallback.
-  registerApplicationReview(app, { ...deps, postEmail, now });
+  // Whether this village can send email at all (a provider key and a sender), served on the walkthrough so the Gate says it
+  // before a press (QA P4-3). A post office that cannot say (a suite's fake) leaves it unknown.
+  const office = deps.commsPostOffice as Partial<typeof deps.commsPostOffice> | undefined;
+  const mailReady = typeof office?.hasApiKey === "function" && typeof office?.sender === "function" ? () => !!office.hasApiKey!() && !!office.sender!() : undefined;
+  registerApplicationReview(app, { ...deps, postEmail, now, mailReady });
   // A sign-up through an adopted proposal's invitation finishes the adoption, whichever door it came by.
   whenInvitedArrives(OPEN_INVITE_PREFIX, arrivalFor(decide));
   // The sign-up page names the roles and gives back the name and address sent (role audit, 10 Nov 2026).
