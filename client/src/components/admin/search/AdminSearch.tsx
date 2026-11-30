@@ -59,7 +59,7 @@ export default function AdminSearch({
     place: t({ message: "Page", context: "admin search, kind of result" }),
     person: t({ message: "Person", context: "admin search, kind of result" }),
   };
-  const playersLine = t({ message: "On the Players page, in the Gate", context: "admin search, where a person from the roster opens" });
+  const playersLine = t({ message: "On the Players page, in the Hall", context: "admin search, where a person from the roster opens" });
   const places = usePlaceEntries();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

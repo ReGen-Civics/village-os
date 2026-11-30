@@ -25,5 +25,7 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
-  subtitle: msg({ message: "People applying for a role, and who holds what", context: "admin gate, the plaque's line" }),
+  // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Gate's plaque says "Everyone asking to come
+  // in". Who holds what moved to the Hall (6B steps 2 and 3). The same catalogue entry as garden/places.ts.
+  subtitle: msg({ message: "Everyone asking to come in", context: "garden place, what it holds" }),
 };
