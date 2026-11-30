@@ -85,8 +85,13 @@ export async function commentTimesFor(db: Db, ref: string): Promise<Array<{ by: 
 }
 
 /** A member's application's own times. */
-export async function memberApplicationFor(db: Db, id: string): Promise<{ proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null } | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT proposed_by, candidate_user_id, created_at, status, decided_at, adopted_ref FROM seat_applications WHERE id = ? LIMIT 1", [id]);
+export async function memberApplicationFor(db: Db, id: string): Promise<{ proposedBy: string; candidate: string; createdAt: Date; status: string; decidedAt: Date | null; adoptedRef: string | null; counterOffer: unknown } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT proposed_by, candidate_user_id, created_at, status, decided_at, adopted_ref, JSON_EXTRACT(answers, '$.counterOffer') AS counter_offer FROM seat_applications WHERE id = ? LIMIT 1",
+    [id],
+  );
   const r = rows[0];
-  return r ? { proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null } : null;
+  if (!r) return null;
+  const co = typeof r.counter_offer === "string" ? (() => { try { return JSON.parse(r.counter_offer); } catch { return null; } })() : (r.counter_offer ?? null);
+  return { proposedBy: String(r.proposed_by), candidate: String(r.candidate_user_id), createdAt: new Date(r.created_at), status: String(r.status), decidedAt: at(r.decided_at), adoptedRef: r.adopted_ref ?? null, counterOffer: co };
 }

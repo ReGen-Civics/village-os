@@ -332,6 +332,26 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(other.some((e) => e.event === "voted")).toBe(false);
   });
 
+  it("a member's application tells its story too: who offered terms, the reply, and who put it to the village's vote", async () => {
+    const sa = "sa-gcstory0000000001";
+    const counterOffer = {
+      revisions: [{ at: "2026-11-02T10:00:00.000Z", byId: FOUNDER.id, by: "Fern Oak", changes: [{ key: "term", from: "a season", to: "two seasons" }] }],
+      replies: { term: { choice: "accept", note: "", rev: 1, at: "2026-11-03T10:00:00.000Z" } },
+    };
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at, answers) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'voting', '2026-11-01 10:00:00', ?)",
+      [sa, OUTSIDER.id, OUTSIDER.id, JSON.stringify({ counterOffer })],
+    );
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id) VALUES (?, 'to_village', '', '2026-11-04 10:00:00.000', ?)", [sa, FOUNDER.id]);
+    const r = await timeline(sa, FOUNDER.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const entries = r.body.timeline.entries as any[];
+    expect(entries.map((e) => e.event)).toEqual(["submitted", "terms_offered", "terms_answered", "put_to_vote"]);
+    expect(entries[0]).toMatchObject({ actor: "applicant" });
+    expect(entries[1]).toMatchObject({ actor: "person", by: "Fern", n: 1 });
+    expect(entries[3]).toMatchObject({ actor: "person", by: "Fern" });
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);

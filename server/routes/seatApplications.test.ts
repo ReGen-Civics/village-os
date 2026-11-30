@@ -506,6 +506,10 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
     expect(r.body.status).toBe("voting");
     expect((await readApplication(pool, a.body.id))!.status).toBe("voting");
     expect((await h.call("POST", `/api/governance/role-applications/${a.body.id}/put-to-village`)).status).toBe(409);
+    // The applicant's story names who put it to the vote (applicant timeline, 30 Nov 2026); the second click stamps nothing.
+    const sa = String(a.body.id).startsWith("sa-") ? a.body.id : `sa-${a.body.id}`;
+    const [steps] = await pool.query<mysql.RowDataPacket[]>("SELECT kind, actor_user_id FROM application_steps WHERE application_ref = ? AND kind = 'to_village'", [sa]);
+    expect(steps.map((x) => [x.kind, x.actor_user_id])).toEqual([["to_village", "u-hal"]]);
   });
 
   it("ONE VOTE FOR A PROPOSAL'S ROLES (the lead, 18 Nov 2026): the applications made together go to the village in one ballot, and its landing adopts them all", async () => {

@@ -46,6 +46,17 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     ids.push(who);
   };
   let first: string | null = null;
+  /** The terms' revisions (who offered them) and the applicant's replies, from a counter offer kept on the application. */
+  const terms = (raw: unknown) => {
+    const co = counterOfferOf(raw);
+    for (const r of co?.revisions ?? []) {
+      if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
+      const who = person(r.byId || null);
+      push({ at: new Date(r.at).toISOString(), event: "terms_offered", actor: who.actor, by: null, n: r.n }, who.id);
+    }
+    const replyTimes = Array.from(new Set(Object.values(co?.replies ?? {}).map((x) => x?.at).filter((a): a is string => !!a && !Number.isNaN(Date.parse(a)))));
+    for (const a of replyTimes) push({ at: new Date(a).toISOString(), event: "terms_answered", actor: "applicant", by: null });
+  };
 
   if (kind === "open") {
     const p = await readOpenProposal(pool, ref);
@@ -56,14 +67,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     // Each refinement keeps the earlier words with the time they were replaced (applicantOnboarding refineProposal).
     const versions = Array.isArray(body.proposalVersions) ? (body.proposalVersions as Array<{ at?: unknown }>) : [];
     for (const v of versions) if (typeof v?.at === "string" && !Number.isNaN(Date.parse(v.at))) push({ at: new Date(v.at).toISOString(), event: "refined", actor: "applicant", by: null });
-    const co = counterOfferOf(body.counterOffer);
-    for (const r of co?.revisions ?? []) {
-      if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
-      const who = person(r.byId || null);
-      push({ at: new Date(r.at).toISOString(), event: "terms_offered", actor: who.actor, by: null, n: r.n }, who.id);
-    }
-    const replyTimes = Array.from(new Set(Object.values(co?.replies ?? {}).map((x) => x?.at).filter((a): a is string => !!a && !Number.isNaN(Date.parse(a)))));
-    for (const a of replyTimes) push({ at: new Date(a).toISOString(), event: "terms_answered", actor: "applicant", by: null });
+    terms(body.counterOffer);
     for (const a of await reads.consentAnswersFor(pool, ref)) {
       const who = person(a.by);
       push({ at: iso(a.at), event: a.answer === "object" ? "objected" : "consented", actor: who.actor, by: null }, who.id);
@@ -81,6 +85,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     const byThem = m.proposedBy === m.candidate;
     const who = byThem ? { actor: "applicant" as const, id: undefined } : person(m.proposedBy);
     push({ at: iso(m.createdAt), event: "submitted", actor: who.actor, by: null }, who.id);
+    terms(m.counterOffer);
     if (m.decidedAt) {
       const event = m.status === "adopted" ? "adopted" : m.status === "withdrawn" ? "withdrawn" : m.status === "not-adopted" ? "declined" : null;
       if (event) {
@@ -150,6 +155,9 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
         break;
       }
+      case "to_village":
+        push({ at, event: "put_to_vote", actor: by.actor, by: null }, by.id);
+        break;
       case "ref_claimed":
         push({ at, event: "reference_claimed", actor: by.actor, by: null }, by.id);
         break;

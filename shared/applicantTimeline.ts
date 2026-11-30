@@ -38,6 +38,7 @@ export const TIMELINE_EVENTS = [
   "reference_followed_up",
   "refined",
   "sent_to_circle",
+  "put_to_vote",
   "consent_asked",
   "consented",
   "objected",

@@ -174,6 +174,7 @@ import { civilDayWords } from "../../shared/seasonPlans";
 import { isLapsed, listOrgRoles } from "../lib/orgChart";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { prerequisiteRefusal } from "../lib/rolePrerequisites";
+import { stampStep } from "../repos/applicationReview";
 
 /** Exported for the job that turns the season (season plans): it seats an adopted application on its day. */
 export { seatFromApplication } from "../lib/seatApplicationCloser";
@@ -1224,6 +1225,11 @@ export function register(app: Express, deps: Deps): void {
       throw e;
     });
     if (!opened.ok) return res.status(opened.status).json({ error: opened.error });
+    // Who put it to the village, and when, for the application's story (the lead, 30 Nov 2026). Never fails the vote.
+    for (const one of group) {
+      const ref = one.id.startsWith("sa-") ? one.id : `sa-${one.id}`;
+      await stampStep(getPool(), { ref, kind: "to_village", at: new Date(), actorUserId: String(user.id) }).catch((e) => console.warn(`[seat-applications] the to_village step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`));
+    }
     res.json({ success: true, status: "voting", ballot: { id: opened.ballotId, closesAt: opened.closesAt }, ...(group.length > 1 ? { applications: group.map((x) => ({ id: x.id, href: applicationHref(x.id) })) } : {}) });
   });
 

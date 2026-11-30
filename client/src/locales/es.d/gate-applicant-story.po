@@ -473,3 +473,9 @@ msgstr "la persona solicitante"
 msgctxt "admin gate story"
 msgid "{by} took a reference to follow up."
 msgstr "{by} tomó una referencia para darle seguimiento."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} put the application to the village vote."
+msgstr "{by} llevó la solicitud a la votación de la aldea."
