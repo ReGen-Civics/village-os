@@ -28665,6 +28665,12 @@ msgctxt "governance now"
 msgid "Nothing yet. A change request or a raised hand you bring shows here, with where it stands."
 msgstr "Nada todavía. Una solicitud de cambio o una mano alzada que traigas aparece aquí, con su estado."
 
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "No conversation is set for this role, so the review went straight on."
+msgstr "No hay ninguna conversación fijada para este rol, así que la revisión siguió adelante."
+
 # needs-native-review: round 2, a folder, 27 Nov 2026
 #: client/src/config/navWords.ts
 msgctxt "site menu: a folder"

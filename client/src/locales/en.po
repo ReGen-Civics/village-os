@@ -24344,6 +24344,11 @@ msgctxt "governance now"
 msgid "Nothing yet. A change request or a raised hand you bring shows here, with where it stands."
 msgstr "Nothing yet. A change request or a raised hand you bring shows here, with where it stands."
 
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "No conversation is set for this role, so the review went straight on."
+msgstr "No conversation is set for this role, so the review went straight on."
+
 #: client/src/config/navWords.ts
 msgctxt "site menu: a folder"
 msgid "Conversations"
