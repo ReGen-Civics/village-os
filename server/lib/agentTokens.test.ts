@@ -26,7 +26,7 @@ import {
 } from "./agentTokens";
 
 /** A pool that answers COUNT queries from a script and records every write. */
-function fakePool(opts: { mintedToday?: number; live?: number } = {}) {
+function fakePool(opts: { mintedToday?: number; live?: number; stopped?: Set<string> } = {}) {
   const writes: { sql: string; args: any[] }[] = [];
   const rowsByHash = new Map<string, any>();
   const pool = {
@@ -51,6 +51,8 @@ function fakePool(opts: { mintedToday?: number; live?: number } = {}) {
       }
       if (/^INSERT INTO health_events/.test(sql)) { writes.push({ sql, args }); return [{ affectedRows: 1 }]; }
       if (/^UPDATE agent_tokens SET last_used_at/.test(sql)) return [{ affectedRows: 1 }];
+      // A stop that holds (shared/agentStop.ts): the holder's stop, read at every resolve.
+      if (/SELECT `agent_stopped_at` FROM `users`/.test(sql)) return [[{ agent_stopped_at: opts.stopped?.has(String(args[0])) ? new Date() : null }]];
       throw new Error(`unexpected sql: ${sql}`);
     },
   } as any;
@@ -86,6 +88,17 @@ describe("the token value", () => {
     expect(await verifyToken(pool, flipped)).toEqual({ ok: false, reason: "unknown" });
     expect(await verifyToken(pool, "not-a-token")).toEqual({ ok: false, reason: "malformed" });
     expect(await verifyToken(pool, "vat_short")).toEqual({ ok: false, reason: "malformed" });
+  });
+
+  it("refuses a live key whose holder is stopped, and answers it again once the stop is lifted", async () => {
+    const stopped = new Set<string>();
+    const { pool } = fakePool({ stopped });
+    const r = await mintToken(pool, "u-1", { name: "laptop", scopes: ["calendar.read"] });
+    if (!r.ok) throw new Error("mint failed");
+    stopped.add("u-1");
+    expect(await verifyToken(pool, r.token)).toEqual({ ok: false, reason: "stopped" });
+    stopped.delete("u-1");
+    expect((await verifyToken(pool, r.token)).ok).toBe(true);
   });
 
   it("refuses a revoked and an expired row", async () => {
