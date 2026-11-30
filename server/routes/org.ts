@@ -54,7 +54,8 @@
  * slice.
  */
 import { stampCardEdit } from "../lib/roleCardSections";
-import type { Express, Response } from "express";
+import type { Express, Request, Response } from "express";
+import { holderDoor } from "../lib/holderDoor";
 import type { AppDeps } from "../lib/appDeps";
 import { hasCapability } from "../../shared/capabilities";
 import { recordEvent } from "../lib/events";
@@ -924,6 +925,21 @@ export function register(app: Express, deps: Deps): void {
     return out;
   };
 
+  /**
+   * ROLE PAY HAS ONE DOOR (docs/POWER_SOURCES.md, Q29; the lead, 28 Nov 2026: "Immediately the treasurer has
+   * the power to set role pay (or any founders)", and the design's one-door answer approved the same evening).
+   * The role save and the role create used to write what a role pays behind the admin gate alone, so an admin, a
+   * member of an admin-access group or an `org.decide` holder could set pay here that the pay route
+   * (`PUT /api/org/roles/:id/pay`, server/routes/valuation.ts) refused them. A save that carries a pay field now
+   * asks the pay route's own door, `holderDoor` for `role.pay`, and answers as it does. A save with no pay field
+   * is unchanged.
+   */
+  const payDoorPasses = (req: Request, res: Response): Promise<boolean> => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    if (b.valueMinor === undefined && b.valueTokens === undefined && b.cashMinor === undefined) return Promise.resolve(true);
+    return holderDoor(req, res, { authedUser, getPool, guardCapability, capabilityCtx, liveHoldersOf: deps.liveHoldersOf }, "role.pay");
+  };
+
   // ── Admin: the org chart is edited here, and the edits are live ──────────
   /**
    * The card's parameters in a write (role journey PR-C): refused with a sentence when a value
@@ -951,6 +967,8 @@ export function register(app: Express, deps: Deps): void {
 
   app.post("/api/admin/org/roles", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
+    if (!(await payDoorPasses(req, res))) return;
     if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
     if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
     if (!(await paramsAreFine(req.body, res))) return;
@@ -1048,6 +1066,8 @@ export function register(app: Express, deps: Deps): void {
 
   app.put("/api/admin/org/roles/:id", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
+    if (!(await payDoorPasses(req, res))) return;
     if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
     if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
     if (!(await paramsAreFine(req.body, res))) return;

@@ -27,7 +27,6 @@ export type Today = "open" | "refused";
  */
 export const FULL_ACCESS_OPENS: readonly string[] = [
   "POST /api/admin/org/drafts/:id/publish",
-  "PUT /api/admin/submissions/:id/status",
   "PUT /api/admin/circles/:id",
   "POST /api/admin/seasons/roll",
   "PUT /api/admin/events/:id",

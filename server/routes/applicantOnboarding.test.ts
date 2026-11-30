@@ -78,6 +78,8 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     powerHolders: [FOUNDER.id] as string[],
     sent: [] as OutgoingEmail[],
     answer: { status: "sent", messageId: "m-1" } as PostResult,
+    /** Whether the fake post office has a provider key (QA P4-3: the walkthrough says it before a press). */
+    mailKey: true,
     notices: [] as Array<{ userId: string; type: string; title: string; dedupeKey: string; link?: string | null }>,
   };
 
@@ -128,7 +130,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
         return false;
       },
       authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
-      commsPostOffice: { getPool: () => pool },
+      commsPostOffice: { getPool: () => pool, hasApiKey: () => state.mailKey, sender: () => "Test Village <hello@village.example.test>" },
       deploymentOrigin: () => ORIGIN,
       projectName: () => "Test Village",
       escapeHtml,
@@ -276,6 +278,52 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       const after = (await walk(id, FOUNDER.id)).body.walkthrough;
       expect(after.track.primary).toBe("shortlist");
       expect(after.you).toMatchObject({ mayFirstReply: false, mayShortlist: true });
+    });
+  });
+
+  describe("QA P4-3: each act's answer says what really became of the applicant's letter", () => {
+    const NO_MAIL: PostResult = { status: "skipped", messageId: "m-skip", reason: "no_api_key" };
+
+    it("the first reply answers not sent, and why, when no mail is connected; and sent when it is", async () => {
+      const quiet = await confirmed("p43-quiet@example.test");
+      state.answer = NO_MAIL;
+      try {
+        const r = await call("POST", `${app(quiet)}/first-reply`, {}, FOUNDER.id);
+        expect(r.status, JSON.stringify(r.body)).toBe(200);
+        // The existing fields stay as they were; `letter` is added.
+        expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "not_sent", why: "not_set_up" } });
+      } finally {
+        state.answer = { status: "sent", messageId: "m-1" };
+      }
+      const heard = await confirmed("p43-heard@example.test");
+      const r = await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id);
+      expect(r.body).toMatchObject({ success: true, stamped: true, letter: { state: "sent" } });
+      // A retry stamps nothing and sends nothing: none.
+      expect((await call("POST", `${app(heard)}/first-reply`, {}, FOUNDER.id)).body).toMatchObject({ stamped: false, letter: { state: "none" } });
+    });
+
+    it("a shortlist that opens nothing yet answers none, and a refusal carries no letter", async () => {
+      const id = await confirmed("p43-short@example.test");
+      expect((await call("POST", `${app(id)}/first-reply`, {}, FOUNDER.id)).status).toBe(200);
+      const refused = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, OUTSIDER.id);
+      expect(refused.status).toBe(403);
+      expect(refused.body.letter).toBeUndefined();
+      const before = state.sent.length;
+      const ok = await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id);
+      expect(ok.body).toMatchObject({ success: true, answer: "yes", letter: { state: "none" } });
+      // The answer matches the mail door: nothing went to the applicant.
+      expect(state.sent.slice(before).filter((m) => m.to.email === "p43-short@example.test")).toEqual([]);
+    });
+
+    it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {
+      const id = await confirmed("p43-walk@example.test");
+      expect((await walk(id, FOUNDER.id)).body.mail).toBe("ready");
+      state.mailKey = false;
+      try {
+        expect((await walk(id, FOUNDER.id)).body.mail).toBe("not_connected");
+      } finally {
+        state.mailKey = true;
+      }
     });
   });
 
