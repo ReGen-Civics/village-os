@@ -449,6 +449,12 @@ describe.skipIf(!configured)("the seat's facts and the record, on the real table
     expect(seated).toMatchObject({ memory: "waiting", what: "Seated a member in a role", target: "r-tend", approvedBy: "The lead" });
     // Newest first.
     expect(list[0].writeKey).toBe(rec.writeKey);
+    // Neither was pressed in the app, so neither says a person confirmed it.
+    expect(list.every((w) => w.confirmedInApp === false)).toBe(true);
+    // One the holder pressed Yes for says so, from the record's own line.
+    const pressed = { ...rec, writeKey: "aaaabbbbccccddddeeeeffff", confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" } };
+    await recordLeadApproval(deps, pressed);
+    expect((await recentApprovedWrites(pool)).find((w) => w.writeKey === pressed.writeKey)?.confirmedInApp).toBe(true);
   });
 });
 
