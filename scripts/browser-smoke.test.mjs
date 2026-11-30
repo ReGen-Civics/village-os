@@ -177,7 +177,8 @@ for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("cli
     const place = u.searchParams.get("place");
     if (place) {
       res.writeHead(200, { "content-type": "text/html" });
-      return res.end(`<!doctype html><title>${place}</title><main>The ${place}</main>`);
+      // A fixed page: nothing from the request is written back into it.
+      return res.end("<!doctype html><title>A place</title><main>A place</main>");
     }
     setTimeout(() => {
       res.writeHead(200, { "content-type": "text/html" });
