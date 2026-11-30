@@ -15,6 +15,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { recordEvent } from "./events";
+import { AGENT_SAYS } from "./agentLeadApproval";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { holdsLiveSeat, isAgentAccount, orgRoleForFullAccess } from "../repos/agentAccounts";
 import { holdersInCircles } from "../repos/roleProposals";
@@ -68,14 +69,19 @@ export interface FullAccessWriteRecord {
   recipients?: FullAccessRecipients | null;
 }
 
-/** The mark every full-access record carries: an agent made it, on its holder's yes. */
-export const FULL_ACCESS_MARK = "made by an agent on its holder's yes";
+/**
+ * The mark every full-access record carries: an agent made it, and the holder's yes is the agent's statement until a
+ * person confirms it in the app (the coordinator, 30 Nov 2026, on Rye's "Go with the rest of your suggestions").
+ */
+export const FULL_ACCESS_MARK = "made by an agent, whose holder's yes is the agent's statement until a person confirms it";
 
 export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord): Promise<void> {
   const to = a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "";
   await recordEvent(pool, {
     kind: "audit",
-    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to} Approved by ${a.approvedBy.slice(0, 120)}: "${a.approvalNote.slice(0, 600)}"`,
+    // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
+    // what the lead-approval record says: "the agent says X approved", never "Approved by X" as a fact (AGENT_SAYS).
+    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}`,
     actorUserId: a.agentUserId,
     actorKind: "agent",
     entityType: "agent_full_access",

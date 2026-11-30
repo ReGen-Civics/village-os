@@ -52,3 +52,4 @@ export {
   type KitRowProps,
 } from "./KitPieces";
 export { KitRooms, KitPlaceName, type KitRoom, type KitRoomsProps, type KitPlaceNameProps } from "./KitRooms";
+export { KitTile, KitTiles, meterShare, type KitTileProps, type KitTileState } from "./KitTile";

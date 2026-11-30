@@ -5,37 +5,24 @@
  *
  * No Rail and no Dock: Vitals moves nothing, so it has no main act for the thumb, and its work takes the whole width.
  *
- * Every vital is read through the route its own building reads, with the headers that building sends, so each one
- * passes the same gate as its building: the Fire's and the Gate's reads go as the signed-in person, every admin read
- * as the admin sign-in, and the Spring's verdict is the Spring's own reads and rules (springReads.ts, springFacts.ts).
- * Each tile reads again on its own "Try again".
+ * Every total is read through the garden's ONE vitals read (admin/vitals/useGardenVitals.ts), as the second home of
+ * every total (the lead, 29 Nov 2026), so a tile here and its building can never disagree. The Spring's verdict is the
+ * Spring's own reads and rules (springReads.ts, springFacts.ts), which also read the Fire's list. Each tile reads again
+ * on its own "Try again".
  */
 import { useCallback, useMemo, useState } from "react";
-import { useLingui } from "@lingui/react/macro";
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
-import { authHeaders } from "@/components/admin/adminApi";
 import { inboxHeaders } from "@/components/reviewInbox/useReviewInbox";
 import { lanternsFrom } from "@/components/admin/gardenMount/useLanterns";
 import { useSpringRead } from "@/components/admin/spring/springReads";
 import { springFacts, verdictOf, type CapacityBody, type CrashesBody, type FailuresBody, type HealthBody, type InboxRead, type IntegrationsBody, type LaunchBody, type LettersBody, type NowReads, type PlatformBody, type SigningBody } from "@/components/admin/spring/springFacts";
-import { AGENT_ACTS_READ_LIMIT as ACTIONS_READ_LIMIT } from "./vitals";
+import { useGardenVitals } from "@/components/admin/vitals/useGardenVitals";
+import { VITAL_ROUTES } from "@shared/gardenVitals";
 import { WatchtowerFrame } from "./frame";
-import VitalsView, { type VitalsFacts } from "./VitalsView";
+import VitalsView from "./VitalsView";
 import { useVitalRead } from "./useVitalRead";
-import { agentsVital, applicationsVital, healthVital, mailVital, moneyVital, needsVital, roadVital, seasonVital, todayHere, VITAL_KEYS, type VitalKey, type VitalRead } from "./vitals";
-
-/** The routes the tiles read, each the one its building reads today. */
-export const VITAL_ROUTES = {
-  needs: "/api/admin/review/inbox",
-  applications: "/api/governance/waiting-on-me",
-  money: "/api/budgets",
-  season: "/api/admin/seasons",
-  mail: "/api/admin/comms/settings",
-  agents: `/api/admin/agent-actions?limit=${ACTIONS_READ_LIMIT}`,
-} as const;
-
-const firstRounds = (): Record<VitalKey, number> => Object.fromEntries(VITAL_KEYS.map((k) => [k, 0])) as Record<VitalKey, number>;
+import { healthVital, type VitalRead } from "./vitals";
 
 /** The Spring's verdict, from the Spring's own reads. The inbox it reads is the Fire's answer, read once here. */
 function useHealth(token: string, round: number, needs: VitalRead) {
@@ -65,39 +52,17 @@ function useHealth(token: string, round: number, needs: VitalRead) {
   return healthVital(first, verdict);
 }
 
-/** The road, as the Ceiba reads it: in this person's language, so its own sentences come back in it. */
-function roadUrl(locale: string): string {
-  return `/api/admin/road${locale.toLowerCase().startsWith("es") ? "?lang=es" : ""}`;
-}
-
 export function View({ token }: PlaceViewProps) {
-  const { i18n } = useLingui();
-  const [rounds, setRounds] = useState(firstRounds);
-  const admin = authHeaders(token);
-  const needs = useVitalRead(VITAL_ROUTES.needs, inboxHeaders(), rounds.needs);
-  const applications = useVitalRead(VITAL_ROUTES.applications, admin, rounds.applications);
-  const money = useVitalRead(VITAL_ROUTES.money, admin, rounds.money);
-  const season = useVitalRead(VITAL_ROUTES.season, admin, rounds.season);
-  const road = useVitalRead(roadUrl(i18n.locale), admin, rounds.road);
-  const mail = useVitalRead(VITAL_ROUTES.mail, admin, rounds.mail);
-  const agents = useVitalRead(VITAL_ROUTES.agents, admin, rounds.agents);
-  const health = useHealth(token, rounds.health, needs);
-
-  const facts: VitalsFacts = {
-    needs: needsVital(needs),
-    applications: applicationsVital(applications),
-    money: moneyVital(money),
-    season: seasonVital(season, todayHere()),
-    road: roadVital(road),
-    mail: mailVital(mail),
-    health,
-    agents: agentsVital(agents),
-  };
-  const again = useCallback((k: VitalKey) => setRounds((r) => ({ ...r, [k]: r[k] + 1 })), []);
+  const vitals = useGardenVitals(token, "watchtower.vitals");
+  const [healthRound, setHealthRound] = useState(0);
+  // The Fire's list, read for the Spring's verdict only: its counts on this page come from the one vitals read.
+  const inbox = useVitalRead(VITAL_ROUTES.inbox, inboxHeaders(), healthRound);
+  const health = useHealth(token, healthRound, inbox);
+  const againHealth = useCallback(() => setHealthRound((r) => r + 1), []);
 
   return (
     <WatchtowerFrame>
-      <VitalsView facts={facts} again={again} />
+      <VitalsView vitals={vitals} health={health} againHealth={againHealth} />
     </WatchtowerFrame>
   );
 }

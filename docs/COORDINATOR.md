@@ -58,6 +58,10 @@ The standing lines go in every brief, word for word:
 
 ## 5. Composing a train
 
+- **A draft never ran CI, so mark an approved draft ready before you compose it.** A train is then nobody's first run. PAID: two real reds reached a train's own run from drafts that had never been tested alone.
+- **When a piece moves who holds a power, or closes a route to agents, grep every test and every client list that names that power or route** (e2e suites, the Nest's lists, the permission matrix). PAID: founders holding role.pay by name broke a launch e2e nobody ran, and a closed route stayed listed on the agents' page.
+- **Numbers only go forward:** a migration number claimed in the ledger but never landed on main is skipped, never reused.
+
 1. `git checkout -B wt/train-<N> origin/main`, then `git branch --unset-upstream`. Never leave a train branch tracking main: a bare `git push` would land on main.
 2. **The version bump is the train's first commit.** It changes `package.json` (version), `server/lib/identity.ts` (`PLATFORM_VERSION`), `docker-compose.yml` (the image tag), `START_HERE.md` (every image and `v` tag) and `CHANGELOG.md`. The changelog's new section sits above the last one: "What changed for your village", "What you must do", "Does it touch your data" (name any migration, and whether going back one release is safe). Write it for a village founder, in plain words.
 3. **Merge each piece with `--no-ff`** and a message naming its pull request.
@@ -77,6 +81,7 @@ The standing lines go in every brief, word for word:
   - merge: `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<full head sha>`, where `sha` refuses a moved head as `--match-head-commit` does;
   - a lane's pull request: `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=main -f body=... -F draft=true`, and mark it ready with `POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`.
   - Put these in every cloud lane's brief. PAID: the first status read of a cloud session died on a 403.
+  - Code-scanning alerts are not readable from a cloud session (403). The lane that owns the pull request reads and fixes a red CodeQL.
 - **Watch with a loop that reads the head sha and counts** (`gh pr view <n> --json headRefOid,statusCheckRollup` on a desktop, the check-runs read above in the cloud). Stop on the first FAILURE, or when nothing is pending and the count meets the floor. PAID: `gh run watch`'s exit code lies, so never trust it.
 - **When a job fails, read the failing step's log** (`gh run view --job <id> --log`, or `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`) before changing anything.
   - A red shard on a change that cannot reach the failing test is a flake. Rerun only the failed jobs, once the whole run has finished (`POST repos/<owner>/<repo>/actions/runs/<id>/rerun-failed-jobs` refuses a run still going). Never push an empty commit to get a fresh run, and send the test's name to whoever owns the flake work. PAID: a docs-only pull request went red on a known 409 in a canvas test.
@@ -101,6 +106,9 @@ The steps, run in the background with nothing else pushing to main:
 6. Write the train's line in the record (section 10): number, pull request, merge sha, version, the time it went live, what it carried, and any gate raised and why.
 
 PAID: a release started in the foreground was killed when the shell moved on after the tag was dispatched. Run it in the background, and if one stops, resume from the step it reached.
+
+- **Watch the village's deploy run, not only the live version.** Read the pin repository's deploy workflow after the pin moves: a failed deploy leaves the old version serving, and waiting on the version alone reads as a slow deploy. PAID: a release tagged and pinned never reached the village, and the watcher waited half an hour on a deploy that had already failed.
+- **Anything a village's deploy runs must work from a checkout that carries only `scripts/`.** The browser smoke ships in the image and runs there without `shared/` or `server/`. PAID: a smoke step read a source file at load and every deploy's staging check crashed, so production was skipped.
 
 ## 8. Rulings, and asking Rye
 
@@ -134,7 +142,7 @@ The coordinators before you kept a private ledger on the founder's machine. You 
 ## 11. Housekeeping that has cost time
 
 - **Make worktrees with `node scripts/new-worktree.mjs <name>`**, never by hand. If a worktree's `node_modules` is a junction, unlink it before removing the worktree, or the removal deletes the shared store.
-- **The git stash is shared by every worktree and session.** Use a WIP commit instead.
+- **The git stash is shared by every worktree and session.** Use a WIP commit instead, and for a control copy the fixed file aside rather than stashing it. PAID: a stash chained onto a test run took a fix out of the train tree until it was popped back.
 - **Many files here are CRLF.** A scripted edit must detect the line ending and keep it. The Edit tool does this for you.
 - **The budget.** Check it before each train, and stop at the point Rye sets. Before you stop, push everything, write the handoff (`docs/admin-garden/README.md` or its successor), and end with the numbered questions.
 

@@ -1437,6 +1437,12 @@ msgctxt "founding card piece heading"
 msgid "Who we hope for"
 msgstr "A quién esperamos"
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: every application in the process, the Gate board's total"
+msgid "Everyone applying"
+msgstr "Todas las personas que aplican"
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, trend down"
@@ -1903,6 +1909,12 @@ msgstr "El correo está en marcha, enviando como {sender}."
 msgctxt "guide dock, her greeting to someone whose name the page does not have, brief"
 msgid "Hi."
 msgstr "Hola."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: a broken connection or failed letters waiting on you"
+msgid "Mail troubles"
+msgstr "Problemas del correo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Opportunities.tsx
@@ -5649,6 +5661,12 @@ msgctxt "role card: screen reader, after a rung"
 msgid ", also qualifies"
 msgstr ", también califica"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a save that failed"
+msgid "The plans were not saved. Nothing changed."
+msgstr "Los planes no se guardaron. No cambió nada."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.proposal_support_threshold, description"
@@ -5690,6 +5708,12 @@ msgstr "Buscando su plan maestro..."
 msgctxt "game variable comms.letters_per_day, description"
 msgid "How many letters can go out in one day. A letter also waits ten minutes after the one before it."
 msgstr "Cuántas cartas pueden salir en un día. Una carta además espera diez minutos después de la anterior."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, everyone applying: the Gate board's total"
+msgid "{n, plural, one {# applying} other {# applying}}"
+msgstr "{n, plural, one {# aplica} other {# aplican}}"
 
 #: client/src/components/map/MapMembersDoor.tsx
 #, needs-native-review
@@ -6369,6 +6393,12 @@ msgstr "Quién lo cuida"
 msgctxt "open proposal: the contract's pay"
 msgid "Pay the contract will record"
 msgstr "La paga que registrará el contrato"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button on a plan"
+msgid "Change"
+msgstr "Cambiar"
 
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
@@ -10419,6 +10449,12 @@ msgstr "Hasta que el correo esté conectado, un sí a quien pide unirse no le en
 msgctxt "application: AI in admin work, people choose"
 msgid "Our team uses AI to help with admin work. Choosing who joins stays between people, and a person from our team listens to every voice note you send. Keep voice notes under {minutes} minutes."
 msgstr "Nuestro equipo usa IA como ayuda en el trabajo administrativo. La decisión de quién se une queda entre personas, y una persona de nuestro equipo escucha cada nota de voz que usted envíe. Procure que sus notas de voz duren menos de {minutes} minutos."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, everyone applying: its line"
+msgid "Everyone in the process, as the Gate's board counts them."
+msgstr "Todas las personas en el proceso, como las cuenta el tablero del Portal."
 
 #: client/src/components/roleCard/FoundingRoleCard.tsx
 msgctxt "founding card piece, short"
@@ -16657,6 +16693,12 @@ msgctxt "admin identity: what the save bar saves"
 msgid "your words for things"
 msgstr "sus palabras para las cosas"
 
+# needs-native-review: the stage floor shown, 30 Nov 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, a power group held below its stage floor"
+msgid "Holds {group} below the {stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or take them out of the group."
+msgstr "Tiene {group} por debajo de la etapa {stage} que pide. Nada cambia por sí solo: una persona decide si sube su etapa o la saca del grupo."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ExportByVote.tsx
 msgid "Ask the village for one copy of its database"
@@ -19275,6 +19317,12 @@ msgctxt "companion welcome"
 msgid "How I talk to you"
 msgstr "Cómo le hablo"
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a lantern: a queue here did not load"
+msgid "A queue here did not load."
+msgstr "Una cola de aquí no cargó."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminGate.tsx
 msgctxt "AdminGate, placeholder"
@@ -19805,6 +19853,12 @@ msgctxt "draft page: the header"
 msgid "Writes every change below onto the org chart at once, or none of them. A role card's history keeps the old words, so a change can be put back."
 msgstr "Escribe en el organigrama todos los cambios de abajo a la vez, o ninguno. El historial de la tarjeta de un rol guarda las palabras anteriores, así que un cambio se puede deshacer."
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: under who may see it"
+msgid "Investors never see a capital plan here."
+msgstr "Los inversionistas nunca ven aquí un plan de capital."
+
 # needs-native-review: the Admin Garden's look, 27 Nov 2026
 #: client/src/components/admin/garden/places.ts
 msgctxt "garden place"
@@ -20221,6 +20275,12 @@ msgstr "quién ve qué, visitantes, nombre, roles, insignias, reconocimiento, pr
 msgctxt "Admin, p"
 msgid "{0} · {1} → {2} · wear {3} dmg {4} · {5}"
 msgstr "{0} · {1} → {2} · desgaste {3} daño {4} · {5}"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after the board door"
+msgid "the founding team's own links, kept on the Stage."
+msgstr "los enlaces propios del equipo fundador, guardados en el Escenario."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/notebook/NotebookDocument.tsx
@@ -25062,6 +25122,12 @@ msgctxt "level-up moment eyebrow"
 msgid "A door opened"
 msgstr "Se abrió una puerta"
 
+# needs-native-review: the stage floor shown, 30 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, why a holder is below the floor"
+msgid "At {at}, below this group's {floor} floor. Nothing changes by itself: a person decides."
+msgstr "En {at}, por debajo del mínimo {floor} de este grupo. Nada cambia por sí solo: una persona decide."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, button"
@@ -25814,6 +25880,12 @@ msgstr ""
 msgctxt "task board: checkCue"
 msgid "Read what got done first. Then the tasks back with the circle."
 msgstr "Lea primero lo que se hizo. Luego las tareas que volvieron al círculo."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a read that failed"
+msgid "The plans could not be read just now."
+msgstr "No se pudieron leer los planes en este momento."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: r.money.grossText
@@ -27221,6 +27293,12 @@ msgctxt "role pay"
 msgid "Say why"
 msgstr "Diga por qué"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: the form's heading"
+msgid "Change a plan"
+msgstr "Cambiar un plan"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PlayerCard.tsx
 msgctxt "PlayerCard, span"
@@ -27271,6 +27349,12 @@ msgstr "Deshecho. Vuelve a esperar en la lista."
 #: client/src/pages/FundingRounds.tsx
 msgid "When shaping starts (leave empty to keep the round in Seed)"
 msgstr "Cuándo empieza la etapa de forma (déjelo vacío para mantener la ronda en Semilla)"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, everyone applying: none in the process"
+msgid "Nobody is applying now"
+msgstr "Nadie está aplicando ahora"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
@@ -28143,6 +28227,12 @@ msgstr "Nada todavía. Una solicitud de cambio o una mano alzada que traigas apa
 msgctxt "site menu: a folder"
 msgid "Conversations"
 msgstr "Conversaciones"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the page's lede, now with every total"
+msgid "Every total the garden keeps, by building. Each is read fresh from its own building. Press one to go there and act on it."
+msgstr "Cada total que guarda el jardín, por edificio. Cada uno se lee al momento de su propio edificio. Toca uno para ir allí y actuar."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -29463,6 +29553,13 @@ msgctxt "Admin, placeholder"
 msgid "Nights"
 msgstr "Noches"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#. placeholder {0}: p.title
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after a plan was taken out"
+msgid "Taken out: {0}."
+msgstr "Quitado: {0}."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/gratitude/VoicesHero.tsx
 msgctxt "VoicesHero, p"
@@ -29762,6 +29859,12 @@ msgstr "Aldeas que pagan a su equipo central por entregables y quieren un regist
 msgctxt "conversation notes: the file picker"
 msgid "Add a file"
 msgstr "Agregar un archivo"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Tower's lantern, decisions waiting there"
+msgid "Waiting in the Tower"
+msgstr "Esperando en la Torre"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: item.by
@@ -31906,6 +32009,12 @@ msgstr "Cuándo empieza cada Semana de Reclamos"
 msgctxt "CommunityCalendarCard, span"
 msgid "({0} waiting)"
 msgstr "({0} en espera)"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail troubles: what they are"
+msgid "A broken connection or letters that failed."
+msgstr "Una conexión rota o cartas que fallaron."
 
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
@@ -34816,6 +34925,12 @@ msgctxt "role editor"
 msgid "See Sera's version"
 msgstr "Ver la versión de Sera"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button on a plan"
+msgid "Take out"
+msgstr "Quitar"
+
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us: an error"
@@ -35839,6 +35954,12 @@ msgstr "En Railway:"
 msgctxt "circle card, adopt"
 msgid "Adopt these words"
 msgstr "Adoptar este texto"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/place.ts
+msgctxt "the Store, a page: links to the village's own planning documents"
+msgid "Capital plans"
+msgstr "Planes de capital"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line, brief"
@@ -37655,6 +37776,12 @@ msgctxt "module progression, benefit 1"
 msgid "Stages mark how deep someone is in"
 msgstr "Las etapas marcan qué tan adentro está alguien"
 
+# needs-native-review: the stage floor shown, 30 Nov 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, a power group held below its stage floor through an org chart role"
+msgid "Holds {group} through an org chart role, below the {stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or end that role."
+msgstr "Tiene {group} por un rol del organigrama, por debajo de la etapa {stage} que pide. Nada cambia por sí solo: una persona decide si sube su etapa o termina ese rol."
+
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: bell.undo"
@@ -38189,6 +38316,12 @@ msgstr "Una persona"
 msgctxt "review inbox: section"
 msgid "Where Sera's memory differs"
 msgstr "Donde la memoria de Sera difiere"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button"
+msgid "Undo"
+msgstr "Deshacer"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NoticeWordsPanel.tsx
@@ -41640,6 +41773,12 @@ msgctxt "quest editor"
 msgid "As much as"
 msgstr "Hasta"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: the form's heading"
+msgid "Add a plan"
+msgstr "Agregar un plan"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.multiplier.role-holder, description"
@@ -42849,6 +42988,12 @@ msgctxt "LookPanel, aria-label"
 msgid "Seed colour"
 msgstr "Color semilla"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a choice"
+msgid "Who may see it"
+msgstr "Quién puede verlo"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/sessions/GatheringSeed.tsx
 msgctxt "coming up, i'll be there, said once it is taken back"
@@ -42910,6 +43055,12 @@ msgstr "Un servicio externo lee sus reuniones y registros, y sugiere cambios a s
 msgctxt "CalendarFeedCard, p"
 msgid "Adds what only you may see: your loans due, your circle's items, your answers. The address is a key. It is shown once; anyone holding it reads your feed, so revoke it if it leaks. A new password ends it too, so make a new one after a reset."
 msgstr "Agrega lo que solo usted puede ver: sus préstamos por vencer, los asuntos de su círculo, sus respuestas. La dirección es una llave. Se muestra una sola vez; cualquiera que la tenga lee su feed, así que revóquela si se filtra. Una contraseña nueva también la anula, así que cree una nueva después de un cambio de contraseña."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: the list's heading"
+msgid "The plans"
+msgstr "Los planes"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SaberraConfigPanel.tsx
@@ -43138,6 +43289,13 @@ msgstr "Su dueño pidió compartirlo."
 #~ msgctxt "role draft stat"
 #~ msgid "~20 h half time, ~30 to 40 h full time"
 #~ msgstr ""
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#. placeholder {0}: row.title
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after a plan was added"
+msgid "Added: {0}."
+msgstr "Agregado: {0}."
 
 # needs-native-review: the portal's next moves, My roles one card per role, 27 Nov 2026
 #. placeholder {0}: part.pct
@@ -44123,6 +44281,12 @@ msgstr "Su espacio en Hypha"
 #~ msgctxt "PlaceGallery, span"
 #~ msgid "Describe it for someone who cannot see it"
 #~ msgstr "Descríbalo para alguien que no puede verlo"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Hall's lantern, decisions waiting there"
+msgid "Waiting in the Hall"
+msgstr "Esperando en el Salón"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ModuleConfigPanels.tsx
@@ -48099,6 +48263,12 @@ msgstr "Compartir lo que tenemos"
 msgctxt "portal entrance: what draws you, a founding seeder"
 msgid "Becoming a \"Founding Seeder\""
 msgstr "Ser \"Semilla Fundadora\""
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a lantern: a queue here did not load and none that loaded holds a decision"
+msgid "How many wait here is unknown"
+msgstr "No se sabe cuántas esperan aquí"
 
 # needs-native-review: the shared kit's slip, 28 Nov 2026
 #: client/src/components/kit/KitSlip.tsx
@@ -52602,6 +52772,12 @@ msgctxt "live session room: consentSend"
 msgid "Give my answer"
 msgstr "Dar mi respuesta"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button"
+msgid "Add a plan"
+msgstr "Agregar un plan"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/JourneyToLaunch.tsx
 msgctxt "JourneyToLaunch, button"
@@ -53472,6 +53648,12 @@ msgstr "su aldea"
 #: client/src/components/canvas/CanvasBlockFrames.tsx
 msgid "Nobody has read {name} yet."
 msgstr "Nadie ha leído {name} todavía."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after the economics door"
+msgid "what comes in, goes out and is held, in one view."
+msgstr "lo que entra, sale y se tiene, en una sola vista."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgAccountsPanel.tsx
@@ -55821,6 +56003,12 @@ msgctxt "role card rows: who can hold it"
 msgid "A person"
 msgstr "Una persona"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: above the save button"
+msgid "Saving changes only this list. Nothing is sent and no value moves. You can undo it."
+msgstr "Guardar cambia solo esta lista. No se envía nada y no se mueve ningún valor. Puedes deshacerlo."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable category"
@@ -56061,6 +56249,13 @@ msgstr "Tareas de esta luna acordadas"
 msgctxt "follow-ups: the filter, read aloud"
 msgid "Show follow-ups from"
 msgstr "Mostrar seguimientos de"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#. placeholder {0}: row.title
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after a plan was changed"
+msgid "Saved: {0}."
+msgstr "Guardado: {0}."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line"
@@ -57560,6 +57755,12 @@ msgctxt "admin helper panel"
 msgid "The helper runs on Claude, using an Anthropic key that belongs to your village. It turns on by itself as soon as the key is saved, and the key never comes back to your browser."
 msgstr "El asistente funciona con Claude, usando una llave de Anthropic que pertenece a su aldea. Se enciende solo apenas se guarda la llave, y la llave nunca vuelve a su navegador."
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: while reading"
+msgid "Reading the plans."
+msgstr "Leyendo los planes."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PowerGroupDialogs.tsx
 msgctxt "PowerGroupDialogs, button"
@@ -58724,6 +58925,12 @@ msgctxt "admin garden, the Hall's rail: find"
 msgid "Find"
 msgstr ""
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: the page heading"
+msgid "Capital plans"
+msgstr "Planes de capital"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: formatHumanAmount(r.amount, decimalsFor(r.token))
 #. placeholder {1}: r.tokenName
@@ -58900,6 +59107,12 @@ msgstr "Guardar sin confirmar"
 msgctxt "companion welcome"
 msgid "Pick up your welcome"
 msgstr "Retome su bienvenida"
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, why a holder through an org chart role is below the floor"
+msgid "At {at}, below this group's {floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides."
+msgstr "En {at}, por debajo del mínimo {floor} de este grupo, y lo tiene por un rol del organigrama. Nada cambia por sí solo: una persona decide."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OpenProposalsPanel.tsx
@@ -61013,6 +61226,12 @@ msgctxt "stage, board tile"
 msgid "Kanban"
 msgstr "Kanban"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button"
+msgid "Save the plan"
+msgstr "Guardar el plan"
+
 # needs-native-review: the investor gate dial, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable investors.gate, label"
@@ -61577,6 +61796,14 @@ msgstr ""
 msgctxt "game variable hypha.org_url, label"
 msgid "Your Hypha DHO address"
 msgstr "La dirección de su DHO en Hypha"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#. placeholder {0}: dayText(p.updatedAt, i18n.locale || "en")
+#. placeholder {1}: p.updatedBy
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: when a plan was last saved and by whom"
+msgid "Last saved {0}, by {1}."
+msgstr "Guardado por última vez el {0}, por {1}."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -64706,6 +64933,12 @@ msgstr "Las solicitudes de cambio no cargaron. Puede que alguna espere su voz."
 #~ msgid "How roles are going here"
 #~ msgstr "Cómo van los roles aquí"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a field"
+msgid "A line about it (optional)"
+msgstr "Una línea sobre él (opcional)"
+
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: contents"
@@ -65225,6 +65458,12 @@ msgstr "Quitar"
 msgctxt "task board: groups.holding"
 msgid "Holding"
 msgstr "En sus manos"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Store's lantern, decisions waiting there"
+msgid "Waiting in the Store"
+msgstr "Esperando en el Almacén"
 
 # needs-native-review: the agenda library on /sessions, 26 Nov 2026
 #: client/src/components/sessions/libraryCopy.ts
@@ -65760,6 +65999,12 @@ msgstr "Grabación {0}"
 msgctxt "review inbox: section"
 msgid "Tensions raised with your role"
 msgstr "Tensiones planteadas a su rol"
+
+# needs-native-review: the stage floor shown, 30 Nov 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, a holder below the group's stage floor"
+msgid "below the floor"
+msgstr "por debajo del mínimo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/DecisionOutcome.tsx
@@ -66677,6 +66922,12 @@ msgstr "Términos"
 msgctxt "greenhouse leaf history, a config change"
 msgid "Its settings changed"
 msgstr ""
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button"
+msgid "Cancel"
+msgstr "Cancelar"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -68462,6 +68713,12 @@ msgctxt "AsksPanel, button"
 msgid "Done"
 msgstr "Listo"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: who may see a plan"
+msgid "Admins only"
+msgstr "Solo administradores"
+
 # needs-native-review: quest card, the strip for a member holding the quest, 2026-11-27
 #: client/src/pages/QuestDetail.tsx
 msgctxt "quest page: the strip for a member whose work is turned in"
@@ -69252,6 +69509,12 @@ msgstr "Pago y términos"
 msgctxt "founding application review"
 msgid "No start date given"
 msgstr "Sin fecha de inicio"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a lantern: decisions waiting here"
+msgid "{n, plural, one {# decision waits here} other {# decisions wait here}}"
+msgstr "{n, plural, one {# decisión espera aquí} other {# decisiones esperan aquí}}"
 
 # needs-native-review: the garden's band, its switches and its two voices, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
@@ -75818,6 +76081,12 @@ msgctxt "the Tower, automatic, what Turn off does"
 msgid "Turns the journey off. No email of it goes while it is off. Turning it on again starts it afresh for people who arrive from then."
 msgstr "Apaga el recorrido. No sale ningún correo suyo mientras está apagado. Al encenderlo de nuevo empieza otra vez para quienes lleguen desde entonces."
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a lantern: no decision waits here"
+msgid "Nothing waits here"
+msgstr "Nada espera aquí"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/seasonPlans/RoleCarryOn.tsx
 msgid "{filedCount} filed. One action renews every filed role for the next moon."
@@ -78039,6 +78308,12 @@ msgctxt "open proposal decide: fromOutside"
 msgid "Proposed through the village's public page. Adopted, they hold these roles from the season's first day."
 msgstr "Propuesta a través de la página pública de la aldea. Si se adopta, ocupa estos roles desde el primer día de la temporada."
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail troubles: none waits on this person"
+msgid "Nothing waits on you"
+msgstr "Nada te espera"
+
 # needs-native-review: the Admin Garden's look, 27 Nov 2026
 #: client/src/components/admin/garden/Place.tsx
 #~ msgctxt "garden place, its name read aloud"
@@ -78740,6 +79015,12 @@ msgstr "Un consentimiento los paga apenas se registra, y estos todavía no se ha
 msgctxt "full access, the save button"
 msgid "Save"
 msgstr "Guardar"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, the road: what still holds the vote back"
+msgid "{holds, plural, one {# thing still holds the vote back.} other {# things still hold the vote back.}}"
+msgstr "{holds, plural, one {# cosa aún detiene la votación.} other {# cosas aún detienen la votación.}}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/ForestScene.tsx
@@ -81047,6 +81328,12 @@ msgctxt "SaberraBridgeBoard, h4"
 msgid "Sera tools"
 msgstr "Herramientas de Sera"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: the lede"
+msgid "The village's own planning documents. Each link opens in a new tab and is shown only to the people chosen for it. The figures stay in the documents."
+msgstr "Los documentos de planificación propios de la aldea. Cada enlace se abre en una pestaña nueva y solo lo ven las personas elegidas para él. Las cifras se quedan en los documentos."
+
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library word card, heading, brief"
@@ -82287,6 +82574,12 @@ msgctxt "Admin, title"
 msgid "Numbers"
 msgstr "Números"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a button after a failed read"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: commitment heading"
 msgid "Commitment and pay"
@@ -83331,6 +83624,12 @@ msgstr "Editar y enviar de nuevo"
 msgctxt "Agents section, where your connectors are managed"
 msgid "End or make one in Your agent, on your profile settings."
 msgstr ""
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: after Undo"
+msgid "Put back as it was."
+msgstr "Se dejó como estaba."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Modules.tsx
@@ -84528,6 +84827,12 @@ msgstr "{0} hoy, {1} esta semana, {2} después{3}"
 msgctxt "roles page, roles after the founding team"
 msgid "Hear first about new opportunities:"
 msgstr "Entérese primero de nuevas oportunidades:"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a door"
+msgid "The board's working documents"
+msgstr "Los documentos de trabajo de la junta"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/VoteWidget.tsx
@@ -85940,6 +86245,12 @@ msgstr "Imprimir este mes"
 msgctxt "connector setup panel, copy the address"
 msgid "Copy the address"
 msgstr "Copiar la dirección"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Fire's lantern, decisions waiting there"
+msgid "Waiting at the Fire"
+msgstr "Esperando en el Fuego"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/SuggestDial.tsx
@@ -88936,6 +89247,12 @@ msgctxt "the Spring, Now: the failures report is not current"
 msgid "The failures report has not run on this server yet."
 msgstr ""
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a field"
+msgid "Title"
+msgstr "Título"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync"
@@ -89781,6 +90098,12 @@ msgstr "Cinco marcos para cada bloque: sentirlo, ver lo que la aldea ya hace, ap
 msgctxt "role measures, season picker"
 msgid "Season"
 msgstr "Temporada"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: an empty list, for someone who may add"
+msgid "No plan is linked yet. Add the first one with its title and link."
+msgstr "Todavía no hay ningún plan enlazado. Agrega el primero con su título y su enlace."
 
 # needs-native-review: the applicant flow's dials, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
@@ -91966,6 +92289,12 @@ msgctxt "the Spring, Now: a fact's name"
 msgid "The release"
 msgstr ""
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Greenhouse's lantern, decisions waiting there"
+msgid "Waiting in the Greenhouse"
+msgstr "Esperando en el Invernadero"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/comms/GatheringEmailSettings.tsx
 msgctxt "GatheringEmailSettings, span"
@@ -92962,6 +93291,12 @@ msgstr "El Escritorio"
 msgctxt "ModuleConfigPanels, save bar"
 msgid "the call automation settings"
 msgstr "los ajustes de automatización de llamadas"
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a tile: when its number was read"
+msgid "Read at {at}"
+msgstr "Leído a las {at}"
 
 # needs-native-review: player card role proposal, 26 Nov 2026
 #: client/src/components/playerCard/playerCardProposalMessages.ts
@@ -94950,6 +95285,12 @@ msgctxt "role application: check"
 msgid "Say your aim for this role."
 msgstr "Diga su objetivo para este rol."
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a lantern: a floor, a queue here did not load"
+msgid "{n, plural, one {At least # decision waits here} other {At least # decisions wait here}}"
+msgstr "{n, plural, one {Al menos # decisión espera aquí} other {Al menos # decisiones esperan aquí}}"
+
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, proposal path"
@@ -96043,6 +96384,12 @@ msgctxt "SaberraBridgeBoard, title"
 msgid "Needs Owner"
 msgstr "Necesita responsable"
 
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, a vital: the Gate's lantern, decisions waiting there"
+msgid "Waiting at the Gate"
+msgstr "Esperando en el Portal"
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page, the open roles' eyebrow"
@@ -96661,6 +97008,12 @@ msgstr "La incubadora"
 msgctxt "the Tower, the test step"
 msgid "The test is sent from the line at the top of this page."
 msgstr "La prueba se envía desde la línea de arriba de esta página."
+
+# needs-native-review: the Sun Watchtower holds every total, 2026-11-30
+#: client/src/components/admin/watchtower/VitalsView.tsx
+msgctxt "the Sun Watchtower, mail troubles: how many wait on this person"
+msgid "{n, plural, one {# waits on you} other {# wait on you}}"
+msgstr "{n, plural, one {# te espera} other {# te esperan}}"
 
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgid "Follow where your proposal is"
@@ -97450,9 +97803,9 @@ msgstr "Dónde encontrar el próximo convivio"
 
 # needs-native-review: the Sun Watchtower, the page's lede, 29 Nov 2026
 #: client/src/components/admin/watchtower/VitalsView.tsx
-msgctxt "the Sun Watchtower, the page's lede"
-msgid "Each one is read fresh from its own building. Press one to go there and dig in."
-msgstr "Cada uno se lee al momento en su propio edificio. Pulse uno para ir allí y ver más a fondo."
+#~ msgctxt "the Sun Watchtower, the page's lede"
+#~ msgid "Each one is read fresh from its own building. Press one to go there and dig in."
+#~ msgstr "Cada uno se lee al momento en su propio edificio. Pulse uno para ir allí y ver más a fondo."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -99159,6 +99512,12 @@ msgctxt "Mail settings, test button busy"
 msgid "Sending..."
 msgstr "Enviando..."
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: an empty list"
+msgid "No plan is linked for you yet."
+msgstr "Todavía no hay ningún plan enlazado para ti."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: reissuedEmailed"
@@ -99428,6 +99787,12 @@ msgstr "Nota"
 msgctxt "role terms: a settings check"
 msgid "That is not a preset's id."
 msgstr "Ese no es el identificador de un ajuste predefinido."
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: who may see a plan"
+msgid "Everyone the Store opens for"
+msgstr "Todas las personas para quienes se abre el Almacén"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
@@ -102227,6 +102592,12 @@ msgctxt "admin protocols editor"
 msgid "Up"
 msgstr "Subir"
 
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a field"
+msgid "Link, starting https://"
+msgstr "Enlace, que empiece con https://"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the middle shelf's heading, with its count"
 msgid "{n} routes that can move value, left as they are"
@@ -102372,6 +102743,12 @@ msgstr "Ajustes de la aldea"
 msgctxt "YourAgentPanel, aria-label"
 msgid "Provider"
 msgstr "Proveedor"
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a heading for doors to related pages"
+msgid "Beside these"
+msgstr "Junto a estos"
 
 # needs-native-review: the approval inbox, when an undecided proposal lapses, 27 Nov 2026
 #. placeholder {0}: day(c.expiresAt)
@@ -110571,6 +110948,12 @@ msgstr "De agentes"
 msgctxt "greenhouse propose, the slip"
 msgid "No value moves. Value now: {shown}."
 msgstr ""
+
+# needs-native-review: the Store's capital plans, 2026-11-30
+#: client/src/components/admin/store/CapitalPlansView.tsx
+msgctxt "the Store, Capital plans: a door"
+msgid "The village's economics"
+msgstr "La economía de la aldea"
 
 #. placeholder {0}: offer.theirCommitment
 #: client/src/components/openProposal/TermsWeOffer.tsx

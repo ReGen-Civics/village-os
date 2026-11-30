@@ -66,6 +66,8 @@ export type Player = {
   stageComputed: string;
   /** The operations report email (server/lib/notify.ts `opsEmail`), set on the card for admins and founders. */
   opsEmail?: "daily" | "off";
+  /** Power groups they hold below the stage the group asks for (shared/stageFloor.ts). A read: nothing is taken away. */
+  belowFloor?: Array<{ roleId: string; roleName: string; minStage: string; stage: string; viaOrgRoleId: string | null }>;
 };
 
 /** Keyed by the union, so a fourth access level cannot render an empty pill. */
@@ -471,6 +473,17 @@ export function PlayerCard({
             {at >= 0 && <LadderDots stages={stages} at={at} floor={floor} />}
           </div>
           <p className="mt-2 text-xs text-gray-600">{howReached(stages, p)}</p>
+          {(p.belowFloor ?? []).map((b) => {
+            const group = b.roleName;
+            const stage = stages.find((s) => s.id === b.minStage)?.name ?? b.minStage;
+            return (
+              <p key={b.roleId} className="mt-1 text-xs text-amber-800" data-below-floor={b.roleId}>
+                {b.viaOrgRoleId
+                  ? t({ message: `Holds ${group} through an org chart role, below the ${stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or end that role.`, context: "PlayerCard, a power group held below its stage floor through an org chart role" })
+                  : t({ message: `Holds ${group} below the ${stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or take them out of the group.`, context: "PlayerCard, a power group held below its stage floor" })}
+              </p>
+            );
+          })}
           {detail?.stageSet && (
             <p className="mt-1 text-xs text-gray-500">
               <Trans context="PlayerCard, p">Stage last set{detail.stageSet.by ? ` by ${detail.stageSet.by}` : ""} on {shortDate(detail.stageSet.at)}.
