@@ -81,8 +81,17 @@ describe("Pull a card", () => {
     // Let the day's doors answer before the draw, so the counts ride with it.
     await waitFor(() => expect(gameFetch).toHaveBeenCalledWith("/api/governance/waiting-on-me"));
     await new Promise((r) => setTimeout(r, 0));
+    // Where focus is at the very moment the reading lands, before anything else runs: on the day's focus already.
+    // Read a task later, a passive effect's focus passed here on a quiet machine and failed on a loaded runner.
+    const atLanding: string[] = [];
+    const landing = new MutationObserver(() => {
+      if (!atLanding.length && document.querySelector("[data-today-card-focus]")) atLanding.push(String(document.activeElement?.textContent ?? ""));
+    });
+    landing.observe(document.body, { childList: true, subtree: true });
     fireEvent.click(screen.getAllByRole("button", { name: "Draw today's card" }).at(-1)!);
     expect(await screen.findByText("What keeps you well")).toBeTruthy();
+    landing.disconnect();
+    expect(atLanding, "focus is on the day's focus the moment the reading appears").toEqual(["Today's focus"]);
     const post = gameFetch.mock.calls.find(([u, i]) => u === "/api/me/today-card" && i?.method === "POST")!;
     const sent = JSON.parse(String(post[1].body));
     expect(sent.date).toBe(localDate());

@@ -1,0 +1,266 @@
+# Spanish for the Gate's own words, "proposal" everywhere (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, what declining does"
+msgid "Ends the proposal with a short, kind no and other ways to take part."
+msgstr "Cierra la propuesta con un no breve y amable, y otras formas de participar."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, the title"
+msgid "Everyone proposing"
+msgstr "Todas las personas que proponen"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, a list's name"
+msgid "Proposals that name no role"
+msgstr "Propuestas sin rol indicado"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the first page's lede"
+msgid "Everyone proposing for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs."
+msgstr "Todas las personas que proponen a un rol, por rol y por etapa, en el orden en que llegaron. Aquí ningún programa califica, clasifica ni cuenta a nadie; las evaluaciones son de las personas."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story"
+msgid "The proposal was withdrawn."
+msgstr "La propuesta fue retirada."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "open proposal: the kicker above why and what they would do"
+msgid "Why they propose"
+msgstr "Por qué lo propone"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, members did not load"
+msgid "Proposals from members did not load, so the total leaves them out."
+msgstr "Las propuestas de miembros no se cargaron, así que el total no las incluye."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the desk did not load"
+msgid "The list of people proposing did not load. Try again."
+msgstr "La lista de quienes proponen no cargó. Intente de nuevo."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story"
+msgid "{by} put the proposal to the village vote."
+msgstr "{by} llevó la propuesta a la votación de la aldea."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, an address that names no application"
+msgid "This address names no proposal. Go back to Coming in and open one."
+msgstr "Esta dirección no nombra ninguna propuesta. Vuelva a Quienes llegan y abra una."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "open proposal decide: pending"
+msgid "That address already has a proposal waiting for one of these roles. Decide that one on its page first."
+msgstr "Esa dirección ya tiene una propuesta pendiente para uno de estos roles. Decida esa primero, en su página."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story"
+msgid "The proposal was declined."
+msgstr "La propuesta fue declinada."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: referencesPrivate"
+msgid "Personal details of people who never signed up. Only the people who hold this proposal's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the proposal."
+msgstr "Datos personales de personas que nunca se registraron. Solo los leen quienes tienen las conversaciones de esta propuesta, quienes asignan roles y la persona a cargo de cada referencia. Ninguna IA los lee. Se borran con la propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, nothing waits on this reader"
+msgid "Nothing waits on you right now. The oldest proposal is {oldFirst}'s, and it waits on {oldWho}."
+msgstr "Nada espera su respuesta ahora. La propuesta más antigua es la de {oldFirst} y espera a {oldWho}."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "where your proposal is"
+msgstr "dónde está su propuesta"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: decided"
+msgid "This proposal has been decided."
+msgstr "Esta propuesta ya se decidió."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, members applying with no role named"
+msgid "Members proposing, no role named"
+msgstr "Miembros que proponen, sin rol indicado"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: listHeading"
+msgid "Proposals by stage"
+msgstr "Propuestas por etapa"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: notFound"
+msgid "That proposal is not here."
+msgstr "Esa propuesta no está aquí."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, a card's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "open proposal decide: review.none"
+msgid "This proposal has no review step, so there is nothing to invite to."
+msgstr "Esta propuesta no tiene paso de revisión, así que no hay nada a qué invitar."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story, open the application, one press"
+msgid "Open the proposal"
+msgstr "Abrir la propuesta"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, members applying for a role"
+msgid "Members proposing for a role"
+msgstr "Miembros que proponen a un rol"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, a move that failed"
+msgid "That did not go through, and nothing was sent to {first}. Try again, or open the proposal."
+msgstr "No se pudo hacer, y no se le envió nada a {first}. Intenta de nuevo o abre la propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "you proposed again"
+msgstr "volvió a proponer"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the card's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, a member's application not drawn here yet"
+msgid "A member's proposal opens on its own page for now. <0>Open it</0>"
+msgstr "La propuesta de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: referencesNeedShortlist"
+msgid "Shortlist the proposal before asking for references."
+msgstr "Preseleccione la propuesta antes de pedir referencias."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
+msgid "The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' proposals."
+msgstr "La lista completa de quienes proponen desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol {role}, el que da la bienvenida. Usted ve lo que espera su respuesta y las propuestas de miembros."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "open proposal decide: review.noConversations"
+msgid "This role names no conversations, so an invitation takes the proposal straight to the circle's decision."
+msgstr "Este rol no nombra conversaciones, así que una invitación lleva la propuesta directo a la decisión del círculo."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: listEmpty"
+msgid "No proposal is waiting."
+msgstr "No hay ninguna propuesta esperando."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, a band's members' applications"
+msgid "Members proposing"
+msgstr "Miembros que proponen"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the desk is not this reader's to read"
+msgid "The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' proposals."
+msgstr "La lista completa de quienes proponen desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol que da la bienvenida. Usted ve lo que espera su respuesta y las propuestas de miembros."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "open proposal decide: review.done"
+msgid "Our review of this proposal is already answered."
+msgstr "Nuestra revisión de esta propuesta ya tiene respuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: finalAtReferences"
+msgid "The final conversation comes once References and proposal is done: the proposal shortlisted, its conversations written up, and each reference given and followed up."
+msgstr "La conversación final llega cuando Referencias y propuesta está completa: la propuesta preseleccionada, sus conversaciones escritas y cada referencia entregada y contactada."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, one application's path"
+msgid "One proposal"
+msgstr "Una propuesta"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, a chip's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, refused"
+msgid "The board of everyone proposing is for the people who welcome newcomers, the admins and the founders. An agent account reads no proposal, whatever its title. Anything waiting on you is under Coming in."
+msgstr "El tablero de todas las personas que proponen es para quienes dan la bienvenida a las personas nuevas, las personas administradoras y fundadoras. Una cuenta de agente no lee ninguna propuesta, tenga el título que tenga. Lo que espera de ti está en Quienes llegan."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the members' applications did not load"
+msgid "Proposals from members did not load."
+msgstr "Las propuestas de miembros no cargaron."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, nobody is applying"
+msgid "Nobody is proposing right now."
+msgstr "Por ahora nadie está proponiendo."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+msgid "What comes next is with this proposal's own team."
+msgstr "Lo que sigue está en manos del equipo de esta propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: shortlistDone"
+msgid "This proposal already has a shortlist answer."
+msgstr "Esta propuesta ya tiene respuesta de preselección."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: heading"
+msgid "Where this proposal stands"
+msgstr "En qué va esta propuesta"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story, links to the member's own application"
+msgid "{name}, now a member, proposed for roles."
+msgstr "{name}, ya miembro, propuso roles."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: finalTalksFirst"
+msgid "Write up the conversations before it first. Then move the proposal to the final conversation."
+msgstr "Primero escriba las conversaciones anteriores. Después pase la propuesta a la conversación final."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, what the first reply does"
+msgid "Tells {first} that a person has their proposal. The first reply's clock stops."
+msgstr "Le dice a {first} que una persona tiene su propuesta. El plazo de la primera respuesta se detiene."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate board, open the application from the move panel"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: listIntro"
+msgid "Every open proposal, by stage and then by the day it arrived. Nothing here is ranked."
+msgstr "Cada propuesta abierta, por etapa y luego por el día en que llegó. Aquí nada se clasifica."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: referencesShort"
+msgid "Private to the team, and deleted with the proposal."
+msgstr "Privado para el equipo, y se borra con la propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate, what the not invited letter does"
+msgid "Ends the proposal with a kind no."
+msgstr "Cierra la propuesta con un no amable."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "applicant onboarding: notAllowed"
+msgid "This is for the people who review this proposal."
+msgstr "Esto es para quienes revisan esta propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story"
+msgid "{by} declined the proposal."
+msgstr "{by} declinó la propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+msgctxt "admin gate story"
+msgid "{name} sent a proposal."
+msgstr "{name} envió una propuesta."

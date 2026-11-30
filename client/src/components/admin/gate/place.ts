@@ -23,7 +23,7 @@ export const PLACE: PlaceMeta = {
     // step, with the total and each column's number. The one view that may count applicants (gate/boardModel.ts).
     { key: "board", label: msg({ message: "The board", context: "admin gate, the board of everyone applying" }) },
     { key: "coming-in", label: msg({ message: "Coming in", context: "admin gate, the first page" }) },
-    { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
+    { key: "application", label: msg({ message: "One proposal", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
   subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "admin gate, the plaque's line" }),

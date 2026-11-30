@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.35 (2026-11-30)
+
+### What changed for your village
+
+- **The Gate says "proposal", never "application".** Every line on the Gate and the open-proposal page: "Everyone proposing", "Open the proposal", "Where this proposal stands", "Fern declined the proposal." The server's refusals read the same. "The applicant" still names the person.
+- **Letters name a role, never a person.** A check-in letter to a visitor on a path says which role will write to them (the role the village names to welcome people), or "someone from our team" when the contact holds no role.
+- **Today's card** moves the reader's focus to the day's focus in the same moment the reading appears.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.34 is safe.
+
+---
+
 ## 1.4.34 (2026-11-30)
 
 ### What changed for your village

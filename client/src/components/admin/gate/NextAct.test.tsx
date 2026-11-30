@@ -48,7 +48,7 @@ describe("the Next act panel", () => {
     await screen.findByRole("heading", { name: "Send the first reply" });
     const tells = container.querySelector("[data-kit-tells]")!.textContent ?? "";
     expect(tells).toContain("What this does");
-    expect(tells).toContain("Tells Maya that a person has their application.");
+    expect(tells).toContain("Tells Maya that a person has their proposal.");
     expect(tells).toContain("Who is told");
     expect(tells).toContain("Maya, by email: “We've picked up your proposal”");
     expect(screen.getByRole("link", { name: "Go to the act below" }).getAttribute("href")).toBe("#walkthrough");
@@ -113,7 +113,7 @@ describe("the Next act panel", () => {
     delete answers["applications/op-p1/walkthrough"];
     const { container } = render(<NextAct appId="op-p1" version={0} />);
     await waitFor(() => expect(container.querySelector("[data-gate-next-act=not-yours]")).toBeTruthy());
-    expect(container.textContent).toContain("What comes next is with this application's own team.");
+    expect(container.textContent).toContain("What comes next is with this proposal's own team.");
     expect(container.textContent).not.toContain("did not load");
     expect(container.querySelector("[role=alert]")).toBeNull();
   });
