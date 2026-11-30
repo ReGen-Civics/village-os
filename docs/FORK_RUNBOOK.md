@@ -2296,3 +2296,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## The booking calendar's deliveries (2026-11-30)
 
 - No env var, no migration. One new secrets-store slot, `calendar_booking_webhook_secret`, typed under Admin, Integrations ("Booking calendar deliveries") and sealed; it has no host-variable fallback. Point the village's booking calendar's webhook at `POST /api/integrations/calendar-bookings` with the same secret. Until it is set the door answers 503 and the calendar retries. docs/CALENDAR_BOOKINGS.md has the payload and the signature.
+
+## The village's own speech server (2026-11-30)
+
+- No env var on the village's server, no migration. Optional, its own service: `ghcr.io/speaches-ai/speaches:0.8.3-cpu` on a public https address with `API_KEY` set, 4 cores, 2 GB, its model downloaded once; then Admin, Integrations, **Voice transcription: which service**, its address and model, and the same key in **Voice transcription, the village's speech server** (slot `voice_transcription_selfhosted_key`, sealed, no host variable). Under **Automatic** it is asked first, and when it has no address or does not answer, the next service writes recordings down. The whole recipe, with the environment and the health check: docs/SELF_HOSTED_SPEECH.md.

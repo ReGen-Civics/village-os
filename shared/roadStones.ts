@@ -202,6 +202,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "founder-emails": "connect",
   "voice-transcription-key": "connect",
   "voice-transcription-groq-key": "connect",
+  "voice-transcription-selfhosted-key": "connect",
   "turnstile-secret-key": "connect",
   "entrance-pass-token": "connect",
   "calendar-booking-webhook-secret": "connect",
