@@ -669,7 +669,7 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
     const ballot = (await openBallotFor(pool, "role_application", a.body.id))!;
     await h.closers.role_application!.settle(ballot, "failed", "Not this season.", "governance");
     expect((await readApplication(pool, a.body.id))!.status).toBe("not-adopted");
-    expect(h.notices.some((x) => x.userId === "u-ana" && /Not adopted/.test(x.title))).toBe(true);
+    expect(h.notices.some((x) => x.userId === "u-ana" && /Not accepted/.test(x.title))).toBe(true);
   });
 
   // ── The ballot carries seats and aims only ───────────────────────────────

@@ -75,8 +75,9 @@ export const OPEN_STATUSES: readonly ApplicationStatus[] = ["awaiting-holder", "
 export const STATUS_WORDS: Record<ApplicationStatus, string> = {
   "awaiting-holder": "Waiting for a role holder",
   voting: "The village is voting",
-  adopted: "Adopted",
-  "not-adopted": "Not adopted",
+  // "Accepted" (the lead, 30 Nov 2026: "proposal" everywhere, and the act is "Accept the proposal").
+  adopted: "Accepted",
+  "not-adopted": "Not accepted",
   withdrawn: "Withdrawn",
   "held-full": "Held, the role is full",
 };
@@ -530,9 +531,9 @@ export function applicationNoticeTitle(kind: "opened" | "waiting" | "adopted" | 
     case "waiting":
       return `An application waits for a role holder: ${seats}`;
     case "adopted":
-      return `Adopted: your application for ${seats}`;
+      return `Accepted: your proposal for ${seats}`;
     case "not-adopted":
-      return `Not adopted: your application for ${seats}`;
+      return `Not accepted: your proposal for ${seats}`;
     case "held-full":
       return `Held, a role is full: your application for ${seats}`;
   }
