@@ -8,7 +8,8 @@
  *
  *   - "At least" while a queue did not load: the number is then a floor, and the line says how many are unknown.
  *   - Blocked rows are said beside the count, never inside it.
- *   - Applications are named as listed and not counted. No number here is about a person.
+ *   - Applications are named as listed and not counted. No number here is about a person. When some of them, or none,
+ *     wait on this reader (an admin with no seat reads the desk and is waited on by none of it), the line says so.
  *   - `held` is the review page's own (what the engine held back); Home leaves it out.
  *   - `listsApplications` is off on Home, which lists role applications itself right under the count, from its own
  *     read: saying a second number for them there could disagree with that list.
@@ -19,6 +20,9 @@ import type { InboxCounts } from "./useReviewInbox";
 export default function DecisionsLine({ counts, held = 0, listsApplications = true }: { counts: InboxCounts; held?: number; listsApplications?: boolean }) {
   const { decisions, blocked } = counts;
   const applications = listsApplications ? counts.applications : 0;
+  // Of those, the ones that wait on this reader. An admin with no seat may read the desk and is waited on by none of
+  // it, and the line must not read as if all of it were theirs (QA #7, the lead, 30 Nov 2026). Words only.
+  const yours = Math.min(applications, counts.applicationsYours ?? applications);
   const heldCount = held;
   const unknown = counts.unknown.length;
   return (
@@ -43,10 +47,21 @@ export default function DecisionsLine({ counts, held = 0, listsApplications = tr
           <Plural context="review inbox: header" value={heldCount} one="# held." other="# held." />
         </>
       ) : null}
-      {applications ? (
+      {applications && yours === applications ? (
         <>
           {" "}
           <Plural context="the one count: applications are listed and never counted" value={applications} one="# application is listed, and is not counted." other="# applications are listed, and are not counted." />
+        </>
+      ) : applications && yours === 0 ? (
+        <>
+          {" "}
+          <Plural context="the one count: proposals this reader may read are listed, and none waits on them" value={applications} one="# proposal is listed for you to read; it does not wait on you." other="# proposals are listed for you to read; none waits on you." />
+        </>
+      ) : applications ? (
+        <>
+          {" "}
+          <Plural context="the one count: proposals are listed and never counted, some of them waiting on this reader" value={applications} one="# proposal is listed, and is not counted." other="# proposals are listed, and are not counted." />{" "}
+          <Plural context="the one count: how many of the listed proposals wait on this reader" value={yours} one="# of them waits on you." other="# of them wait on you." />
         </>
       ) : null}
       {unknown ? (

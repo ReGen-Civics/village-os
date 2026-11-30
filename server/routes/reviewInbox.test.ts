@@ -270,7 +270,7 @@ describe("the deciders' read shows each person exactly what their own queues sho
     const r = await get("/api/admin/review/inbox", "greeter");
     // Two forms nobody has answered and one finished Quest are decisions; two applications and a proposal from
     // outside are listed and stay out of the count.
-    expect(r.body.counts).toEqual({ decisions: 3, applications: 3, blocked: 0, unknown: [], waiting: 6 });
+    expect(r.body.counts).toEqual({ decisions: 3, applications: 3, applicationsYours: 3, blocked: 0, unknown: [], waiting: 6 });
     expect(r.body.items.filter((i: any) => i.source === "form").map((i: any) => [i.key, i.summary])).toEqual([["form:s1", "Membership request"], ["form:s2", "Visit"]]);
     // BY DOOR: the same three decisions by the page each is made on (the two forms in Admin, the finished Quest on
     // /review), for a number drawn on one door. The applications are on no door's count.
@@ -280,7 +280,7 @@ describe("the deciders' read shows each person exactly what their own queues sho
     // The applications are still listed, in arrival order, each on its own row.
     expect(r.body.items.filter((i: any) => i.source === "application" || i.source === "open").map((i: any) => i.key)).toEqual(["open:o1", "application:a1", "application:a2"]);
     // Blocked rows are beside the count, not in it; a queue that did not load makes it a floor that names the queue.
-    expect((await get("/api/admin/review/inbox", "teller")).body.counts).toEqual({ decisions: 3, applications: 0, blocked: 1, unknown: ["sera"], waiting: 4 });
+    expect((await get("/api/admin/review/inbox", "teller")).body.counts).toEqual({ decisions: 3, applications: 0, applicationsYours: 0, blocked: 1, unknown: ["sera"], waiting: 4 });
     const moderator = (await get("/api/admin/review/inbox", "moderator")).body;
     expect(moderator.counts).toMatchObject({ decisions: 25, unknown: ["intake", "quest"] });
     // 23 finished Quests and Sera's one row are decided on /review; the approval on /governance/work. Ten claim rows

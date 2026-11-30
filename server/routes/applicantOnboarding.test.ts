@@ -238,6 +238,35 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(409);
     });
 
+    it("A NO MAY BE REOPENED (the lead, 30 Nov 2026): by a holder, recorded, and the next answer stands", async () => {
+      const id = await confirmed("reopen@example.test");
+      const reopen = (as: string) => call("POST", `${app(id)}/shortlist/reopen`, {}, as);
+      // Nothing to reopen before a no.
+      expect((await reopen(FOUNDER.id)).status).toBe(409);
+      expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(200);
+      expect((await walk(id, FOUNDER.id)).body.walkthrough.you.mayReopenShortlist).toBe(true);
+      // Only those who may answer the shortlist.
+      expect((await reopen(OUTSIDER.id)).status).toBe(403);
+      expect((await reopen(HR.id)).status).toBe(403);
+      expect((await reopen(FOUNDER.id)).status).toBe(200);
+      const w = (await walk(id, FOUNDER.id)).body.walkthrough;
+      // The decline is no longer the next act; the shortlist may be answered again (this fixture had no first reply yet).
+      expect(w.track.primary).not.toBe("decide");
+      expect(w.you).toMatchObject({ mayShortlist: true, mayReopenShortlist: false });
+      // The next answer stands, once.
+      expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+      expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(409);
+      expect((await reopen(FOUNDER.id)).status).toBe(409);
+      expect((await walk(id, FOUNDER.id)).body.walkthrough.track.primary).not.toBe("decide");
+      expect(await q("SELECT kind, subject, actor_user_id FROM application_steps WHERE application_ref = ? AND kind IN ('shortlist', 'reopened') ORDER BY id", [id])).toEqual([
+        { kind: "shortlist", subject: "", actor_user_id: FOUNDER.id },
+        { kind: "reopened", subject: "1", actor_user_id: FOUNDER.id },
+        { kind: "shortlist", subject: "again-1", actor_user_id: FOUNDER.id },
+      ]);
+      // Nothing was sent to the applicant by the reopening.
+      expect(state.sent.filter((m) => m.idempotencyKey.includes(id) && /reopen/.test(m.idempotencyKey))).toEqual([]);
+    });
+
     it("a no records the answer and declines nobody by itself", async () => {
       const id = await confirmed("notshort@example.test");
       expect((await call("POST", `${app(id)}/shortlist`, { answer: "no" }, FOUNDER.id)).status).toBe(200);

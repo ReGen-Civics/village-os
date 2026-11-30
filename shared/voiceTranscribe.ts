@@ -98,13 +98,17 @@ export const TRANSCRIBE_WORDS = {
  * under Admin, Integrations; keys stay in the secrets plane, sealed and
  * write-only (server/lib/voiceTranscription.ts names each provider's address).
  *
- *   auto    the first that is ready: Groq (a free tier, key needed), then
- *           OpenAI (paid, key needed), then this server's own Whisper (no key,
- *           no cost per use, slower). If one fails, the next is tried.
+ *   auto    the first that is ready: the village's own speech server when its
+ *           address is set (free, the lead's choice of 30 Nov 2026), then Groq
+ *           (a free tier, key needed), then OpenAI (paid, key needed), then
+ *           this server's own Whisper (no key, no cost per use, slower). If one
+ *           fails, the next is tried.
+ *   selfhosted   the village's own speech server, then this server's Whisper
+ *           when the address is empty or the server cannot be reached.
  *   groq | openai | local   only that one.
  *   off     none: nothing is sent anywhere, and the page draws no AI line.
  */
-export const TRANSCRIPTION_PROVIDER_IDS = ["groq", "openai", "local"] as const;
+export const TRANSCRIPTION_PROVIDER_IDS = ["selfhosted", "groq", "openai", "local"] as const;
 export type TranscriptionProviderId = (typeof TRANSCRIPTION_PROVIDER_IDS)[number];
 export const TRANSCRIPTION_CHOICES = ["auto", ...TRANSCRIPTION_PROVIDER_IDS, "off"] as const;
 export type TranscriptionChoice = (typeof TRANSCRIPTION_CHOICES)[number];
@@ -124,11 +128,75 @@ export interface TranscriptionProviderStatus {
   ready: boolean;
 }
 
+/*
+ * THE VILLAGE'S OWN SPEECH SERVER (the lead, 30 Nov 2026: "a. sounds great! Let's do this!": self-hosted, free and
+ * faster). Any OpenAI-compatible transcription server (faster-whisper behind speaches, for one; docs/SELF_HOSTED_SPEECH.md)
+ * run as its own service. An admin types its address and model under Integrations; its key, when it has one, is a
+ * sealed slot like every other. The address is dialled through the same guard as every outbound call
+ * (server/lib/toolcheck.ts): https, and a public address only.
+ */
+export const SELF_HOSTED_DEFAULT_MODEL = "Systran/faster-whisper-small";
+export const SELF_HOSTED_URL_MAX = 300;
+export const SELF_HOSTED_MODEL_MAX = 120;
+
+/** What the probe found at the address: answering, refusing the key, or not reached. */
+export type SelfHostedReach = "ok" | "refused" | "unreachable";
+
+export interface SelfHostedSettings {
+  /** The base address as typed and cleaned, "" when none is set. */
+  url: string;
+  model: string;
+  /** Whether a key is set in its slot (the key itself is never sent to a page). */
+  keySet: boolean;
+  /** What the probe found just now; null when no address is set. */
+  reach: SelfHostedReach | null;
+}
+
+/** The refusals an address can meet, in the admin's words. */
+export const SELF_HOSTED_WORDS = {
+  notHttps: "The address must start with https://.",
+  notAddress: "That is not a web address. Type the server's address, such as https://speech.example.org.",
+  tooLong: "That address is too long.",
+  withSecret: "Leave the key out of the address: it goes in its own card below, sealed.",
+  badModel: "The model is a name such as Systran/faster-whisper-small, with letters, numbers, dots, dashes and slashes only.",
+} as const;
+
+/**
+ * The base address an admin typed, cleaned: https only, no user, password, query or fragment, no trailing slash and
+ * no trailing /v1 (the endpoint is added after). "" clears it. Never throws.
+ */
+export function selfHostedUrlOf(raw: unknown): { ok: true; url: string } | { ok: false; error: string } {
+  const typed = typeof raw === "string" ? raw.trim() : "";
+  if (!typed) return { ok: true, url: "" };
+  if (typed.length > SELF_HOSTED_URL_MAX) return { ok: false, error: SELF_HOSTED_WORDS.tooLong };
+  let u: URL;
+  try {
+    u = new URL(typed);
+  } catch {
+    return { ok: false, error: SELF_HOSTED_WORDS.notAddress };
+  }
+  if (u.protocol !== "https:") return { ok: false, error: SELF_HOSTED_WORDS.notHttps };
+  if (u.username || u.password || u.search || u.hash) return { ok: false, error: SELF_HOSTED_WORDS.withSecret };
+  if (!u.hostname) return { ok: false, error: SELF_HOSTED_WORDS.notAddress };
+  const pathPart = u.pathname.replace(/\/+$/, "").replace(/\/v1$/, "");
+  return { ok: true, url: `${u.protocol}//${u.host}${pathPart}` };
+}
+
+/** The model name, or the default for an empty one. */
+export function selfHostedModelOf(raw: unknown): { ok: true; model: string } | { ok: false; error: string } {
+  const typed = typeof raw === "string" ? raw.trim() : "";
+  if (!typed) return { ok: true, model: SELF_HOSTED_DEFAULT_MODEL };
+  if (typed.length > SELF_HOSTED_MODEL_MAX || !/^[A-Za-z0-9._/-]+$/.test(typed)) return { ok: false, error: SELF_HOSTED_WORDS.badModel };
+  return { ok: true, model: typed };
+}
+
 export interface TranscriptionSettings {
   choice: TranscriptionChoice;
   /** The providers that would be asked, in order, for the choice as it stands. Empty means writing down is off. */
   order: TranscriptionProviderId[];
   providers: TranscriptionProviderStatus[];
+  /** The village's own speech server: its address, model, whether a key is set, and whether it answers now. */
+  selfHosted: SelfHostedSettings;
 }
 
 /*
