@@ -34,6 +34,10 @@ export const APPLICANT_DOOR_PREFIXES = {
   applicationCard: ["/api/governance/role-applications"],
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): an agent account gets none of them.
   gateCards: ["/api/admin/gate-cards"],
+  // Every form a person sends, a signed Love Letter and an investor's interest among them (server/index.ts, mounted once
+  // ahead of every submissions route, server/routes/submissionHandling.ts's included), and who may read the investor page.
+  submissions: ["/api/admin/submissions"],
+  investorAccess: ["/api/admin/investor-access"],
 } as const;
 
 export const APPLICANT_DOOR_WORDS = {

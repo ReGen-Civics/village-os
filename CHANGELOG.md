@@ -40,6 +40,46 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.28 (2026-11-30)
+
+### What changed for your village
+
+- **Every applicant's whole story is on their card.** One press on any Gate card shows everything the platform records about that application, in order and in plain words: submitted, confirmed, each reply and review, conversations opened, booked and written up, references, refinements, the circle's answers, terms, the decision and the invitation, and every letter with whether it was sent, is waiting, or did not go and why. It says who acted and when, who it waits on and for how many days, and opens or decides in one press. It never shows a score, a reason or a note's words, and it answers only to the people who can already open the card. The same story is on the one-application page.
+- **The story keeps what used to be lost:** who decided, each booking (a correction no longer overwrites the first), each new invitation, and a withdraw made from the visitor profile.
+- **Agent accounts are refused at every applicant door,** including the forms desk and the investor keys.
+- **The final conversation can always be written up,** even when a role names no interviewers. When the final conversation is also the first, its letter now goes. When it cannot open yet, the Next act says why.
+- **Asking for references says the letter went only when it did.**
+- **A holder of the onboarding role who is not an admin reaches every page of the Gate,** the board included, from the place itself.
+- **Clearer words for applicants:** a confirm link opened twice says the application may already be in, and a restored draft names everything it never keeps.
+- **Steadier checks:** a lasting test of the admin side of applications, run in the existing CI.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.27 is safe: the new records (who decided, each booking, each new invitation) sit in the existing steps table, and the older release passes over the two new kinds of step.
+
+---
+
+## 1.4.27 (2026-11-30)
+
+### What changed for your village
+
+- **Voice recordings are kept with an application unless the applicant says no.** The box "Keep my voice recordings with my application" now starts checked. Unchecking it first shows what is lost (the people deciding hear nothing, and if the words did not come through the application may arrive empty), with Keep them and Uncheck anyway. Retention is unchanged: recordings go with the application, and at the latest 90 days after the decision.
+- **The line about who writes the words down is true for each path:** the server where the village transcribes, the browser's own engine elsewhere.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.26 is safe.
+
+---
+
 ## 1.4.26 (2026-11-30)
 
 ### What changed for your village

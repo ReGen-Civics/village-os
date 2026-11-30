@@ -24,7 +24,7 @@ type StaticKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T
 /** The voice lines an applicant reads, by their key in VOICE_WORDS. */
 export type VoiceKey = Extract<
   StaticKeys<typeof VOICE_WORDS>,
-  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing"
+  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing" | "heardHintServer" | "keepWarn" | "keepThem" | "uncheckAnyway"
 >;
 
 const VOICE: Record<VoiceKey, MessageDescriptor> = {
@@ -40,6 +40,10 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   consent: msg({ message: "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them.", context: "voice invite" }),
   kept: msg({ message: "Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.", context: "voice invite" }),
   notKept: msg({ message: "Without the tick, your recordings are not sent. They stay on this page until you close it.", context: "voice invite" }),
+  heardHintServer: msg({ message: "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong.", context: "voice invite" }),
+  keepWarn: msg({ message: "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty.", context: "voice invite, before the keep tick comes off" }),
+  keepThem: msg({ message: "Keep them", context: "voice invite, before the keep tick comes off" }),
+  uncheckAnyway: msg({ message: "Uncheck anyway", context: "voice invite, before the keep tick comes off" }),
   clipRecord: msg({ message: "Record this answer", context: "voice clip beside an answer" }),
   clipStop: msg({ message: "Stop", context: "voice clip beside an answer" }),
   clipAnother: msg({ message: "Record another clip", context: "voice clip beside an answer" }),
@@ -94,7 +98,7 @@ const PROBLEMS: ReadonlyArray<readonly [string, MessageDescriptor]> = [
   [OPEN_WORDS.needWhy, msg({ message: "Say why you, and why now.", context: "founding application refusal" })],
   [OPEN_WORDS.needAim, msg({ message: "Say your aim in this role, in a line.", context: "founding application refusal" })],
   [OPEN_WORDS.notSent, msg({ message: "We couldn't send the confirmation email just now. Try again later.", context: "founding application refusal" })],
-  [OPEN_WORDS.confirmGone, msg({ message: "That link has run out or was already used. Send your application again, and open the new link within 48 hours.", context: "founding application refusal" })],
+  [OPEN_WORDS.confirmGone, msg({ message: "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within 48 hours.", context: "founding application refusal" })],
   [OPEN_WORDS.tooMany, msg({ message: "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection.", context: "founding application refusal" })],
   [OPEN_WORDS.tooManyTries, msg({ message: "That's a lot of tries from this connection in a short while. Please wait about an hour and try again.", context: "founding application refusal" })],
   [OPEN_WORDS.tooManyForAddress, msg({ message: "This email address already has three proposals waiting today. Check your inbox for the confirmation links, or try again tomorrow.", context: "founding application refusal" })],

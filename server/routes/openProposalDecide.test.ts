@@ -1148,6 +1148,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(linkOf(again.body)).not.toBe(linkOf(first.body));
       expect((await door.resolve(inviteToken(linkOf(first.body)))).ok).toBe(false);
       expect(await door.resolve(inviteToken(linkOf(again.body)))).toMatchObject({ ok: true, id: openInviteId(id) });
+      // The new invitation is kept in the applicant's story, with who made it (the row keeps only the latest maker).
+      expect(await q("SELECT subject, actor_user_id FROM application_steps WHERE application_ref = ? AND kind = 'reissued'", [id])).toEqual([{ subject: "1", actor_user_id: FOUNDER.id }]);
       // Somebody without the power cannot.
       expect((await call("POST", `/api/governance/open-proposals/${id}/invitation`, {}, ANA.id)).status).toBe(403);
       // Used: there is nothing to replace.

@@ -28,6 +28,7 @@
  * EMAIL. One: the team's alert for a new answer, to the investor inbox, which is the alert every
  * investor form already sends (`/api/forms/submit`). Nothing is sent to the person who asked.
  */
+import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express, Request } from "express";
 import type { Pool } from "mysql2/promise";
 import { cleanLink, cleanWhatsapp, LINK_MAX } from "../../shared/entrance";
@@ -94,6 +95,8 @@ function holderOfAnswer(row: any): AccessHolder | null {
 const sameHolder = (a: AccessHolder | null, b: AccessHolder) => !!a && accessKeyOf(a) === accessKeyOf(b);
 
 export function register(app: Express, deps: InvestorAccessDeps): InvestorAccess {
+  // The applicant doors' one guard, on this module's own admin prefix, before any route (server/lib/applicantDoorGuard.ts).
+  app.use([...APPLICANT_DOOR_PREFIXES.investorAccess], applicantDoorGuard({ getPool: () => deps.getPool(), authedUser: deps.authedUser }));
   const { guardCapability } = deps;
   const now = deps.now ?? (() => Date.now());
   const pool = () => deps.getPool();

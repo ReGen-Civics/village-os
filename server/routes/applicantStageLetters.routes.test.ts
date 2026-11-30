@@ -343,6 +343,36 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     }
   });
 
+  it("THE FINAL IS THE FIRST (applications drive, 30 Nov 2026): a role with no conversations before the final still sends the final's letter when the team opens it", async () => {
+    // A role that names no conversations: nothing opens at the address, and the final conversation is the first on the
+    // list. Its letter was held back as if it were the first conversation, which the Received letter covers; nothing
+    // else ever told the applicant to book it.
+    const solo = await createOrgRole(pool, { id: "sl-role-solo", name: "Solo Keeper", seats: 3, circleId: "c-sl", aim: "Keep one thing." });
+    const r = await call("POST", "/api/open-proposals", { name: "Sol Field", email: "solo@example.test", locale: "en", roles: [{ roleId: solo, note: "One thing." }], why: "I keep one thing well.", aim: "It stays kept." });
+    expect(r.status, r.text).toBe(200);
+    const mail = state.fresh.find((m) => m.to.email === "solo@example.test")!;
+    const id = mail.idempotencyKey.split(":")[1];
+    expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) })).status).toBe(200);
+    expect(await ivs(id)).toEqual([]);
+    expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+    expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
+    const given = await call("POST", `/api/application-status/${id}/references?token=${statusToken(id)}`, {
+      references: [
+        { name: "Ana Example", email: "ana@example.test", whatsapp: "+506 8888 1234", how: "We kept a farm's books.", ally: "" },
+        { name: "Ben Example", email: "ben@example.test", whatsapp: "+506 8888 1234", how: "He hired me twice.", ally: "" },
+      ],
+    });
+    expect(given.status, given.text).toBe(200);
+    await q("UPDATE application_references SET followed_up_at = NOW(3), notes = ? WHERE application_ref = ?", [FOLLOWUP, id]);
+
+    state.fresh.length = 0;
+    expect((await call("POST", `${app(id)}/final-conversation`, {}, FINAL.id)).status).toBe(200);
+    const [final] = await ivs(id);
+    expect({ position: Number(final.position), isFinal: Number(final.is_final) }).toEqual({ position: 1, isFinal: 1 });
+    expect(stageMails("final_interview").map((m) => m.to.email)).toEqual(["solo@example.test"]);
+    expect(stageMails("final_interview")[0].text).toContain(`Book your final conversation with Visionary: ${LINK.final}`);
+  });
+
   it("the booking button names the role only, and the role's own link wins over a person's", async () => {
     const id = await confirmed("button@example.test");
     const [first] = await ivs(id);
@@ -673,6 +703,14 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     // A member who may not read that conversation is the stranger's 404.
     expect((await call("POST", `${app(id)}/interviews/${first.id}/booked`, { at: inTwoDays.toISOString() }, IB.id)).status).toBe(404);
     expect(new Date((await q("SELECT booked_at FROM application_interviews WHERE id = ?", [first.id]))[0].booked_at).toISOString()).toBe(inTwoDays.toISOString());
+    // Each saying is kept (the lead, 30 Nov 2026: "track every point of interaction"): the applicant twice, then the team's
+    // correction, each its own step with who said it; the row above keeps only the latest.
+    const said = await q("SELECT subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'booked' ORDER BY id", [id]);
+    expect(said.map((r: any) => [r.subject.split(":")[1], r.actor_user_id, JSON.parse(r.detail_json).by, JSON.parse(r.detail_json).at])).toEqual([
+      ["1", null, "applicant", inTwoDays.toISOString()],
+      ["2", null, "applicant", later.toISOString()],
+      ["3", IA.id, "team", inTwoDays.toISOString()],
+    ]);
 
     // Once written up, it is no longer open: nothing more is set.
     await q("UPDATE application_interviews SET state = 'scored' WHERE id = ?", [first.id]);

@@ -24,6 +24,7 @@ import { cleanComment, parseVote, ranksOf, seesVoteTotals, voteChoice, voteValue
 import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
+import { timelineFor } from "../lib/applicantTimeline";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -118,6 +119,23 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     // ONE PERSON, ONE VOTE: the unique key on (application, person) replaces a second vote; "none" removes it.
     await repo.setVote(deps.getPool(), { ref: w.ref, userId: w.userId, vote: voteValue(vote), at: now() });
     res.json({ success: true, vote });
+  });
+
+  /*
+   * ONE APPLICANT'S TIMELINE (the lead, 30 Nov 2026: "track every point of interaction in this process"): the whole
+   * story in order, from what is already recorded (server/lib/applicantTimeline.ts). The card's own readers and nobody
+   * else: no new power, and an agent account is refused by the guard above before this runs. A vote's direction only to
+   * a reader who sees vote totals.
+   */
+  app.get(`${BASE}/:ref/timeline`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    const ref = String(req.params.ref ?? "");
+    if (!kindOfRef(ref)) return res.status(404).json(NOT_HERE);
+    const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
+    const timeline = await timelineFor({ getPool: deps.getPool, nameOf: deps.nameOf }, ref, { withVotes: seesVoteTotals(onTeam) });
+    if (!timeline) return res.status(404).json(NOT_HERE);
+    res.set("Cache-Control", "private, no-store").json({ timeline });
   });
 
   app.get(`${BASE}/:ref/comments`, async (req, res) => {
