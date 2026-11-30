@@ -78,6 +78,8 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
     powerHolders: [FOUNDER.id] as string[],
     sent: [] as OutgoingEmail[],
     answer: { status: "sent", messageId: "m-1" } as PostResult,
+    /** Whether the fake post office has a provider key (QA P4-3: the walkthrough says it before a press). */
+    mailKey: true,
     notices: [] as Array<{ userId: string; type: string; title: string; dedupeKey: string; link?: string | null }>,
   };
 
@@ -128,7 +130,7 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
         return false;
       },
       authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
-      commsPostOffice: { getPool: () => pool },
+      commsPostOffice: { getPool: () => pool, hasApiKey: () => state.mailKey, sender: () => "Test Village <hello@village.example.test>" },
       deploymentOrigin: () => ORIGIN,
       projectName: () => "Test Village",
       escapeHtml,
@@ -313,9 +315,15 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(state.sent.slice(before).filter((m) => m.to.email === "p43-short@example.test")).toEqual([]);
     });
 
-    it("the walkthrough says whether mail can go; this suite's post office cannot say, so it is unknown", async () => {
+    it("the walkthrough says before a press whether mail can go: ready with a key and a sender, not connected without", async () => {
       const id = await confirmed("p43-walk@example.test");
-      expect((await walk(id, FOUNDER.id)).body.mail).toBe("unknown");
+      expect((await walk(id, FOUNDER.id)).body.mail).toBe("ready");
+      state.mailKey = false;
+      try {
+        expect((await walk(id, FOUNDER.id)).body.mail).toBe("not_connected");
+      } finally {
+        state.mailKey = true;
+      }
     });
   });
 
