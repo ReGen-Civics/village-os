@@ -157,6 +157,16 @@ export default function GameRolesTab({ password }: { password: string }) {
 
   const stageName = (id: string) => config?.stages?.find((s) => s.id === id)?.name ?? id;
   const memberName = (id: string) => players.find((p) => p.id === id)?.name ?? "This member";
+  /** The stage floor, as a read (shared/stageFloor.ts, through the roster): nothing here takes a power away. */
+  const belowFloorOf = (roleId: string, userId: string) =>
+    ((players.find((p) => p.id === userId)?.belowFloor ?? []) as Array<{ roleId: string; minStage: string; stage: string; viaOrgRoleId: string | null }>).find((b) => b.roleId === roleId) ?? null;
+  const belowFloorLine = (b: { minStage: string; stage: string; viaOrgRoleId: string | null }) => {
+    const at = stageName(b.stage);
+    const floor = stageName(b.minStage);
+    return b.viaOrgRoleId
+      ? t({ message: `At ${at}, below this group's ${floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides.`, context: "GameRolesTab, why a holder through an org chart role is below the floor" })
+      : t({ message: `At ${at}, below this group's ${floor} floor. Nothing changes by itself: a person decides.`, context: "GameRolesTab, why a holder is below the floor" });
+  };
   // `GET /api/roles` serves a holder by first name; the roster has the whole one, which is who the admin means.
   const holderName = (h: { userId: string; name?: string }) => players.find((p) => p.id === h.userId)?.name ?? h.name ?? "This member";
 
@@ -268,9 +278,17 @@ export default function GameRolesTab({ password }: { password: string }) {
                 {(r.holders ?? []).length === 0 && (
                   <span className="text-xs text-muted-foreground italic"><Trans context="GameRolesTab, span">Vacant, an open call</Trans></span>
                 )}
-                {(r.holders ?? []).map((h: any) => (
-                  <span key={h.userId} className="inline-flex items-center gap-0.5 text-xs bg-gray-100 text-gray-700 pl-2.5 py-1 rounded-full">
+                {(r.holders ?? []).map((h: any) => {
+                  const below = belowFloorOf(r.id, h.userId);
+                  return (
+                  <span
+                    key={h.userId}
+                    className={`inline-flex items-center gap-0.5 text-xs pl-2.5 py-1 rounded-full ${below ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-gray-100 text-gray-700"}`}
+                    data-below-floor={below ? r.id : undefined}
+                    title={below ? belowFloorLine(below) : undefined}
+                  >
                     {holderName(h)}
+                    {below ? <span className="ml-1">{t({ message: "below the floor", context: "GameRolesTab, a holder below the group's stage floor" })}</span> : null}
                     <button
                       type="button"
                       onClick={() => setRemoving({ roleId: r.id, userId: h.userId })}
@@ -281,7 +299,8 @@ export default function GameRolesTab({ password }: { password: string }) {
                       <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full group-hover:bg-gray-300">×</span>
                     </button>
                   </span>
-                ))}
+                  );
+                })}
                 <AppointToRole role={r} players={players} onAppoint={(userId, termEndsOn) => change(r.id, userId, "add", termEndsOn)} />
               </div>
             </div>

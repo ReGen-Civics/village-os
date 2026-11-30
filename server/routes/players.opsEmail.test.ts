@@ -54,6 +54,7 @@ describe.skipIf(!testDbConfigured())("the admin's operations report email switch
       getPool: () => pool as any,
       lapseContext: () => ({}) as any,
       adminGroupsFor: () => [],
+      powerFloors: () => ({ groups: [], holdings: [] }),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
