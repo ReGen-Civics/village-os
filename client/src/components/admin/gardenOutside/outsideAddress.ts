@@ -61,3 +61,12 @@ export function withOutsideTab(tabs: readonly AdminTabEntry[], open: ReturnType<
   if (!open?.found) return tabs;
   return [...tabs, { key: OUTSIDE_TAB, area: "inbox", place: open.found.place, name: open.found.page.label, help: "" }];
 }
+
+/**
+ * Whether Admin draws its own chips above the open page: the connections line and "What is this?" with "Show the tour".
+ * They speak for a tab of Admin. An outside page drawn inside its place has the place's header and its own page, and the
+ * `outside` tab has no help text, so in the garden they would stand between the place header and the page.
+ */
+export function drawsTabChips(inGarden: boolean, outsidePageOpen: boolean): boolean {
+  return !(inGarden && outsidePageOpen);
+}

@@ -8,7 +8,7 @@ import { GARDEN_DIAL_KEPT, oldAdminKey } from "@/components/admin/gardenMount/us
 import { gardenGate, GARDEN_GATE_IMPORTS, GARDEN_OUTSIDE_ADDRESS } from "@shared/gardenOutsideGate";
 import { GARDEN_OUTSIDE_PAGES, outsidePaths } from "@shared/gardenOutsidePages";
 import { ADMIN_TABS } from "@shared/adminTabs";
-import { OUTSIDE_TAB, gardenAddressOf, landingOf, outsideOf, withOutsideTab } from "./outsideAddress";
+import { OUTSIDE_TAB, drawsTabChips, gardenAddressOf, landingOf, outsideOf, withOutsideTab } from "./outsideAddress";
 import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
 
 /** The one gate every gardened page names (client/src/lib/gardenGate.ts). */
@@ -63,5 +63,16 @@ describe("an outside page inside the garden", () => {
     expect(tabs.find((t) => t.key === OUTSIDE_TAB)).toMatchObject({ place: "store", name: "Treasury" });
     expect(withOutsideTab(ADMIN_TABS, null)).toBe(ADMIN_TABS);
     expect(ADMIN_TABS.some((t) => t.key === OUTSIDE_TAB)).toBe(false);
+  });
+});
+
+describe("the chips above an open page", () => {
+  it("are not drawn above an outside page inside its place (the Store's Treasury)", () => {
+    expect(drawsTabChips(true, true)).toBe(false);
+  });
+  it("are drawn everywhere else: every tab in the garden, and every page with the garden off", () => {
+    expect(drawsTabChips(true, false)).toBe(true);
+    expect(drawsTabChips(false, false)).toBe(true);
+    expect(drawsTabChips(false, true)).toBe(true);
   });
 });

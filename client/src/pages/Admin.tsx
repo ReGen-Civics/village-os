@@ -96,7 +96,7 @@ import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/garden
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
-import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
+import { OUTSIDE_TAB, drawsTabChips, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { hallFromReview, hasView, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
@@ -7494,8 +7494,12 @@ export default function Admin() {
       {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
       {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
-      <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
-      <AdminHelp tab={activeTab} />
+      {drawsTabChips(garden, !!outside) && (
+        <>
+          <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
+          <AdminHelp tab={activeTab} />
+        </>
+      )}
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
