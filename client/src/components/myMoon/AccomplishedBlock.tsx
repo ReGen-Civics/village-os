@@ -15,6 +15,7 @@ import { ACCOMPLISHED_WORDS, adjustableLine, type AccomplishedView, type LineAdj
 import type { InvoiceLine } from "@shared/moonRecap";
 import * as api from "./moonApi";
 import { Amount, ERROR, INPUT, LABEL, SMALL_BTN, useRoomView } from "./moonUi";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * `level` is the block title's heading level, one below the heading it sits
@@ -147,7 +148,7 @@ export function ProposeAmount({ invoiceId, lines, init, onDone }: { invoiceId: s
       </label>
       <label className={LABEL}>
         {W.reason}
-        <textarea value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
+        <GrowingTextField value={reason} rows={2} maxLength={500} onChange={(e) => setReason(e.target.value)} className={INPUT} />
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={SMALL_BTN} disabled={!reason.trim() || !figure.trim()} onClick={() => void send(false)}>{W.send}</button>

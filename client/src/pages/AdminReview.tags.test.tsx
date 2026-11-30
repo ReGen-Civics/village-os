@@ -44,6 +44,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the tag filter on a phone (polish after train 148: ten tags filled the first screen)", () => {
+  const TEN = ["form", "invite", "report", "exit", "application", "quest", "claim", "vote", "consent", "letter"];
+
+  it("is ONE row that scrolls sideways from the phone up to `sm`, and wraps only from `sm`, every tag still a button", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (!url.startsWith("/api/admin/review/inbox")) return new Response("{}", { status: 404 });
+      const body = {
+        sections: TEN.map((source) => ({ source, state: "ok", count: 1, atLeast: 1, blocked: 0, more: false })),
+        items: TEN.map((source) => row(source, 1, "/review")),
+        counts: { decisions: 9, applications: 1, blocked: 0, unknown: [], waiting: 10 },
+      };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }));
+    render(<AdminReview />);
+    await screen.findByTestId("row-form:1");
+    const strip = screen.getByTestId("kinds");
+    const buttons = within(strip).getAllByRole("button");
+    expect(buttons).toHaveLength(10);
+    // One row that scrolls: no bare `flex-wrap` (that is what filled the screen), a scrolling overflow, and the wrap only from `sm`.
+    expect(strip.classList.contains("flex-wrap")).toBe(false);
+    expect(strip.classList.contains("overflow-x-auto")).toBe(true);
+    expect(strip.classList.contains("sm:flex-wrap")).toBe(true);
+    // A tag never shrinks or breaks its words, so the row scrolls and no tag is squeezed.
+    for (const b of buttons) {
+      expect(b.classList.contains("shrink-0"), b.getAttribute("data-testid") ?? "").toBe(true);
+      expect(b.classList.contains("whitespace-nowrap"), b.getAttribute("data-testid") ?? "").toBe(true);
+    }
+    // Still pressable, and still says it is pressed.
+    fireEvent.click(screen.getByTestId("tag-vote"));
+    await waitFor(() => expect(screen.getByTestId("tag-vote").getAttribute("aria-pressed")).toBe("true"));
+  });
+});
+
 describe("the tag filter on /admin/review", () => {
   it("every row carries a tag saying where it came from, in plain words", async () => {
     serve();

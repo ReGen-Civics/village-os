@@ -32,6 +32,7 @@ import {
   type AsksPayload,
 } from "@shared/memberAsks";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const CARD = "rounded-2xl border border-border bg-muted px-4 py-3.5 text-foreground";
 const TIERS: AskTier[] = ["blocking", "this-week", "whenever"];
@@ -97,7 +98,7 @@ function AskedRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => v
           <label htmlFor={noteId} className={LABEL}>
             <Trans context="AsksPanel, label">Anything {ask.otherName} should know? (optional)
           </Trans></label>
-          <input id={noteId} className={INPUT} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
+          <MicInput id={noteId} className={INPUT} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void act("not-mine")}>
               <Trans context="AsksPanel, button">Hand it back
@@ -255,7 +256,7 @@ function AskSomeone({ onSent }: { onSent: () => void }) {
           </p>
         ) : (
           <>
-            <input id={`${ids}-who`} className={INPUT} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t({ message: "Type a name", context: "AsksPanel, placeholder" })} autoComplete="off" />
+            <MicInput id={`${ids}-who`} className={INPUT} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t({ message: "Type a name", context: "AsksPanel, placeholder" })} autoComplete="off" />
             {people.length > 0 && (
               <ul className="mt-1 space-y-1" aria-label={t({ message: "Members", context: "AsksPanel, aria-label" })}>
                 {people.map((p) => (
@@ -281,7 +282,7 @@ function AskSomeone({ onSent }: { onSent: () => void }) {
         <label htmlFor={`${ids}-why`} className={LABEL}>
           <Trans context="AsksPanel, label">What you need them to do
         </Trans></label>
-        <input id={`${ids}-why`} className={INPUT} maxLength={WHY_MAX} value={why} onChange={(e) => setWhy(e.target.value)} />
+        <MicInput id={`${ids}-why`} className={INPUT} maxLength={WHY_MAX} value={why} onChange={(e) => setWhy(e.target.value)} />
       </div>
       <div>
         <label htmlFor={`${ids}-due`} className={LABEL}>

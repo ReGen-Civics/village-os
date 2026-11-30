@@ -1,21 +1,19 @@
 /**
- * A sentence box that wraps and grows with what is typed.
+ * A sentence box that wraps and grows with what is typed, with the voice button in its corner.
  *
- * A single-line input cuts a sentence off at the edge of the screen. This
- * stays at least 44px tall, wraps long words, and grows to the text.
+ * A single-line input cuts a sentence off at the edge of the screen. This stays at least 44px tall, wraps long words,
+ * and grows to the text: up to two thirds of the visible screen, or half its dialog, then it scrolls inside itself
+ * (GrowingTextField, the standard: docs/TEXT_BOXES.md). Spoken words go in at the caret.
  */
-import { useEffect, useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
-import MicButton from "@/components/MicButton";
-import { spokenInto } from "@/components/form/MicInput";
+import { useRef, type Ref, type TextareaHTMLAttributes } from "react";
+import { spokenInto } from "@/components/form/spoken";
 import { ClipBar } from "@/components/voice/VoiceClips";
 import { useFieldName } from "@/components/form/fieldName";
 import { useLingui } from "@lingui/react/macro";
 import { LimitSigns } from "@/components/form/LimitSigns";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
-/** The height that shows every line of a border-box textarea: its content's height plus its own borders. */
-export function growHeight(scrollHeight: number, offsetHeight: number, clientHeight: number): number {
-  return scrollHeight + Math.max(0, offsetHeight - clientHeight);
-}
+export { growHeight } from "@/components/form/growRoom";
 
 export default function GrowingField({
   value,
@@ -46,37 +44,22 @@ export default function GrowingField({
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const fieldName = useFieldName(ref);
-  // A box drawn inside a hidden step measures 0: it keeps its rows until it is shown, then fits.
-  const fit = () => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    // The box's own borders on top (applicant QA, 20 Nov 2026): a border-box height of scrollHeight alone was two pixels
-    // short, and the last line's foot was clipped under overflow-hidden.
-    if (el.scrollHeight > 0) el.style.height = `${growHeight(el.scrollHeight, el.offsetHeight, el.clientHeight)}px`;
+  // A ref from the page (VoiceArea hands one down) reaches the box, and this field keeps its own.
+  const theirs = (rest as { ref?: Ref<HTMLTextAreaElement> }).ref;
+  delete (rest as { ref?: unknown }).ref;
+  const joined = (node: HTMLTextAreaElement | null) => {
+    ref.current = node;
+    if (typeof theirs === "function") theirs(node);
+    else if (theirs && typeof theirs === "object") (theirs as { current: HTMLTextAreaElement | null }).current = node;
   };
-  useLayoutEffect(fit, [value]);
-  // Shown, or its width changed: fit again. Only a width change counts, so fitting never feeds itself.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    let width = el.clientWidth;
-    const watch = new ResizeObserver(() => {
-      if (el.clientWidth === width) return;
-      width = el.clientWidth;
-      fit();
-    });
-    watch.observe(el);
-    return () => watch.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const box = (
-    <textarea
-      ref={ref}
+    <GrowingTextField
+      ref={joined}
       rows={minRows}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`min-h-[44px] w-full max-w-full resize-none overflow-hidden whitespace-pre-wrap break-words ${mic ? "pr-12" : ""} ${className}`}
+      mic={mic}
+      className={`min-h-[44px] w-full ${className}`}
       {...rest}
       {...(limit && value.length > limit && rest["aria-invalid"] === undefined ? { "aria-invalid": true } : {})}
       aria-describedby={[rest["aria-describedby"], (limit || (counter && rest.maxLength)) && rest.id ? `${rest.id}-count` : ""].filter(Boolean).join(" ") || undefined}
@@ -87,17 +70,7 @@ export default function GrowingField({
   const max = typeof rest.maxLength === "number" && rest.maxLength > 0 ? rest.maxLength : 0;
   const countId = rest.id ? `${rest.id}-count` : undefined;
   const count = limit ? <LimitSigns value={value} max={limit} id={countId} voice={mic || !!clip} /> : counter && max ? <CharacterCount used={value.length} max={max} id={countId} /> : null;
-  if (!mic) return clipBar || count ? <div>{box}{count}{clipBar}</div> : box;
-  return (
-    <div>
-      <div className="relative">
-        {box}
-        <MicButton className="absolute bottom-1 right-1" disabled={rest.disabled} onText={said} fieldName={fieldName} />
-      </div>
-      {count}
-      {clipBar}
-    </div>
-  );
+  return clipBar || count ? <div>{box}{count}{clipBar}</div> : box;
 }
 
 /**

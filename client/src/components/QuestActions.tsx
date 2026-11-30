@@ -10,6 +10,7 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { playMoment } from "@/lib/sound";
 import { linesWords, type WorkPay } from "@/lib/workPay";
 import { useLingui, Trans } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 // questIdFromTitle is gone (S10): quest ids are REAL server references now.
 // Deriving ids from titles meant a rename silently orphaned every claim.
@@ -307,7 +308,7 @@ export default function QuestActions({
               placeholder={t({ message: "Link to your work (photo, doc...)", context: "QuestActions, placeholder" })}
               className="w-full px-3 py-1.5 text-sm border border-border rounded-lg outline-none focus:border-teal-deep"
             />
-            <textarea
+            <GrowingTextField
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t({ message: "A few words about what you did", context: "QuestActions, placeholder" })}

@@ -24,6 +24,7 @@
  * engine's to compute, and a page that guessed at them would eventually show a
  * member a number the close route did not agree with.
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Compass, FileText, Scale } from "lucide-react";
@@ -77,6 +78,7 @@ import {
 } from "@/components/governance/governanceApi";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
  * WHAT EACH METHOD MEANS, and its authority is `BALLOT_METHODS` in
@@ -141,7 +143,7 @@ export function appliedToShow(
 export const DECISION_METHOD_TIPS = METHOD_TIP;
 export const DECISION_WEIGHT_TIPS = WEIGHT_MODE_TIP;
 
-export default function Decision() {
+function Decision() {
   const noun = useDecisionNoun();
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -457,6 +459,7 @@ export default function Decision() {
               <DecisionOutcome
                 ballot={ballot}
                 landing={landing}
+                refused={ballot.launchHeld ?? null}
                 /* "WHAT CHANGED" IS WRITTEN IN DIALS, AND A POWER IS NOT ONE.
                    This card renders each applied key as "<key> now holds the
                    value the village voted for", which is exactly right for a
@@ -528,7 +531,7 @@ export default function Decision() {
                 nominee has to have met the decline before they meet the
                 acceptance checkbox. It renders on a CLOSED launch vote too,
                 where it is the record of who was asked and what they said. */}
-            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} />}
+            {slate && <StewardSlate slate={slate} onAnswer={onAnswerNomination} busy={busy} refused={!!ballot?.launchHeld} />}
 
             {open && user && (
               <div id="your-answer" className="scroll-mt-24 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -639,7 +642,7 @@ export default function Decision() {
                     <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                       <Trans context="Decision, p">The roll was told this vote was open and will be told it is not. This sentence is what they read.
                     </Trans></p>
-                    <textarea
+                    <GrowingTextField
                       id="withdraw-reason"
                       rows={3}
                       value={withdrawReason}
@@ -849,3 +852,7 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
     </section>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(Decision);

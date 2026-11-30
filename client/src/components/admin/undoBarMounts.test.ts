@@ -37,6 +37,8 @@ const BAR_FOR: Record<string, string> = {
   // The Submissions tab's two pieces. Admin draws one bar for the whole panel.
   "components/admin/SubmissionDesk.tsx": "pages/Admin.tsx",
   "components/admin/SubmissionHandling.tsx": "pages/Admin.tsx",
+  // The Hall is drawn inside Admin's garden shell, whose header draws the bar.
+  "components/admin/hall/HallFormCard.tsx": "pages/Admin.tsx",
   // The member's list, on the profile. The card draws its own.
   "components/yourList/YourListCard.tsx": "components/yourList/YourListCard.tsx",
 };
@@ -58,7 +60,11 @@ describe("the Undo bar is drawn wherever holdUndo is used", () => {
   it.each(Object.entries(BAR_FOR))("%s has a bar, drawn by %s", (caller, mount) => {
     const source = code(read(mount));
     expect(/<UndoBar[\s/>]/.test(source), `${mount} renders <UndoBar />`).toBe(true);
-    if (mount !== caller) {
+    if (/^components\/admin\/hall\//.test(caller)) {
+      // A garden place's file is never imported by Admin: the place kit loads it lazily into the garden shell, whose
+      // header Admin draws with the bar in it (the header prop of AdminGardenShell).
+      expect(/header=\{[^\n]*<UndoBar[\s/>]/.test(source), `${mount} draws <UndoBar /> in the garden's header`).toBe(true);
+    } else if (mount !== caller) {
       // The mount really renders the caller: it imports it and uses its tag.
       const name = path.basename(caller, ".tsx");
       expect(source.includes(`components/admin/${name}"`), `${mount} imports ${name}`).toBe(true);

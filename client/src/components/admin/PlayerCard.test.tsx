@@ -164,6 +164,20 @@ describe("PlayerCard", () => {
     expect(screen.getByLabelText("Access for Lexi")).toHaveValue("founder");
   });
 
+  it("offers Founder to a founder while the launch vote is still ahead, even once issuance has begun (Rye, 2026-11-28)", () => {
+    // A village that was issuing before the vote existed: the Game reads started, and the vote has not carried.
+    card({ gameStarted: true, canGiveFounder: true });
+    expect(screen.getByRole("option", { name: "Founder" })).toBeInTheDocument();
+    cleanup();
+    // An admin who is not a founder sets access in that village and is not offered the founder role to give.
+    card({ gameStarted: true, canGiveFounder: false });
+    expect(screen.queryByRole("option", { name: "Founder" })).toBeNull();
+    cleanup();
+    // Before issuance nothing changed: whoever may set access is a founder, and is offered it.
+    card({ gameStarted: false });
+    expect(screen.getByRole("option", { name: "Founder" })).toBeInTheDocument();
+  });
+
   it("shows access as a pill when the viewer may not change it", () => {
     card({ canSetAccess: false });
     expect(screen.queryByLabelText("Access for Lexi")).toBeNull();
@@ -218,6 +232,15 @@ describe("PlayersKey", () => {
     expect(screen.getByText("Member · 1")).toBeInTheDocument();
     expect(screen.getByText("Founder · 1")).toBeInTheDocument();
     expect(screen.getByText(/only a founder can change access/)).toBeInTheDocument();
+  });
+
+  it("says a founder can still give the Founder access while the launch vote is still ahead", () => {
+    render(<PlayersKey players={[PLAYER]} stages={STAGES} gameStarted founderRoleOpen />);
+    expect(screen.getByText(/A founder can still give the Founder access, until the village's launch vote has carried/)).toBeInTheDocument();
+    cleanup();
+    // Once it has carried, the sentence it always had.
+    render(<PlayersKey players={[PLAYER]} stages={STAGES} gameStarted founderRoleOpen={false} />);
+    expect(screen.getByText(/nobody new can be made a founder/)).toBeInTheDocument();
   });
 
   it("outlines only the stages an admin grants, so Role Holder is no longer one", () => {

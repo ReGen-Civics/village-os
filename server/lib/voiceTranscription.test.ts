@@ -13,6 +13,8 @@
  * External services are stand-ins throughout; no key is real.
  */
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const keys = new Map<string, string>();
@@ -28,10 +30,11 @@ import {
   transcribeLocally,
   transcribeTake,
   transcribeWithHttp,
+  triedField,
   type ReadyProvider,
   type TranscribeResult,
 } from "./voiceTranscription";
-import { resetFfmpegCheck } from "./voicePlayback";
+import { ffmpegAvailable, resetFfmpegCheck } from "./voicePlayback";
 import { TINY_WEBM_OPUS } from "./voiceRecordingFixtures";
 
 const LOCAL = { bin: "/nowhere/whisper-cli", model: "/nowhere/model.bin", threads: 1 };
@@ -73,6 +76,35 @@ describe("which provider a choice asks", () => {
     expect(localWhisperOf({} as NodeJS.ProcessEnv)).toMatchObject({ bin: "/usr/local/bin/whisper-cli", model: "/opt/whisper/ggml-base-q5_1.bin" });
     expect(localWhisperOf({ WHISPER_THREADS: "4" } as NodeJS.ProcessEnv).threads).toBe(4);
   });
+
+  // The live village, 17 to 29 Nov 2026: the image shipped the model as root's alone (mode 600), the server runs as
+  // `node`, and a stat() called it ready while whisper.cpp exited 3 on every recording. A file mode cannot refuse a
+  // read on Windows or to root, so there it says nothing and skips.
+  const MODES_BITE = process.platform !== "win32" && process.getuid?.() !== 0;
+  it.skipIf(!MODES_BITE)("the server's own Whisper is not ready where this process cannot read the model", async (ctx) => {
+    resetFfmpegCheck();
+    if (!(await ffmpegAvailable())) return ctx.skip();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-ready-"));
+    try {
+      const bin = path.join(dir, "whisper-cli");
+      const model = path.join(dir, "model.bin");
+      fs.writeFileSync(bin, "#!/bin/sh\n");
+      fs.chmodSync(bin, 0o755);
+      fs.writeFileSync(model, Buffer.alloc(2 * 1024 * 1024));
+      const env = { WHISPER_CPP_PATH: bin, WHISPER_MODEL_PATH: model } as NodeJS.ProcessEnv;
+      // CONTROL: the same files, readable, are ready, so the refusal below is the mode's and nothing else's.
+      fs.chmodSync(model, 0o644);
+      resetLocalWhisperCheck();
+      expect(await localWhisperReady(env)).toBe(true);
+      fs.chmodSync(model, 0o000);
+      resetLocalWhisperCheck();
+      expect(await localWhisperReady(env)).toBe(false);
+    } finally {
+      fs.chmodSync(path.join(dir, "model.bin"), 0o644);
+      fs.rmSync(dir, { recursive: true, force: true });
+      resetLocalWhisperCheck();
+    }
+  });
 });
 
 describe("falling back", () => {
@@ -103,10 +135,17 @@ describe("falling back", () => {
     expect(runLocal).toHaveBeenCalledTimes(1);
   });
 
-  it("every one failing says failed; a cancel stops at once and asks nobody else", async () => {
-    const down = (async () => reply(500, {})) as any;
-    const runLocal = vi.fn(async (): Promise<TranscribeResult> => ({ ok: false, reason: "failed" }));
-    expect(await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm" }, { providers: [groq, local], fetchImpl: down, runLocal })).toEqual({ ok: false, reason: "failed" });
+  it("every one failing says failed, with why each one failed in the order asked; a cancel stops at once and asks nobody else", async () => {
+    const down = (async () => reply(500, { error: { message: "Internal error", type: "server_error" } })) as any;
+    const runLocal = vi.fn(async (): Promise<TranscribeResult> => ({ ok: false, reason: "failed", tried: [{ by: "local", kind: "whisper", code: "SIGKILL", ms: 310 }] }));
+    expect(await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm" }, { providers: [groq, local], fetchImpl: down, runLocal })).toEqual({
+      ok: false,
+      reason: "failed",
+      tried: [
+        { by: "groq", kind: "status", status: 500, code: "server_error", ms: expect.any(Number) },
+        { by: "local", kind: "whisper", code: "SIGKILL", ms: 310 },
+      ],
+    });
     const stop = new AbortController();
     const hangs = ((_url: string, init: { signal?: AbortSignal }) =>
       new Promise<Response>((_resolve, reject) => {
@@ -154,6 +193,82 @@ describe("the form each provider reads", () => {
     expect(cleanWords("[BLANK_AUDIO]")).toBe("");
     expect(cleanWords(" [MUSIC]  Hola.\n\n(música)\n Adiós. ")).toBe("Hola.\nAdiós.");
     expect(cleanWords("I said [this] myself.")).toBe("I said [this] myself.");
+    // Whisper's sound labels on a line of their own are never the applicant's words (live pass 2, 29 Nov 2026).
+    expect(cleanWords("(crickets chirping)")).toBe("");
+    expect(cleanWords("(upbeat music)\nI keep gates.\n[Music]")).toBe("I keep gates.");
+    expect(cleanWords("I keep gates (mostly) at dawn.")).toBe("I keep gates (mostly) at dawn.");
+  });
+});
+
+/*
+ * WHY A SERVICE FAILED, FOR THE LOG (28 Nov 2026: 37 recordings on the live
+ * village answered "unavailable" with nothing in the log to say why). The kind,
+ * the status and the code the provider's reply named; never the key, the
+ * provider's message, or the audio.
+ */
+describe("why a service failed, for the log", () => {
+  const groq = { def: HTTP_PROVIDERS.groq, key: "gsk-test-not-real-0123456789" };
+
+  it("a refused key: the status and the reply's own error code, and nothing of its message or the key", async () => {
+    // The shape Groq and OpenAI answer a bad key with; OpenAI's message even echoes part of the key.
+    const body = { error: { message: "Invalid API Key: gsk-test-not***6789", type: "invalid_request_error", code: "invalid_api_key" } };
+    const got = await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm" }, groq, (async () => new Response(JSON.stringify(body), { status: 401 })) as any);
+    expect(got).toEqual({ ok: false, reason: "refused", tried: [{ by: "groq", kind: "status", status: 401, code: "invalid_api_key", ms: expect.any(Number) }] });
+    const field = triedField(got.ok ? undefined : got.tried);
+    expect(field).toMatch(/^groq:status=401:invalid_api_key:\d+ms$/);
+    // CONTROL on the line itself: the message and the key are in the reply, and in neither the result nor the field.
+    expect(JSON.stringify(got)).not.toContain("Invalid API Key");
+    expect(field).not.toContain("gsk");
+  });
+
+  it("a quota or rate refusal keeps its code; a reply with no code keeps its type; prose is never a code", async () => {
+    const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as any;
+    const tried = async (status: number, body: unknown) => {
+      const got = await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm" }, groq, answer(status, body));
+      return got.ok ? null : got.tried?.[0];
+    };
+    expect(await tried(429, { error: { code: "rate_limit_exceeded", message: "Rate limit reached" } })).toMatchObject({ kind: "status", status: 429, code: "rate_limit_exceeded" });
+    expect(await tried(403, { error: { type: "permission_denied" } })).toMatchObject({ kind: "status", status: 403, code: "permission_denied" });
+    const prose = await tried(400, { error: { code: "the file you sent is not audio" } });
+    expect(prose).toMatchObject({ kind: "status", status: 400 });
+    expect(prose?.code).toBeUndefined();
+  });
+
+  it("no answer at all: the network's own code, from the error or its cause", async () => {
+    const throwing = (e: unknown) => (async () => {
+      throw e;
+    }) as any;
+    const network = async (e: unknown) => {
+      const got = await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm" }, groq, throwing(e));
+      return got.ok ? null : got.tried?.[0];
+    };
+    expect(await network(Object.assign(new Error("getaddrinfo ENOTFOUND api.groq.com"), { code: "ENOTFOUND" }))).toMatchObject({ kind: "network", code: "ENOTFOUND" });
+    expect(await network(new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }))).toMatchObject({ kind: "network", code: "ECONNRESET" });
+    expect(await network(new Error("resolves to a private address (10.0.0.5)"))).toMatchObject({ kind: "network", code: "private-address" });
+  });
+
+  it("the server's own Whisper says which step failed: ffmpeg that cannot be started is a decode failure that names it", async () => {
+    const before = process.env.FFMPEG_PATH;
+    process.env.FFMPEG_PATH = "/nowhere/ffmpeg-not-installed";
+    try {
+      const got = await transcribeLocally({ bytes: TINY_WEBM_OPUS, kind: "webm" }, LOCAL);
+      expect(got).toEqual({ ok: false, reason: "failed", tried: [{ by: "local", kind: "decode", code: "spawn-ENOENT", ms: expect.any(Number) }] });
+    } finally {
+      if (before === undefined) delete process.env.FFMPEG_PATH;
+      else process.env.FFMPEG_PATH = before;
+    }
+  });
+
+  it("the field reads in the order asked, and says none when nothing was tried", () => {
+    expect(triedField(undefined)).toBe("none");
+    expect(triedField([])).toBe("none");
+    expect(
+      triedField([
+        { by: "groq", kind: "timeout", ms: 180002 },
+        { by: "openai", kind: "status", status: 404, code: "model_not_found", ms: 120 },
+        { by: "local", kind: "busy", ms: 0 },
+      ]),
+    ).toBe("groq:timeout:180002ms,openai:status=404:model_not_found:120ms,local:busy:0ms");
   });
 });
 

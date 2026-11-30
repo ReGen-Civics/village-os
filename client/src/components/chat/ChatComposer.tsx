@@ -11,52 +11,34 @@
  *   line and the Send button sends.
  * - Send waits while the box is empty, over its limit, or a reply is coming.
  *   After a send the box is one line again.
- * - The voice button (MicButton) sits beside it wherever the browser can
- *   listen. Each finished phrase lands in the box and nothing sends by itself.
+ * - The voice button (MicButton, fetched after the page draws: form/LazyMic) sits
+ *   beside it wherever the browser can listen. Each finished phrase goes in at the
+ *   caret (form/spoken.ts) and nothing sends by itself.
  *   The browser's speech service does the listening; MicButton says where the
  *   sound goes.
  * - Near the limit a quiet count shows under it.
  *
  * The draft itself is the call site's (useChatDraft in ./chatDraft keeps it
  * per conversation), so a closed panel opens on the same words.
+ *
+ * The sizes and the room it measures are the site's standard (form/growRoom.ts,
+ * docs/TEXT_BOXES.md), shared with GrowingTextField, which every other long box uses.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Send } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import MicButton from "@/components/MicButton";
-import { appendSpoken } from "@/components/journal/GrowingTextarea";
-import { growHeight } from "@/components/form/GrowingField";
+import LazyMic from "@/components/form/LazyMic";
+import { appendSpoken, caretPlaced, speakInto } from "@/components/form/spoken";
 import { useFieldName } from "@/components/form/fieldName";
+import { MIN_HEIGHT, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, fitTo, growHeight, keepSendInView, visibleRoom } from "@/components/form/growRoom";
 import { useKeyboardInset } from "./keyboardInset";
 
-/** One line, never under a finger's 44px. */
-export const MIN_HEIGHT = 44;
-/** How much of the visible screen the box may take before it scrolls. */
-export const SHARE = 2 / 3;
+export { MIN_HEIGHT, PANEL_SHARE, PANEL_SHARE_NARROW, SHARE, composerCap, fitTo, keepSendInView, visibleRoom };
+
 /** With a phone keyboard up, Send moves beside the box only when the box keeps this much of the row. */
 const BESIDE_SHARE = 0.6;
 /** The count shows from here on (80% of the limit). */
 const NEAR = 0.8;
-
-/**
- * Inside a corner panel the box takes at most half the panel: the panel also holds its title and the conversation,
- * and two thirds of a panel that is itself 70% of the screen left the last reply one line tall (screenshots, 27 Nov 2026).
- */
-export const PANEL_SHARE = 1 / 2;
-/** On a phone a corner panel is narrower and taller per line: 0.4 keeps the last reply readable (QA round 1, 27 Nov 2026). */
-export const PANEL_SHARE_NARROW = 0.4;
-
-/** The tallest the box may grow: two thirds of what is visible, or a share of its panel when that is less. */
-export function composerCap(visible: number, panel?: number, share = SHARE, panelShare = PANEL_SHARE): number {
-  const room = panel && panel > 0 ? Math.min(visible * share, panel * panelShare) : visible * share;
-  return Math.max(MIN_HEIGHT, Math.floor(room));
-}
-
-/** The height to draw for a box whose text needs `natural` pixels, and whether it must scroll inside. */
-export function fitTo(natural: number, cap: number): { height: number; scrolls: boolean } {
-  const height = Math.min(Math.max(natural, MIN_HEIGHT), cap);
-  return { height, scrolls: natural > cap };
-}
 
 /**
  * Whether this key press sends. Return on a phone adds a line; so does Shift+Enter anywhere, and a key
@@ -81,82 +63,12 @@ export function isPhoneKeyboard(): boolean {
   }
 }
 
-/** The phone's tab bar, measured from its own height (`--tabbar-h` in index.css, 0 from md up). */
-function tabBarHeight(): number {
-  try {
-    const probe = document.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.setAttribute("data-tabbar-probe", "");
-    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;width:0;height:var(--tabbar-h, 0px)";
-    document.body.appendChild(probe);
-    const h = probe.offsetHeight || 0;
-    probe.remove();
-    return h;
-  } catch {
-    return 0;
-  }
-}
-
-/** The nearest box that scrolls the composer (a sheet, a panel's body), or null where the page itself scrolls. */
-function scrollBox(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-    const y = getComputedStyle(p).overflowY;
-    if (y === "auto" || y === "scroll") return p;
-  }
-  return null;
-}
-
-/**
- * The part of the screen the composer can be seen in, top and bottom in viewport pixels: the visual viewport (so a
- * phone's keyboard is taken off), above the tab bar, and inside the box that scrolls it.
- */
-export function visibleRoom(el: HTMLElement): { top: number; bottom: number } {
-  const vv = window.visualViewport;
-  let top = vv?.offsetTop || 0;
-  // The visual viewport's foot, or the tab bar's top when that is higher. With a keyboard up the bar is under it.
-  let bottom = Math.min(top + (vv?.height || window.innerHeight || 0), (window.innerHeight || 0) - tabBarHeight());
-  const box = scrollBox(el);
-  if (box) {
-    const r = box.getBoundingClientRect();
-    if (r.height > 0) {
-      top = Math.max(top, r.top);
-      bottom = Math.min(bottom, r.bottom);
-    }
-  }
-  return { top, bottom: Math.max(top, bottom) };
-}
-
 /** The panel's own ceiling: its max-height when it has one, else its height. */
 function panelHeight(el: HTMLElement | null | undefined): number | undefined {
   if (!el) return undefined;
   const max = parseFloat(getComputedStyle(el).maxHeight);
   if (Number.isFinite(max) && max > 0) return max;
   return el.getBoundingClientRect().height || undefined;
-}
-
-/** Room left under Send, so it never sits flush on the tab bar or the keyboard (0.5rem). */
-const SEND_MARGIN = 8;
-
-/** Whether the composer sits in a panel pinned to the screen, where scrolling the page behind could only move the page. */
-function insideFixed(el: HTMLElement): boolean {
-  for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
-    if (getComputedStyle(p).position === "fixed") return true;
-  }
-  return false;
-}
-
-/**
- * Bring the box's row, Send included, into sight above the keyboard and the tab bar, by exactly as much as it is
- * hidden. The nearest box that scrolls moves (a sheet, a panel's body); the page moves only where the page itself is
- * what scrolls the composer, and never behind a pinned panel (QA round 1 on #1885: the page behind the companions
- * sheet jumped 527px, and Send landed under the tab bar).
- */
-export function keepSendInView(row: HTMLElement): void {
-  const over = row.getBoundingClientRect().bottom - (visibleRoom(row).bottom - SEND_MARGIN);
-  if (over <= 0) return;
-  const box = scrollBox(row);
-  if (box) box.scrollTop += over;
-  else if (!insideFixed(row)) window.scrollBy?.(0, over);
 }
 
 export const FIELD_CLASS =
@@ -181,6 +93,7 @@ export default function ChatComposer({
   fieldClassName = FIELD_CLASS,
   within,
   mic = true,
+  onSpoken,
   inputRef,
   className = "",
   enterSends: enterSendsHere = true,
@@ -210,6 +123,8 @@ export default function ChatComposer({
   /** The panel the box sits in, so it grows to two thirds of the panel rather than the screen. */
   within?: RefObject<HTMLElement | null>;
   mic?: boolean;
+  /** Told each phrase that arrived by voice, after it landed in the box, so a page can show what was heard. Nothing is sent. */
+  onSpoken?: (phrase: string) => void;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
   className?: string;
   /** False keeps Enter for a new line on every device (the journal); Ctrl or Cmd+Enter and the Send button send. */
@@ -316,10 +231,18 @@ export default function ChatComposer({
   const send = () => {
     if (canSend) onSend();
   };
+  // Each finished phrase goes in at the caret, through the box itself, so it reaches onChange the way typing does.
   const heard = (chunk: string) => {
-    const next = appendSpoken(latest.current, chunk);
-    latest.current = next;
-    onChange(next);
+    const el = ref.current;
+    if (el) {
+      latest.current = speakInto(el, chunk);
+    } else {
+      const next = appendSpoken(latest.current, chunk);
+      latest.current = next;
+      onChange(next);
+    }
+    // On both paths, once the words are in the box: a page that shows what was heard (Scarlet's dock, "You said") hears it.
+    onSpoken?.(chunk);
   };
 
   const near = maxLength ? value.length >= Math.floor(maxLength * NEAR) : false;
@@ -359,7 +282,8 @@ export default function ChatComposer({
           aria-invalid={over ? true : undefined}
           onChange={(e) => onChange(e.target.value)}
           // A tapped box brings itself into view, and Send under it on a phone stays out of sight: bring the row.
-          onFocus={() => {
+          onFocus={(e) => {
+            caretPlaced(e.currentTarget);
             if (row.current) keepSendInView(row.current);
           }}
           onKeyDown={(e) => {
@@ -372,7 +296,7 @@ export default function ChatComposer({
           className={`min-h-11 w-full min-w-0 resize-none whitespace-pre-wrap break-words ${beside ? "flex-1" : "@min-[22rem]:flex-1"} ${fieldClassName}`}
         />
         <div ref={tools} className="flex shrink-0 items-end justify-end gap-2">
-          {mic ? <MicButton onText={heard} disabled={disabled} fieldName={fieldName} /> : null}
+          {mic ? <LazyMic onText={heard} disabled={disabled} fieldName={fieldName} /> : null}
           <button type="button" onClick={send} disabled={!canSend} aria-label={sendText ? undefined : sendLabel} className={sendClassName}>
             {sendText ?? <Send className="h-4 w-4" aria-hidden="true" />}
           </button>

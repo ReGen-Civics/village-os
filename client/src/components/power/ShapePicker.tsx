@@ -14,6 +14,7 @@ import { authToken } from "@/lib/gameApi";
 import { GLOSS_MAX, shapeProblem } from "@shared/power";
 import type { PowerBlock } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";
+import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -92,7 +93,7 @@ export default function ShapePicker({
         ))}
       </div>
       {current === "other" && (
-        <input
+        <MicInput
           value={gloss}
           onChange={(e) => setGloss(e.target.value.slice(0, GLOSS_MAX))}
           aria-label={t({ message: "Say your shape in one line", context: "ShapePicker, aria-label" })}

@@ -130,6 +130,35 @@ describe("a member's menu", () => {
   });
 });
 
+describe("the menu's groups, the phone's More sheet's tabs among them", () => {
+  /**
+   * The groups in order. Layout hands the More sheet the same list its desktop bar draws (`entries={navEntries}`),
+   * so the bar's group buttons are the sheet's tabs, in the sheet's order.
+   */
+  const groups = async () => {
+    render(
+      <Router>
+        <Layout>
+          <p>page</p>
+        </Layout>
+      </Router>,
+    );
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+    return within(screen.getAllByRole("navigation")[0])
+      .queryAllByRole("button")
+      .map((b) => b.textContent?.trim());
+  };
+
+  it("puts Join first for a visitor, and for someone signed in, as today", async () => {
+    expect((await groups())[0]).toBe("Join");
+    cleanup();
+    user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
+    expect((await groups())[0]).toBe("Join");
+  });
+});
+
 describe("the footer", () => {
   const footerShows = async () => {
     render(
@@ -155,6 +184,18 @@ describe("the footer", () => {
     expect(hrefs).toContain("/gratitude");
     expect(hrefs).not.toContain("/governance/how#game-mechanics");
     expect(hrefs).toContain("/quests");
+  });
+
+  /** The footer's column headings, in the order the page draws them (and a screen reader and the tab key meet them). */
+  const columns = () => Array.from(document.querySelectorAll("footer h2")).map((h) => h.textContent);
+
+  it("draws Join first for a visitor, and keeps today's order for someone signed in", async () => {
+    await footerShows();
+    expect(columns()).toEqual(["Join", "Village", "Community", "Govern", "Connect"]);
+    cleanup();
+    user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
+    await footerShows();
+    expect(columns()).toEqual(["Village", "Community", "Join", "Govern", "Connect"]);
   });
 
   it("CONTROL: keeps them for a member", async () => {

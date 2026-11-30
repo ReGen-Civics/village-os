@@ -53,7 +53,8 @@ describe("the signs under a box", () => {
     await waitFor(() => expect(container.querySelector("[data-limits-explained]")).not.toBeNull());
     const words = container.querySelector("[data-limits-explained]")?.textContent ?? "";
     expect(words).toContain("This answer holds 8,000 characters, about 7½ minutes of talking.");
-    expect(words).toContain("You can record up to 7 minutes each time.");
+    // One take is 5 minutes (the lead, 28 Nov 2026), and the words say the cap the recorder holds.
+    expect(words).toContain("You can record up to 5 minutes each time. A timer shows the time left. At 5 minutes the recording stops by itself");
     expect(words).toContain("Up to 6 files, such as a CV, each up to 30 MB, and up to 6 recordings, each up to 11 MB.");
     expect(words).toContain("stay on this page while it sends");
   });
@@ -79,7 +80,13 @@ describe("a box with a limit never cuts", () => {
   }
   function Line({ start }: { start: string }) {
     const [v, setV] = useState(start);
-    return <MicInput id="aim" aria-label="Aim" limit={10} value={v} onChange={setV} />;
+    // The standard one-line field (MicInput, a drop-in input) with the signs under it, as a page draws a limited line.
+    return (
+      <div>
+        <MicInput id="aim" aria-label="Aim" value={v} onChange={(e) => setV(e.target.value)} aria-invalid={v.length > 10 || undefined} aria-describedby="aim-count" />
+        <LimitSigns value={v} max={10} id="aim-count" />
+      </div>
+    );
   }
 
   it("a paste past the limit is kept whole, marked, and the box has no maxLength for the browser to cut with", () => {

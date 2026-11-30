@@ -49,6 +49,7 @@ import { createHash, randomUUID } from "crypto";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { formatMoney } from "../../shared/money";
 import type { TokenAmount } from "../../shared/workValue";
+import { questIdeaCountByStatus } from "../repos/questProposals";
 import type { QuestRecord, QuestsRepo } from "../repos/quests";
 import { recordEvent } from "./events";
 import { onRealItemPublished } from "./examples";
@@ -406,6 +407,11 @@ export async function questProposalQueue(
     [status],
   );
   return rows.map(toRow);
+}
+
+/** How many quest ideas wait, whatever `questProposalQueue` was able to send: the number a count says. */
+export async function questProposalTotal(pool: Pool, status: QuestProposalStatus = "proposed"): Promise<number> {
+  return questIdeaCountByStatus(pool, status);
 }
 
 export async function questProposalById(pool: Pool, id: string): Promise<QuestProposalRow | null> {

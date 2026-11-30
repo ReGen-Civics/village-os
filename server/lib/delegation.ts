@@ -113,6 +113,10 @@ import { evaluationRulesFor } from "../../shared/ballotSubjects";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { variable } from "./variables";
 import { whileSessionHolds } from "./sessionHold";
+import { agentsAmong } from "../repos/agentAccounts";
+
+/** An agent account neither gives nor receives a voice: it does not vote. */
+export const AGENT_DELEGATION = "An agent account does not vote, so it neither hands its voice to anybody nor holds anybody's";
 
 export interface DelegationRow {
   delegatorId: string;
@@ -309,6 +313,7 @@ export async function setDelegation(
   const offered = await loadOfferedMap(pool);
   const problem = delegationProblem(offered, delegator, delegate);
   if (problem) return { ok: false, error: problem };
+  if ((await agentsAmong(pool, [delegator, delegate])).size > 0) return { ok: false, error: AGENT_DELEGATION };
   if (sessionVersion === undefined) {
     await writeDelegation(pool, delegator, delegate);
   } else {
@@ -734,15 +739,15 @@ export async function effectiveConcentration(pool: Pool, roster: string[]): Prom
  *
  *  - `unityPct` at 100 or above: every decided vote has to agree.
  *  - `consensus`: the method whose own sentence is unity of 100.
- *  - `minYesHeads: "all"`: the Birthing's rule said in heads, every seat yes.
+ *  - `minYesHeads: "all"`: a rule said in heads, every seat yes.
  *
- * On any of them a delegated row is refused. The Birthing's stated meaning is
- * that every member of a new village personally showed up and said yes, and
- * its floor of three different parties is the whole legitimacy of the act. A
- * member holding two accepted delegations would otherwise satisfy that floor
- * alone: three rows, three seats, one person, and a record that reads as three
- * parties agreeing. The audit found the same hole under the transparency
- * ruling, and this is the door it closes.
+ * On any of them a delegated row is refused. The Birthing is one of them by
+ * its unity of 100: its rule is three founders each saying yes in person (Rye,
+ * 2026-11-27), and that floor of three different parties is the whole
+ * legitimacy of the act. A founder holding two accepted delegations would
+ * otherwise satisfy that floor alone: three rows, three seats, one person, and
+ * a record that reads as three parties agreeing. The audit found the same hole
+ * under the transparency ruling, and this is the door it closes.
  *
  * The refusal is not a punishment for delegating. A member who delegated is
  * simply not cast on this one vote and can vote it themselves, which is a
@@ -899,12 +904,16 @@ export async function applyDelegatedVotes(pool: Pool, ballotId: string): Promise
   }
 
   const counts: DerivationCounts = { added: 0, changed: 0, removed: 0, eligible: true, carries: true };
+  // An agent account follows nobody and decides for nobody, even on a roll frozen before agents left the rolls, or
+  // through a delegation given before giving one was refused: its row is derived as if no delegation stood.
+  const agents = await agentsAmong(pool, [...rollRows.map((r) => String(r.user_id)), ...Array.from(map.keys()), ...Array.from(map.values())]);
 
   for (const r of rollRows) {
     const member = String(r.user_id);
     if (own.has(member)) continue;
-    const { finalId } = resolveFinal(map, member);
-    const decidedChoice = finalId === member ? undefined : own.get(finalId);
+    const { finalId, chain } = resolveFinal(map, member);
+    const followsNobody = chain.some((id) => agents.has(id)) || agents.has(finalId);
+    const decidedChoice = finalId === member || followsNobody ? undefined : own.get(finalId);
     const standing = delegated.get(member);
 
     if (decidedChoice === undefined) {

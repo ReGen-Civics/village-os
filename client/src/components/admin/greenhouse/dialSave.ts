@@ -1,0 +1,26 @@
+/**
+ * SAVING DIALS: the route Game Mechanics saves through, unchanged (`PUT /api/admin/variables/:key`, `writeDial` on
+ * the server, every check and every refusal its own). One write per changed dial, through the save bar's own
+ * `saveEach`, so the bar says only what the server said and a refused dial keeps its typed value.
+ */
+import { saveEach, type SaveResult } from "@/components/SaveBar";
+import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { changedDials, type DialRow } from "./dials";
+
+export async function saveDials(password: string, dials: readonly DialRow[], drafts: Readonly<Record<string, string>>): Promise<{ result: SaveResult; failedKeys: Set<string> }> {
+  return saveEach(
+    changedDials(dials, drafts).map((d) => ({
+      key: d.key,
+      label: String(d.label ?? d.key),
+      run: async () => {
+        const res = await fetch(`${API_BASE}/admin/variables/${encodeURIComponent(d.key)}`, {
+          method: "PUT",
+          headers: authHeaders(password, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ value: drafts[d.key] }),
+        });
+        if (res.ok) return null;
+        return refusal(await res.json().catch(() => ({})), "Invalid value");
+      },
+    })),
+  );
+}

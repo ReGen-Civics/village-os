@@ -38,6 +38,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import type { PermissionKind, SuppressionReason } from "@shared/comms/kinds";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** The signed link from the address bar, or "". */
 const tokenFromUrl = (): string => new URLSearchParams(window.location.search).get("t") ?? "";
@@ -407,7 +409,7 @@ function ActionPanel({ token, description, onAnswered }: {
         <label className="block text-sm text-card-foreground">
           {input.label}
           {input.multiline ? (
-            <textarea
+            <GrowingTextField
               value={text}
               maxLength={input.maxLength}
               onChange={(e) => setText(e.target.value)}
@@ -415,7 +417,7 @@ function ActionPanel({ token, description, onAnswered }: {
               className="mt-1 block w-full rounded-xl border border-border bg-background p-2 text-sm"
             />
           ) : (
-            <input
+            <MicInput
               value={text}
               maxLength={input.maxLength}
               onChange={(e) => setText(e.target.value)}

@@ -28,6 +28,7 @@ import { isAnchorDateAcceptable } from "./villageMoon";
 import { villageSeasonsProblem } from "./villageSeasons";
 import { PREREQUISITES_KEY, prerequisitesProblem } from "./rolePrerequisites";
 import { villageWordsProblem } from "./applyLimits";
+import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
@@ -294,6 +295,17 @@ export const VOICE_WEIGHTING_CHOICES = [
     hint: "Sensing is weighted by each member's Voice token balance, so the informal step previews how a formal Hypha decision would land.",
   },
 ] as const;
+
+/**
+ * WHETHER THE GARDEN IS ADMIN FOR A VILLAGE THAT NEVER SET IT (`platform.admin_garden`, below).
+ *
+ * One constant in one place, so whether the garden ships on or off is a one-line change. The founder, 28 Nov
+ * 2026: "yes new one live with the old as a 'return to old' button for now". ON since 1.4.14, on the lead's yes
+ * (29 Nov 2026) once the live village had used the garden on 1.4.12 and 1.4.13 and three live passes found nothing
+ * that blocked it. "See the old admin dashboard" stays until the old admin is reviewed for retirement (12 Dec 2026),
+ * and a village that wants the old admin sets this dial off.
+ */
+export const ADMIN_GARDEN_DEFAULT: "true" | "false" = "true";
 
 export const VARIABLES: VariableDef[] = [
   // ── Gratitude: the in-site recognition economy ────────────────────────────
@@ -2077,17 +2089,54 @@ export const VARIABLES: VariableDef[] = [
      * still reads that same registry number for its default. Constitutional,
      * so after launch only the highest tier moves it. Never below one: a
      * launch nobody votes on is not a launch.
+     *
+     * SINCE 2026-11-27 IT IS ALSO HOW MANY MUST SAY YES (Rye: the launch
+     * carries with "Not everyone, but at least 3 members holding the founder
+     * role"). One number, so a roll that may open can always carry: this many
+     * on the roll, and this many yeses. `shared/ballotSubjects.ts` holds it at
+     * three or above whatever is stored (`launchMinElectorate`).
      */
     key: "governance.launch_min_electorate",
     category: "Governance",
-    label: "Members it takes to launch",
+    label: "Yeses it takes to launch",
     description:
-      "How many members must hold a voice before the village can vote to start its Game. Every one of them has to say yes. The default is three: a founder and two more. Moving it costs the highest tier your village works at.",
+      "How many of the people the launch asks must say yes for the village to start its Game. The vote cannot open with fewer than this many on its roll, and it carries the moment this many have said yes, unless somebody on the roll has said no. The default is three, and it is never fewer. A founder sets it before the Game starts. After that it moves only by a vote at the highest tier your village works at.",
     type: "integer",
     unit: "members",
     default: String(SUBJECT_THRESHOLDS[VILLAGE_LAUNCH].minElectorate),
-    min: 1,
+    // Three is the floor nothing lowers (Rye, 2026-11-28): server/lib/dialWrite.ts refuses below it in words.
+    min: 3,
     max: 50,
+    criticality: "constitutional",
+  },
+  {
+    /*
+     * WHO THE LAUNCH ASKS, as the village's own dial. Rye, 2026-11-27: the
+     * launch carries on "at least 3 members holding the founder role", which
+     * is what this ships as. Rye, 2026-11-06: "EVERYTHING can change with the
+     * highest village vote", and no action may be left without a vote path. A
+     * village with fewer than three founders that can make no more (the role
+     * ends when issuance begins) would otherwise have no way to hold this
+     * vote, so who counts is a setting the village can move.
+     *
+     * Constitutional, and closed to the panel once the Game has started with
+     * the other vote rules (server/lib/launchDoors.ts). Read through
+     * `launchRollKindFrom`, so an unrecognised value is the rule as shipped.
+     */
+    // The literal, because the generated governance document reads this
+    // registry as source text. `LAUNCH_ROLL_KEY` in `shared/ballotSubjects.ts`
+    // holds the same string and `ballotSubjects.test.ts` pins the pair equal.
+    key: "governance.launch_roll",
+    category: "Governance",
+    label: "Who the launch vote asks",
+    description:
+      "Who is on the roll when the village votes to start its Game. Each person on it counts once, and a no from any one of them holds the vote until they change their answer. A founder sets this before the Game starts. After that it moves only by a vote at the highest tier your village works at, which every member answers.",
+    type: "choice",
+    default: "founders",
+    choices: [
+      { value: "founders", label: "Founding members", hint: "Only members who hold the founder role answer the launch vote." },
+      { value: "members", label: "Every member", hint: "Every member who holds a voice answers the launch vote." },
+    ],
     criticality: "constitutional",
   },
   {
@@ -3149,7 +3198,7 @@ export const VARIABLES: VariableDef[] = [
     category: "The village's people",
     label: "Voice clips an applicant may record beside their answers",
     description:
-      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud. This is how many such clips one application may carry, beside the main voice note. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
+      "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.",
     type: "integer",
     // Doubled by the lead, 19 Nov 2026: shared/applyLimits.ts CLIPS_DEFAULT and CLIPS_CEILING, held equal by applyLimits.test.ts.
     default: "24",
@@ -3160,11 +3209,13 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.voice_clip_seconds",
     category: "The village's people",
-    label: "Longest voice clip beside an answer",
+    label: "Longest voice clip outside the role application",
     description:
-      "How long one voice clip beside a written answer on the public role application may run. The recording stops by itself at this length.",
+      "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.",
     type: "integer",
-    default: "60",
+    // 3 minutes (the lead, 28 Nov 2026): shared/applyLimits.ts CLIP_SECONDS_DEFAULT, held equal by applyLimits.test.ts.
+    // The role application does not read it: its clips run APPLICATION_CLIP_SECONDS, the take's 5 minutes.
+    default: "180",
     min: 10,
     max: 180,
     unit: "seconds",
@@ -4349,6 +4400,55 @@ export const VARIABLES: VariableDef[] = [
     default: "true",
   },
   /*
+   * THE GUIDE'S DOCK (the founder, 27 Nov 2026: setting up and running a
+   * village is led by the guide, who sits beside every admin screen). Rye, 28
+   * Nov 2026: "On by default IF they start their village by offering their
+   * agent key, if they don't then they're switching it off until they add it."
+   * So it has no fixed default: "auto" (what a village that never chose
+   * carries) is ON once the village has its OWN AI key and OFF while it has
+   * none, and a saved "On" or "Off" always wins (guideDockOn in
+   * shared/adminHelper.ts is the one rule, read by the server where the dial
+   * is read). No village is defaulted onto the platform's lent key: that road
+   * opens only for a village that chose On itself. It stays its own dial, and
+   * who may change it is untouched. Off, Admin keeps the helper panel and the
+   * road to launch keeps its launch guide, exactly as they were. On, one dock
+   * replaces both (client/src/components/admin/dock/), and the guide in Admin
+   * also answers on the platform's lent key, under the engine's cap on
+   * borrowed calls (server/routes/adminHelper.ts). The guide may never
+   * propose this dial itself (shared/adminHelper.ts).
+   */
+  {
+    key: "platform.admin_guide_dock",
+    category: "Platform",
+    label: "The guide's dock in Admin",
+    description:
+      "Shows the village guide as one dock beside every Admin screen and on the road to launch, in place of the helper panel and the launch guide. The dock opens wide to talk a change through and closes back to the side, takes speech, offers next steps, and can send a change it drafted to the review page for a person to accept. Left on automatic, it is on once the village has added its own AI key and off until then: add the key under Integrations (in The Spring) and she appears. Choose On or Off to decide it yourself. While it is on, the guide in Admin also answers on a key the platform lends when the village has no key of its own, inside the platform's daily limit. Off keeps the helper panel and the launch guide as they are.",
+    type: "choice",
+    default: "auto",
+    choices: [
+      { value: "auto", label: "Automatic: on once the village has its own AI key" },
+      { value: "true", label: "On" },
+      { value: "false", label: "Off" },
+    ],
+  },
+  /*
+   * THE GARDEN ON /admin (the Admin Garden rework, the mount). Admin can be
+   * drawn two ways over the same pages: the shell it has today, or the garden,
+   * where the grounds are home and every admin page opens inside its place.
+   * This says which. OFF BY DEFAULT: with it off, Admin is exactly as it is
+   * today. It decides how Admin is DRAWN and nothing about who may do what:
+   * every page inside keeps its own route and its own gate.
+   */
+  {
+    key: "platform.admin_garden",
+    category: "Platform",
+    label: "The garden in Admin",
+    description:
+      "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.",
+    type: "boolean",
+    default: ADMIN_GARDEN_DEFAULT,
+  },
+  /*
    * WHO HEARS ABOUT A CRASH (shared/crashAlerts.ts, 2026-11-24). A crash
    * alert went to every admin and founder, and an admin whose seat is not
    * operational got crash emails that were never hers to act on. This names
@@ -5313,6 +5413,8 @@ export function parseVariable(def: VariableDef, raw: string | undefined | null):
     case "decimal":
     case "percentage":
       return Number(value) || 0;
+    case "choice":
+      return legacyChoice(def.choices, value);
     default:
       return String(value);
   }

@@ -40,6 +40,246 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.22 (2026-11-30)
+
+### What changed for your village
+
+- **A role's settings problems speak your language.** When a role's settings or an application's terms have a problem, the message now appears in the reader's language (Spanish waits for a native read).
+- **Releases reach you sooner.** A release now publishes the image its checks already tested, with no second build, and the rollback check runs alongside.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.21 is safe.
+
+---
+
+## 1.4.21 (2026-11-29)
+
+### What changed for your village
+
+- **The Sun Watchtower gives numbers.** Applications says how many wait on you, and What needs you counts applications too.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.20 is safe.
+
+---
+
+## 1.4.20 (2026-11-29)
+
+### What changed for your village
+
+- **The Gate opens on a board of everyone applying:** a column per step in arrival order, the total, and a number per column. Drag a card to the next step or use Move to; nothing is sent before the one confirm, and a shortlist says its letter goes once References and proposal starts.
+- **The Hall holds the village's organisation:** players, power groups, the org chart, role discovery, the art library, the handover and voting weights moved from the Gate to the Hall, at the same addresses. A raised hand and an erasure request light the Hall.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.19 is safe.
+
+---
+
+## 1.4.19 (2026-11-29)
+
+### What changed for your village
+
+- **Size Scarlet's panel by dragging its inner edge,** and her corner arrows open her over the whole grounds and bring her back. The width is kept for you in this browser.
+- **The Gate's next act says only what is true.** A shortlist says a letter goes once References and proposal starts, and an application that is not yours says it is with its own team.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.18 is safe.
+
+---
+
+## 1.4.18 (2026-11-29)
+
+### What changed for your village
+
+- **A page that could not read says so.** In the Gate, the Macaw Nest, the Hall's decisions, the Ceiba's hand over, the Tower's week and the Store, a read that failed now says it did not load, with Try again, and a read that is not yours says so; none of them says "nothing" when it could not look. A read that hangs gives up after fifteen seconds.
+- **The Gate lights only for what waits on you.**
+- **Search finds every building and view, people, roles and circles,** and a setting opens in the Greenhouse's Dials.
+- **The Sun Watchtower has its own painting.**
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.17 is safe.
+
+---
+
+## 1.4.17 (2026-11-29)
+
+### What changed for your village
+
+- **The Sun Watchtower: the village's vitals in one building.** A twelfth building on the grounds opens eight vitals at a glance: what needs you, applications, money, the season, the road to launch, mail, health and agents. Each one is read fresh from its own building, says "Not known" when it could not read and "Closed to you" when it is not yours to see, and opens its building when you press it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.16 is safe.
+
+---
+
+## 1.4.16 (2026-11-29)
+
+### What changed for your village
+
+- **The Admin Garden is on for every village.** Admin opens on the grounds, and every admin page opens inside its place. "See the old admin dashboard" stays one press away until the old admin is retired, and a village that wants the old admin for now sets "The garden in Admin" to off under Dials. A village that already chose keeps its choice.
+
+- **A role holder who is not an admin can open an application from the Gate.** "Open <name>'s application" did nothing for them in 1.4.14 and 1.4.15; it now opens the application inside the Gate.
+- **The "Guide first / Dashboard" switch is gone from the band.** The guide still docks and opens wide from her own corner arrow, Ctrl+/ and the header's helper button.
+
+### What you must do
+
+Nothing. To keep the old admin for now, set "The garden in Admin" to off under Dials.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.15 is safe.
+
+---
+
+## 1.4.15 (2026-11-29)
+
+### What changed for your village
+
+- **The grounds never say "Nothing needs you" when they could not look.** With the Admin Garden on, the strip under the grounds says it could not read what waits, and to reload, when that read fails, and says it is reading while the read is on its way. Only an answered read with nothing waiting says nothing needs you.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.14 is safe.
+
+---
+
+## 1.4.14 (2026-11-29)
+
+### What changed for your village
+
+- **People who hold a role but are not admins can open Admin** and see only the places their powers cover.
+- **Applicants' data is held to people.** An account marked as an agent's reads no application and acts on none, whatever title it holds, and a change made through a member's own agent connector is refused at every applicant page; that member's own agent may still read for them. Compare no longer counts applicants.
+- **Garden polish from the first live use:** a link to a place opens that place, a card names a page instead of its key, the Greenhouse lists each room once, crashes caused by browser add-ons are no longer counted, and sound labels such as "(music)" never reach an applicant's written words.
+
+### What you must do
+
+Nothing. The Admin Garden still follows each village's own switch ("The garden in Admin" under Dials).
+
+### Does it touch your data
+
+No migration. Going back to 1.4.13 is safe.
+
+---
+
+## 1.4.13 (2026-11-29)
+
+### What changed for your village
+
+- **The admin pages beside Admin open in their places.** With the Admin Garden switched on, the treasury, the open applications, the village board and the other admin pages that live outside Admin open inside the place they belong to. With the garden off, every page is exactly as it was.
+- **The Hall is a place.** The review list becomes the Hall, with its own views (Waiting, Held, Decided, Batches, Approvals, Decisions), the next thing waiting on top, and its groups. A form, a report or a moon recap can be decided on its card in the Hall.
+- **A form has one set of buttons in the garden.** Accept, Decline, Tomorrow, Next week, Redirect and Remove each set the form's state, so there is no separate status picker. The old admin keeps its picker until it is retired.
+- **The garden's finishing touches.** The Greenhouse has one Find across every setting, the Stage says plainly what a signed-out visitor sees, the Fire's rows fit one line on a phone, and a page you may not read says who may read it instead of "didn't load".
+- **Voice recordings are written down again.** Since 1.3.21 the image carried the speech model in a form the server could not open, so every applicant's recording failed to be written down (the recordings themselves were kept). The model now ships readable, the image build checks it, and Admin, Integrations only calls this server's own Whisper ready when it can really run.
+- **The role that welcomes people runs the applicant process.** A person holding the village's welcoming role reads every application, moves it through its stages, sends the replies, edits role cards' own text, and accepts or declines applicants beside the people who hold the seating power. Until the village is handed the seating power, the role's people decide; once the village holds it, its ballot decides. They can also play applicants' recordings on the admin desk. An agent account never does any of this.
+
+### What you must do
+
+Nothing. The garden follows your village's own switch, and the welcoming role is the one your village already names.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.12 is safe.
+
+---
+
+## 1.4.12 (2026-11-29)
+
+### What changed for your village
+
+- **The Admin Garden's places.** With the garden switched on, every place on the grounds opens to its own work: the Gate for who comes in, the Macaw Nest for what agents did and who directed them, the Fire for what waits on you, the Library, the Spring, the Greenhouse for the village's settings, the Tower for messages, the Store for money and the Stage. Each keeps today's pages inside it, and nothing about who may do what changes. The garden stays off until a village turns it on.
+- **Settings say who may change them.** The game settings now come from one rule that says, for each setting, whether you may change it here or propose it to the village.
+
+### What you must do
+
+Nothing. The garden follows your village's own switch.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.11 is safe.
+
+---
+
+## 1.4.11 (2026-11-29)
+
+### What changed for your village
+
+- **The road to launch, step by step.** Fourteen stones lead a village from its first setting to its launch vote, each saying what it needs and opening the page that does it. A card before the vote says plainly who can open it and what still waits. The Setup Wizard moves out of Admin into the road.
+- **The Admin Garden's layout.** With the garden switched on, the grounds take two thirds of the screen with Find anything and Scarlet in a side panel, and a place's quick row never covers its neighbour. The garden stays off until a village turns it on.
+- **Voice clips.** Every answer in an application can hold several clips, each up to 5 minutes, and a village's clip length defaults to 3 minutes.
+- **Faster, surer releases.** Each check run builds the app once and tests that build everywhere, a change that only moves the version passes at once, and a release can be tagged on the run that tested its exact tree.
+- **A registry for helpers.** One generated map of every route, page, setting, power and module, with what each does and who may use it, kept true by a check.
+
+### What you must do
+
+Nothing. The road and the garden follow your village's own settings.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.10 is safe.
+
+---
+
+## 1.4.10 (2026-11-28)
+
+### What changed for your village
+
+- **The road to launch.** The launch vote carries on three founding members' yes, and the rule is the village's to change. A village that already issues holds one ratifying vote and does not restart issuance. The launch turns the season the vote's document named, or refuses and says why, so a refused launch never reads as carried. A page shows what changes when the vote carries, and a rehearsal script walks it.
+- **Founders.** Any founder may give the founder role until the launch vote carries, and the last founder cannot be stood down in that window. A founder stood down before the vote carries loses their yes. The launch number is never below three.
+- **Agents.** An agent account never changes a role, holds the founder role, sits on a launch roll or votes. The rules that keep agents off the six value routes, the erasure route and the ballot vote now match a path whatever its letter case, and every route that can reach the ledger is on one list a test keeps complete.
+- **Sera's pay.** Opening a role's pay from Sera's list takes the person to it, with her figure filled in and labelled, and fireflies around the figure and the button. Nothing saves without the press. Whoever holds the power to set role pay sees Sera's pay rows, and only those. Several new roles can be taken at once, never ticked for the person.
+- **Applying.** A line on the voice card and before sending says the team uses AI to help with admin work while choosing who joins stays between people. Voice notes are capped at 5 minutes. The first reply has its button, so an application can pass Received, and the link to the full proposal works.
+- **Admin pages.** Letters say how people opt in when nobody has. Game Mechanics finds every dial. Ctrl K opens a module's dial where it lives. A refused save offers a proposal. Seasons ask before removing and name the terms a save would end. The Review Hall counts its true numbers.
+- **Smaller.** Admin code no longer rides members' pages, and the size gate now measures the members' side and the admin side apart.
+- **The Admin Garden arrives, switched off.** The garden, its grounds and its places are in the platform behind one switch, off by default, so Admin looks and works as before until a village turns it on. The guide's dock beside every Admin screen arrives the same way.
+- **Every text box grows and takes voice.** A box grows with your words to about two thirds of the screen, or half inside a panel, then scrolls. Every text box offers voice to text, which puts your words where the cursor is and never sends anything by itself. The mic is left off passwords, codes, card and bank fields, emails and numbers.
+- **Agents and votes.** An agent account is on no ballot roll, never counts toward a quorum, never gives or receives a delegated vote, and an account holding the founder role cannot be marked as an agent.
+- **Review Hall.** Each kind of row opens the tab that decides it, Find by code looks through recent decisions and says where it looked, and the feedback list says when it shows only the newest 300.
+- **Smaller fixes.** The second signature on a production key is a person's act alone. Counter offers save on every MySQL-family database.
+
+### What you must do
+
+Nothing. The launch rules are village variables with defaults.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.9 is safe.
+
+---
+
 ## 1.4.9 (2026-11-28)
 
 ### What changed for your village

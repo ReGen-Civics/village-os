@@ -55,6 +55,8 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /*
  * EVERY WORD ON THIS PAGE IS THE VILLAGE'S OWN, from Admin, Pages, Investor
@@ -830,7 +832,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
           <form onSubmit={handlePackFormSubmit} className="space-y-4">
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.name}</label>
-              <input
+              <MicInput
                 type="text"
                 value={packFormData.name}
                 onChange={(e) => setPackFormData({ ...packFormData, name: e.target.value })}
@@ -850,7 +852,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
             </div>
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.range}</label>
-              <input
+              <MicInput
                 type="text"
                 placeholder={page?.packForm.fields.rangeHint || undefined}
                 value={packFormData.investmentRange}
@@ -860,7 +862,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
             </div>
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.message}</label>
-              <textarea
+              <GrowingTextField
                 value={packFormData.message}
                 onChange={(e) => setPackFormData({ ...packFormData, message: e.target.value })}
                 rows={3}
@@ -901,7 +903,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
           <form onSubmit={handleCallFormSubmit} className="space-y-4">
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.name}</label>
-              <input
+              <MicInput
                 type="text"
                 value={callFormData.name}
                 onChange={(e) => setCallFormData({ ...callFormData, name: e.target.value })}
@@ -921,7 +923,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
             </div>
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.preferredTime}</label>
-              <input
+              <MicInput
                 type="text"
                 placeholder={page?.callForm.fields.timeHint || undefined}
                 value={callFormData.preferredTime}
@@ -931,7 +933,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
             </div>
             <div>
               <label className={`${LABEL} mb-1.5 block`}>{words.message}</label>
-              <textarea
+              <GrowingTextField
                 value={callFormData.message}
                 onChange={(e) => setCallFormData({ ...callFormData, message: e.target.value })}
                 rows={3}
