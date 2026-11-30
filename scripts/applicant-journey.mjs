@@ -468,12 +468,23 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         if (!(await t.inputValue().catch(() => "x"))) await t.fill("Test answer from the applicant journey suite. Never a real offer.").catch(() => {});
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
-      // The three questions on every proposal: the first choice of each, and a key on the years slider.
-      for (const q of ["location", "wouldLive"]) await form.locator(`[data-place-question="${q}"] input[type=radio]`).first().check({ force: true }).catch(() => {});
+      // The three questions on every proposal: the first choice of each, and the years slider moved by its own input
+      // event. Never a forced press or a page-level key: on the iPhone WebKit profile both land somewhere else (the
+      // walker's tick() in scripts/lib/applyWalker.mjs says why).
+      for (const q of ["location", "wouldLive"]) {
+        const r = form.locator(`[data-place-question="${q}"] input[type=radio]`).first();
+        const plain = await r.check({ timeout: 3000 }).then(() => true, () => false);
+        if (!plain && !(await r.isChecked().catch(() => false))) await r.evaluate((el) => el.click()).catch(() => {});
+      }
       const years = form.locator('[data-place-question="experienceYears"] input[type=range]').first();
       if (await years.count()) {
-        await years.focus().catch(() => {});
-        await wp.keyboard.press("ArrowRight").catch(() => {});
+        await years
+          .evaluate((el) => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, "1");
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          })
+          .catch(() => {});
       }
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
