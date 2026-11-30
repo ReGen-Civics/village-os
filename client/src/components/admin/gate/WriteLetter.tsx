@@ -10,6 +10,7 @@ import "./gate.css";
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 import { gameFetch } from "@/lib/gameApi";
 import { APPLICANT_LETTER_LIMITS } from "@shared/applicantLetter";
 import type { LetterState } from "@shared/letterAnswer";
@@ -68,7 +69,7 @@ export default function WriteLetter({ cardRef, first, onSent }: { cardRef: strin
       <div className="gate-comments-body">
         <label className="gate-comment-field">
           <span className="gate-card-line"><Trans context="admin gate card, a person's own letter, its subject">Subject</Trans></span>
-          <input className="gate-letter-subject" value={subject} maxLength={APPLICANT_LETTER_LIMITS.subject} onChange={(e) => setSubject(e.target.value)} data-gate-write-subject="" />
+          <MicInput className="gate-letter-subject" value={subject} maxLength={APPLICANT_LETTER_LIMITS.subject} onChange={(e) => setSubject(e.target.value)} data-gate-write-subject="" />
         </label>
         <label className="gate-comment-field">
           <span className="gate-card-line"><Trans context="admin gate card, a person's own letter, its words: what the applicant reads">Your letter. {first} reads it, with a link to their page. It goes in the village's frame and is signed with your first name.</Trans></span>
