@@ -66,7 +66,7 @@ import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerH
 import type { CloseRouting, SubjectCloser } from "./applyDue";
 import { decisionLink } from "./ballotNotices";
 import { ballotsFor, openBallot, openBallotFor, withdrawBallot, type BallotRow } from "./ballots";
-import { applyCircleStatusChanges } from "./circleTreasury";
+import { applyCircleStatusChanges, forecastCircleStatusChanges, type DormancyDestination } from "./circleTreasury";
 import { circleWordsLine } from "./circleWordsDraft";
 import { recordEvent } from "./events";
 import { launchedByBallotIdOf } from "./launch";
@@ -75,7 +75,9 @@ import type { BallotSetup } from "./ballotSetup";
 import {
   blockedLinesOf,
   draftChangeCap,
+  draftCircleMoves,
   getDraft,
+  listDrafts,
   loadPreviewContext,
   previewLoadedDraft,
   publishDraft,
@@ -454,6 +456,60 @@ export interface PublishDeps {
 export type Published =
   | { ok: true; applied: number; reloaded: boolean; treasury: Awaited<ReturnType<typeof applyCircleStatusChanges>> }
   | { ok: false; error: string };
+
+/** One balance publishing a draft would sweep: the draft, the circle it retires, what the circle holds now, and where the sweep sends it. */
+export interface DraftSweep {
+  draftId: string;
+  draftTitle: string;
+  circleId: string;
+  circleName: string;
+  tokenSlug: string;
+  heldMinor: number;
+  destination: DormancyDestination;
+}
+
+/**
+ * WHAT PUBLISHING THIS DRAFT WOULD SWEEP, with nothing published and nothing
+ * posted (the overseer, 28 Nov 2026: a person reads it before they press).
+ *
+ * The same steps `publishOrgDraft` takes after its commit, each through the
+ * function the publish uses, so this can never say something the publish does
+ * not do:
+ *
+ *   which circles the draft sets dormant   `draftCircleMoves`, which is the
+ *                                          publish's own `restCircleMove` over
+ *                                          the live chart
+ *   what each holds and where it goes      `forecastCircleStatusChanges`, the
+ *                                          dormancy hook's forecast: the same
+ *                                          budget lines (`listBudgets`), the
+ *                                          same balances, and the sweep's own
+ *                                          destination
+ *
+ * Empty for a draft that retires no circle, for one that retires a circle
+ * holding nothing, and for a circle that is already dormant: a sweep of
+ * nothing is nothing to say.
+ */
+export async function draftSweepForecast(pool: Pool, draft: Pick<Draft, "id" | "title" | "changes">): Promise<DraftSweep[]> {
+  const moves = await draftCircleMoves(pool, draft);
+  if (moves.length === 0) return [];
+  const forecast = await forecastCircleStatusChanges(pool, moves, listBudgets);
+  return forecast.map((f) => ({
+    draftId: draft.id,
+    draftTitle: draft.title,
+    circleId: f.circleId,
+    circleName: f.name,
+    tokenSlug: f.tokenSlug,
+    heldMinor: f.heldMinor,
+    destination: f.destination,
+  }));
+}
+
+/** The same, for every draft that is open: the ones a person could publish now. */
+export async function openDraftSweeps(pool: Pool): Promise<DraftSweep[]> {
+  const out: DraftSweep[] = [];
+  for (const draft of await listDrafts(pool, { status: "open" })) out.push(...(await draftSweepForecast(pool, draft)));
+  return out;
+}
 
 /**
  * Publish, then do what a publish owes the village once it has committed.

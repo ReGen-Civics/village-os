@@ -37,7 +37,7 @@ const dock = () => document.querySelector("[data-decide-dock]")?.getAttribute("d
 function draw() {
   render(
     <DecideDock label="For the village" note="Something waits">
-      <button type="button">Adopt for the village</button>
+      <button type="button">Accept the proposal</button>
     </DecideDock>,
   );
 }
@@ -57,7 +57,7 @@ describe("DecideDock", () => {
     expect(dock()).toBe("floating");
     expect(screen.getByRole("region", { name: "For the village" })).toBeTruthy();
     expect(screen.getByText("Something waits")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Adopt for the village" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Accept the proposal" })).toHaveLength(1);
 
     act(() => fire({ isIntersecting: true, top: 600 }));
     expect(dock()).toBe("resting");

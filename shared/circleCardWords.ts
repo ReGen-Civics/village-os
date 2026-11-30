@@ -115,7 +115,7 @@ export const CIRCLE_CARD_WORDS = {
   seeCardOf: (role: string, i: number, of: number) =>
     of > 1 ? `See the card of holder ${i} of ${role}` : `See the card of the holder of ${role}`,
   roleDetails: "About this role",
-  apply: "Apply for this role",
+  apply: "Make a proposal for this role",
   heldByNames: (names: readonly string[]): string | null =>
     names.length === 0
       ? null

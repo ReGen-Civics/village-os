@@ -83,7 +83,7 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
     expect((within(waiting).getByRole("link", { name: /Open Maya's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=op-p9");
     // The card says what the row asks, in words, and the members still draw.
     const card = container.querySelector("[data-kit-your-move]") as HTMLElement;
-    expect(card.textContent).toContain("You may adopt it, or decline it.");
+    expect(card.textContent).toContain("You may accept the proposal, or decline it.");
     expect(container.querySelector('[data-gate-members="r-com"]')?.textContent).toContain("Cal Admin");
   });
 

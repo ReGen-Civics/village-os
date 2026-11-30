@@ -31,6 +31,7 @@ import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { applicantSteps, nameCircle, statusView, wordsIn, type ApplicantLanguage, type StatusServedForView } from "@shared/applicantWords";
 import RefineProposal from "@/components/openProposal/RefineProposal";
 import WithdrawApplication from "@/components/openProposal/WithdrawApplication";
+import LinkAgain from "@/components/openProposal/LinkAgain";
 import BookedIt from "@/components/openProposal/BookedIt";
 import SendToCircle from "@/components/openProposal/SendToCircle";
 import { useLingui } from "@lingui/react/macro";
@@ -403,12 +404,18 @@ export default function ApplicationStatus() {
             <BreathingLoader label={w.status.heading} />
           </div>
         )}
-        {state === "missing" && <p className="sel-rise mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-border bg-card p-6 text-foreground">{w.status.missing}</p>}
+        {state === "missing" && (
+          <div className="sel-rise mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-border bg-card p-6 text-foreground" data-missing-link="">
+            <p>{w.status.missing}</p>
+            <LinkAgain words={w.status.linkAgain} />
+          </div>
+        )}
         {/* A link to an application since closed and cleared says so (QA round 5), and offers the roles again. */}
         {state === "closed" && (
           <div className="sel-rise mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-border bg-card p-6 text-foreground" data-closed-link="">
             <p>{w.status.closedLink}</p>
             <a className={`mt-3 ${DOOR}`} href="/roles">{w.status.notInvited.roles}<ArrowRight className="size-4 shrink-0" aria-hidden="true" /></a>
+            <LinkAgain words={w.status.linkAgain} />
           </div>
         )}
         {state === "ready" && s && view && (

@@ -20,6 +20,7 @@ import { STORED_TRANSCRIBE_WORDS, type TranscriptionProviderId } from "@shared/v
 /** Who wrote it down, as a reader knows them. */
 function byWords(by: string, i18n: I18n): string {
   const named: Record<TranscriptionProviderId, ReturnType<typeof msg>> = {
+    selfhosted: msg({ message: "the village's speech server", context: "AI transcript, who wrote it" }),
     groq: msg({ message: "Groq's Whisper", context: "AI transcript, who wrote it" }),
     openai: msg({ message: "OpenAI", context: "AI transcript, who wrote it" }),
     local: msg({ message: "the village's own Whisper", context: "AI transcript, who wrote it" }),

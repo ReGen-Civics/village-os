@@ -114,10 +114,10 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     await q("DELETE FROM org_drafts");
   });
 
-  const call = async (method: string, path: string, body?: unknown, as: string | null = null) => {
+  const call = async (method: string, path: string, body?: unknown, as: string | null = null, extra: Record<string, string> = {}) => {
     const res = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
       method,
-      headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(as ? { authorization: `Bearer ${as}` } : {}) },
+      headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(as ? { authorization: `Bearer ${as}` } : {}), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: res.status, body: (await res.json()) as any };
@@ -309,5 +309,26 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(hits[0].body.expectedChanges).toEqual([filed.body.changeId]);
     const after = await call("GET", "/api/approval-inbox", undefined, ADMIN.id);
     expect(after.body.decided[0]).toMatchObject({ kind: "role_change", state: "approved", canRevert: true });
+  });
+
+  it("approving an agent's draft is a person's press: through the connector, or as an agent account, it runs no route", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
+    const id = `draft:${filed.body.draftId}`;
+    const viaConnector = await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id, { "x-village-connector": "1" });
+    expect(viaConnector.status).toBe(403);
+    expect(viaConnector.body.error).toBe("person_only");
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [ADMIN.id]);
+    try {
+      const asAgent = await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id);
+      expect(asAgent.status).toBe(403);
+      expect(asAgent.body.error).toBe("agent_account");
+    } finally {
+      await q("UPDATE users SET is_agent = NULL WHERE id = ?", [ADMIN.id]);
+    }
+    expect(hits).toEqual([]);
+    expect((await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.waiting.map((w: any) => w.id)).toContain(id);
+    // Control: the person's own press runs the draft's route.
+    expect((await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id)).status).toBe(200);
+    expect(hits.map((h) => h.path)).toEqual([`/api/org/drafts/${filed.body.draftId}/publish-by-power`]);
   });
 });

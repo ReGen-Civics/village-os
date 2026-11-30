@@ -103,8 +103,8 @@ export function recordingsReview(i18n: I18n, v: { step: number; recordings: numb
   if (n <= 0) return [];
   const line = v.consent
     ? n === 1
-      ? i18n._(msg({ message: "1 recording, sent with your application", context: "founding application review" }))
-      : i18n._(msg({ message: `${n} recordings, sent with your application`, context: "founding application review" }))
+      ? i18n._(msg({ message: "1 recording, sent with your proposal", context: "founding application review" }))
+      : i18n._(msg({ message: `${n} recordings, sent with your proposal`, context: "founding application review" }))
     : n === 1
       ? i18n._(msg({ message: "1 recording, not sent. Tick the box under it to send it.", context: "founding application review" }))
       : i18n._(msg({ message: `${n} recordings, not sent. Tick the box under them to send them.`, context: "founding application review" }));

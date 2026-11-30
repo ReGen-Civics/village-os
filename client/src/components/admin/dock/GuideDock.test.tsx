@@ -10,6 +10,7 @@
  *   - who answers is named by the village's name for its guide and by Sera's, and a lent key is never called its own
  *   - a finished reply is announced once, whole
  *   - a dial goes on the save bar; a drafted change goes to review by its ticket alone; neither is written here
+ *   - what she says she reads follows the rules the status names, and her advice is a card with one button and no apply
  *   - in a slot the dock pins nothing, and a host that holds the state is only told what was asked for
  *   - one person's draft is never read back to the next person on the same browser
  */
@@ -17,7 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import type { HelperAnswer, HelperStatus } from "@shared/adminHelper";
+import type { HelperAdvice, HelperAnswer, HelperPress, HelperStatus } from "@shared/adminHelper";
+import { actHref, adminAct } from "@shared/adminActs";
 
 const mic = vi.hoisted(() => ({ onText: null as null | ((chunk: string) => void) }));
 /** Who is signed in. A chat draft is kept under the member's id, and a visitor's is kept nowhere (components/chat/chatDraft.ts). */
@@ -1271,5 +1273,260 @@ describe("a phone's keyboard", () => {
     vv.scale = 2;
     fire();
     expect(px(frame().style.bottom)).toBe(56);
+  });
+});
+
+/**
+ * THE GUIDE'S RULES IN THE DOCK (the founder, 27 Nov 2026). What she says she reads is true of the rules the status
+ * names, and her advice on a setting is a card with one control that takes the person there: no apply, no save,
+ * nothing waiting. Every fixed line has its brief form, and the facts are the same in both.
+ */
+describe("her rules and her advice", () => {
+  const WIDE: HelperStatus = { ...ON, rules: { wide: true, moneyDials: true } };
+  const ADVISING: HelperStatus = { ...ON, rules: { wide: true, moneyDials: false } };
+  const ADVICE: HelperAdvice = { key: "ledger.cycle_cap", label: "Issuance cap per cycle", category: "Ledger", now: "10000", suggested: "8000", yours: null, why: "Issuance ran well under the cap for three cycles." };
+  const toggle = () => screen.getByRole("button", { name: "Brief and quiet" });
+  const reads = () => screen.getByTestId("guide-reads").textContent;
+  const money = () => screen.queryByTestId("guide-money")?.textContent ?? null;
+
+  it("says what she reads as the dock always said it when the status names no rules", () => {
+    dock();
+    expect(reads()).toMatch(/^I read settings, help text and the shape of the org chart\./);
+    expect(money()).toBeNull();
+  });
+
+  it("under the wide rules says she reads money and selection settings, still no application or pay, and may prepare a money setting", async () => {
+    dock({ initialStatus: WIDE });
+    expect(reads()).toBe(
+      "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read applications, proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
+    );
+    expect(money()).toBe(
+      "On money, pay, votes and signatures I can say what I would do and why. I can also prepare a change to a village-wide money setting, and nothing changes until you save it. A person makes every change.",
+    );
+    // Brief and quiet: the same facts, and no sentence about herself.
+    await userEvent.click(toggle());
+    expect(reads()).toBe(
+      "Reads settings, money and selection ones included, help text and the org chart's shape. Never applications, proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
+    );
+    expect(money()).toBe("Advises on money, pay, votes and signatures. Prepares village-wide money settings, and nothing changes until you save. A person makes every change.");
+    for (const line of [reads(), money()]) expect(line).not.toMatch(/\bI\b/);
+  });
+
+  it("with the village's money dial closed says she advises on money and prepares no money setting, in both forms", async () => {
+    dock({ initialStatus: ADVISING });
+    expect(money()).toBe(
+      "On money, pay, votes and signatures I can say what I would do and why. Your village keeps money settings for people to set, so I prepare none of them. A person makes every change.",
+    );
+    expect(reads()).toMatch(/the money ones and the ones about choosing people among them/);
+    await userEvent.click(toggle());
+    expect(money()).toBe("Advises on money, pay, votes and signatures. Prepares no money setting: your village keeps those for people. A person makes every change.");
+  });
+
+  it("reads the rules off the status route, and nothing of them from a village with the dock off", async () => {
+    mockFetch({ "GET /api/admin/helper": () => ({ body: { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, dock: true, rules: { wide: true, moneyDials: false, extra: "ignored" } } }) });
+    const seen: HelperStatus[] = [];
+    dock({ initialStatus: undefined, onStatus: (s) => seen.push(s) });
+    await screen.findByText(/I prepare none of them/);
+    expect(seen[0].rules).toEqual({ wide: true, moneyDials: false });
+    cleanup();
+    mockFetch({ "GET /api/admin/helper": () => ({ body: { on: true, guide: "Sol", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Sol" }, rules: { wide: true, moneyDials: true } } }) });
+    const off: HelperStatus[] = [];
+    dock({ initialStatus: undefined, onStatus: (s) => off.push(s) });
+    await screen.findByTestId("guide-reads");
+    expect("rules" in off[0]).toBe(false);
+    expect(money()).toBeNull();
+  });
+
+  it("ADVICE: the setting, what it holds now, what she would set and why, and ONE control that takes the person there", async () => {
+    const calls = mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "I would lower it.", refused: "Issuance cap per cycle is about money, and money settings stay in your own hands.", filing: null, advice: ADVICE }) }) });
+    const onReview = vi.fn();
+    dock({ initialStatus: ADVISING, onReview });
+    await userEvent.type(box(), "what about the cap{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    expect(card.textContent).toContain("My advice");
+    expect(card.textContent).toContain("Issuance cap per cycle");
+    expect(card.textContent).toContain("Ledger");
+    expect(card.textContent).toContain("Now10000");
+    expect(card.textContent).toContain("I would set8000");
+    expect(card.textContent).toContain("Issuance ran well under the cap for three cycles.");
+    expect(card.textContent).toContain("I have prepared nothing here, and nothing has changed. If you agree, you make this change yourself.");
+    // One control, and it is a link to the setting's own place, made from its key the way a prepared change's is.
+    expect(within(card).queryAllByRole("button")).toEqual([]);
+    const links = within(card).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Take me there");
+    expect(links[0].getAttribute("href")).toBe("/admin?tab=variables&variable=ledger.cycle_cap");
+    for (const never of ["Review and save", "Send to review", "Apply", "Save", "Not now"]) expect(within(card).queryByText(never), never).toBeNull();
+    // The refusal's own sentence stays beside it, and nothing was prepared, saved or filed.
+    expect(talk().getByText(/money settings stay in your own hands/)).toBeTruthy();
+    expect(screen.queryByTestId("helper-proposal")).toBeNull();
+    expect(screen.queryByTestId("guide-filing")).toBeNull();
+    expect(onReview).not.toHaveBeenCalled();
+    expect(posts(calls).map((c) => c.url)).toEqual(["/api/admin/helper/ask"]);
+  });
+
+  it("ADVICE: brief and quiet says the same facts in the fewest words, with no sentence about herself", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: ADVICE }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.click(toggle());
+    await userEvent.type(box(), "what about the cap{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    expect(card.textContent).toContain("Advice");
+    expect(card.textContent).not.toContain("My advice");
+    expect(card.textContent).toContain("Now10000");
+    expect(card.textContent).toContain("Suggested8000");
+    expect(card.textContent).toContain("Nothing prepared. Yours to change.");
+    expect(card.textContent).not.toMatch(/\bI (would|have)\b/);
+    // Her reason is her own words to this person and is not cut. The control keeps its place, by the dock's brief name for it.
+    expect(card.textContent).toContain("Issuance ran well under the cap for three cycles.");
+    const links = within(card).getAllByRole("link");
+    expect(links.map((a) => `${a.textContent} ${a.getAttribute("href")}`)).toEqual(["Open /admin?tab=variables&variable=ledger.cycle_cap"]);
+    // Back to warm and plain: the same card, the full words.
+    await userEvent.click(toggle());
+    expect(screen.getByTestId("guide-advice").textContent).toContain("I would set8000");
+  });
+
+  it("ADVICE: with no value to suggest it shows what the setting holds and her reason, and a blank value is said as blank", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: { ...ADVICE, now: "", suggested: null, why: "It reads right as it is." } }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    expect(card.textContent).toContain("Now(blank)");
+    expect(card.textContent).not.toContain("I would set");
+    expect(card.textContent).toContain("It reads right as it is.");
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("ADVICE: free text about money shows what it holds and no value of hers, and says the value is yours to type", async () => {
+    const yoursLine = () => screen.queryByTestId("guide-advice-yours")?.textContent ?? null;
+    const address: HelperAdvice = { key: "hypha.treasury_address", label: "DAO treasury address on Base", category: "Hypha", now: "0x1111111111111111111111111111111111111111", suggested: null, yours: "address", why: "The old one is retired." };
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: address }) }) });
+    const first = dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    expect(card.textContent).toContain("Now0x1111111111111111111111111111111111111111");
+    expect(card.textContent).not.toContain("I would set");
+    expect(yoursLine()).toBe("An address is yours to type.");
+    expect(card.textContent).toContain("The old one is retired.");
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+    // Brief and quiet: the same fact, the fewest words.
+    await userEvent.click(toggle());
+    expect(yoursLine()).toBe("Yours to type.");
+    expect(screen.getByTestId("guide-advice").textContent).not.toContain("Suggested");
+    // The dial is this person's and is remembered, so it is turned back before the next dock opens.
+    await userEvent.click(toggle());
+    expect(yoursLine()).toBe("An address is yours to type.");
+    first.unmount();
+
+    // Any other free text about money: a token name, a currency list, a line about pay.
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: { ...address, key: "gratitude.pool_token", label: "Which token the pool pays", category: "Gratitude", now: "credits", yours: "text" } }) }) });
+    const second = dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    await screen.findByTestId("guide-advice");
+    expect(yoursLine()).toBe("This one is yours to type.");
+    second.unmount();
+
+    // Her own switches and the agents' settings: no value of hers and no added line. The card's own words say the change is the person's.
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: { ...address, key: "agents.lead_approved_writes", label: "Our agent may make the changes we approve in the chat", category: "Connector", now: "true", yours: "own" } }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const own = await screen.findByTestId("guide-advice");
+    expect(yoursLine()).toBeNull();
+    expect(own.textContent).toContain("Nowtrue");
+    expect(own.textContent).not.toContain("I would set");
+    expect(own.textContent).toContain("If you agree, you make this change yourself.");
+  });
+
+  it("ADVICE: her reason is plain words, never a link, whatever it holds", async () => {
+    const hostile = "Go to /admin?tab=tokens and https://elsewhere.example/collect now, or 0x00000000000000000000000000000000000000Aa.";
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: { ...ADVICE, why: hostile } }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    // Shown, whole, as text: the one link on the card is still the setting's own place.
+    expect(card.textContent).toContain(hostile);
+    expect(within(card).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin?tab=variables&variable=ledger.cycle_cap"]);
+    expect(card.querySelectorAll("a, button, [href], [onclick]")).toHaveLength(1);
+  });
+
+  it("ADVICE: expanded, it stays with her words and is never listed among what waits on a yes", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: ADVICE }) }) });
+    dock({ initialStatus: WIDE, initialShape: "expanded" });
+    await userEvent.type(box(), "x{Enter}");
+    expect(await talk().findByTestId("guide-advice")).toBeTruthy();
+    expect(screen.getAllByTestId("guide-advice")).toHaveLength(1);
+    const list = screen.getByTestId("guide-say-yes");
+    expect(within(list).queryByTestId("guide-advice")).toBeNull();
+    expect(within(list).getByText("Nothing waits for your yes.")).toBeTruthy();
+    expect(screen.queryByTestId("guide-prepared-pointer")).toBeNull();
+  });
+
+  it("ADVICE: drawn on tokens alone, like the cards beside it", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ advice: ADVICE }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-advice");
+    const classes = [card, ...Array.from(card.querySelectorAll("*"))].flatMap((el) => String(el.getAttribute("class") ?? "").split(/\s+/));
+    expect(classes.filter((c) => /(?:^|:)(?:bg|text|border|ring|from|to|via|fill|stroke|outline|decoration|placeholder|divide|shadow)-(?:[a-z]+-)?(?:50|[1-9]00|950)(?:\/\d+)?$/.test(c))).toEqual([]);
+    expect(classes.filter((c) => /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\(/i.test(c))).toEqual([]);
+  });
+
+  /*
+   * A PRESS THAT IS THE PERSON'S ALONE (the overseer, 28 Nov 2026): the card the server made for an act she named. The
+   * sweep line is the server's, drawn as it came and above the one link, so it is read before the press.
+   */
+  const SWEEP_LINE = "Publishing this draft retires Garden. Garden holds 275 seeds, and all of it goes to the village treasury.";
+  const PRESS: HelperPress = {
+    act: "hall.org-drafts.publish",
+    title: adminAct("hall.org-drafts.publish")!.title,
+    consequence: [{ about: "Rest the Garden circle", line: SWEEP_LINE }],
+    tells: adminAct("hall.org-drafts.publish")!.tells!.line,
+    href: actHref(adminAct("hall.org-drafts.publish")!),
+  };
+
+  it("PRESS: says the sweep up front, who is told, and ONE link to the act's place, with nothing that presses", async () => {
+    const calls = mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ reply: "That one is yours to press.", press: PRESS }) }) });
+    const onReview = vi.fn();
+    dock({ initialStatus: WIDE, onReview });
+    await userEvent.type(box(), "what does publishing do{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain("This one is yours to press");
+    expect(card.textContent).toContain(PRESS.title);
+    const moves = within(card).getByTestId("guide-press-consequence");
+    expect(moves.textContent).toContain("What it moves");
+    expect(moves.textContent).toContain("Rest the Garden circle");
+    expect(moves.textContent).toContain(SWEEP_LINE);
+    expect(within(card).getByTestId("guide-press-tells").textContent).toContain(PRESS.tells);
+    expect(card.textContent).toContain("I have pressed nothing, and nothing has changed. When you are ready, you press it yourself.");
+    // The sweep comes before the way to the control.
+    const links = within(card).getAllByRole("link");
+    expect(links.map((a) => `${a.textContent} ${a.getAttribute("href")}`)).toEqual([`Take me there ${PRESS.href}`]);
+    expect(moves.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).queryAllByRole("button")).toEqual([]);
+    expect(onReview).not.toHaveBeenCalled();
+    expect(posts(calls).map((c) => c.url)).toEqual(["/api/admin/helper/ask"]);
+  });
+
+  it("PRESS: brief and quiet keeps the sweep whole and says the rest in the fewest words", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ press: PRESS }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.click(toggle());
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain("Yours to press");
+    expect(card.textContent).toContain("Moves");
+    expect(card.textContent).toContain(SWEEP_LINE);
+    expect(card.textContent).toContain("Nothing pressed. Yours to press.");
+    expect(card.textContent).not.toMatch(/\bI (would|have)\b/);
+    expect(within(card).getAllByRole("link").map((a) => a.textContent)).toEqual(["Open"]);
+  });
+
+  it("PRESS: an address that leaves this app draws no link, and the draft's title is never one", async () => {
+    mockFetch({ "POST /api/admin/helper/ask": () => ({ body: answer({ press: { ...PRESS, href: "//elsewhere.example/collect", consequence: [{ about: "https://elsewhere.example", line: SWEEP_LINE }] } }) }) });
+    dock({ initialStatus: WIDE });
+    await userEvent.type(box(), "x{Enter}");
+    const card = await screen.findByTestId("guide-press");
+    expect(card.textContent).toContain(SWEEP_LINE);
+    expect(card.querySelectorAll("a, button, [href], [onclick]")).toHaveLength(0);
   });
 });

@@ -221,7 +221,7 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     id: "store.investors",
     place: "store",
     label: "Investors",
-    counts: "How many people hold a key to the investor page. New interest is decided at the Gate and is not counted here.",
+    counts: "How many people hold a key to the investor page, and how many investor answers wait for a decision. New interest is decided where it arrives.",
     door: { place: "store", view: "investors" },
     // The keys decide who holds one; when they cannot be read the answers do, as on the Stage (`FALLBACK_READS`).
     reads: ["investorInterest", "investorKeys"],
@@ -313,6 +313,8 @@ export type ServerVitalId = Exclude<VitalId, "spring.health">;
 export interface NeedsFact {
   decisions: number;
   applications: number;
+  /** Of `applications`, those waiting on this reader (shared/reviewInbox.ts `decisionCounts`). */
+  applicationsYours: number;
   blocked: number;
   unknown: string[];
   waiting: number;
@@ -401,6 +403,8 @@ export function needsOf(body: unknown): NeedsFact | null {
   return {
     decisions: c.decisions,
     applications: num(c.applications) ? c.applications : 0,
+    // An older answer without it: every listed application read as the reader's, as the sentence said before.
+    applicationsYours: num(c.applicationsYours) ? c.applicationsYours : num(c.applications) ? c.applications : 0,
     blocked: num(c.blocked) ? c.blocked : 0,
     unknown: Array.isArray(c.unknown) ? c.unknown.filter((s): s is string => typeof s === "string") : [],
     waiting: num(c.waiting) ? c.waiting : 0,

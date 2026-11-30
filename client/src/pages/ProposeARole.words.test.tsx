@@ -66,7 +66,7 @@ const open = async (form: unknown = FORM) => {
   window.history.pushState({}, "", "/propose-a-role?role=r-gate");
   serve(undefined, form);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
   await settle();
 };
 const next = () => fireEvent.click(document.querySelector("[data-stone-next]") as HTMLElement);
@@ -86,7 +86,7 @@ describe("one step count and a time, said once at the start", () => {
     expect(document.querySelectorAll("[data-stone]")).toHaveLength(STONES.length);
     expect(document.querySelector("[data-limits-at-top]")).toBeTruthy();
     expect((document.getElementById("propose-remember-hint") as HTMLElement).hidden).toBe(false);
-    expect(document.querySelector("[data-step-trail]")?.getAttribute("aria-label")).toBe(`The ${STONES.length} steps of your application`);
+    expect(document.querySelector("[data-step-trail]")?.getAttribute("aria-label")).toBe(`The ${STONES.length} steps of your proposal`);
     next();
     expect(stoneNow()).toBe("about");
     expect(document.querySelector("[data-apply-lede]")).toBeNull();

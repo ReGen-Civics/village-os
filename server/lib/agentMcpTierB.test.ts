@@ -45,7 +45,8 @@ function holder(opts: { approved?: boolean } = {}) {
       };
     }
     if (path.startsWith("/api/agent-proposals/letters")) {
-      if (opts.approved === false) return { status: 403, body: { error: "ai_agents_not_approved", message: "off" } };
+      // As the route answers: reading the queue waits on the approval, drafting into it does not.
+      if (opts.approved === false && method === "GET") return { status: 403, body: { error: "ai_agents_not_approved", message: "off" } };
       return { status: 200, body: { letters: [], success: true, id: "prop_1" } };
     }
     if (path === "/api/agent-proposals/conversations") {
@@ -168,14 +169,26 @@ describe("propose_seating", () => {
   });
 });
 
-describe("tools 4 and 5 stay closed until the Anchor records its approval", () => {
-  it("draft_letter writes nothing, not even an echo, while the setting is off", async () => {
+describe("reading applicants waits on the Anchor's approval; a person's agent drafting a letter does not", () => {
+  it("draft_letter drafts for its person with no approval recorded, after the person's yes, and reads nothing first", async () => {
     const h = holder({ approved: false });
     const args = { applicationRef: "ref-1", kind: "decision", subject: "Your application", body: "Thank you for the time you gave us in the conversations." };
-    const r = await ask(rpc("draft_letter", args), ["letters.draft"], h.ctx);
+    const first = payload(await ask(rpc("draft_letter", args), ["letters.draft"], h.ctx));
+    expect(first.confirmToken).toBeTruthy();
+    expect(h.calls).toEqual([]);
+    const r = await ask(rpc("draft_letter", { ...args, confirmToken: first.confirmToken }), ["letters.draft"], h.ctx);
+    expect(r.result.isError).toBe(false);
+    expect(h.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["POST /api/agent-proposals/letters"]);
+  });
+
+  it("control: a route that refuses the draft is passed on, and nothing says it was queued", async () => {
+    const h = holder();
+    const ctx: ToolContext = { ...h.ctx, dispatch: async (method, path, body) => (h.calls.push({ method, path, body }), { status: 404, body: { error: "no_such_application", message: "There is no such application waiting for you." } }) };
+    const args = { applicationRef: "op-00000000000000000000", kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." };
+    const first = payload(await ask(rpc("draft_letter", args), ["letters.draft"], ctx));
+    const r = await ask(rpc("draft_letter", { ...args, confirmToken: first.confirmToken }), ["letters.draft"], ctx);
     expect(r.result.isError).toBe(true);
-    expect(payload(r).detail.code).toBe("ai_agents_not_approved");
-    expect(h.calls.filter((c) => c.method === "POST")).toEqual([]);
+    expect(JSON.stringify(payload(r))).not.toMatch(/"written":true/);
   });
 
   it("my_conversations answers in words while the setting is off, and lists the waiting applicants when it is on", async () => {

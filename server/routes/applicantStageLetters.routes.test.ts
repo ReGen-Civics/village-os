@@ -224,6 +224,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   /** The deadline an application carries, as stamped at its arrival. */
   const stampApplyBy = (ref: string, day: string) =>
     q("UPDATE application_steps SET detail_json = JSON_SET(detail_json, '$.applyBy', ?) WHERE application_ref = ? AND kind = 'confirmed'", [day, ref]);
+  /** A shortlist's yes, recorded as the step it is and sending nothing: booking links reach an applicant only after one (the lead, 30 Nov 2026). */
+  const shortlisted = (ref: string) => q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', '', NOW(3), ?, ?)", [ref, FOUNDER.id, JSON.stringify({ answer: "yes" })]);
   const stageMails = (kind: string) => state.fresh.filter((m) => m.idempotencyKey.endsWith(`:stage:${kind}`));
   const everything = () => state.posted.map((m) => `${m.subject}\n${m.text}\n${m.html ?? ""}`).join("\n----\n");
 
@@ -232,14 +234,20 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     // Received: the confirmation letter is the stage's email. No later link rides on it.
     const receivedMail = state.fresh.find((m) => m.idempotencyKey === `open-proposal:${id}:status`)!;
     expect(receivedMail).toBeTruthy();
-    // In the same shape as every letter: the next step, who acts by role, and the link of the conversation open now
-    // (this village opens the first one as the address confirms). The old step list is gone.
-    expect(receivedMail.text).toContain(`Next step:\n- Book your first conversation, with Ops: ${LINK.ops}`);
-    expect(receivedMail.text).toContain("Who acts next:\nYou book the time. Then Ops meets with you.");
+    // A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026): the first conversation opens as the address
+    // confirms, and still no letter or page gives its link before a person's yes. The letter says our review comes next.
+    expect(receivedMail.text).toContain("Next step:\n- We read your proposal.");
+    expect(receivedMail.text).not.toContain("You book the time");
     expect(receivedMail.text).not.toContain("decides by consent");
-    for (const later of [LINK.community, LINK.final]) expect(everything()).not.toContain(later);
+    for (const any of [LINK.ops, LINK.community, LINK.final]) expect(everything()).not.toContain(any);
 
+    // The shortlist's yes sends the open conversation's link, once, and only that one.
+    state.fresh.length = 0;
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+    const booked = state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`));
+    expect(booked).toHaveLength(1);
+    expect(`${booked[0].text}\n${booked[0].html ?? ""}`).toContain(LINK.ops);
+    for (const later of [LINK.community, LINK.final]) expect(`${booked[0].text}\n${booked[0].html ?? ""}`).not.toContain(later);
     // The team writes private notes on the first conversation.
     const [first] = await ivs(id);
     await q("UPDATE application_interviews SET state = 'open', opened_at = NOW(3) WHERE id = ? AND state = 'waiting'", [first.id]);
@@ -317,7 +325,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect(after).toMatchObject({ now: "final_interview", toCircle: true, refine: { open: true, frozen: false } });
     expect((await call("POST", `/api/application-status/${id}/proposal?token=${statusToken(id)}`, { why: "After the final, a little clearer.", aim: "Books anyone can read." })).status).toBe(200);
     // Ruling 23 (QA round 5): every call written up, but not sent: no adoption and no terms yet.
-    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body).toMatchObject({ error: "send_first", message: "Send it to the Anchor Circle first." });
+    expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).body).toMatchObject({ error: "skips_steps", skipped: ["anchor_circle"] });
     expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { words: { term: "x" }, expectedRevision: 0 }, FOUNDER.id)).body.error).toBe("send_first");
     // A member who is neither Ops, the Visionary nor a placer cannot send it on.
     expect((await call("POST", `${app(id)}/to-circle`, {}, IB.id)).status).toBe(404);
@@ -373,13 +381,56 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect(stageMails("final_interview")[0].text).toContain(`Book your final conversation with Visionary: ${LINK.final}`);
   });
 
+  it("A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026): not shortlisted, no letter, reminder or page gives a link; a no keeps it so", async () => {
+    const { nudgeTick } = await import("../lib/applicantNudges");
+    const { makeApplicantTeller } = await import("../lib/applicantUpdates");
+    const deps: any = {
+      getPool: () => pool,
+      now: () => new Date(),
+      notify: async (n: any) => {
+        state.notices.push(n);
+        return { fresh: true };
+      },
+      liveHoldersOf: async () => [FOUNDER.id],
+      calendar: () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" }),
+      members: usersRepo(pool),
+    };
+    deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
+    for (const answer of [null, "no"] as const) {
+      const id = await confirmed(`no-link-${answer ?? "none"}@example.test`);
+      const [first] = await ivs(id);
+      // The first conversation open six days: the reminder would be due if there were a link to give.
+      await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
+      if (answer) expect((await call("POST", `${app(id)}/shortlist`, { answer }, FOUNDER.id)).status).toBe(200);
+      await nudgeTick(deps);
+      const page = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
+      expect(page.body.status?.bookNow?.links ?? []).toEqual([]);
+      expect(JSON.stringify(page.body)).not.toContain(LINK.ops);
+      const mine = state.posted.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`));
+      expect(mine.filter((m) => m.idempotencyKey.includes(":nudge:book:"))).toEqual([]);
+      for (const m of mine) expect(`${m.text}\n${m.html ?? ""}`, m.idempotencyKey).not.toContain(LINK.ops);
+      // Nothing to book, so "I've booked it" has nothing to answer.
+      expect((await call("POST", `/api/application-status/${id}/booked?token=${statusToken(id)}`, { at: new Date(Date.now() + 2 * 86_400_000).toISOString() })).body.error).toBe("no_booking");
+    }
+  });
+
   it("the booking button names the role only, and the role's own link wins over a person's", async () => {
     const id = await confirmed("button@example.test");
     const [first] = await ivs(id);
     await q("UPDATE application_interviews SET state = 'open', opened_at = NOW(3) WHERE id = ?", [first.id]);
+    // Before a shortlist the page names the step and gives no link (the lead, 30 Nov 2026).
+    const before = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
+    expect(before.body.status.bookNow?.links ?? []).toEqual([]);
+    expect(JSON.stringify(before.body)).not.toContain(LINK.ops);
+    expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
     const s = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(s.status, s.text).toBe(200);
-    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: LINK.ops }] });
+    expect(s.body.status.bookNow).toMatchObject({ label: "Ops", links: [{ who: null, url: expect.stringMatching(/\?name=/) }] });
+    // FILLED IN FOR THEM (the lead, 30 Nov 2026): the role's own link, with the applicant's name, address and proposal.
+    const filled = new URL(s.body.status.bookNow.links[0].url);
+    expect(`${filled.origin}${filled.pathname}`).toBe(LINK.ops);
+    expect(filled.searchParams.get("email")).toBe("button@example.test");
+    expect(filled.searchParams.get("ref")).toBe(id);
     // CONTROL: with no short label the full name stands, still with no person.
     await variable("org.role_short_labels", "");
     try {
@@ -420,18 +471,42 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("GET", `/api/application-status/${id}?token=nope`)).status).toBe(404);
   });
 
-  it("WITHDRAW (the lead): the applicant's own quiet act, by their link; no letter goes, and it closes once", async () => {
+  it("WITHDRAW (the lead): the applicant's own act, by their link; one receipt letter goes, and it closes once", async () => {
     const id = await confirmed("withdraw@example.test");
     state.fresh.length = 0;
     const out = await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {});
     expect(out.status, out.text).toBe(200);
-    expect(state.fresh).toEqual([]);
+    // The one-line receipt (the lead, 30 Nov 2026), to the address, under its own key.
+    expect(state.fresh.map((m) => [m.idempotencyKey, m.to.email, m.subject])).toEqual([[`open-proposal:${id}:update:withdrawn`, "withdraw@example.test", "You withdrew your proposal"]]);
+    expect(state.fresh[0].text).toContain("is withdrawn. Nothing more is needed from you");
     expect(String((await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]))[0].status)).toBe("withdrawn");
     const page = await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`);
     expect(page.body.status.outcome).toBe("withdrawn");
     // Again: nothing more happens. CONTROL: a wrong token is the 404 a stranger gets.
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=${statusToken(id)}`, {})).status).toBe(409);
     expect((await call("POST", `/api/application-status/${id}/withdraw?token=nope`, {})).status).toBe(404);
+    // CONTROL: the second press and the stranger send no second receipt.
+    expect(state.fresh).toHaveLength(1);
+  });
+
+  it("SEND ME MY LINK AGAIN (the lead, 30 Nov 2026): a fresh page link to the address on file only, and the same answer for an address with none", async () => {
+    const id = await confirmed("link-again@example.test");
+    state.fresh.length = 0;
+    const known = await call("POST", "/api/application-status/link-again", { email: "Link-Again@example.test" });
+    const stranger = await call("POST", "/api/application-status/link-again", { email: "nobody-here@example.test" });
+    // The same answer either way, given before any letter is written.
+    expect([known.status, stranger.status]).toEqual([200, 200]);
+    expect(known.body).toEqual(stranger.body);
+    // The letter goes out after the answer: wait for it.
+    for (let i = 0; i < 50 && state.fresh.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(state.fresh.map((m) => [m.to.email, m.subject])).toEqual([["link-again@example.test", "The link to your proposal's page"]]);
+    // The link in it opens the page.
+    const link = new URL(/(https:\/\/\S+\/application-status\/\S+)/.exec(state.fresh[0].text)![1]);
+    expect(link.pathname).toBe(`/application-status/${id}`);
+    expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(link.searchParams.get("token") as string)}`)).status).toBe(200);
+    // CONTROL: an address that is not one is refused for its shape alone.
+    expect((await call("POST", "/api/application-status/link-again", { email: "not an address" })).status).toBe(400);
   });
 
   it("ERASE MY DETAILS (the lead, 30 Nov 2026): by their link, the member erasure's own path for one proposal; the link then reads as closed", async () => {
@@ -559,7 +634,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     state.fresh.length = 0;
     expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
     expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
-    expect(state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`))).toEqual([]);
+    // Only the shortlist's own letter, with the Ops link it opens (the lead, 30 Nov 2026); the ask waits for Ops.
+    expect(state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`)).map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:update:conversation:shortlisted-1`]);
+    state.fresh.length = 0;
     await score(id, Number(first.id), IA.id);
     const mails = state.fresh.filter((m) => m.idempotencyKey.startsWith(`open-proposal:${id}:`));
     expect(mails.map((m) => m.idempotencyKey)).toEqual([`open-proposal:${id}:stage:references`]);
@@ -625,9 +702,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
     expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(409);
     expect((await call("GET", `${app(id)}/walkthrough`, undefined, IA.id)).body.walkthrough.you).toMatchObject({ mayStartNow: false, startNow: true });
-    // Ruling 23: nothing is adopted, and no terms are offered, before the proposal is sent to the Anchor Circle.
+    // Accepted at any step (the lead, 30 Nov 2026), but never on a first press while a step is skipped.
     const adopt = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
-    expect([adopt.status, adopt.body.error]).toEqual([409, expect.stringMatching(/send_first|interviews_not_done|review_first/)]);
+    expect([adopt.status, adopt.body.error]).toEqual([409, "skips_steps"]);
   });
 
   it("NUDGES (the lead: 'yes' to nudges): once each, and never a move", async () => {
@@ -647,6 +724,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     };
     deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
     const id = await confirmed("nudge@example.test");
+    await shortlisted(id);
     const [first] = await ivs(id);
     // Open six days (past the five), and the application seventy-six days old (past the seventy-five).
     await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
@@ -676,6 +754,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     const deps: any = { getPool: () => pool, notify: async (n: any) => { state.notices.push(n); return { fresh: true }; }, notifyAdmins: async () => {}, liveHoldersOf: async () => [FOUNDER.id], now: () => new Date(), calendar: () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" }), members: usersRepo(pool) };
     deps.tellApplicant = makeApplicantTeller({ getPool: () => pool, members: usersRepo(pool), notify: deps.notify, postEmail, projectName: () => "Test Village", siteUrl: () => ORIGIN });
     const id = await confirmed("booked@example.test");
+    await shortlisted(id);
     const [first] = await ivs(id);
     await q("UPDATE application_interviews SET state = 'open', opened_at = ? WHERE id = ?", [new Date(Date.now() - 6 * 86_400_000), first.id]);
     const byToken = `/api/application-status/${id}/booked?token=${statusToken(id)}`;
@@ -753,8 +832,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     await cardApplyBy(deadline);
     try {
       const id = await confirmed("window@example.test");
+      await shortlisted(id);
       const first = state.posted.find((m) => m.idempotencyKey === `open-proposal:${id}:status`)!;
-      expect(first.text).toContain("We review applications 1 to 2 weeks after");
+      expect(first.text).toContain("We review proposals 1 to 2 weeks after");
       expect(first.text).not.toContain("within one moon cycle");
       const before = (await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`)).body.status;
       expect(before.reviewAfter).toBe(deadline);
@@ -797,8 +877,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
       await cardApplyBy(pastDay);
       const late = await confirmed("window-late@example.test");
       const lateMail = state.posted.find((m) => m.idempotencyKey === `open-proposal:${late}:status`)!;
-      expect(lateMail.text).toContain("Applications for this role closed on");
-      expect(lateMail.text).not.toContain("We review applications 1 to 2 weeks after");
+      expect(lateMail.text).toContain("Proposals for this role closed on");
+      expect(lateMail.text).not.toContain("We review proposals 1 to 2 weeks after");
     } finally {
       await cardApplyBy(null);
     }
@@ -993,7 +1073,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
         const id = await throughTheFlow(email);
         if (startNow) expect((await call("POST", `${app(id)}/start-now`, {}, IA.id)).status).toBe(200);
         const { message, letter } = await adopt(id);
-        expect(message).toContain("Adopted. Their invitation went to them by email.");
+        expect(message).toContain("Accepted. Their invitation went to them by email.");
         if (startNow) {
           expect(message).toContain("Their roles start when they make their account, because Ops chose to start now.");
           expect(message).not.toContain("Their roles start on");

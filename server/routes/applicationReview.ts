@@ -9,6 +9,7 @@
  *   POST /api/application-status/:ref/split?token=             the applicant asks for the conversations over days (D30)
  *   POST /api/application-status/:ref/new-invitation?token=    the applicant's invitation expired: tell the holders, never reissue
  *   POST /api/application-status/:ref/erase?token=             "Erase my details": the member erasure's own path, for one proposal
+ *   POST /api/application-status/link-again                   "send me my link again": mailed to the address on file only
  *   POST /api/governance/applications/:ref/split               the same, signed in as the applicant or a holder
  *   GET  /api/governance/applications/:ref/scorecards          what this reader may read, and what they may write
  *   POST /api/governance/applications/:ref/interviews/:id/score  one interviewer's scorecard
@@ -56,8 +57,13 @@ import { boolVar, stringVar } from "../lib/variables";
 import * as repo from "../repos/applicationReview";
 import * as store from "../repos/openProposals";
 import type { DecideRouteDeps } from "./openProposalDecide";
-import { makeApplicantTeller } from "../lib/applicantUpdates";
 import { eraseOpenProposal } from "../lib/applicantErasure";
+import { framedLetter, makeApplicantTeller, statusLinkFor } from "../lib/applicantUpdates";
+import { addressProblem } from "../../shared/comms/address";
+import { limiterAddressKey } from "../../shared/openProposals";
+import { greetingName } from "../../shared/openProposalDecide";
+import { wordsIn } from "../../shared/applicantWords";
+import { languageOf } from "../lib/applicantLanguage";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
 import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, withdrawApplication } from "../lib/applicantOnboarding";
@@ -65,6 +71,8 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
 import path from "node:path";
 import { letterAnswered } from "../lib/letterWatch";
+import { APPLICANT_LETTER_WORDS, readApplicantLetter } from "../../shared/applicantLetter";
+import { sendApplicantLetter } from "../lib/applicantLetter";
 
 /** A status token: the first email's random one is 32 characters, a signed link's is about 130. */
 const TOKEN_MAX = 300;
@@ -91,6 +99,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     onboardingRole: () => stringVar("org.onboarding_role"),
     tellApplicant: makeApplicantTeller({ getPool, members: deps.members, notify: deps.notify, postEmail: deps.postEmail, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() }),
   };
+  /** The post office, as a person's own letter to an applicant goes through it (server/lib/applicantLetter.ts). */
+  const tellDeps = { getPool, members: deps.members, notify: deps.notify, postEmail: deps.postEmail, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() };
 
   /** The signed-in member holding `terms.read`, or null after answering 401. */
   async function reader(req: any, res: any): Promise<any | null> {
@@ -134,7 +144,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   });
 
   // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────
-  /* By the emailed link, or signed in as the applicant. Quiet: no letter goes. */
+  /* By the emailed link, or signed in as the applicant. One receipt letter goes (the lead, 30 Nov 2026). */
   app.post("/api/application-status/:ref/withdraw", async (req, res) => {
     const ref = refOf(req);
     const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
@@ -300,6 +310,42 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     res.json({ success: true, offer: await applicantOffer(getPool(), ref) });
   });
 
+  // ── "Send me my link again" (the lead, 30 Nov 2026) ─────────────────────────
+  /* Under a link that does not open. The page's link goes ONLY to the address on file, as a fresh signed link, one
+     letter per proposal that still has a page. The answer is the same whether or not the address has a proposal, and
+     it is given before any letter is written, so neither the words nor the time it takes say which. Capped per
+     connection (a refusal says nothing about any address) and per address (over it, nothing more goes, silently). */
+  app.post("/api/application-status/link-again", async (req, res) => {
+    if (await overLimit(`application-link-again:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 60 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().slice(0, 320) : "";
+    if (!email || addressProblem(email)) return res.status(400).json({ error: "email_invalid" });
+    res.json({ sent: true });
+    const key = emailKeyOf(email);
+    void (async () => {
+      if (await overLimit(`application-link-again:email:${limiterAddressKey(key)}`, 3, 24 * 60 * MINUTE)) return;
+      const hour = Math.floor(now().getTime() / (60 * MINUTE));
+      for (const p of await store.pagesAtAddress(getPool(), key)) {
+        if (!p.email) continue;
+        const link = await statusLinkFor({ siteUrl: () => deps.deploymentOrigin(), getPool }, p.id);
+        if (!link) continue;
+        const lang = languageOf(p);
+        const w = wordsIn(lang);
+        // The frame draws the link as its "See your page" button, and adds it to the plain text itself.
+        const text = [w.hello(greetingName(p.name)), "", w.status.linkAgain.text].join("\n");
+        const framed = await framedLetter({ getPool, projectName: deps.projectName, siteUrl: () => deps.deploymentOrigin() }, lang, { subject: w.status.linkAgain.subject, text }, link);
+        await deps.postEmail({
+          idempotencyKey: `open-proposal:${p.id}:link-again:${hour}`,
+          kind: "essential",
+          origin: "open_proposal.link_again",
+          to: { email: p.email, ...(greetingName(p.name) ? { name: greetingName(p.name) as string } : {}) },
+          subject: w.status.linkAgain.subject,
+          ...framed,
+          html: framed.html,
+        });
+      }
+    })().catch((e) => console.error("[application-status] a link-again letter was not sent", e instanceof Error ? e.message : "unknown"));
+  });
+
   // ── The applicant asks for a new invitation (applicant follow-ups, 15 Nov 2026) ──
   /* Only when their invitation expired unused. It tells the holders who make invitations, once; it never makes one. */
 
@@ -400,6 +446,27 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     // Told once, on the stamp that made it: a retry stamps nothing and tells nobody again.
     if (stamped && kindOfRef(ref) === "open") await work.tellApplicant?.(ref, "first_reply");
     res.json({ success: true, stamped });
+  });
+
+  // ── A person's own letter ("Write to <name>", the lead, 30 Nov 2026) ───────
+
+  app.post("/api/governance/applications/:ref/write", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    const userId = String(viewer.id);
+    if (await overLimit(`application-write:${userId}`, 20, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open") return res.status(404).json(NOT_HERE);
+    // The people who send the first reply write the rest too: the welcoming role (a person, never through the
+    // connector or an agent's account: server/lib/onboardingRole.ts), or the power to fill roles.
+    const mayWrite = (await welcomesPeople(req, getPool(), viewer)) || (await deps.liveHoldersOf("org.seat")).includes(userId);
+    if (!mayWrite) return res.status(403).json({ error: "not_a_holder", message: APPLICANT_LETTER_WORDS.notAllowed });
+    if (await isApplicant(work, ref, userId)) return res.status(403).json({ error: "own", message: APPLICANT_LETTER_WORDS.own });
+    const read = readApplicantLetter(req.body);
+    if (!read.ok) return res.status(400).json({ error: read.problem, message: APPLICANT_LETTER_WORDS[read.problem] });
+    const out = await sendApplicantLetter(tellDeps, ref, { id: userId, firstName: String(viewer.name ?? "").trim().split(/\s+/)[0] || null }, read.value);
+    if (!out.ok) return res.status(out.status).json({ error: out.code, message: APPLICANT_LETTER_WORDS.noAddress });
+    res.json({ success: true, letter: out.answer, again: out.again });
   });
 
   // ── The ballot fallback (G12) ─────────────────────────────────────────────

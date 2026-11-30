@@ -26,7 +26,6 @@ export type Today = "open" | "refused";
  * shipped agents' list. Pinned by shelves.test.ts against the decision itself, so it cannot drift from the code.
  */
 export const FULL_ACCESS_OPENS: readonly string[] = [
-  "POST /api/admin/org/drafts/:id/publish",
   "PUT /api/admin/circles/:id",
   "POST /api/admin/seasons/roll",
   "PUT /api/admin/events/:id",

@@ -231,13 +231,30 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await comment(id, "   ", MOD.id)).status).toBe(400);
     expect((await comment(id, "x".repeat(2001), MOD.id)).status).toBe(400);
     const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
-    expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false }]);
+    expect(read.body.comments).toEqual([{ id: c.body.id, by: "Mara", body: "Warm on the call. Ask about the harvest dates.", at: expect.any(String), mine: false, stage: "review" }]);
     expect((await cards(FOUNDER.id)).body.cards[id].comments).toBe(1);
     // Only the writer removes it.
     expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, FOUNDER.id)).status).toBe(404);
     expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.id}`, undefined, MOD.id)).status).toBe(200);
     expect(state.sent).toEqual([]);
     expect(state.notices).toEqual([]);
+  });
+
+  it("4b: each note says the step it was written at, read from the stamps already kept (the lead, 30 Nov 2026)", async () => {
+    const id = await confirmed("gc-stage@example.test");
+    const early = await comment(id, "Read it twice. Strong on the land.", MOD.id);
+    const later = await comment(id, "References look warm.", MOD.id);
+    // A test placing the notes and one stamp on a timeline, so each falls in a known step.
+    const [[c]] = (await pool.query("SELECT stamped_at AS at FROM application_steps WHERE application_ref = ? AND kind = 'confirmed'", [id])) as any; // module-review-ok: a test reading its own fixture's stamp
+    const at = (s: number) => new Date(new Date(c.at).getTime() + s * 1000);
+    await q("UPDATE gate_card_comments SET created_at = ? WHERE id = ?", [at(10), early.body.id]);
+    // The shortlist said yes at +20s: with no conversation before the final, References and proposal begins there.
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id, detail_json) VALUES (?, 'shortlist', 'yes-1', ?, ?, ?)", [id, at(20), MOD.id, JSON.stringify({ answer: "yes" })]);
+    await q("UPDATE gate_card_comments SET created_at = ? WHERE id = ?", [at(30), later.body.id]);
+    const read = await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, FOUNDER.id);
+    const stageOf = new Map((read.body.comments as any[]).map((x) => [x.id, x.stage]));
+    expect(stageOf.get(early.body.id)).toBe("review");
+    expect(stageOf.get(later.body.id)).toBe("references");
   });
 
   // ── One applicant's timeline (the lead, 30 Nov 2026: "track every point of interaction in this process") ──
@@ -417,6 +434,44 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(read.status).toBe(200);
     expect(read.body.lastStep[id]).toBe(new Date(steps[0].at).toISOString());
     expect(Object.values(read.body.lastStep).every((v) => typeof v === "string")).toBe(true);
+  });
+
+  it("WRITE TO <NAME> (the lead, 30 Nov 2026): a holder writes in their own words, the post office sends it once, and the story says who wrote, never what", async () => {
+    const id = await confirmed("gc-write@example.test", "Wren Write");
+    const write = (body: unknown, as: string | null) => call("POST", `/api/governance/applications/${id}/write`, body, as);
+    const letter = { subject: "A question about your proposal", body: "PRIVATE-LETTER-WORDS Could you say more about the books?", nonce: "nonce-write-0001" };
+    state.sent.length = 0;
+    // Who may: the power to fill roles here (or the welcoming role). A reader of the desk who holds neither may not; nor a stranger, nor an agent.
+    expect((await write(letter, MOD.id)).status).toBe(403);
+    expect((await write(letter, OUTSIDER.id)).status).toBe(403);
+    expect((await write(letter, AGENT.id)).status).toBe(403);
+    expect((await write(letter, null)).status).toBe(401);
+    expect(state.sent).toEqual([]);
+    // A press that is not a letter says which part is missing, and sends nothing.
+    expect((await write({ ...letter, subject: "" }, FOUNDER.id)).body.error).toBe("subject");
+    expect((await write({ ...letter, body: " " }, FOUNDER.id)).body.error).toBe("body");
+    expect((await write({ ...letter, nonce: "x" }, FOUNDER.id)).body.error).toBe("nonce");
+    expect(state.sent).toEqual([]);
+
+    const out = await write(letter, FOUNDER.id);
+    expect(out.status, JSON.stringify(out.body)).toBe(200);
+    expect(out.body).toMatchObject({ success: true, again: false });
+    expect(state.sent).toHaveLength(1);
+    const mail = state.sent[0];
+    expect(mail.idempotencyKey).toBe(`open-proposal:${id}:personal:nonce-write-0001`);
+    expect(mail.to.email).toBe("gc-write@example.test");
+    expect(mail.subject).toBe("A question about your proposal");
+    expect(mail.text).toContain("Could you say more about the books?");
+    expect(mail.text).toContain("Fern");
+    // The same letter pressed again is written once: the same key, so the post office sends nothing twice.
+    const again = await write(letter, FOUNDER.id);
+    expect(again.body).toMatchObject({ again: true });
+    expect(state.sent.map((m) => m.idempotencyKey)).toEqual([mail.idempotencyKey, mail.idempotencyKey]);
+    expect(await q("SELECT kind, subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'wrote'", [id])).toEqual([{ kind: "wrote", subject: "nonce-write-0001", actor_user_id: FOUNDER.id, detail_json: null }]);
+
+    const story = (await timeline(id, MOD.id)).body.timeline;
+    expect(story.entries.find((e: any) => e.event === "wrote_letter")).toMatchObject({ actor: "person", by: "Fern" });
+    expect(JSON.stringify(story)).not.toContain("PRIVATE-LETTER-WORDS");
   });
 
   it("refuses a card that is not there", async () => {

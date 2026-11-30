@@ -20,6 +20,8 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { insertPortalView, sweepPortalViews } from "../repos/portalEntries";
+import { insertDraft } from "../repos/applicationDrafts";
+import nodeCrypto from "node:crypto";
 import { portalGoogleVisitor, register } from "./entrance";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { loadVariables } from "../lib/variables";
@@ -134,6 +136,31 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     const rows = await read("SELECT * FROM portal_entries WHERE email = ?", [email]);
     return rows[0];
   };
+
+  it("a saved application's resume link passes the entrance by its token, once per live draft with an address (the lead, 30 Nov 2026)", async () => {
+    const token = nodeCrypto.randomBytes(32).toString("base64url");
+    expect(token).toHaveLength(43);
+    const hash = nodeCrypto.createHash("sha256").update(token).digest("hex");
+    await insertDraft(pool, { id: "ad-00000000000000000001", tokenHash: hash, roleId: "r-gate", link: null, email: "resumer@example.org", body: { name: "Test Applicant Resume" }, files: [], step: 1, at: new Date(Date.now() + clock) });
+    const res = await post("/api/entrance/resume-pass", { token });
+    expect(res.status).toBe(200);
+    const cookie = String(res.headers.get("set-cookie") ?? "").split(";")[0];
+    expect(cookie).toMatch(/^vos_portal=/);
+    expect(((await (await call("/api/entrance", { headers: { Cookie: cookie } })).json()) as { entered: boolean }).entered).toBe(true);
+    // The gated read the apply form makes is open to that device now.
+    expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
+    const [rows] = await pool.query<any[]>("SELECT name, email, human FROM portal_entries WHERE email_key = ?", ["resumer@example.org"]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    expect(rows.map((r) => [r.name, r.email, r.human])).toEqual([["Test Applicant Resume", "resumer@example.org", "resume_link"]]);
+    // CONTROLS: a token that is no draft's, and a draft with no address, open nothing and say the same thing.
+    const stranger = await post("/api/entrance/resume-pass", { token: "x".repeat(43) });
+    const noAddress = nodeCrypto.randomBytes(32).toString("base64url");
+    await insertDraft(pool, { id: "ad-00000000000000000002", tokenHash: nodeCrypto.createHash("sha256").update(noAddress).digest("hex"), roleId: "r-gate", link: null, email: null, body: {}, files: [], step: 0, at: new Date(Date.now() + clock) });
+    const bare = await post("/api/entrance/resume-pass", { token: noAddress });
+    expect([stranger.status, bare.status]).toEqual([400, 400]);
+    expect(await stranger.json()).toEqual(await bare.json());
+    expect(stranger.headers.get("set-cookie")).toBeNull();
+    expect((await call("/api/roles-like")).status).toBe(401);
+  });
 
   it("keeps the entry unanswered and sends the visitor on to the page first asked for", async () => {
     const { next } = await enter("Rowan Test", "rowan@example.org", "/roles");

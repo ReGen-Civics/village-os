@@ -25,6 +25,10 @@ export const CEIBA_ACTS = inPlace("ceiba", [
     synonyms: ["mark done", "confirm", "un-confirm", "decline requirement", "attest"],
     route: POST("/api/admin/launch/confirm"),
     fields: [text("id", "The requirement"), text("done", "Done, not done, or declined")],
+    // A named person's own answer, with who and when (`confirmManual`, server/lib/launchManual.ts). Nobody gives it for them.
+    personPresses: true, because: "word",
+    tells: { notices: [], line: "Nobody gets a notice. The launch requirement records the answer of the person who presses it, with their name and the time: done, declined, or taken back." },
+    moves: { sources: [] },
   },
   {
     id: "ceiba.purpose.save", parity: ["F11"], tab: "setup", power: "admin", holder: "story.tell",
@@ -68,6 +72,13 @@ export const CEIBA_ACTS = inPlace("ceiba", [
     synonyms: ["start the vote", "launch vote", "start the game", "propose launch"],
     route: POST("/api/admin/launch/propose"),
     fields: [list("slate", "The steward list")],
+    // It opens the launch ballot and calls the roll to it (the handler in server/index.ts). A founder opens it.
+    personPresses: true, because: "vote",
+    tells: {
+      notices: ["ballot_opened"],
+      line: "Everyone on the roll gets a notice that voting is open, except the founder who opens it, and the village Pulse shows that the village is deciding whether to start its Game. Nobody else gets a notice.",
+    },
+    moves: { sources: [] },
   },
   {
     id: "ceiba.canvas.save-season", parity: ["C6", "C13"], path: ROAD, power: "story.tell",

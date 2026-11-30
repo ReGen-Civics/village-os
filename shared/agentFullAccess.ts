@@ -121,7 +121,8 @@ export const FULL_ACCESS_FLOOR: ReadonlyArray<{ key: string; only?: RegExp; why:
   // are opened. What stays of this rule is the sending provider's keys, webhook and domain, the legacy email settings
   // that can carry a key, and a person's own yes or no to letters.
   { key: "settings", only: FULL_ACCESS_SETTINGS_KEPT, why: "the email provider's keys, and a person's own yes or no to letters" },
-  { key: "tier_c", only: /first-?repl|decision-?letter|letter-?drafts?/i, why: "a first reply or a decision letter to an applicant" },
+  // Publishing a draft of the roles chart is a person's press (the lead, 30 Nov 2026): an agent drafts, a person publishes.
+  { key: "tier_c", only: /first-?repl|decision-?letter|letter-?drafts?|\/org\/drafts\/[^/]+\/publish/i, why: "a first reply or a decision letter to an applicant, and publishing a draft of the roles chart" },
 ];
 
 /** The rule keys whose whole rule is in the floor. */
