@@ -29,6 +29,7 @@ import type { GardenPlaceKey } from "@shared/gardenArt";
  */
 export const PLACE_KEYS: readonly GardenPlaceKey[] = ["fire", "hall", "gate", "library", "greenhouse", "store", "tower", "spring", "stage", "ceiba", "nest", "watchtower"];
 import type { InboxSource } from "@shared/reviewInboxSources";
+import { formerHomeOfView, homeOfView } from "@shared/gardenHomes";
 
 /** Words a place gives: plain text, or a message descriptor the shell translates. */
 export type PlaceWords = string | MessageDescriptor;
@@ -176,7 +177,32 @@ export function viewFromSearch(search: string): OpenView | null {
   // stays on the grounds. A bare /admin names no place and stays on the grounds.
   const view = q.get("view") ?? firstView(place as GardenPlaceKey);
   if (!view || !VIEW_KEY.test(view)) return null;
-  return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
+  // A view that changed place opens where it lives now (shared/gardenHomes.ts), so every address ever shared lands.
+  const home = homeOf(place as GardenPlaceKey, view);
+  return { place: home.place, view: home.view, params: restOf(q, ["place", "view"]) };
+}
+
+/**
+ * Where a place's view lives now: the regroup's one table (shared/gardenHomes.ts), followed only once the new place
+ * declares the view, and only to a place the garden has. A view that never moved comes back as it was asked.
+ */
+export function homeOf(place: GardenPlaceKey, view: string): { place: GardenPlaceKey; view: string } {
+  const to = homeOfView(place, view, (p, v) => (PLACE_KEYS as readonly string[]).includes(p) && hasView(p as GardenPlaceKey, v));
+  return { place: to.place as GardenPlaceKey, view: to.view };
+}
+
+/**
+ * The address the bar should show for an address that names a view by its OLD home (`/admin?place=hall&view=held` once
+ * the Fire holds Held), so a link copied from the bar is the new one; null when the address already names the home.
+ */
+export function movedAddress(search: string): string | null {
+  const q = new URLSearchParams(search);
+  const asked = q.get("place");
+  const open = viewFromSearch(search);
+  if (!open || !asked) return null;
+  const named = q.get("view") ?? firstView(asked as GardenPlaceKey);
+  if (open.place === asked && open.view === named) return null;
+  return viewAddress(open.place, open.view, open.params);
 }
 
 /** The address of a place's view, with its own parameters. */
@@ -203,7 +229,9 @@ export function hallFromReview(search: string): string {
     const v = from.get(k);
     if (v) params[k] = v;
   }
-  return viewAddress("hall", view, params).replace(/%2C/g, ",");
+  // The review views' home (the Hall today; the Fire once it declares them, 6B step 4).
+  const home = homeOf("hall", view);
+  return viewAddress(home.place, home.view, params).replace(/%2C/g, ",");
 }
 
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
@@ -220,8 +248,21 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   return { ...served, params: restOf(new URLSearchParams(search), ["tab"]) };
 }
 
+/**
+ * The place whose old tabs a view falls back to when the garden is not drawn and no page is named for it: the place
+ * that held the view before it moved (shared/gardenHomes.ts), so a person on the old admin lands where they did.
+ */
+export function placeWhenOff(place: GardenPlaceKey, view: string): GardenPlaceKey {
+  const former = formerHomeOfView(place, view);
+  return former && (PLACE_KEYS as readonly string[]).includes(former.place) ? (former.place as GardenPlaceKey) : place;
+}
+
 /** The address a place's view opens at when the garden is not drawn, or null when the place names none. Same-site only. */
 export function viewWhenOff(place: GardenPlaceKey, view: string, params: Readonly<Record<string, string>> = {}): string | null {
+  // A view that moved here and that this place names no page for lands where its old home sent it (the Hall's review
+  // views on /admin/review once the Fire draws them), so a link still lands on the same work with the garden off.
+  const former = PLACE_META[place]?.whenOff ? null : formerHomeOfView(place, view);
+  if (former && (PLACE_KEYS as readonly string[]).includes(former.place)) return viewWhenOff(former.place as GardenPlaceKey, former.view, params);
   const at = PLACE_META[place]?.whenOff;
   if (!at || !at.startsWith("/") || at.startsWith("//")) return null;
   const base = at.split("{view}").join(encodeURIComponent(view));
