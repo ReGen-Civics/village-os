@@ -480,6 +480,47 @@ async function checkRoleApply(context, opts) {
  * "Read the card" opens its full card inside its own frame and brings it into view; that card's Apply must then be
  * whole on the screen with nothing over it, as on the role's own page.
  */
+/**
+ * WAIT FOR THE OPENED CARD'S SCROLL TO END (30 Nov 2026). Opening a card on /roles scrolls it into view smoothly
+ * (FoundingTeam), and a fixed wait measured WebKit mid-scroll or before it began: five runs drew the card's Apply at
+ * 1692 of a 664 screen while the same head passed at 225 on another run. This waits, inside the page, until the card's
+ * top is in the upper half of the screen and the page has held still for five frames, or the time is up, and says how
+ * the page moved, so a failure tells "never scrolled", "still scrolling" and "stopped short" apart.
+ */
+export function waitForCardScroll(page, scope, startY, limitMs = 6000) {
+  return page.evaluate(
+    async ({ scope, startY, limitMs }) => {
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      const begun = performance.now();
+      let last = window.scrollY;
+      let still = 0;
+      let moved = false;
+      let top = null;
+      for (;;) {
+        await frame();
+        const y = window.scrollY;
+        if (y !== startY) moved = true;
+        still = y === last ? still + 1 : 0;
+        last = y;
+        const card = document.querySelector(scope);
+        top = card ? Math.round(card.getBoundingClientRect().top) : null;
+        const inView = top !== null && top >= 0 && top < window.innerHeight / 2;
+        const ms = Math.round(performance.now() - begun);
+        if ((inView && still >= 5) || ms >= limitMs) return { startY: Math.round(startY), y: Math.round(y), moved, still, top, inView, ms };
+      }
+    },
+    { scope, startY, limitMs },
+  );
+}
+
+/** How the page moved while the opened card was brought into view, in words, for the line the run prints. */
+export function cardScrollWords(s) {
+  if (!s) return "the scroll was not read";
+  const how = !s.moved ? `the page never scrolled (it stayed at ${s.startY})` : s.still < 5 ? `the page was still scrolling after ${s.ms} ms (from ${s.startY}, now at ${s.y})` : `the page scrolled from ${s.startY} to ${s.y}`;
+  const card = s.top === null ? "the card was not found" : s.inView ? `the card's top at ${s.top}` : `the card's top at ${s.top}, outside the upper half`;
+  return `${how}; ${card}; read after ${s.ms} ms`;
+}
+
 async function checkRolesListApply(context, opts) {
   const { page, problems, ms } = await checkPage(context, `${opts.baseUrl}/roles`, opts.timeoutMs);
   try {
@@ -487,17 +528,19 @@ async function checkRolesListApply(context, opts) {
     const open = page.locator("[data-founding-role]").first();
     if ((await open.count()) === 0) return { status: "skipped", detail: "the village features no founding role on /roles", ms };
     const id = await open.getAttribute("data-founding-role");
+    const startY = await page.evaluate(() => window.scrollY);
     await open.click();
     const scope = `[data-role-frame="${id}"] [data-full-role-card]`;
     const shown = await page.waitForSelector(`${scope} [data-apply-role]`, { state: "visible", timeout: Math.min(15000, opts.timeoutMs) }).then(() => true, () => false);
     if (!shown) return { status: "failed", detail: `/roles: the card opened from "${id}" drew no Apply inside its frame`, ms };
-    // The page scrolls the opened card into view; let that and the bar's next frame settle.
+    // The page scrolls the opened card into view; wait for that scroll to end, then give the bar its next frame.
     await page.waitForLoadState("networkidle", { timeout: Math.min(15000, opts.timeoutMs) }).catch(() => {});
-    await page.waitForTimeout(1200);
+    const scroll = await waitForCardScroll(page, "[data-founding-card-slot]", startY).catch(() => null);
+    await page.waitForTimeout(200);
     const m = await measureApply(page, scope);
     const bad = [...problems, ...applyBoxProblems(m)];
-    if (bad.length) return { status: "failed", detail: `/roles, ${id}: ${bad.join("; ")}`, box: m, ms };
-    return { status: "passed", detail: `/roles, ${id}: Apply whole at ${m.top} to ${m.bottom} of ${m.vh} in its opened card, nothing over it`, box: m, ms };
+    if (bad.length) return { status: "failed", detail: `/roles, ${id}: ${bad.join("; ")}; ${cardScrollWords(scroll)}`, box: m, scroll, ms };
+    return { status: "passed", detail: `/roles, ${id}: Apply whole at ${m.top} to ${m.bottom} of ${m.vh} in its opened card, nothing over it; ${cardScrollWords(scroll)}`, box: m, scroll, ms };
   } catch (e) {
     return { status: "failed", detail: `/roles did not open a card: ${String(e?.message ?? e).split("\n")[0].slice(0, 300)}`, ms };
   } finally {

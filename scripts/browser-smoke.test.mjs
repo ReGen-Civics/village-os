@@ -13,7 +13,8 @@ import { spawn } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { DEFAULT_ROUTES, applyBoxProblems, checkGardenDoors, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs } from "./browser-smoke.mjs";
+import { tapMissed } from "./applicant-journey.mjs";
+import { DEFAULT_ROUTES, applyBoxProblems, cardScrollWords, checkGardenDoors, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs, waitForCardScroll } from "./browser-smoke.mjs";
 
 const SMOKE = path.resolve(import.meta.dirname, "browser-smoke.mjs");
 let checks = 0;
@@ -80,6 +81,10 @@ expect("no door drawn fails", entranceDoorProblems(null).length === 1);
 expect("an Apply cut off at the foot fails", /not whole/.test(applyBoxProblems({ ...clear, top: 640, bottom: 688 }).join()));
 expect("an Apply that is only the bar along the foot fails", /bar along the foot/.test(applyBoxProblems({ ...clear, inBar: true }).join()));
 expect("no Apply fails", /no Apply/.test(applyBoxProblems(null).join()));
+expect("the opened card's scroll, never begun, says so", /never scrolled \(it stayed at 0\)/.test(cardScrollWords({ startY: 0, y: 0, moved: false, still: 300, top: 1600, inView: false, ms: 6000 })));
+expect("the opened card's scroll, cut off mid-way, says it was still scrolling", /still scrolling after 6000 ms \(from 0, now at 900\)/.test(cardScrollWords({ startY: 0, y: 900, moved: true, still: 0, top: 700, inView: false, ms: 6000 })));
+expect("the opened card's scroll, stopped short, gives where the card's top stood", /scrolled from 0 to 900; the card's top at 700, outside the upper half/.test(cardScrollWords({ startY: 0, y: 900, moved: true, still: 40, top: 700, inView: false, ms: 6000 })));
+expect("the opened card's scroll, ended in view, gives where it ended", cardScrollWords({ startY: 0, y: 1504, moved: true, still: 5, top: 96, inView: true, ms: 640 }) === "the page scrolled from 0 to 1504; the card's top at 96; read after 640 ms");
 
 /** Async on purpose: the fixture site below is served from this same process, so a blocking spawn would starve it. */
 function run(args, env = {}) {
@@ -211,6 +216,34 @@ for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("cli
   expect("a door whose place sends itself on is waited for, and the next goto back is never cut off by its redirect", doors.status === "passed", JSON.stringify(doors));
   const opened = doors.rows.filter((r) => r.ok);
   expect("each door is recorded where its place finished going, never half-way", opened.length === 4 && opened.every((r) => r.to === `/admin?place=${r.place}&view=x`), JSON.stringify(doors.rows));
+}
+
+{
+  // THE OPENED CARD'S SCROLL, waited for in a real browser: the card scrolls into view smoothly after a frame, as
+  // FoundingTeam does, and the wait returns only once it is in view and still. CONTROL: a card that never scrolls is
+  // reported as never scrolled, and the wait gives up at its limit rather than hanging.
+  const pwm = process.env.PLAYWRIGHT_MODULE ? createRequire(import.meta.url)(path.resolve(process.env.PLAYWRIGHT_MODULE)) : createRequire(path.join(process.cwd(), "x.js"))("playwright");
+  const b = await pwm.chromium.launch();
+  const page = await b.newPage({ viewport: { width: 390, height: 664 } });
+  const html = (go) => `<!doctype html><html><body style="margin:0"><div style="height:2400px"></div><div data-founding-card-slot style="height:900px;scroll-margin-top:96px">card</div><div style="height:2400px"></div><button id="open" onclick="${go ? "requestAnimationFrame(() => document.querySelector('[data-founding-card-slot]').scrollIntoView({ block: 'start', behavior: 'smooth' }))" : ""}">open</button><script>document.getElementById('open').style.cssText='position:fixed;top:0;left:0'</script></body></html>`;
+  await page.setContent(html(true));
+  await page.click("#open");
+  const s = await waitForCardScroll(page, "[data-founding-card-slot]", 0);
+  expect("the wait returns once the smoothly scrolled card is in view and still", s.moved && s.inView && s.still >= 5 && s.top === 96, JSON.stringify(s));
+  const still = await b.newPage({ viewport: { width: 390, height: 664 } });
+  await still.setContent(html(false));
+  await still.click("#open");
+  const never = await waitForCardScroll(still, "[data-founding-card-slot]", 0, 800);
+  expect("CONTROL: a card that never scrolls is reported as never scrolled, at the wait's limit", !never.moved && !never.inView && never.ms >= 800 && /never scrolled/.test(cardScrollWords(never)), JSON.stringify(never));
+  // A TAP THAT CANNOT LAND KEEPS ITS REASON (work with us, #2142): a bar over the choice is named; CONTROL: uncovered, it lands.
+  const tap = await b.newPage({ viewport: { width: 390, height: 664 } });
+  await tap.setContent(`<!doctype html><body><button id="choice" type="button" style="position:fixed;top:300px;left:40px;width:200px;height:60px">Choice</button><div id="bar" class="foot-bar" style="position:fixed;top:280px;left:0;width:390px;height:120px;background:#000"></div></body>`);
+  const why = await tap.locator("#choice").click({ timeout: 1500 }).then(() => "", (e) => tapMissed(tap.locator("#choice"), e));
+  expect("a covered tap names what sits over the choice's middle", /at its middle: <div#bar class="foot-bar">/.test(why) && /Playwright: .*intercepts pointer events/.test(why), why);
+  await tap.evaluate(() => document.getElementById("bar")?.remove());
+  const landed = await tap.locator("#choice").click({ timeout: 1500 }).then(() => "", (e) => tapMissed(tap.locator("#choice"), e));
+  expect("CONTROL: the same choice uncovered takes the tap", landed === "", landed);
+  await b.close();
 }
 
 site.server.close();

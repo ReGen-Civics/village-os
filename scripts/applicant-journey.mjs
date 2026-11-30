@@ -100,6 +100,29 @@ async function whatIsDrawn(page) {
     .catch((e) => ({ entrance: false, h1: "", lang: "", text: `(could not read the page: ${String(e?.message ?? e).slice(0, 120)})` }));
 }
 
+/**
+ * Why a tap did not land, read the way a person would meet it: the control's box, what the browser hits at its middle
+ * (a banner or bar over it is the defect), where focus is, and the last lines of Playwright's own wait log.
+ */
+export async function tapMissed(control, e) {
+  const where = await control
+    .evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const name = (el) => (el ? `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${el.getAttribute("class") ? ` class="${String(el.getAttribute("class")).slice(0, 80)}"` : ""}>` : "nothing");
+      return `its box ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; at its middle: ${top === b || b.contains(top) ? "the control itself" : name(top)}; focus on ${name(document.activeElement)}`;
+    }, undefined, { timeout: 3000 })
+    .catch(() => "the control could not be read");
+  // Playwright colours its call log, so each line starts with an escape code before its dash.
+  // eslint-disable-next-line no-control-regex
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+(-|\d+ ×)/.test(l));
+  // The retries' own bookkeeping says nothing about why; what is left names the blocker (an element that intercepts the
+  // pointer, one that is not visible, enabled or stable, or a locator that never resolved).
+  const noise = /^(-\s*)?(\d+ × )?(waiting \d+ms|retrying \w+ action|done scrolling|scrolling into view if needed|element is visible, enabled and stable|waiting for element to be visible, enabled and stable|attempting \w+ action)$/;
+  const log = [...new Set(lines.map((l) => l.trim()).filter((l) => !noise.test(l)))].slice(-4).join(" / ");
+  return `${where}${log ? `. Playwright: ${log}` : ""}`;
+}
+
 export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log = console.log, only = null }) {
   const results = [];
   const record = (profile, check, status, detail) => {
@@ -464,10 +487,12 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
       const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
-      await choice.click().catch(() => {});
+      // A tap that cannot land is a defect for a person too, so its reason is kept: what sat over the choice's middle,
+      // and Playwright's own log of what it waited on (#2142 went red here with the reason thrown away).
+      const missed = await choice.click({ timeout: 15000 }).then(() => "", (e) => tapMissed(choice, e));
       // Since #2073 each choice says whether it is pressed; before it, a screen reader heard nothing.
       const pressed = await choice.getAttribute("aria-pressed").catch(() => null);
-      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}`);
+      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}${missed ? `; the tap did not land: ${missed}` : ""}`);
       await form.locator("button[type=submit]").first().click();
       await wp.waitForTimeout(2500);
       const still = (await wp.locator("#work-name").count()) > 0;
