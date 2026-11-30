@@ -79,12 +79,14 @@ const LINK = "https://village.example.test/register?invite=abcdefghijklmnopqrstu
 
 let answer: () => Response;
 let adopted: () => Response;
+let notes: () => Response;
 const asked: string[] = [];
 
 beforeEach(() => {
   signedIn = { id: "u-ben" };
   asked.length = 0;
   answer = () => json({ proposal: served() });
+  notes = () => json({ error: "forbidden" }, 403);
   adopted = () => json({ success: true, status: "adopted", account: false, invitation: { link: LINK, emailed: false }, message: DECIDE_WORDS.adoptedNotEmailed("not_set_up") });
   vi.stubGlobal(
     "fetch",
@@ -92,6 +94,7 @@ beforeEach(() => {
       asked.push(`${init?.method ?? "GET"} ${url}`);
       if (url === `/api/governance/open-proposals/${ID}`) return answer();
       if (url === `/api/governance/open-proposals/${ID}/adopt`) return adopted();
+      if (url === `/api/admin/gate-cards/${ID}/comments`) return notes();
       if (url === `/api/governance/open-proposals/${ID}/decline`) return json({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed });
       if (url === `/api/governance/open-proposals/${ID}/consent`) {
         return json({ answer: "consent", carried: false, carriedWords: null, consent: consentOf("open", { consented: 1, you: { asked: true, answer: "consent", mayAnswer: false } }) });
@@ -347,6 +350,21 @@ describe("the open proposal page", () => {
     expect(await screen.findByRole("button", { name: DECIDE_WORDS.adopt })).toBeTruthy();
     expect(screen.getByText(DECIDE_WORDS.consentedLine)).toBeTruthy();
     expect(screen.queryByRole("button", { name: CONSENT_WORDS.record })).toBeNull();
+  });
+
+  it("4b: the Gate card's notes, with their step, are on this page for the card's readers, and nothing for anyone else", async () => {
+    notes = () => json({ comments: [{ id: 3, by: "Mara", body: "Ask about the harvest dates.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    const { container, unmount } = render(<OpenProposal />);
+    await waitFor(() => expect(container.querySelector("[data-op-team-notes]")?.textContent).toContain("Mara, at Our review"));
+    expect(container.querySelector("[data-op-team-notes]")?.textContent).toContain("The team's notes");
+    expect(container.querySelector("[data-op-team-notes] textarea[data-gate-comment-box]")).toBeTruthy();
+    unmount();
+    // CONTROL: a reader the cards refuse sees no heading, no notes and no box.
+    notes = () => json({ error: "forbidden" }, 403);
+    const again = render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    await waitFor(() => expect(asked).toContain(`GET /api/admin/gate-cards/${ID}/comments`));
+    expect(again.container.querySelector("[data-op-team-notes]")?.textContent ?? "").toBe("");
   });
 
   it("declining asks first, then sends the kind no", async () => {

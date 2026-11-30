@@ -416,6 +416,15 @@ export async function agentRoleNamesInCircles(db: Db, circleIds: readonly string
  * already kept; the last year only. The caller turns them into averages and never shows one application's times.
  */
 export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[]> {
+  return (await stageFactsWhere(db, "c.stamped_at >= ?", [since])).map((x) => x.facts);
+}
+
+/** One application's stage stamps, as `stageTimes` reads them, or null before it is confirmed. */
+export async function stageFactsOf(db: Db, ref: string): Promise<StageTimingFacts | null> {
+  return (await stageFactsWhere(db, "c.application_ref = ?", [ref]))[0]?.facts ?? null;
+}
+
+async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.application_ref = ?", params: unknown[]): Promise<Array<{ ref: string; facts: StageTimingFacts }>> {
   const [apps] = await db.query<RowDataPacket[]>(
     "SELECT c.application_ref AS ref, UNIX_TIMESTAMP(c.stamped_at) AS confirmed_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'shortlist' AND JSON_UNQUOTE(JSON_EXTRACT(s.detail_json, '$.answer')) = 'yes') AS yes_s, " +
@@ -426,8 +435,8 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'to_circle') AS sent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'consent') AS consent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'scores_in') AS scores_s " +
-      "FROM application_steps c WHERE c.kind = 'confirmed' AND c.stamped_at >= ? LIMIT 2000",
-    [since],
+      `FROM application_steps c WHERE c.kind = 'confirmed' AND ${where} LIMIT 2000`,
+    params,
   );
   if (!apps.length) return [];
   const [ivs] = await db.query<RowDataPacket[]>(
@@ -448,7 +457,7 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
     [apps.map((a: any) => String(a.ref))],
   );
   const allFollowed = new Map<string, number | null>((followed as any[]).map((r) => [String(r.ref), Number(r.n) > 0 && Number(r.open_n) === 0 ? ms(r.last_s) : null]));
-  return (apps as any[]).map((a) => ({
+  return (apps as any[]).map((a) => ({ ref: String(a.ref), facts: {
     confirmedAt: ms(a.confirmed_s) ?? 0,
     shortlistYesAt: ms(a.yes_s),
     refsAskedAt: ms(a.asked_s),
@@ -457,8 +466,10 @@ export async function stageTimes(db: Db, since: Date): Promise<StageTimingFacts[
     door: String(a.ref).startsWith("op-") ? ("open" as const) : ("member" as const),
     refsAllFollowedUpAt: allFollowed.get(String(a.ref)) ?? null,
     adopted: a.how === "adopted",
-    toCircleAt: ms(a.sent_s) ?? (a.consent_s != null && a.scores_s != null && Number(a.consent_s) >= Number(a.scores_s) ? ms(a.consent_s) : null),
-  }));
+    // The round the last write-up opened stands in for the send only when there was a conversation to write up: with
+    // none, "every conversation written up" is true at confirmation and that round is no step at all (4b, 30 Nov 2026).
+    toCircleAt: ms(a.sent_s) ?? ((byRef.get(String(a.ref)) ?? []).length > 0 && a.consent_s != null && a.scores_s != null && Number(a.consent_s) >= Number(a.scores_s) ? ms(a.consent_s) : null),
+  } }));
 }
 
 /**

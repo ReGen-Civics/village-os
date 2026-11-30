@@ -115,6 +115,8 @@ export interface GateComment {
   body: string;
   at: string;
   mine: boolean;
+  /** The step the application stood at when it was written (`stageAt`, 4b): a TRACK key, or null when unknown. */
+  stage?: "received" | "review" | "references" | "final_interview" | "agreement" | "start" | null;
 }
 
 /**

@@ -67,10 +67,27 @@ import { DOOR, type DoorReason } from "@shared/openProposalDecide";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
-import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
+
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+
+/** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
+const NOTES: TeamNotesClasses = {
+  details: `mt-3 ${QUIET}`,
+  summary: `cursor-pointer ${LABEL}`,
+  body: "mt-3 grid gap-3",
+  list: "grid gap-2",
+  item: "grid gap-1 rounded-lg border border-border/60 p-3",
+  line: HINT,
+  text: "whitespace-pre-wrap break-words text-foreground",
+  field: "grid gap-1",
+  button: BTN_SECONDARY,
+  alert: NOTE,
+  live: HINT,
+};
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
 export interface ServedOpenProposal {
@@ -533,6 +550,20 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 mayAdopt={p.you.mayAdopt}
                 nobodyAtTheDoor={p.door.because !== DOOR.aRoleHolds}
               />
+            )}
+
+            {/* The team's notes, the Gate card's comments, at every step (4b, the lead's upgrade of 30 Nov 2026): the same
+                readers as the card, and nothing at all for anyone else. Never sent to the applicant. */}
+            {!p.agent && (
+              <div data-op-team-notes="">
+                <TeamNotes
+                  cls={NOTES}
+                  cardRef={p.id}
+                  first={(p.proposer ?? "").trim().split(/\s+/)[0] || t({ message: "The applicant", context: "open proposal: the team's notes, the applicant unnamed" })}
+                  quietWhenRefused
+                  title={<h2 className={H2}>{t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" })}</h2>}
+                />
+              </div>
             )}
             </div>
 

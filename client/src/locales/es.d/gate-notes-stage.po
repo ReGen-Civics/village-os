@@ -1,0 +1,19 @@
+# Spanish for the team's notes with their step, on the card and the proposal's page (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: a note's writer and the step it was written at, 30 Nov 2026
+#: client/src/components/openProposal/TeamNotes.tsx
+msgctxt "admin gate card, a comment's writer and the step it was written at"
+msgid "{0}, at {1}"
+msgstr "{0}, en {1}"
+
+# needs-native-review: the team's notes on the proposal's page, 30 Nov 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the Gate card's comments on this page"
+msgid "The team's notes"
+msgstr "Las notas del equipo"
+
+# needs-native-review: the team's notes on the proposal's page, 30 Nov 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the team's notes, the applicant unnamed"
+msgid "The applicant"
+msgstr "La persona solicitante"

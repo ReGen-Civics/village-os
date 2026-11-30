@@ -371,6 +371,19 @@ describe("people's votes, comments and the step's tag", () => {
     await waitFor(() => expect(posts).toEqual([{ url: "/api/admin/gate-cards/op-p3/comments", body: { body: "Ask about the harvest dates." } }]));
   });
 
+  it("4b: each note says the step it was written at", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p3": { rank: 0, mine: "none", comments: 1 } } });
+    answers["/api/admin/gate-cards/op-p3/comments"] = () => json({ comments: [{ id: 7, by: "Mara", body: "Strong on the land.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const details = container.querySelector('[data-gate-card="op-p3"] .gate-comments') as HTMLDetailsElement;
+    await act(async () => {
+      details.open = true;
+      fireEvent(details, new Event("toggle"));
+    });
+    await waitFor(() => expect(details.querySelector('[data-gate-comment="7"]')?.textContent).toContain("Mara, at Our review"));
+  });
+
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
