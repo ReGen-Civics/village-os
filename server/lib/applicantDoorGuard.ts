@@ -32,6 +32,8 @@ export const APPLICANT_DOOR_PREFIXES = {
   // the composed review of train 155 found an agent account seated in a role with org.seat reading it.
   seatApplications: ["/api/governance/role-applications", "/api/governance/waiting-on-me"],
   applicationCard: ["/api/governance/role-applications"],
+  // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): an agent account gets none of them.
+  gateCards: ["/api/admin/gate-cards"],
 } as const;
 
 export const APPLICANT_DOOR_WORDS = {

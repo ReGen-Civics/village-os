@@ -114,6 +114,8 @@ import { registerOpenProposalDecide, type DecideRouteDeps } from "./openProposal
 import { registerProposalCompare } from "./proposalCompare";
 import { registerAgentProposals } from "./agentRoleProposals";
 import { registerApplicationReview } from "./applicationReview";
+import { registerGateCards } from "./gateCards";
+import { isApplicant } from "../lib/applicationReview";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
@@ -1230,6 +1232,8 @@ export function register(app: Express, deps: Deps): void {
   registerOpenProposalDecide(app, { ...deps, postEmail, now });
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
+  // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
+  registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null });
   // An agent proposed by its keeper (0374): the member door's agent side, the same proposal and the same decision.
   registerAgentProposals(app, deps, { target: async () => target((await settings()).term), offered, decide, now });
   /*
