@@ -219,11 +219,14 @@ describe("the server first, wherever the village writes words down", () => {
     }
     // The browser's engine ran beside each take for live words only (the lead, 30 Nov 2026); every take went to the server.
     expect(engines).toHaveLength(3);
-    expect(recorders).toHaveLength(3);
+    // Each take records twice: the whole take, kept for a fallback, and its pieces, sent as it records
+    // (components/form/dictationPieces.ts). A short take is one piece, sent at the stop.
+    expect(recorders).toHaveLength(6);
     expect(heard).toEqual({ name: ["first words"], why: ["second words"], aim: ["third words"] });
     // Each take went to the application's door as a clip, with its link and no token.
     expect(posts.map((p) => p.url)).toEqual(Array(3).fill("/api/open-proposals/voice-transcribe"));
     for (const p of posts) {
+      expect(p.form.get("piece")).toBe("0");
       expect(p.form.get("kind")).toBe("clip");
       expect(p.form.get("link")).toBe("join-link");
       expect(p.form.get("voice")).toBeInstanceOf(Blob);
@@ -314,6 +317,37 @@ describe("the server first, wherever the village writes words down", () => {
     const stop = await screen.findByRole("button", { name: "Stop voice input" });
     await act(async () => fireEvent.click(stop));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("couldn't write this recording down"));
+  });
+
+  it("pieces the service could not write down: the whole take goes once, and its words come back", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    // Each piece fails (and is sent once more); the whole take, with no piece field, is written down.
+    replies.post = () => {
+      const last = posts[posts.length - 1];
+      return last.form.get("piece") !== null
+        ? new Response(JSON.stringify({ error: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.", take: "t1" }), { status: 503 })
+        : new Response(JSON.stringify({ text: "the whole take" }), { status: 200 });
+    };
+    const heard: string[] = [];
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={(t) => heard.push(t)} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    const stop = await screen.findByRole("button", { name: "Stop voice input" });
+    await act(async () => fireEvent.click(stop));
+    await waitFor(() => expect(heard).toEqual(["the whole take"]));
+    expect(posts.map((p) => [p.form.get("piece"), p.form.get("take")])).toEqual([["0", null], ["0", "t1"], [null, null]]);
+  });
+
+  it("a refusal of the pieces stands: the whole take is not sent again, and the refusal is said", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    replies.post = () => new Response(JSON.stringify({ error: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour." }), { status: 429 });
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={() => {}} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    const stop = await screen.findByRole("button", { name: "Stop voice input" });
+    await act(async () => fireEvent.click(stop));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("a lot of recordings"));
+    expect(posts).toHaveLength(1);
   });
 
   it("where the server does not write words down, the browser's engine is asked, and a silent one is said", async () => {

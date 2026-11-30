@@ -38,7 +38,10 @@ export interface PieceDoor {
   person?: boolean;
 }
 
-/** What the pieces came to: the take's words, the server's sentence for none or a refusal, or null when cancelled. */
+/**
+ * What the pieces came to: the take's words; the server's sentence for a take with no words; a failure, with `refused`
+ * true for a refusal sending again will not change and false for a service that failed; or null when cancelled.
+ */
 export type PiecesResult = { text: string } | { error: string; refused?: boolean } | null;
 
 export interface Pieces {
