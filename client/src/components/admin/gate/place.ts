@@ -17,6 +17,7 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+import { INBOUND_TABS, INBOUND_TYPES } from "@shared/gateInbound";
 
 export const PLACE: PlaceMeta = {
   views: [
@@ -26,5 +27,8 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One proposal", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
+  // The Hall's "All forms" (the old tab `submissions`) stays the full list; a link to it for a kind the board holds
+  // (`?tab=submissions&type=contact`) opens the board on that kind's tab (the coordinator, 30 Nov 2026, ruling 4 (b)).
+  serves: { submissions: { view: "board", types: INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]) } },
   subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "admin gate, the plaque's line" }),
 };

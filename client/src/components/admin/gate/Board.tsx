@@ -36,7 +36,7 @@ import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
-import type { InboundCard, InboundRead as InboundBody, InboundTab } from "@shared/gateInbound";
+import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
 
 /*
@@ -134,7 +134,7 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 /** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
 
-export default function Board({ token, onOpenView }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+export default function Board({ token, onOpenView, initialType }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void; /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */ initialType?: string }) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
   const cfg = useGameConfig();
@@ -146,7 +146,9 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
   /** The open tab (the lead, 30 Nov 2026). Each tab opens on Ranked with every filter off. */
-  const [tab, setTab] = useState<BoardTab>("roles");
+  // A link to the forms desk for a kind the board holds (`?tab=submissions&type=contact`, gate/place.ts `serves`) opens
+  // the board on that kind's tab.
+  const [tab, setTab] = useState<BoardTab>(() => (initialType ? inboundTabOf(initialType) : null) ?? "roles");
   /** On a phone, the one Kanban column shown (the lead, 30 Nov 2026); the step chips switch it. Wider screens show every column. */
   const [phoneCol, setPhoneCol] = useState<TrackStage>(TRACK[0]);
   const [explained, setExplained] = useState<boolean>(() => readExplained());
@@ -316,7 +318,10 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     return <ComingInPage token={token} onOpenView={onOpenView} />;
   }
 
-  const deskTab: DeskTab = isDeskTab(tab) ? tab : "roles";
+  // The open tab, as this reader may see it: one the address named that this reader's read does not carry (Investors,
+  // for someone who is not an admin or a founder) opens Roles.
+  const current: BoardTab = isDeskTab(tab) || Array.isArray(read.inbound?.tabs[tab]) ? tab : "roles";
+  const deskTab: DeskTab = isDeskTab(current) ? current : "roles";
   const whole = tabOf(boardOf(read.model, role), deskTab);
   // Each tab's count, whatever filters are on in the open one. An inbound tab stands only once its read came back for
   // this reader (Investors for an admin or a founder alone).
@@ -327,9 +332,9 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   };
   const tabCount = (k: BoardTab): number => (isDeskTab(k) ? tabOf(everything, k).total : inboundCards(k)?.length ?? 0);
   const shownTabs = BOARD_TABS.filter((k) => isDeskTab(k) || inboundCards(k) !== null);
-  const openInbound = isDeskTab(tab) ? null : inboundCards(tab);
+  const openInbound = isDeskTab(current) ? null : inboundCards(current);
   const openTab = (next: BoardTab) => {
-    if (next === tab) return;
+    if (next === current) return;
     setTab(next);
     setView("ranked");
     setRole(null);
@@ -434,14 +439,14 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
           (InboundBoard.tsx). Roles' Ranked is its role sections; every other tab's Ranked is one list. */}
       <div className="gate-tabs" role="tablist" aria-label={t({ message: "Kinds of proposal", context: "admin gate board, the row of tabs" })}>
         {shownTabs.map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className="gate-tab" onClick={() => openTab(k)} data-gate-tab={k}>
+          <button key={k} type="button" role="tab" aria-selected={current === k} className="gate-tab" onClick={() => openTab(k)} data-gate-tab={k}>
             {tabWords[k]} <span className="gate-col-count" data-gate-tab-count={tabCount(k)}>{tabCount(k)}</span>
           </button>
         ))}
       </div>
 
-      {openInbound && !isDeskTab(tab) ? (
-        <InboundBoard key={tab} tab={tab} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
+      {openInbound && !isDeskTab(current) ? (
+        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
       ) : (
       <>
 
@@ -474,7 +479,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
-      {view === "ranked" && tab !== "roles" ? (
+      {view === "ranked" && current !== "roles" ? (
         // Every other tab's Ranked is one list in people's vote order (layout A).
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {ranked.map(cardOf)}

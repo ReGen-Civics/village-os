@@ -14,7 +14,7 @@ export function View({ view, token, params, onOpenView }: PlaceViewProps) {
   if (view === "board") {
     return (
       <GateFrame>
-        <Board token={token} onOpenView={onOpenView} />
+        <Board token={token} onOpenView={onOpenView} initialType={params.type} />
       </GateFrame>
     );
   }

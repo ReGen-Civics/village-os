@@ -23,6 +23,14 @@ describe("the Gate declares itself from its own folder", () => {
     expect(placeWhenOff("gate", "board")).toBe("gate");
   });
 
+  it("opens the board for a forms-desk link naming a kind it holds, and leaves every other forms-desk link on the desk (ruling 4 (b))", () => {
+    expect(viewForTab("submissions", "?tab=submissions&type=contact")).toEqual({ place: "gate", view: "board", params: { type: "contact" } });
+    expect(viewForTab("submissions", "?tab=submissions&type=investor-interest")).toEqual({ place: "gate", view: "board", params: { type: "investor-interest" } });
+    // The full list, and the kinds the board does not hold (a raised hand, an email change, a steward offer), stay the Hall's.
+    expect(viewForTab("submissions", "?tab=submissions")).toBeNull();
+    for (const type of ["power-application", "comms-change", "steward", "prosperity", "work-with-us"]) expect(viewForTab("submissions", `?tab=submissions&type=${type}`)).toBeNull();
+  });
+
   it("takes no old tab over yet: every old Gate tab still opens as it did", () => {
     for (const tab of ["players", "game-roles", "handover", "org-chart", "portal-visitors", "governance-weights"]) expect(viewForTab(tab, "")).toBeNull();
   });

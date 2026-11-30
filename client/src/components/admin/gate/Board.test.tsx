@@ -248,6 +248,20 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     expect(container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"] [data-gate-story]')).toBeTruthy();
   });
 
+  it("opens on the tab of the kind a forms-desk link named, and on Roles when this reader may not read that tab", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
+    const { container } = render(<Board token="t" initialType="visit-inquiry" />);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector('[data-gate-tab="questions"]')?.getAttribute("aria-selected")).toBe("true");
+    cleanup();
+    // The read carries no Investors for this reader: the board opens on Roles, with its role sections.
+    const again = render(<Board token="t" initialType="investor-interest" />);
+    await screen.findAllByText("Ana Early");
+    expect(again.container.querySelector('[data-gate-tab="investors"]')).toBeNull();
+    expect(again.container.querySelector('[data-gate-tab="roles"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(again.container.querySelector("[data-gate-role-sections]")).toBeTruthy();
+  });
+
   it("never moves a membership letter to accepted: the card opens its own page for that", async () => {
     answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     const { container } = render(<Board token="t" />);
