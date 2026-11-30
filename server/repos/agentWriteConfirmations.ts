@@ -1,5 +1,5 @@
 /**
- * The record of a person's yes, pressed in the app (9999_agent_write_confirmations.sql; shared/agentWriteConfirm.ts).
+ * The record of a person's yes, pressed in the app (0449_agent_write_confirmations.sql; shared/agentWriteConfirm.ts).
  * Every write here is guarded on the state it expects, so two presses, or a press racing a spend, settle once.
  */
 import { randomBytes } from "node:crypto";

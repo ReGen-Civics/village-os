@@ -182,7 +182,7 @@ export async function forgetAgentForMember(pool: Pool, userId: string): Promise<
     "DELETE FROM `agent_actions` WHERE `actor_user_id` = ? OR `subject_user_id` = ? OR `path` LIKE ? OR `path` LIKE ?",
     [userId, userId, `%/${seg}`, `%/${seg}/%`],
   );
-  // A person's yes asked for in the app (9999_agent_write_confirmations.sql): theirs as the holder or the one who pressed,
+  // A person's yes asked for in the app (0449_agent_write_confirmations.sql): theirs as the holder or the one who pressed,
   // and any whose path names them, as agent_actions above.
   await pool.query(
     "DELETE FROM `agent_write_confirmations` WHERE `holder_user_id` = ? OR `decided_by_user_id` = ? OR `path` LIKE ? OR `path` LIKE ?",
