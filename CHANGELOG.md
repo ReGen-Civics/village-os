@@ -40,6 +40,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.29 (2026-11-30)
+
+### What changed for your village
+
+- **The applicant's story tracks every point.** It now shows when a reference was claimed and by whom, when a role actually began after a later start, a member's own application with the same steps as an outside one, and one person's story across both doors (an outside application and the member application that followed it, linked each way). Vote history (cast, changed, withdrawn) and who removed a comment or a note, and when, are kept; the words of a removed comment are never kept. Vote events show only to the onboarding team, as totals do.
+- **"Waits on me" on the Gate's board:** a filter for cards waiting on you more than 3, 7, 14 or 30 days. It hides cards and never reorders them: the order is still people's votes.
+- **Live words while you dictate.** Where the browser's speech engine works, your words show as you talk, and the server's text replaces them when you stop. The server now works out which language you are speaking, so English on a Spanish page comes back in English. A long recording says about how long it will take. When the live engine is missing or silent, or the microphone gives no sound, the page says so while you can still fix it, and the recording goes on.
+- **Clearer Gate words:** the shortlist says when the references letter really goes, and an agent account is told it reads no application.
+- **The Store:** its person pickers offer people, never an agent account, and on a phone the Store's own page comes before its side cards.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, by adding only. `0451_gate_card_vote_history_and_removals.sql` adds two tables (`gate_card_vote_history`, `application_removals`); review clearing and member erasure remove their rows. Going back to 1.4.28 is safe: the older release does not read them.
+
+---
+
 ## 1.4.28 (2026-11-30)
 
 ### What changed for your village
