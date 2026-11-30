@@ -210,7 +210,7 @@ export async function proposeQuestFromSubmission(pool: Pool, entry: SubmissionEn
  *
  * `senderInside` is the server's reading of the sender: signed in AND holding the
  * village's membership. It becomes `data.intake.from` on a business proposal, which
- * the Gate (outside) and the Fire (inside) read; the request cannot set it.
+ * the Gate reads (every proposal goes to the Gate, members included); the request cannot set it.
  */
 export async function landPublicSubmission(
   submissionsRepo: { insert(entry: any, alsoInTransaction?: (conn: PoolConnection) => Promise<void>): Promise<unknown> },

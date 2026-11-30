@@ -743,7 +743,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
   useEffect(() => { load(); }, [load]);
 
   // Moved to submissionStatus.ts, so the proposal cash control shares its sentences (0285).
-  const setStatus = async (id: string, status: string, type = "") => { if (await putSubmissionStatus(password, id, status, type)) load(); };
+  const setStatus = async (id: string, status: string, type = "", row?: any) => { if (await putSubmissionStatus(password, id, status, type, {}, row)) load(); };
 
   return (
     <SubmissionDesk password={password} filter={filter} onFilter={setFilter} rows={visible} onChanged={load}>
@@ -793,7 +793,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
                     {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
                       value={s.status ?? "new"}
-                      onChange={(e) => setStatus(s.id, e.target.value, s.type)}
+                      onChange={(e) => setStatus(s.id, e.target.value, s.type, s)}
                       className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
                     >
                       {SUBMISSION_STATUSES.map((st) => (

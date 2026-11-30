@@ -48,7 +48,7 @@ describe("the partner form", () => {
     render(<Partner />);
     expect(document.querySelector("[data-route-promise]")).toBeNull();
     fill();
-    fireEvent.click(screen.getByRole("button", { name: /Send your proposal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
     await waitFor(() => expect(document.querySelector("[data-partner-sent]")).toBeTruthy());
     expect(Array.from(document.querySelectorAll("[data-route-promise]")).map((p) => p.textContent)).toEqual(["You'll hear from us within one moon cycle."]);
     expect(document.body.textContent).not.toMatch(/within \d+ days/);
@@ -57,7 +57,7 @@ describe("the partner form", () => {
   it("sends a partner proposal with every field, trimmed, and then offers the other three ways", async () => {
     render(<Partner />);
     fill();
-    fireEvent.click(screen.getByRole("button", { name: /Send your proposal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
     await waitFor(() => expect(document.querySelector("[data-partner-sent]")).toBeTruthy());
     expect(sent).toEqual([{ type: "partner", hp: "", data: { name: "Ana Lima", email: "ana@example.org", project: "River Kitchen", link: "", serves: ["village", "thriving"], offer: "Meals for work days", wish: "A kitchen day a month", source: "contributor_route", route: "partner" } }]);
     expect(Array.from(document.querySelectorAll("[data-route-door]")).map((a) => a.getAttribute("data-route-door"))).toEqual(["team", "venture", "quest"]);
@@ -68,7 +68,7 @@ describe("the partner form", () => {
     fill();
     fireEvent.click(document.querySelector('[data-serves="village"]') as HTMLElement);
     fireEvent.click(document.querySelector('[data-serves="thriving"]') as HTMLElement);
-    fireEvent.click(screen.getByRole("button", { name: /Send your proposal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
     expect(sent).toHaveLength(0);
     expect(screen.getByRole("alert").textContent).toBe("One thing to fix before you send:Choose at least one thing the partnership serves.");
     // The checkbox is described by its own problem, and takes the focus.
@@ -81,7 +81,7 @@ describe("the partner form", () => {
     render(<Partner />);
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ana" } });
     fireEvent.change(screen.getByLabelText(/A link to it/), { target: { value: "river.example.org" } });
-    fireEvent.click(screen.getByRole("button", { name: /Send your proposal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
     expect(sent).toHaveLength(0);
     const summary = screen.getByRole("alert");
     expect(summary.querySelector("p")?.textContent).toBe("6 things to fix before you send:");
@@ -115,7 +115,7 @@ describe("the partner form", () => {
     render(<Partner />);
     fill();
     fireEvent.change(document.querySelector('input[name="website"]') as HTMLElement, { target: { value: "bot" } });
-    fireEvent.click(screen.getByRole("button", { name: /Send your proposal/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("That didn't send. Try again in a few minutes."));
     expect(sent[0].hp).toBe("bot");
     expect(document.querySelector("[data-partner-form]")).toBeTruthy();

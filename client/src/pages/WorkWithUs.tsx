@@ -353,7 +353,7 @@ function KindChooser({ kind }: { kind: "venture" | "partner" | null }) {
     {
       key: "offer",
       href: "/work-with-us",
-      verb: t({ message: "Offer work or an idea", context: "work with us: the kind of proposal, a general offer" }),
+      verb: t({ message: "Propose work or an idea", context: "work with us: the kind of proposal, a general offer" }),
       line: t({ message: "A garden, a service, a craft, a program, or something we haven't imagined.", context: "work with us: the kind of proposal, a general offer, in a few words" }),
     },
   ];
@@ -610,8 +610,8 @@ function ProposalForm({
       <PathConsentBox checked={consent} onChange={setConsent} />
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <button type="submit" disabled={submitting} className={`${BTN_PRIMARY} w-full md:w-auto px-8`}>
-        {submitting ? "Sending…" : "Send proposal"} <ArrowRight className="w-4 h-4" />
+      <button type="submit" disabled={submitting} title={t({ message: "As a contractor you're making a proposal for the work you want to bring.", context: "work with us: the tooltip on the make proposal button" })} className={`${BTN_PRIMARY} w-full md:w-auto px-8`}>
+        {submitting ? t({ message: "Sending…", context: "partner form" }) : t({ message: "Make proposal", context: "work with us: the button that sends a proposal" })} <ArrowRight className="w-4 h-4" />
       </button>
       <p className="text-xs text-muted-foreground"><Trans context="WorkWithUs, p">Your answers save as you go, so you can come back and finish later.</Trans></p>
     </form>

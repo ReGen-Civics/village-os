@@ -15,6 +15,19 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { JOIN_ANSWER_WORDS, JOIN_REQUEST_TYPE } from "@shared/joinAnswers";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { INVESTOR_INTEREST_FORM } from "@shared/investorInterest";
+import { namesAHolder, type InterestRow } from "@/components/admin/stage/investorList";
+
+/**
+ * THE WARNING BEFORE AN INVESTOR FORM IS ACCEPTED THAT LETS NOBODY IN (the lead, 30 Nov 2026: "warn before accepting an
+ * investor whose address isn't confirmed (it lets nobody in), as the Stage does"). The Stage says it beside the act; this
+ * desk had said it only after the press, in a toast. Null for every other form, and for an investor form that names a person
+ * the server will let in (an account, or an address the entrance proved): the same test the server applies (`namesAHolder`).
+ */
+export function unprovenInvestorWarning(type: string, status: string, row: InterestRow | null | undefined): string | null {
+  if (type !== INVESTOR_INTEREST_FORM || status !== "accepted" || !row || namesAHolder(row)) return null;
+  return i18n._(msg({ message: "This form came from an address nobody has proved, so accepting it lets nobody in. Ask them to confirm their email with the code and send the form again. Accept it anyway?", context: "submission desk: the warning before accepting an investor form that lets nobody in" }));
+}
 
 /**
  * A yes or a no to a request to join, said out loud (sheet A5): the server
@@ -78,7 +91,11 @@ export async function putSubmissionStatus(
   status: string,
   type = "",
   extra: Record<string, unknown> = {},
+  row?: InterestRow | null,
 ): Promise<boolean> {
+  // Said before the press, never after: nothing is sent unless the admin chooses to accept anyway.
+  const warning = unprovenInvestorWarning(type, status, row);
+  if (warning && !window.confirm(warning)) return false;
   if (type === JOIN_REQUEST_TYPE && (status === "accepted" || status === "declined")) {
     return answerJoinRequest(password, id, status === "accepted" ? "accept" : "decline");
   }

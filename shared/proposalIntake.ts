@@ -1,20 +1,17 @@
 /**
- * THE INTAKE FACT ON A BUSINESS PROPOSAL (Rye, 30 Nov 2026): "Gate for anything that's happening from someone outside
- * the village (not a member but proposing to start a business it would be the gate) but if they ARE a member and inside
- * the village those go to the fire."
+ * THE INTAKE FACT ON A BUSINESS PROPOSAL. Rye, 30 Nov 2026, morning: "have all applications and proposals be at the gate
+ * even if they're already a member". Every proposal goes to the Gate, whoever sent it. (An earlier ruling of the same day
+ * sent a member's proposal to the Fire; that is withdrawn, and nothing here routes to the Fire.)
  *
  * Every submission that proposes business with the village carries, beside what the sender wrote, a fact the SERVER
- * put there: `data.intake = { kind, from, goesTo }`.
+ * put there: `data.intake = { kind, from }`.
  *
- *   kind    what is being proposed: venture, partner, offer, business or packet (see `intakeKindOf`).
- *   from    "inside" when the sender was signed in and inside the village (holds the village's membership,
- *           `membershipGranted`), "outside" for everybody else: a visitor, a signed-out person, or a signed-in account
- *           that is not yet admitted.
- *   goesTo  the garden building that reads it: "fire" for inside, "gate" for outside.
+ *   kind  what is being proposed: venture, partner, offer, business or packet (see `intakeKindOf`).
+ *   from  "inside" when the sender was signed in and holds the village's membership (`membershipGranted`), "outside" for
+ *         everybody else. It is a fact the Gate can show on the card, never a route and never a judgement.
  *
- * The sender cannot choose it. `stampIntake` overwrites any `intake` the request carried, because a stranger who could
- * write "inside" would be sending themselves to the wrong desk. It is a routing fact for people to read, never a
- * judgement of the proposal: nothing here ranks, scores or recommends anything.
+ * The sender cannot choose it. `stampIntake` overwrites any `intake` the request carried. Nothing here ranks, scores or
+ * recommends a proposal.
  *
  * Pure: no Node builtins.
  */
@@ -27,12 +24,9 @@ export const INTAKE_KEY = "intake";
 
 export type IntakeKind = "venture" | "partner" | "offer" | "business" | "packet";
 export type IntakeFrom = "inside" | "outside";
-export type IntakeDesk = "fire" | "gate";
-
 export interface IntakeStamp {
   kind: IntakeKind;
   from: IntakeFrom;
-  goesTo: IntakeDesk;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -66,7 +60,7 @@ export function intakeKindOf(type: string, data: unknown): IntakeKind | null {
 export function intakeFor(type: string, data: unknown, inside: boolean): IntakeStamp | null {
   const kind = intakeKindOf(type, data);
   if (!kind) return null;
-  return { kind, from: inside ? "inside" : "outside", goesTo: inside ? "fire" : "gate" };
+  return { kind, from: inside ? "inside" : "outside" };
 }
 
 /**
@@ -86,9 +80,8 @@ export function stampIntake<T>(type: string, data: T, inside: boolean): T {
 }
 
 /**
- * Read the fact back off a stored submission, for the Gate's inbound and the Fire. Null when the row carries none: a row
- * stored before this existed, or a form that is not a business proposal. A reader treats null as "outside": the Gate
- * is where an unknown sender is read.
+ * Read the fact back off a stored submission, for the Gate's inbound. Null when the row carries none: a row
+ * stored before this existed, or a form that is not a business proposal. A reader treats null as "outside".
  */
 export function intakeOf(submission: { data?: unknown } | null | undefined): IntakeStamp | null {
   const raw = isRecord(submission?.data) ? submission?.data[INTAKE_KEY] : null;
@@ -96,5 +89,5 @@ export function intakeOf(submission: { data?: unknown } | null | undefined): Int
   const kinds: readonly string[] = ["venture", "partner", "offer", "business", "packet"];
   if (typeof raw.kind !== "string" || !kinds.includes(raw.kind)) return null;
   if (raw.from !== "inside" && raw.from !== "outside") return null;
-  return { kind: raw.kind as IntakeKind, from: raw.from, goesTo: raw.from === "inside" ? "fire" : "gate" };
+  return { kind: raw.kind as IntakeKind, from: raw.from };
 }

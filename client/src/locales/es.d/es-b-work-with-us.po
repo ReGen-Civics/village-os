@@ -5,8 +5,8 @@ msgstr ""
 
 # needs-native-review: work with us intake, usted, 2026-11-30
 msgctxt "work with us: the kind of proposal, a general offer"
-msgid "Offer work or an idea"
-msgstr "Ofrecer trabajo o una idea"
+msgid "Propose work or an idea"
+msgstr "Proponer trabajo o una idea"
 
 # needs-native-review: work with us intake, usted, 2026-11-30
 msgctxt "work with us: the kind of proposal, a general offer, in a few words"
@@ -57,3 +57,18 @@ msgstr "Usted ya inició sesión, así que su nombre y su correo se completan so
 msgctxt "Opportunities, Link: the door to the one intake for business proposals"
 msgid "Propose business with us"
 msgstr "Proponga un negocio con nosotros"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the button that sends a proposal"
+msgid "Make proposal"
+msgstr "Hacer propuesta"
+
+# needs-native-review: work with us intake, usted, 2026-11-30
+msgctxt "work with us: the tooltip on the make proposal button"
+msgid "As a contractor you're making a proposal for the work you want to bring."
+msgstr "Como contratista, usted hace una propuesta por el trabajo que quiere aportar."
+
+# needs-native-review: forms desk, usted, 2026-11-30
+msgctxt "submission desk: the warning before accepting an investor form that lets nobody in"
+msgid "This form came from an address nobody has proved, so accepting it lets nobody in. Ask them to confirm their email with the code and send the form again. Accept it anyway?"
+msgstr "Este formulario llegó desde una dirección que nadie ha comprobado, así que aceptarlo no deja entrar a nadie. Pídales que confirmen su correo con el código y que envíen el formulario de nuevo. ¿Aceptarlo de todos modos?"

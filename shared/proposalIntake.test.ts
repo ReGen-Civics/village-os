@@ -11,17 +11,17 @@ describe("the intake fact on a business proposal", () => {
     expect(intakeKindOf("contact", {})).toBeNull();
   });
 
-  it("sends an outsider to the Gate and a member inside the village to the Fire", () => {
+  it("marks an outsider and a member inside the village, and sends both to the Gate (no routing to the Fire)", () => {
     const out = stampIntake("work-with-us", { work: "a kiln" }, false) as any;
     const inn = stampIntake("work-with-us", { work: "a kiln" }, true) as any;
-    expect(out.intake).toEqual({ kind: "offer", from: "outside", goesTo: "gate" });
-    expect(inn.intake).toEqual({ kind: "offer", from: "inside", goesTo: "fire" });
+    expect(out.intake).toEqual({ kind: "offer", from: "outside" });
+    expect(inn.intake).toEqual({ kind: "offer", from: "inside" });
     expect(out.work).toBe("a kiln");
   });
 
   it("is the server's fact: a sender cannot write their own", () => {
-    const forged = { work: "x", intake: { kind: "offer", from: "inside", goesTo: "fire" } };
-    expect((stampIntake("partner", forged, false) as any).intake).toEqual({ kind: "partner", from: "outside", goesTo: "gate" });
+    const forged = { work: "x", intake: { kind: "offer", from: "inside" } };
+    expect((stampIntake("partner", forged, false) as any).intake).toEqual({ kind: "partner", from: "outside" });
   });
 
   it("is not carried by a form that is not a business proposal, even when a request names one", () => {
@@ -37,7 +37,7 @@ describe("the intake fact on a business proposal", () => {
 
   it("reads back off a stored row, and says nothing for a row without it", () => {
     const row = { data: stampIntake("partner", { project: "P" }, true) };
-    expect(intakeOf(row)).toEqual({ kind: "partner", from: "inside", goesTo: "fire" });
+    expect(intakeOf(row)).toEqual({ kind: "partner", from: "inside" });
     expect(intakeOf({ data: { project: "P" } })).toBeNull();
     expect(intakeOf({ data: { intake: { kind: "offer", from: "elsewhere" } } })).toBeNull();
     expect(intakeOf(null)).toBeNull();

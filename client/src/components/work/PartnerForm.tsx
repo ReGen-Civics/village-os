@@ -184,8 +184,8 @@ export default function PartnerForm() {
       </p>
     ) : null}
     <div className="flex flex-wrap items-center gap-4">
-      <button type="submit" className={BTN_PRIMARY} disabled={state === "sending"} data-partner-send="">
-        {state === "sending" ? t({ message: "Sending…", context: "partner form" }) : t({ message: "Send your proposal", context: "partner form" })}
+      <button type="submit" className={BTN_PRIMARY} disabled={state === "sending"} data-partner-send="" title={t({ message: "As a contractor you're making a proposal for the work you want to bring.", context: "work with us: the tooltip on the make proposal button" })}>
+        {state === "sending" ? t({ message: "Sending…", context: "partner form" }) : t({ message: "Make proposal", context: "work with us: the button that sends a proposal" })}
         <ArrowRight className="size-4" aria-hidden="true" />
       </button>
     </div>

@@ -91,7 +91,7 @@ const fillRequired = () => {
   type("work-email", "ana@example.test");
   for (const key of ["work", "serves", "materialsCost", "timeToImplement", "needsFromUs", "maintenance"]) type(`work-${key}`, "Something real.");
 };
-const send = () => fireEvent.click(screen.getByRole("button", { name: /Send proposal/ }));
+const send = () => fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
 
 describe("every field in the Work With Us spec reaches the page", () => {
   it("renders a distinct marker typed into each field a visitor sees", async () => {
@@ -383,5 +383,12 @@ describe("the one intake for business with the village (Rye, 30 Nov 2026)", () =
     viewer.user = null;
     render(<WorkWithUs />);
     expect(await screen.findAllByText("No account needed.")).toBeTruthy();
+  });
+
+  it("says make proposal on the send button, with the contractor tooltip (Rye, 30 Nov 2026)", async () => {
+    render(<WorkWithUs />);
+    const button = await screen.findByRole("button", { name: /Make proposal/ });
+    expect(button.getAttribute("title")).toBe("As a contractor you're making a proposal for the work you want to bring.");
+    expect(screen.queryByRole("button", { name: /Send proposal/ })).toBeNull();
   });
 });
