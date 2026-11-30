@@ -37,6 +37,8 @@ interface OpenDeskShape {
     roles?: Array<{ name?: string | null }>;
     createdAt?: string | null;
     confirmedAt?: string | null;
+    /** Adopted and in its first week: the desk keeps it under Start, and it waits on nobody's decision. */
+    adopted?: boolean;
   }>;
 }
 
@@ -68,7 +70,7 @@ const isOpen = (status: string | undefined): status is ApplicationStatus =>
 /** Both lists as one, oldest first: the person who has waited longest is at the top. */
 export function roleApplicationRows(desk: OpenDeskShape | null | undefined, members: MemberListShape | null | undefined): RoleApplicationRow[] {
   const open: RoleApplicationRow[] = (Array.isArray(desk?.proposals) ? desk!.proposals! : [])
-    .filter((p) => typeof p?.id === "string" && p.id)
+    .filter((p) => typeof p?.id === "string" && p.id && !p.adopted)
     .map((p) => {
       const at = p.confirmedAt || p.createdAt || null;
       return {

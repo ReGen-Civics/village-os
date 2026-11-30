@@ -11,7 +11,7 @@ import { speechLang } from "@/lib/speechLang";
 // so the English never drifts from the source the server and the tests read.
 const en = setupI18n({ locale: "en", messages: { en: {} } });
 
-describe("the application's shared words, said again as messages", () => {
+describe("the proposal's shared words, said again as messages", () => {
   it("each voice line reads, in English, exactly as VOICE_WORDS has it", () => {
     const keys: VoiceKey[] = ["inviteTitle", "inviteBody", "record", "recordAnother", "stop", "skip", "reopen", "heardLabel", "heardHint", "consent", "kept", "notKept", "clipRecord", "clipStop", "clipAnother", "clipRemove", "clipLabel", "noTranscribe", "micBlocked", "noMic", "nearEnd", "noEngine", "reachedLimit", "cutShort", "emptyTake", "cantPlay", "saveCopy", "heardNothing", "liveNone", "liveStopped", "deadMic", "heardHintServer", "keepWarn", "keepThem", "uncheckAnyway"];
     for (const k of keys) expect(voiceWord(k, en)).toBe(VOICE_WORDS[k]);

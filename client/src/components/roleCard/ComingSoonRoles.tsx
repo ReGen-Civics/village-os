@@ -115,7 +115,7 @@ export default function ComingSoonRoles({ roles, className = "" }: { roles: Soon
                 </button>
               )}
               <a href={`/propose-a-role?role=${encodeURIComponent(r.id)}&early=1`} className={BTN_NOTICE} data-apply-early={r.id}>
-                {t({ message: "Apply early", context: "coming-soon role card: the button, the role is named on the card" })}
+                {t({ message: "Make an early proposal", context: "coming-soon role card: the button, the role is named on the card, make a proposal" })}
                 <span className="sr-only">{`: ${r.name}`}</span>
               </a>
             </div>

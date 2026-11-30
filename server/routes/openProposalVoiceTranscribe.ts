@@ -44,6 +44,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import multer from "multer";
 import path from "node:path";
+import { randomBytes } from "node:crypto";
 import { incomingDir, removeTempsWhenDone, streamToDisk, type DiskFile } from "../lib/uploadDisk";
 import { headOf } from "../lib/proposalFiles";
 import { VOICE_NOTE_MAX_BYTES, VOICE_WORDS, voiceNoteKind } from "../../shared/voiceNotes";
@@ -104,6 +105,31 @@ export interface VoiceTranscribeDeps {
   smokeStub?: { forRequest: (req: Request) => boolean; transcribe: (input: TranscribeInput) => Promise<TranscribeResult> };
   /** Whether an account is an agent's (users.is_agent). Absent, the dictation door refuses everybody: it fails closed. */
   isAgent?: (userId: string) => Promise<boolean>;
+  /** The clock for held takes; tests hand in their own. */
+  now?: () => number;
+}
+
+/**
+ * ONE TAKE IN PIECES (the lead, 30 Nov 2026: "send long recordings to the server in about 30-second pieces while
+ * recording"). The page sends piece 0 of a take like any take, and it is counted like one: every cap above is asked.
+ * Its answer carries a take id; each later piece of the same take names it and is written down without being counted
+ * again, so the limits count one take, never each piece. A piece is held to the same file checks, the silence check
+ * and the same removal as a whole take. The id is only good for the same asker on the same door and kind, for at most
+ * TAKE_MAX_PIECES pieces and VOICE_TRANSCRIBE_MAX_SECONDS seconds between them, and for TAKE_IDLE_MS after its last
+ * piece; past any of those, or after a restart forgets it, the piece is counted as a new take. Only the count is
+ * held here, never the audio or any words.
+ */
+export const TAKE_PIECE_SECONDS = 30;
+export const TAKE_MAX_PIECES = Math.ceil(VOICE_TRANSCRIBE_MAX_SECONDS / TAKE_PIECE_SECONDS) + 10;
+export const TAKE_IDLE_MS = 3 * 60 * 1000;
+/** The most takes held at once; past it a new take gets no id, and each of its pieces is counted. */
+export const TAKES_HELD = 2000;
+interface HeldTake {
+  who: string;
+  door: string;
+  pieces: number;
+  seconds: number;
+  until: number;
 }
 
 /** A cap as the log names it: who it counts and over what window. Never its key, which holds the address or the account. */
@@ -128,6 +154,37 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   /** On for this request: the village's service, or the smoke's stand-in for the smoke's own request. */
   const onFor = async (req: Request) => smoke.forRequest(req) || (await isOn());
   let reading = 0;
+  const takes = new Map<string, HeldTake>();
+  const now = deps.now ?? (() => Date.now());
+  /** The take this piece belongs to, when it names one still held for the same asker and door; it is then counted. */
+  const pieceOf = (id: unknown, who: string, door: string, seconds: number): boolean => {
+    if (typeof id !== "string" || !id) return false;
+    const held = takes.get(id);
+    if (!held) return false;
+    if (held.until < now()) {
+      takes.delete(id);
+      return false;
+    }
+    if (held.who !== who || held.door !== door) return false;
+    if (held.pieces >= TAKE_MAX_PIECES || held.seconds + seconds > VOICE_TRANSCRIBE_MAX_SECONDS) return false;
+    held.pieces += 1;
+    held.seconds += seconds;
+    held.until = now() + TAKE_IDLE_MS;
+    return true;
+  };
+  /** A new take's id, after its caps were asked; null when too many are held. */
+  const holdTake = (who: string, door: string, seconds: number): string | null => {
+    if (takes.size >= TAKES_HELD) {
+      const t = now();
+      takes.forEach((held, id) => {
+        if (held.until < t) takes.delete(id);
+      });
+      if (takes.size >= TAKES_HELD) return null;
+    }
+    const id = randomBytes(16).toString("hex");
+    takes.set(id, { who, door, pieces: 1, seconds, until: now() + TAKE_IDLE_MS });
+    return id;
+  };
   const log = deps.log ?? ((line: string) => console.warn(line));
   const notWritten = (fields: string) => {
     try {
@@ -244,7 +301,12 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
               [`open-proposal:voice-transcribe:daily-${who}`, VOICE_TRANSCRIBE_PER_CONNECTION_DAY, 24 * HOUR_MS, 429, `${mine}-day`],
             ];
         // The village's day, also counted apart: 60 takes, 200 clips.
-        if (mode === "application") caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503, "village-day"] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503, "village-day"]);
+        const door = `${mode}:${clip ? "clip" : "take"}`;
+        // A later piece of a take already counted is not counted again; anything else is a take of its own.
+        const inPieces = body.piece !== undefined;
+        const later = inPieces && pieceOf(body.take, who, door, seconds);
+        if (later) caps.length = 0;
+        else if (mode === "application") caps.push(clip ? ["open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY, 24 * HOUR_MS, 503, "village-day"] : ["open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY, 24 * HOUR_MS, 503, "village-day"]);
         for (const [key, max, windowMs, status, cap] of caps) {
           const got = await deps.limitState(key, max, windowMs);
           if (got === "unavailable") {
@@ -258,6 +320,10 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
           }
         }
 
+        const take = inPieces ? (later ? String(body.take) : holdTake(who, door, seconds)) : null;
+        // The take id goes back with every answer after the count, so a piece the service failed can be sent again uncounted.
+        const withTake = take ? { take } : {};
+        if (inPieces) said += ` piece=${later ? "later" : "first"}`;
         const lang = typeof body.lang === "string" ? body.lang : undefined;
         // The applicant turned writing down off, or left: the call stops (the lead, 17 Nov 2026: the switch cancels one already running).
         const stop = new AbortController();
@@ -270,15 +336,16 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         if (!got.ok && got.reason === "off") return res.status(404).json({ error: TRANSCRIBE_WORDS.off });
         if (!got.ok) {
           notWritten(`${said} why=provider reason=${got.reason} tried=${triedField(got.tried)}`);
-          return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+          return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable, ...withTake });
         }
         // No sound at all: said as such, never as a word nobody said (server/lib/voiceTranscription.ts SILENT_MAX_DB).
         if (got.silent) {
-          notWritten(`${said} why=no-sound`);
-          return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.noSound });
+          // A quiet piece is a pause in a take, not a refusal: only a whole take's silence is worth a line.
+          if (!inPieces) notWritten(`${said} why=no-sound`);
+          return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.noSound, ...withTake });
         }
-        if (!got.text) return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.heardNothing });
-        return res.json({ text: got.text });
+        if (!got.text) return res.status(200).json({ text: "", note: TRANSCRIBE_WORDS.heardNothing, ...withTake });
+        return res.json({ text: got.text, ...withTake });
       } catch (e) {
         notWritten(`${said} why=error error=${errorCodeOf(e)}`);
         return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });

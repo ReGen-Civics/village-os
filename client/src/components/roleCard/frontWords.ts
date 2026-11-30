@@ -166,14 +166,14 @@ export function applyByParts(i18n: I18n = appI18n, day: string | null | undefine
         ? i18n._(msg({ message: "Closes today", context: "role card front: applications close today" }))
         : i18n._(msg({ message: plural(daysLeft, { one: "# day left", other: "# days left" }), context: "role card front: days left to apply" }));
   return {
-    eyebrow: i18n._(msg({ message: "Apply by", context: "role card front: the apply-by stamp's top line, over the day and month" })),
+    eyebrow: i18n._(msg({ message: "Propose by", context: "role card front: the apply-by stamp's top line, over the day and month" })),
     day: dayNum,
     month: short("month"),
     weekday: long("weekday"),
     // The short date never splits across lines: "Mon 30 Nov" is one piece on a narrow ribbon.
-    line: i18n._(msg({ message: `Applications close ${whenKept}`, context: "role card front: the apply-by ribbon, a short date" })),
-    label: i18n._(msg({ message: `Applications close ${whenLong}`, context: "role card front: the apply-by date said whole, for a screen reader" })),
-    plain: i18n._(msg({ message: `Apply by ${dayMonth}`, context: "role card front: the last day to apply, as plain text beside the card" })),
+    line: i18n._(msg({ message: `Proposals close ${whenKept}`, context: "role card front: the apply-by ribbon, a short date" })),
+    label: i18n._(msg({ message: `Proposals close ${whenLong}`, context: "role card front: the apply-by date said whole, for a screen reader" })),
+    plain: i18n._(msg({ message: `Make a proposal by ${dayMonth}`, context: "role card front: the last day to apply, as plain text beside the card" })),
     daysLeft,
     soon,
   };

@@ -29,6 +29,7 @@ import {
   parseReferenceList,
   parseShortlistAnswer,
   shortlistOf,
+  shortlistRoundOf,
   trackOf,
   trackStates,
   sentToCircleOf,
@@ -47,6 +48,7 @@ import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
+import { rolesCarryingCapability } from "./roleGrants";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import * as repo from "../repos/applicantOnboarding";
 import * as notesRepo from "../repos/applicationConversationNotes";
@@ -70,13 +72,13 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
 import { parseRoleShortLabels } from "../../shared/roleShortLabel";
 import { ALL_HANDS_VARIABLES, START_RULE_WORDS, startOf, weekdayIndex, weekdayName, weekdayOfIso } from "../../shared/startDay";
-import { stringVar } from "./variables";
+import { numberVar, stringVar } from "./variables";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { applicationDeciders, isOnboardingPerson } from "./onboardingRole";
 
@@ -196,14 +198,40 @@ export async function answerShortlist(deps: ReviewDeps, ref: string, viewerId: s
   const steps = await review.stepsOf(pool, ref);
   if (reviewStageOf(steps) === "review") return refuse(409, "review_first", ONBOARDING_WORDS.shortlistWaitsReview);
   if (reviewStageOf(steps) === "not_invited") return refuse(409, "decided", ONBOARDING_WORDS.decided);
-  if (!(await review.stampStep(pool, { ref, kind: "shortlist", at: deps.now(), actorUserId: viewerId, detail: { answer } }))) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
+  // One answer per round: a reopened shortlist takes its next answer in a round of its own (subject "again-<n>").
+  if (shortlistOf(steps) !== null) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
+  const round = shortlistRoundOf(steps);
+  if (!(await review.stampStep(pool, { ref, kind: "shortlist", subject: round ? `again-${round}` : "", at: deps.now(), actorUserId: viewerId, detail: { answer } }))) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
   // A yes begins References and proposal: the conversation held back for it opens (reviewed first, QA round 5), and
   // that stage's next-step letter goes, once.
   if (answer === "yes") {
     await openAfterShortlist(deps, ref);
-    await deps.tellApplicant?.stage?.(ref);
+    const staged = await deps.tellApplicant?.stage?.(ref);
+    // The default track's first conversation has waited, open, for this yes; its link goes now (`mayBookOf`).
+    if (!staged && reviewStageOf(steps) === null) await tellBookingAfterShortlist(deps, ref).catch((e) => console.warn("[onboarding] the booking letter did not go for %s", ref, e));
   }
   return { ok: true, answer };
+}
+
+/**
+ * REOPEN A SHORTLIST "NO" (the lead, 30 Nov 2026: a recorded "reopen after a shortlist no"). The track already said
+ * "reopen by talking it through with the team"; now the reopening is a person's recorded act, by the same people who
+ * may answer the shortlist, and only while the answer is no and nothing is decided. The `reopened` step (its subject
+ * the round) clears the answer (`shortlistOf`), and the next answer stands. Nothing is sent to the applicant.
+ */
+export async function reopenShortlist(deps: ReviewDeps, ref: string, viewerId: string): Promise<{ ok: true } | Refusal> {
+  const pool = deps.getPool();
+  if (await referencesOnly(pool, ref)) return refuse(404, "not_found", ONBOARDING_WORDS.notFound);
+  const closed = await openAndConfirmed(pool, ref);
+  if (closed) return closed;
+  const s = await standingOf(deps, ref, viewerId);
+  if (s.isApplicant || s.recused || !s.holdsPower) return refuse(403, "not_allowed", ONBOARDING_WORDS.notAllowed);
+  const steps = await review.stepsOf(pool, ref);
+  if (steps.some((x) => x.kind === "decided")) return refuse(409, "decided", ONBOARDING_WORDS.decided);
+  if (shortlistOf(steps) !== "no") return refuse(409, "not_no", ONBOARDING_WORDS.reopenNeedsNo);
+  const round = shortlistRoundOf(steps) + 1;
+  if (!(await review.stampStep(pool, { ref, kind: "reopened", subject: String(round), at: deps.now(), actorUserId: viewerId }))) return refuse(409, "done", ONBOARDING_WORDS.reopenNeedsNo);
+  return { ok: true };
 }
 
 // ── Asking for references ───────────────────────────────────────────────────
@@ -513,7 +541,7 @@ export interface Walkthrough {
   proposalVersions: ProposalVersion[];
   /** The proposal's words now, beside the earlier versions; null when there are none. */
   proposalNow: { why: string; aim: string } | null;
-  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
 /**
@@ -547,8 +575,10 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole, ...stored.map((r) => r.ownerRoleId), ...interviews.map((i) => i.roleId)].filter(Boolean));
   const shortlist = member ? null : shortlistOf(steps);
+  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
+  const placing = await placingRolesWords(pool, welcomeName);
   const track = member
-    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) })
+    ? memberTrackOf({ decided: member.decided, refsAsked: steps.some((x) => x.kind === "refs_asked"), refsGiven: steps.some((x) => x.kind === "refs_given"), references: stored.map((r) => ({ followedUp: !!r.followedUpAt })) }, placing)
     : trackOf(
     {
       decided: how === "adopted" || how === "declined" || how === "withdrawn" ? how : decidedStep ? "declined" : null,
@@ -561,7 +591,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       interviews: interviews.map((i) => ({ state: i.state, final: i.final, role: names.get(i.roleId) ?? null, booked: !!i.bookedAt })),
       sentToCircle: sentToCircleOf(steps, interviews), finalExpected: !!stringVar(FINAL_CALL_ROLE_VARIABLE).trim(),
     },
-    { welcome: welcomeRole ? (names.get(welcomeRole) ?? null) : null, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
+    { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing },
   );
   // Start (ruling 8): the day they start, and which rule chose it, for the team.
   if (!member && how === "adopted" && decidedStep && track.now === "start" && interviews.length > 0) {
@@ -629,6 +659,8 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
       mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
+      // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
+      mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
       mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
       // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
       mayAddFinal:
@@ -654,6 +686,18 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
 // ── The stage of every open application, for the admin list ─────────────────
 
 /** Each application's stage and who acts next, by role. No name, contact, note or score: the desk already shows the applicant. */
+/**
+ * WHO ACTS FOR THE POWER TO PLACE PEOPLE, by role name (the lead, 30 Nov 2026: the waits line names the role): every
+ * permission group carrying `org.seat`, then the welcoming role, which takes an application through its steps beside
+ * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
+ */
+export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
+  const carrying = rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name.trim());
+  const names = Array.from(new Set([...carrying, welcome?.trim() ?? ""].filter(Boolean)));
+  if (!names.length) return null;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
 export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next">>> {
   const pool = deps.getPool();
   const out = new Map<string, Pick<Track, "now" | "who" | "next">>();
@@ -662,7 +706,8 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
   const welcomeRole = stringVar("org.onboarding_role").trim();
   const names = await review.roleNamesById(pool, [followRole, finalRole, welcomeRole].filter(Boolean));
-  const roles = { welcome: welcomeRole ? (names.get(welcomeRole) ?? null) : null, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) };
+  const welcomeName = welcomeRole ? (names.get(welcomeRole) ?? null) : null;
+  const roles = { welcome: welcomeName, followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool), placing: await placingRolesWords(pool, welcomeName) };
   for (const ref of refs) {
     const steps = await review.stepsOf(pool, ref);
     if (!steps.some((s) => s.kind === "confirmed")) continue;
@@ -924,6 +969,8 @@ export async function applicantStagesOf(deps: ReviewDeps, ref: string): Promise<
   average?: number;
   /** The final is written up: the applicant may send the proposal to the anchor circle (ruling 7). */
   toCircle: boolean;
+  /** How long the Agreement step usually takes, in days (`org.agreement_step_days`, the lead, 30 Nov 2026). */
+  agreementDays: number;
 } | null> {
   if (kindOfRef(ref) !== "open") return null;
   const read = await trackFactsOf(deps, ref);
@@ -955,6 +1002,7 @@ export async function applicantStagesOf(deps: ReviewDeps, ref: string): Promise<
     ...(await averageFor(deps, now)),
     // Ruling 7: the final is written up and the proposal waits for the applicant to send it to the anchor circle.
     toCircle: !decided && mayGoToCircle(read.facts),
+    agreementDays: numberVar("org.agreement_step_days"),
     refine: {
       open,
       // Fixed once the proposal is sent to the anchor circle (Agreement), never at the final's write-up (ruling 7).
@@ -981,6 +1029,9 @@ export async function withdrawApplication(deps: ReviewDeps, ref: string): Promis
   const at = deps.now();
   if (!(await proposals.withdrawForErasure(pool, ref, at))) return { ok: false, status: 409, error: "closed" };
   if ((await review.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) await review.stampStep(pool, { ref, kind: "decided", at, detail: { how: "withdrawn", byApplicant: true } });
+  // The one-line receipt (the lead, 30 Nov 2026), under a stable key, so a retried press sends nothing twice. Never
+  // fails the withdrawal: the teller logs its own faults.
+  await deps.tellApplicant?.(ref, "withdrawn");
   return { ok: true };
 }
 

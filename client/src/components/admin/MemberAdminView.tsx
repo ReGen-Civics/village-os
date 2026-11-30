@@ -16,7 +16,10 @@
  * The server decides who reads: a guest, or anyone who left, is refused, and
  * the page says so in one line.
  *
- * Admin is a light-only workspace by ruling (2026-09-04): fixed grays here.
+ * NIGHT, LIKE THE REST OF ADMIN (the lead, 30 Nov 2026: "night wins", rule 14 of docs/admin-garden/README.md). The
+ * page sets the semantic tokens to the night palette itself (`NIGHT`, the same mapping gardenScope.css makes), so it is
+ * night whatever the site's day or night setting, and /admin loads no garden code with the dial off.
+ * The 2026-09-04 light-only ruling no longer holds here.
  */
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
@@ -24,6 +27,17 @@ import { authToken } from "@/lib/gameApi";
 import { capabilityLabel } from "@shared/capabilities";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
 import { Trans, useLingui } from "@lingui/react/macro";
+
+/** The night palette on the semantic tokens, as the garden's scope maps them (gardenScope.css), the village's own first. */
+const NIGHT = [
+  "[--background:var(--night-ground,var(--pal-night-ground))]",
+  "[--foreground:var(--night-ink,var(--pal-night-ink))]",
+  "[--card:var(--night-panel,var(--pal-night-panel))]",
+  "[--card-foreground:var(--night-ink,var(--pal-night-ink))]",
+  "[--muted:var(--night-panel-raised,var(--pal-night-panel-raised))]",
+  "[--muted-foreground:var(--night-ink-dim,var(--pal-night-ink-dim))]",
+  "[--border:var(--night-edge,var(--pal-night-edge))]",
+].join(" ");
 
 interface HoldingPayload {
   powers: Array<{ capability: string; title: string; consequence: string; heldBy: { roleName: string | null; roleId: string } | null }>;
@@ -54,9 +68,9 @@ async function read<T>(path: string): Promise<Read<T>> {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5">
-      <h2 className="font-display text-lg font-semibold text-gray-900">{title}</h2>
-      <div className="mt-3 text-sm text-gray-700">{children}</div>
+    <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <h2 className="font-display text-lg font-semibold text-foreground">{title}</h2>
+      <div className="mt-3 text-sm text-foreground">{children}</div>
     </section>
   );
 }
@@ -76,16 +90,16 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
   const refusedEverywhere = holding.state === "refused" && expiring.state === "refused";
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-teal-deep text-white">
+    <div className={`${NIGHT} min-h-screen bg-background text-foreground`} data-member-admin-night="">
+      <header className="border-b border-border bg-muted text-foreground">
         <div className="mx-auto flex max-w-4xl items-start justify-between gap-3 px-4 py-6">
           <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm text-white">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Trans context="MemberAdminView, p"><Eye className="h-4 w-4" aria-hidden="true" />
             Reading the admin panel as {userName}</Trans>
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold"><Trans context="MemberAdminView, h1">How the village is run</Trans></h1>
-          <p className="mt-2 max-w-2xl text-sm text-white">
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             <Trans context="MemberAdminView, p">Every member can read this. Changing any of it needs the power to change it, or a village vote.
           </Trans></p>
           </div>
@@ -96,7 +110,7 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
 
       <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
         {refusedEverywhere && (
-          <p className="text-gray-700"><Trans context="MemberAdminView, p">The admin panel opens to members of the village. Once you are a member you can read it here.</Trans></p>
+          <p className="text-foreground"><Trans context="MemberAdminView, p">The admin panel opens to members of the village. Once you are a member you can read it here.</Trans></p>
         )}
 
         {holding.state === "ready" && (
@@ -104,21 +118,21 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
             <ul className="space-y-2">
               {holding.data.powers.map((p) => (
                 <li key={p.capability}>
-                  <span className="font-medium text-gray-900">{p.title}</span>
-                  <span className="block text-gray-600">
+                  <span className="font-medium text-foreground">{p.title}</span>
+                  <span className="block text-muted-foreground">
                     {p.heldBy ? `The village holds this, looked after by ${p.heldBy.roleName ?? p.heldBy.roleId}.` : "The stewards hold this for now."}
                   </span>
                 </li>
               ))}
             </ul>
-            <h3 className="mt-4 font-semibold text-gray-900"><Trans context="MemberAdminView, h3">Power groups</Trans></h3>
+            <h3 className="mt-4 font-semibold text-foreground"><Trans context="MemberAdminView, h3">Power groups</Trans></h3>
             <ul className="mt-2 space-y-2">
               {holding.data.roles
                 .filter((g) => !g.isExample)
                 .map((g) => (
                   <li key={g.id}>
-                    <span className="font-medium text-gray-900">{g.name}</span>
-                    <span className="block text-gray-600">{g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : "No powers yet"}</span>
+                    <span className="font-medium text-foreground">{g.name}</span>
+                    <span className="block text-muted-foreground">{g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : "No powers yet"}</span>
                   </li>
                 ))}
             </ul>
@@ -147,7 +161,7 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
         <button
           type="button"
           onClick={onSignOut}
-          className="min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800"
+          className="min-h-[44px] rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm"
         >
           <Trans context="MemberAdminView, button">Sign out and switch accounts
         </Trans></button>

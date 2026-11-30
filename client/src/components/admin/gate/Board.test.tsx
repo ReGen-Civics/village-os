@@ -199,7 +199,7 @@ describe("the board", () => {
       return p as HTMLElement;
     });
     expect(panel.textContent).toContain("Shortlist Ana?");
-    expect(panel.textContent).toContain("Until then the application stays at Our review and no letter goes.");
+    expect(panel.textContent).toContain("Lets the applicant book: the conversation open to them goes by email with its booking link, now.");
     expect(panel.textContent).not.toContain("send the letter");
     await act(async () => {
       fireEvent.click(within(panel).getByRole("button", { name: "Shortlist Ana" }));
@@ -371,6 +371,90 @@ describe("people's votes, comments and the step's tag", () => {
     await waitFor(() => expect(posts).toEqual([{ url: "/api/admin/gate-cards/op-p3/comments", body: { body: "Ask about the harvest dates." } }]));
   });
 
+  it("4b: each note says the step it was written at", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p3": { rank: 0, mine: "none", comments: 1 } } });
+    answers["/api/admin/gate-cards/op-p3/comments"] = () => json({ comments: [{ id: 7, by: "Mara", body: "Strong on the land.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const details = container.querySelector('[data-gate-card="op-p3"] .gate-comments') as HTMLDetailsElement;
+    await act(async () => {
+      details.open = true;
+      fireEvent(details, new Event("toggle"));
+    });
+    await waitFor(() => expect(details.querySelector('[data-gate-comment="7"]')?.textContent).toContain("Mara, at Our review"));
+  });
+
+  it("THE COMPACT CARD (the lead, 30 Nov 2026): every action of a card stands in its one row", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]')!;
+    const rows = card.querySelectorAll(".gate-card-row");
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    for (const part of ["[data-gate-vote=up]", "[data-gate-vote=down]", "[data-gate-comments-open]", "[data-gate-write]", "[data-gate-story]"]) expect(row.querySelector(part), part).not.toBeNull();
+    expect(row.querySelector(".gate-open[aria-label^='Open ']")).not.toBeNull();
+  });
+
+  it("the board's explanation is open on the first read and folded after it, in this browser only", async () => {
+    window.localStorage.removeItem("gate-board-explained");
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const first = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const box = first.container.querySelector("[data-gate-explain]") as HTMLDetailsElement;
+    expect(box.open).toBe(true);
+    await act(async () => {
+      box.open = false;
+      fireEvent(box, new Event("toggle"));
+    });
+    first.unmount();
+    const again = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect((again.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
+    window.localStorage.removeItem("gate-board-explained");
+  });
+
+  it("FILTERS A PERSON CHOOSES (the lead, 30 Nov 2026): all off to start; a filter only hides, keeps the votes' order, says how many, and clears", async () => {
+    // Ana and Ben stand at Our review; Ben is voted higher, so he comes first.
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p2": { rank: 2, mine: "up", comments: 1 }, "op-p1": { rank: 1, mine: "none", comments: 0 } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const order = () => Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"));
+    const everyone = order();
+    expect(everyone).toHaveLength(6);
+    // Off by default: folded, no count line, every card stands.
+    expect((container.querySelector("[data-gate-filters]") as HTMLDetailsElement).open).toBe(false);
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    expect(order()).toEqual(["op-p2", "op-p1"]);
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 2 of 6 cards");
+    expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("The order is still people's votes.");
+    // Two filters together: only Ben has a comment.
+    fireEvent.click(container.querySelector("[data-gate-filter-comments]")!);
+    expect(order()).toEqual(["op-p2"]);
+    fireEvent.click(container.querySelector("[data-gate-filters-clear]")!);
+    expect(order()).toEqual(everyone);
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+    // The answers older proposals were never asked are not offered until a proposal carries them.
+    expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
+  });
+
+  it("THE CARD'S FACE (the lead, 30 Nov 2026): where they live, their years, living here; an older proposal says not asked", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () =>
+      json({ proposals: DESK.proposals.map((p) => (p.id === "op-p3" ? { ...p, location: { choice: "moving", place: "San Isidro, Costa Rica" }, experienceYears: 7, wouldLive: "later" } : p)) });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const face = container.querySelector('[data-gate-card="op-p3"] [data-gate-face]')!;
+    expect(face.textContent).toContain("Planning to move nearby, San Isidro, Costa Rica");
+    expect(face.textContent).toContain("7 years");
+    expect(face.textContent).toContain("Would live here: maybe later");
+    expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-face]')!.textContent).toBe("Where they live, years, living here: not asked");
+    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default.
+    expect(container.querySelector("[data-gate-filter-location]")).not.toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]"))).toHaveLength(6);
+  });
+
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
@@ -417,6 +501,53 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
     });
     expect(all()).toEqual(before);
     expect(posts).toEqual([]);
+  });
+});
+
+describe("OPEN THE NEXT (the lead, 30 Nov 2026)", () => {
+  it("opens the proposal that has waited longest on this reader, and is not drawn when nothing waits on them", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    // op-p5 arrived before op-p3; both wait on this reader.
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [{ id: "op-p3" }, { id: "op-p5" }], applications: [] });
+    const first = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const next = first.container.querySelector("[data-gate-open-next]")!;
+    expect(next.getAttribute("data-gate-open-next")).toBe("op-p5");
+    expect(next.querySelector("a")?.textContent).toBe("Open the next: Dee's proposal, waiting longest on you");
+    expect(next.querySelector("a")?.getAttribute("href")).toContain("id=op-p5");
+    first.unmount();
+    answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
+    const none = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(none.container.querySelector("[data-gate-open-next]")).toBeNull();
+  });
+});
+
+describe("WRITE TO <NAME> from the card (the lead, 30 Nov 2026)", () => {
+  it("sends the person's own words once, with a nonce, and says what the post office answered", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const box = container.querySelector('[data-gate-write="op-p3"]') as HTMLDetailsElement;
+    expect(box.querySelector("summary")?.textContent).toBe("Write to Cy");
+    await act(async () => {
+      box.open = true;
+      fireEvent(box, new Event("toggle"));
+    });
+    const send = box.querySelector("[data-gate-write-send]") as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(box.querySelector("[data-gate-write-subject]")!, { target: { value: "A question" } });
+    fireEvent.change(box.querySelector("[data-gate-write-body]")!, { target: { value: "Could you say more?" } });
+    expect(send.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(send);
+    });
+    const writes = posts.filter((p) => p.url === "/api/governance/applications/op-p3/write");
+    expect(writes).toHaveLength(1);
+    expect(writes[0].body).toMatchObject({ subject: "A question", body: "Could you say more?", nonce: expect.stringMatching(/^[0-9a-f]{24}$/) });
+    await waitFor(() => expect(box.querySelector("[data-gate-write-said]")?.textContent).toBe("Sent to Cy. It is in their story."));
+    // Sent, the box is empty again for the next letter.
+    expect((box.querySelector("[data-gate-write-subject]") as HTMLInputElement).value).toBe("");
   });
 });
 
@@ -477,6 +608,39 @@ describe("the story on a card", () => {
     const link = line.querySelector('[data-gate-story-other="sa-cy0000000001"]')!;
     expect(link.getAttribute("href")).toContain("view=application");
     expect(link.getAttribute("href")).toContain("sa-cy0000000001");
+  });
+
+  it("THE BOOKING CALENDAR (the lead, 30 Nov 2026): a booking from it reads in the story, and a flagged one says why and marks the card", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {}, calendarFlags: { "op-p3": ["not_shortlisted"] } });
+    const entries = [
+      ...STORY.timeline.entries,
+      { at: "2026-11-28T10:00:00Z", event: "calendar_booked", actor: "applicant", by: null, n: 1, when: "2026-12-03T15:00:00Z", flag: "not_shortlisted" },
+      { at: "2026-11-29T10:00:00Z", event: "calendar_cancelled", actor: "applicant", by: null, n: 1 },
+    ];
+    answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ timeline: { ...STORY.timeline, entries } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]')!;
+    expect(card.querySelector("[data-gate-calendar-flag]")?.textContent).toContain("A booking from the calendar needs a look.");
+    // Only the flagged card is marked.
+    expect(container.querySelectorAll("[data-gate-calendar-flag]")).toHaveLength(1);
+    const details = await openStory(container);
+    await waitFor(() => expect(details.querySelectorAll("[data-gate-story-event]").length).toBe(7));
+    const booked = details.querySelector('[data-gate-story-event="calendar_booked"]')!.textContent ?? "";
+    expect(booked).toContain("Cy booked a time on the calendar, for ");
+    expect(booked).toContain("It came before a shortlist, so nothing was set: the team decides.");
+    expect(details.querySelector('[data-gate-story-event="calendar_cancelled"]')!.textContent).toContain("Cy cancelled their booking on the calendar.");
+  });
+
+  it("ACCEPTED AT ANY STEP (the lead, 30 Nov 2026): the story names the steps an acceptance skipped", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const entries = [...STORY.timeline.entries, { at: "2026-11-29T10:00:00Z", event: "adopted", actor: "member", by: "Fern", skipped: ["conversations", "anchor_circle"] }];
+    answers["/api/admin/gate-cards/op-p3/timeline"] = () => json({ timeline: { ...STORY.timeline, entries } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const details = await openStory(container);
+    await waitFor(() => expect(details.querySelector('[data-gate-story-event="adopted"]')).not.toBeNull());
+    expect(details.querySelector('[data-gate-story-event="adopted"]')!.textContent).toContain("Fern accepted Cy. Accepted before the conversations, the anchor circle.");
   });
 
   it("says the story is not for this reader when the server refuses, and draws no entry", async () => {

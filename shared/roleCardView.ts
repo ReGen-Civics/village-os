@@ -25,28 +25,13 @@ import {
 } from "./roleParams";
 import { publicPayWords, type PublicPay } from "./rolePublicPay";
 import { HELD_BY_LABEL, HELD_BY_WORDS, readHeldBy } from "./agentHolders";
-import type { CardBooking } from "./cardBooking";
 import type { Widened } from "./wordTableTypes";
-
-/**
- * A conversation's booking as the card reads it back, so a bad answer books nothing. The server built it
- * (shared/cardBooking.ts `cardBookingOf`); here only its shape and an https address are checked, so the
- * card's first view does not carry the full link parser.
- */
-export function readCardBooking(v: unknown): CardBooking | null {
-  if (!v || typeof v !== "object") return null;
-  const o = v as Record<string, unknown>;
-  if (o.kind === "note") return { kind: "note" };
-  if ((o.kind === "link" || o.kind === "whatsapp") && typeof o.url === "string" && /^https:\/\/[^\s/@]+(?:\/\S*)?$/i.test(o.url) && o.url.length <= 300) return { kind: o.kind, url: o.url };
-  return null;
-}
 
 export interface CardRow {
   id: "heldBy" | "commitment" | "track" | "goals" | "where" | "nationality" | "languages" | "review" | "interviews" | "criteria" | "budget";
   label: string;
   lines: string[];
   /** How to book each line, beside it: only the interviews row has these, one per line (null where a line books nothing). */
-  bookings?: Array<CardBooking | null>;
 }
 
 export interface RoleCardView {
@@ -99,6 +84,7 @@ export const CARD_VIEW_WORDS = {
   firstConversation: (words: string): string => `First conversation: ${words}`,
   consentedBy: (circle: string): string => `Paid roles are consented by ${circle}`,
   conversationsInAll: (total: string): string => `${total} of conversations in all`,
+  bookingAfterShortlist: "Once you are shortlisted, we send you a link to book each conversation.",
 };
 
 /** The card's row words with every literal widened, so a translated copy fits the same slot. */
@@ -156,10 +142,9 @@ export function roleCardView(seat: unknown, locale = "en-GB", w: CardViewWords =
     const head = first ? [first] : [];
     const tail = consent ? [consent] : [];
     const totalLine = total ? [w.conversationsInAll(total)] : [];
-    // Each conversation with how to book it (the lead, 19 Nov 2026; shared/cardBooking.ts), read again so a bad row books nothing.
-    const stepBookings = steps.map((st) => readCardBooking((st as { booking?: unknown }).booking));
-    const bookings = stepBookings.some(Boolean) ? [...head.map(() => null), ...stepBookings, ...totalLine.map(() => null), ...tail.map(() => null)] : undefined;
-    rows.push({ id: "interviews", label: L.interviews, lines: [...head, ...lines, ...totalLine, ...tail], ...(bookings ? { bookings } : {}) });
+    // No booking link on a public card (the lead, 30 Nov 2026): it comes by letter after a shortlist, and the card says so.
+    const after = steps.length ? [w.bookingAfterShortlist] : [];
+    rows.push({ id: "interviews", label: L.interviews, lines: [...head, ...lines, ...totalLine, ...after, ...tail] });
   }
 
   const criteria = list(card.selectionCriteria);

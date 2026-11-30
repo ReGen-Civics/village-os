@@ -708,7 +708,7 @@ export default function Roles() {
                 <section id="opening-next" aria-labelledby="opening-next-heading" className="mx-auto mb-14 max-w-4xl scroll-mt-24" data-opening-next={openingNext.length}>
                   <h3 id="opening-next-heading" className={`${H2} mb-2`}>{t({ message: "More roles, opening next", context: "roles page, roles after the founding team" })}</h3>
                   <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                    {t({ message: "We're filling the founding team first, so it may be a while before we reply. You're welcome to apply now, and we'll write to you as soon as we're ready to talk.", context: "roles page, roles after the founding team" })}
+                    {t({ message: "We're filling the founding team first, so it may be a while before we reply. You're welcome to make a proposal now, and we'll write to you as soon as we're ready to talk.", context: "roles page, roles after the founding team, make a proposal" })}
                   </p>
                   {/* Hear first about new roles (Rye, 15 Nov 2026): the community calls, and the newsletter when the village has one. */}
                   {(eventsOn || otherWays.newsletter) && (

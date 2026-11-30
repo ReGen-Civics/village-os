@@ -37,8 +37,8 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   reopen: msg({ message: "Talk to us instead", context: "voice invite" }),
   heardLabel: msg({ message: "What we heard, in your words", context: "voice invite" }),
   heardHint: msg({ message: "Your browser's speech service turns what you say into text as you talk: Google's in Chrome, Apple's in Safari. Fix anything it got wrong.", context: "voice invite" }),
-  consent: msg({ message: "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them.", context: "voice invite" }),
-  kept: msg({ message: "Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.", context: "voice invite" }),
+  consent: msg({ message: "Keep my voice recordings with my proposal. The people who decide it and the village's admins will listen to them.", context: "voice invite" }),
+  kept: msg({ message: "Only the people who decide your proposal and the village's admins hear them. We delete them with your proposal, and at the latest 90 days after we decide.", context: "voice invite" }),
   notKept: msg({ message: "Without the tick, your recordings are not sent. They stay on this page until you close it.", context: "voice invite" }),
   heardHintServer: msg({ message: "When you stop, the village's server has an AI service write down what you said. Fix anything it got wrong.", context: "voice invite" }),
   keepWarn: msg({ message: "Without your recordings, the people deciding hear nothing you said, and nothing you said here is sent, not even the words written down. If the words didn't come through, your answers may arrive empty.", context: "voice invite, before the keep tick comes off" }),
@@ -57,7 +57,7 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   reachedLimit: msg({ message: `That's ${takeMinutes} minutes, the most for one recording. Your words are kept. Record again to add more.`, context: "voice invite" }),
   cutShort: msg({ message: "The recording stopped before you pressed Stop, perhaps because another app needed the microphone. What you said until then is kept below: play it back, and record another if anything is missing.", context: "voice invite" }),
   emptyTake: msg({ message: "No sound reached the recording, so there is nothing to keep. Check that your microphone is on, then record again.", context: "voice invite" }),
-  cantPlay: msg({ message: "This browser can't play the recording back here. It is still kept, and it goes with your application when you tick below. You can save a copy to this device.", context: "voice invite" }),
+  cantPlay: msg({ message: "This browser can't play the recording back here. It is still kept, and it goes with your proposal when you tick below. You can save a copy to this device.", context: "voice invite" }),
   saveCopy: msg({ message: "Save a copy", context: "voice invite: download the recording" }),
   liveNone: msg({ message: "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop.", context: "voice note, live words" }),
   deadMic: msg({ message: "We hear no sound from your microphone. Check that it is on and is the one your browser uses.", context: "voice note, live words" }),
@@ -80,7 +80,7 @@ export function noWordsLine(recorder: { starved: boolean; engine: boolean }, ser
 
 /** "You've recorded 12 clips, the most one application holds…" (VOICE_WORDS.clipsFull). */
 export const clipsFullWords = (max: number, i18n: I18n = appI18n): string =>
-  i18n._(msg({ message: `You've recorded ${max} clips, the most one application holds. Remove one to record another.`, context: "voice clip beside an answer" }));
+  i18n._(msg({ message: `You've recorded ${max} clips, the most one proposal holds. Remove one to record another.`, context: "voice clip beside an answer" }));
 
 /** "This answer has 6 clips, the most one answer holds…" (VOICE_WORDS.clipsFullHere, the lead, 28 Nov 2026). */
 export const clipsFullHereWords = (i18n: I18n = appI18n): string => {
@@ -93,7 +93,7 @@ export const clipsFullHereWords = (i18n: I18n = appI18n): string => {
  * OPEN_WORDS.notSent speaks of the confirmation email, which is not what happened here (Spanish phone QA, 15 Nov 2026).
  */
 export const notSentWords = (i18n: I18n = appI18n): string =>
-  i18n._(msg({ message: "We couldn't send your application. Check your connection and send again: everything you wrote is still here on the page.", context: "founding application, the send failed" }));
+  i18n._(msg({ message: "We couldn't send your proposal. Check your connection and send again: everything you wrote is still here on the page.", context: "founding application, the send failed" }));
 
 /** Every refusal the form or the server may hand the applicant, by its shared constant. */
 const PROBLEMS: ReadonlyArray<readonly [string, MessageDescriptor]> = [
@@ -101,17 +101,17 @@ const PROBLEMS: ReadonlyArray<readonly [string, MessageDescriptor]> = [
   [OPEN_WORDS.needName, msg({ message: "Add your name.", context: "founding application refusal" })],
   [OPEN_WORDS.needEmail, msg({ message: "Add an email address we can reach you at.", context: "founding application refusal" })],
   [OPEN_WORDS.badEmail, msg({ message: "That doesn't look like an email address. Check it, like name@example.com, and try again.", context: "founding application refusal" })],
-  [OPEN_WORDS.needRole, msg({ message: "Choose the role you are applying for.", context: "founding application refusal" })],
-  [OPEN_WORDS.tooManyRoles, msg({ message: "One application takes up to 3 roles. Remove one, and apply for it separately.", context: "founding application refusal" })],
+  [OPEN_WORDS.needRole, msg({ message: "Choose the role you are proposing for.", context: "founding application refusal" })],
+  [OPEN_WORDS.tooManyRoles, msg({ message: "One proposal takes up to 3 roles. Remove one, and make a separate proposal for it.", context: "founding application refusal" })],
   [OPEN_WORDS.needRoleCommitment, msg({ message: "Choose your commitment for each role you added.", context: "founding application refusal" })],
   [OPEN_WORDS.unknownRole, msg({ message: "One of those roles isn't open any more. Reload the page and pick again.", context: "founding application refusal" })],
-  [OPEN_WORDS.roleNotOpen, msg({ message: "This role isn't open yet, so it takes no applications. Join its waitlist on the roles page to hear when it opens.", context: "founding application refusal" })],
-  [OPEN_WORDS.addedRoleNotOpen, msg({ message: "A role you added isn't open yet, so it can't be part of this application. Remove it, and join its waitlist on the roles page.", context: "founding application refusal" })],
+  [OPEN_WORDS.roleNotOpen, msg({ message: "This role isn't open yet, so it takes no proposals. Join its waitlist on the roles page to hear when it opens.", context: "founding application refusal" })],
+  [OPEN_WORDS.addedRoleNotOpen, msg({ message: "A role you added isn't open yet, so it can't be part of this proposal. Remove it, and join its waitlist on the roles page.", context: "founding application refusal" })],
   [OPEN_WORDS.sameRoleTwice, msg({ message: "You picked the same role twice.", context: "founding application refusal" })],
   [OPEN_WORDS.needWhy, msg({ message: "Say why you, and why now.", context: "founding application refusal" })],
   [OPEN_WORDS.needAim, msg({ message: "Say your aim in this role, in a line.", context: "founding application refusal" })],
   [OPEN_WORDS.notSent, msg({ message: "We couldn't send the confirmation email just now. Try again later.", context: "founding application refusal" })],
-  [OPEN_WORDS.confirmGone, msg({ message: "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within 48 hours.", context: "founding application refusal" })],
+  [OPEN_WORDS.confirmGone, msg({ message: "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours.", context: "founding application refusal" })],
   [OPEN_WORDS.tooMany, msg({ message: "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection.", context: "founding application refusal" })],
   [OPEN_WORDS.tooManyTries, msg({ message: "That's a lot of tries from this connection in a short while. Please wait about an hour and try again.", context: "founding application refusal" })],
   [OPEN_WORDS.tooManyForAddress, msg({ message: "This email address already has three proposals waiting today. Check your inbox for the confirmation links, or try again tomorrow.", context: "founding application refusal" })],

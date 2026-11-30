@@ -147,6 +147,25 @@ describe.skipIf(!configured)("the letters screen, on a real schema", () => {
     expect(state.sent).toHaveLength(1);
   });
 
+  it("A FIRST REPLY SENT FROM LETTERS IS THE FIRST REPLY (the lead, 30 Nov 2026): the review records it with its sender; a decision letter and a refused send record nothing", async () => {
+    const steps = () => q("SELECT kind, actor_user_id FROM application_steps WHERE application_ref = ? AND kind = 'first_reply'", [REF]);
+    await q("INSERT IGNORE INTO application_steps (application_ref, kind, subject, stamped_at, detail_json) VALUES (?, 'confirmed', '', NOW(3), ?)", [REF, JSON.stringify({ roleIds: [] })]);
+    await q("DELETE FROM application_steps WHERE application_ref = ? AND kind = 'first_reply'", [REF]);
+    // A decision letter is no first reply.
+    const decision = await draft(REF, "decision");
+    expect((await call("POST", `/api/admin/letter-drafts/${decision}/send`)).status).toBe(200);
+    expect(await steps()).toEqual([]);
+    // The mail door refuses: nothing went, so nothing is recorded.
+    state.answer = { status: "failed", reason: "provider_error" } as any;
+    const refused = await draft(REF);
+    expect((await call("POST", `/api/admin/letter-drafts/${refused}/send`)).status).toBe(503);
+    expect(await steps()).toEqual([]);
+    state.answer = { status: "sent", messageId: "m-1" } as PostResult;
+    // The first reply goes: recorded once, by the person who sent it.
+    expect((await call("POST", `/api/admin/letter-drafts/${refused}/send`)).status).toBe(200);
+    expect(await steps()).toEqual([{ kind: "first_reply", actor_user_id: state.viewer }]);
+  });
+
   it("an address on the suppression list gets nothing, and the letter stays waiting", async () => {
     const id = await draft(REF_SUPPRESSED);
     const r = await call("POST", `/api/admin/letter-drafts/${id}/send`);

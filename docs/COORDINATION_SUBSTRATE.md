@@ -160,9 +160,8 @@ Terms matter more than they look. Without them, correcting a bad fit requires a 
 Communities avoid confrontation. Seats calcify. That is the actual mechanism by which founder
 dependency forms. With terms, removal becomes non-renewal: scheduled, low-drama, face-saving.
 
-Amora has three of these cases live right now. Ky is interim on Business Development. Lexi is a
-candidate and not a holder for Chief of Staff. Land Steward is held off-land for this year. Nothing in
-the system knows any of that.
+A village can have three of these cases at once: a role held on an interim basis, a candidate who is
+not yet a holder, and a role held off-land for a year. Nothing in the system knows any of that.
 
 ### 2.5 Policies, sanctions, grievances, membership
 

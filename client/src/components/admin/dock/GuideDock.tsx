@@ -80,7 +80,7 @@ import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
 import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
-import { ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, type FilingState } from "./DockCards";
+import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
 import { useDockWords, type OneThing } from "./dockWords";
 import "./dock.css";
@@ -718,7 +718,9 @@ export default function GuideDock({
                     <p className="font-display text-lg leading-snug text-foreground" data-testid="guide-first-line">
                       {words.helperFirst({ dayPart, firstName, guide, firstMeeting, oneThing, nothingWaits, ready: preparedCount })}
                     </p>
-                    <p data-testid="guide-reads">{words.reads}</p>
+                    {/* What she reads, true of the rules the status names: the wide ones while the village's dock is on. */}
+                    <p data-testid="guide-reads">{status?.rules?.wide ? words.readsWide : words.reads}</p>
+                    {status?.rules?.wide && <p data-testid="guide-money">{status.rules.moneyDials ? words.moneyOpen : words.moneyClosed}</p>}
                   </div>
                 )}
                 {shown !== "helper" && !gone[shown] && (
@@ -772,6 +774,10 @@ export default function GuideDock({
                         ) : (
                           cardsOf(turn, i)
                         ))}
+                      {/* Her advice prepares nothing, so it never joins the list of what waits on a yes: it stays with her words, in both shapes. */}
+                      {turn.answer?.advice && <AdviceCard advice={turn.answer.advice} words={words.advice} card={words.card} />}
+                      {/* A press that is the person's alone prepares nothing either: what it would move is read before the press, with her words, in both shapes. */}
+                      {turn.answer?.press && <PressCard press={turn.answer.press} words={words.press} card={words.card} />}
                     </div>
                   ))}
                 {busy === shown && (

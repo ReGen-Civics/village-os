@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stageEntries, stageHours, stageNow, type StageTimingFacts } from "./applicationStageTiming";
+import { stageAt, stageEntries, stageHours, stageNow, type StageTimingFacts } from "./applicationStageTiming";
 import { memberTrackOf, trackStates } from "./applicantOnboarding";
 
 const H = 3_600_000;
@@ -169,4 +169,35 @@ describe("a member's application stands where its own track stands (memberTrackO
       expect(clock).toBe(track);
     });
   }
+});
+
+describe("stageAt: the step an application stood at at one instant (4b, 30 Nov 2026)", () => {
+  const H = 3_600_000;
+  const facts = {
+    confirmedAt: 0,
+    shortlistYesAt: 2 * H,
+    refsAskedAt: 3 * H,
+    interviews: [
+      { final: false, openedAt: 2 * H, scoredAt: 4 * H },
+      { final: true, openedAt: 5 * H, scoredAt: 6 * H },
+    ],
+    decidedAt: null,
+    toCircleAt: 7 * H,
+  };
+  it("walks the stages the stamps say, never the one it stands at now", () => {
+    expect(stageAt(facts, -1)).toBe("received");
+    expect(stageAt(facts, 1 * H)).toBe("review");
+    expect(stageAt(facts, 3.5 * H)).toBe("references");
+    expect(stageAt(facts, 5.5 * H)).toBe("final_interview");
+    expect(stageAt(facts, 8 * H)).toBe("agreement");
+  });
+  it("after an acceptance it is Start; another decision leaves it where it stopped", () => {
+    expect(stageAt({ ...facts, decidedAt: 9 * H, adopted: true }, 10 * H)).toBe("start");
+    expect(stageAt({ ...facts, decidedAt: 9 * H, adopted: false }, 10 * H)).toBe("agreement");
+    // Before the decision, the stage it stood at then.
+    expect(stageAt({ ...facts, decidedAt: 9 * H, adopted: true }, 3.5 * H)).toBe("references");
+  });
+  it("a member's application begins at References", () => {
+    expect(stageAt({ ...facts, door: "member", refsAllFollowedUpAt: null }, 1 * H)).toBe("references");
+  });
 });

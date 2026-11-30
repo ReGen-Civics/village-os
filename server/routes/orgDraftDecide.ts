@@ -43,6 +43,7 @@
  */
 import type { Express } from "express";
 import { readsAsPlainMember } from "../lib/readAsMember";
+import { publishRefusal } from "../lib/publishIsAPerson";
 import type { AppDeps } from "../lib/appDeps";
 import type { SubjectCloser } from "../lib/applyDue";
 import type { RollNotice } from "../lib/ballotNotices";
@@ -273,6 +274,9 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/org/drafts/:id/publish-by-power", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to publish a draft." });
+    // A person's press, never an agent's (server/lib/publishIsAPerson.ts).
+    const refused = await publishRefusal(req, getPool(), String(user.id));
+    if (refused) return res.status(refused.status).json(refused.body);
     if (await askedTooOften(req, `draft-decide`, String(user.id))) {
       return res.status(429).json({ error: "too_many_asks", message: "That is a lot in a few minutes. Wait a little and try again." });
     }
@@ -298,6 +302,9 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/org/arrangements", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to arrange the circles." });
+    // The arrangement is published in the same act: a person's press, never an agent's (server/lib/publishIsAPerson.ts).
+    const refusedArrangement = await publishRefusal(req, getPool(), String(user.id));
+    if (refusedArrangement) return res.status(refusedArrangement.status).json(refusedArrangement.body);
     if (await askedTooOften(req, `arrange`, String(user.id))) {
       return res.status(429).json({ error: "too_many_asks", message: "That is a lot in a few minutes. Wait a little and try again." });
     }

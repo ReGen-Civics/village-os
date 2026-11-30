@@ -808,6 +808,12 @@ export function rowsAsked(raw: unknown): Map<InboxSource, number> {
 export interface DecisionCounts {
   decisions: number;
   applications: number;
+  /**
+   * Of `applications`, the ones that wait on THIS reader (`touchesPerson`, not blocked: the rule the lantern lights by,
+   * QA P4-1), plus rows the waiting-on-me queue held back at its limit (every one of those waits on the reader). An admin
+   * with no seat may read the desk and is waited on by none of it. Words only: no total changes with it.
+   */
+  applicationsYours: number;
   blocked: number;
   unknown: InboxSource[];
 }
@@ -838,13 +844,16 @@ export function decisionCounts(all: readonly InboxItem[], sections: readonly Pic
   const counted = all.filter((i) => !LISTED_NOT_COUNTED.includes(i.source));
   let moreDecisions = 0;
   let moreApplications = 0;
+  let moreYours = 0;
   unlistedBySource(sections).forEach((n, source) => {
     if (LISTED_NOT_COUNTED.includes(source)) moreApplications += n;
     else moreDecisions += n;
+    if (source === "application") moreYours += n;
   });
   return {
     decisions: counted.filter((i) => !i.blocked).length + moreDecisions,
     applications: listed.length + moreApplications,
+    applicationsYours: listed.filter((i) => i.touchesPerson && !i.blocked).length + moreYours,
     blocked: counted.filter((i) => i.blocked).length,
     unknown: sections.filter((s) => s.state === "failed").map((s) => s.source),
   };

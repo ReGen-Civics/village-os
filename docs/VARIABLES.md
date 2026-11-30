@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 310 open and 81 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 311 open and 82 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 366 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-391 dials in 41 categories. 193 carry a minimum and a maximum. By type: 154 integer, 21 decimal, 19 percentage, 57 boolean, 41 choice, 86 text, 13 longtext.
+393 dials in 41 categories. 194 carry a minimum and a maximum. By type: 155 integer, 21 decimal, 19 percentage, 58 boolean, 41 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 49 | 37 | 12 |
+| The village's people | 50 | 38 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 11 | 1 | 10 |
+| Platform | 12 | 1 | 11 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -326,6 +326,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The standard questions for a reference's follow-up | `org.reference_questions` | The village's people | text | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` | the whole village |
 | Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `5` | the whole village |
 | Days before the team is reminded of a step that waits | `org.nudge_step_days` | The village's people | integer | `3` | the whole village |
+| Days the step with the anchor circle usually takes | `org.agreement_step_days` | The village's people | integer | `7` | the whole village |
 | Days after arrival when the team is warned an application will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
 | The all-hands meeting's day | `org.all_hands_day` | The village's people | text | `Monday` | the whole village |
 | The all-hands meeting's time | `org.all_hands_time` | The village's people | text | `12:00` | the whole village |
@@ -433,6 +434,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
 | The guide's dock in Admin | `platform.admin_guide_dock` | Platform | choice | `auto` | the founder or an admin |
 | The garden in Admin | `platform.admin_garden` | Platform | boolean | `true` | the founder or an admin |
+| The guide prepares money settings | `platform.admin_guide_money` | Platform | boolean | `true` | the founder or an admin |
 | Addresses that hear about crashes | `ops.crash_alert_recipients` | Platform | text | blank | the whole village |
 | Visitors who must hit a crash before it emails | `ops.crash_spread_visitors` | Platform | integer | `3` | the founder or an admin |
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
@@ -4067,7 +4069,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-49 dials. 37 for the whole village, 12 for the founder or an admin.
+50 dials. 38 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4345,6 +4347,21 @@ A conversation not yet written up, or a reference not yet followed up, this many
 | Key | `org.nudge_step_days` |
 | Type | integer, a whole number |
 | Default | `3` |
+| Range | 1 to 60 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days the step with the anchor circle usually takes
+
+How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say "usually takes up to" this many days. It only sets those words: it moves nothing and closes nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.agreement_step_days` |
+| Type | integer, a whole number |
+| Default | `7` |
 | Range | 1 to 60 |
 | Counted in | days |
 | Who may change it | the whole village |
@@ -5858,7 +5875,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-11 dials. 1 for the whole village, 10 for the founder or an admin.
+12 dials. 1 for the whole village, 11 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -5945,6 +5962,20 @@ Draws Admin as the garden: the grounds are home, and every admin page opens insi
 | Fact | Value |
 | --- | --- |
 | Key | `platform.admin_garden` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The guide prepares money settings
+
+On unless your village turns it off. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_guide_money` |
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |
