@@ -69,8 +69,11 @@ export interface FullAccessWriteRecord {
   recipients?: FullAccessRecipients | null;
 }
 
-/** The mark every full-access record carries: an agent made it, on its holder's yes. */
-export const FULL_ACCESS_MARK = "made by an agent on its holder's yes";
+/**
+ * The mark every full-access record carries: an agent made it, and the holder's yes is the agent's statement until a
+ * person confirms it in the app (the coordinator, 30 Nov 2026, on Rye's "Go with the rest of your suggestions").
+ */
+export const FULL_ACCESS_MARK = "made by an agent, whose holder's yes is the agent's statement until a person confirms it";
 
 export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord): Promise<void> {
   const to = a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "";
