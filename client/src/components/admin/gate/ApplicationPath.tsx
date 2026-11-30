@@ -15,6 +15,7 @@ import { useState, type ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
 import { OpenProposalBody } from "@/pages/OpenProposal";
 import NextAct from "./NextAct";
+import CardTimeline from "./CardTimeline";
 
 /** The Gate draws the page itself: no member layout around it. */
 const NoLayout = ({ children }: { children: ReactNode }) => <>{children}</>;
@@ -41,6 +42,8 @@ export default function ApplicationPath({ appRef }: { appRef: string | undefined
       {id ? (
         <>
           <NextAct appId={id} version={version} />
+          {/* The applicant's whole story, one press away (the lead, 30 Nov 2026); read again after every press below. */}
+          <CardTimeline key={`story-${version}`} cardRef={id} first="" />
           <OpenProposalBody id={id} Frame={NoLayout} back={null} bare onChanged={() => setVersion((v) => v + 1)} />
         </>
       ) : memberPage ? (
