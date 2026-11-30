@@ -316,7 +316,8 @@ function gate<F>(reads: readonly RouteRead[], known: (...bodies: unknown[]) => F
 
 /** The one count from the inbox's answer. A server one release behind always sends `counts`; without it, unknown. */
 export function needsOf(body: unknown): NeedsFact | null {
-  const c = obj(body) ? body.counts : null;
+  // The inbox always sends its sections with its counts; an answer without them is not the inbox's, as the Fire reads it.
+  const c = obj(body) && Array.isArray(body.sections) ? body.counts : null;
   if (!obj(c) || !num(c.decisions)) return null;
   return {
     decisions: c.decisions,

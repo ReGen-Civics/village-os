@@ -19,7 +19,7 @@ const BROKEN: Answer = { status: 500, body: { error: "boom" } };
 
 /** Every route answered well: the steward who may open every room. */
 const HAPPY: Record<VitalRoute, Answer> = {
-  inbox: { status: 200, body: { counts: { decisions: 3, applications: 2, blocked: 1, unknown: [], waiting: 6 }, byPlace: { hall: 2, store: 1, gate: 1 }, failedSources: [], towerWaits: 2 } },
+  inbox: { status: 200, body: { sections: [], items: [], counts: { decisions: 3, applications: 2, blocked: 1, unknown: [], waiting: 6 }, byPlace: { hall: 2, store: 1, gate: 1 }, failedSources: [], towerWaits: 2 } },
   waiting: { status: 200, body: { applications: [{ id: "a1", seats: ["Cook"], circles: [], applicant: "Ana", appliedOn: "2026-11-21", href: "/x" }], drafts: [], openProposals: [{ id: "o1", roles: ["Gardener"], circles: [], proposer: "Bo", ask: "adopt", closesOn: null, confirmedOn: "2026-11-20", href: "/y" }] } },
   desk: { status: 200, body: { proposals: [{ id: "op1", stage: { key: "review" } }, { id: "op2", stage: { key: "received" } }, { id: "op3", stage: null }] } },
   memberApplications: { status: 200, body: { applications: [{ id: "sa1", status: "voting" }, { id: "sa2", status: "withdrawn" }] } },
