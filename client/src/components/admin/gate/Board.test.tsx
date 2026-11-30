@@ -280,7 +280,7 @@ describe("the board", () => {
     const dee = container.querySelector('[data-gate-card="op-p5"]') as HTMLElement;
     expect(dee.getAttribute("draggable")).toBe("false");
     expect(dee.querySelector("[data-gate-move]")).toBeNull();
-    expect(within(dee).getByRole("link", { name: "Open Dee's application" })).toBeTruthy();
+    expect(within(dee).getByRole("link", { name: "Open Dee's proposal" })).toBeTruthy();
   });
 });
 
@@ -582,7 +582,7 @@ describe("the story on a card", () => {
     const details = await openStory(container);
     await waitFor(() => expect(details.querySelectorAll("[data-gate-story-event]").length).toBe(5));
     const lines = Array.from(details.querySelectorAll("[data-gate-story-event]")).map((li) => li.textContent ?? "");
-    expect(lines[0]).toContain("Cy applied.");
+    expect(lines[0]).toContain("Cy sent a proposal.");
     expect(lines[2]).toContain("Fern sent the first reply.");
     expect(lines[3]).toContain("Letter to Cy (the first reply): not sent, because email is not connected.");
     expect(lines[4]).toContain("Mara commented on the card.");
@@ -604,7 +604,7 @@ describe("the story on a card", () => {
     const details = await openStory(container);
     await waitFor(() => expect(details.querySelectorAll("[data-gate-story-event]").length).toBe(6));
     const line = details.querySelector('[data-gate-story-event="applied_as_member"]')!;
-    expect(line.textContent).toContain("Cy, now a member, applied for roles.");
+    expect(line.textContent).toContain("Cy, now a member, proposed for roles.");
     const link = line.querySelector('[data-gate-story-other="sa-cy0000000001"]')!;
     expect(link.getAttribute("href")).toContain("view=application");
     expect(link.getAttribute("href")).toContain("sa-cy0000000001");
