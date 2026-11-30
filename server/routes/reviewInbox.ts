@@ -49,7 +49,10 @@ import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, fi
 import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
-import { alwaysAPerson } from "../../shared/agentAdmin";
+import { AGENT_ADMIN_PATHS_DOC, alwaysAPerson, effectiveAgentAdminPaths } from "../../shared/agentAdmin";
+import { fullAccessDecision } from "../../shared/agentFullAccess";
+import { fullAccessFor, readsOpenFor } from "../lib/agentFullAccess";
+import { asPlainMemberHeaders } from "../lib/readAsMember";
 import { APPLICANT_DOOR_PREFIXES } from "../lib/applicantDoorGuard";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
@@ -61,6 +64,8 @@ type Deps = Pick<AppDeps, "authedUser" | "overLimit" | "isAdmin"> & {
   clientIp: (req: express.Request) => string | null;
   /** A member at the member stage or past it who has not left: the community face's gate (the lead, 25 Nov 2026). */
   isMember: (user: any) => Promise<boolean>;
+  /** Left out everywhere but a test: the connector's reach for this holder, as `directReadFrom` builds it. */
+  directRead?: (req: express.Request) => Promise<(path: string) => { ok: boolean; asMember?: boolean }>;
   /** The Blocked check for listed drafts. Left out everywhere but a test: the chart's own read (`blockedDraftsNow`). */
   blockedDrafts?: InboxFacts["blockedDrafts"];
 };
@@ -99,6 +104,41 @@ const APPLICANT_PREFIXES: readonly string[] = Array.from(new Set(Object.values(A
  * list or by the connector's own rules, and the Anchor has not recorded its approval of AI agents; or it is an
  * applicant's voice or a comparison of proposals, which no approval opens.
  */
+/** The connector's decision for a GET of one path, as `admin_request` would decide it for this holder. */
+export type DirectRead = (path: string) => { ok: boolean; asMember?: boolean };
+
+/**
+ * THE CONNECTOR'S OWN RULE FOR A DIRECT READ (shared/agentFullAccess.ts `fullAccessDecision`, which is
+ * `adminRequestDecision` with the full-access switch off): the village's agents' list, the shipped reads, the holder's
+ * full access and reads open, and the Anchor's approval of AI agents, read once per inbox read. Reused, never copied.
+ * Unreadable reads as closed: nothing is listed that the connector might not have been able to read.
+ */
+async function connectorDirectRead(req: express.Request, deps: Deps, applicantDataOpen: () => Promise<boolean>): Promise<DirectRead> {
+  try {
+    const user = await deps.authedUser(req);
+    const holder = user?.id != null ? String(user.id) : null;
+    if (!holder) return () => ({ ok: false });
+    const pool = getPool();
+    const [doc, fullAccess, readsOpen, open] = await Promise.all([
+      readConfigDocument(pool, AGENT_ADMIN_PATHS_DOC).then((d) => effectiveAgentAdminPaths(d)),
+      fullAccessFor(pool, holder).catch(() => false),
+      readsOpenFor(pool, holder).catch(() => false),
+      applicantDataOpen(),
+    ]);
+    return directReadFrom(doc, holder, { applicantDataOpen: open, fullAccess, readsOpen });
+  } catch {
+    return () => ({ ok: false });
+  }
+}
+
+/** The decision for one holder's reach, as a function of the path. Exported so a test reads the very same rule. */
+export function directReadFrom(doc: ReturnType<typeof effectiveAgentAdminPaths>, holder: string, opts: { applicantDataOpen: boolean; fullAccess: boolean; readsOpen: boolean }): DirectRead {
+  return (path) => {
+    const d = fullAccessDecision("GET", path, doc, holder, opts);
+    return d.ok ? { ok: true, asMember: d.asMember === true } : { ok: false };
+  };
+}
+
 export async function applicantReadClosed(path: string, applicantDataOpen: () => Promise<boolean>): Promise<boolean> {
   const open = await applicantDataOpen();
   const rule = alwaysAPerson("GET", path, null, { applicantDataOpen: open });
@@ -120,9 +160,18 @@ function readAs(req: express.Request, deps: Deps): Read {
   let approved: Promise<boolean> | null = null;
   // Unreadable (the database unreachable, or no pool at all) reads as not recorded: the applicant queues stay closed.
   const applicantDataOpen = () => (approved ??= Promise.resolve().then(() => readConfigDocument(getPool(), AI_APPROVAL_DOC)).then((d) => parseAiApproval(d).approved).catch(() => false));
+  let direct: Promise<DirectRead> | null = null;
+  const connectorRead = () => (direct ??= deps.directRead ? deps.directRead(req) : connectorDirectRead(req, deps, applicantDataOpen));
   return async (path) => {
+    let asMember = false;
     if (viaConnector) {
-      if (await applicantReadClosed(path.split("?")[0]!, applicantDataOpen)) return { status: 403, body: null };
+      const bare = path.split("?")[0]!;
+      if (await applicantReadClosed(bare, applicantDataOpen)) return { status: 403, body: null };
+      // The connector's own decision for reading this queue directly (the coordinator, 30 Nov 2026): a queue it could
+      // not read itself is refused here too, so the inbox never shows what the connector could not open.
+      const decision = (await connectorRead())(bare);
+      if (!decision.ok) return { status: 403, body: null };
+      asMember = decision.asMember === true;
     }
     try {
       const r = await fetch(`http://127.0.0.1:${deps.port()}${path}`, { // module-review-ok: the loopback to this same process, read as the person asking, never an outside host
@@ -131,6 +180,8 @@ function readAs(req: express.Request, deps: Deps): Read {
           authorization: String(req.headers.authorization ?? ""),
           accept: "application/json",
           ...(viaConnector ? { "x-village-connector": "1" } : {}),
+          // A read the connector would make as a plain member, outside /api/admin/ with reads open, is made the same way.
+          ...(asMember ? asPlainMemberHeaders() : {}),
           ...(deps.clientIp(req) ? { "x-forwarded-for": deps.clientIp(req)! } : {}),
         },
         redirect: "manual",

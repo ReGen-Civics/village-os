@@ -4,11 +4,13 @@
  * get").
  *
  * WHAT SHE SEES IS WHAT THE GATE SHOWS THIS PERSON, AND NOTHING MORE. The read goes through the Gate's own routes, on
- * the loopback, with the asking person's own authorization: the desk (`GET /api/admin/open-proposals`) and the
- * members' applications (`GET /api/governance/role-applications`). Every gate those routes hold answers here exactly as
- * it answers on the Gate: the one capability gate, the onboarding role, the applicant doors' guard. A person the desk
- * refuses is told she cannot see applications, and gets no count and no member's application either: the desk is the
- * Gate's reader rule.
+ * the loopback, with the asking person's own authorization: the desk (`GET /api/admin/open-proposals`), the members'
+ * applications (`GET /api/governance/role-applications`) and what waits on this person (`GET
+ * /api/governance/waiting-on-me`), the three reads the Gate's Coming in and board are drawn from. Every gate those routes
+ * hold answers here exactly as it answers on the Gate. The total and the number at each step are the board's: the desk's
+ * applications and the members' open ones. What waits on this person that the desk did not carry is listed beside it,
+ * with its own number. A person the desk refuses gets no count and no member's application; they are told only what
+ * waits on them, if anything does.
  *
  * WHAT SHE NEVER GETS, whatever the routes carry: an applicant's voice or any transcript of it (only a person hears
  * it), and any score, rank, level, gut answer or vote (`NEVER_TO_THE_GUIDE`). She tells and helps; she never ranks,
@@ -50,6 +52,8 @@ export type GuideApplications =
       total: number;
       outside: { total: number; byStep: Array<{ step: TrackStage; label: string; count: number }>; applications: unknown[] };
       members: { total: number; applications: unknown[] };
+      /** What waits on this person that the desk did not carry (a proposal whose next act is theirs). */
+      waitingOnYou: { total: number; applications: unknown[] };
       note: string;
     }
   | { ok: false; error: string };
@@ -59,9 +63,21 @@ const listOf = (body: unknown, key: string): Record<string, unknown>[] => {
   return Array.isArray(v) ? (v.filter((x) => x && typeof x === "object") as Record<string, unknown>[]) : [];
 };
 
-/** The answer, from what the Gate's two reads gave this person. PURE. */
-export function guideApplicationsOf(desk: { status: number; body: unknown }, members: { status: number; body: unknown }): GuideApplications {
-  if (desk.status === 401 || desk.status === 403) return { ok: false, error: GUIDE_APPLICATION_WORDS.refused };
+/** The answer, from what the Gate's three reads gave this person. PURE. */
+export function guideApplicationsOf(desk: { status: number; body: unknown }, members: { status: number; body: unknown }, waiting: { status: number; body: unknown } = { status: 404, body: null }): GuideApplications {
+  const waitingRows = waiting.status === 200 ? listOf(waiting.body, "openProposals") : [];
+  if (desk.status === 401 || desk.status === 403) {
+    // The desk is not theirs: only what waits on them, and no count of anyone else.
+    if (waitingRows.length === 0) return { ok: false, error: GUIDE_APPLICATION_WORDS.refused };
+    return {
+      ok: true,
+      total: 0,
+      outside: { total: 0, byStep: TRACK.map((step) => ({ step, label: TRACK_WORDS[step], count: 0 })), applications: [] },
+      members: { total: 0, applications: [] },
+      waitingOnYou: { total: waitingRows.length, applications: waitingRows.map(withoutJudgement) },
+      note: GUIDE_APPLICATION_WORDS.note,
+    };
+  }
   if (desk.status !== 200) return { ok: false, error: GUIDE_APPLICATION_WORDS.failed };
   const outside = listOf(desk.body, "proposals");
   const stepOf = (p: Record<string, unknown>): TrackStage => {
@@ -80,12 +96,17 @@ export function guideApplicationsOf(desk: { status: number; body: unknown }, mem
       applications: outside.map(withoutJudgement),
     },
     members: { total: open.length, applications: open.map(withoutJudgement) },
+    waitingOnYou: (() => {
+      const onDesk = new Set(outside.map((p) => String(p.id ?? "")));
+      const rest = waitingRows.filter((r) => !onDesk.has(String(r.id ?? "")));
+      return { total: rest.length, applications: rest.map(withoutJudgement) };
+    })(),
     note: GUIDE_APPLICATION_WORDS.note,
   };
 }
 
 /** Read the Gate's two reads as the person asking, and shape them for the guide. */
 export async function readGuideApplications(read: Read): Promise<GuideApplications> {
-  const [desk, members] = await Promise.all([read("/api/admin/open-proposals"), read("/api/governance/role-applications")]);
-  return guideApplicationsOf(desk, members);
+  const [desk, members, waiting] = await Promise.all([read("/api/admin/open-proposals"), read("/api/governance/role-applications"), read("/api/governance/waiting-on-me")]);
+  return guideApplicationsOf(desk, members, waiting);
 }

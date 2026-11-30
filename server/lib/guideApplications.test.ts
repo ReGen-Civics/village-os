@@ -49,13 +49,29 @@ describe("what Scarlet may tell the asker", () => {
     expect(guideApplicationsOf({ status: 504, body: null }, members)).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.failed });
   });
 
-  it("reads exactly the Gate's two reads", async () => {
+  it("lists what waits on the asker that the desk did not carry, apart from the board's total, stripped the same way", () => {
+    const waiting = { status: 200, body: { openProposals: [{ id: "op-a", proposer: "Ana" }, { id: "op-z", proposer: "Zed", scores: [1], ask: "adopt" }] } };
+    const out = guideApplicationsOf(desk, members, waiting);
+    if (!out.ok) throw new Error(out.error);
+    expect(out.total).toBe(5);
+    expect(out.waitingOnYou.applications).toEqual([{ id: "op-z", proposer: "Zed", ask: "adopt" }]);
+    expect(out.waitingOnYou.total).toBe(1);
+    // A person the desk refuses: only what waits on them, and no count of anyone else.
+    const mine = guideApplicationsOf({ status: 403, body: null }, members, waiting);
+    if (!mine.ok) throw new Error(mine.error);
+    expect(mine.total).toBe(0);
+    expect(mine.members.applications).toEqual([]);
+    expect(mine.waitingOnYou.total).toBe(2);
+    expect(guideApplicationsOf({ status: 403, body: null }, members, { status: 200, body: { openProposals: [] } })).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.refused });
+  });
+
+  it("reads exactly the Gate's three reads", async () => {
     const paths: string[] = [];
     await readGuideApplications(async (p) => {
       paths.push(p);
-      return p.includes("open-proposals") ? desk : members;
+      return p.includes("open-proposals") ? desk : p.includes("waiting-on-me") ? { status: 200, body: {} } : members;
     });
-    expect(paths.sort()).toEqual(["/api/admin/open-proposals", "/api/governance/role-applications"]);
+    expect(paths.sort()).toEqual(["/api/admin/open-proposals", "/api/governance/role-applications", "/api/governance/waiting-on-me"]);
   });
 
   it("withoutJudgement leaves plain values alone", () => {

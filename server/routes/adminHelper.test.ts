@@ -291,8 +291,8 @@ describe("no AI in selection: the tool layer", () => {
   });
 
   it("the applications read answers what the asker may open, and the refusal in words when they may not", async () => {
-    const opened = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: true, total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, note: "n" }) });
-    expect(await opened("applications")).toEqual({ ok: true, key: "applications", data: { total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, note: "n" } });
+    const opened = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: true, total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" }) });
+    expect(await opened("applications")).toEqual({ ok: true, key: "applications", data: { total: 1, outside: { total: 1, byStep: [], applications: [{ id: "op-1" }] }, members: { total: 0, applications: [] }, waitingOnYou: { total: 0, applications: [] }, note: "n" } });
     const refused = helperToolRunner({ query: "", tabs: [], dials: [], readOrgStructure: async () => ({}), readApplications: async () => ({ ok: false, error: "An agent account reads no application." }) });
     expect(await refused("applications")).toEqual({ ok: false, error: "An agent account reads no application." });
     // Control: with no reader wired, it is closed.

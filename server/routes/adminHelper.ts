@@ -279,7 +279,7 @@ export const HELPER_TOOLS: AssistantTool[] = [
     // Rye, 30 Nov 2026 (Q2): "the can have the number and information so they can tell me if I ask for it and help me
     // process the MANY applications we're getting and will get." Read as the person asking (server/lib/guideApplications.ts).
     name: "applications",
-    description: "The applications this admin may open at the Gate, exactly as the Gate shows them to them: how many in all, how many at each step of the process, and each application's details, in arrival order. Members' open applications for a role beside them. Never a voice recording, a score or a vote. Read it only when they ask about applications.",
+    description: "The applications this admin may open at the Gate, exactly as the Gate shows them to them: how many in all, how many at each step of the process, and each application's details, in arrival order. Members' open applications for a role beside them, and what waits on this admin that the desk does not carry. Never a voice recording, a score or a vote. Read it only when they ask about applications.",
     input_schema: { type: "object", properties: {} },
   },
 ];

@@ -10,13 +10,17 @@
 import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applicantReadClosed, register } from "./reviewInbox";
+import { applicantReadClosed, directReadFrom, register } from "./reviewInbox";
+import { DEFAULT_AGENT_ADMIN_PATHS, alwaysAPerson } from "../../shared/agentAdmin";
+import { INBOX_READS } from "../../shared/reviewInbox";
 
 describe("the review inbox, read through the connector", () => {
   let server: http.Server;
   let port = 0;
   /** Every queue read that reached a route, with whether it carried the connector's mark. */
   const seen: Array<{ path: string; connector: boolean }> = [];
+  /** The holder's reach this case gives the connector, built by the route's own rule. */
+  let reach = { fullAccess: true, readsOpen: true };
 
   beforeAll(async () => {
     const app = express();
@@ -34,6 +38,7 @@ describe("the review inbox, read through the connector", () => {
       port: () => port,
       isMember: async () => true,
       blockedDrafts: async () => new Map(),
+      directRead: async () => directReadFrom(DEFAULT_AGENT_ADMIN_PATHS, "u-holder", { applicantDataOpen: false, ...reach }),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -53,6 +58,7 @@ describe("the review inbox, read through the connector", () => {
   const APPLICANT_READS = ["/api/admin/open-proposals", "/api/governance/waiting-on-me", "/api/admin/letter-drafts"];
 
   it("through the connector: every queue read carries the mark, and no applicant queue is read before the approval", async () => {
+    reach = { fullAccess: true, readsOpen: true };
     const r = await inbox({ "x-village-connector": "1" });
     expect(r.status).toBe(200);
     expect(seen.length).toBeGreaterThan(0);
@@ -60,6 +66,26 @@ describe("the review inbox, read through the connector", () => {
     for (const p of APPLICANT_READS) expect(seen.map((s) => s.path), p).not.toContain(p);
     // Refused, never empty: the desk's section says it was not this reader's to read.
     expect(r.body.sections.find((s: any) => s.source === "open")?.state).not.toBe("ok");
+  });
+
+  it("through the connector: a queue the connector could not read directly is never read, by its own rule", async () => {
+    // Full access and reads open: still nothing the floor keeps (money, erasure, the agent accounts) is read.
+    reach = { fullAccess: true, readsOpen: true };
+    await inbox({ "x-village-connector": "1" });
+    const read = new Set(seen.map((s) => s.path));
+    const floored = INBOX_READS.map((r) => r.path).filter((p) => alwaysAPerson("GET", p, null, { applicantDataOpen: false }));
+    expect(floored.length).toBeGreaterThan(0);
+    for (const p of floored) expect(read.has(p), p).toBe(false);
+    expect(read.has("/api/review/queue")).toBe(true);
+    // The village's shipped list alone, no full access: only what that list opens.
+    reach = { fullAccess: false, readsOpen: false };
+    const r = await inbox({ "x-village-connector": "1" });
+    const allowed = directReadFrom(DEFAULT_AGENT_ADMIN_PATHS, "u-holder", { applicantDataOpen: false, fullAccess: false, readsOpen: false });
+    for (const s of seen) expect(allowed(s.path).ok, s.path).toBe(true);
+    for (const p of INBOX_READS.map((x) => x.path).filter((p) => !allowed(p).ok)) expect(seen.map((s) => s.path), p).not.toContain(p);
+    // Refused, never empty: no section the connector could not read says "ok".
+    for (const sec of r.body.sections) if (!INBOX_READS.some((x) => x.sources.includes(sec.source) && allowed(x.path).ok)) expect(sec.state, sec.source).not.toBe("ok");
+    reach = { fullAccess: true, readsOpen: true };
   });
 
   it("control: a person's own read carries no mark and reads every queue, the applicant ones too", async () => {
