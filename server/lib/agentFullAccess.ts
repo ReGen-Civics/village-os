@@ -15,6 +15,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { recordEvent } from "./events";
+import { AGENT_SAYS } from "./agentLeadApproval";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { holdsLiveSeat, isAgentAccount, orgRoleForFullAccess } from "../repos/agentAccounts";
 import { holdersInCircles } from "../repos/roleProposals";
@@ -75,7 +76,9 @@ export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord
   const to = a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "";
   await recordEvent(pool, {
     kind: "audit",
-    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to} Approved by ${a.approvedBy.slice(0, 120)}: "${a.approvalNote.slice(0, 600)}"`,
+    // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
+    // what the lead-approval record says: "the agent says X approved", never "Approved by X" as a fact (AGENT_SAYS).
+    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}`,
     actorUserId: a.agentUserId,
     actorKind: "agent",
     entityType: "agent_full_access",

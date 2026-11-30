@@ -54,7 +54,9 @@ describe("recordFullAccessWrite", () => {
     expect(kind).toBe("audit");
     expect(text).toContain(FULL_ACCESS_MARK);
     expect(text).toContain("Sent to the 12 people in this letter's audience (12).");
-    expect(text).toContain('Approved by The lead: "Yes, send it."');
+    // The approval is the agent's claim, recorded as one: never "Approved by" as a fact.
+    expect(text).toContain('The agent says The lead approved it: "Yes, send it.". No person confirmed this in the app');
+    expect(text).not.toMatch(/Approved by/i);
     expect(actor).toBe("u-lead");
     expect(actorKind).toBe("agent");
   });
