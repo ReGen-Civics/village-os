@@ -98,7 +98,7 @@ import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
 import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { askedView, hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -7441,7 +7441,10 @@ export default function Admin() {
     if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
       // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
       // view's reads keep their own gates. A place not theirs draws the grounds.
-      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : null;
+      // A view that moved to a place this person cannot open (the Hall's review views, now the Fire's) is drawn where it
+      // was, when that place is open to them and still declares it (placeKit.ts askedView; 6B step 4 until Q12 lands).
+      const before = viewNamed && !memberGarden.answer.places.includes(viewNamed.place) ? askedView(window.location.search) : null;
+      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : before && memberGarden.answer.places.includes(before.place) ? before : null;
       return (
         <Suspense fallback={null}>
           <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />

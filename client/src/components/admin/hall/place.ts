@@ -7,6 +7,13 @@
  * its address only: `/admin?place=hall&view=page&page=<its address>`.
  *
  * With the garden not drawn, a Hall view lands on the review list's own page, with the same view.
+ *
+ * 6B STEP 4 (Rye, 29 Nov 2026: "the Fire weaves in everything that's in the Hall right now"): the review views now live
+ * in the Fire, and their Hall addresses land there (shared/gardenHomes.ts). They stay declared here, HIDDEN (no button,
+ * drawn by address only), for one reason: a person who is not an admin and reaches the Hall today through a power they
+ * hold (intake.moderate, org.decide, operator.config) cannot open the Fire until Rye's Q12 answer lands in its own pull
+ * request, so their review addresses fall back to these (Admin.tsx, askedView). `first` stays "waiting" so a bare
+ * `/admin?place=hall` still opens the review list where it lives now.
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
@@ -16,12 +23,12 @@ export { i18n as hallPlaceRuntime } from "@lingui/core";
 
 export const PLACE: PlaceMeta = {
   views: [
-    { key: "waiting", label: msg({ message: "Waiting", context: "admin garden, the Hall's view: what waits on you" }) },
-    { key: "held", label: msg({ message: "Held", context: "admin garden, the Hall's view: held suggestions" }) },
-    { key: "decided", label: msg({ message: "Decided", context: "admin garden, the Hall's view: what was decided" }) },
-    { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }) },
-    { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }) },
-    { key: "decisions", label: msg({ message: "Decisions", context: "admin garden, the Hall's view: the village's decisions" }) },
+    { key: "waiting", label: msg({ message: "Waiting", context: "admin garden, the Hall's view: what waits on you" }), hidden: true },
+    { key: "held", label: msg({ message: "Held", context: "admin garden, the Hall's view: held suggestions" }), hidden: true },
+    { key: "decided", label: msg({ message: "Decided", context: "admin garden, the Hall's view: what was decided" }), hidden: true },
+    { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }), hidden: true },
+    { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }), hidden: true },
+    { key: "decisions", label: msg({ message: "Decisions", context: "admin garden, the Hall's view: the village's decisions" }), hidden: true },
     { key: "page", label: msg({ message: "A page", context: "admin garden, the Hall's hidden view: a page beside Admin" }), hidden: true },
   ],
   first: "waiting",
