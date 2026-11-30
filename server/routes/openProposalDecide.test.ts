@@ -2047,7 +2047,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         expect([403, 404], who).toContain((await fetchAs(fileHref, who)).status);
         expect([403, 404], who).toContain((await fetchAs(voiceHref, who)).status);
       }
-      // Whether her own agent reads through the connector waits on Rye (30 Nov 2026): the key gives it no substance,
+      // An application's page is not one of the doors opened to the connector (the lead, 30 Nov 2026: the desk's list and
+      // Compare): the key gives it no substance,
       // no file and no voice.
       const res = await fetchAs(`/api/governance/open-proposals/${id}`, GUIDE.id, { "x-village-connector": "1" });
       const body = (await res.json().catch(() => ({}))) as any;

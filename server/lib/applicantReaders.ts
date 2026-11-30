@@ -69,13 +69,13 @@ async function holdsTheKey(req: any, deps: ApplicantReaderDeps, connector: boole
 }
 
 /**
- * A READ: the holder as a person. Never an agent account, and for now never through the connector: whether a
- * person's own agent reads the desk and Compare through the connector waits on Rye (30 Nov 2026, held while his
- * answer "except for my agent should have access" is asked about), so this key opens no door to the connector that
- * main's applicant doors do not open (server/lib/applicantDoorGuard.ts).
+ * A READ: the holder as a person, never an agent account. Through the connector only where the door says so
+ * (`connector: true`): the lead answered "yes" on 30 Nov 2026 to "every person's own agent reads what that person may
+ * read", for the applicant desk's list and Compare. Every other door reading through this key still refuses the
+ * connector until it is opened the same way, and a write never passes (`writesAsInterviewer`).
  */
-export function readsApplicants(req: any, deps: ApplicantReaderDeps): Promise<boolean> {
-  return holdsTheKey(req, deps, false);
+export function readsApplicants(req: any, deps: ApplicantReaderDeps, opts: { connector?: boolean } = {}): Promise<boolean> {
+  return holdsTheKey(req, deps, opts.connector === true);
 }
 
 /** A WRITE of the holder's own notes or scorecard: the holder as a person, never through the connector, never an agent account. */

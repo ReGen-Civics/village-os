@@ -515,7 +515,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       const id = await confirmed("guide-connector@example.test");
       const iv = await interviewOf(id);
       const criteria = await criteriaOf(id, GUIDE.id);
-      // Whether her own agent reads through the connector waits on Rye (30 Nov 2026), so the key opens nothing to it.
+      // The walkthrough is not one of the doors opened to the connector (the lead, 30 Nov 2026: the desk's list and Compare).
       expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(404);
       // Every write through it is refused: a note, and a scorecard.
       // main's applicant door refuses a write through the connector before the route (person_only).
@@ -565,7 +565,7 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
         expect(theirs.body.scorecards.mayRead, who).toBe(false);
         expect(theirs.body.scorecards.interviews[0].entries, who).toBeNull();
       }
-      // Her own agent through the connector reads nothing through her key until Rye answers (30 Nov 2026).
+      // A conversation's file is not one of the doors opened to the connector (the desk's list and Compare are).
       expect((await viaConnector("GET", href, undefined, GUIDE.id)).status).toBe(404);
     });
   });

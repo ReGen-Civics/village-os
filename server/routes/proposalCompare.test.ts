@@ -458,7 +458,10 @@ describe.skipIf(!testDbConfigured())("the role that welcomes people compares the
       expect(r.body).toMatchObject({ error: "agent_account" });
     }
     state.viewer = WELCOMER;
-    expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(401);
+    // Her own agent through the connector reads the comparison and a held split, as far as she may (the lead, 30 Nov
+    // 2026: "yes" to "every person's own agent reads what that person may read"), the same rule as the desk's list.
+    expect((await call("", "GET", undefined, { "x-village-connector": "1" })).status).toBe(200);
+    expect((await call("/held/op-0123456789abcdef0123", "GET", undefined, { "x-village-connector": "1" })).status).not.toBe(401);
     // Her own agent writes nothing about an applicant: the door refuses it before the route is asked.
     const viaConnector = await call("/split", "POST", split, { "x-village-connector": "1" });
     expect(viaConnector.status).toBe(403);
