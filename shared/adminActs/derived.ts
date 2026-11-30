@@ -144,6 +144,11 @@ interface Adopted {
   route?: ActRoute;
   fields?: readonly ActField[];
   partial?: true;
+  /** A press, why, who is told and what it can move: as on a written act (shared/adminActs/types.ts). */
+  personPresses?: true;
+  because?: AdminAct["because"];
+  tells?: AdminAct["tells"];
+  moves?: AdminAct["moves"];
 }
 
 /**
@@ -151,7 +156,13 @@ interface Adopted {
  * still an act, on its tab's place, marked partial until somebody reads its door.
  */
 export const CONTROL_ROUTES: Readonly<Record<string, Adopted>> = {
-  "comms.test-email": { place: "tower", route: POST("/api/admin/comms/settings/test") },
+  // One real email, to the presser's own address (server/routes/commsSettings.ts): a send, so a person presses it.
+  "comms.test-email": {
+    place: "tower", route: POST("/api/admin/comms/settings/test"),
+    personPresses: true, because: "sending",
+    tells: { notices: [], leaves: ["email"], line: "One email goes out from the village's sender to the address of the person who presses it. Nobody else gets anything." },
+    moves: { sources: [] },
+  },
   "comms.api-key": { place: "tower", power: "admin", holder: "operator.secrets", route: PUT(SECRET_ROUTE, { key: "resend_api_key" }), fields: [secret("value", "Sending key (Resend)")] },
   "comms.sender": { place: "tower", route: PUT("/api/admin/comms/settings/sender"), fields: [text("name", "Sender name"), text("address", "Sender address")] },
   "comms.domain": { place: "tower", route: POST("/api/admin/comms/settings/domain"), fields: [text("name", "Sending domain")] },
@@ -181,6 +192,10 @@ export function controlAct(e: AdminSearchEntry): AdminAct {
     ...(more?.route ? { route: more.route } : {}),
     ...(more?.fields ? { fields: more.fields } : {}),
     ...(!more?.route || more.partial ? { partial: true as const } : {}),
+    ...(more?.personPresses ? { personPresses: true as const } : {}),
+    ...(more?.because ? { because: more.because } : {}),
+    ...(more?.tells ? { tells: more.tells } : {}),
+    ...(more?.moves ? { moves: more.moves } : {}),
   };
 }
 

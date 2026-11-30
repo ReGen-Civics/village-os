@@ -98,7 +98,7 @@ import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
 import { OUTSIDE_TAB, landingOf, outsideOf, withOutsideTab } from "@/components/admin/gardenOutside/outsideAddress";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
-import { hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
+import { askedView, hallFromReview, hasView, movedAddress, placeWhenOff, viewAddress, viewForTab, viewFromSearch, viewWhenOff } from "@/components/admin/gardenMount/placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -743,7 +743,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
   useEffect(() => { load(); }, [load]);
 
   // Moved to submissionStatus.ts, so the proposal cash control shares its sentences (0285).
-  const setStatus = async (id: string, status: string, type = "") => { if (await putSubmissionStatus(password, id, status, type)) load(); };
+  const setStatus = async (id: string, status: string, type = "", row?: any) => { if (await putSubmissionStatus(password, id, status, type, {}, row)) load(); };
 
   return (
     <SubmissionDesk password={password} filter={filter} onFilter={setFilter} rows={visible} onChanged={load}>
@@ -793,7 +793,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                     <label className="text-xs font-medium text-gray-500"><Trans context="Admin, label">Status</Trans></label>
                     {oneSystem ? <span className="text-sm text-gray-900" data-form-status="">{prettyType(s.status ?? "new")}</span> : <select
                       value={s.status ?? "new"}
-                      onChange={(e) => setStatus(s.id, e.target.value, s.type)}
+                      onChange={(e) => setStatus(s.id, e.target.value, s.type, s)}
                       className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
                     >
                       {SUBMISSION_STATUSES.map((st) => (
@@ -7441,7 +7441,10 @@ export default function Admin() {
     if (!adminSignIn && memberGarden.phase === "ready" && memberGarden.answer.on && memberGarden.answer.member && memberGarden.answer.places.length > 0) {
       // Any view of a place open to them is drawn (the Gate's "Coming in" and, from its rows, "One application"); each
       // view's reads keep their own gates. A place not theirs draws the grounds.
-      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : null;
+      // A view that moved to a place this person cannot open (the Hall's review views, now the Fire's) is drawn where it
+      // was, when that place is open to them and still declares it (placeKit.ts askedView; 6B step 4 until Q12 lands).
+      const before = viewNamed && !memberGarden.answer.places.includes(viewNamed.place) ? askedView(window.location.search) : null;
+      const theirs = viewNamed && memberGarden.answer.places.includes(viewNamed.place) ? viewNamed : before && memberGarden.answer.places.includes(before.place) ? before : null;
       return (
         <Suspense fallback={null}>
           <MemberGarden personKey={String(user?.id ?? "")} villageName={villageName} places={memberGarden.answer.places} doors={memberGarden.answer.doors} onSignIn={() => setAdminSignIn(true)} view={theirs} token={authToken() ?? ""} />

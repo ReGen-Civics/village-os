@@ -12,8 +12,9 @@
  * reads admin data: no rows, no counts and no admin pages. An admin signs in from the band.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { VIEW_HOMES } from "@shared/gardenHomes";
 import { lazyPart, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
 /** The raised-hand path: asking to hold a power. */
@@ -37,7 +38,9 @@ export function memberOpenView(place: GardenPlaceKey, go: (url: string) => void 
  */
 export function MemberPlaceViews({ view }: { view: OpenView }) {
   const { t, i18n } = useLingui();
-  const views = viewsOf(view.place);
+  // A view hidden because it moved to a place this person cannot open yet (the Hall's review views, now the Fire's:
+  // 6B step 4, until Rye's Q12 opens the Fire to them) keeps its button here, so a holder keeps every press they had.
+  const views = viewsOf(view.place, true).filter((v) => !v.hidden || VIEW_HOMES.some((r) => r.from === `${view.place}:${v.key}`));
   if (views.length < 2) return null;
   const words = (w: PlaceWords): string => (typeof w === "string" ? w : i18n._(w));
   return (
@@ -71,18 +74,48 @@ export interface MemberGardenProps {
   token?: string;
 }
 
+/**
+ * YOUR MOVE AT THE GATE (the lead, 30 Nov 2026: the onboarding host sees "Your move N" in the member garden, and the Gate
+ * counts). Read only when the Gate is open to this person, from their own `waiting-on-me` (the proposals and the
+ * members' applications whose next act is theirs). Null while it is not read, or when it could not be: the lantern is
+ * then left as it was, never lit or darkened on a guess.
+ */
+export function useGateMoves(enabled: boolean, token: string): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled) { setN(null); return; }
+    let live = true;
+    fetch("/api/governance/waiting-on-me", { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (!live) return;
+        const count = (k: string) => (Array.isArray(body?.[k]) ? (body[k] as unknown[]).length : 0);
+        setN(body ? count("openProposals") + count("applications") : null);
+      })
+      .catch(() => { if (live) setN(null); });
+    return () => { live = false; };
+  }, [enabled, token]);
+  return n;
+}
+
 export default function MemberGarden({ personKey, villageName, places, doors, onSignIn, onAsk, view = null, token = "" }: MemberGardenProps) {
   const { t } = useLingui();
   const open = new Set(places);
   const ask = onAsk ?? (() => window.location.assign(ASK_TO_HOLD));
+  const gateOpen = open.has("gate") && !!doors.gate;
+  const moves = useGateMoves(gateOpen && !view, token);
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
-    open.has(place) && doors[place] ? { place, href: doors[place] } : { place, closed: true, onAsk: () => ask(place) },
+    open.has(place) && doors[place] ? { place, href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, onAsk: () => ask(place) },
   );
   const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null;
   const band = (
     <StatusBand
       label={villageName || t({ message: "The village", context: "member garden, the band when the village has no name" })}
-      sentence={t({ message: "Every place of the village, open where you can act.", context: "member garden, the band's line" })}
+      sentence={
+        moves
+          ? t({ message: `Your move: ${moves} at the Gate.`, context: "member garden, the band's line when proposals wait on this person at the Gate" })
+          : t({ message: "Every place of the village, open where you can act.", context: "member garden, the band's line" })
+      }
       exit={
         <button type="button" onClick={onSignIn} className={GARDEN_EXIT}>
           <Trans context="member garden, the admin sign-in from the band">Admin sign-in</Trans>

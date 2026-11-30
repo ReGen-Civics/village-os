@@ -202,6 +202,12 @@ export async function markBooked(db: Db, id: number, at: Date): Promise<boolean>
   return Number(r.affectedRows ?? 0) === 1;
 }
 
+/** A booking the calendar says was cancelled: the open conversation's time is taken off, only if it is still that time. */
+export async function clearBooked(db: Db, id: number, at: Date): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>("UPDATE application_interviews SET booked_at = NULL WHERE id = ? AND state = 'open' AND booked_at = ?", [id, at]);
+  return Number(r.affectedRows ?? 0) === 1;
+}
+
 export async function markHeld(db: Db, id: number, at: Date): Promise<void> {
   await db.query("UPDATE application_interviews SET held_at = COALESCE(held_at, ?) WHERE id = ?", [at, id]);
 }

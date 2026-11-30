@@ -82,6 +82,9 @@ export interface ApplicantMessages {
     /** A shortlisted applicant is asked for references (shared/applicantOnboarding.ts). The form is on their status page. */
     referencesTitle: string;
     references(roles: string): string;
+    /** The receipt when the applicant withdraws from their page (the lead, 30 Nov 2026). */
+    withdrawnTitle: string;
+    withdrawn(roles: string): string;
   };
 
   /** THE INVITATION (our review said yes): the conversations in order, from the role's own list. */
@@ -230,6 +233,8 @@ export interface ApplicantMessages {
     /** The kicker over the status page's heading (QA round 4). */
     kicker: string;
     missing: string;
+    /** "Send me my link again" under a link that does not open (the lead, 30 Nov 2026). Never says whether the address is known. */
+    linkAgain: { lede: string; label: string; button: string; sent: string; tooMany: string; subject: string; text: string };
     nextLabel: string;
     by(day: string): string;
     /** The eyebrow over the card: the step the proposal is on. */
@@ -491,6 +496,8 @@ const en: ApplicantMessages = {
     notInvited: (roles) => `Thank you for applying to hold ${roles}. We have found someone more closely matched to this role. We encourage you to explore quests, and we'd love to stay in touch.`,
     referencesTitle: "Next up: your references",
     references: (roles) => `You're on our shortlist for ${roles}, and next up are your references. Add people connected with this work, ideally people who could become allies or partners of the village. For each one we need their email, plus a WhatsApp number, a US phone number or a Signal number. Add them on your page, and let them know we'll be in touch.`,
+    withdrawnTitle: "You withdrew your proposal",
+    withdrawn: (roles) => `Your proposal to hold ${roles} is withdrawn. Nothing more is needed from you, and thank you for thinking of us.`,
   },
 
   invite: {
@@ -600,6 +607,15 @@ const en: ApplicantMessages = {
     headingApplication: "Where your application is",
     kicker: "Your application",
     missing: "That link does not match a proposal. Check the link in your email.",
+    linkAgain: {
+      lede: "Lost the link, or did it stop working? Type the address you proposed with and we'll send it again.",
+      label: "Your email",
+      button: "Send me my link again",
+      sent: "If that address has a proposal with us, its link is on its way. Look in your inbox in a few minutes.",
+      tooMany: "That's a lot of tries for now. Try again in an hour.",
+      subject: "The link to your proposal's page",
+      text: "Here is the link to your proposal's page, as you asked. It shows where your proposal stands and what comes next.",
+    },
     nextLabel: "What happens next",
     by: (day) => `By ${day}`,
     step: {
@@ -875,6 +891,8 @@ const es: ApplicantMessages = {
     notInvited: (roles) => `Gracias por postularse para ocupar ${roles}. Encontramos a alguien que encaja más de cerca con este rol. Le animamos a explorar misiones, y nos encantaría seguir en contacto.`, // needs-native-review: new words, 16 Nov 2026
     referencesTitle: "Lo que sigue: sus referencias", // needs-native-review: the voice pass, 27 Nov 2026
     references: (roles) => `Está en nuestra lista corta para ${roles}, y lo que sigue son sus referencias. Agregue a personas vinculadas con este trabajo, idealmente personas que podrían ser aliadas o socias de la aldea. De cada una necesitamos su correo, y además un número de WhatsApp, un teléfono de EE. UU. o un número de Signal. Agréguelas en su página, y avíseles que nos pondremos en contacto.`, // needs-native-review: the voice pass, 27 Nov 2026
+    withdrawnTitle: "Retiró su propuesta", // needs-native-review: the withdrawal receipt, 30 Nov 2026
+    withdrawn: (roles) => `Su propuesta para ocupar ${roles} quedó retirada. No hace falta nada más de su parte, y gracias por pensar en nosotros.`, // needs-native-review: the withdrawal receipt, 30 Nov 2026
   },
 
   // needs-native-review: the invitation and the not-invited letter
@@ -988,6 +1006,16 @@ const es: ApplicantMessages = {
     headingApplication: "Dónde está su postulación",
     kicker: "Su postulación",
     missing: "Ese enlace no corresponde a ninguna propuesta. Revise el enlace de su correo.",
+    // needs-native-review: "send me my link again", 30 Nov 2026
+    linkAgain: {
+      lede: "¿Perdió el enlace, o dejó de funcionar? Escriba el correo con el que hizo su propuesta y se lo enviamos de nuevo.",
+      label: "Su correo",
+      button: "Envíenme mi enlace de nuevo",
+      sent: "Si ese correo tiene una propuesta con nosotros, su enlace ya va en camino. Revise su bandeja de entrada en unos minutos.",
+      tooMany: "Son muchos intentos por ahora. Inténtelo de nuevo en una hora.",
+      subject: "El enlace a la página de su propuesta",
+      text: "Aquí está el enlace a la página de su propuesta, como lo pidió. Muestra en qué punto está su propuesta y qué sigue.",
+    },
     nextLabel: "Lo que sigue",
     by: (day) => `Para el ${day}`,
     step: {

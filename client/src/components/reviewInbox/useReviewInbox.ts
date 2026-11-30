@@ -25,6 +25,8 @@ export interface InboxCounts {
   decisions: number;
   /** Applications: listed on the page, never counted. */
   applications: number;
+  /** Of `applications`, those waiting on this reader (shared/reviewInbox.ts `decisionCounts`). */
+  applicationsYours: number;
   /** Rows that cannot be applied as the village stands: said beside the count, not in it. */
   blocked: number;
   /** The queues that did not load, whose numbers are not known. */
@@ -106,7 +108,7 @@ const isSource = (v: unknown): v is InboxSource => typeof v === "string" && (INB
  * each is read from what it did send, so a rollback draws the list it has and never a broken page.
  */
 export function readAnswer(body: unknown): InboxAnswer | null {
-  const b = body as { sections?: unknown; items?: unknown; byDoor?: unknown; counts?: { waiting?: unknown; unknown?: unknown; blocked?: unknown; decisions?: unknown; applications?: unknown } } | null;
+  const b = body as { sections?: unknown; items?: unknown; byDoor?: unknown; counts?: { waiting?: unknown; unknown?: unknown; blocked?: unknown; decisions?: unknown; applications?: unknown; applicationsYours?: unknown } } | null;
   // An answer without its two lists is not a list with nothing in it: the read failed.
   if (!b || !Array.isArray(b.items) || !Array.isArray(b.sections)) return null;
   const items = b.items as InboxItem[];
@@ -135,6 +137,8 @@ export function readAnswer(body: unknown): InboxAnswer | null {
       // A server one release behind defines no count: every row it lists that is not blocked stands in for it.
       decisions: typeof b.counts?.decisions === "number" ? b.counts.decisions : Math.max(0, waiting - blocked),
       applications: typeof b.counts?.applications === "number" ? b.counts.applications : 0,
+      applicationsYours:
+        typeof b.counts?.applicationsYours === "number" ? b.counts.applicationsYours : typeof b.counts?.applications === "number" ? b.counts.applications : 0,
       blocked,
       unknown,
       waiting,
@@ -223,7 +227,7 @@ export function useReviewInbox(enabled: boolean) {
     /** Each queue's state: a queue that failed or refused says so, and is never read as an empty, quiet one. */
     sections: answer?.sections ?? [],
     /** THE ONE COUNT and what sits beside it, as the server worked them out for this person. */
-    counts: answer?.counts ?? { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 },
+    counts: answer?.counts ?? { decisions: 0, applications: 0, applicationsYours: 0, blocked: 0, unknown: [], waiting: 0 },
     /** Every row listed, of any kind: whether the list is empty. The number a page SAYS is `counts.decisions`. */
     total: answer?.counts.waiting ?? 0,
     groups,

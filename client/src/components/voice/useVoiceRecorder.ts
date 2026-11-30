@@ -38,6 +38,8 @@ const speechEngine = (): any =>
 
 // The recording format is shared with the voice button's server take (components/form/dictation.ts).
 export { VOICE_BITS_PER_SECOND, appleEngine, pickType } from "@/components/form/dictation";
+import { startPieces, type PieceDoor, type Pieces } from "@/components/form/dictationPieces";
+import { piecesRecording, piecesWritten } from "./voiceWriteDownStore";
 
 /** The microphone may be used here: the page's Permissions-Policy, when the browser can say. */
 function policyAllowsMic(): boolean {
@@ -106,7 +108,7 @@ export function buzz(): void {
  * `words: false` records without asking the speech engine at all: the voice button's fallback, used once the engine
  * is known to be silent on this page, where the server writes the words down instead (components/form/dictation.ts).
  */
-export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS, { words: askEngine = true }: { words?: boolean } = {}) {
+export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSeconds: number = VOICE_NOTE_MAX_SECONDS, { words: askEngine = true, pieces: piecesDoor = null }: { words?: boolean; pieces?: PieceDoor | null } = {}) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [live, setLive] = useState("");
@@ -141,6 +143,18 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   // Read when each take starts: the page may learn after its first draw that the server writes the words down.
   const askEngineRef = useRef(askEngine);
   askEngineRef.current = askEngine;
+  // THE TAKE IN PIECES (components/form/dictationPieces.ts): only while the server writes takes down by itself, read
+  // when each take starts. The switch turned off mid-take drops them (voiceWriteDownStore.ts piecesRecording).
+  const piecesDoorRef = useRef(piecesDoor);
+  piecesDoorRef.current = piecesDoor;
+  const pieceRun = useRef<{ run: Pieces; cancel: () => void } | null>(null);
+  const dropPieces = () => {
+    const p = pieceRun.current;
+    pieceRun.current = null;
+    if (!p) return;
+    piecesRecording.delete(p.cancel);
+    p.run.cancel();
+  };
 
   const release = () => {
     unwatch.current?.();
@@ -164,6 +178,7 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     () => () => {
       asked.current = "person";
       on.current = false;
+      dropPieces();
       try {
         if (rec.current?.state === "recording") rec.current.stop();
       } catch {
@@ -327,8 +342,15 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
       setRecording(false);
       const seconds = Math.max(1, Math.min(limit.current, Math.round((Date.now() - began.current) / 1000)));
       const words = `${finals.current}${interim.current ? ` ${interim.current}` : ""}`.trim();
+      // The last piece ends before the microphone is let go, so it keeps its last words.
+      const p = pieceRun.current;
+      pieceRun.current = null;
+      if (p) piecesRecording.delete(p.cancel);
+      const done = p?.run.finish();
       release();
       const blob = new Blob(chunks, { type: r.mimeType || type || "audio/webm" });
+      if (p && done && blob.size > 0) piecesWritten.set(blob, { done, cancel: p.cancel });
+      else p?.cancel();
       if (blob.size > 0) onTakeRef.current({ blob, seconds, words });
       if (blob.size === 0) setProblem("empty");
       else if (ended === "limit") setProblem("limit");
@@ -372,6 +394,16 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     setElapsed(0);
     setRecording(true);
     r.start(1000);
+    const door = piecesDoorRef.current;
+    const run = door ? startPieces(media, door) : null;
+    if (run) {
+      const cancel = () => {
+        run.cancel();
+        if (pieceRun.current?.run === run) pieceRun.current = null;
+      };
+      pieceRun.current = { run, cancel };
+      piecesRecording.add(cancel);
+    }
     timer.current = window.setInterval(() => {
       const s = (Date.now() - began.current) / 1000;
       setElapsed(s);

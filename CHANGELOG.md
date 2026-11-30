@@ -38,6 +38,56 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
+- **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+
+---
+
+## 1.4.33 (2026-11-30)
+
+### What changed for your village
+
+- **The booking calendar can tell the village about bookings.** A signed delivery for each booking, change and cancellation shows in the applicant's story; a booking before a shortlist, with another address or after a decision is flagged on the card and changes nothing. Its secret has its own slot under Integrations. Booking links fill in the person's name and email.
+- **Write to an applicant from their card,** as yourself, through the village's post office. The story records who wrote and when, never the words.
+- **Open the next** opens the proposal waiting longest on you, and the member garden counts what waits on the welcoming host.
+- **A first reply sent from Letters counts as the first reply,** and a shortlist "no" may be reopened, recorded in the story.
+- **Scarlet may speak about money** where the reader may see it, switched on by default (Admin, Game Mechanics, Platform to turn it off). She never pays or moves value, and gives no figure for a named person.
+- **/work-with-us takes every kind of proposal,** members' included, to the Gate. Its buttons say "Make proposal". Accepting an investor whose address nobody proved now asks first.
+- **The Fire holds the review views** that were in the Hall. Every old address lands there.
+- **The village's own speech server.** An admin can point dictation at an OpenAI-compatible speech server the village runs; the card says whether it answers. A comparison script times each engine.
+- **For applicants:** a withdraw sends a one-line receipt; a lost status link can be sent again to the address on file (the answer never says whether an address exists); a resume link works on another device.
+- **The admin side:** the companion menu fits its panel; the Store and the Watchtower count investors waiting for an answer; the inbox says how many proposals wait on you.
+- **Steadier checks:** the browser smoke runs Firefox too.
+
+### What you must do
+
+Nothing. To use the booking calendar's deliveries or a speech server, set them under Integrations.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.32 is safe.
+
+---
+
+## 1.4.32 (2026-11-30)
+
+### What changed for your village
+
+- **A booking link reaches an applicant only after a shortlist.** Every letter, reminder, the status page and "I've booked it" now ask one rule: a booking link appears only once the proposal is shortlisted (on the review-first track, once the team invites), never after a no and never once decided.
+- **Long dictations are written in pieces as you speak.** A recording is sent to the server every 30 seconds, so a five-minute take is written seconds after you stop, where it used to take most of a minute. Limits count the take once, and nothing is kept.
+- **Your own agent can draft letters** for a live proposal you deal with at the Gate, through the connector, without waiting on the village's AI approval. Agent accounts still cannot.
+- **Your own agent can read the forms queue** through the connector. Every write there stays a person's.
+- **Publishing an organisation draft is a person's press.** An agent or the connector is refused at every door that publishes a chart draft.
+- **Contacts name roles, never people,** in two places in the platform's own docs and tests.
+- **Dependencies:** lucide-react, unpdf and viem updated; three GitHub Actions updated; a test library updated.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.31 is safe.
+
 ---
 
 ## 1.4.31 (2026-11-30)

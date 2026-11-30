@@ -33,6 +33,7 @@ import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, 
 import { addProposal, decideProposal, expireOld, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
+import { publishRefusal } from "../lib/publishIsAPerson";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
@@ -190,6 +191,10 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     if (id.startsWith(DRAFT_PREFIX)) {
       const draftId = id.slice(DRAFT_PREFIX.length);
+      // Approving an agent's draft publishes it: a person's press, asked here too, since the loopback below runs as
+      // the person and carries no connector mark of its own (server/lib/publishIsAPerson.ts).
+      const refused = await publishRefusal(req, pool, uid);
+      if (refused) return refused;
       const draft = (await listDrafts(pool, { status: "open" })).find((d) => d.id === draftId && d.sourceKind === "agent");
       if (!draft) return { status: 404, body: { error: "not_found", message: INBOX_WORDS.gone } };
       const a = await run({ method: "POST", path: `/api/org/drafts/${encodeURIComponent(draftId)}/publish-by-power`, body: { expectedChanges: draft.changes.map((c) => c.id) } });

@@ -1557,9 +1557,8 @@ export async function publishDraft(
       if (s) seated.push(s);
       // The status the circle held before, read inside this transaction, so the
       // caller can run the dormancy hook once the commit has happened.
-      if (c.op === "rest_circle" && before) {
-        circleMoves.push({ id: String(before.id), name: String(before.name ?? before.id), from: String(before.status ?? "active"), to: "dormant" });
-      }
+      const move = restCircleMove(c, before);
+      if (move) circleMoves.push(move);
     }
     // THE WHOLE POINT OF THE `status = 'open'` CLAUSE IS THIS COUNT.
     //
@@ -1713,6 +1712,36 @@ export interface DraftCircleMove {
   name: string;
   from: string;
   to: string;
+}
+
+/**
+ * THE STATUS MOVE A `rest_circle` CHANGE MAKES, from the circle's row as it
+ * stood before the change applied (`captureBefore`). The publish reads it for
+ * the dormancy hook, and so does the forecast a person reads before they
+ * publish (`draftCircleMoves`), so the two can never disagree about which
+ * circles a draft retires or what status each held. Any other change, and a
+ * circle that is not there, moves nothing.
+ */
+export function restCircleMove(c: Pick<DraftChange, "op">, before: any): DraftCircleMove | null {
+  if (c.op !== "rest_circle" || !before) return null;
+  return { id: String(before.id), name: String(before.name ?? before.id), from: String(before.status ?? "active"), to: "dormant" };
+}
+
+/**
+ * The circles publishing this draft would set dormant, read from the live
+ * chart the way the publish captures them (`readLiveBefore`, which is
+ * `captureBefore` on the pool) and through the publish's own function
+ * (`restCircleMove`). It reads and returns: nothing is written, and it is
+ * never revert data.
+ */
+export async function draftCircleMoves(pool: Pool, draft: Pick<Draft, "changes">): Promise<DraftCircleMove[]> {
+  const out: DraftCircleMove[] = [];
+  for (const c of draft.changes) {
+    if (c.op !== "rest_circle") continue;
+    const move = restCircleMove(c, await readLiveBefore(pool, c));
+    if (move) out.push(move);
+  }
+  return out;
 }
 
 /** The seating a change made, for the caller to tell the person about. */

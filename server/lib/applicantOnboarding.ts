@@ -29,6 +29,7 @@ import {
   parseReferenceList,
   parseShortlistAnswer,
   shortlistOf,
+  shortlistRoundOf,
   trackOf,
   trackStates,
   sentToCircleOf,
@@ -70,7 +71,7 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
@@ -189,14 +190,40 @@ export async function answerShortlist(deps: ReviewDeps, ref: string, viewerId: s
   const steps = await review.stepsOf(pool, ref);
   if (reviewStageOf(steps) === "review") return refuse(409, "review_first", ONBOARDING_WORDS.shortlistWaitsReview);
   if (reviewStageOf(steps) === "not_invited") return refuse(409, "decided", ONBOARDING_WORDS.decided);
-  if (!(await review.stampStep(pool, { ref, kind: "shortlist", at: deps.now(), actorUserId: viewerId, detail: { answer } }))) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
+  // One answer per round: a reopened shortlist takes its next answer in a round of its own (subject "again-<n>").
+  if (shortlistOf(steps) !== null) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
+  const round = shortlistRoundOf(steps);
+  if (!(await review.stampStep(pool, { ref, kind: "shortlist", subject: round ? `again-${round}` : "", at: deps.now(), actorUserId: viewerId, detail: { answer } }))) return refuse(409, "done", ONBOARDING_WORDS.shortlistDone);
   // A yes begins References and proposal: the conversation held back for it opens (reviewed first, QA round 5), and
   // that stage's next-step letter goes, once.
   if (answer === "yes") {
     await openAfterShortlist(deps, ref);
-    await deps.tellApplicant?.stage?.(ref);
+    const staged = await deps.tellApplicant?.stage?.(ref);
+    // The default track's first conversation has waited, open, for this yes; its link goes now (`mayBookOf`).
+    if (!staged && reviewStageOf(steps) === null) await tellBookingAfterShortlist(deps, ref).catch((e) => console.warn("[onboarding] the booking letter did not go for %s", ref, e));
   }
   return { ok: true, answer };
+}
+
+/**
+ * REOPEN A SHORTLIST "NO" (the lead, 30 Nov 2026: a recorded "reopen after a shortlist no"). The track already said
+ * "reopen by talking it through with the team"; now the reopening is a person's recorded act, by the same people who
+ * may answer the shortlist, and only while the answer is no and nothing is decided. The `reopened` step (its subject
+ * the round) clears the answer (`shortlistOf`), and the next answer stands. Nothing is sent to the applicant.
+ */
+export async function reopenShortlist(deps: ReviewDeps, ref: string, viewerId: string): Promise<{ ok: true } | Refusal> {
+  const pool = deps.getPool();
+  if (await referencesOnly(pool, ref)) return refuse(404, "not_found", ONBOARDING_WORDS.notFound);
+  const closed = await openAndConfirmed(pool, ref);
+  if (closed) return closed;
+  const s = await standingOf(deps, ref, viewerId);
+  if (s.isApplicant || s.recused || !s.holdsPower) return refuse(403, "not_allowed", ONBOARDING_WORDS.notAllowed);
+  const steps = await review.stepsOf(pool, ref);
+  if (steps.some((x) => x.kind === "decided")) return refuse(409, "decided", ONBOARDING_WORDS.decided);
+  if (shortlistOf(steps) !== "no") return refuse(409, "not_no", ONBOARDING_WORDS.reopenNeedsNo);
+  const round = shortlistRoundOf(steps) + 1;
+  if (!(await review.stampStep(pool, { ref, kind: "reopened", subject: String(round), at: deps.now(), actorUserId: viewerId }))) return refuse(409, "done", ONBOARDING_WORDS.reopenNeedsNo);
+  return { ok: true };
 }
 
 // ── Asking for references ───────────────────────────────────────────────────
@@ -505,7 +532,7 @@ export interface Walkthrough {
   proposalVersions: ProposalVersion[];
   /** The proposal's words now, beside the earlier versions; null when there are none. */
   proposalNow: { why: string; aim: string } | null;
-  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
 /**
@@ -618,6 +645,8 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
       mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && (s.holdsPower || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
+      // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
+      mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
       mayAskReferences: open && s.holdsPower && !s.recused && (member ? member.firstRole : shortlist === "yes" && kindOfRef(ref) === "open") && !steps.some((x) => x.kind === "refs_asked"),
       // The older path (QA round 2): a final the role's own list named, waiting, needs no final-call role or shortlist to move to.
       mayAddFinal:
@@ -955,6 +984,9 @@ export async function withdrawApplication(deps: ReviewDeps, ref: string): Promis
   const at = deps.now();
   if (!(await proposals.withdrawForErasure(pool, ref, at))) return { ok: false, status: 409, error: "closed" };
   if ((await review.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) await review.stampStep(pool, { ref, kind: "decided", at, detail: { how: "withdrawn", byApplicant: true } });
+  // The one-line receipt (the lead, 30 Nov 2026), under a stable key, so a retried press sends nothing twice. Never
+  // fails the withdrawal: the teller logs its own faults.
+  await deps.tellApplicant?.(ref, "withdrawn");
   return { ok: true };
 }
 

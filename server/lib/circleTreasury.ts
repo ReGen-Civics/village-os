@@ -556,6 +556,23 @@ export async function masterTreasuryExists(conn: Pool | PoolConnection): Promise
   return (rows as any[]).length > 0;
 }
 
+/**
+ * WHERE A DORMANT CIRCLE'S BALANCE GOES, DECIDED IN ONE PLACE (28 Nov 2026).
+ *
+ * The sweep reads it here, and so does anything that says BEFOREHAND what a
+ * sweep would move (`dormancySweepForecast`, which a person reads before they
+ * press). A line shown before the press can therefore never name a
+ * destination the sweep does not use: change this function and both change.
+ */
+export async function dormancyDestination(
+  conn: Pool | PoolConnection,
+): Promise<{ destination: DormancyDestination; to: string }> {
+  const destination: DormancyDestination = (await masterTreasuryExists(conn))
+    ? "master_treasury"
+    : "retired";
+  return { destination, to: destination === "master_treasury" ? TREASURY : REDEEMED };
+}
+
 export interface DormancySweep {
   circleId: string;
   budgetId: string;
@@ -623,10 +640,7 @@ export async function sweepDormantCircle(
 ): Promise<DormancySweep[]> {
   if (treasuryAccountProblem(input.circleId)) return [];
   const at = input.at ?? new Date();
-  const destination: DormancyDestination = (await masterTreasuryExists(pool))
-    ? "master_treasury"
-    : "retired";
-  const to = destination === "master_treasury" ? TREASURY : REDEEMED;
+  const { destination, to } = await dormancyDestination(pool);
 
   const out: DormancySweep[] = [];
   for (const b of input.budgets) {
@@ -1273,6 +1287,101 @@ export async function onCircleStatusChange(
     return note ? { treasuryNote: note } : {};
   }
   return {};
+}
+
+/** One balance a sweep would move: the circle, the token, what the circle holds of it now, and where the sweep sends it. */
+export interface DormancyForecast {
+  circleId: string;
+  tokenSlug: string;
+  heldMinor: number;
+  destination: DormancyDestination;
+}
+
+/**
+ * WHAT A SWEEP OF THIS CIRCLE WOULD MOVE, WITH NOTHING POSTED (28 Nov 2026).
+ *
+ * For the line a person reads BEFORE they press a retirement. It asks exactly
+ * what `sweepDormantCircle` asks, through the same functions and in the same
+ * order: is the account one a treasury can have, where does a sweep send a
+ * balance (`dormancyDestination`), which token is each budget line in, and
+ * what does the circle hold of it now (`treasuryHoldings`). It reads and
+ * returns. It writes nothing and posts nothing.
+ *
+ * A circle with two budget lines in one token is swept once: the sweep's
+ * second line finds nothing left. So a token is counted once here. A balance
+ * of zero is left out, because a sweep of nothing moves nothing.
+ */
+export async function dormancySweepForecast(
+  pool: Pool | PoolConnection,
+  input: {
+    circleId: string;
+    budgets: ReadonlyArray<{ id: string; unit: string }>;
+    tokenTypeFor: (unit: string) => string | null;
+  },
+): Promise<DormancyForecast[]> {
+  if (treasuryAccountProblem(input.circleId)) return [];
+  const { destination } = await dormancyDestination(pool);
+  const out: DormancyForecast[] = [];
+  const counted = new Set<string>();
+  for (const b of input.budgets) {
+    const tokenSlug = input.tokenTypeFor(b.unit);
+    if (!tokenSlug || counted.has(tokenSlug)) continue;
+    counted.add(tokenSlug);
+    const held = await treasuryHoldings(pool, input.circleId, tokenSlug);
+    if (held.balanceMinor > 0) out.push({ circleId: input.circleId, tokenSlug, heldMinor: held.balanceMinor, destination });
+  }
+  return out;
+}
+
+/**
+ * WHERE A SWEPT BALANCE GOES, IN WORDS, one phrase a destination. Keyed by the
+ * type the sweep itself computes (`dormancyDestination`), so a destination
+ * added there does not compile until it has its words here, and a line read
+ * before a press always names the place the sweep sends the balance.
+ */
+const SWEEP_GOES: Readonly<Record<DormancyDestination, string>> = {
+  master_treasury: "goes to the village treasury",
+  retired: "is retired, so those tokens no longer exist",
+};
+
+/**
+ * One forecast as a sentence, in the Ledger's voice: who holds how much of
+ * what, and where all of it goes. The amount is the balance the forecast read,
+ * in the token's own units.
+ */
+export function sweepForecastWords(f: Pick<DormancyForecast, "tokenSlug" | "heldMinor" | "destination"> & { name: string }): string {
+  return `${f.name} holds ${fromLedgerUnits(f.tokenSlug, f.heldMinor)} ${f.tokenSlug}, and all of it ${SWEEP_GOES[f.destination]}.`;
+}
+
+/**
+ * THE FORECAST FOR STATUS CHANGES A WRITER IS ABOUT TO MAKE: what
+ * `applyCircleStatusChanges` would sweep for the same moves, with nothing
+ * posted. The same test for a change (`from !== to`), the same branch (only a
+ * circle going dormant is swept), the same budget lines (`listBudgetsFor`,
+ * filtered to the circle) and the same token for each (`treasuryTokenFor`).
+ * A circle coming back from dormant is forecast to move nothing, which is what
+ * the hook does for it.
+ */
+export async function forecastCircleStatusChanges(
+  pool: Pool,
+  moves: readonly CircleStatusMove[],
+  listBudgetsFor: (pool: Pool) => Promise<ReadonlyArray<{ id: string; circleId: string; unit: string }>>,
+): Promise<Array<DormancyForecast & { name: string }>> {
+  const out: Array<DormancyForecast & { name: string }> = [];
+  const going = moves.filter((m) => m.from !== m.to && m.to === "dormant");
+  if (going.length === 0) return out;
+  const budgets = await listBudgetsFor(pool);
+  for (const m of going) {
+    const mine = budgets.filter((b) => b.circleId === m.id);
+    if (mine.length === 0) continue;
+    const forecast = await dormancySweepForecast(pool, {
+      circleId: m.id,
+      budgets: mine.map((b) => ({ id: b.id, unit: b.unit })),
+      tokenTypeFor: treasuryTokenFor,
+    });
+    for (const f of forecast) out.push({ ...f, name: m.name });
+  }
+  return out;
 }
 
 /** One status change a writer of `circles.status` made, as the hook needs it. */

@@ -99,6 +99,7 @@ subtlety in this system; see section 7.
 | A member spends | a stay night, a seat fee, a library escrow, a member-to-member send | See section 12 |
 | A member asks to redeem | `requestRedemption`, `server/lib/redemptionStore.ts` | Holds the asked amount in `sys:redemption-hold` when `redemption.holds_on_propose` is on, and holds nothing when it is off. A refusal, a withdrawal or an expiry returns a held amount by reversing the hold |
 | A redemption is confirmed | `settleRedemption`, `server/lib/redemptionStore.ts` | Retires the tokens to `sys:redeemed`, which only ever receives, taking them from the hold if one was taken and from the member otherwise |
+| A circle goes dormant | `sweepDormantCircle` in `server/lib/circleTreasury.ts` | Sweeps what the circle's treasury holds. Where it goes is decided in one function, `dormancyDestination`: the village treasury when a master treasury exists, else retired to `sys:redeemed`. `dormancySweepForecast` asks the same function and the same holdings and posts nothing; it is the line a person reads before pressing a retirement, so that line cannot name a place the sweep does not send to |
 | A member leaves | `sweepBalances` in `server/lib/exit.ts` | Moves whatever the village's exit shares do not keep to `exit.remainder_account`, which on the shipped dials is recognition alone, to `sys:exit-settlement`; see section 14 |
 | A claim confirms on Base | `settleVoiceClaim` | Reconciles a one-way bridge; see section 6 |
 
