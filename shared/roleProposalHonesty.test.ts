@@ -46,7 +46,8 @@ describe("the operations role", () => {
   });
 
   it("names the guide by a first name, and never by an email", () => {
-    expect(guideName([{ name: "Operations Steward", holders: [{ name: "Rye Ashby" }, { name: "ops@example.org" }] }])).toBe("Rye");
+    // The role, never the holder's name (the lead, 30 Nov 2026).
+    expect(guideName([{ name: "Operations Steward", holders: [{ name: "Rye Ashby" }, { name: "ops@example.org" }] }])).toBe("Operations Steward");
     expect(guideName([{ name: "Operations Steward", holders: [{ name: "ops@example.org" }] }])).toBe("Operations Steward");
     expect(guideName([])).toBe(OPS_FALLBACK);
   });
