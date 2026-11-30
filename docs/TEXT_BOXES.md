@@ -96,7 +96,10 @@ Measured from the code on 28 Nov 2026.
   recordings down (Admin, Integrations, any transcription choice but off), the voice button records and the server
   writes the words down: inside the application through `POST /api/open-proposals/voice-transcribe` as a clip (its link,
   its caps, and the applicant's "Write down my words automatically" switch), and for a signed-in person anywhere through
-  `POST /api/voice/dictate` (a person, never an agent's account; counts of its own). No browser speech engine runs
+  `POST /api/voice/dictate` (a person, never an agent's account, the connector or an agent token; counts of its own,
+  the village's dials `org.voice_dictation_per_hour`, `org.voice_dictation_per_person_day` and
+  `org.voice_dictation_per_day`, 20, 40 and 200 by default, where 0 turns members' server dictation off). Firefox, which
+  has no speech engine, gets the mic wherever the server writes words down. No browser speech engine runs
   during such a recording, so nothing competes for the microphone. The first such recording on a page says so: "This
   box records you. When you press stop, the village's server has an AI service write your words down, and the sound is
   not kept. Your words wait in the box until you send them." The browser's engine is asked only where the server

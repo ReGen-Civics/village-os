@@ -16,7 +16,8 @@ import os from "node:os";
 import path from "node:path";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { TRANSCRIBE_WORDS, VOICE_DICTATE_PATH, VOICE_DICTATE_PER_HOUR, VOICE_TRANSCRIBE_PATH } from "../../shared/voiceTranscribe";
+import { TRANSCRIBE_WORDS, VOICE_DICTATE_PATH, VOICE_DICTATE_PER_DAY, VOICE_DICTATE_PER_HOUR, VOICE_DICTATE_PER_PERSON_DAY, VOICE_TRANSCRIBE_PATH } from "../../shared/voiceTranscribe";
+import { VARIABLES } from "../../shared/gameVariables";
 import { SILENT_MAX_DB, loudestDb, transcribeTake, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 import { registerVoiceTranscribe } from "./openProposalVoiceTranscribe";
 import { TINY_WEBM_OPUS } from "../lib/voiceRecordingFixtures";
@@ -33,6 +34,7 @@ describe("the dictation door, over real HTTP", () => {
     answer: { ok: true, text: "We plant the beans at the new moon.", by: "local" } as TranscribeResult,
     logs: [] as string[],
     checkAgents: true,
+    caps: null as null | { perHour: number; perPersonDay: number; perDay: number },
   };
 
   beforeAll(async () => {
@@ -53,6 +55,7 @@ describe("the dictation door, over real HTTP", () => {
         return m ? { id: m[1] } : null;
       },
       isAgent: async (id) => state.agents.has(id),
+      dictateCaps: () => state.caps ?? { perHour: VOICE_DICTATE_PER_HOUR, perPersonDay: VOICE_DICTATE_PER_PERSON_DAY, perDay: VOICE_DICTATE_PER_DAY },
       clientIp: () => "203.0.113.9",
       ipBucket: (ip) => ip,
       enabled: () => state.on,
@@ -84,14 +87,15 @@ describe("the dictation door, over real HTTP", () => {
     state.calls.length = 0;
     state.answer = { ok: true, text: "We plant the beans at the new moon.", by: "local" };
     state.logs.length = 0;
+    state.caps = null;
   });
 
-  const send = async (who: string | null, at = VOICE_DICTATE_PATH, prefix = "") => {
+  const send = async (who: string | null, at = VOICE_DICTATE_PATH, prefix = "", extra: Record<string, string> = {}) => {
     const fd = new FormData();
     fd.append("seconds", "6");
     fd.append("lang", "en");
     fd.append("voice", new Blob([new Uint8Array(TINY_WEBM_OPUS)], { type: "audio/webm" }), "take.webm");
-    const res = await fetch(`${base}${prefix}${at}`, { method: "POST", body: fd, headers: who ? { Authorization: `Bearer member-${who}` } : {} }); // module-review-ok: a test calling its own local server
+    const res = await fetch(`${base}${prefix}${at}`, { method: "POST", body: fd, headers: { ...(who ? { Authorization: `Bearer member-${who}` } : {}), ...extra } }); // module-review-ok: a test calling its own local server
     return { status: res.status, body: (await res.json()) as any };
   };
   const on = async (who: string | null) =>
@@ -113,6 +117,31 @@ describe("the dictation door, over real HTTP", () => {
     expect(await on("7")).toBe(false);
     expect(await send("7")).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
     expect(state.calls).toEqual([]);
+  });
+
+  it("refuses the connector: a request marked as an agent's hand is refused though it carries a person's token", async () => {
+    expect(await send("41", VOICE_DICTATE_PATH, "", { "x-village-connector": "1" })).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
+    const on = await fetch(`${base}${VOICE_DICTATE_PATH}`, { headers: { Authorization: "Bearer member-41", "x-village-connector": "1" } }).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+    expect(on.on).toBe(false);
+    expect(state.calls).toEqual([]);
+  });
+
+  it("counts by the village's dials, and a dial at 0 turns the door off (caps fail closed)", async () => {
+    state.caps = { perHour: 2, perPersonDay: 40, perDay: 200 };
+    expect((await send("41")).status).toBe(200);
+    expect((await send("41")).status).toBe(200);
+    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
+    state.caps = { perHour: 20, perPersonDay: 40, perDay: 0 };
+    expect(await on("42")).toBe(false);
+    expect(await send("42")).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, on: false } });
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("the dials' defaults are the shared defaults", () => {
+    const dial = (key: string) => Number(VARIABLES.find((v) => v.key === key)?.default);
+    expect(dial("org.voice_dictation_per_hour")).toBe(VOICE_DICTATE_PER_HOUR);
+    expect(dial("org.voice_dictation_per_person_day")).toBe(VOICE_DICTATE_PER_PERSON_DAY);
+    expect(dial("org.voice_dictation_per_day")).toBe(VOICE_DICTATE_PER_DAY);
   });
 
   it("fails closed: with no way to tell a person from an agent, nobody is let in", async () => {

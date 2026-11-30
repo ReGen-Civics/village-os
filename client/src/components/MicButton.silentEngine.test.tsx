@@ -238,6 +238,31 @@ describe("the server first, wherever the village writes words down", () => {
     expect(gets).toContainEqual(["/api/voice/dictate", "Bearer member-token"]);
   });
 
+  it("Firefox (no speech engine at all): the mic appears where the server writes words down, and records for it", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
+    window.localStorage.setItem("village-auth-token", "member-token");
+    const { MicButton } = await load();
+    const heard: string[] = [];
+    render(<MicButton onText={(t) => heard.push(t)} />);
+    // Drawn once the server has said it writes words down.
+    const btn = await screen.findByRole("button", { name: "Speak instead of typing" });
+    await act(async () => fireEvent.click(btn));
+    const stop = await screen.findByRole("button", { name: "Stop voice input" });
+    await act(async () => fireEvent.click(stop));
+    await waitFor(() => expect(heard).toEqual(["first words"]));
+    expect(posts.map((p) => p.url)).toEqual(["/api/voice/dictate"]);
+  });
+
+  it("Firefox where the server does not write words down: no mic is drawn", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
+    window.localStorage.setItem("village-auth-token", "member-token");
+    replies.get = () => new Response(JSON.stringify({ on: false }), { status: 200 });
+    const { MicButton } = await load();
+    const { container } = render(<MicButton onText={() => {}} />);
+    await act(async () => {});
+    expect(container.innerHTML).toBe("");
+  });
+
   it("says no sound was heard, in plain words, where the server found the take silent", async () => {
     const { MicButton, DictationDoorContext } = await load();
     replies.post = () => new Response(JSON.stringify({ text: "", note: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again." }), { status: 200 });

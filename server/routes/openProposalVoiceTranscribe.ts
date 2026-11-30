@@ -65,6 +65,7 @@ import {
 } from "../../shared/voiceTranscribe";
 import { uploadWindowMs } from "../../shared/applyLimits";
 import { liftRequestTimeout } from "../lib/uploadWindow";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { errorCodeOf, transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -90,6 +91,11 @@ export interface VoiceTranscribeDeps {
   countHits?: (key: string, windowMs: number) => Promise<number | null>;
   /** Where each refusal's one line goes; absent, the server log's warnings. */
   log?: (line: string) => void;
+  /**
+   * The member door's counts now: an hour and a day per person, and the village's day (gameVariables
+   * org.voice_dictation_*). Absent, the shared defaults. 0 means zero: the door says it is off.
+   */
+  dictateCaps?: () => { perHour: number; perPersonDay: number; perDay: number };
   /** Whether an account is an agent's (users.is_agent). Absent, the dictation door refuses everybody: it fails closed. */
   isAgent?: (userId: string) => Promise<boolean>;
 }
@@ -158,10 +164,23 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   };
 
   /**
-   * A signed-in person, never an agent's account (shared/voiceTranscribe.ts VOICE_DICTATE_PATH). Asked before the take
+   * A signed-in person, never an agent's account and never the connector or an agent token (shared/voiceTranscribe.ts
+   * VOICE_DICTATE_PATH). Asked before the take
    * is read, so nobody else can stream a file here. Fails closed: no way to tell a person from an agent, no door.
    */
+  const dictateCaps = () => {
+    const raw = deps.dictateCaps ? deps.dictateCaps() : { perHour: VOICE_DICTATE_PER_HOUR, perPersonDay: VOICE_DICTATE_PER_PERSON_DAY, perDay: VOICE_DICTATE_PER_DAY };
+    // A count that cannot be read is zero, never unlimited.
+    const whole = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+    return { perHour: whole(raw.perHour), perPersonDay: whole(raw.perPersonDay), perDay: whole(raw.perDay) };
+  };
+  const dictateOpen = () => {
+    const c = dictateCaps();
+    return c.perHour > 0 && c.perPersonDay > 0 && c.perDay > 0;
+  };
   const personOf = async (req: Request): Promise<string | null> => {
+    // The connector (x-village-connector) or an agent token is an agent's hand, whatever account it acts for.
+    if (cameThroughAnAgent(req)) return null;
     const me = deps.authedUser ? await deps.authedUser(req).catch(() => null) : null;
     if (me?.id === undefined || me?.id === null) return null;
     const uid = String(me.id);
@@ -172,6 +191,8 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   const personOnly = async (req: Request, res: Response, next: NextFunction) => {
     res.setHeader("Cache-Control", "no-store");
     if (!(await personOf(req))) return void res.status(401).json({ error: TRANSCRIBE_WORDS.signIn });
+    // Turned off for members (a count of 0): said before the take is read.
+    if (!dictateOpen()) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
     next();
   };
 
@@ -200,9 +221,9 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         // A member's dictation in any box has its own counts, so it never uses up an applicant's clips or takes.
         const caps: Array<[string, number, number, 429 | 503, CapName]> = mode === "person"
           ? [
-              [`voice-dictate:${who}`, VOICE_DICTATE_PER_HOUR, HOUR_MS, 429, "person-hour"],
-              [`voice-dictate:daily-${who}`, VOICE_DICTATE_PER_PERSON_DAY, 24 * HOUR_MS, 429, "person-day"],
-              ["voice-dictate:day", VOICE_DICTATE_PER_DAY, 24 * HOUR_MS, 503, "village-day"],
+              [`voice-dictate:${who}`, dictateCaps().perHour, HOUR_MS, 429, "person-hour"],
+              [`voice-dictate:daily-${who}`, dictateCaps().perPersonDay, 24 * HOUR_MS, 429, "person-day"],
+              ["voice-dictate:day", dictateCaps().perDay, 24 * HOUR_MS, 503, "village-day"],
             ]
           : clip
           ? [
@@ -261,7 +282,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   // application's door; a person, never an agent's account; counts of its own.
   app.get(VOICE_DICTATE_PATH, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ on: (await isOn()) && !!(await personOf(req)) });
+    res.json({ on: dictateOpen() && (await isOn()) && !!(await personOf(req)) });
   });
   app.post(VOICE_DICTATE_PATH, personOnly, receive, writeDown("person"));
 }

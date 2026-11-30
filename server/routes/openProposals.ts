@@ -503,7 +503,7 @@ export function register(app: Express, deps: Deps): void {
   // "Draft my answers from what I said" (Rye, 14 Nov 2026): the same door, roles and season goals as the form.
   registerVoiceDraft(app, { door, offered, seasonGoals: async () => target((await settings()).term)?.goals.map((g) => g.text) ?? [], limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), authedUser, clientIp, ipBucket, villageName: projectName });
   // "Write down my words" (the lead, 17 Nov 2026): one take to the village's transcription service, behind the same door and caps of its own.
-  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), countHits: (key, windowMs) => countInWindow(getPool(), key, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), isAgent: (id) => isAgentAccount(getPool(), id), ...(deps.voiceTranscribe ?? {}) });
+  registerVoiceTranscribe(app, { door, limitState: (key, max, windowMs) => limitState(getPool(), key, max, windowMs), countHits: (key, windowMs) => countInWindow(getPool(), key, windowMs), authedUser, clientIp, ipBucket, providers: () => providersNow(getPool()), incoming: incomingDir(deps.proposalFileDir), isAgent: (id) => isAgentAccount(getPool(), id), dictateCaps: () => ({ perHour: numberVar("org.voice_dictation_per_hour"), perPersonDay: numberVar("org.voice_dictation_per_person_day"), perDay: numberVar("org.voice_dictation_per_day") }), ...(deps.voiceTranscribe ?? {}) });
 
   app.get("/api/open-proposals/form", async (req, res) => {
     const d = await door(req.query.link);
