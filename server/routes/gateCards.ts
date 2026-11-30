@@ -99,14 +99,16 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const totals = seesVoteTotals(onTeam);
-    const [tallies, mine, comments] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool)]);
+    const [tallies, mine, comments, steps] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool)]);
     const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
     const cards: Record<string, CardVotes> = {};
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
       const t = tallies.get(ref);
       cards[ref] = { rank: ranks.get(ref) ?? 0, mine: voteChoice(mine.get(ref)), comments: comments.get(ref) ?? 0, ...(totals && t ? { up: t.up, down: t.down } : {}) };
     }
-    const body: GateCardsRead = { totals, cards };
+    const lastStep: Record<string, string> = {};
+    for (const [ref, at] of Array.from(steps)) lastStep[ref] = at.toISOString();
+    const body: GateCardsRead = { totals, cards, lastStep };
     res.set("Cache-Control", "private, no-store").json(body);
   });
 
@@ -166,7 +168,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     if (!w) return;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(404).json(NOT_HERE);
-    if (!(await repo.removeOwnComment(deps.getPool(), { ref: w.ref, id, userId: w.userId }))) return res.status(404).json(NOT_HERE);
+    if (!(await repo.removeOwnComment(deps.getPool(), { ref: w.ref, id, userId: w.userId, at: now() }))) return res.status(404).json(NOT_HERE);
     res.json({ success: true });
   });
 }

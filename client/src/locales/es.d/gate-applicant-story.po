@@ -1,0 +1,529 @@
+# Spanish for one applicant's story on the Gate's card (the lead, 30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "the first reply"
+msgstr "la primera respuesta"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} answered the terms."
+msgstr "{name} respondió a los términos."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, loading"
+msgid "Loading…"
+msgstr "Cargando…"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} gave {count} references."
+msgstr "{name} dio {count} referencias."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "references"
+msgstr "referencias"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Every conversation is written up."
+msgstr "Todas las conversaciones están escritas."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a person the record does not name"
+msgid "Someone"
+msgstr "Alguien"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} commented on the card."
+msgstr "{by} comentó en la tarjeta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, go to the decision, one press"
+msgid "Decide"
+msgstr "Decidir"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} answered our review: not invited."
+msgstr "{by} respondió a nuestra revisión: sin invitación."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, who the application waits on, today"
+msgid "It waits on {waitingOn}, since today ({since})."
+msgstr "Espera a {waitingOn}, desde hoy ({since})."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} consented."
+msgstr "{by} dio su consentimiento."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} voted up."
+msgstr "{by} votó a favor."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} applied."
+msgstr "{name} presentó su solicitud."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} sent the proposal to the circle."
+msgstr "{by} envió la propuesta al círculo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "closed"
+msgstr "cierre"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "a conversation to book"
+msgstr "una conversación para reservar"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} made {name}'s invitation."
+msgstr "{by} hizo la invitación de {name}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "the circle is asked"
+msgstr "se consulta al círculo"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, who the application waits on and for how long"
+msgid "It waits on you, {days} days since the last step ({since})."
+msgstr "Espera por usted, {days} días desde el último paso ({since})."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "confirm your address"
+msgstr "confirme su dirección"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "ready to send it on"
+msgstr "lista para enviarla"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} refined their proposal."
+msgstr "{name} afinó su propuesta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} offered changed terms (version {n})."
+msgstr "{by} ofreció términos cambiados (versión {n})."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "changed terms"
+msgstr "términos cambiados"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} withdrew."
+msgstr "{name} retiró su solicitud."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "you applied again"
+msgstr "volvió a postular"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Conversation {n} is booked for {when}."
+msgstr "La conversación {n} está reservada para {when}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} added a conversation note."
+msgstr "{by} agregó una nota de conversación."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "accepted"
+msgstr "aceptación"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate card, open the applicant's whole story"
+msgid "Story"
+msgstr "Historia"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, did not load"
+msgid "The story did not load."
+msgstr "La historia no cargó."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "not invited"
+msgstr "sin invitación"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, who the application waits on and for how long"
+msgid "It waits on {waitingOn}, {days} days since the last step ({since})."
+msgstr "Espera a {waitingOn}, {days} días desde el último paso ({since})."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} gave their references."
+msgstr "{name} dio sus referencias."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} sent the proposal to the circle."
+msgstr "{name} envió la propuesta al círculo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "a kind no"
+msgstr "un no amable"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "the next step"
+msgstr "el siguiente paso"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Closed after its days ran out with no decision."
+msgstr "Cerrada al terminarse sus días sin decisión."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The circle was asked to consent."
+msgstr "Se pidió el consentimiento del círculo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a letter waiting in the outbox"
+msgid "Letter to {name} ({kind}): waiting to be sent."
+msgstr "Carta para {name} ({kind}): esperando para salir."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} invited {name} to the conversations."
+msgstr "{by} invitó a {name} a las conversaciones."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, who the application waits on, today"
+msgid "It waits on you, since today ({since})."
+msgstr "Espera por usted, desde hoy ({since})."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} chose to start now."
+msgstr "{by} eligió empezar ahora."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} used the invitation and made an account."
+msgstr "{name} usó la invitación y creó una cuenta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} sent the first reply."
+msgstr "{by} envió la primera respuesta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} wrote up conversation {n}."
+msgstr "{by} escribió la conversación {n}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a letter that did not go"
+msgid "Letter to {name} ({kind}): not sent."
+msgstr "Carta para {name} ({kind}): no enviada."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} accepted {name}."
+msgstr "{by} aceptó a {name}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Conversation {n} opened, with {role}."
+msgstr "Se abrió la conversación {n}, con {role}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "where your application is"
+msgstr "dónde está su solicitud"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Conversation {n} opened."
+msgstr "Se abrió la conversación {n}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} stepped out of this review."
+msgstr "{by} se apartó de esta revisión."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "an invitation to talk"
+msgstr "una invitación a conversar"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} asked for references."
+msgstr "{by} pidió referencias."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} confirmed their address."
+msgstr "{name} confirmó su dirección."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, not for this reader"
+msgid "This story is for the people who see the cards."
+msgstr "Esta historia es para quienes ven las tarjetas."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} added a note to conversation {n}."
+msgstr "{by} agregó una nota a la conversación {n}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} was accepted."
+msgstr "Se aceptó a {name}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} answered the shortlist: not shortlisted."
+msgstr "{by} respondió a la preselección: fuera de la preselección."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "a letter"
+msgstr "una carta"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} followed up a reference."
+msgstr "{by} dio seguimiento a una referencia."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The review's notes and scorecards were cleared, as the village keeps them only so long."
+msgstr "Las notas y fichas de la revisión se borraron, porque la aldea solo las guarda un tiempo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a letter that did not go"
+msgid "Letter to {name} ({kind}): not sent, because email is not connected."
+msgstr "Carta para {name} ({kind}): no enviada, porque el correo no está conectado."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} shortlisted {name}."
+msgstr "{by} preseleccionó a {name}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, a letter the post office took"
+msgid "Letter to {name} ({kind}): sent."
+msgstr "Carta para {name} ({kind}): enviada."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} voted down."
+msgstr "{by} votó en contra."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The application was withdrawn."
+msgstr "La solicitud fue retirada."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} declined the application."
+msgstr "{by} declinó la solicitud."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The application was declined."
+msgstr "La solicitud fue declinada."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "Conversation {n} was skipped: everyone who holds its role stepped out."
+msgstr "Se omitió la conversación {n}: todas las personas de su rol se apartaron."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, open the application, one press"
+msgid "Open the application"
+msgstr "Abrir la solicitud"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "a reminder to book"
+msgstr "un recordatorio para reservar"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} objected."
+msgstr "{by} objetó."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} booked conversation {n} for {when}."
+msgstr "{name} reservó la conversación {n} para {when}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} set conversation {n} for {when}."
+msgstr "{by} fijó la conversación {n} para {when}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} made {name}'s invitation again."
+msgstr "{by} hizo de nuevo la invitación de {name}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the applicant when their name is not known or was taken off"
+msgid "the applicant"
+msgstr "la persona solicitante"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} took a reference to follow up."
+msgstr "{by} tomó una referencia para darle seguimiento."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} put the application to the village vote."
+msgstr "{by} llevó la solicitud a la votación de la aldea."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the member's own application"
+msgid "{name}, now a member, applied for roles."
+msgstr "{name}, ya miembro, solicitó roles."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the open proposal the member arrived by"
+msgid "{name} came in through an open proposal, where this story began."
+msgstr "{name} llegó por una propuesta abierta, donde empezó esta historia."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, opens the same person's other application"
+msgid "Open it"
+msgstr "Abrirla"
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} changed their vote to down."
+msgstr "{by} cambió su voto a negativo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} changed their vote to up."
+msgstr "{by} cambió su voto a positivo."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} took their vote off."
+msgstr "{by} retiró su voto."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} removed a comment from the card."
+msgstr "{by} quitó un comentario de la tarjeta."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} removed a conversation note."
+msgstr "{by} quitó una nota de conversación."

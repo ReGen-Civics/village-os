@@ -34,9 +34,11 @@ export const TIMELINE_EVENTS = [
   "not_shortlisted",
   "references_asked",
   "references_given",
+  "reference_claimed",
   "reference_followed_up",
   "refined",
   "sent_to_circle",
+  "put_to_vote",
   "consent_asked",
   "consented",
   "objected",
@@ -44,15 +46,22 @@ export const TIMELINE_EVENTS = [
   "terms_answered",
   "start_now",
   "adopted",
+  "seat_began",
   "declined",
   "withdrawn",
   "closed_quietly",
   "invitation_made",
   "invitation_used",
   "invitation_remade",
+  "applied_as_member",
+  "came_by_proposal",
   "letter",
   "voted",
+  "vote_changed",
+  "vote_withdrawn",
   "commented",
+  "comment_removed",
+  "note_removed",
   "cleared",
 ] as const;
 export type TimelineEvent = (typeof TIMELINE_EVENTS)[number];
@@ -87,6 +96,8 @@ export interface TimelineEntry {
   letterWhy?: LetterAnswer["why"];
   /** The stage a stage letter belongs to (`references`, `final_interview`, `agreement`). */
   stage?: string;
+  /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
+  other?: string;
 }
 
 export interface ApplicantTimeline {

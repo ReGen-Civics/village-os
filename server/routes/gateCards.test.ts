@@ -332,9 +332,124 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect(other.some((e) => e.event === "voted")).toBe(false);
   });
 
+  it("a member's application tells its story too: who offered terms, the reply, and who put it to the village's vote", async () => {
+    const sa = "sa-gcstory0000000001";
+    const counterOffer = {
+      revisions: [{ at: "2026-11-02T10:00:00.000Z", byId: FOUNDER.id, by: "Fern Oak", changes: [{ key: "term", from: "a season", to: "two seasons" }] }],
+      replies: { term: { choice: "accept", note: "", rev: 1, at: "2026-11-03T10:00:00.000Z" } },
+    };
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at, answers) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'voting', '2026-11-01 10:00:00', ?)",
+      [sa, OUTSIDER.id, OUTSIDER.id, JSON.stringify({ counterOffer })],
+    );
+    await q("INSERT INTO application_steps (application_ref, kind, subject, stamped_at, actor_user_id) VALUES (?, 'to_village', '', '2026-11-04 10:00:00.000', ?)", [sa, FOUNDER.id]);
+    const r = await timeline(sa, FOUNDER.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const entries = r.body.timeline.entries as any[];
+    expect(entries.map((e) => e.event)).toEqual(["submitted", "terms_offered", "terms_answered", "put_to_vote"]);
+    expect(entries[0]).toMatchObject({ actor: "applicant" });
+    expect(entries[1]).toMatchObject({ actor: "person", by: "Fern", n: 1 });
+    expect(entries[3]).toMatchObject({ actor: "person", by: "Fern" });
+  });
+
+  it("ONE PERSON, BOTH DOORS (U9): the open proposal's story leads to the member's own application, and back, by the invitation they used", async () => {
+    const id = await confirmed("gc-both-doors@example.test", "Bea Doors");
+    const sa = "sa-gcbothdoors00000001";
+    await q("INSERT INTO member_invites (id, token_hash, inviter_user_id, created_at, used_at, used_by_user_id) VALUES (?, REPEAT('a', 64), ?, '2026-11-05 10:00:00', '2026-11-06 10:00:00', ?)", [`inv-open-${id}`, FOUNDER.id, MOD.id]);
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'awaiting-holder', '2026-11-08 10:00:00')",
+      [sa, MOD.id, MOD.id],
+    );
+    const open = (await timeline(id, FOUNDER.id)).body.timeline.entries as any[];
+    expect(open.find((e) => e.event === "applied_as_member")).toMatchObject({ other: sa, actor: "applicant" });
+    const member = (await timeline(sa, FOUNDER.id)).body.timeline.entries as any[];
+    expect(member.map((e) => e.event)).toEqual(["came_by_proposal", "submitted"]);
+    expect(member.find((e) => e.event === "came_by_proposal")).toMatchObject({ other: id, at: "2026-11-06T10:00:00.000Z" });
+    // Somebody who came by no proposal has no such line.
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at) VALUES ('sa-gcnoproposal000001', ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'awaiting-holder', '2026-11-08 10:00:00')",
+      [OUTSIDER.id, OUTSIDER.id],
+    );
+    const other = (await timeline("sa-gcnoproposal000001", FOUNDER.id)).body.timeline.entries as any[];
+    expect(other.some((e) => e.event === "came_by_proposal")).toBe(false);
+  });
+
+  it("U8: a seat adopted with a later start stands in the story on the day it began; a seating renewed from before does not", async () => {
+    const sa = "sa-gcseatbegan0000001";
+    await q(
+      "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at, decided_at, adopted_ref) VALUES (?, ?, ?, '[]', '{}', REPEAT('0', 64), '2029-01-01 00:00:00', 'adopted', '2026-11-10 10:00:00', '2026-11-12 10:00:00', ?)",
+      [sa, OUTSIDER.id, OUTSIDER.id, FOUNDER.id],
+    );
+    await q("INSERT INTO org_role_assignments (id, org_role_id, user_id, holder_key, started_at, application_id) VALUES ('ora-gc-began', ?, ?, ?, '2026-12-01 00:00:00', ?)", [gate, OUTSIDER.id, `${OUTSIDER.id}:began`, sa]);
+    await q("INSERT INTO org_role_assignments (id, org_role_id, user_id, holder_key, started_at, application_id) VALUES ('ora-gc-renewed', ?, ?, ?, '2026-01-01 00:00:00', ?)", [gate, OUTSIDER.id, `${OUTSIDER.id}:renewed`, sa]);
+    const entries = (await timeline(sa, FOUNDER.id)).body.timeline.entries as any[];
+    expect(entries.map((e) => e.event)).toEqual(["submitted", "adopted", "seat_began"]);
+    expect(entries[2]).toMatchObject({ at: "2026-12-01T00:00:00.000Z", role: "Lead Steward", actor: "applicant" });
+  });
+
+  it("U12: the cards read carries when each application last took a step, for the waiting filter, and nothing of the step", async () => {
+    const id = await confirmed("gc-last-step@example.test");
+    const steps = await q("SELECT MAX(stamped_at) AS at FROM application_steps WHERE application_ref = ?", [id]);
+    const read = await cards(MOD.id);
+    expect(read.status).toBe(200);
+    expect(read.body.lastStep[id]).toBe(new Date(steps[0].at).toISOString());
+    expect(Object.values(read.body.lastStep).every((v) => typeof v === "string")).toBe(true);
+  });
+
   it("refuses a card that is not there", async () => {
     expect((await vote("op-00000000000000000000", "up", FOUNDER.id)).status).toBe(404);
     expect((await vote("not-a-ref", "up", FOUNDER.id)).status).toBe(404);
+  });
+
+  it("U3: the story keeps each change to a vote (cast, changed, taken off) for the team, and a pressed-again vote adds nothing", async () => {
+    const id = await confirmed("gc-vote-history@example.test");
+    await vote(id, "up", MOD.id);
+    await vote(id, "up", MOD.id);
+    await vote(id, "down", MOD.id);
+    await vote(id, "none", MOD.id);
+    await vote(id, "none", MOD.id);
+    expect(await q("SELECT action, vote FROM gate_card_vote_history WHERE application_ref = ? ORDER BY id", [id])).toEqual([
+      { action: "cast", vote: 1 },
+      { action: "changed", vote: -1 },
+      { action: "withdrawn", vote: null },
+    ]);
+    const team = ((await timeline(id, FOUNDER.id)).body.timeline.entries as any[]).filter((e) => /vot/.test(e.event));
+    expect(team.map((e) => [e.event, e.by, e.vote ?? null])).toEqual([
+      ["voted", "Mara", "up"],
+      ["vote_changed", "Mara", "down"],
+      ["vote_withdrawn", "Mara", null],
+    ]);
+    // Another card reader still sees no vote at all.
+    const other = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(other.some((e) => /vot/.test(e.event))).toBe(false);
+  });
+
+  it("U4: a removed comment says who removed it and when, never its words", async () => {
+    const id = await confirmed("gc-removed@example.test");
+    const made = await comment(id, "Words that go.", MOD.id);
+    expect(made.status).toBe(200);
+    const cid = made.body.comment?.id ?? made.body.id;
+    expect((await call("DELETE", `/api/admin/gate-cards/${id}/comments/${cid}`, undefined, MOD.id)).status).toBe(200);
+    expect(await q("SELECT kind, removed_by FROM application_removals WHERE application_ref = ?", [id])).toEqual([{ kind: "comment", removed_by: MOD.id }]);
+    const entries = (await timeline(id, MOD.id)).body.timeline.entries as any[];
+    expect(entries.find((e) => e.event === "comment_removed")).toMatchObject({ by: "Mara", actor: "person" });
+    expect(JSON.stringify(entries)).not.toContain("Words that go");
+  });
+
+  it("U3 and U4: the vote history and the removals go with the application's review, and with a member who is erased", async () => {
+    const id = await confirmed("gc-history-gone@example.test");
+    await vote(id, "up", MOD.id);
+    await vote(id, "up", FOUNDER.id);
+    const c = await comment(id, "To remove.", MOD.id);
+    await call("DELETE", `/api/admin/gate-cards/${id}/comments/${c.body.comment?.id ?? c.body.id}`, undefined, MOD.id);
+    const f = await comment(id, "Also to remove.", FOUNDER.id);
+    await call("DELETE", `/api/admin/gate-cards/${id}/comments/${f.body.comment?.id ?? f.body.id}`, undefined, FOUNDER.id);
+    await forgetMemberReview(pool, MOD.id, new Date());
+    expect(await q("SELECT user_id FROM gate_card_vote_history WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT removed_by FROM application_removals WHERE application_ref = ?", [id])).toEqual([{ removed_by: FOUNDER.id }]);
+    await clearReviewOf(pool, [id], new Date());
+    expect(await q("SELECT id FROM gate_card_vote_history WHERE application_ref = ?", [id])).toEqual([]);
+    expect(await q("SELECT id FROM application_removals WHERE application_ref = ?", [id])).toEqual([]);
   });
 
   it("votes and comments go with the application's review, and with a member who is erased", async () => {
