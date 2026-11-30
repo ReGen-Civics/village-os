@@ -53,6 +53,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **Scarlet can tell you about the applications you may open,** and help you work through them: how many, how many at each step, and each one's details, exactly as the Gate shows them to you. She never hears an applicant's voice or reads any score, rank or vote, and she does not judge or rank anyone. The connector's inbox now refuses every queue the connector could not read directly.
 - **A stop that holds for an agent account.** On the agent's card in the Nest, a stop takes a reason and one confirm; a stopped agent gets no key and cannot sign in, and everything Sign out everywhere ends ends with it. Only Lift the stop lifts it.
 - **An agent's approved write waits for its holder's yes in the app.** When an agent says a person approved a write, the write waits in that person's Your work until they press yes; a yes is good for an hour. The full-access panel and the approved-writes list say per row whether a person confirmed it in the app.
+- **Mail an agent sends through the connector says so at its foot,** in the recipient's language when it is known (English with Spanish beneath when it is not). A scheduled letter keeps the line, and a retry sends exactly what was first written.
 
 ### What you must do
 
@@ -60,7 +61,7 @@ Nothing.
 
 ### Does it touch your data
 
-Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). `0448_agent_stop.sql` adds three nullable columns to `users` (`agent_stopped_at`, `agent_stopped_by`, `agent_stop_reason`). `0449_agent_write_confirmations.sql` adds one table (`agent_write_confirmations`). Going back to 1.4.25 is safe: the older release does not read them.
+Yes, by adding only. `0447_gate_card_votes_and_comments.sql` adds two tables (`gate_card_votes`, `gate_card_comments`). `0448_agent_stop.sql` adds three nullable columns to `users` (`agent_stopped_at`, `agent_stopped_by`, `agent_stop_reason`). `0449_agent_write_confirmations.sql` adds one table (`agent_write_confirmations`). `0450_letter_agent_mark.sql` adds one nullable column to `comms_letters` (`agent_holder`). Going back to 1.4.25 is safe: the older release does not read them.
 
 ---
 
