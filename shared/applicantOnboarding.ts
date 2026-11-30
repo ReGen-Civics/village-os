@@ -65,6 +65,29 @@ export function shortlistOf(steps: ReadonlyArray<{ kind: string; detail?: unknow
   return parseShortlistAnswer(d?.answer);
 }
 
+/**
+ * A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026: "applicants should only be exposed a booking link when
+ * they are shortlisted"). An applicant who was not shortlisted had booked a call through a link a letter carried, because
+ * the first conversation opens as they confirm and its link rode on the first letters and the status page.
+ *
+ * Every link that reaches an open proposal's applicant is read through `stepBookingOf` (server/lib/applicationReview.ts),
+ * and this is the one rule it asks. True only when a person has said yes:
+ *   - the default track: the shortlist's answer is yes;
+ *   - the review-first track, where the invitation opens the first conversation as part of our review and the shortlist
+ *     answers after it: the invitation stands in the shortlist's place (`review` answered `invited`).
+ * Never after a no (not shortlisted, not invited) and never once the proposal is decided. PURE.
+ */
+export function mayBookOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): boolean {
+  if (steps.some((s) => s.kind === "decided")) return false;
+  const shortlist = shortlistOf(steps);
+  if (shortlist === "no") return false;
+  if (shortlist === "yes") return true;
+  const confirmed = steps.find((s) => s.kind === "confirmed")?.detail as { reviewFirst?: unknown } | null | undefined;
+  if (confirmed?.reviewFirst !== true) return false;
+  const review = (steps.find((s) => s.kind === "review")?.detail as { answer?: unknown } | null | undefined)?.answer;
+  return review === "invited";
+}
+
 // ── The references ──────────────────────────────────────────────────────────
 
 export const ONBOARDING_REFERENCES_MAX = APPLY_COUNTS.statusReferences;

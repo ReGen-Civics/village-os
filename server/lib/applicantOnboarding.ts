@@ -70,7 +70,7 @@ import { asksFor } from "../repos/roleProposals";
 import { inTransaction } from "../repos/liveSessions";
 import { readApplication as readSeatApplication } from "../repos/seatApplications";
 import { applicationHref } from "../../shared/seatApplications";
-import { finalCallHolders, isApplicant, openAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
+import { finalCallHolders, isApplicant, openAfterShortlist, tellBookingAfterShortlist, openConsentRound, scorecardHref, scorecardsFor, statusOf, tellInterviewers, type ReviewDeps, type ScorecardView } from "./applicationReview";
 import { BOOKED_WORDS, readBookedAt } from "../../shared/callBooked";
 import { civilDateKey } from "../../shared/lunar";
 import { wordsIn } from "../../shared/applicantWords";
@@ -194,7 +194,9 @@ export async function answerShortlist(deps: ReviewDeps, ref: string, viewerId: s
   // that stage's next-step letter goes, once.
   if (answer === "yes") {
     await openAfterShortlist(deps, ref);
-    await deps.tellApplicant?.stage?.(ref);
+    const staged = await deps.tellApplicant?.stage?.(ref);
+    // The default track's first conversation has waited, open, for this yes; its link goes now (`mayBookOf`).
+    if (!staged && reviewStageOf(steps) === null) await tellBookingAfterShortlist(deps, ref).catch((e) => console.warn("[onboarding] the booking letter did not go for %s", ref, e));
   }
   return { ok: true, answer };
 }
