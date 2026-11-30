@@ -232,6 +232,14 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     // An admin who holds no seat sees the same total; nothing waits on them.
     expect((await vitals(P.admin.token))["gate.applicants"]).toMatchObject({ state: "known", fact: { count: 5 } });
     expect((await vitals(P.admin.token))["gate.yourMove"]).toMatchObject({ state: "known", fact: { waits: false } });
+    // What needs you lists the desk for them to read, and says none of it waits on them (QA #7): the words follow.
+    const adminInbox = (await ok("admin inbox", call("GET", "/api/admin/review/inbox", undefined, P.admin.token))).json.counts;
+    expect(adminInbox.applications).toBeGreaterThan(0);
+    expect(adminInbox.applicationsYours).toBe(0);
+    for (const who of ["founder", "host"] as const) {
+      const c = (await call("GET", "/api/admin/review/inbox", undefined, P[who].token)).json.counts;
+      expect(c.applicationsYours, who).toBe((await vitals(P[who].token))["gate.yourMove"].fact.count);
+    }
     // A plain member and an agent account get no count of applicants at all.
     expect((await vitals(P.member.token))["gate.applicants"].state).toBe("refused");
     expect((await vitals(P.agent.token))["gate.applicants"].state).toBe("refused");

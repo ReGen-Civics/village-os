@@ -21,7 +21,7 @@ type Answer = { status?: number; body: unknown };
 const AT = "2026-11-30T14:05:00.000Z";
 
 const HAPPY: VitalAnswers = {
-  "fire.needs": { state: "known", fact: { decisions: 2, applications: 4, blocked: 0, unknown: [], waiting: 6 } },
+  "fire.needs": { state: "known", fact: { decisions: 2, applications: 4, applicationsYours: 4, blocked: 0, unknown: [], waiting: 6 } },
   "fire.waiting": { state: "known", fact: { count: 0, atLeast: false } },
   "hall.waiting": { state: "known", fact: { count: 2, atLeast: false } },
   "gate.applicants": { state: "known", fact: { count: 7, atLeast: false } },
