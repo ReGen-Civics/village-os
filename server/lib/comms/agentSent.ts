@@ -6,8 +6,12 @@
  * inside the mark carries the small print at its foot (`withAgentSmallPrint`, the one mail door,
  * server/lib/comms/postOffice.ts), in English and, where the compiled catalog has it, in Spanish.
  *
- * What it cannot reach: a letter an agent SCHEDULED is posted later by the post office's job, outside the request, so
- * it goes without the line; and a retry re-sends a stored email exactly as it was first written.
+ * A letter an agent SCHEDULES keeps its holder's name on the letter (`comms_letters.agent_holder`), and the job that
+ * posts it later posts inside the same mark (`withAgentMark`). A retry re-queues the stored email exactly as it was first
+ * written, so an agent's carries the line it was stored with and a person's never gains one.
+ *
+ * THE LANGUAGE (the coordinator, 30 Nov 2026): the recipient's own, when the village knows it (their saved language, or
+ * the address book's); otherwise English with the Spanish beneath.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { NextFunction, Request, Response } from "express";
@@ -17,6 +21,10 @@ import { fullAccessEmailSend } from "../../../shared/agentFullAccess";
 import { cameThroughAnAgent } from "../adminUncapped";
 import { messageSay, speakerFor } from "../catalogSpeech";
 import { escapeHtml } from "./mailer";
+import type { Pool, RowDataPacket } from "mysql2/promise";
+import { emailKeyOf } from "../../../shared/comms/address";
+import { mailLanguage, savedLanguage, type MailLanguage } from "../../../shared/mailLanguage";
+import { contactByEmailKey } from "../../repos/commsContacts";
 
 const mark = new AsyncLocalStorage<{ holder: string }>();
 
@@ -34,23 +42,69 @@ export function agentSendMark(deps: { authedUser(req: any): Promise<any | null> 
   };
 }
 
-/** The small print's lines for this holder: English, then Spanish where the compiled catalog has it. */
-export function smallPrintLines(holder: string, dirs?: string[]): string[] {
+/** The holder whose agent is sending in this request, or null outside the mark. */
+export const agentHolderNow = (): string | null => mark.getStore()?.holder ?? null;
+
+/** Run `fn` inside the mark for this holder: the job posting a letter an agent scheduled. */
+export function withAgentMark<T>(holder: string, fn: () => Promise<T>): Promise<T> {
+  return mark.run({ holder }, fn);
+}
+
+/**
+ * The small print's lines for this holder: in the recipient's language when the village knows it (`known`), otherwise
+ * English with the Spanish beneath, where the compiled catalog has it.
+ */
+export function smallPrintLines(holder: string, dirs?: string[], known: MailLanguage | null = null): string[] {
   const english = AGENT_MAIL_SMALL_PRINT.message.replace("{name}", holder);
+  if (known === "en") return [english];
   const es = speakerFor("es", dirs);
-  if (!es) return [english];
+  let spanish: string | null = null;
   try {
-    const spanish = messageSay(es)(AGENT_MAIL_SMALL_PRINT, { name: holder });
-    return spanish && spanish !== english ? [english, spanish] : [english];
+    spanish = es ? messageSay(es)(AGENT_MAIL_SMALL_PRINT, { name: holder }) : null;
   } catch {
-    return [english];
+    spanish = null;
+  }
+  if (!spanish || spanish === english) return [english];
+  return known === "es" ? [spanish] : [english, spanish];
+}
+
+/**
+ * The language the village KNOWS for this recipient: their saved language as a member, then the address book's. Null
+ * when it knows neither (the village's default and plain English are guesses, not knowledge), or cannot read them.
+ */
+export async function knownLanguageOf(pool: Pool, to: OutgoingEmail["to"]): Promise<MailLanguage | null> {
+  try {
+    let member: string | null = null;
+    if (to?.userId) {
+      const [rows] = await pool.query<RowDataPacket[]>("SELECT `prefs` FROM `users` WHERE `id` = ? LIMIT 1", [to.userId]); // module-review-ok: one member's saved language, read only
+      const raw = rows[0]?.prefs;
+      member = savedLanguage({ prefs: typeof raw === "string" ? JSON.parse(raw) : raw });
+    }
+    const contact = member ? null : ((await contactByEmailKey(pool, emailKeyOf(String(to?.email ?? ""))))?.locale ?? null);
+    const found = mailLanguage({ member, contact });
+    return found.source === "member" || found.source === "contact" ? found.language : null;
+  } catch {
+    return null;
   }
 }
 
-/** The email, with the small print at its foot when it is posted inside the mark; unchanged otherwise. */
-export function withAgentSmallPrint(email: OutgoingEmail, held: { holder: string } | undefined = mark.getStore(), dirs?: string[]): OutgoingEmail {
+/** The email as `post()` records it: with the small print in the recipient's known language, inside the mark. */
+export async function markedEmail(getPool: () => Pool, email: OutgoingEmail): Promise<OutgoingEmail> {
+  const held = mark.getStore();
   if (!held) return email;
-  const lines = smallPrintLines(held.holder, dirs);
+  let known: MailLanguage | null = null;
+  try {
+    known = await knownLanguageOf(getPool(), email.to);
+  } catch {
+    known = null;
+  }
+  return withAgentSmallPrint(email, held, undefined, known);
+}
+
+/** The email, with the small print at its foot when it is posted inside the mark; unchanged otherwise. */
+export function withAgentSmallPrint(email: OutgoingEmail, held: { holder: string } | undefined = mark.getStore(), dirs?: string[], known: MailLanguage | null = null): OutgoingEmail {
+  if (!held) return email;
+  const lines = smallPrintLines(held.holder, dirs, known);
   const block = `<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#6b7280">${lines.map(escapeHtml).join("<br>")}</p>`;
   const html = /<\/body>/i.test(email.html) ? email.html.replace(/<\/body>/i, `${block}</body>`) : `${email.html}${block}`;
   const text = email.text ? `${email.text}\n\n${lines.join("\n")}` : email.text;

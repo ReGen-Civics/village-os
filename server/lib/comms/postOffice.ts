@@ -86,7 +86,7 @@
  *
  * NEVER A THROW. Every path answers a `PostResult`.
  */
-import { withAgentSmallPrint } from "./agentSent";
+import { markedEmail } from "./agentSent";
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { addressOfSender, addressProblem, emailKeyOf } from "../../../shared/comms/address";
@@ -484,7 +484,7 @@ async function sendRow(deps: PostOfficeDeps, row: OutboundRow, rehearse: string[
  */
 export async function post(deps: PostOfficeDeps, given: OutgoingEmail): Promise<PostResult> {
   // Mail an agent sends through the connector says so at its foot (server/lib/comms/agentSent.ts); anything else is as given.
-  const email = withAgentSmallPrint(given);
+  const email = await markedEmail(deps.getPool, given);
   const [first, second] = await memberDelivery(deps, email);
   if (second === undefined && first === email.to?.email) return postOne(deps, email);
   // Never more than two: the main address and the one extra address the member chose (`both`).
