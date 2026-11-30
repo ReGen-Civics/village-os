@@ -94,4 +94,6 @@ export interface InboundRead {
   tabs: Partial<Record<InboundTab, InboundCard[]>>;
   /** Whether this reader may move a form (`intake.moderate`, the pipeline route's own gate). */
   mayMove: boolean;
+  /** Whether the form's own page opens for this reader (the forms desk is an admin's or a founder's today). */
+  mayOpen: boolean;
 }

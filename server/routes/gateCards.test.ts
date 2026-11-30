@@ -559,6 +559,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       expect(Object.keys(mod.body.tabs).sort()).toEqual(["joining", "questions"]);
       // The desk's reader holds the power the move route asks, so the board offers moves.
       expect(mod.body.mayMove).toBe(true);
+      // The forms desk is an admin's or a founder's: the board does not send this reader to a page that refuses them.
+      expect(mod.body.mayOpen).toBe(false);
       // A declined form has left the board; a card carries no contact details.
       expect(mod.body.tabs.questions).toEqual([{ ref: "sub-1764000000001-qaaaa", id: "1764000000001-qaaaa", type: "contact", name: "Quinn Ask", arrived: "2026-11-20T10:00:00.000Z", status: "new", member: true, next: "reviewing", toldOnNext: true }]);
       expect(JSON.stringify(mod.body)).not.toContain("@example.test");
@@ -567,6 +569,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       // A founder (a person) reads Investors too; an agent reads none.
       const founder = await call("GET", "/api/admin/gate-cards/inbound", undefined, FOUNDER.id);
       expect(founder.body.tabs.investors.map((c: any) => c.ref)).toEqual(["sub-1764000000004-idddd"]);
+      expect(founder.body).toMatchObject({ mayMove: true, mayOpen: true });
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, AGENT.id)).status).toBe(403);
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, OUTSIDER.id)).status).toBe(403);
 
