@@ -9,15 +9,12 @@
  *   - THE CONNECTOR refuses it before it dispatches: the path is in the `members` rule of `ALWAYS_A_PERSON`, which is
  *     whole in the full-access floor, so no switch, list or lead approval opens it.
  *
- * The first half registers the real route from server/index.ts on a recording app and runs the middleware it was
- * given in front of the handler, so moving the guard off the route fails here by name.
+ * This file holds the connector's half. The route's half runs through the built server, with an agent account, a
+ * connector write and a person's press, in server/canvasRevisit.routes.e2e.test.ts ("answering a form is a person's act").
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { adminRequestDecision, alwaysAPerson, type AgentAdminPathsDoc } from "../shared/agentAdmin";
 import { fullAccessDecision } from "../shared/agentFullAccess";
-import { applicantDoorGuard } from "./lib/applicantDoorGuard";
 
 const ROUTE = "/api/admin/submissions/:id/status";
 const PATH = "/api/admin/submissions/sub-1/status";
@@ -42,56 +39,5 @@ describe("the connector refuses answering a form", () => {
   it("control: the neighbouring reads and the handling note are not swept in by the pattern", () => {
     expect(alwaysAPerson("GET", "/api/admin/submissions")).toBeNull();
     expect(alwaysAPerson("POST", "/api/admin/submissions/sub-1/handling")?.key ?? null).not.toBe("members");
-  });
-});
-
-/** The handler chain server/index.ts registers for the route, read from the source and nothing else. */
-function routeSource(): string {
-  const src = fs.readFileSync(path.join(__dirname, "index.ts"), "utf8");
-  const at = src.indexOf(`app.put("${ROUTE}"`);
-  expect(at, "the route is registered in server/index.ts").toBeGreaterThan(-1);
-  return src.slice(at, src.indexOf("async (req, res)", at));
-}
-
-describe("the route carries the guard in front of its handler", () => {
-  it("names applicantDoorGuard between the path and the handler", () => {
-    expect(routeSource()).toMatch(/applicantDoorGuard\(\{\s*getPool,\s*authedUser\s*\}\)/);
-  });
-
-  /** The guard exactly as the route builds it, on a fake request. */
-  async function knock(opts: { viewer: string; agent: boolean; connector?: boolean; agentToken?: boolean }) {
-    const guard = applicantDoorGuard({
-      getPool: () => ({ query: async () => [[{ is_agent: opts.agent ? 1 : null }], []] }) as any,
-      authedUser: async () => ({ id: opts.viewer }),
-    });
-    const req = { method: "PUT", headers: opts.connector ? { "x-village-connector": "1" } : {}, ...(opts.agentToken ? { agentToken: "vat_x" } : {}) } as any;
-    const out = { status: 0, body: null as any, passed: false };
-    const res = {
-      status(c: number) {
-        out.status = c;
-        return this;
-      },
-      json(b: unknown) {
-        out.body = b;
-        return this;
-      },
-    } as any;
-    await guard(req, res, () => {
-      out.passed = true;
-    });
-    return out;
-  }
-
-  it("refuses an agent account on its own sign-in", async () => {
-    expect(await knock({ viewer: "u-agent", agent: true })).toMatchObject({ passed: false, status: 403, body: { error: "agent_account" } });
-  });
-
-  it("refuses a write a person's own agent sends through the connector, and one from an agent token", async () => {
-    expect(await knock({ viewer: "u-person", agent: false, connector: true })).toMatchObject({ passed: false, status: 403, body: { error: "person_only" } });
-    expect(await knock({ viewer: "u-person", agent: false, agentToken: true })).toMatchObject({ passed: false, status: 403, body: { error: "person_only" } });
-  });
-
-  it("control: a person's own press passes to the handler", async () => {
-    expect(await knock({ viewer: "u-person", agent: false })).toMatchObject({ passed: true, status: 0 });
   });
 });
