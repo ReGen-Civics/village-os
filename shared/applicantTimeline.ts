@@ -49,6 +49,7 @@ export const TIMELINE_EVENTS = [
   "closed_quietly",
   "invitation_made",
   "invitation_used",
+  "invitation_remade",
   "letter",
   "voted",
   "commented",

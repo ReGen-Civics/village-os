@@ -673,6 +673,14 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     // A member who may not read that conversation is the stranger's 404.
     expect((await call("POST", `${app(id)}/interviews/${first.id}/booked`, { at: inTwoDays.toISOString() }, IB.id)).status).toBe(404);
     expect(new Date((await q("SELECT booked_at FROM application_interviews WHERE id = ?", [first.id]))[0].booked_at).toISOString()).toBe(inTwoDays.toISOString());
+    // Each saying is kept (the lead, 30 Nov 2026: "track every point of interaction"): the applicant twice, then the team's
+    // correction, each its own step with who said it; the row above keeps only the latest.
+    const said = await q("SELECT subject, actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'booked' ORDER BY id", [id]);
+    expect(said.map((r: any) => [r.subject.split(":")[1], r.actor_user_id, JSON.parse(r.detail_json).by, JSON.parse(r.detail_json).at])).toEqual([
+      ["1", null, "applicant", inTwoDays.toISOString()],
+      ["2", null, "applicant", later.toISOString()],
+      ["3", IA.id, "team", inTwoDays.toISOString()],
+    ]);
 
     // Once written up, it is no longer open: nothing more is set.
     await q("UPDATE application_interviews SET state = 'scored' WHERE id = ?", [first.id]);

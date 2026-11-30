@@ -443,3 +443,21 @@ msgstr "un recordatorio para reservar"
 msgctxt "admin gate story"
 msgid "{by} objected."
 msgstr "{by} objetó."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} booked conversation {n} for {when}."
+msgstr "{name} reservó la conversación {n} para {when}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} set conversation {n} for {when}."
+msgstr "{by} fijó la conversación {n} para {when}."
+
+# needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} made {name}'s invitation again."
+msgstr "{by} hizo de nuevo la invitación de {name}."

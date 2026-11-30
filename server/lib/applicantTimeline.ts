@@ -91,6 +91,8 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   }
 
   // ── The review's own steps ────────────────────────────────────────────────
+  /** Conversations whose booking was stamped as a step: their saying is in the story, so the row's time is not added again. */
+  const bookedSaid = new Set<number>();
   for (const s of await review.stepsOf(pool, ref)) {
     const d = (s.detail ?? {}) as Record<string, unknown>;
     const at = iso(s.at);
@@ -131,14 +133,25 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         break;
       case "decided": {
         const how = String(d.how ?? "");
-        // Who decided, when the step names them (it carries `by` from this change on); older steps name nobody.
-        const decider = typeof d.by === "string" ? person(d.by) : { actor: "unknown" as const, id: undefined };
+        // Who decided: the step's actor, recorded from 30 Nov 2026 on; older steps name nobody.
+        const decider = by;
         if (how === "withdrawn") push({ at, event: d.quiet ? "closed_quietly" : "withdrawn", actor: d.quiet ? "system" : d.byApplicant ? "applicant" : decider.actor, by: null }, d.quiet || d.byApplicant ? undefined : decider.id);
         else if (how === "adopted" || how === "declined") push({ at, event: how, actor: decider.actor, by: null }, decider.id);
         break;
       }
       case "cleared":
         push({ at, event: "cleared", actor: "system", by: null });
+        break;
+      case "booked": {
+        // Who said the conversation's time, and when they said it (stamped from 30 Nov 2026 on).
+        const n = Number(d.position) || undefined;
+        if (n) bookedSaid.add(n);
+        const when = typeof d.at === "string" ? d.at : undefined;
+        push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
+        break;
+      }
+      case "reissued":
+        push({ at, event: "invitation_remade", actor: by.actor, by: null }, by.id);
         break;
       default:
         // stage_mail is a letter's attempt: the letter itself comes from the post office's record above.
@@ -153,7 +166,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     const role = roleNames.get(i.roleId) ?? undefined;
     if (i.openedAt) push({ at: iso(i.openedAt), event: "conversation_opened", actor: "system", by: null, n: i.position, ...(role ? { role } : {}) });
     // The record keeps the call's own time, not when it was said: the entry stands at the call.
-    if (i.bookedAt) push({ at: iso(i.bookedAt), event: "conversation_booked", actor: "unknown", by: null, n: i.position, when: iso(i.bookedAt), ...(role ? { role } : {}) });
+    if (i.bookedAt && !bookedSaid.has(i.position)) push({ at: iso(i.bookedAt), event: "conversation_booked", actor: "unknown", by: null, n: i.position, when: iso(i.bookedAt), ...(role ? { role } : {}) });
     if (i.scoredAt) {
       const who = person(i.scorerUserId);
       push({ at: iso(i.scoredAt), event: "conversation_written", actor: who.actor, by: null, n: i.position, ...(role ? { role } : {}) }, who.id);

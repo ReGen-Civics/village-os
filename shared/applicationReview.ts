@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "reissued"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -92,6 +92,11 @@ export const STEP_WORDS: Record<StepKind, string> = {
   stage_mail: "Stage letter",
   // Ops directed "start now" (ruling 8: "or immediately if directed by Ops"): the next all-hands day, not the next season's.
   start_now: "Start now",
+  // A conversation's time was said, by the applicant or the team (subject "<position>:<n>", detail {at, by}): the time
+  // the interviews row keeps is overwritten on a correction, so each saying is kept here (the lead, 30 Nov 2026).
+  booked: "Booked",
+  // An invitation made again by a holder (subject "<n>"): the invitation row keeps only the latest maker.
+  reissued: "Invitation made again",
 };
 
 /** The setting that puts our review before the conversations. Read at confirm and kept on the application. */

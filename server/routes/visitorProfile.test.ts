@@ -180,7 +180,12 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
       [["Gate Keeper"], "confirmed", true],
     ]);
 
+    // opp-one entered the review (its confirmed step), so its withdraw is said in its story as the applicant's own act.
+    await pool.query("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES ('opp-one', 'confirmed', '', NOW(3))"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     expect((await send("/api/visitor/me/applications/opp-one/withdraw", "POST", {}, cookie)).status).toBe(200);
+    const [said] = await read("SELECT actor_user_id, detail_json FROM application_steps WHERE application_ref = 'opp-one' AND kind = 'decided'");
+    expect(said.actor_user_id).toBeNull();
+    expect(JSON.parse(said.detail_json)).toEqual({ how: "withdrawn", byApplicant: true });
     const [one] = await read("SELECT status, decided_at FROM open_role_proposals WHERE id = 'opp-one'");
     expect(one.status).toBe("withdrawn");
     expect(one.decided_at).not.toBeNull();

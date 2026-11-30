@@ -734,11 +734,13 @@ export async function stampFirstReply(deps: ReviewDeps, ref: string, actorId: st
 }
 
 /** The decision landed (adopted, declined or withdrawn). Stamped once; a ref with no review is left alone. */
-export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn"): Promise<void> {
+export async function stampDecided(deps: Pick<ReviewDeps, "getPool" | "now">, ref: string, how: "adopted" | "declined" | "withdrawn", extra: { by?: string | null; byApplicant?: true } = {}): Promise<void> {
   try {
     const pool = deps.getPool();
     if (!(await repo.stepsOf(pool, ref)).some((s) => s.kind === "confirmed")) return;
-    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), detail: { how } });
+    // WHO DECIDED (the lead, 30 Nov 2026: "track every point of interaction"): the person who pressed, as the step's
+    // actor only, never in its detail, so `clearReviewOf` takes it off with every other step's actor.
+    await repo.stampStep(pool, { ref, kind: "decided", at: deps.now(), actorUserId: extra.by ?? null, detail: { how, ...(extra.byApplicant ? { byApplicant: true } : {}) } });
   } catch (e) {
     // The decision stands; a step that did not stamp is not the decider's problem.
     console.warn(`[application-review] the decided step for ${ref} was not stamped: ${String((e as Error)?.message ?? e)}`);
