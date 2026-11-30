@@ -59,7 +59,7 @@ Nothing.
 
 ### Does it touch your data
 
-No migration. Going back to 1.4.27 is safe; records the story adds (who decided, bookings, new invitations) use existing tables, and the older release ignores them.
+No migration. Going back to 1.4.27 is safe: the new records (who decided, each booking, each new invitation) sit in the existing steps table, and the older release passes over the two new kinds of step.
 
 ---
 
