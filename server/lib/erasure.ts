@@ -2576,6 +2576,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "purchase-emails-after-tombstone",
   "application-review-after-tombstone",
   "role-proposals-after-tombstone",
+  "circle-consent-after-tombstone",
   "open-proposals-after-tombstone",
   "seat-journal-after-tombstone",
   "seat-claims-after-tombstone",
