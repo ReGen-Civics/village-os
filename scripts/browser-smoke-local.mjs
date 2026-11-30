@@ -212,7 +212,10 @@ async function run() {
     }
     const seeded = await seed();
     const mailBefore = fake.emails().length;
-    const code = await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden", "--require-dictation"], {
+    // APPLICANT_JOURNEY_ONLY=firefox (engines, comma-separated) runs the applicant's journey alone in those engines and
+    // skips the page smoke: the way to chase one engine's journey failure on a laptop. CI never sets it.
+    const only = process.env.APPLICANT_JOURNEY_ONLY ? process.env.APPLICANT_JOURNEY_ONLY.split(",").map((e) => e.trim()).filter(Boolean) : null;
+    const code = only ? 0 : await smoke([...process.argv.slice(2), "--base-url", BASE, "--require-apply", "--require-garden", "--require-dictation"], {
       ...process.env,
       SMOKE_TEST_TOKEN: TOKEN,
       SMOKE_GARDEN_EMAIL: FOUNDER.email,
@@ -234,7 +237,7 @@ async function run() {
     // smoke, so the smoke's village is unchanged.
     must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
     const started = Date.now();
-    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId });
+    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId, only });
     const failed = results.filter((r) => r.status === "failed");
     console.log(`browser-smoke-local: the applicant's journey took ${((Date.now() - started) / 1000).toFixed(0)}s: ${results.filter((r) => r.status === "passed").length} passed, ${failed.length} failed, ${results.filter((r) => r.status === "known").length} known.`);
     return failed.length ? 1 : code;
