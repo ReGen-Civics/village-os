@@ -557,6 +557,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       const mod = await call("GET", "/api/admin/gate-cards/inbound", undefined, MOD.id);
       expect(mod.status).toBe(200);
       expect(Object.keys(mod.body.tabs).sort()).toEqual(["joining", "questions"]);
+      // The desk's reader holds the power the move route asks, so the board offers moves.
+      expect(mod.body.mayMove).toBe(true);
       // A declined form has left the board; a card carries no contact details.
       expect(mod.body.tabs.questions).toEqual([{ ref: "sub-1764000000001-qaaaa", id: "1764000000001-qaaaa", type: "contact", name: "Quinn Ask", arrived: "2026-11-20T10:00:00.000Z", status: "new", member: true, next: "reviewing", toldOnNext: true }]);
       expect(JSON.stringify(mod.body)).not.toContain("@example.test");
