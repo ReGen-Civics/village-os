@@ -56,6 +56,11 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     "gate.waiting": t({ message: "Waiting at the Gate", context: "the Sun Watchtower, a vital: the Gate's lantern, decisions waiting there" }),
     "store.purse": t({ message: "Money", context: "the Sun Watchtower, a vital: this moon's purse" }),
     "store.waiting": t({ message: "Waiting in the Store", context: "the Sun Watchtower, a vital: the Store's lantern, decisions waiting there" }),
+    "store.owed": t({ message: "Payouts waiting", context: "the Sun Watchtower, a vital: cash the village owes and has not paid" }),
+    "store.invoices": t({ message: "Invoices waiting", context: "the Sun Watchtower, a vital: Moon invoices waiting for approval" }),
+    "store.outstanding": t({ message: "Outstanding", context: "the Sun Watchtower, a vital: token lines not yet issued" }),
+    "store.flow": t({ message: "This moon in and out", context: "the Sun Watchtower, a vital: money in and out this moon" }),
+    "store.investors": t({ message: "Investors", context: "the Sun Watchtower, a vital: how many hold a key to the investor page" }),
     "tower.mail": t({ message: "Mail", context: "the Sun Watchtower, a vital: whether the village's mail is live" }),
     "tower.troubles": t({ message: "Mail troubles", context: "the Sun Watchtower, a vital: a broken connection or failed letters waiting on you" }),
     "tower.waiting": t({ message: "Waiting in the Tower", context: "the Sun Watchtower, a vital: the Tower's lantern, decisions waiting there" }),
@@ -77,6 +82,13 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     if (f.atLeast) return { value: <Plural context="the Sun Watchtower, a lantern: a floor, a queue here did not load" value={n} one="At least # decision waits here" other="At least # decisions wait here" />, line: <Trans context="the Sun Watchtower, a lantern: a queue here did not load">A queue here did not load.</Trans> };
     if (n === 0) return { value: <Trans context="the Sun Watchtower, a lantern: no decision waits here">Nothing waits here</Trans> };
     return { value: <Plural context="the Sun Watchtower, a lantern: decisions waiting here" value={n} one="# decision waits here" other="# decisions wait here" /> };
+  };
+
+  /** Amounts in their currencies, never added: the first written out, the rest counted. */
+  const money = (list: ReadonlyArray<{ currency: string; minor: number }>): string => {
+    const first = amountText({ kind: "money", minor: list[0]!.minor, currency: list[0]!.currency }, locale);
+    const more = list.length - 1;
+    return more > 0 ? t({ message: `${first} and ${more} more`, context: "the Sun Watchtower, an amount and how many more currencies" }) : first;
   };
 
   /** A known server vital, in words. */
@@ -122,6 +134,50 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
           value: <Trans context="the Sun Watchtower, money: what is left of this moon's purse">{left} left</Trans>,
           line: <Trans context="the Sun Watchtower, money: what this moon planned">Of {planned} planned this moon.</Trans>,
           meter: { value: f.leftMinor, max: f.plannedMinor },
+        };
+      }
+      case "store.owed": {
+        const f = (v as ClientVital<"store.owed"> & { state: "known" }).fact;
+        if (f.lines === 0) return { value: <Trans context="the Sun Watchtower, payouts waiting: nothing owed">Nothing owed</Trans> };
+        const first = money(f.amounts);
+        const people = f.people;
+        return {
+          value: first,
+          line: <Plural context="the Sun Watchtower, payouts waiting: how many people are owed" value={people} one="# person is owed cash." other="# people are owed cash." />,
+        };
+      }
+      case "store.invoices": {
+        const f = (v as ClientVital<"store.invoices"> & { state: "known" }).fact;
+        const n = f.count;
+        return {
+          value: f.atLeast ? <Trans context="the Sun Watchtower, invoices waiting: a floor">At least {n}</Trans> : String(n),
+          line: <Trans context="the Sun Watchtower, invoices waiting: its line">Moon invoices waiting for approval.</Trans>,
+        };
+      }
+      case "store.outstanding": {
+        const f = (v as ClientVital<"store.outstanding"> & { state: "known" }).fact;
+        if (f.tokens.length === 0) return { value: <Trans context="the Sun Watchtower, outstanding: no token lines">Nothing outstanding</Trans> };
+        const kinds = f.tokens.length;
+        return {
+          value: <Plural context="the Sun Watchtower, outstanding: how many tokens have lines not yet issued" value={kinds} one="Lines in # token" other="Lines in # tokens" />,
+          line: <Trans context="the Sun Watchtower, outstanding: its line">Token lines approved or waiting, not yet issued.</Trans>,
+        };
+      }
+      case "store.flow": {
+        const f = (v as ClientVital<"store.flow"> & { state: "known" }).fact;
+        const out = f.out.length ? money(f.out) : null;
+        const inn = f.in.length ? money(f.in) : null;
+        if (!out && !inn) return { value: <Trans context="the Sun Watchtower, this moon in and out: nothing moved">Nothing moved yet</Trans> };
+        return {
+          value: out ? <Trans context="the Sun Watchtower, this moon in and out: what went out">{out} out</Trans> : <Trans context="the Sun Watchtower, this moon in and out: nothing went out">Nothing out yet</Trans>,
+          line: inn ? <Trans context="the Sun Watchtower, this moon in and out: what came in">In: {inn}.</Trans> : undefined,
+        };
+      }
+      case "store.investors": {
+        const n = (v as ClientVital<"store.investors"> & { state: "known" }).fact.holders;
+        return {
+          value: <Plural context="the Sun Watchtower, investors: how many hold a key" value={n} one="# holds a key" other="# hold a key" />,
+          line: <Trans context="the Sun Watchtower, investors: its line">To the investor page. New interest is not counted here.</Trans>,
         };
       }
       case "tower.mail":

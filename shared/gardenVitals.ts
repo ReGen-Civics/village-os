@@ -29,6 +29,7 @@ import { TRACK } from "./applicantOnboarding";
 import { testFailed, type TowerNeedsSettings } from "./towerNeeds";
 import { LANTERN_OF } from "./gardenLanternOf";
 import type { InboxSource } from "./reviewInboxSources";
+import { flowOf, invoicesOf, investorsOf, outstandingOf, owedOf, type FlowFact, type InvestorsFact, type InvoicesFact, type OutstandingFact, type OwedFact } from "./storeVitals";
 
 /** How many of the agent record's newest acts are read (the Nest's own ACTIONS_READ_LIMIT; a test holds the two equal). */
 export const AGENT_ACTS_READ_LIMIT = 500;
@@ -52,6 +53,11 @@ export const VITAL_ROUTES = {
   road: "/api/admin/road",
   comms: "/api/admin/comms/settings",
   agentActs: `/api/admin/agent-actions?limit=${AGENT_ACTS_READ_LIMIT}`,
+  cashQueue: "/api/cash-owed/queue",
+  moonQueue: "/api/moon-review/queue",
+  payBoard: "/api/moon-review/pay-board",
+  moonFlow: "/api/admin/store/moon-flow",
+  investorInterest: "/api/admin/submissions?type=investor-interest",
 } as const;
 export type VitalRoute = keyof typeof VITAL_ROUTES;
 
@@ -67,6 +73,11 @@ export const VITAL_IDS = [
   "gate.waiting",
   "store.purse",
   "store.waiting",
+  "store.owed",
+  "store.invoices",
+  "store.outstanding",
+  "store.flow",
+  "store.investors",
   "tower.mail",
   "tower.troubles",
   "tower.waiting",
@@ -164,6 +175,58 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
     answeredBy: "server",
   },
   waitingHere("store", { place: "store", view: "now" }),
+  // The Store's command centre (Rye, 30 Nov 2026: "That's an acceptable v1"). Each worked out in shared/storeVitals.ts.
+  {
+    id: "store.owed",
+    place: "store",
+    label: "Payouts waiting",
+    counts: "Cash the village owes its members and has not paid: how many people and lines, and the amount in each currency.",
+    door: { place: "store", view: "now", params: { panel: "owes" } },
+    reads: ["cashQueue"],
+    sees: `${ROOM} The holder of the power to pay cash.`,
+    answeredBy: "server",
+  },
+  {
+    id: "store.invoices",
+    place: "store",
+    label: "Invoices waiting",
+    counts: "Moon invoices waiting for approval: a floor when the queue withholds an invoice from this person.",
+    door: { place: "store", view: "now", params: { panel: "promised" } },
+    reads: ["moonQueue"],
+    sees: `${ROOM} A holder of one of the moon review's keys.`,
+    answeredBy: "server",
+  },
+  {
+    id: "store.outstanding",
+    place: "store",
+    label: "Outstanding",
+    counts: "Token lines approved or waiting for approval and not yet issued, in each token.",
+    door: { place: "store", view: "now", params: { panel: "promised" } },
+    reads: ["payBoard"],
+    sees: `${ROOM} The holder of the power to pay cash, or to approve the moon alone.`,
+    answeredBy: "server",
+  },
+  {
+    id: "store.flow",
+    place: "store",
+    label: "This moon in and out",
+    counts: "Money the platform took this moon, money reversed, and cash marked paid to members, in each currency.",
+    door: { place: "store", view: "record" },
+    reads: ["moonFlow"],
+    sees: `${ROOM} An admin or the holder of the power to pay cash; never an agent.`,
+    answeredBy: "server",
+  },
+  {
+    id: "store.investors",
+    place: "store",
+    label: "Investors",
+    counts: "How many people hold a key to the investor page. New interest is decided at the Gate and is not counted here.",
+    // Who holds a key is decided on the Stage's Investors view today; the Store's own Investors room takes the door when it lands.
+    door: { place: "stage", view: "investors" },
+    reads: ["investorInterest"],
+    sees: `${ROOM} Whoever may read the forms desk's investor answers.`,
+    answeredBy: "server",
+  },
   {
     id: "tower.mail",
     place: "tower",
@@ -276,6 +339,11 @@ export interface VitalFacts {
   "gate.waiting": CountFact;
   "store.purse": PurseFact;
   "store.waiting": CountFact;
+  "store.owed": OwedFact;
+  "store.invoices": InvoicesFact;
+  "store.outstanding": OutstandingFact;
+  "store.flow": FlowFact;
+  "store.investors": InvestorsFact;
   "tower.mail": MailFact;
   "tower.troubles": CountFact;
   "tower.waiting": CountFact;
@@ -430,6 +498,16 @@ export function answerVital<K extends ServerVitalId>(id: K, reads: readonly Rout
       return gate(reads, yourMoveOf) as A;
     case "store.purse":
       return gate(reads, purseOf) as A;
+    case "store.owed":
+      return gate(reads, owedOf) as A;
+    case "store.invoices":
+      return gate(reads, invoicesOf) as A;
+    case "store.outstanding":
+      return gate(reads, outstandingOf) as A;
+    case "store.flow":
+      return gate(reads, flowOf) as A;
+    case "store.investors":
+      return gate(reads, investorsOf) as A;
     case "tower.mail": {
       // The messages module switched off answers 404 `module_disabled`: that is a state the Tower says, not a failure.
       const r = reads[0];
