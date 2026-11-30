@@ -1782,6 +1782,12 @@ msgctxt "ProposeQuest, p"
 msgid "Tell us about the Quest you want to create. Anyone can propose one, and the {projectName} team will reach out to explore it with you."
 msgstr "Cuéntenos sobre la misión que quiere crear. Cualquier persona puede proponer una, y el equipo de {projectName} le contactará para explorarla con usted."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This group's settings did not arrive as a set of fields."
+msgstr "Los ajustes de este grupo no llegaron como un conjunto de campos."
+
 #: client/src/components/governance/GoalsList.tsx
 msgid "The role goal it moves"
 msgstr "La meta del rol que impulsa"
@@ -4086,6 +4092,12 @@ msgstr ""
 #: client/src/components/hiddenMap/CoverTool.tsx
 msgid "{0, plural, one {# area covered.} other {# areas covered.}}"
 msgstr "{0, plural, one {# área cubierta.} other {# áreas cubiertas.}}"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "{code} is not a currency code the platform knows. It is kept as written."
+msgstr "{code} no es un código de moneda que la plataforma conozca. Se guarda tal como está escrito."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -11118,6 +11130,12 @@ msgctxt "what the launch guide read"
 msgid "References: {0}."
 msgstr "Referencias: {0}."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This runs from {min} to {max}."
+msgstr "Esto va de {min} a {max}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/CircleWall.tsx
 msgctxt "CircleWall, aria-label"
@@ -14779,6 +14797,12 @@ msgstr ""
 msgctxt "stage, after showing the story pages"
 msgid "Thanks. Your story pages are showing. Visitors now open your home page and {n} more."
 msgstr "Gracias. Tus páginas de la historia se muestran. Los visitantes abren ahora tu página de inicio y {n} más."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Measures arrive as a list."
+msgstr "Las medidas llegan como una lista."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -19490,6 +19514,12 @@ msgctxt "TimePollEditor, button"
 msgid "Add this time"
 msgstr "Agregar este horario"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A currency is a three letter code."
+msgstr "Una moneda es un código de tres letras."
+
 #: client/src/components/NextStepBox.tsx
 msgctxt "next step box, when the quest starts"
 msgid "Starts {at}"
@@ -19870,6 +19900,12 @@ msgstr "Agregando..."
 msgctxt "ModuleStewardPanel, p"
 msgid "Not connected yet. Set the address under this module's settings (hypha.org_url), and every Hypha button appears."
 msgstr "Todavía no está conectado. Ponga la dirección en los ajustes de este módulo (hypha.org_url) y aparecerán todos los botones de Hypha."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A date reads year, month, day."
+msgstr "Una fecha se escribe año, mes, día."
 
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/Layout.tsx
@@ -21951,6 +21987,12 @@ msgctxt "moon recap: ROLE_AUDIT_WORDS: hand_back"
 msgid "Hand back"
 msgstr "Devolver"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Commitment is set under Clocks, as commitmentPct, in steps of 10."
+msgstr "El compromiso se fija en Tiempo, como commitmentPct, en pasos de 10."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, label"
@@ -22786,6 +22828,12 @@ msgctxt "player card, term"
 msgid "Term"
 msgstr "Plazo"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Quiet days arrive as a list."
+msgstr "Los días de silencio llegan como una lista."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/HiddenMap.tsx
 msgctxt "hidden map page"
@@ -23054,6 +23102,12 @@ msgstr "Campo norte"
 msgctxt "garden, a small count said as a word"
 msgid "seven"
 msgstr "siete"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Each quiet day once."
+msgstr "Cada día de silencio una sola vez."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -26611,6 +26665,12 @@ msgctxt "agent paths"
 msgid "Path"
 msgstr "Ruta"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Whole numbers only."
+msgstr "Solo números enteros."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Thank you. We have your answers."
@@ -28275,6 +28335,12 @@ msgstr "Etiqueta"
 msgctxt "Profile, h2"
 msgid "Your contributions"
 msgstr "Sus aportes"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The highest amount is below the lowest."
+msgstr "El monto más alto está por debajo del más bajo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
@@ -31105,6 +31171,12 @@ msgstr "Algo más que quiera decir (opcional)"
 #~ msgid "A later change also edits this. Accept this one anyway?"
 #~ msgstr "Un cambio posterior también edita esto. ¿Aceptar este de todos modos?"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A time reads hours and minutes, 09:30."
+msgstr "Una hora se escribe con horas y minutos, 09:30."
+
 # needs-native-review: circle consent on a role proposal, usted, 2026-11-26
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: withdrawn"
@@ -31504,6 +31576,12 @@ msgstr "Todavía no eligió un personaje. <0>Elija quién será</0>"
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "The two of us talk it through, in person. In the room: the two of us."
 msgstr "Nosotros dos lo conversamos, en persona. En la sala: nosotros dos."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Preset provenance arrives as a list."
+msgstr "El origen de los ajustes predefinidos llega como una lista."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/Home.tsx
@@ -32067,6 +32145,12 @@ msgstr "menos de una hora"
 msgctxt "ModuleDetail, span"
 msgid "Not on yet"
 msgstr "Todavía no está activo"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Gatherings arrive as a list."
+msgstr "Los encuentros llegan como una lista."
 
 #: client/src/components/admin/gardenOutside/OutsideRow.tsx
 msgctxt "admin garden, a place's pages outside Admin"
@@ -33729,6 +33813,12 @@ msgstr "Los ritos de la aldea, sus palabras dichas, cada palabra en las pantalla
 msgctxt "budget upload preview"
 msgid "{0} to add, {1} to change, {2} to withdraw, {3} the same as now."
 msgstr "{0} por agregar, {1} por cambiar, {2} por retirar, {3} igual que ahora."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
+msgstr "Un pago por definir todavía no registra ningún monto. Elija fijo o un rango cuando esté definido."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: band.pct
@@ -36538,6 +36628,12 @@ msgstr "Nadie por ahora"
 #~ msgid "Six steps. Your name and email come from your account, and your answers are saved on this device as you go."
 #~ msgstr "Seis pasos. Tu nombre y tu correo vienen de tu cuenta, y tus respuestas se guardan en este dispositivo mientras avanzas."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A scoreboard measures the work. It never ranks people."
+msgstr "Un marcador mide el trabajo. Nunca clasifica a las personas."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/InventoryCard.tsx
 msgctxt "InventoryCard, h4"
@@ -36616,6 +36712,12 @@ msgstr "Tranquilo por ahora."
 msgctxt "waitlist letter: the result, the ones that did not go"
 msgid "{0} skipped because they asked for no mail, {1} did not go through."
 msgstr "{0} omitidas porque pidieron no recibir correo, {1} no llegaron."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The most tasks a moon is below the fewest."
+msgstr "El máximo de tareas por luna está por debajo del mínimo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
@@ -37237,6 +37339,12 @@ msgstr "<0/>Para qué es esta aldea"
 msgctxt "ModuleConfigPanels, p"
 msgid "Read on every sync and every publish. Without a channel id nothing is ever pulled in."
 msgstr "Se lee en cada sincronización y cada publicación. Sin un id de canal nunca se trae nada."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick one of the offered choices."
+msgstr "Elija una de las opciones ofrecidas."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -38306,6 +38414,12 @@ msgstr "Cada línea que toca esta luna. Una línea retirada queda en el registro
 msgctxt "Agents section, who is told when an agent is stopped"
 msgid "Nobody is told. The act is kept in the admin record."
 msgstr ""
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A preset's version is a whole number."
+msgstr "La versión de un ajuste predefinido es un número entero."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -41272,6 +41386,12 @@ msgstr "{0, plural, =0 {Nadie tiene este rol ahora.} one {Una persona tiene este
 msgctxt "site menu"
 msgid "Your work"
 msgstr "Tu trabajo"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Lowest and highest amounts belong to a range."
+msgstr "Los montos más bajo y más alto corresponden a un rango."
 
 # needs-native-review: how the menu is used (admin), 27 Nov 2026
 #: client/src/components/admin/MenuUseTab.tsx
@@ -49341,6 +49461,12 @@ msgctxt "the agenda library: confirm taking an item off"
 msgid "Remove"
 msgstr "Quitar"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This needs to be words."
+msgstr "Esto tiene que ser texto."
+
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: state"
@@ -54468,6 +54594,12 @@ msgctxt "CommsOverview, p"
 msgid "Pause all is on. Gathering emails, path emails and letters wait in the queue until it is lifted in Comms Settings."
 msgstr "Pausar todo está activado. Los correos de reuniones, de rutas y las cartas esperan en la cola hasta que se levante en Configuración de comunicaciones."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "\"{key}\" is not one of this group's settings."
+msgstr "\"{key}\" no es uno de los ajustes de este grupo."
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "founding application lede"
 #~ msgid "Six steps. Your name and email come from your account."
@@ -56947,6 +57079,12 @@ msgctxt "circle hearth, what we decided"
 msgid "By consent, {0}"
 msgstr "Por consentimiento, {0}"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Up to {gatherings} standing gatherings."
+msgstr "Hasta {gatherings} encuentros fijos."
+
 #. placeholder {0}: short(p.notes[0].text)
 #. placeholder {1}: n - 1
 #: client/src/components/fireflyPath/reviewExtras.ts
@@ -58694,6 +58832,12 @@ msgstr "Mantenga lo que escuchamos en menos de {VOICE_TRANSCRIPT_MAX} caracteres
 msgctxt "game variable unit"
 msgid "change requests"
 msgstr "solicitudes de cambio"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "The suggested wordings arrive as one line for each setting."
+msgstr "Las redacciones sugeridas llegan como una línea por cada ajuste."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #. placeholder {0}: n(max)
@@ -63962,6 +64106,12 @@ msgctxt "role goals: check"
 msgid "Add at least one goal for your first moon."
 msgstr "Agregue al menos una meta para su primera luna."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Commitment runs from 0 to 100 in steps of 10."
+msgstr "El compromiso va de 0 a 100 en pasos de 10."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable library.loan_days_default, label"
@@ -63990,6 +64140,12 @@ msgstr "Título de la sesión"
 msgctxt "pay page, amount pad key"
 msgid "Delete the last digit"
 msgstr "Borrar el último dígito"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Every task has a done when. That part is always on."
+msgstr "Cada tarea tiene un \"cumplida cuando\". Esa parte siempre está activa."
 
 # needs-native-review: Admin search, 2026-11-25
 #: client/src/components/admin/search/AdminSearch.tsx
@@ -64980,6 +65136,12 @@ msgctxt "live session room: nobodyYet"
 msgid "Nobody yet"
 msgstr "Nadie todavía"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a sign the platform can count."
+msgstr "Esa no es una señal que la plataforma pueda contar."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
 msgid "Until it is on, each small change waits for you in this list."
@@ -65950,6 +66112,12 @@ msgstr "Dónde vive"
 msgctxt "module rites, benefit 1"
 msgid "The village names its rites, and each member's card shows them waiting, then stamped when witnessed"
 msgstr "La aldea nombra sus ritos, y la tarjeta de cada miembro los muestra pendientes, y luego sellados cuando se atestiguan"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "These settings were written for a different version of the platform."
+msgstr "Estos ajustes se escribieron para otra versión de la plataforma."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -67331,6 +67499,12 @@ msgstr "La última aceptación dejó algunos campos fuera del borrador"
 #~ msgid "Send"
 #~ msgstr "Enviar"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This is a yes or a no."
+msgstr "Esto es un sí o un no."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, placeholder"
@@ -67889,6 +68063,12 @@ msgstr ""
 msgctxt "module stays, for whom"
 msgid "Villages hosting guests, arriving residents, or work-exchangers."
 msgstr "Aldeas que reciben huéspedes, residentes que llegan o personas en intercambio de trabajo."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "An end date and a length in moons cannot both be set. Keep one."
+msgstr "No se pueden fijar a la vez una fecha de fin y una duración en lunas. Conserve una."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SetupWizard.tsx
@@ -70389,6 +70569,12 @@ msgctxt "SpringPackets, dt"
 msgid "Grants"
 msgstr "Subvenciones"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Name {fewest} to {most} measures of how we'll know it's working."
+msgstr "Nombre de {fewest} a {most} medidas para saber que está funcionando."
+
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: investor type"
@@ -70588,6 +70774,12 @@ msgstr "{who}: saltado. No se envió nada."
 msgctxt "garden place, its plaque word"
 msgid "Vitals"
 msgstr "Signos vitales"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Terms record money in a currency. Tokens are paid through the village's own rules."
+msgstr "Las condiciones registran dinero en una moneda. Los tokens se pagan según las reglas propias de la aldea."
 
 #. placeholder {0}: where[read]
 #. placeholder {1}: timeOf(at, locale)
@@ -71656,6 +71848,12 @@ msgstr "¿Cómo llama el círculo a esta reunión?"
 msgctxt "admin helper, proposal"
 msgid "Waiting on the save bar at the bottom. Nothing changes until you press Save there."
 msgstr "Esperando en la barra de guardar, abajo. Nada cambia hasta que pulse Guardar ahí."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick one."
+msgstr "Elija una opción."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -72937,6 +73135,12 @@ msgctxt "account emails: lede"
 msgid "Sign in with any address on this list. Add another one, such as a village address beside your personal one, and choose where your email goes."
 msgstr "Inicie sesión con cualquier dirección de esta lista. Agregue otra, como una dirección de la aldea junto a la personal, y elija adónde va su correo."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Up to {measures} measures."
+msgstr "Hasta {measures} medidas."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/SpringPlot.tsx
 msgctxt "SpringPlot, span"
@@ -73781,6 +73985,12 @@ msgctxt "Admin, p"
 msgid "Nothing recorded yet."
 msgstr "Todavía no hay nada registrado."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This looks like a bank or card number. Payment details are never stored in a role's terms."
+msgstr "Esto parece un número de banco o de tarjeta. Los datos de pago nunca se guardan en las condiciones de un rol."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/LoveLetter.tsx
 msgctxt "LoveLetter, aria-label"
@@ -74525,6 +74735,12 @@ msgstr "Traiga las necesidades, círculos y roles que su aldea diseñó en la Te
 msgctxt "SeasonPlanWindowFields, p"
 msgid "When members plan this season. Leave both empty to open one moon before it starts and close a moon after."
 msgstr "Cuándo planean los miembros esta temporada. Deje ambos vacíos para abrir una luna antes de que empiece y cerrar una luna después."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Pick a day."
+msgstr "Elija un día."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/StageFloorPicker.tsx
@@ -78218,6 +78434,12 @@ msgstr "Sesiones recientes"
 #~ msgid "What would you like to talk about?"
 #~ msgstr "¿Sobre qué le gustaría hablar?"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a time zone name."
+msgstr "Eso no es el nombre de una zona horaria."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: circleWords(row.circleName)
 #: client/src/components/sessions/ComingUp.tsx
@@ -80730,6 +80952,12 @@ msgctxt "admin protocols editor"
 msgid "Loading."
 msgstr "Cargando."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Voice is never a term of a role. Every member's say comes from the village's own rules."
+msgstr "La voz nunca es una condición de un rol. La voz de cada miembro viene de las reglas propias de la aldea."
+
 #: client/src/pages/RoleDraft.tsx
 msgctxt "role draft season"
 msgid "This season's goals: {seasonName}"
@@ -81873,6 +82101,12 @@ msgstr "Ahora no"
 #~ msgid "<0/>What is being voted on<1/>"
 #~ msgstr "<0/>Qué se está votando<1/>"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A role's settings arrive as a set of groups."
+msgstr "Los ajustes de un rol llegan como un conjunto de grupos."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/SuggestDial.tsx
 msgctxt "send one suggestion to a vote alone"
@@ -82011,6 +82245,12 @@ msgstr "Únase a la lista de espera de {0}"
 msgctxt "steward question form"
 msgid "No account needed. We write back to the email you give."
 msgstr "No necesita una cuenta. Le respondemos al correo que nos dé."
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A range records its lowest and highest amounts."
+msgstr "Un rango registra su monto más bajo y su monto más alto."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/EventsAdminPanel.tsx
@@ -89651,6 +89891,12 @@ msgctxt "module library lede: what the page holds"
 msgid "Every tool this platform has."
 msgstr "Todas las herramientas que tiene esta plataforma."
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "A split is up to {shares} shares, each a label and a whole percent, adding to no more than 100."
+msgstr "Un reparto tiene hasta {shares} partes, cada una con una etiqueta y un porcentaje entero, que suman 100 como máximo."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: photos.length
 #: client/src/components/hiddenMap/PinPanel.tsx
@@ -93226,6 +93472,12 @@ msgctxt "sera pay"
 msgid "Set pay for {n} roles, one at a time"
 msgstr "Fijar el pago de {n} roles, uno a la vez"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Each group starts from one preset."
+msgstr "Cada grupo parte de un solo ajuste predefinido."
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, what the helper conversation is for, brief"
@@ -95137,6 +95389,12 @@ msgstr ""
 msgctxt "rites"
 msgid "witnessed"
 msgstr "atestiguado"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "This needs a few words."
+msgstr "Esto necesita unas palabras."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/fireflyPath/limitProblems.ts
@@ -99063,6 +99321,12 @@ msgctxt "moon recap: ADMIN_WORDS: settings.holdNote"
 msgid "Note"
 msgstr "Nota"
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "That is not a preset's id."
+msgstr "Ese no es el identificador de un ajuste predefinido."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
@@ -100929,6 +101193,12 @@ msgctxt "greenhouse shelf row line"
 msgid "Chosen, and waiting on a few answers before it can run."
 msgstr ""
 
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Deferred pay is written as a pay kind with a note."
+msgstr "El pago diferido se escribe como un tipo de pago con una nota."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/InvestorJourney.tsx
 #~ msgctxt "InvestorJourney, label"
@@ -101519,6 +101789,12 @@ msgstr "El registro usa palabras fijas para una postulación a un rol, así que 
 msgctxt "moon recap: ADMIN_WORDS: settings.seraInbox"
 msgid "Sera's inbox (email address)"
 msgstr "Buzón de Sera (correo)"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Keep this to {max} characters."
+msgstr "Manténgalo en {max} caracteres como máximo."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/place.ts
@@ -106607,6 +106883,12 @@ msgstr "Agregar a mi cuaderno"
 msgctxt "admin, how the menu is used: column"
 msgid "Visits"
 msgstr "Visitas"
+
+# needs-native-review: role settings checks, usted, 2026-11-29
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "An unpaid or honorary role records no amount."
+msgstr "Un rol sin pago u honorario no registra ningún monto."
 
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
