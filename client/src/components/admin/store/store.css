@@ -62,3 +62,13 @@
 @media (min-width: 640px) { .store-cards { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); } }
 .store-card { display: flex; flex-direction: column; border-left: 3px solid var(--notice); }
 .store-initials { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; background: var(--card); border: 1px solid var(--border); flex: none; }
+
+/*
+ * ON A PHONE THE STORE'S OWN PAGE COMES FIRST (the Store pass of 30 Nov 2026). Below 64rem the kit stacks the rail above
+ * the reading column, and the Store's rail (Find a person, This moon, Needs you) then pushed the place's heading, its
+ * row of pages and the open page below the first screen: at 390 wide the Investors room started past it. The rail's
+ * cards follow the page there. Only where the Store's frame is the page (`:has`), so no other place's rail moves.
+ */
+@media (max-width: 63.99rem) {
+  .kit-work[data-rail]:has(.store-ground) > .kit-rail { order: 1; }
+}
