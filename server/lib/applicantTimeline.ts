@@ -183,6 +183,10 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "conversation_booked", actor: d.by === "applicant" ? "applicant" : by.actor, by: null, ...(n ? { n } : {}), ...(when ? { when } : {}) }, d.by === "applicant" ? undefined : by.id);
         break;
       }
+      case "wrote":
+        // A person's own letter (shared/applicantLetter.ts): who wrote it. Its post office row says what became of it.
+        push({ at, event: "wrote_letter", actor: by.actor, by: null }, by.id);
+        break;
       case "to_village":
         push({ at, event: "put_to_vote", actor: by.actor, by: null }, by.id);
         break;

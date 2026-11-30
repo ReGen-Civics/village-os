@@ -77,3 +77,5 @@
 
 /* A booking from the village's calendar that was flagged, never silently taken: edged in the notice colour. */
 .gate-card-flag { padding-left: 0.5rem; border-left: 2px solid var(--garden-gold, var(--color-notice)); }
+/* A person's own letter from the card: its subject, one line, the same edge as the comment box. */
+.gate-letter-subject { width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: transparent; color: inherit; font: inherit; }

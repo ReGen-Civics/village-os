@@ -60,6 +60,7 @@ export const TIMELINE_EVENTS = [
   "invitation_remade",
   "applied_as_member",
   "came_by_proposal",
+  "wrote_letter",
   "letter",
   "voted",
   "vote_changed",
@@ -75,7 +76,7 @@ export type TimelineEvent = (typeof TIMELINE_EVENTS)[number];
 export type TimelineActor = "applicant" | "person" | "system" | "unknown";
 
 /** The letters an applicant is sent, by the part of the key that names them (`open-proposal:<id>:<part>`). */
-export const LETTER_KINDS = ["confirm", "again", "status", "first_reply", "conversation", "consent", "terms", "references", "stage", "nudge", "to_circle_ready", "invited", "not_invited", "declined", "adopted", "closed", "other"] as const;
+export const LETTER_KINDS = ["personal", "confirm", "again", "status", "first_reply", "conversation", "consent", "terms", "references", "stage", "nudge", "to_circle_ready", "invited", "not_invited", "declined", "adopted", "closed", "other"] as const;
 export type LetterKind = (typeof LETTER_KINDS)[number];
 
 export interface TimelineEntry {

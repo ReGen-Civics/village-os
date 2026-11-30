@@ -420,6 +420,34 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
   });
 });
 
+describe("WRITE TO <NAME> from the card (the lead, 30 Nov 2026)", () => {
+  it("sends the person's own words once, with a nonce, and says what the post office answered", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const box = container.querySelector('[data-gate-write="op-p3"]') as HTMLDetailsElement;
+    expect(box.querySelector("summary")?.textContent).toBe("Write to Cy");
+    await act(async () => {
+      box.open = true;
+      fireEvent(box, new Event("toggle"));
+    });
+    const send = box.querySelector("[data-gate-write-send]") as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(box.querySelector("[data-gate-write-subject]")!, { target: { value: "A question" } });
+    fireEvent.change(box.querySelector("[data-gate-write-body]")!, { target: { value: "Could you say more?" } });
+    expect(send.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(send);
+    });
+    const writes = posts.filter((p) => p.url === "/api/governance/applications/op-p3/write");
+    expect(writes).toHaveLength(1);
+    expect(writes[0].body).toMatchObject({ subject: "A question", body: "Could you say more?", nonce: expect.stringMatching(/^[0-9a-f]{24}$/) });
+    await waitFor(() => expect(box.querySelector("[data-gate-write-said]")?.textContent).toBe("Sent to Cy. It is in their story."));
+    // Sent, the box is empty again for the next letter.
+    expect((box.querySelector("[data-gate-write-subject]") as HTMLInputElement).value).toBe("");
+  });
+});
+
 describe("the story on a card", () => {
   const STORY = {
     timeline: {

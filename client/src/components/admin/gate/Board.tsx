@@ -40,6 +40,7 @@ import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip,
 import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
 import CardVotes from "./CardVotes";
 import CardTimeline from "./CardTimeline";
+import WriteLetter from "./WriteLetter";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
@@ -414,6 +415,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, st
         </p>
       ) : null}
       <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+      <WriteLetter cardRef={chip.ref} first={first} />
       <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
       <div className="gate-card-acts">
         {movable ? (

@@ -47,6 +47,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
   const name = (read && typeof read === "object" && read.first) || first || t({ message: "the applicant", context: "admin gate story, the applicant when their name is not known or was taken off" });
 
   const LETTER: Record<LetterKind, string> = {
+    personal: t({ message: "a letter in the team's own words", context: "admin gate story, the name of a letter to the applicant" }),
     confirm: t({ message: "confirm your address", context: "admin gate story, the name of a letter to the applicant" }),
     again: t({ message: "you applied again", context: "admin gate story, the name of a letter to the applicant" }),
     status: t({ message: "where your application is", context: "admin gate story, the name of a letter to the applicant" }),
@@ -86,6 +87,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       invited: () => t({ message: `${by} invited ${name} to the conversations.`, context: "admin gate story" }),
       not_invited: () => t({ message: `${by} answered our review: not invited.`, context: "admin gate story" }),
       conversation_opened: () => (role ? t({ message: `Conversation ${n} opened, with ${role}.`, context: "admin gate story" }) : t({ message: `Conversation ${n} opened.`, context: "admin gate story" })),
+      wrote_letter: () => t({ message: `${by} wrote to ${name}.`, context: "admin gate story, a person's own letter to the applicant" }),
       calendar_booked: () => (e.when ? t({ message: `${name} booked a time on the calendar, for ${fmt(e.when)}.`, context: "admin gate story, a booking from the village's calendar" }) : t({ message: `${name} booked a time on the calendar.`, context: "admin gate story, a booking from the village's calendar" })) + flagSaid(),
       calendar_rescheduled: () => (e.when ? t({ message: `${name} moved their booking on the calendar, to ${fmt(e.when)}.`, context: "admin gate story, a booking moved on the village's calendar" }) : t({ message: `${name} moved their booking on the calendar.`, context: "admin gate story, a booking moved on the village's calendar" })) + flagSaid(),
       calendar_cancelled: () => t({ message: `${name} cancelled their booking on the calendar.`, context: "admin gate story, a booking cancelled on the village's calendar" }) + flagSaid(),
