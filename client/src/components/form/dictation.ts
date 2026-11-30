@@ -18,11 +18,18 @@
  * Kept tiny and free of JSX: the application's clip provider imports the context, and nothing here may weigh on a
  * first view.
  */
-import { createContext } from "react";
+import { createContext, type ComponentType } from "react";
+import type { ServerDictationProps } from "@/components/voice/ServerDictation";
 
 /** The village's writing-down door for this part of the page: the application's own link, when it came through one. */
 export interface DictationDoor {
   link?: string;
+  /**
+   * The server take (voice/ServerDictation.tsx), lazily imported BY THE DOOR'S OWN PAGE and handed down here. Imported
+   * from the voice button instead, it would be a lazy entry outside the page's group, and the bundler split the
+   * recorder and the shared voice modules out of the text box's chunk into one more file every first page lists.
+   */
+  Recorder: ComponentType<ServerDictationProps>;
 }
 
 /** Present only where the page has a server door for spoken words (VoiceClipsProvider on the application). */
@@ -49,6 +56,15 @@ export function onEngineSilent(l: () => void): () => void {
   return () => {
     listeners.delete(l);
   };
+}
+
+/**
+ * An engine error that means its speech service is missing, never the microphone: no service reached while the
+ * device is online, the service refused (Safari with Dictation turned off), or the language not offered.
+ */
+export function serviceMissing(code: string): boolean {
+  if (code === "network") return typeof navigator === "undefined" || navigator.onLine !== false;
+  return code === "service-not-allowed" || code === "language-not-supported";
 }
 
 /** For a test: the engine answers again. */

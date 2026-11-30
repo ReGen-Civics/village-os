@@ -30,7 +30,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
-import { engineSilent, markEngineSilent } from "@/components/form/dictation";
+import { engineSilent, markEngineSilent, serviceMissing } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
@@ -65,15 +65,6 @@ function policyAllowsMic(): boolean {
   } catch {
     return true;
   }
-}
-
-/**
- * An engine error that means its speech service is missing, never the microphone: no service reached while the
- * device is online, the service refused (Safari with Dictation turned off), or the language not offered.
- */
-export function serviceMissing(code: string): boolean {
-  if (code === "network") return typeof navigator === "undefined" || navigator.onLine !== false;
-  return code === "service-not-allowed" || code === "language-not-supported";
 }
 
 /** What this browser can do: record a voice note, and write down speech. */

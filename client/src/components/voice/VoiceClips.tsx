@@ -37,6 +37,9 @@ import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 import { DictationDoorContext } from "@/components/form/dictation";
 
+/** The voice buttons' server take, fetched only when a button finds the speech engine silent (components/form/dictation.ts). */
+const ServerDictationLazy = lazy(() => import("./ServerDictation"));
+
 interface ClipsContext {
   voice: VoiceState;
   setVoice: Dispatch<SetStateAction<VoiceState>>;
@@ -60,7 +63,7 @@ export function VoiceClipsProvider({ voice, setVoice, limits = DEFAULT_CLIP_LIMI
   // Every voice button inside the application may fall back to this same door when the browser's speech service is silent (components/form/dictation.ts).
   return (
     <Clips.Provider value={{ voice, setVoice, limits, link, aiLineAt }}>
-      <DictationDoorContext.Provider value={{ link }}>{children}</DictationDoorContext.Provider>
+      <DictationDoorContext.Provider value={{ link, Recorder: ServerDictationLazy }}>{children}</DictationDoorContext.Provider>
     </Clips.Provider>
   );
 }

@@ -10,9 +10,10 @@
  *
  * WHEN THE ENGINE IS SILENT (Rye, 30 Nov 2026, components/form/dictation.ts). Opera, and Chromium builds without
  * Google's speech service, ship the API with nothing behind it: the engine ends at once with no error. The button
- * notices (it ended without ever starting to listen, or refused for want of its service), remembers it for the page,
- * and then, inside the application, records and has the village's server write the words down through the same door
- * as a clip; anywhere else it says in plain words that the browser's speech service did not answer.
+ * notices (it ended without ever starting to listen, or refused for want of its service) and remembers it for the
+ * page. Inside the application it then records and has the village's server write the words down through the same
+ * door as a clip (voice/ServerDictation.tsx, which the door's page fetches only then); anywhere else it says in plain words that the
+ * browser's speech service did not answer.
  *
  * WHERE THE SOUND GOES. This village's server never receives the audio, only
  * the text the person keeps. But the BROWSER'S speech service does the
@@ -22,15 +23,12 @@
  * say the speech is "sent nowhere"; say the browser's speech service turns it
  * into text.
  */
-import { useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Mic, Square } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { speechLang } from "@/lib/speechLang";
-import { TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_PATH } from "@shared/voiceTranscribe";
-import { VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceKindOfType } from "@shared/voiceNotes";
-import { DictationDoorContext, engineSilent, markEngineSilent, onEngineSilent } from "@/components/form/dictation";
-import { serviceMissing, useVoiceRecorder, voiceSupport, type FinishedTake } from "@/components/voice/useVoiceRecorder";
-import { autoWriteDown, subscribeAutoWriteDown, transcriptionOn } from "@/components/voice/voiceWriteDownStore";
+import { DictationDoorContext, engineSilent, markEngineSilent, onEngineSilent, serviceMissing } from "@/components/form/dictation";
+import type { ServerDictationState } from "@/components/voice/ServerDictation";
 
 const SR: any =
   typeof window !== "undefined"
@@ -112,47 +110,6 @@ function refusalOf(code: string): Refusal | null {
   return null;
 }
 
-/** One spoken take to the village's writing-down door, as a clip (its own count on the server, shared/voiceTranscribe.ts). */
-export async function writeDownSpoken(take: FinishedTake, link: string | undefined, signal?: AbortSignal): Promise<{ text: string } | { error: string } | null> {
-  try {
-    const fd = new FormData();
-    fd.append("seconds", String(take.seconds));
-    fd.append("kind", "clip");
-    fd.append("lang", speechLang());
-    if (link) fd.append("link", link);
-    fd.append("voice", take.blob, `take.${voiceKindOfType(take.blob.type)}`);
-    const res = await fetch(VOICE_TRANSCRIBE_PATH, { method: "POST", body: fd, signal });
-    const data = await res.json().catch(() => ({}));
-    if (signal?.aborted) return null;
-    if (!res.ok) return { error: typeof data?.error === "string" ? data.error : TRANSCRIBE_WORDS.unavailable };
-    const text = typeof data?.text === "string" ? data.text.trim() : "";
-    return text ? { text } : { error: TRANSCRIBE_WORDS.heardNothing };
-  } catch {
-    return signal?.aborted ? null : { error: TRANSCRIBE_WORDS.unavailable };
-  }
-}
-
-/** Whether this page's server writes spoken words down, asked once per page (voiceWriteDownStore.ts); null until known. */
-function useDoorOn(door: unknown): boolean | null {
-  const [on, setOn] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!door) return;
-    let live = true;
-    transcriptionOn().then(
-      (v) => {
-        if (live) setOn(v);
-      },
-      () => {
-        if (live) setOn(false);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [door]);
-  return door ? on : false;
-}
-
 /** Said once a page, on the first box that records for the server, because the sound then goes somewhere new. */
 let serverToldThisPage = false;
 
@@ -193,38 +150,14 @@ export default function MicButton({
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
-  // THE SERVER'S DOOR, where the page has one (components/form/dictation.ts): used once the engine is silent, or where
-  // the browser has no engine at all.
+  // THE SERVER'S DOOR, where the page has one (components/form/dictation.ts), used once the engine is found silent.
   const door = useContext(DictationDoorContext);
-  const doorOn = useDoorOn(door);
-  const auto = useSyncExternalStore(subscribeAutoWriteDown, autoWriteDown, () => true);
   const silent = useSyncExternalStore(onEngineSilent, engineSilent, () => false);
-  const [canRecord] = useState(() => voiceSupport().record);
-  // What the server answered for the last take (a refusal in its own words), and whether one is being written down.
-  const [serverSaid, setServerSaid] = useState<string | null>(null);
-  const [writing, setWriting] = useState(false);
-  const sending = useRef<AbortController | null>(null);
-  const recorder = useVoiceRecorder(
-    (take) => {
-      sending.current?.abort();
-      const stop = new AbortController();
-      sending.current = stop;
-      setWriting(true);
-      void writeDownSpoken(take, door?.link, stop.signal).then((got) => {
-        if (sending.current === stop) sending.current = null;
-        setWriting(false);
-        if (!got) return;
-        if ("error" in got) setServerSaid(got.error);
-        else onTextRef.current(got.text);
-      });
-    },
-    VOICE_NOTE_MAX_SECONDS,
-    { words: false },
-  );
-  useEffect(() => () => sending.current?.abort(), []);
-  // The applicant's own switch for writing recordings down (the application's voice card) is honoured here too.
-  const serverReady = Boolean(door) && doorOn === true && auto && canRecord;
-  const recording = recorder.recording;
+  const [go, setGo] = useState(0);
+  const [halt, setHalt] = useState(0);
+  const [server, setServer] = useState<ServerDictationState>({ recording: false, said: null, why: null });
+  const [serverFirst, setServerFirst] = useState(false);
+  const recording = server.recording;
 
   // Leaving the page must release the microphone.
   useEffect(() => () => { recRef.current?.abort?.(); }, []);
@@ -248,6 +181,11 @@ export default function MicButton({
     const hide = window.setTimeout(() => setFirstUse(false), FIRST_USE_MS);
     return () => window.clearTimeout(hide);
   }, [firstUse]);
+  useEffect(() => {
+    if (!serverFirst) return;
+    const hide = window.setTimeout(() => setServerFirst(false), FIRST_USE_MS);
+    return () => window.clearTimeout(hide);
+  }, [serverFirst]);
 
   useEffect(() => {
     if (!busy) return;
@@ -257,34 +195,30 @@ export default function MicButton({
     return () => window.clearInterval(tick);
   }, [busy]);
 
-  // No engine and no server door (Firefox outside the application), or the page's policy denies the microphone: no button.
-  if (!policyAllowsMic() || (!SR && !serverReady)) return null;
+  if (!SR || !policyAllowsMic()) return null;
 
   const stop = () => {
     recRef.current?.stop?.();
     setListening(false);
   };
 
-  const startServer = () => {
+  // A take for the server: the first one on the page says where the sound goes.
+  const recordForServer = () => {
     setProblem(null);
-    setServerSaid(null);
-    void recorder.start();
-    onListen?.();
-    setFirstUse(!serverToldThisPage);
-    serverToldThisPage = true;
+    setGo((n) => n + 1);
   };
 
   // The engine did not answer: every box on the page stops asking it, and this one records for the server where it can.
   const engineFailed = () => {
     markEngineSilent();
-    if (serverReady) startServer();
+    if (door) recordForServer();
     else setProblem("silent");
   };
 
   const press = () => {
-    if (recording) return recorder.stop();
+    if (recording) return setHalt((n) => n + 1);
     if (listening) return stop();
-    if (serverReady && (silent || !SR)) return startServer();
+    if (silent && door) return recordForServer();
     if (silent) return setProblem("silent");
     start();
   };
@@ -355,7 +289,7 @@ export default function MicButton({
     if (e.key === "Escape" && busy) {
       e.preventDefault();
       e.stopPropagation();
-      if (recording) recorder.stop();
+      if (recording) setHalt((n) => n + 1);
       else stop();
     }
   };
@@ -371,17 +305,8 @@ export default function MicButton({
           : problem === "silent"
             ? t({ message: "Your browser's speech service didn't answer, so spoken words can't be written down in this box. Type here, or try another browser.", context: "mic button refusal" })
             : null;
-  // The recorder's own refusals, and the server's answer for the last take, in the reader's language.
-  const shown: string | null =
-    recorder.problem === "blocked"
-      ? t({ message: "The microphone is blocked for this site. Allow it in your browser settings to speak.", context: "mic button refusal" })
-      : recorder.problem === "noMic"
-        ? t({ message: "No microphone was found on this device.", context: "mic button refusal" })
-        : writing
-          ? t({ message: "Writing your words down.", context: "mic button, while the village's server writes a recording down" })
-          : serverSaid
-            ? serverWords(serverSaid)
-            : said;
+  // The server take's own words (voice/ServerDictation.tsx) come after the engine's.
+  const shown = said ?? server.said;
   const label = busy ? t({ message: "Stop voice input", context: "mic button" }) : shown ?? t({ message: "Speak instead of typing", context: "mic button" });
 
   // What the browser does with the sound, said truthfully on the first recording (docs/TEXT_BOXES.md, "Privacy").
@@ -392,17 +317,6 @@ export default function MicButton({
     message: "Your browser's speech service turns what you say into words, and it may send the sound to the company that runs it. This village's server never receives the sound, only the words you keep. Speaking never sends or saves anything.",
     context: "mic button, the first recording",
   });
-  /** The server's refusals, in the reader's language: the same sentences the application's voice card says. */
-  function serverWords(said: string): string {
-    if (said === TRANSCRIBE_WORDS.closed) return t({ message: "Applications are closed just now, so recordings can't be written down.", context: "voice transcription refusal" });
-    if (said === TRANSCRIBE_WORDS.off) return t({ message: "Writing recordings down isn't switched on here. Type what you said instead.", context: "voice transcription refusal" });
-    if (said === TRANSCRIBE_WORDS.tooMany) return t({ message: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.", context: "mic button, the server's refusal" });
-    if (said === TRANSCRIBE_WORDS.busy) return t({ message: "A few recordings are being written down already. Try again in a moment.", context: "voice transcription refusal" });
-    if (said === TRANSCRIBE_WORDS.heardNothing) return t({ message: "The service heard no words in this recording. Type what you said, or record again.", context: "voice transcription refusal" });
-    if (said === VOICE_WORDS.tooBig) return t({ message: "One recording is too large. Record a shorter one.", context: "voice transcription refusal" });
-    if (said === VOICE_WORDS.wrongType) return t({ message: "We couldn't read one of your recordings. Record it again.", context: "voice transcription refusal" });
-    return t({ message: "We couldn't write this recording down just now. Try again in a moment, or type what you said.", context: "mic button, the server's refusal" });
-  }
   const ghost = variant === "ghost";
   const rest = ghost ? "border-transparent bg-transparent text-muted-foreground hover:text-foreground" : "border-border bg-muted text-foreground hover:bg-background";
 
@@ -441,13 +355,29 @@ export default function MicButton({
             <span className="sr-only">{t({ message: "Listening. Press stop or Escape when you are done.", context: "mic button, while recording" })}</span>
             <span aria-hidden="true">{clockOf(seconds)}</span>
           </span>
-          {firstUse ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
+          {(recording ? serverFirst : firstUse) ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
         </span>
       )}
+      {door && silent ? (
+        <Suspense fallback={null}>
+          <door.Recorder
+            link={door.link}
+            go={go}
+            halt={halt}
+            onText={(words) => onTextRef.current(words)}
+            onState={setServer}
+            onRecording={() => {
+              onListen?.();
+              setServerFirst(!serverToldThisPage);
+              serverToldThisPage = true;
+            }}
+          />
+        </Suspense>
+      ) : null}
       {shown && !busy && (
         <span
           role="status"
-          data-mic-said={problem ?? (writing ? "writing" : serverSaid ? "server" : "recorder")}
+          data-mic-said={problem ?? server.why ?? ""}
           className={`absolute right-0 w-56 rounded-lg bg-stone-800 px-3 py-2 text-xs leading-snug text-white shadow-lg z-10 ${below ? "top-full mt-2" : "bottom-full mb-2"}`}
         >
           {shown}
