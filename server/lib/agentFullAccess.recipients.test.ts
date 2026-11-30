@@ -36,6 +36,19 @@ describe("fullAccessRecipients, without a database", () => {
 });
 
 describe("recordFullAccessWrite", () => {
+  it("states the holder's press as a fact once there was one, and the approval still as the agent's statement", async () => {
+    const seen: unknown[][] = [];
+    const pool = { query: async (_sql: string, params: unknown[]) => { seen.push(params); return [[], []]; } } as unknown as Pool;
+    await recordFullAccessWrite(pool, {
+      agentUserId: "u-lead", tokenPrefix: "vat_abc", method: "PUT", path: "/api/admin/faqs/steward", summary: "Replace the FAQs.",
+      approvedBy: "The lead", approvalNote: "Yes.", confirmed: { userId: "u-holder", at: "2026-11-30T12:00:00.000Z" },
+    });
+    const text = String((seen[0] as string[])[2]);
+    expect(text).toContain('The agent says The lead approved it: "Yes."');
+    expect(text).toContain("The person who holds the agent (u-holder) confirmed it in the app at 2026-11-30T12:00:00.000Z");
+    expect(text).not.toContain("No person confirmed this in the app");
+  });
+
   it("records through recordEvent as the agent, marked as the agent's statement of its holder's yes, with the recipients", async () => {
     const seen: unknown[][] = [];
     const pool = { query: async (_sql: string, params: unknown[]) => { seen.push(params); return [[], []]; } } as unknown as Pool;
