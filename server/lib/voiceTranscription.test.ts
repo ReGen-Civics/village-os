@@ -25,8 +25,10 @@ import {
   cleanWords,
   localWhisperOf,
   localWhisperReady,
+  probeSelfHosted,
   providerOrder,
   resetLocalWhisperCheck,
+  selfHostedDef,
   transcribeLocally,
   whisperArgs,
   transcribeTake,
@@ -37,6 +39,7 @@ import {
 } from "./voiceTranscription";
 import { ffmpegAvailable, resetFfmpegCheck } from "./voicePlayback";
 import { TINY_WEBM_OPUS } from "./voiceRecordingFixtures";
+import { SELF_HOSTED_DEFAULT_MODEL, SELF_HOSTED_WORDS, selfHostedModelOf, selfHostedUrlOf } from "../../shared/voiceTranscribe";
 
 const LOCAL = { bin: "/nowhere/whisper-cli", model: "/nowhere/model.bin", threads: 1 };
 const ids = (ps: ReadyProvider[]) => ps.map((p) => p.id);
@@ -322,4 +325,81 @@ describe.skipIf(!HAS_LOCAL)("the server's own Whisper, run for real", () => {
     expect(got.ok).toBe(true);
     if (got.ok) expect(got.text.toLowerCase()).toContain((process.env.VOICE_SAMPLE_WORD ?? "").toLowerCase());
   }, 300_000);
+});
+
+describe("the village's own speech server (the lead, 30 Nov 2026: self-hosted, free and faster)", () => {
+  const SH = { url: "https://speech.example.org", model: "Systran/faster-whisper-small" };
+  const formOf = async (init: { headers: Record<string, string>; body: Uint8Array }) => new Response(init.body, { headers: { "content-type": init.headers["Content-Type"] } }).formData();
+
+  it("auto asks it first when its address is set; chosen alone, this server's Whisper stands behind it", () => {
+    keys.set("voice_transcription_groq_key", "gsk-test-not-real");
+    expect(ids(providerOrder("auto", { localReady: true, local: LOCAL, selfHosted: SH }))).toEqual(["selfhosted", "groq", "local"]);
+    expect(ids(providerOrder("selfhosted", { localReady: true, local: LOCAL, selfHosted: SH }))).toEqual(["selfhosted", "local"]);
+    // No address: not ready, and this server's Whisper writes them down; never Groq in its place.
+    expect(ids(providerOrder("selfhosted", { localReady: true, local: LOCAL, selfHosted: null }))).toEqual(["local"]);
+    expect(ids(providerOrder("auto", { localReady: true, local: LOCAL }))).toEqual(["groq", "local"]);
+  });
+
+  it("is ready with an address alone; its key, when set, is the one in its own slot", () => {
+    const [noKey] = providerOrder("selfhosted", { localReady: false, local: LOCAL, selfHosted: SH });
+    expect(noKey).toMatchObject({ id: "selfhosted", key: "", def: { url: "https://speech.example.org/v1/audio/transcriptions", model: SH.model } });
+    keys.set("voice_transcription_selfhosted_key", "speech-test-not-real");
+    expect(providerOrder("selfhosted", { localReady: false, local: LOCAL, selfHosted: SH })[0]).toMatchObject({ key: "speech-test-not-real" });
+  });
+
+  it("is asked as OpenAI is, at its own address, with JSON back; no key means no Authorization at all", async () => {
+    const seen: any[] = [];
+    const ask = (key: string) =>
+      transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm", lang: "es-CR" }, { def: selfHostedDef(SH), key }, (async (url: string, init: any) => {
+        seen.push({ url, init });
+        return new Response(JSON.stringify({ text: " Sembramos frijoles. " }), { status: 200 });
+      }) as any);
+    expect(await ask("")).toEqual({ ok: true, text: "Sembramos frijoles.", by: "selfhosted" });
+    expect(seen[0].url).toBe("https://speech.example.org/v1/audio/transcriptions");
+    expect(seen[0].init.headers.Authorization).toBeUndefined();
+    const form = await formOf(seen[0].init);
+    expect(Array.from(form.keys()).sort()).toEqual(["file", "model", "response_format"]);
+    expect(form.get("model")).toBe("Systran/faster-whisper-small");
+    await ask("speech-test-not-real");
+    expect(seen[1].init.headers.Authorization).toBe("Bearer speech-test-not-real");
+  });
+
+  it("a server that does not answer falls to this server's Whisper", async () => {
+    const providers: ReadyProvider[] = [{ id: "selfhosted", def: selfHostedDef(SH), key: "" }, { id: "local", local: LOCAL }];
+    const got = await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm" }, {
+      providers,
+      level: async () => null,
+      fetchImpl: (async () => {
+        throw Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
+      }) as any,
+      runLocal: async () => ({ ok: true, text: "Hola.", by: "local" }),
+    });
+    expect(got).toEqual({ ok: true, text: "Hola.", by: "local" });
+  });
+
+  it("the card's look at it: answering, refusing the key, or not reached; the key only when set", async () => {
+    const seen: any[] = [];
+    const answer = (status: number) => (async (url: string, init: any) => (seen.push({ url, init }), new Response("{}", { status }))) as any;
+    expect(await probeSelfHosted(SH, "speech-test-not-real", answer(200))).toBe("ok");
+    expect(seen[0].url).toBe("https://speech.example.org/v1/models");
+    expect(seen[0].init.headers.Authorization).toBe("Bearer speech-test-not-real");
+    expect(await probeSelfHosted(SH, "", answer(401))).toBe("refused");
+    expect(seen[1].init.headers.Authorization).toBeUndefined();
+    expect(await probeSelfHosted(SH, "", answer(502))).toBe("unreachable");
+    expect(await probeSelfHosted(SH, "", (async () => { throw new Error("resolves to a private address"); }) as any)).toBe("unreachable");
+  });
+
+  it("an address is cleaned: https only, no key or query in it, no trailing /v1; empty clears it", () => {
+    expect(selfHostedUrlOf(" https://speech.example.org/v1/ ")).toEqual({ ok: true, url: "https://speech.example.org" });
+    expect(selfHostedUrlOf("https://speech.example.org:8443/whisper/")).toEqual({ ok: true, url: "https://speech.example.org:8443/whisper" });
+    expect(selfHostedUrlOf("")).toEqual({ ok: true, url: "" });
+    expect(selfHostedUrlOf("http://speech.example.org")).toEqual({ ok: false, error: SELF_HOSTED_WORDS.notHttps });
+    expect(selfHostedUrlOf("https://user:pw@speech.example.org")).toEqual({ ok: false, error: SELF_HOSTED_WORDS.withSecret });
+    expect(selfHostedUrlOf("https://speech.example.org/?key=abc")).toEqual({ ok: false, error: SELF_HOSTED_WORDS.withSecret });
+    expect(selfHostedUrlOf("speech")).toEqual({ ok: false, error: SELF_HOSTED_WORDS.notAddress });
+    expect(selfHostedUrlOf(`https://${"a".repeat(400)}.org`)).toEqual({ ok: false, error: SELF_HOSTED_WORDS.tooLong });
+    expect(selfHostedModelOf("")).toEqual({ ok: true, model: SELF_HOSTED_DEFAULT_MODEL });
+    expect(selfHostedModelOf("Systran/faster-whisper-base")).toEqual({ ok: true, model: "Systran/faster-whisper-base" });
+    expect(selfHostedModelOf("base; rm -rf")).toEqual({ ok: false, error: SELF_HOSTED_WORDS.badModel });
+  });
 });

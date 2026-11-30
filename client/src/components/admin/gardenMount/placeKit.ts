@@ -175,11 +175,34 @@ export function viewFromSearch(search: string): OpenView | null {
   if (!place || !(PLACE_KEYS as readonly string[]).includes(place)) return null;
   // A place named with no view (a shared link, /admin?place=gate) opens that place's first view; a place with none
   // stays on the grounds. A bare /admin names no place and stays on the grounds.
-  const view = q.get("view") ?? firstView(place as GardenPlaceKey);
+  const view = q.get("view") ?? firstView(place as GardenPlaceKey) ?? hiddenFirst(place as GardenPlaceKey);
   if (!view || !VIEW_KEY.test(view)) return null;
   // A view that changed place opens where it lives now (shared/gardenHomes.ts), so every address ever shared lands.
   const home = homeOf(place as GardenPlaceKey, view);
   return { place: home.place, view: home.view, params: restOf(q, ["place", "view"]) };
+}
+
+/**
+ * The view a bare place address opens when the place's `first` is a HIDDEN view: no door opens it, but an address
+ * shared before the view moved (`/admin?place=hall`, the review list) still lands where that view lives now.
+ */
+function hiddenFirst(place: GardenPlaceKey): string | null {
+  const named = PLACE_META[place]?.first;
+  return named && hasView(place, named) ? named : null;
+}
+
+/**
+ * The view the address names in its OWN place, before any move is followed, when that place still declares it; else
+ * null. Admin draws this for a person who cannot open the place the view moved to but can open the one it left (a
+ * holder of a Hall power who is not an admin, until the Fire opens to them: 6B, Rye's Q12).
+ */
+export function askedView(search: string): OpenView | null {
+  const q = new URLSearchParams(search);
+  const place = q.get("place");
+  if (!place || !(PLACE_KEYS as readonly string[]).includes(place)) return null;
+  const view = q.get("view") ?? firstView(place as GardenPlaceKey) ?? hiddenFirst(place as GardenPlaceKey);
+  if (!view || !hasView(place as GardenPlaceKey, view)) return null;
+  return { place: place as GardenPlaceKey, view, params: restOf(q, ["place", "view"]) };
 }
 
 /**

@@ -59,10 +59,46 @@ export function parseShortlistAnswer(raw: unknown): ShortlistAnswer | null {
   return raw === "yes" || raw === "no" ? raw : null;
 }
 
-/** The shortlist's answer from the stored steps, or null when nobody has answered. */
+/**
+ * The shortlist's answer from the stored steps, in their order, or null when nobody has answered. A shortlist "no"
+ * may be REOPENED (the lead, 30 Nov 2026: a recorded "reopen after a shortlist no"): the `reopened` step after it
+ * clears the answer, and the next answer stands. So the LATEST of the two kinds decides.
+ */
 export function shortlistOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): ShortlistAnswer | null {
-  const d = steps.find((s) => s.kind === "shortlist")?.detail as { answer?: unknown } | null | undefined;
-  return parseShortlistAnswer(d?.answer);
+  let answer: ShortlistAnswer | null = null;
+  for (const s of steps) {
+    if (s.kind === "shortlist") answer = parseShortlistAnswer((s.detail as { answer?: unknown } | null | undefined)?.answer);
+    else if (s.kind === "reopened") answer = null;
+  }
+  return answer;
+}
+
+/** How many times the shortlist was reopened: the round the next answer belongs to. PURE. */
+export function shortlistRoundOf(steps: ReadonlyArray<{ kind: string }>): number {
+  return steps.filter((s) => s.kind === "reopened").length;
+}
+
+/**
+ * A BOOKING LINK ONLY AFTER A SHORTLIST (the lead, 30 Nov 2026: "applicants should only be exposed a booking link when
+ * they are shortlisted"). An applicant who was not shortlisted had booked a call through a link a letter carried, because
+ * the first conversation opens as they confirm and its link rode on the first letters and the status page.
+ *
+ * Every link that reaches an open proposal's applicant is read through `stepBookingOf` (server/lib/applicationReview.ts),
+ * and this is the one rule it asks. True only when a person has said yes:
+ *   - the default track: the shortlist's answer is yes;
+ *   - the review-first track, where the invitation opens the first conversation as part of our review and the shortlist
+ *     answers after it: the invitation stands in the shortlist's place (`review` answered `invited`).
+ * Never after a no (not shortlisted, not invited) and never once the proposal is decided. PURE.
+ */
+export function mayBookOf(steps: ReadonlyArray<{ kind: string; detail?: unknown }>): boolean {
+  if (steps.some((s) => s.kind === "decided")) return false;
+  const shortlist = shortlistOf(steps);
+  if (shortlist === "no") return false;
+  if (shortlist === "yes") return true;
+  const confirmed = steps.find((s) => s.kind === "confirmed")?.detail as { reviewFirst?: unknown } | null | undefined;
+  if (confirmed?.reviewFirst !== true) return false;
+  const review = (steps.find((s) => s.kind === "review")?.detail as { answer?: unknown } | null | undefined)?.answer;
+  return review === "invited";
 }
 
 // ── The references ──────────────────────────────────────────────────────────
@@ -552,6 +588,9 @@ export const ONBOARDING_WORDS = {
   shortlisted: "Shortlisted.",
   notShortlisted: "Not shortlisted. The decision stays with the people who decide: decline with its letter when you are ready.",
   shortlistDone: "This application already has a shortlist answer.",
+  reopened: "Reopened. The shortlist waits for its answer again.",
+  reopenNeedsNo: "Only a shortlist answered no can be reopened.",
+  reopenShortlist: "Reopen the shortlist",
   shortlistWaitsReview: "Our review comes first: invite the applicant to the conversations before the shortlist.",
   referencesHeading: "References and follow-ups",
   referencesKicker: "Who vouches for them",

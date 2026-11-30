@@ -4,7 +4,10 @@
  * Rye, 29 Nov 2026: "The Fire and the Hall should be 1 thing (where the Fire weaves in everything that's in the Hall
  * right now". "The gate is just about outside applications (roles, investors, residents and anyone wanting to join or
  * sending in requests)". On 30 Nov, answering the inventory's Q6, investors go to the Gate and the Stage keeps a
- * pointer.
+ * pointer. On 30 Nov he changed where a member's own application or proposal goes: "Actually have all applications
+ * and proposals be at the gate even if they're already a member. So leave it." So no row here may move an application
+ * or proposal view off the Gate; the review views the Fire takes stay the Hall's review list, and a member's
+ * application or proposal on it keeps lighting the Gate (shared/gardenLanternOf.ts: `application`, `open`).
  *
  * The rule the regroup builds by is "add first, alias second, never remove", so every address ever shared or sent keeps
  * landing. One row says that the view `from` now lives at `to`. A row turns on BY ITSELF on the day the place it names

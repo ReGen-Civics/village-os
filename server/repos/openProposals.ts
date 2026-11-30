@@ -346,6 +346,16 @@ export async function isAnonymised(db: Db, id: string): Promise<boolean> {
   return rows.length === 0 || Number(rows[0].gone) === 1;
 }
 
+/** The proposals at an address that still have a page: past confirming, details not yet removed. Newest first, a few. */
+export async function pagesAtAddress(db: Db, emailKey: string, limit = 3): Promise<StoredOpenProposal[]> {
+  if (!emailKey) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status <> 'unconfirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
+    [emailKey, limit],
+  );
+  return rows.map(rowOf);
+}
+
 export async function waitingAllFromAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(

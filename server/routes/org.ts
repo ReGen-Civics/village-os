@@ -104,6 +104,7 @@ import { isTombstone } from "../lib/oauthAccounts";
 import { SEAT_JOURNAL_LINE } from "../repos/orgSeatErasure";
 import { BALLOT_OPEN_REFUSAL, holderMayPublish, launchedByVote, openDraftBallot, publishOrgDraft, withdrawDraftBallot } from "../lib/orgDraftDecide";
 import { expectedChangesOf } from "./orgDraftDecide";
+import { publishRefusal } from "../lib/publishIsAPerson";
 import { resolveSeatTerm } from "../../shared/seatTerms";
 import { payLineProblem, rolePayRules } from "../lib/workPay";
 import { defaultDisplayCurrency } from "../../shared/money";
@@ -379,9 +380,12 @@ export function register(app: Express, deps: Deps): void {
    */
   app.post("/api/admin/org/drafts/:id/publish", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    const actor = await authedUser(req);
+    // A person's press, never an agent's (server/lib/publishIsAPerson.ts).
+    const refused = await publishRefusal(req, getPool(), actor?.id != null ? String(actor.id) : null);
+    if (refused) return res.status(refused.status).json(refused.body);
     if (await openDraftBallot(getPool(), req.params.id)) return res.status(409).json({ error: BALLOT_OPEN_REFUSAL });
     if ((await launchedByVote(getPool())) && !(await holderMayPublish(req, res, { authedUser, guardCapability, capabilityCtx, liveHoldersOf }))) return;
-    const actor = await authedUser(req);
     const r = await publishOrgDraft({ pool: getPool(), reloadCircles: async () => { await circlesRepo.load(); }, notify, seasonState }, req.params.id, actor?.id ?? null, actor?.id ?? null, expectedChangesOf(req.body));
     if (!r.ok) return res.status(409).json({ error: r.error });
     res.json({ success: true, applied: r.applied, reloaded: r.reloaded, treasury: r.treasury });

@@ -29,9 +29,9 @@ const PATHS = [
 
 const PLAYER: Player = {
   id: "u1",
-  name: "Lexi",
-  email: "lexi@example.org",
-  handle: "lexi",
+  name: "Noor",
+  email: "noor@example.org",
+  handle: "noor",
   role: "member",
   paths: ["steward"],
   joinedAt: "2026-10-26T00:00:00Z",
@@ -184,7 +184,7 @@ describe("PlayerCard", () => {
     expect(screen.queryByRole("option", { name: "Founder" })).toBeNull();
     cleanup();
     card({ gameStarted: true, player: { ...PLAYER, role: "founder" } });
-    expect(screen.getByLabelText("Access for Lexi")).toHaveValue("founder");
+    expect(screen.getByLabelText("Access for Noor")).toHaveValue("founder");
   });
 
   it("offers Founder to a founder while the launch vote is still ahead, even once issuance has begun (Rye, 2026-11-28)", () => {
@@ -203,7 +203,7 @@ describe("PlayerCard", () => {
 
   it("shows access as a pill when the viewer may not change it", () => {
     card({ canSetAccess: false });
-    expect(screen.queryByLabelText("Access for Lexi")).toBeNull();
+    expect(screen.queryByLabelText("Access for Noor")).toBeNull();
     expect(screen.getByRole("region", { name: "Access" })).toHaveTextContent("Member");
   });
 
@@ -211,7 +211,7 @@ describe("PlayerCard", () => {
     const onAccess = vi.fn();
     const onDelete = vi.fn();
     card({ onAccess, onDelete });
-    fireEvent.change(screen.getByLabelText("Access for Lexi"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Access for Noor"), { target: { value: "admin" } });
     expect(onAccess).toHaveBeenCalledWith("admin");
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
     expect(onDelete).toHaveBeenCalled();
@@ -229,12 +229,12 @@ describe("filterPlayers", () => {
   it("matches name, handle and email, ignoring case", () => {
     expect(names({ text: "RICK" })).toEqual(["Rick"]);
     expect(names({ text: "village.test" })).toEqual(["Ada"]);
-    expect(names({})).toEqual(["Lexi", "Rick", "Ada"]);
+    expect(names({})).toEqual(["Noor", "Rick", "Ada"]);
   });
 
   it("filters by access, stage and path, and by having chosen no path", () => {
     expect(names({ access: "founder" })).toEqual(["Rick"]);
-    expect(names({ stage: "role-holder" })).toEqual(["Lexi"]);
+    expect(names({ stage: "role-holder" })).toEqual(["Noor"]);
     expect(names({ path: "resident" })).toEqual(["Ada"]);
     expect(names({ path: "none" })).toEqual(["Rick"]);
     expect(names({ access: "member", path: "resident" })).toEqual([]);
