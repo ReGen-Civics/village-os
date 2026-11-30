@@ -266,7 +266,11 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
                 : ""}
           </p>
           {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground" data-voice-live="">{recorder.live}</p>}
-          {recorder.noWords && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words={recorder.starved ? "starved" : ""}>{noWordsLine(recorder, serverWrites)}</p>}
+          {recorder.deadMic ? (
+            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-dead-mic="">{voiceWord("deadMic")}</p>
+          ) : recorder.noWords ? (
+            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words={recorder.starved ? "starved" : ""}>{noWordsLine(recorder, serverWrites)}</p>
+          ) : null}
           {problem && <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-problem={recorder.problem ?? ""}>{problem}</p>}
         </div>
       )}

@@ -318,6 +318,8 @@ export const VOICE_WORDS = {
   liveNone: "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop.",
   /** The live words were stopped because the recording read as silent while they ran: the take came first. */
   liveStopped: "Live words stopped so your recording comes through clearly. Keep talking: your words appear when you stop.",
+  /** The take reads as digital silence: the microphone itself gives nothing. Said while they record, so they can fix it. */
+  deadMic: "We hear no sound from your microphone. Check that it is on and is the one your browser uses.",
   reachedLimit: `That's ${VOICE_NOTE_MAX_SECONDS / 60} minutes, the most for one recording. Your words are kept. Record again to add more.`,
   cutShort: "The recording stopped before you pressed Stop, perhaps because another app needed the microphone. What you said until then is kept below: play it back, and record another if anything is missing.",
   emptyTake: "No sound reached the recording, so there is nothing to keep. Check that your microphone is on, then record again.",

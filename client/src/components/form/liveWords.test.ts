@@ -8,7 +8,7 @@
  * remembered for the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DIGITAL_SILENCE, engineSilent, forgetEngineSilent, startLiveWords, watchForStarvation } from "./dictation";
+import { DIGITAL_SILENCE, LIVE_START_MS, engineSilent, forgetEngineSilent, startLiveWords, watchForStarvation } from "./dictation";
 
 let level = 0;
 let state = "running";
@@ -54,6 +54,19 @@ describe("watchForStarvation", () => {
     vi.advanceTimersByTime(5000);
     expect(starved).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it("says the microphone itself gives nothing when the silence goes on as long again", () => {
+    const starved = vi.fn();
+    const dead = vi.fn();
+    watchForStarvation({} as MediaStream, 2000, starved, dead);
+    vi.advanceTimersByTime(2250);
+    expect(starved).toHaveBeenCalledTimes(1);
+    expect(dead).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(dead).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5000);
+    expect(dead).toHaveBeenCalledTimes(1);
   });
 
   it("never trips on a quiet room: a real microphone's noise is above digital silence", () => {
@@ -111,6 +124,24 @@ describe("startLiveWords", () => {
     const again = vi.fn();
     expect(startLiveWords({ lang: "en", onWords: () => {}, onFail: again })).toBeNull();
     expect(again).toHaveBeenCalledWith("silent");
+  });
+
+  it("an engine that never starts listening (no event at all) is silent after LIVE_START_MS", () => {
+    const fail = vi.fn();
+    startLiveWords({ lang: "en", onWords: () => {}, onFail: fail });
+    vi.advanceTimersByTime(LIVE_START_MS - 100);
+    expect(fail).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
+    expect(fail).toHaveBeenCalledWith("silent");
+    expect(engineSilent()).toBe(true);
+  });
+
+  it("an engine that starts in time is no failure", () => {
+    const fail = vi.fn();
+    startLiveWords({ lang: "en", onWords: () => {}, onFail: fail });
+    engines[0].onstart();
+    vi.advanceTimersByTime(LIVE_START_MS * 3);
+    expect(fail).not.toHaveBeenCalled();
   });
 
   it("with no engine at all (Firefox), says so and asks nothing", () => {

@@ -80,7 +80,7 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   // LIVE WORDS BESIDE THE TAKE (the lead, 30 Nov 2026): the browser engine's words while it records, never in the
   // recording's way. `liveWords` holds them for the stop, where the server's text replaces them.
   const [liveText, setLiveText] = useState("");
-  const [liveFail, setLiveFail] = useState<LiveFail | "starved" | null>(null);
+  const [liveFail, setLiveFail] = useState<LiveFail | "starved" | "deadMic" | null>(null);
   const liveWords = useRef("");
   const liveCtl = useRef<{ stop: () => void } | null>(null);
   const unwatch = useRef<(() => void) | null>(null);
@@ -213,14 +213,19 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
       },
       onFail: (why) => setLiveFail(why),
     });
-    // THE TAKE COMES FIRST: a recording that reads as digital silence while live words run stops the live words.
-    if (liveCtl.current) {
-      unwatch.current = watchForStarvation(stream, 2000, () => {
-        liveCtl.current?.stop();
+    // THE TAKE COMES FIRST: a recording that reads as digital silence while live words run stops the live words; if it
+    // stays silent, the microphone itself gives nothing, and that is said while they can still fix it.
+    unwatch.current = watchForStarvation(
+      stream,
+      2000,
+      () => {
+        if (!liveCtl.current) return;
+        liveCtl.current.stop();
         liveCtl.current = null;
         setLiveFail("starved");
-      });
-    }
+      },
+      () => setLiveFail("deadMic"),
+    );
   };
 
   // Each `go` once, even where effects run twice.
@@ -271,8 +276,9 @@ export default function ServerDictation({ path, link, token, go, halt, onText, o
   }, [recording, writing, said, liveText, liveFail]);
 
   /** Why no live words come, said plainly; the take goes on and the server writes it down at the stop. */
-  function liveNoteOf(why: LiveFail | "starved" | null): string | null {
+  function liveNoteOf(why: LiveFail | "starved" | "deadMic" | null): string | null {
     if (!why) return null;
+    if (why === "deadMic") return t({ message: "We hear no sound from your microphone. Check that it is on and is the one your browser uses.", context: "mic button, live words" });
     if (why === "starved") return t({ message: "Live words stopped so your recording comes through clearly. Your words appear when you stop.", context: "mic button, live words" });
     return t({ message: "Live words aren't available here. Keep talking: your words appear when you stop.", context: "mic button, live words" });
   }

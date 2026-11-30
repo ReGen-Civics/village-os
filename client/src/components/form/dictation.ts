@@ -180,6 +180,9 @@ export function speechEngineOf(): any {
   return typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
 }
 
+/** How long an engine may take to start listening before it counts as silent. */
+export const LIVE_START_MS = 4000;
+
 /** Why live words stopped or never started: no engine or a silent one, the microphone refused it, or anything else. */
 export type LiveFail = "none" | "silent" | "blocked" | "other";
 
@@ -216,6 +219,14 @@ export function startLiveWords(opts: { lang: string; onWords: (settled: string, 
     if (!on) return;
     let began = false;
     let r: any;
+    // An engine that never starts listening (no start, no word, no end) has no service behind it either: measured in a
+    // Chromium with no speech service, 11 s of a take with not one event (30 Nov 2026).
+    const hang = window.setTimeout(() => {
+      if (!began && on && current === r) {
+        markEngineSilent();
+        fail("silent");
+      }
+    }, LIVE_START_MS);
     try {
       r = new SR();
     } catch {
@@ -226,9 +237,11 @@ export function startLiveWords(opts: { lang: string; onWords: (settled: string, 
     r.interimResults = true;
     r.onstart = r.onaudiostart = () => {
       began = true;
+      window.clearTimeout(hang);
     };
     r.onresult = (e: any) => {
       began = true;
+      window.clearTimeout(hang);
       let hearing = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const said = String(e.results[i]?.[0]?.transcript ?? "").trim();
@@ -249,6 +262,7 @@ export function startLiveWords(opts: { lang: string; onWords: (settled: string, 
     };
     // The engine ends itself on a pause in some browsers: started again while the take lasts.
     r.onend = () => {
+      window.clearTimeout(hang);
       if (!on) return;
       if (!began) {
         silentEnds += 1;
@@ -284,11 +298,12 @@ export function startLiveWords(opts: { lang: string; onWords: (settled: string, 
  * the server as digital silence and came back as "you" (30 Nov 2026). While live words run, this watches the
  * recording's own sound; when it reads as digital silence (every sample under DIGITAL_SILENCE) for `ms`, `onStarved`
  * runs once, and the caller stops the live words so the recording gets the microphone. A real microphone always
- * carries some noise, so a quiet room never trips it. Where the level cannot be read (no audio context, or one the
+ * carries some noise, so a quiet room never trips it. If the silence goes on for as long again, `onDead` runs once: the
+ * microphone itself gives nothing (muted, the wrong device), said while the person can still fix it. Where the level cannot be read (no audio context, or one the
  * browser holds suspended), it watches nothing: it may only ever stop live words, never the take.
  */
 export const DIGITAL_SILENCE = 1e-5;
-export function watchForStarvation(stream: MediaStream, ms: number, onStarved: () => void): () => void {
+export function watchForStarvation(stream: MediaStream, ms: number, onStarved: () => void, onDead?: () => void): () => void {
   const AC = typeof window !== "undefined" ? ((window as any).AudioContext ?? (window as any).webkitAudioContext) : undefined;
   if (!AC) return () => undefined;
   let ctx: any;
@@ -311,18 +326,27 @@ export function watchForStarvation(stream: MediaStream, ms: number, onStarved: (
   const buf = new Float32Array(analyser.fftSize);
   let quietSince = Date.now();
   let fired = false;
+  let dead = false;
   const tick = window.setInterval(() => {
-    if (fired || ctx.state !== "running") {
+    if (dead || ctx.state !== "running") {
       quietSince = Date.now();
       return;
     }
     analyser.getFloatTimeDomainData(buf);
     let peak = 0;
     for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i]));
-    if (peak > DIGITAL_SILENCE) quietSince = Date.now();
-    else if (Date.now() - quietSince >= ms) {
+    if (peak > DIGITAL_SILENCE) {
+      quietSince = Date.now();
+      return;
+    }
+    const quiet = Date.now() - quietSince;
+    if (!fired && quiet >= ms) {
       fired = true;
       onStarved();
+    } else if (fired && quiet >= ms * 2) {
+      // Still digital silence with the live words stopped (or none ever running): the microphone itself gives nothing.
+      dead = true;
+      onDead?.();
     }
   }, 250);
   return () => {

@@ -24,7 +24,7 @@ type StaticKeys<T> = { [K in keyof T]: T[K] extends string ? K : never }[keyof T
 /** The voice lines an applicant reads, by their key in VOICE_WORDS. */
 export type VoiceKey = Extract<
   StaticKeys<typeof VOICE_WORDS>,
-  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing" | "liveNone" | "liveStopped"
+  "inviteTitle" | "inviteBody" | "record" | "recordAnother" | "stop" | "skip" | "reopen" | "heardLabel" | "heardHint" | "consent" | "kept" | "notKept" | "clipRecord" | "clipStop" | "clipAnother" | "clipRemove" | "clipLabel" | "noTranscribe" | "micBlocked" | "noMic" | "nearEnd" | "noEngine" | "reachedLimit" | "cutShort" | "emptyTake" | "cantPlay" | "saveCopy" | "heardNothing" | "liveNone" | "liveStopped" | "deadMic"
 >;
 
 const VOICE: Record<VoiceKey, MessageDescriptor> = {
@@ -56,6 +56,7 @@ const VOICE: Record<VoiceKey, MessageDescriptor> = {
   cantPlay: msg({ message: "This browser can't play the recording back here. It is still kept, and it goes with your application when you tick below. You can save a copy to this device.", context: "voice invite" }),
   saveCopy: msg({ message: "Save a copy", context: "voice invite: download the recording" }),
   liveNone: msg({ message: "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop.", context: "voice note, live words" }),
+  deadMic: msg({ message: "We hear no sound from your microphone. Check that it is on and is the one your browser uses.", context: "voice note, live words" }),
   liveStopped: msg({ message: "Live words stopped so your recording comes through clearly. Keep talking: your words appear when you stop.", context: "voice note, live words" }),
   heardNothing: msg({ message: "Your browser didn't write any words down this time. Type a few lines about what you said, or leave this empty: your recording is enough.", context: "voice invite" }),
 };

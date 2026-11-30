@@ -30,7 +30,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
-import { VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing, watchForStarvation } from "@/components/form/dictation";
+import { LIVE_START_MS, VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing, watchForStarvation } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
@@ -113,6 +113,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [noWords, setNoWords] = useState(false);
   /** The live engine was stopped because the recording read as digital silence while it ran: the take came first. */
   const [starved, setStarved] = useState(false);
+  /** The take has read as digital silence for a while: the microphone itself gives nothing (muted, the wrong device). */
+  const [deadMic, setDeadMic] = useState(false);
   const unwatch = useRef<(() => void) | null>(null);
   const [problem, setProblem] = useState<RecorderProblem>(null);
   const [warned, setWarned] = useState(false);
@@ -186,14 +188,29 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     }
     let began = false;
     const r = new SR();
+    // An engine that never starts listening has no service behind it (components/form/dictation.ts LIVE_START_MS).
+    const hang = window.setTimeout(() => {
+      if (!began && on.current && hearing.current && engine.current === r) {
+        markEngineSilent();
+        hearing.current = false;
+        try {
+          r.abort?.();
+        } catch {
+          /* already stopped */
+        }
+        setNoWords(true);
+      }
+    }, LIVE_START_MS);
     r.lang = speechLang();
     r.continuous = true;
     r.interimResults = true;
     r.onstart = r.onaudiostart = () => {
       began = true;
+      window.clearTimeout(hang);
     };
     r.onresult = (e: any) => {
       began = true;
+      window.clearTimeout(hang);
       if (!on.current) return;
       let now = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -215,6 +232,7 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     };
     // The engine ends itself on a pause in some browsers: start it again while the recording lasts.
     r.onend = () => {
+      window.clearTimeout(hang);
       // An engine with no service behind it (Opera, a Chromium without Google's) ends at once without a word or an
       // error. Restarted every 150ms it would spin for the whole take: twice in a row and it is let go, and every box on
       // the page knows (components/form/dictation.ts).
@@ -266,6 +284,7 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     setProblem(null);
     setNoWords(false);
     setStarved(false);
+    setDeadMic(false);
     setLive("");
     finals.current = "";
     interim.current = "";
@@ -373,9 +392,11 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     if (askEngineRef.current) listen();
     // THE TAKE COMES FIRST (components/form/dictation.ts): if the recording reads as digital silence while the live engine
     // runs, the engine is stopped and the recording keeps the microphone.
-    if (askEngineRef.current && speechEngine()) {
-      unwatch.current = watchForStarvation(media, 2000, () => {
-        if (!on.current || !hearing.current) return;
+    unwatch.current = watchForStarvation(
+      media,
+      2000,
+      () => {
+        if (!on.current || !hearing.current || !engine.current) return;
         hearing.current = false;
         try {
           engine.current?.abort?.();
@@ -385,8 +406,11 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
         engine.current = null;
         setStarved(true);
         setNoWords(true);
-      });
-    }
+      },
+      () => {
+        if (on.current) setDeadMic(true);
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -394,5 +418,5 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [hasEngine] = useState(() => !!speechEngine());
   /** The seconds left in this take, whole, for the timer the page shows while it records. */
   const left = Math.max(0, Math.ceil(maxSeconds - elapsed));
-  return { recording, elapsed, left, warned: recording && warned, live, noWords, starved, problem, engine: hasEngine, start, stop };
+  return { recording, elapsed, left, warned: recording && warned, live, noWords, starved, deadMic, problem, engine: hasEngine, start, stop };
 }

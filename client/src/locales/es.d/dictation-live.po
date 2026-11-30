@@ -27,3 +27,13 @@ msgstr "Las palabras en vivo no están disponibles aquí. Siga hablando: sus pal
 msgctxt "mic button, live words kept"
 msgid "We couldn't write this recording down, so we kept the words your browser heard. Check them."
 msgstr "No pudimos escribir esta grabación, así que conservamos las palabras que oyó su navegador. Revíselas."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "mic button, live words"
+msgid "We hear no sound from your microphone. Check that it is on and is the one your browser uses."
+msgstr "No oímos ningún sonido de su micrófono. Compruebe que está encendido y que es el que usa su navegador."
+
+# needs-native-review: live words, usted, 2026-11-30
+msgctxt "voice note, live words"
+msgid "We hear no sound from your microphone. Check that it is on and is the one your browser uses."
+msgstr "No oímos ningún sonido de su micrófono. Compruebe que está encendido y que es el que usa su navegador."
