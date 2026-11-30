@@ -238,6 +238,10 @@ export const DIAL_WORDS_3: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The garden in Admin", context: "game variable platform.admin_garden, label" }),
     description: msg({ message: "Draws Admin as the garden: the grounds are home, and every admin page opens inside its place. Off, Admin looks and works exactly as it does today. It changes how Admin is drawn for admins and nothing about who may do what.", context: "game variable platform.admin_garden, description" }),
   },
+  "platform.admin_guide_money": {
+    label: msg({ message: "The guide prepares money settings", context: "game variable platform.admin_guide_money, label" }),
+    description: msg({ message: "Off until your village turns it on. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.", context: "game variable platform.admin_guide_money, description" }),
+  },
   "ops.crash_alert_recipients": {
     label: msg({ message: "Addresses that hear about crashes", context: "game variable ops.crash_alert_recipients, label" }),
     description: msg({ message: "Email addresses that hear about crashes. An admin or founder's address also gets the notice in the app; an address with no account gets the email only. Blank tells every admin and founder. Separate addresses with commas, at most 10. A member's address is skipped, and a list with no address left to reach tells every admin and founder.", context: "game variable ops.crash_alert_recipients, description" }),
