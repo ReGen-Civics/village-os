@@ -15,6 +15,7 @@
  *
  * Pure: no database, no Express, no React.
  */
+import { AGENT_CONFIRM_HREF } from "./agentWriteConfirm";
 import { matchesFind, normalizeCode } from "./proposedChanges";
 import { draftPageHref } from "./orgDraftView";
 import { APPROVALS_HREF, expiresAt } from "./approvalInbox";
@@ -459,6 +460,19 @@ export function fromCycles(body: unknown): InboxItem[] {
   });
 }
 
+/**
+ * `GET /api/agent/confirmations`: a change the person's own agent asked to make, waiting for their yes in Your work
+ * (shared/agentWriteConfirm.ts). Only the holder's own rows reach this read. The row says nothing of the change: no
+ * names, no applicant, no path; the holder reads what it would write where they press Yes.
+ */
+export function fromAgentConfirmations(body: unknown): InboxItem[] {
+  return list(obj(body)?.waiting).flatMap((x) => {
+    const c = obj(x);
+    if (!c || !str(c.id)) return [];
+    return [{ key: `agent:confirm:${c.id}`, source: "agent" as const, kind: "agent_confirm", code: null, summary: "Your agent waits for your yes on a change", filedAt: str(c.createdAt), batch: null, decideAt: AGENT_CONFIRM_HREF, touchesPerson: false, lapsesAt: str(c.expiresAt) }];
+  });
+}
+
 /** `GET /api/admin/planting-requests`: keys waiting on a second person's co-sign. */
 export function fromPlanting(body: unknown): InboxItem[] {
   return list(obj(body)?.waiting).flatMap((x) => {
@@ -646,6 +660,7 @@ export const INBOX_READS: readonly InboxRead[] = [
   { path: "/api/admin/quest-claims", sources: ["claim"], read: fromClaims },
   { path: "/api/approval-inbox", sources: ["approval", "agent"], read: fromApprovals },
   { path: "/api/agent-proposals/waiting", sources: ["agent"], read: fromAgentWaiting },
+  { path: "/api/agent/confirmations", sources: ["agent"], read: fromAgentConfirmations },
   { path: "/api/saberra/differences", sources: ["sera"], read: fromSeraDifferences },
   { path: "/api/governance/waiting-on-me", sources: ["application", "consent", "open", "structure", "task", "tension"], read: fromWaitingOnMe },
   { path: "/api/admin/org/drafts", sources: ["structure"], read: fromOrgDrafts },

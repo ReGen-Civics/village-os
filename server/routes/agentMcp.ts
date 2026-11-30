@@ -51,6 +51,9 @@ import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
 import { loopbackPathRefused } from "../lib/loopbackPath";
+import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
+import { AGENT_CONFIRM_HREF } from "../../shared/agentWriteConfirm";
+import { CONFIRM_TTL_MS } from "../lib/agentTokens";
 
 export const MCP_PATH = "/api/agent/v1/mcp";
 
@@ -79,6 +82,8 @@ type Deps = Pick<AppDeps, "getPool"> & {
   notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
   /** The power groups on the roles plane, to read what a seat carries before an agent seats anybody in it. */
   powerGroups?: () => readonly PowerGroupFacts[];
+  /** The bell, for the holder's yes waiting in Your work (shared/agentWriteConfirm.ts). Without it the yes still waits, untold. */
+  notify?: AppDeps["notify"];
 };
 
 /** The origin this server answers at, from the configured address or the request's own host. */
@@ -139,7 +144,7 @@ async function asHolder(
 }
 
 export function register(app: Express, deps: Deps): void {
-  const { resolveAgent, confirmSecret, getPool, villageName, port, listDefault, today, clientIp, isAdmin, notifyAdmins, powerGroups } = deps;
+  const { resolveAgent, confirmSecret, getPool, villageName, port, listDefault, today, clientIp, isAdmin, notifyAdmins, powerGroups, notify } = deps;
   const spendBook = createConfirmSpendBook();
 
   app.get("/api/agent/v1/mcp", (_req, res) => {
@@ -220,6 +225,22 @@ export function register(app: Express, deps: Deps): void {
           recorded: (a) => recordFullAccessWrite(getPool(), { ...a, agentUserId: userId, tokenPrefix: row.prefix }),
           // Who an email send reaches, read fresh at both calls (the lead, 24 Nov 2026).
           recipients: (send, body) => fullAccessRecipients(getPool(), { name: (user as any)?.name ?? null, email: (user as any)?.email ?? null }, send, body),
+        },
+        // A person's yes, pressed in the app (shared/agentWriteConfirm.ts): asked of this token's holder, and only them.
+        personYes: {
+          ask: async (a) => {
+            const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: CONFIRM_TTL_MS });
+            if (asked.fresh && notify) {
+              // The bell names no change: the holder reads it in Your work, where only they can.
+              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}` }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
+            }
+            return { id: asked.row.id, status: asked.row.status, expiresAt: asked.row.expiresAt };
+          },
+          find: async (tool, hash) => {
+            const yes = await liveConfirmation(getPool(), userId, tool, hash, ["waiting", "confirmed", "declined"]);
+            return yes ? { id: yes.id, status: yes.status, decidedBy: yes.decidedBy, decidedAt: yes.decidedAt } : null;
+          },
+          spend: (id) => spendConfirmation(getPool(), id),
         },
         recordAction: async (a) => {
           await recordAgentAction(getPool(), { ...a, tokenId: row.id, actorUserId: userId });

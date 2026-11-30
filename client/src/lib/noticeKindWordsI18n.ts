@@ -23,6 +23,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "The village opened a vote and you are on the roll for it. Your answer counts toward the outcome.", context: "the bell: why a notice of this kind matters, kind ballot_opened" }),
     many: msg({ message: "{n} votes opened, and you are on the roll for each one.", context: "the bell: several notices of one kind batched into a line, kind ballot_opened" }),
   },
+  "agent_confirm": {
+    blurb: msg({ message: "Your agent asked to make a change for you. It waits for your yes in Your work, and nothing is written until you press it.", context: "the bell: why a notice of this kind matters, kind agent_confirm" }),
+    many: msg({ message: "{n} changes your agent asked to make wait for your yes.", context: "the bell: several notices of one kind batched into a line, kind agent_confirm" }),
+  },
   "agent_full_access": {
     blurb: msg({ message: "Full access for one role's agent was turned on or off. With it on, that role's agent can make admin changes and accept proposals for the role holder, each one carrying their approval.", context: "the bell: why a notice of this kind matters, kind agent_full_access" }),
     many: msg({ message: "{n} changes to the full access an agent holds.", context: "the bell: several notices of one kind batched into a line, kind agent_full_access" }),
