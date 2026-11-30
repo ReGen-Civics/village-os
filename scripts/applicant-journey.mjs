@@ -424,7 +424,10 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
             // The resume link sits behind the portal while the confirm and status links do not (shared/entrance.ts
             // OPEN_PAGES). Opening it to visitors changes who sees what, so it waits on the lead; reported, then passed.
             record(p.label, "resume link meets the entrance", "known", "a fresh browser opening the emailed resume link is asked to enter the portal first");
-            await enterPortal(fresh, { baseUrl, timeoutMs: STEP_MS, token, entrancePass: null }, `${p.engine}-${n}-resume`);
+            const passed = await enterPortal(fresh, { baseUrl, timeoutMs: STEP_MS, token, entrancePass: null }, `${p.engine}-${n}-resume`);
+            if (passed.status === "failed") record(p.label, "entrance", "failed", passed.detail);
+            // The same address with only its fragment would not load again, so leave the page first.
+            await rp.goto("about:blank");
             await rp.goto(resume, { waitUntil: "load", timeout: STEP_MS });
           }
           up = await rp.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
