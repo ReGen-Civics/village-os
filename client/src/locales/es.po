@@ -356,9 +356,9 @@ msgstr ""
 
 # needs-native-review: who may read the whole list of people applying, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the desk is not this reader's to read"
-msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' applications."
-msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."
+#~ msgctxt "admin gate, the desk is not this reader's to read"
+#~ msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' applications."
+#~ msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 20 Nov 2026
@@ -1783,6 +1783,12 @@ msgstr "El módulo de Biblioteca de Materiales está apagado. Enciéndalo primer
 msgctxt "Admin, button"
 msgid "Pause swapping"
 msgstr "Pausar intercambios"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what declining does"
+msgid "Ends the proposal with a short, kind no and other ways to take part."
+msgstr "Cierra la propuesta con un no breve y amable, y otras formas de participar."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -5873,6 +5879,12 @@ msgctxt "MapSlate, p"
 msgid "Looking for your masterplan..."
 msgstr "Buscando su plan maestro..."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the title"
+msgid "Everyone proposing"
+msgstr "Todas las personas que proponen"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable comms.letters_per_day, description"
@@ -6176,6 +6188,12 @@ msgstr "Aún no hay temporadas pasadas"
 msgctxt "the bell: why a notice of this kind matters, kind submission_status"
 msgid "An answer came back on something you applied for, offered, or raised a hand for."
 msgstr "Llegó una respuesta sobre algo que usted solicitó, ofreció o para lo que levantó la mano."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a list's name"
+msgid "Proposals that name no role"
+msgstr "Propuestas sin rol indicado"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -7102,6 +7120,12 @@ msgctxt "portal entrance: the human check is not done yet"
 msgid "Finish the check that you are a person first."
 msgstr "Primero complete la verificación de que es una persona."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the first page's lede"
+msgid "Everyone proposing for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs."
+msgstr "Todas las personas que proponen a un rol, por rol y por etapa, en el orden en que llegaron. Aquí ningún programa califica, clasifica ni cuenta a nadie; las evaluaciones son de las personas."
+
 # needs-native-review: module menu names and places, 27 Nov 2026
 #: client/src/components/admin/MenuPlaceStep.tsx
 msgctxt "module menu place: the turn-on step's heading"
@@ -7148,9 +7172,9 @@ msgstr "El tiempo que abarca"
 
 # needs-native-review: one application's path in the Gate, 28 Nov 2026
 #: client/src/components/admin/gate/ApplicationPath.tsx
-msgctxt "admin gate, an address that names no application"
-msgid "This address names no application. Go back to Coming in and open one."
-msgstr "Esta dirección no nombra ninguna postulación. Vuelva a Quienes llegan y abra una."
+#~ msgctxt "admin gate, an address that names no application"
+#~ msgid "This address names no application. Go back to Coming in and open one."
+#~ msgstr "Esta dirección no nombra ninguna postulación. Vuelva a Quienes llegan y abra una."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -7624,9 +7648,9 @@ msgstr "Una vez que le seleccionen"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, members applying for a role"
-msgid "Members applying for a role"
-msgstr "Miembros que aplican a un rol"
+#~ msgctxt "admin gate board, members applying for a role"
+#~ msgid "Members applying for a role"
+#~ msgstr "Miembros que aplican a un rol"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
@@ -8446,6 +8470,12 @@ msgstr "Ahora"
 #~ msgid "A few lines is enough. The people who decide read every word."
 #~ msgstr "Bastan unas líneas. Quienes deciden leen cada palabra."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The proposal was withdrawn."
+msgstr "La propuesta fue retirada."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, span"
@@ -8502,9 +8532,9 @@ msgstr "Explorar el juego"
 
 # needs-native-review: members' applications on Coming in, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, members applying with no role named"
-msgid "Members applying, no role named"
-msgstr "Miembros que se postulan, sin rol indicado"
+#~ msgctxt "admin gate, members applying with no role named"
+#~ msgid "Members applying, no role named"
+#~ msgstr "Miembros que se postulan, sin rol indicado"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/helperPieces.tsx
@@ -8769,6 +8799,12 @@ msgstr "Tienen llave"
 msgid "See the places and their open roles on the Living Map"
 msgstr "Mire los lugares y sus roles abiertos en el Mapa Vivo"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the kicker above why and what they would do"
+msgid "Why they propose"
+msgstr "Por qué lo propone"
+
 # needs-native-review: the Gate board's waiting filter, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
 msgctxt "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this"
@@ -8780,6 +8816,12 @@ msgstr "Hace más de {d} días"
 msgctxt "SeasonalFestivals, p"
 msgid "Now"
 msgstr "Ahora"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, members did not load"
+msgid "Proposals from members did not load, so the total leaves them out."
+msgstr "Las propuestas de miembros no se cargaron, así que el total no las incluye."
 
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
@@ -10284,6 +10326,12 @@ msgctxt "Messages, button"
 msgid "<0/>New"
 msgstr "<0/>Nuevo"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk did not load"
+msgid "The list of people proposing did not load. Try again."
+msgstr "La lista de quienes proponen no cargó. Intente de nuevo."
+
 # needs-native-review: the booking calendar on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story, a calendar booking flagged"
@@ -10814,6 +10862,12 @@ msgctxt "admin portal visitors"
 msgid "Nothing is kept for {email}."
 msgstr "No hay nada guardado para {email}."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} put the proposal to the village vote."
+msgstr "{by} llevó la propuesta a la votación de la aldea."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
 msgctxt "Introductions, legend"
@@ -10825,6 +10879,12 @@ msgstr "Quién puede verlo"
 msgctxt "the Tower, joining while mail is not connected"
 msgid "Until mail is connected, a yes to someone asking to join sends them nothing. The Hall shows the invitation link to pass on by hand."
 msgstr "Hasta que el correo esté conectado, un sí a quien pide unirse no le envía nada. El Salón muestra el enlace de invitación para pasarlo a mano."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, an address that names no application"
+msgid "This address names no proposal. Go back to Coming in and open one."
+msgstr "Esta dirección no nombra ninguna propuesta. Vuelva a Quienes llegan y abra una."
 
 # needs-native-review: the line on AI in admin work, 28 Nov 2026
 #: client/src/components/fireflyPath/aiAdminLine.ts
@@ -10872,6 +10932,12 @@ msgstr "En formación"
 msgctxt "constitution law \"The record of value is never deleted\", title"
 msgid "The record of value is never deleted"
 msgstr "El registro del valor nunca se borra"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/decideWords.ts
+msgctxt "open proposal decide: pending"
+msgid "That address already has a proposal waiting for one of these roles. Decide that one on its page first."
+msgstr "Esa dirección ya tiene una propuesta pendiente para uno de estos roles. Decida esa primero, en su página."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journey/TestRun.tsx
@@ -11158,9 +11224,9 @@ msgstr "Dónde está usted"
 
 # needs-native-review: who may read the whole list of people applying, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
-msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' applications."
-msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol {role}, el que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."
+#~ msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
+#~ msgid "The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' applications."
+#~ msgstr "La lista completa de quienes se postulan desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol {role}, el que da la bienvenida. Usted ve lo que espera su respuesta y las postulaciones de miembros."
 
 # needs-native-review: one change request, the checklist, eyebrow, 27 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
@@ -11521,6 +11587,12 @@ msgstr "Cuánto mengua la Voz en cada ciclo"
 msgctxt "TimeZoneField, placeholder"
 msgid "Europe/Lisbon"
 msgstr "Europe/Lisbon"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{by} declined the proposal."
+msgstr "{by} declinó la propuesta."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ModuleConfigPanels.tsx
@@ -12816,9 +12888,9 @@ msgstr "Meta {n}"
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, a chip's door"
-msgid "Open {first}'s application"
-msgstr "Abrir la postulación de {first}"
+#~ msgctxt "admin gate, a chip's door"
+#~ msgid "Open {first}'s application"
+#~ msgstr "Abrir la postulación de {first}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Journal.tsx
@@ -13466,9 +13538,9 @@ msgstr "No se avisa a nadie. El acto y su motivo quedan en el registro de admin.
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what the not invited letter does"
-msgid "Ends the application with a kind no."
-msgstr "Cierra la postulación con un no amable."
+#~ msgctxt "admin gate, what the not invited letter does"
+#~ msgid "Ends the application with a kind no."
+#~ msgstr "Cierra la postulación con un no amable."
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -14548,9 +14620,9 @@ msgstr "Elija de una a cinco. Cada rol y cada misión crecen de estas raíces, y
 
 # needs-native-review: ruling 7 and the reference rule, 27 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: referencesPrivate"
-msgid "Personal details of people who never signed up. Only the people who hold this application's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the application."
-msgstr "Datos personales de personas que nunca se registraron. Solo los leen quienes tienen las conversaciones de esta postulación, quienes asignan roles y la persona a cargo de cada referencia. Ninguna IA los lee. Se borran con la postulación."
+#~ msgctxt "applicant onboarding: referencesPrivate"
+#~ msgid "Personal details of people who never signed up. Only the people who hold this application's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the application."
+#~ msgstr "Datos personales de personas que nunca se registraron. Solo los leen quienes tienen las conversaciones de esta postulación, quienes asignan roles y la persona a cargo de cada referencia. Ninguna IA los lee. Se borran con la postulación."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -16745,6 +16817,10 @@ msgctxt "Circles, div"
 msgid "Loading circles…"
 msgstr "Cargando círculos…"
 
+#: client/src/pages/OpenProposal.tsx
+msgid "Optional. Plain text. They read it on their status page and in our email. It is part of their own proposal, and nobody else sees it."
+msgstr ""
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, label"
@@ -18291,6 +18367,12 @@ msgctxt "game variable governance.window_role_seat, label"
 msgid "When seating a role can go to the vote"
 msgstr "Cuándo puede ir a votación sentar a alguien en un rol"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "The proposal was declined."
+msgstr "La propuesta fue declinada."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/PoolStatement.tsx
 msgctxt "PoolStatement, p"
@@ -18746,9 +18828,9 @@ msgstr "Ponerle precio con la regla de la aldea (opcional)"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story"
-msgid "{name} applied."
-msgstr "{name} presentó su solicitud."
+#~ msgctxt "admin gate story"
+#~ msgid "{name} applied."
+#~ msgstr "{name} presentó su solicitud."
 
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors"
@@ -19706,9 +19788,9 @@ msgstr "Aún no ha usado su invitación. Una nueva la reemplaza y le llega por c
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, a list's name"
-msgid "Applications that name no role"
-msgstr "Postulaciones sin rol indicado"
+#~ msgctxt "admin gate, a list's name"
+#~ msgid "Applications that name no role"
+#~ msgstr "Postulaciones sin rol indicado"
 
 #: client/src/components/fireflyPath/Thresholds.tsx
 msgid "That link didn't work"
@@ -21267,6 +21349,12 @@ msgctxt "LandTab, label"
 msgid "Who can see where this is"
 msgstr "Quién puede ver dónde está"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: referencesPrivate"
+msgid "Personal details of people who never signed up. Only the people who hold this proposal's conversations, the people who place roles and each reference's owner read them. No AI reads them. They are deleted with the proposal."
+msgstr "Datos personales de personas que nunca se registraron. Solo los leen quienes tienen las conversaciones de esta propuesta, quienes asignan roles y la persona a cargo de cada referencia. Ninguna IA los lee. Se borran con la propuesta."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/PulseTab.tsx
 msgctxt "PulseTab, label"
@@ -21778,6 +21866,12 @@ msgctxt "live session room: liveBadge"
 msgid "Now"
 msgstr "Ahora"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, nothing waits on this reader"
+msgid "Nothing waits on you right now. The oldest proposal is {oldFirst}'s, and it waits on {oldWho}."
+msgstr "Nada espera su respuesta ahora. La propuesta más antigua es la de {oldFirst} y espera a {oldWho}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/valuation/PricingDesk.tsx
 msgctxt "pricing desk"
@@ -21871,9 +21965,9 @@ msgstr "Una copia necesita dos personas: usted la pide y otro miembro que pueda 
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: decided"
-msgid "This application has been decided."
-msgstr "Esta solicitud ya se decidió."
+#~ msgctxt "applicant onboarding: decided"
+#~ msgid "This application has been decided."
+#~ msgstr "Esta solicitud ya se decidió."
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/pages/Home.tsx
@@ -24334,6 +24428,12 @@ msgctxt "the Spring, Now: not well"
 msgid "1 letter an agent drafted waits for a person to send or drop."
 msgstr ""
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "where your proposal is"
+msgstr "dónde está su propuesta"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: p.name
 #: client/src/components/priorities/RoomPriorities.tsx
@@ -24562,9 +24662,9 @@ msgstr "¿Qué círculo?"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: referencesNeedShortlist"
-msgid "Shortlist the application before asking for references."
-msgstr "Preseleccione la solicitud antes de pedir referencias."
+#~ msgctxt "applicant onboarding: referencesNeedShortlist"
+#~ msgid "Shortlist the application before asking for references."
+#~ msgstr "Preseleccione la solicitud antes de pedir referencias."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -24785,6 +24885,12 @@ msgctxt "CommsWords, p"
 msgid "Every email's footer carries your village's postal address, and none is set yet. Add it in Comms Settings."
 msgstr "El pie de cada correo lleva la dirección postal de su aldea, y todavía no hay ninguna. Agréguela en la configuración de comunicaciones."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: decided"
+msgid "This proposal has been decided."
+msgstr "Esta propuesta ya se decidió."
+
 # needs-native-review: village health metrics, 26 Nov 2026
 #: client/src/components/health/healthWords.ts
 msgctxt "health metric quests_consented_cycle, label"
@@ -24830,9 +24936,9 @@ msgstr "Empezar con {first}"
 
 # needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the members' applications did not load"
-msgid "Applications from members did not load."
-msgstr "Las postulaciones de miembros no cargaron."
+#~ msgctxt "admin gate, the members' applications did not load"
+#~ msgid "Applications from members did not load."
+#~ msgstr "Las postulaciones de miembros no cargaron."
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
@@ -26887,9 +26993,9 @@ msgstr "Conjuntos para empezar"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a card's door"
-msgid "Open {first}'s application"
-msgstr "Abrir la solicitud de {first}"
+#~ msgctxt "admin gate board, a card's door"
+#~ msgid "Open {first}'s application"
+#~ msgstr "Abrir la solicitud de {first}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
@@ -28234,6 +28340,12 @@ msgctxt "the Store, Capital plans: the form's heading"
 msgid "Change a plan"
 msgstr "Cambiar un plan"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, members applying with no role named"
+msgid "Members proposing, no role named"
+msgstr "Miembros que proponen, sin rol indicado"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PlayerCard.tsx
 msgctxt "PlayerCard, span"
@@ -28491,6 +28603,12 @@ msgstr "El servidor de voz de la aldea cuando su dirección está configurada, l
 msgctxt "Review, a step"
 msgid "Preview the draft it goes into, then publish it."
 msgstr "Revise el borrador al que pasa y luego publíquelo."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: listHeading"
+msgid "Proposals by stage"
+msgstr "Propuestas por etapa"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GeneKeys.tsx
@@ -28867,8 +28985,8 @@ msgid "The garden in Admin"
 msgstr "El jardín en Admin"
 
 #: client/src/pages/OpenProposal.tsx
-msgid "Optional. Plain text. They read it on their status page and in our email. It is part of their own application, and nobody else sees it."
-msgstr "Opcional. Texto sencillo. La lee en la página del estado de su propuesta y en nuestro correo. Es parte de su propia solicitud, y nadie más la ve."
+#~ msgid "Optional. Plain text. They read it on their status page and in our email. It is part of their own application, and nobody else sees it."
+#~ msgstr "Opcional. Texto sencillo. La lee en la página del estado de su propuesta y en nuestro correo. Es parte de su propia solicitud, y nadie más la ve."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/RedemptionQueue.tsx
@@ -29510,9 +29628,9 @@ msgstr "{0} es su guía de la aldea"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, open the application from the move panel"
-msgid "Open {first}'s application"
-msgstr "Abrir la solicitud de {first}"
+#~ msgctxt "admin gate board, open the application from the move panel"
+#~ msgid "Open {first}'s application"
+#~ msgstr "Abrir la solicitud de {first}"
 
 # needs-native-review: the agenda library on /sessions, 26 Nov 2026
 #: client/src/components/sessions/libraryCopy.ts
@@ -30269,9 +30387,9 @@ msgstr "{speaker} dice: {reply}"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story"
-msgid "{by} put the application to the village vote."
-msgstr "{by} llevó la solicitud a la votación de la aldea."
+#~ msgctxt "admin gate story"
+#~ msgid "{by} put the application to the village vote."
+#~ msgstr "{by} llevó la solicitud a la votación de la aldea."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentPathTree.tsx
@@ -32062,9 +32180,9 @@ msgstr "Aldeas que quieren ver dónde está su gobernanza antes de pedir a los m
 
 # needs-native-review: the team page's kickers and one-line privacy notes, QA round 4
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: referencesShort"
-msgid "Private to the team, and deleted with the application."
-msgstr "Privado para el equipo, y se borra con la postulación."
+#~ msgctxt "applicant onboarding: referencesShort"
+#~ msgid "Private to the team, and deleted with the application."
+#~ msgstr "Privado para el equipo, y se borra con la postulación."
 
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/NowView.tsx
@@ -33070,6 +33188,12 @@ msgstr "Cuándo empieza cada Semana de Reclamos"
 msgctxt "CommunityCalendarCard, span"
 msgid "({0} waiting)"
 msgstr "({0} en espera)"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: notFound"
+msgid "That proposal is not here."
+msgstr "Esa propuesta no está aquí."
 
 # needs-native-review: the Sun Watchtower holds every total, 2026-11-30
 #: client/src/components/admin/watchtower/VitalsView.tsx
@@ -35086,6 +35210,12 @@ msgctxt "applicant onboarding: ownerPick"
 msgid "Pick who follows up"
 msgstr "Elegir quién hace el seguimiento"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, a card's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/CircleCard.tsx
 msgctxt "CircleCard, dt"
@@ -35836,9 +35966,9 @@ msgstr "Nuevo texto para el círculo"
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, the title"
-msgid "Everyone applying"
-msgstr "Todas las personas que aplican"
+#~ msgctxt "admin gate board, the title"
+#~ msgid "Everyone applying"
+#~ msgstr "Todas las personas que aplican"
 
 # needs-native-review: the review list's hall relief, 27 Nov 2026
 #: client/src/components/reviewInbox/SeraListRow.tsx
@@ -36891,9 +37021,9 @@ msgstr "Cuántos círculos pueden participar en una temporada. Por encima de ese
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: notAllowed"
-msgid "This is for the people who review this application."
-msgstr "Esto es para quienes revisan esta solicitud."
+#~ msgctxt "applicant onboarding: notAllowed"
+#~ msgid "This is for the people who review this application."
+#~ msgstr "Esto es para quienes revisan esta solicitud."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/JourneyWalk.tsx
@@ -37673,9 +37803,9 @@ msgstr "Hecho por {0}"
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what declining does"
-msgid "Ends the application with a short, kind no and other ways to take part."
-msgstr "Cierra la postulación con un no breve y amable, y otras formas de participar."
+#~ msgctxt "admin gate, what declining does"
+#~ msgid "Ends the application with a short, kind no and other ways to take part."
+#~ msgstr "Cierra la postulación con un no breve y amable, y otras formas de participar."
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, a length of time"
@@ -39372,9 +39502,9 @@ msgstr "Presentaciones"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: heading"
-msgid "Where this application stands"
-msgstr "En qué va esta solicitud"
+#~ msgctxt "applicant onboarding: heading"
+#~ msgid "Where this application stands"
+#~ msgstr "En qué va esta solicitud"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -39467,6 +39597,12 @@ msgstr "Esperando a ser entregado"
 msgctxt "draft page: a field"
 msgid "What you can count on me for"
 msgstr "Con qué puede contar conmigo"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/decideWords.ts
+msgctxt "open proposal decide: review.none"
+msgid "This proposal has no review step, so there is nothing to invite to."
+msgstr "Esta propuesta no tiene paso de revisión, así que no hay nada a qué invitar."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -41801,6 +41937,12 @@ msgctxt "the Store, Now: a heading"
 msgid "Departing members"
 msgstr ""
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, open the application, one press"
+msgid "Open the proposal"
+msgstr "Abrir la propuesta"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Decisions.tsx
 msgctxt "Decisions, Link"
@@ -41865,9 +42007,9 @@ msgstr "A quién consulta la votación de lanzamiento"
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the first page's lede"
-msgid "Everyone applying for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs."
-msgstr "Todas las personas que se postulan a un rol, por rol y por etapa, en el orden en que llegaron. Aquí ningún programa califica, clasifica ni cuenta a nadie; las evaluaciones son de las personas."
+#~ msgctxt "admin gate, the first page's lede"
+#~ msgid "Everyone applying for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs."
+#~ msgstr "Todas las personas que se postulan a un rol, por rol y por etapa, en el orden en que llegaron. Aquí ningún programa califica, clasifica ni cuenta a nadie; las evaluaciones son de las personas."
 
 # needs-native-review: the menu by membership, the admin's review page, 27 Nov 2026
 #: client/src/config/navWords.ts
@@ -42823,9 +42965,9 @@ msgstr "Nombre una línea y lo que debería pagar esta luna."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
-msgctxt "open proposal decide: pending"
-msgid "That address already has an application waiting for one of these roles. Decide that one on its page first."
-msgstr "Esa dirección ya tiene una solicitud pendiente para uno de estos roles. Decida esa primero, en su página."
+#~ msgctxt "open proposal decide: pending"
+#~ msgid "That address already has an application waiting for one of these roles. Decide that one on its page first."
+#~ msgstr "Esa dirección ya tiene una solicitud pendiente para uno de estos roles. Decida esa primero, en su página."
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #. placeholder {0}: change.holders
@@ -45352,9 +45494,9 @@ msgstr "El jardín"
 
 # needs-native-review: one application's path in the Gate, 28 Nov 2026
 #: client/src/components/admin/gate/place.ts
-msgctxt "admin gate, one application's path"
-msgid "One application"
-msgstr "Una postulación"
+#~ msgctxt "admin gate, one application's path"
+#~ msgid "One application"
+#~ msgstr "Una postulación"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
@@ -45857,6 +45999,12 @@ msgstr "Respuesta"
 msgctxt "site menu"
 msgid "Business Opportunities"
 msgstr "Oportunidades de negocio"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, members applying for a role"
+msgid "Members proposing for a role"
+msgstr "Miembros que proponen a un rol"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -46460,6 +46608,18 @@ msgctxt "Mint, button"
 msgid "Back to {0}"
 msgstr "Volver a {0}"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, a move that failed"
+msgid "That did not go through, and nothing was sent to {first}. Try again, or open the proposal."
+msgstr "No se pudo hacer, y no se le envió nada a {first}. Intenta de nuevo o abre la propuesta."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the name of a letter to the applicant"
+msgid "you proposed again"
+msgstr "volvió a proponer"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable economy.voice_decay_pct, description"
@@ -47001,6 +47161,12 @@ msgstr "Ahora o Visión"
 msgid "Adopting now records the terms as they stand."
 msgstr "Adoptarla ahora registra los términos tal como están."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the card's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
+
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/admin/ceiba/place.ts
 #: client/src/components/road/roadWords.ts
@@ -47132,6 +47298,12 @@ msgstr "Su guía"
 msgctxt "game variable nav.refresh_days, label"
 msgid "How often the bottom bar's village pages are looked at again"
 msgstr "Cada cuánto se vuelven a revisar las páginas de la aldea en la barra inferior"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ApplicationPath.tsx
+msgctxt "admin gate, a member's application not drawn here yet"
+msgid "A member's proposal opens on its own page for now. <0>Open it</0>"
+msgstr "La propuesta de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords.ts
@@ -48371,6 +48543,12 @@ msgstr "{0}% {1}"
 #~ msgid "Your goals for your first month in {roleName}"
 #~ msgstr ""
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: referencesNeedShortlist"
+msgid "Shortlist the proposal before asking for references."
+msgstr "Preseleccione la propuesta antes de pedir referencias."
+
 # needs-native-review: player card health, 26 Nov 2026
 #: client/src/components/playerCard/playerCardHealthMessages.ts
 msgctxt "player card health, deputy or successor written"
@@ -48575,9 +48753,9 @@ msgstr "Cambios propuestos"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, the name of a letter to the applicant"
-msgid "you applied again"
-msgstr "volvió a postular"
+#~ msgctxt "admin gate story, the name of a letter to the applicant"
+#~ msgid "you applied again"
+#~ msgstr "volvió a postular"
 
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
@@ -49761,9 +49939,9 @@ msgstr "Un lugar que espera su aval"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, links to the member's own application"
-msgid "{name}, now a member, applied for roles."
-msgstr "{name}, ya miembro, solicitó roles."
+#~ msgctxt "admin gate story, links to the member's own application"
+#~ msgid "{name}, now a member, applied for roles."
+#~ msgstr "{name}, ya miembro, solicitó roles."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -50169,9 +50347,9 @@ msgstr "Nadie está esperando nada de usted."
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: listEmpty"
-msgid "No application is waiting."
-msgstr "No hay ninguna solicitud esperando."
+#~ msgctxt "applicant onboarding: listEmpty"
+#~ msgid "No application is waiting."
+#~ msgstr "No hay ninguna solicitud esperando."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -50804,6 +50982,12 @@ msgctxt "draft page: a change's kind"
 msgid "Changed"
 msgstr "Cambiado"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk is not this reader's to read, with the welcoming role named"
+msgid "The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' proposals."
+msgstr "La lista completa de quienes proponen desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol {role}, el que da la bienvenida. Usted ve lo que espera su respuesta y las propuestas de miembros."
+
 # needs-native-review: the deciders' one list, a section, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: section"
@@ -50876,6 +51060,12 @@ msgstr "Mapa oculto"
 msgctxt "greenhouse leaf, the shelf as a list of names"
 msgid "Every module"
 msgstr ""
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/decideWords.ts
+msgctxt "open proposal decide: review.noConversations"
+msgid "This role names no conversations, so an invitation takes the proposal straight to the circle's decision."
+msgstr "Este rol no nombra conversaciones, así que una invitación lleva la propuesta directo a la decisión del círculo."
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #. placeholder {0}: r.title
@@ -52764,6 +52954,12 @@ msgctxt "stage, the door to the Pages tab"
 msgid "Change it in the Library"
 msgstr "Cámbialo en la Biblioteca"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: listEmpty"
+msgid "No proposal is waiting."
+msgstr "No hay ninguna propuesta esperando."
+
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Value is released by human consent, never by a timer\", title"
@@ -54471,9 +54667,9 @@ msgstr "Agregar"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
-msgctxt "open proposal decide: review.none"
-msgid "This application has no review step, so there is nothing to invite to."
-msgstr "Esta solicitud no tiene paso de revisión, así que no hay nada a qué invitar."
+#~ msgctxt "open proposal decide: review.none"
+#~ msgid "This application has no review step, so there is nothing to invite to."
+#~ msgstr "Esta solicitud no tiene paso de revisión, así que no hay nada a qué invitar."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -56563,9 +56759,9 @@ msgstr "Escríbalo como la regla que será. Lo que se adopta es lo que está en 
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
-msgctxt "open proposal decide: review.noConversations"
-msgid "This role names no conversations, so an invitation takes the application straight to the circle's decision."
-msgstr "Este rol no nombra conversaciones, así que una invitación lleva la solicitud directo a la decisión del círculo."
+#~ msgctxt "open proposal decide: review.noConversations"
+#~ msgid "This role names no conversations, so an invitation takes the application straight to the circle's decision."
+#~ msgstr "Este rol no nombra conversaciones, así que una invitación lleva la solicitud directo a la decisión del círculo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -57016,6 +57212,12 @@ msgstr "{n, plural, one {# cosa aquí detiene la votación.} other {# cosas aqu�
 msgctxt "Decision, h2"
 msgid "<0/><1>How this serves the village's purpose</1>"
 msgstr "<0/><1>Cómo sirve esto al propósito de la aldea</1>"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a band's members' applications"
+msgid "Members proposing"
+msgstr "Miembros que proponen"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -58457,9 +58659,9 @@ msgstr "El fondo colectivo de la aldea en el hub, contado en el propio lenguaje 
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a move that failed"
-msgid "That did not go through, and nothing was sent to {first}. Try again, or open the application."
-msgstr "No se pudo hacer, y no se le envió nada a {first}. Intenta de nuevo o abre la solicitud."
+#~ msgctxt "admin gate board, a move that failed"
+#~ msgid "That did not go through, and nothing was sent to {first}. Try again, or open the application."
+#~ msgstr "No se pudo hacer, y no se le envió nada a {first}. Intenta de nuevo o abre la solicitud."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/profile/MoonDock.tsx
@@ -61899,9 +62101,9 @@ msgstr "{n, plural, one {# texto de página es propio de la aldea.} other {# tex
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, nobody is applying"
-msgid "Nobody is applying right now."
-msgstr "Por ahora nadie se está postulando."
+#~ msgctxt "admin gate, nobody is applying"
+#~ msgid "Nobody is applying right now."
+#~ msgstr "Por ahora nadie se está postulando."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentPathTree.tsx
@@ -64159,9 +64361,9 @@ msgstr "Un documento"
 
 # needs-native-review: the next act is for the application's own team (QA P4-11), 2026-11-29
 #: client/src/components/admin/gate/NextAct.tsx
-msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
-msgid "What comes next is with this application's own team."
-msgstr "Lo que sigue está en manos del equipo de esta solicitud."
+#~ msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+#~ msgid "What comes next is with this application's own team."
+#~ msgstr "Lo que sigue está en manos del equipo de esta solicitud."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
@@ -65119,9 +65321,9 @@ msgstr "Ninguno. El mapa cubre lo que la gente pide."
 
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, members did not load"
-msgid "Applications from members did not load, so the total leaves them out."
-msgstr "Las solicitudes de miembros no se cargaron, así que el total no las incluye."
+#~ msgctxt "admin gate board, members did not load"
+#~ msgid "Applications from members did not load, so the total leaves them out."
+#~ msgstr "Las solicitudes de miembros no se cargaron, así que el total no las incluye."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
@@ -66447,6 +66649,12 @@ msgstr "{by} reabrió la preselección. Espera de nuevo su respuesta."
 msgctxt "ConsentQueue, h3"
 msgid "Recently decided"
 msgstr "Decididas recientemente"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the desk is not this reader's to read"
+msgid "The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' proposals."
+msgstr "La lista completa de quienes proponen desde fuera es para administradores, para quienes tienen el poder de atender las colas de la comunidad y para quienes tienen el rol que da la bienvenida. Usted ve lo que espera su respuesta y las propuestas de miembros."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse dial card, who may change it"
@@ -69307,9 +69515,9 @@ msgstr "Rondas de fondos"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: listHeading"
-msgid "Applications by stage"
-msgstr "Solicitudes por etapa"
+#~ msgctxt "applicant onboarding: listHeading"
+#~ msgid "Applications by stage"
+#~ msgstr "Solicitudes por etapa"
 
 # needs-native-review: a garden place closed to the person, who holds it, and asking to hold it, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
@@ -69981,9 +70189,9 @@ msgstr "créditos"
 
 # needs-native-review: the move to the final conversation only once References and proposal is done, QA round 4
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: finalAtReferences"
-msgid "The final conversation comes once References and proposal is done: the application shortlisted, its conversations written up, and each reference given and followed up."
-msgstr "La conversación final llega cuando Referencias y propuesta está completa: la postulación preseleccionada, sus conversaciones escritas y cada referencia entregada y contactada."
+#~ msgctxt "applicant onboarding: finalAtReferences"
+#~ msgid "The final conversation comes once References and proposal is done: the application shortlisted, its conversations written up, and each reference given and followed up."
+#~ msgstr "La conversación final llega cuando Referencias y propuesta está completa: la postulación preseleccionada, sus conversaciones escritas y cada referencia entregada y contactada."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: pctText(ballot.quorumPct)
@@ -73190,9 +73398,9 @@ msgstr "Revisiones"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: shortlistDone"
-msgid "This application already has a shortlist answer."
-msgstr "Esta solicitud ya tiene respuesta de preselección."
+#~ msgctxt "applicant onboarding: shortlistDone"
+#~ msgid "This application already has a shortlist answer."
+#~ msgstr "Esta solicitud ya tiene respuesta de preselección."
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -74751,6 +74959,12 @@ msgctxt "place photo viewer"
 msgid "Remove it for good?"
 msgstr "¿Quitarla para siempre?"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/decideWords.ts
+msgctxt "open proposal decide: review.done"
+msgid "Our review of this proposal is already answered."
+msgstr "Nuestra revisión de esta propuesta ya tiene respuesta."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: c.error
 #: client/src/components/proposals/ChangeCard.tsx
@@ -75860,6 +76074,12 @@ msgstr "{name} está parado. {n, plural, one {Terminó # clave de agente.} other
 #~ msgctxt "voice field purpose: feedback detail"
 #~ msgid "For a bug: what you did, what you expected and what happened. For an idea: how it would work and who it serves."
 #~ msgstr "Para un error: qué hizo, qué esperaba y qué pasó. Para una idea: cómo funcionaría y a quién sirve."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story"
+msgid "{name} sent a proposal."
+msgstr "{name} envió una propuesta."
 
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card commitment label"
@@ -77721,6 +77941,12 @@ msgstr "Abriendo…"
 msgctxt "draft page: editing a list"
 msgid "One line for each item."
 msgstr "Una línea por cada elemento."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: finalAtReferences"
+msgid "The final conversation comes once References and proposal is done: the proposal shortlisted, its conversations written up, and each reference given and followed up."
+msgstr "La conversación final llega cuando Referencias y propuesta está completa: la propuesta preseleccionada, sus conversaciones escritas y cada referencia entregada y contactada."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026 (public launch QA, the feedback page)
@@ -80057,6 +80283,12 @@ msgctxt "GameMechanics, summary"
 msgid "{0} settled proposal{1} (applied, withdrawn, or did not pass)"
 msgstr "Resueltas: {0} propuesta{1} (aplicadas, retiradas o no aprobadas)"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/place.ts
+msgctxt "admin gate, one application's path"
+msgid "One proposal"
+msgstr "Una propuesta"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module rites, benefit 3"
@@ -81450,6 +81682,12 @@ msgstr "Pasar una tarea a un rol"
 #~ msgctxt "roles page intro, one circle for now"
 #~ msgid "For now the Anchor Circle holds the whole village: the founders and the anchor stewards. Other circles grow only if and when the work needs them."
 #~ msgstr "Por ahora el Círculo ancla sostiene toda la aldea: las personas fundadoras y los stewards ancla. Otros círculos crecen solo si el trabajo los necesita, y cuando los necesite."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, a chip's door"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -83637,9 +83875,9 @@ msgstr "Ningún rol"
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the desk did not load"
-msgid "The list of people applying did not load. Try again."
-msgstr "La lista de quienes se postulan no cargó. Intente de nuevo."
+#~ msgctxt "admin gate, the desk did not load"
+#~ msgid "The list of people applying did not load. Try again."
+#~ msgstr "La lista de quienes se postulan no cargó. Intente de nuevo."
 
 #. placeholder {0}: where[read]
 #: client/src/components/admin/spring/springWords.ts
@@ -85183,6 +85421,12 @@ msgstr "Renovación el"
 msgid "Cropped to the dashed box."
 msgstr "Recortado al recuadro punteado."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, refused"
+msgid "The board of everyone proposing is for the people who welcome newcomers, the admins and the founders. An agent account reads no proposal, whatever its title. Anything waiting on you is under Coming in."
+msgstr "El tablero de todas las personas que proponen es para quienes dan la bienvenida a las personas nuevas, las personas administradoras y fundadoras. Una cuenta de agente no lee ninguna propuesta, tenga el título que tenga. Lo que espera de ti está en Quienes llegan."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes: put back"
@@ -85624,9 +85868,9 @@ msgstr "Redactada antes de que se aceptara “{other}”. Aceptarla volvería a 
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: listIntro"
-msgid "Every open application, by stage and then by the day it arrived. Nothing here is ranked."
-msgstr "Cada solicitud abierta, por etapa y luego por el día en que llegó. Aquí nada se clasifica."
+#~ msgctxt "applicant onboarding: listIntro"
+#~ msgid "Every open application, by stage and then by the day it arrived. Nothing here is ranked."
+#~ msgstr "Cada solicitud abierta, por etapa y luego por el día en que llegó. Aquí nada se clasifica."
 
 #: client/src/components/mobile/MobileFab.tsx
 msgctxt "the corner: the button with no companions, read aloud"
@@ -85722,9 +85966,9 @@ msgstr "Los miembros ven cuántos cambios esperan y quién los decide. Los cambi
 
 # needs-native-review: the board's refusal, 2026-11-30
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, refused"
-msgid "The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in."
-msgstr "El tablero de todas las personas que postulan es para quienes dan la bienvenida a las personas nuevas, las personas administradoras y fundadoras. Una cuenta de agente no lee ninguna postulación, tenga el título que tenga. Lo que espera de ti está en Quienes llegan."
+#~ msgctxt "admin gate board, refused"
+#~ msgid "The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in."
+#~ msgstr "El tablero de todas las personas que postulan es para quienes dan la bienvenida a las personas nuevas, las personas administradoras y fundadoras. Una cuenta de agente no lee ninguna postulación, tenga el título que tenga. Lo que espera de ti está en Quienes llegan."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: String(data.cadence ?? "season_turn").replace(/_/g, " ")
@@ -86527,9 +86771,9 @@ msgstr "En el orden en que lo pidieron."
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, the card's door"
-msgid "Open {first}'s application"
-msgstr "Abrir la postulación de {first}"
+#~ msgctxt "admin gate, the card's door"
+#~ msgid "Open {first}'s application"
+#~ msgstr "Abrir la postulación de {first}"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #. placeholder {0}: chips.suits.name
@@ -87878,9 +88122,9 @@ msgstr "el pago lo define una persona"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, the name of a letter to the applicant"
-msgid "where your application is"
-msgstr "dónde está su solicitud"
+#~ msgctxt "admin gate story, the name of a letter to the applicant"
+#~ msgid "where your application is"
+#~ msgstr "dónde está su solicitud"
 
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/NowView.tsx
@@ -88017,6 +88261,12 @@ msgstr "Todos los correos"
 msgctxt "hidden map settings"
 msgid "Loading"
 msgstr "Cargando"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, the members' applications did not load"
+msgid "Proposals from members did not load."
+msgstr "Las propuestas de miembros no cargaron."
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
@@ -91311,9 +91561,9 @@ msgstr "La cifra que usted fija"
 
 # needs-native-review: Coming in for a reader the whole list is not for, 29 Nov 2026
 #: client/src/components/admin/gate/ApplicationPath.tsx
-msgctxt "admin gate, a member's application not drawn here yet"
-msgid "A member's application opens on its own page for now. <0>Open it</0>"
-msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
+#~ msgctxt "admin gate, a member's application not drawn here yet"
+#~ msgid "A member's application opens on its own page for now. <0>Open it</0>"
+#~ msgstr "La postulación de un miembro se abre por ahora en su propia página. <0>Ábrala</0>"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/RoleCardBridge.tsx
@@ -93827,6 +94077,12 @@ msgctxt "price ask: open the popup"
 msgid "Adjust your compensation"
 msgstr "Ajustar su compensación"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/ComingIn.tsx
+msgctxt "admin gate, nobody is applying"
+msgid "Nobody is proposing right now."
+msgstr "Por ahora nadie está proponiendo."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
 msgctxt "voice field label: introductions request"
@@ -94244,9 +94500,9 @@ msgstr "Todo"
 
 # needs-native-review: the team page's kickers, QA round 4
 #: client/src/pages/OpenProposal.tsx
-msgctxt "open proposal: the kicker above why and what they would do"
-msgid "Why they apply"
-msgstr "Por qué se postula"
+#~ msgctxt "open proposal: the kicker above why and what they would do"
+#~ msgid "Why they apply"
+#~ msgstr "Por qué se postula"
 
 #: client/src/pages/Events.tsx
 msgctxt "calendar legend"
@@ -97148,9 +97404,9 @@ msgstr "hecho"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: notFound"
-msgid "That application is not here."
-msgstr "Esa solicitud no está aquí."
+#~ msgctxt "applicant onboarding: notFound"
+#~ msgid "That application is not here."
+#~ msgstr "Esa solicitud no está aquí."
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -97307,6 +97563,12 @@ msgstr "Postular"
 msgctxt "greenhouse leaf, who may switch it"
 msgid "You may switch it."
 msgstr ""
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/NextAct.tsx
+msgctxt "admin gate, the next act is for the application's own team (the server answered: not here for you)"
+msgid "What comes next is with this proposal's own team."
+msgstr "Lo que sigue está en manos del equipo de esta propuesta."
 
 # needs-native-review: the booking calendar on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
@@ -99226,6 +99488,12 @@ msgctxt "WordsPreview, button"
 msgid "Plain text"
 msgstr "Texto simple"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: shortlistDone"
+msgid "This proposal already has a shortlist answer."
+msgstr "Esta propuesta ya tiene respuesta de preselección."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: t.roleCarriesIt ? "" : ` ${toWhom} does not carry this power at the moment, so nobody in it could act the day it crossed. That is the usual reason, and giving the role the power is what clears it.`
 #: client/src/components/governance/TransferCeremony.tsx
@@ -99480,6 +99748,12 @@ msgstr "Los roles llevan lo que el servicio sabe de ellos, así un miembro puede
 msgctxt "rites admin"
 msgid "That did not save"
 msgstr "Eso no se guardó"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: heading"
+msgid "Where this proposal stands"
+msgstr "En qué va esta propuesta"
 
 # needs-native-review: the speed cards, the picker's catch-all group, 27 Nov 2026
 #: client/src/components/mobile/SpeedCards.tsx
@@ -99877,6 +100151,12 @@ msgstr "Imagen"
 msgctxt "heading over a module's settings"
 msgid "Its settings"
 msgstr "Sus ajustes"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the member's own application"
+msgid "{name}, now a member, proposed for roles."
+msgstr "{name}, ya miembro, propuso roles."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -100986,6 +101266,12 @@ msgstr "Scarlet y Buscar cualquier cosa"
 msgid "Details for a bug report"
 msgstr "Detalles para un informe de error"
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: finalTalksFirst"
+msgid "Write up the conversations before it first. Then move the proposal to the final conversation."
+msgstr "Primero escriba las conversaciones anteriores. Después pase la propuesta a la conversación final."
+
 # needs-native-review: the deciders' one list, a section, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: section"
@@ -101857,9 +102143,9 @@ msgstr "Las herramientas y los bienes compartidos de la aldea, respaldados por l
 
 # needs-native-review: members' applications on Coming in, 29 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, a band's members' applications"
-msgid "Members applying"
-msgstr "Miembros que se postulan"
+#~ msgctxt "admin gate, a band's members' applications"
+#~ msgid "Members applying"
+#~ msgstr "Miembros que se postulan"
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/StonePage.tsx
@@ -102246,9 +102532,9 @@ msgstr "Nada vence este día. Un día para asentarte."
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
-msgctxt "admin gate, nothing waits on this reader"
-msgid "Nothing waits on you right now. The oldest application is {oldFirst}'s, and it waits on {oldWho}."
-msgstr "Nada espera su respuesta ahora. La postulación más antigua es la de {oldFirst} y espera a {oldWho}."
+#~ msgctxt "admin gate, nothing waits on this reader"
+#~ msgid "Nothing waits on you right now. The oldest application is {oldFirst}'s, and it waits on {oldWho}."
+#~ msgstr "Nada espera su respuesta ahora. La postulación más antigua es la de {oldFirst} y espera a {oldWho}."
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -104380,9 +104666,9 @@ msgstr "El inicio del Juego"
 
 # needs-native-review: the team's move to the final conversation, 27 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
-msgctxt "applicant onboarding: finalTalksFirst"
-msgid "Write up the conversations before it first. Then move the application to the final conversation."
-msgstr "Primero escriba las conversaciones anteriores. Después pase la postulación a la conversación final."
+#~ msgctxt "applicant onboarding: finalTalksFirst"
+#~ msgid "Write up the conversations before it first. Then move the application to the final conversation."
+#~ msgstr "Primero escriba las conversaciones anteriores. Después pase la postulación a la conversación final."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgAccountsPanel.tsx
@@ -105312,9 +105598,9 @@ msgstr "un encuentro"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
-msgctxt "open proposal decide: review.done"
-msgid "Our review of this application is already answered."
-msgstr "Nuestra revisión de esta solicitud ya tiene respuesta."
+#~ msgctxt "open proposal decide: review.done"
+#~ msgid "Our review of this application is already answered."
+#~ msgstr "Nuestra revisión de esta solicitud ya tiene respuesta."
 
 # needs-native-review: whole-app QA, the profile's wallet card opens the Wallet page, 2026-11-25
 #: client/src/components/WalletCard.tsx
@@ -106564,6 +106850,12 @@ msgctxt "constitution law \"Voting weight is on the record\", plain"
 msgid "Whatever weight mode the village runs, every member can see how voting weight is assigned, and every change to an assigned weight is a permanent record carrying who changed it and why. Weight is power, and this game holds no hidden power."
 msgstr "Sea cual sea el modo de peso que use la aldea, cada miembro puede ver cómo se asigna el peso del voto, y cada cambio a un peso asignado es un registro permanente que dice quién lo cambió y por qué. El peso es poder, y este juego no guarda ningún poder oculto."
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what the first reply does"
+msgid "Tells {first} that a person has their proposal. The first reply's clock stops."
+msgstr "Le dice a {first} que una persona tiene su propuesta. El plazo de la primera respuesta se detiene."
+
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/pages/Powers.tsx
 msgid "How a power moves"
@@ -106701,6 +106993,12 @@ msgstr "Conversaciones"
 msgctxt "proposed changes"
 msgid "Show only what changes"
 msgstr "Mostrar solo lo que cambia"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, open the application from the move panel"
+msgid "Open {first}'s proposal"
+msgstr "Abrir la propuesta de {first}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
@@ -107654,6 +107952,12 @@ msgstr "Condiciones"
 msgctxt "four ways to build: a partnership, nonprofits"
 msgid "Local nonprofits can partner with the village too, including to share in its profits."
 msgstr "Las organizaciones sin fines de lucro locales también pueden aliarse con la aldea, incluso para participar en sus ganancias."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: listIntro"
+msgid "Every open proposal, by stage and then by the day it arrived. Nothing here is ranked."
+msgstr "Cada propuesta abierta, por etapa y luego por el día en que llegó. Aquí nada se clasifica."
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
@@ -109100,9 +109404,9 @@ msgstr "Solo se corrige con una línea nueva."
 
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
-msgctxt "admin gate, what the first reply does"
-msgid "Tells {first} that a person has their application. The first reply's clock stops."
-msgstr "Le dice a {first} que una persona tiene su postulación. El plazo de la primera respuesta se detiene."
+#~ msgctxt "admin gate, what the first reply does"
+#~ msgid "Tells {first} that a person has their application. The first reply's clock stops."
+#~ msgstr "Le dice a {first} que una persona tiene su postulación. El plazo de la primera respuesta se detiene."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/YourPath.tsx
@@ -109142,9 +109446,9 @@ msgstr "Ciclos lunares dentro de los cuales le decimos a quien propone que recib
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story"
-msgid "The application was withdrawn."
-msgstr "La solicitud fue retirada."
+#~ msgctxt "admin gate story"
+#~ msgid "The application was withdrawn."
+#~ msgstr "La solicitud fue retirada."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/common.tsx
@@ -110518,9 +110822,9 @@ msgstr "Autoridad {0}."
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story"
-msgid "{by} declined the application."
-msgstr "{by} declinó la solicitud."
+#~ msgctxt "admin gate story"
+#~ msgid "{by} declined the application."
+#~ msgstr "{by} declinó la solicitud."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/RequestMembership.tsx
@@ -110575,9 +110879,9 @@ msgstr "Marque a los miembros de abajo y luego dé un peso y un motivo para toda
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story"
-msgid "The application was declined."
-msgstr "La solicitud fue declinada."
+#~ msgctxt "admin gate story"
+#~ msgid "The application was declined."
+#~ msgstr "La solicitud fue declinada."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
@@ -110735,6 +111039,12 @@ msgstr "Una tensión para tu rol"
 msgctxt "guide dock, a change drafted for the review page, brief"
 msgid "Draft"
 msgstr "Borrador"
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: referencesShort"
+msgid "Private to the team, and deleted with the proposal."
+msgstr "Privado para el equipo, y se borra con la propuesta."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/RoleEditor.tsx
@@ -112869,9 +113179,9 @@ msgstr "Primero, una conversación con {firstConversation}. Cuando le invitemos,
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, open the application, one press"
-msgid "Open the application"
-msgstr "Abrir la solicitud"
+#~ msgctxt "admin gate story, open the application, one press"
+#~ msgid "Open the application"
+#~ msgstr "Abrir la solicitud"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SetupWizard.tsx
@@ -114672,6 +114982,12 @@ msgctxt "Agents section, the middle shelf's mark"
 msgid "Each is marked for a recorded instruction when that record exists. The record is not built, and nothing here waits for it."
 msgstr ""
 
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/admin/gate/gateActs.ts
+msgctxt "admin gate, what the not invited letter does"
+msgid "Ends the proposal with a kind no."
+msgstr "Cierra la propuesta con un no amable."
+
 #. placeholder {0}: span(f.seconds)
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: the failures report is current"
@@ -114941,6 +115257,12 @@ msgstr "Aún no lo sé"
 #~ msgctxt "founding application review"
 #~ msgid "We will write to this address with every reply. If we invite you to join, you will get an email with a button to create your profile."
 #~ msgstr "Escribiremos a esta dirección con cada respuesta. Si te invitamos a unirte, recibirás un correo con un botón para crear tu perfil."
+
+# needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
+#: client/src/components/openProposal/onboardingWords.ts
+msgctxt "applicant onboarding: notAllowed"
+msgid "This is for the people who review this proposal."
+msgstr "Esto es para quienes revisan esta propuesta."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/WalkEditorPanel.tsx
