@@ -353,8 +353,10 @@ describe.skipIf(!DB_CONFIGURED)("with the vote open", () => {
     expect(condition(card, "stewards").proof).toBe("Named on the open vote: Mara Fenn. Accepted so far: nobody.");
     expect(change(out, "stewards").holds).toEqual([]);
     expect(out?.attention.find((a: any) => a.id === "nobody-accepted")?.accounts).toEqual([{ id: founderId, name: "Mara Fenn" }]);
-    // The list names one founder. The other three set pay today as admins, and the read says so by name (Rye, 2026-11-28).
-    expect(ids(out?.attention.find((a: any) => a.id === "pay-left-out")?.accounts)).toEqual([anaId, qaId, wrenId].sort());
+    // The list names one founder. The other three set pay today as admins (Rye, 2026-11-28). The two founders hold role
+    // pay by name (docs/POWER_SOURCES.md, Q29: role pay has one door and founders hold it), so they keep the pay door
+    // after the carry; the admin who is not a founder is the one the read names.
+    expect(ids(out?.attention.find((a: any) => a.id === "pay-left-out")?.accounts)).toEqual([anaId]);
   });
 
   it("once the named founder accepts, they keep every door and the other three admins are named as losing them", async () => {
@@ -370,9 +372,11 @@ describe.skipIf(!DB_CONFIGURED)("with the vote open", () => {
     expect(change(out, "stewards").after).toContain("Accepted so far: Mara Fenn.");
     expect(ids(change(out, "module-switch").holds)).toEqual([founderId]);
     expect(ids(change(out, "module-switch").loses)).toEqual([anaId, qaId, wrenId].sort());
-    // Somebody will be seated, so the pay doors and hand minting now flip for the admins who pass them today.
+    // Somebody will be seated, so the pay doors and hand minting now flip for the admins who pass them today. The two
+    // founders keep the pay door, because they hold role pay by name (Q29); the admin who is not a founder loses it.
     expect(change(out, "pay").standing).toBe("flips");
-    expect(ids(change(out, "pay").loses)).toEqual([anaId, qaId, wrenId].sort());
+    expect(ids(change(out, "pay").loses)).toEqual([anaId]);
+    expect(ids(change(out, "pay").holds)).toEqual(expect.arrayContaining([qaId, wrenId]));
     expect(change(out, "token-mint").standing).toBe("flips");
     expect(out?.admins.find((a: any) => a.id === founderId)?.loses).toEqual([]);
     expect(out?.admins.find((a: any) => a.id === anaId)?.loses).toEqual(expect.arrayContaining(["module-switch", "org-publish", "pay", "token-mint"]));
