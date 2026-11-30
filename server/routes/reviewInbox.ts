@@ -48,6 +48,11 @@ import {
 import { blockedBySource, decisionsByPlace, decisionsBySource, failedSources, firstAtByPlace, listedSources } from "../../shared/gardenInboxPlaces";
 import { towerNeeds, type TowerNeedsOverview, type TowerNeedsSettings } from "../../shared/towerNeeds";
 import { getPool } from "../db/pool";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { alwaysAPerson } from "../../shared/agentAdmin";
+import { APPLICANT_DOOR_PREFIXES } from "../lib/applicantDoorGuard";
+import { readConfigDocument } from "../repos/appConfigDocs";
+import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
 import { blockedLinesOf, draftChangeCap, listDrafts, loadPreviewContext, previewLoadedDraft } from "../lib/orgDrafts";
 import { communityChanges, communityHands, communityVotes, communityWaiting, type CommunityAnswer, type CommunityRead } from "../../shared/communityReview";
 
@@ -79,15 +84,53 @@ async function opensAdminNow(req: express.Request, deps: Deps): Promise<boolean>
   }
 }
 
-/** Each queue's own read, as the person in this request. Timed out or unreadable is a failed section, never empty. */
+/**
+ * The rules of the connector's list that hold applicant data (shared/agentAdmin.ts, `ALWAYS_A_PERSON`): applications,
+ * proposals, scores and member details wait on the Anchor's approval of AI agents; an applicant's voice and comparing
+ * proposals are a person's alone.
+ */
+const APPLICANT_RULES: ReadonlySet<string> = new Set(["personal", "voice", "compare"]);
+
+/** Every path prefix the applicant doors' one guard holds (server/lib/applicantDoorGuard.ts): each carries applicants. */
+const APPLICANT_PREFIXES: readonly string[] = Array.from(new Set(Object.values(APPLICANT_DOOR_PREFIXES).flat()));
+
+/**
+ * Whether the connector may not re-read this path for its holder: it carries applicant data, by the applicant doors'
+ * list or by the connector's own rules, and the Anchor has not recorded its approval of AI agents; or it is an
+ * applicant's voice or a comparison of proposals, which no approval opens.
+ */
+export async function applicantReadClosed(path: string, applicantDataOpen: () => Promise<boolean>): Promise<boolean> {
+  const open = await applicantDataOpen();
+  const rule = alwaysAPerson("GET", path, null, { applicantDataOpen: open });
+  if (rule && APPLICANT_RULES.has(rule.key)) return true;
+  const lower = path.toLowerCase();
+  return !open && APPLICANT_PREFIXES.some((p) => lower === p || lower.startsWith(`${p}/`));
+}
+
+/**
+ * Each queue's own read, as the person in this request. Timed out or unreadable is a failed section, never empty.
+ *
+ * THE CONNECTOR'S MARK IS KEPT (30 Nov 2026, Rye's "Go with the rest of your suggestions"). A request that came through
+ * the connector re-reads every queue carrying `x-village-connector`, so each queue's own guard answers it as the
+ * connector it is, and a queue that carries applicant data is read only when the connector could read that path
+ * itself: once the Anchor has recorded its approval of AI agents. Refused, it is a refused section, never an empty one.
+ */
 function readAs(req: express.Request, deps: Deps): Read {
+  const viaConnector = cameThroughAnAgent(req);
+  let approved: Promise<boolean> | null = null;
+  // Unreadable (the database unreachable, or no pool at all) reads as not recorded: the applicant queues stay closed.
+  const applicantDataOpen = () => (approved ??= Promise.resolve().then(() => readConfigDocument(getPool(), AI_APPROVAL_DOC)).then((d) => parseAiApproval(d).approved).catch(() => false));
   return async (path) => {
+    if (viaConnector) {
+      if (await applicantReadClosed(path.split("?")[0]!, applicantDataOpen)) return { status: 403, body: null };
+    }
     try {
       const r = await fetch(`http://127.0.0.1:${deps.port()}${path}`, { // module-review-ok: the loopback to this same process, read as the person asking, never an outside host
         method: "GET",
         headers: {
           authorization: String(req.headers.authorization ?? ""),
           accept: "application/json",
+          ...(viaConnector ? { "x-village-connector": "1" } : {}),
           ...(deps.clientIp(req) ? { "x-forwarded-for": deps.clientIp(req)! } : {}),
         },
         redirect: "manual",
