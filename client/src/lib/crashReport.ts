@@ -21,7 +21,7 @@
  */
 
 import { isStaleBuildMessage } from "@shared/staleBuild";
-import { isCrashNoise } from "@shared/crashNoise";
+import { isPageNoise } from "@shared/crashNoise";
 
 export type CrashSource = "boundary" | "error" | "rejection";
 
@@ -196,7 +196,7 @@ export function reportCrash(err: unknown, source: CrashSource, sender: CrashSend
  */
 export function isNoise(message: string, stack: string): boolean {
   // The one list of rules, which the crash route applies too, for pages still running an older bundle.
-  return isCrashNoise(message, stack);
+  return isPageNoise(message, stack);
 }
 
 /**

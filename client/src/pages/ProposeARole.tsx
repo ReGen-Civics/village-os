@@ -45,7 +45,7 @@ import { LimitsAtTop } from "@/components/form/LimitSigns";
 import { attachedBytes, attachmentRoom } from "@/components/openProposal/uploadSize";
 import { sendApplication } from "@/components/openProposal/sendParts";
 import { limitProblems } from "@/components/fireflyPath/limitProblems";
-import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, clipLimitsOf, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
+import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
 import type { PieceSuggestion } from "@/components/roleCard/ShapeTheRole";
 import { MembershipAtApplication, type MembershipChoice } from "@/components/openProposal/MembershipAtApplication";
 import { AttachmentFields, linksToSend } from "@/components/openProposal/ProposalAttachments";
@@ -98,6 +98,7 @@ import { useSaveLater } from "@/components/fireflyPath/useSaveLater";
 import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
+import MicInput from "@/components/form/MicInput";
 export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
 // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
@@ -221,7 +222,7 @@ export default function ProposeARole() {
   const { t, i18n } = useLingui();
 
   // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first.
-  useAskBeforeLeaving(!sent && (voice.takes.length > 0 || Object.keys(voice.clips).length > 0));
+  useAskBeforeLeaving(!sent && (voice.takes.length > 0 || voice.clips.length > 0));
   useEffect(() => {
     // The role a card's Apply link (or the draft board) named: the first the village still offers.
     const wanted = new URLSearchParams(window.location.search).getAll("role").map((r) => r.trim()).filter(Boolean);
@@ -231,7 +232,7 @@ export default function ProposeARole() {
         const roles: FormRole[] = Array.isArray(d?.roles) ? d.roles : [];
         setForm(
           d?.open
-            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: clipLimitsOf(d.voice) }
+            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: applicationClipLimits(d.voice) }
             : { kind: "closed", message: String(d?.message ?? OPEN_WORDS.closed) },
         );
         if (d?.open) {
@@ -722,7 +723,7 @@ export default function ProposeARole() {
   ];
 
   // The recordings on Review & submit: whether they go (reviewExtras.ts recordingsReview).
-  const voiceReview = recordingsReview(i18n, { step: STONES.indexOf("about"), recordings: voice.takes.length + Object.keys(voice.clips).length, consent: voice.consent });
+  const voiceReview = recordingsReview(i18n, { step: STONES.indexOf("about"), recordings: voice.takes.length + voice.clips.length, consent: voice.consent });
 
   const panel = (i: number) => ({
     hidden: stone !== i,
@@ -819,14 +820,14 @@ export default function ProposeARole() {
               {heading(1)}
               <AboutPanes names={paneNames} now={pane} />
               <div hidden={pane !== 0} data-about-pane="0" className="grid gap-8">
-              <VoiceInvite value={voice} onChange={setVoice} drafting={{ roleId: role.id, link: link || undefined, empty: { why: !why.trim(), aim: !aim.trim(), story: !about.story.trim(), items: filledItems.length === 0 },
+              <VoiceInvite value={voice} onChange={setVoice} talks={role.conversations?.length ?? 0} drafting={{ roleId: role.id, link: link || undefined, empty: { why: !why.trim(), aim: !aim.trim(), story: !about.story.trim(), items: filledItems.length === 0 },
                 onUse: (d) => { if (d.why) setWhy(d.why); if (d.aim) setAim(d.aim); if (d.story) setAbout((a) => ({ ...a, story: d.story! })); if (d.items) setItems((now) => placeDraftGoals(now, d.items!.map((g) => ({ ...BLANK_GOAL, ...g })), GOAL_LIMITS.max)); } }} />
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="propose-name" className={`mb-2 block ${LABEL}`}>
                     {t({ message: "Your name", context: "open proposal field" })}
                   </label>
-                  <input id="propose-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={FIELD} {...invalid("name")} />
+                  <MicInput id="propose-name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={FIELD} {...invalid("name")} />
                   <Beside id="propose-problem-name" message={problemOn("name")} />
                 </div>
                 <div>
@@ -970,7 +971,7 @@ export default function ProposeARole() {
                 <SeasonServes goals={form.goals} serves={{}} onServes={() => {}} showGoals={false} agreed={agreed} onAgreed={setAgreed} membership={<MembershipAtApplication signedIn={!!me} choice={membership} onChoice={setMembership} refreshKey={letterRead} />} />
                 <Beside id="propose-problem-agreed" message={problemOn("agreed") ?? problemOn("membership")} />
               </div>
-              <ReviewPromises />
+              <ReviewPromises talks={role.conversations?.length ?? 0} />
             </section>
 
             {/* The honeypot. Named `hp` so no autofill heuristic fills it; see ReserveHome.tsx. */}

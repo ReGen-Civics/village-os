@@ -1,0 +1,84 @@
+/*
+ * THE SPRING'S OWN LOOK: only what no utility class the app already uses can say. Imported by the Spring's own files,
+ * so it travels with the Spring's chunk and never reaches the stylesheet every member page loads. No colour of its
+ * own: every colour is a token of the garden's night scope.
+ */
+
+.spring-ground {
+  border-radius: 1rem;
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .spring-ground {
+    padding: 1.5rem;
+  }
+}
+
+/* The status panel stays at reading width inside the two thirds. */
+.spring-status {
+  max-width: 44rem;
+}
+
+/* One fact: a shape, then its words; the door under them on a phone, beside them from a tablet up. */
+.spring-line {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: start;
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+.spring-line + .spring-line {
+  border-top: 1px solid var(--border);
+}
+.spring-line-door {
+  grid-column: 2;
+}
+@media (min-width: 768px) {
+  .spring-line {
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+  }
+  .spring-line-door {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+}
+
+/* The shape matches the word, so colour is never the only signal (HealthStrip's square, circle and turned square). */
+.spring-shape {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-top: 0.4rem;
+  border: 2px solid currentColor;
+}
+.spring-shape-well {
+  border-radius: 2px;
+}
+.spring-shape-needs {
+  border-radius: 9999px;
+}
+.spring-shape-broken {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.spring-shape-unknown {
+  border-radius: 9999px;
+  border-style: dashed;
+}
+
+/* A well line is drawn small and quiet. */
+.spring-quiet {
+  font-size: 0.875rem;
+}
+
+/* The verdict: large enough to read at a glance. */
+.spring-verdict {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.spring-shape-none {
+  visibility: hidden;
+}

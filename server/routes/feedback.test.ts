@@ -22,6 +22,9 @@ let stored: Record<string, unknown> | null = null;
 let admin = false;
 let refuseInsert = false;
 let overTheLimit = false;
+/** What the admin list's two reads answer: the rows it sends, and the counts of the whole table. */
+let queueRows: Record<string, unknown>[] = [];
+let queueCounts: Record<string, unknown> = { all: 0, waiting: 0 };
 
 const pool = {
   async query(sql: string, params: unknown[] = []) {
@@ -32,6 +35,8 @@ const pool = {
       return [{ affectedRows: 1 }];
     }
     if (sql.startsWith("SELECT screenshot_file")) return [[stored && params[0] === stored.id ? stored : undefined]];
+    if (sql.startsWith("SELECT f.*")) return [queueRows];
+    if (sql.startsWith("SELECT COUNT(*)")) return [[queueCounts]];
     return [[]];
   },
 };
@@ -71,6 +76,8 @@ beforeEach(() => {
   admin = false;
   refuseInsert = false;
   overTheLimit = false;
+  queueRows = [];
+  queueCounts = { all: 0, waiting: 0 };
 });
 
 /** One door to the suite's own server, so the waiver below is said once. */
@@ -195,5 +202,31 @@ describe("feedbackShotName", () => {
     expect(feedbackShotName("proposal-1-a.png")).toBeNull();
     expect(feedbackShotName("feedbackshot-1-a.svg")).toBeNull();
     expect(feedbackShotName(null)).toBeNull();
+  });
+});
+
+describe("GET /api/admin/feedback says how many the queue holds, beyond the 300 it sends", () => {
+  it("sends the whole table's counts beside the rows, to an admin alone", async () => {
+    queueRows = [{ id: "fb-1", kind: "bug", title: "Newest", status: "new", created_at: "2026-11-28T00:00:00.000Z" }];
+    queueCounts = { all: "1204", waiting: "611" };
+    expect((await call(`/api/admin/feedback`)).status).toBe(401);
+    admin = true;
+    const r = await call(`/api/admin/feedback`);
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body.items).toHaveLength(1);
+    expect(body.totals).toEqual({ all: 1204, waiting: 611 });
+    // The same list still stops where it did: one read for the rows, ordered newest first and cut at 300.
+    expect(queries.find((q) => q.sql.startsWith("SELECT f.*"))?.sql).toContain("LIMIT 300");
+  });
+
+  it("counts the unread by their status in one read of the table, and reads a table with nothing in it as zero", async () => {
+    admin = true;
+    queueCounts = { all: null, waiting: undefined };
+    const body = await (await call(`/api/admin/feedback`)).json();
+    expect(body.totals).toEqual({ all: 0, waiting: 0 });
+    const count = queries.find((q) => q.sql.startsWith("SELECT COUNT(*)"))!;
+    expect(count.sql).toContain("`status` = 'new'");
+    expect(count.sql).toContain("FROM `feedback_items`");
   });
 });

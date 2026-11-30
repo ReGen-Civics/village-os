@@ -21,6 +21,8 @@ import { servesPurposeScoped } from "@shared/canvasFrames";
 import { KIND_LABELS, STANDING_WORDS } from "@shared/villageDocuments";
 import { NOTEBOOK_WORDS, call, dayWords, downloadStored, type DraftAnswer, type OpenDocument } from "@/lib/notebookCopy";
 import { Trans, useLingui } from "@lingui/react/macro";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const quiet = "text-sm font-medium rounded-lg px-3 py-1.5 text-teal-deep border border-teal-deep hover:bg-stone-50 disabled:opacity-40";
 const solid = "text-sm font-medium rounded-lg px-3 py-1.5 text-white bg-teal-deep hover:bg-teal-deep-dark disabled:opacity-40";
@@ -70,7 +72,7 @@ function ShareForm({ id, onShared }: { id: number; onShared: () => void }) {
         </label>
         <label className="block text-sm font-medium text-stone-900">
           <Trans>A note for whoever decides (optional)</Trans>
-          <textarea className={`${field} min-h-20`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
+          <GrowingTextField className={`${field} min-h-20`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className={solid} disabled={busy} onClick={send}>
@@ -176,7 +178,7 @@ function DraftView({ id, open }: { id: number; open: OpenDocument }) {
                   {scoped && answer.purposeWritten && (
                     <label className="block text-xs font-medium text-stone-900">
                       <Trans>How this serves the village's purpose, in one line</Trans>
-                      <input className={field} value={lines[item.blockId] ?? ""} onChange={(e) => setLines((l) => ({ ...l, [item.blockId]: e.target.value }))} />
+                      <MicInput className={field} value={lines[item.blockId] ?? ""} onChange={(e) => setLines((l) => ({ ...l, [item.blockId]: e.target.value }))} />
                     </label>
                   )}
                 </div>

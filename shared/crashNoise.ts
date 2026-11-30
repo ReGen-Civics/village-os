@@ -7,7 +7,13 @@
  * filter in the page alone can never catch a tab still running the bundle from before a deploy, and every release
  * that taught the page a new kind of noise left the old tabs sending it for days. The server reads these now.
  *
- * Three questions, each a pure function:
+ * AN ADD-ON'S OR AN IN-APP BROWSER'S INJECTED SCRIPT is noise by two named patterns (EXTENSION_SCHEMES, INJECTED_GLOBALS
+ * below), and never when the error came from our own code: an error thrown from a frame in our `/assets/` bundle is ours
+ * to look at, whatever else the stack passed through. The same rule reads what the route had already recorded
+ * (`isRecordedNoise`, `isCrashLineNoise`), so the crash list and the Spring's count leave out what an older page or an
+ * older rule let in (the coordinator's live pass, 28 Nov 2026: `window.ethereum` and `window.__firefox__` errors on /roles).
+ *
+ * Questions, each a pure function:
  *   - `isCrashNoise`: something the page cannot act on at all. Dropped on arrival, never recorded.
  *   - `framesAreOurs`: a stack with at least one frame from our own `/assets/` bundle. Our code was running, so it
  *     is worth an email the first time it is seen.
@@ -26,15 +32,28 @@ const RESIZE_LOOP = /ResizeObserver loop/;
  */
 const NETWORK_DROP = /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?)$/;
 
-/** A frame from a browser extension's own files. */
-const EXTENSION_FRAME = /(?:chrome|moz|safari(?:-web)?)-extension:\/\//;
+/**
+ * THE SCHEMES A BROWSER EXTENSION'S OWN FILES ARE SERVED UNDER: Chrome and Edge, Firefox, and Safari's two. A frame that
+ * starts with one of these ran inside an add-on, never in our bundle.
+ */
+export const EXTENSION_SCHEMES = ["chrome-extension:", "moz-extension:", "safari-extension:", "safari-web-extension:"] as const;
+// Written out, so the page every visitor loads builds no pattern at runtime (its first view has a fixed budget);
+// crashNoise.test.ts holds it to every scheme in the list above.
+const EXTENSION_FRAME = /(?:chrome-extension|moz-extension|safari-extension|safari-web-extension):\/\//;
 
 /**
- * A global that a wallet extension or an in-app browser puts on the page, never ours: `window.ethereum` (wallets),
- * `__firefox__` (Firefox iOS), `__gCrWeb` and `__crWeb` (Chrome iOS), `webkit.messageHandlers` (in-app browsers).
- * Noise only while no frame is from our bundle: if our code reached for one of them, that is ours to fix.
+ * THE GLOBALS A WALLET EXTENSION OR AN IN-APP BROWSER PUTS ON THE PAGE, never ours: `window.ethereum` (wallets),
+ * `__firefox__` (Firefox iOS, its reader mode), `__gCrWeb` and `__crWeb` (Chrome iOS), `webkit.messageHandlers` (in-app
+ * browsers). Noise only while no frame is from our bundle: if our code reached for one of them, that is ours to fix.
  */
+export const INJECTED_GLOBALS = ["ethereum", "__firefox__", "__gCrWeb", "__crWeb", "webkit.messageHandlers"] as const;
+// Written out for the same reason; crashNoise.test.ts holds it to every global in the list above.
 const INJECTED_GLOBAL = /\b(?:window\.)?(?:ethereum|__firefox__|__gCrWeb|__crWeb|webkit\.messageHandlers)\b/;
+
+/** True when a message names one of the injected globals (what `isCrashNoise` weighs against our own frames). */
+export function mentionsInjectedGlobal(message: string): boolean {
+  return INJECTED_GLOBAL.test(message ?? "");
+}
 
 /** A frame from our own built bundle: `/assets/<name>-<hash>.js`, as the page reduces a frame's URL to its path. */
 const OUR_BUNDLE = /\/assets\/[\w.-]+\.js/;
@@ -48,14 +67,69 @@ export function framesAreOurs(frames: string | readonly string[]): boolean {
   return OUR_BUNDLE.test(joined(frames));
 }
 
-/** True for a report nobody can act on: dropped by the page and, for older pages, by the server. */
-export function isCrashNoise(message: string, frames: string | readonly string[]): boolean {
+/** Any frame from an extension's own files (the page's coarse form of EXTENSION_FRAME above). */
+const ANY_EXTENSION_FRAME = /(?:chrome|moz|safari(?:-web)?)-extension:\/\//;
+
+/**
+ * THE PAGE'S OWN FILTER, as small as it was before the finer rule below: client/src/lib/crashReport.ts loads it on
+ * every visitor's first view, which has a fixed budget (scripts/route-first-view.json; train 155's CI found the finer
+ * rule 41 bytes gzipped over it). It drops the same noise, with one coarser edge: any extension frame drops the report.
+ * The server reads every report it is sent with `isCrashNoise`, the finer rule, and the crash list with
+ * `isRecordedNoise` and `isCrashLineNoise`.
+ */
+export function isPageNoise(message: string, frames: string | readonly string[]): boolean {
   const msg = (message ?? "").trim();
   if (!msg || OPAQUE.test(msg) || RESIZE_LOOP.test(msg) || NETWORK_DROP.test(msg)) return true;
   const stack = joined(frames);
-  if (EXTENSION_FRAME.test(stack)) return true;
+  if (ANY_EXTENSION_FRAME.test(stack)) return true;
   if (INJECTED_GLOBAL.test(msg) && !OUR_BUNDLE.test(stack)) return true;
   return false;
+}
+
+/**
+ * True for a report nobody can act on: dropped by the server (the page uses `isPageNoise`, above).
+ *
+ * `ours` is whether any frame ran in our bundle, when the caller already knows it (a stored signature keeps only its top
+ * frame and this flag); left out, it is read from the frames.
+ *
+ * OUR OWN CODE IS NEVER NOISE. An extension frame makes a report noise only when the error was thrown outside our bundle
+ * (the first frame is not ours): an add-on that wraps `fetch` and calls into our code leaves its frames in the stack, and
+ * if our code is what threw, that is ours. An injected global in the message is noise only when no frame is ours.
+ */
+export function isCrashNoise(message: string, frames: string | readonly string[], ours?: boolean): boolean {
+  const msg = (message ?? "").trim();
+  if (!msg || OPAQUE.test(msg) || RESIZE_LOOP.test(msg) || NETWORK_DROP.test(msg)) return true;
+  const stack = joined(frames);
+  // Where it was thrown: the stack's first line that is not only the message again.
+  const top = stack.split("\n").find((l) => (l = l.trim()) && l !== msg && !l.endsWith(`: ${msg}`)) ?? "";
+  if (EXTENSION_FRAME.test(stack) && !OUR_BUNDLE.test(top)) return true;
+  if (INJECTED_GLOBAL.test(msg) && !(ours ?? OUR_BUNDLE.test(stack))) return true;
+  return false;
+}
+
+/**
+ * A crash signature as the list keeps it (server/repos/clientCrashes.ts `SignatureView`): the message, the top frame, and
+ * whether any frame was ours. The same rule the route applied on arrival, so a row an older page or an older rule let in
+ * is left out of the crash list and out of the Spring's count.
+ */
+export function isRecordedNoise(sig: { message: string; topFrame?: string; ours?: boolean }): boolean {
+  return isCrashNoise(sig.message, sig.topFrame ? [sig.topFrame] : [], !!sig.ours);
+}
+
+/** What a stored crash line (`crashLine`, server/routes/clientCrash.ts) tells: the message, and the message without the error's name. */
+export function messagesOfCrashLine(text: string): { whole: string; bare: string } {
+  const whole = String(text ?? "").replace(/ \(on [^()]*\)$/, "").trim();
+  return { whole, bare: whole.replace(/^[A-Za-z]{1,40}: /, "") };
+}
+
+/**
+ * A line of the plain crash list, which keeps no frames: its message against the same rule. `oursMessage` says whether a
+ * signature with this message had a frame of ours (the list asks the signatures table); a message nothing knows is not ours.
+ */
+export function isCrashLineNoise(text: string, oursMessage: (bareMessage: string) => boolean): boolean {
+  const { whole, bare } = messagesOfCrashLine(text);
+  const ours = oursMessage(bare);
+  return isCrashNoise(whole, [], ours) || isCrashNoise(bare, [], ours);
 }
 
 /**

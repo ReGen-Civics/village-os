@@ -22,6 +22,7 @@
  * `?circle=<id>` filters to one circle (a circle's page links here that way); `#role-measures` lands on the title,
  * for the old addresses (/role-measures, /circles#role-measures).
  */
+import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useLingui } from "@lingui/react/macro";
@@ -117,7 +118,7 @@ export function useRoleProgress(circle: string | null, enabled: boolean) {
   return { load, read };
 }
 
-export default function RoleProgress() {
+function RoleProgress() {
   const { t, i18n } = useLingui();
   const auth = useOptionalAuth();
   const signedIn = !!auth?.user;
@@ -492,3 +493,7 @@ function StageDays({ row }: { row: MeasureRow }) {
     </section>
   );
 }
+
+// THE ADMIN GARDEN: a person in the garden opens this page inside its place; everybody else gets the page itself
+// (client/src/lib/gardenGate.ts; shared/gardenOutsideGate.ts says why every gardened page ends this way).
+export default gardenGate(RoleProgress);

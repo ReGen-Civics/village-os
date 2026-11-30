@@ -22,6 +22,7 @@ import type mysql from "mysql2/promise";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { AGENT_PROPOSAL_WORDS, HELD_BY_REFUSAL } from "../../shared/agentHolders";
+import { APPLICANT_DOOR_WORDS } from "../lib/applicantDoorGuard";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
 import { ensureVoiceToken, mintView } from "../lib/economy";
@@ -319,7 +320,9 @@ describe.skipIf(!configured)("an agent proposed for a role by its keeper, on a r
       state.seatAgent = [FOUNDER.id, OTHER_AGENT.id];
       const byAgent = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, OTHER_AGENT.id);
       expect(byAgent.status).toBe(403);
-      expect(byAgent.body.message).toBe(AGENT_PROPOSAL_WORDS.agentNeverDecides);
+      // The applicant door guard answers first (train 155, Rye: "Actually 2 is no"); the route's own refusal stands behind it.
+      expect(byAgent.body.error).toBe("agent_account");
+      expect(byAgent.body.message).toBe(APPLICANT_DOOR_WORDS.agentAccount);
       // Without org.seatAgent: refused, nothing written.
       state.seatAgent = [];
       const noPower = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);

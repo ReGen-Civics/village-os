@@ -24,6 +24,8 @@ import type { QueueData, QueueRowView } from "./moonApi";
 import { ERROR, H2, INPUT, KICKER, LABEL, MUTED, PANEL, SMALL_BTN, SMALL_BTN_ON } from "./moonUi";
 import { useMoonWords } from "@/components/myMoon/moonWords";
 import type { QueueLook } from "@/components/treasury/deskLooks";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /** My Moon's look, the queue's own: Governance's Treasury hands in the sheet's (QUEUE_SHEET, deskLooks.ts). */
 export const MOON_QUEUE: QueueLook = {
@@ -60,7 +62,7 @@ export function RowHead({ row }: { row: QueueRowView }) {
 
 type ItemDecision = { review: "approved" | "returned"; note: string };
 
-function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone: () => Promise<unknown>; noEligible: boolean; look: QueueLook }) {
+export function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone: () => Promise<unknown>; noEligible: boolean; look: QueueLook }) {
   const MW = useMoonWords();
   const [open, setOpen] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, ItemDecision>>({});
@@ -120,7 +122,7 @@ function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone:
                       <button type="button" aria-pressed={!returned} className={!returned ? look.choiceOn : look.choiceOff} onClick={() => decide(i.id, { review: "approved" })}>{MW.queue.approve}</button>
                       <button type="button" aria-pressed={returned} className={returned ? look.returnOn : look.choiceOff} onClick={() => decide(i.id, { review: "returned" })}>{MW.queue.returnIt}</button>
                     </div>
-                    {returned ? <input aria-label={MW.queue.note} placeholder={MW.queue.note} value={d?.note ?? ""} onChange={(e) => decide(i.id, { note: e.target.value })} className={look.input} /> : null}
+                    {returned ? <MicInput aria-label={MW.queue.note} placeholder={MW.queue.note} value={d?.note ?? ""} onChange={(e) => decide(i.id, { note: e.target.value })} className={look.input} /> : null}
                   </li>
                 );
               })}
@@ -128,7 +130,7 @@ function WorkRow({ row, onDone, noEligible, look }: { row: QueueRowView; onDone:
           ) : <p className={MUTED}>{MW.queue.noItemsInQueue}</p>}
           <label className={LABEL}>
             {MW.queue.note}
-            <textarea value={note} rows={2} onChange={(e) => setNote(e.target.value)} className={look.input} />
+            <GrowingTextField value={note} rows={2} onChange={(e) => setNote(e.target.value)} className={look.input} />
           </label>
           <div className="flex flex-wrap gap-2">
             {row.items && row.hash ? <button type="button" className={look.approveWork} disabled={busy} onClick={approve}>{MW.queue.approveWork}</button> : null}

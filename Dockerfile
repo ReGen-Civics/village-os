@@ -268,8 +268,28 @@ RUN apt-get update \
 COPY --from=ffmpeg /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg
 # Writing a recording down with no key (the whisper stage above): the program
 # and its model, where server/lib/voiceTranscription.ts looks by default.
+#
+# THE MODEL IS 0644, AND THE BUILD PROVES `node` CAN READ IT. ADD gives a file
+# fetched from a URL mode 600, owned by root, and COPY keeps that, so from
+# 17 Nov to 29 Nov 2026 the model reached the image as root's alone. The
+# server runs as `node` (the entrypoint below), whisper.cpp could not open its
+# model and exited 3 in about 30 ms, and every recording on the live village
+# met "We couldn't write this recording down" (the log line read
+# `tried=local:whisper:exit-3`). Nothing caught it: the readiness check only
+# stat()ed the file, and the test that runs Whisper for real runs as the
+# file's owner. Now chmod sets the modes, the check below fails the build
+# if `node` cannot read the model or run the program, and the server's own
+# readiness check asks for read access (localWhisperReady).
+#
+# The modes are set by chmod, never by COPY --chmod: that flag also gives the
+# folder COPY creates (/opt/whisper) the file's 0644, and a folder without x
+# cannot be entered by `node` (the selfhost smoke caught it on train 154).
 COPY --from=whisper /opt/whisper/whisper-cli /usr/local/bin/whisper-cli
 COPY --from=whisper /opt/whisper/ggml-base-q5_1.bin /opt/whisper/ggml-base-q5_1.bin
+RUN chmod 0755 /opt/whisper /usr/local/bin/whisper-cli \
+ && chmod 0644 /opt/whisper/ggml-base-q5_1.bin \
+ && { setpriv --reuid=node --regid=node --init-groups -- sh -c 'test -r /opt/whisper/ggml-base-q5_1.bin && test -x /usr/local/bin/whisper-cli' \
+      || { ls -ld /opt/whisper /opt/whisper/ggml-base-q5_1.bin /usr/local/bin/whisper-cli; echo "node cannot read the whisper model or run whisper-cli" >&2; exit 1; }; }
 
 ENV NODE_ENV=production
 ENV PORT=3000

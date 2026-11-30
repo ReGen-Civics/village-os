@@ -63,7 +63,27 @@ export const GENERATED_FILES = [
     seen: false,
     why: "main folds the fragments into this file; add yours as client/src/locales/es.d/<name>.po",
   },
+  // A TREE: every file under the folder is generated. The system registry writes one file per area, and the set of
+  // files is the generator's to choose, so the folder is the unit (docs/SYSTEM_REGISTRY.md; the coordinator, 28 Nov
+  // 2026: the docs bot commits it, lanes never do). Its hand-kept words live outside it, in scripts/registry/words/.
+  {
+    path: "docs/registry/",
+    kind: "tree",
+    generator: "scripts/registry/build.ts",
+    seen: false,
+    why: "main writes the system registry after the merge; add your words in scripts/registry/words/<kind>.json",
+  },
 ];
+
+/** The paths a generated entry covers, as a glob: a tree covers everything under its folder. */
+export function generatedGlob(g) {
+  return g.kind === "tree" ? `${g.path}**` : g.path;
+}
+
+/** Does this changed path belong to that generated entry? */
+export function coversPath(g, p) {
+  return g.kind === "tree" ? p.startsWith(g.path) : p === g.path;
+}
 
 /**
  * THE DOCS BOT'S OWN COMMIT, which gets no ci run (the lead, 26 Nov 2026).
@@ -79,7 +99,7 @@ export const GENERATED_FILES = [
  * Held to ci.yml and generated-docs.yml by scripts/check-generated-docs-untouched.test.mjs.
  */
 export const BOT_COMMIT_SUBJECT = "Regenerate the generated docs and catalogs";
-export const BOT_COMMIT_PATHS = [...GENERATED_FILES.map((f) => f.path), "client/src/locales/es.d/**"];
+export const BOT_COMMIT_PATHS = [...GENERATED_FILES.map(generatedGlob), "client/src/locales/es.d/**"];
 
 /** Does this path match BOT_COMMIT_PATHS the way paths-ignore matches it? */
 export function isBotCommitPath(p) {

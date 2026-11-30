@@ -32,6 +32,8 @@ import SeraPanel from "./SeraPanel";
 import HistoryPanel from "./HistoryPanel";
 import RootPicker from "@/components/roots/RootPicker";
 import SectionsFields, { sectionsFormOf, sectionsOf, type SectionsForm } from "./SectionsFields";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 const text = (v: WordValue | undefined): string => (Array.isArray(v) ? v.join("\n") : (v ?? ""));
 const lines = (s: string): string[] => s.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
@@ -284,9 +286,9 @@ export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: strin
             return (
               <Frame key={key} label={s.heading} changed={changedWord(key)} posted={start.words[key]}>
                 {s.oneLine ? (
-                  <input className={INPUT} value={form.words[key] ?? ""} onChange={(e) => setWord(key, e.target.value)} aria-label={s.heading} />
+                  <MicInput className={INPUT} value={form.words[key] ?? ""} onChange={(e) => setWord(key, e.target.value)} aria-label={s.heading} />
                 ) : (
-                  <textarea className={AREA} value={form.words[key] ?? ""} onChange={(e) => setWord(key, e.target.value)} aria-label={s.heading} />
+                  <GrowingTextField className={AREA} value={form.words[key] ?? ""} onChange={(e) => setWord(key, e.target.value)} aria-label={s.heading} />
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">{s.limit}</p>
               </Frame>
@@ -447,7 +449,7 @@ export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: strin
               ["accessBundle", t({ message: "Access bundle", context: "role editor" })],
             ] as const).filter(([k]) => has(k)).map(([k, label]) => (
               <Frame key={k} label={label} changed={form[k] !== start[k]} posted={start[k]}>
-                <textarea className={AREA} value={form[k]} onChange={(e) => set(k, e.target.value)} aria-label={label} />
+                <GrowingTextField className={AREA} value={form[k]} onChange={(e) => set(k, e.target.value)} aria-label={label} />
               </Frame>
             ))}
             {([
@@ -456,7 +458,7 @@ export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: strin
               ["reviewAfterDays", t({ message: "Review after (days)", context: "role editor" }), "number"],
             ] as const).filter(([k]) => has(k)).map(([k, label, type]) => (
               <Frame key={k} label={label} changed={form[k] !== start[k]} posted={start[k]}>
-                <input className={INPUT} type={type} value={form[k]} onChange={(e) => set(k, e.target.value)} aria-label={label} />
+                <MicInput className={INPUT} type={type} value={form[k]} onChange={(e) => set(k, e.target.value)} aria-label={label} />
               </Frame>
             ))}
           </section>
@@ -528,7 +530,7 @@ export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: strin
                 <option value="month">{t({ message: "per month", context: "role editor" })}</option>
                 <option value="moon">{t({ message: "per moon", context: "role editor" })}</option>
               </select>
-              <input className={`${INPUT} sm:col-span-2`} value={pay?.note ?? ""} aria-label={t({ message: "Note", context: "role editor" })} placeholder={t({ message: "Funding-dependent, if so", context: "role editor" })} onChange={(e) => setPay({ note: e.target.value || undefined })} />
+              <MicInput className={`${INPUT} sm:col-span-2`} value={pay?.note ?? ""} aria-label={t({ message: "Note", context: "role editor" })} placeholder={t({ message: "Funding-dependent, if so", context: "role editor" })} onChange={(e) => setPay({ note: e.target.value || undefined })} />
             </div>
             {open.mayReadTerms && <UseSeraRange roleId={roleId} onPropose={proposePay} />}
           </Frame>

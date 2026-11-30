@@ -187,7 +187,8 @@ export function navGroups(setupComplete: boolean): NavGroup[] {
         // two old keys, and Quest Claims (a link to the review list, cut C4),
         // keep their addresses in adminTabAliases.ts.
         { key: "reports", label: "Reports", icon: MessageSquare },
-        { key: "drafts", label: "Her Drafts", icon: Inbox },
+        // Whose: the guide's, written in her studio (POST /api/admin/assistant/studio). "Her" named nobody (QA pass 1, item 7).
+        { key: "drafts", label: "The Guide's Drafts", icon: Inbox },
         { key: "brain", label: "Village Brain", icon: FileText },
         // What keeps failing, and what to do about each. Last in the queues
         // because it is the queue of last resort: everything on it either

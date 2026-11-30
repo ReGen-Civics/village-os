@@ -88,9 +88,12 @@ function mount(onClose: () => void = () => {}) {
   const { hook } = memoryLocation({ path: "/quests" });
   return render(
     <Router hook={hook}>
-      <SpeedCards who={session.user!.id} entries={[VILLAGE, GOVERN]} itemsOf={itemsOf} account={ACCOUNT} onClose={onClose} />
-      {/* A link elsewhere in the sheet, the way the village menu sits under the cards. */}
-      <a href="/forum">Forum</a>
+      {/* Inside the sheet, as MoreSheet draws them. */}
+      <div data-more-sheet="">
+        <SpeedCards who={session.user!.id} entries={[VILLAGE, GOVERN]} itemsOf={itemsOf} account={ACCOUNT} onClose={onClose} />
+        {/* A link elsewhere in the sheet, the way the village menu sits under the cards. */}
+        <a href="/forum">Forum</a>
+      </div>
     </Router>,
   );
 }
@@ -465,7 +468,21 @@ describe("edit mode", () => {
     other.remove();
   });
 
-  it("leaves without saving on Escape wherever focus is, and Reset puts the defaults back", async () => {
+  it("ignores Escape while the focus is anywhere outside the sheet, and answers it again back inside", async () => {
+    const { container } = await draw();
+    fireEvent.click(screen.getByRole("button", { name: "Edit your cards" }));
+    const outside = document.createElement("input");
+    document.body.appendChild(outside);
+    outside.focus();
+    fireEvent.keyDown(outside, { key: "Escape" });
+    expect(container.querySelector("[data-editing]")).toBeTruthy();
+    outside.remove();
+    screen.getByRole("button", { name: "Done" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(container.querySelector("[data-editing]")).toBeNull();
+  });
+
+  it("leaves without saving on Escape wherever focus is in the sheet, and Reset puts the defaults back", async () => {
     session.server.u1 = ["/map", "/profile", null, null, null, null];
     const { container } = await draw();
     expect(slots(container)).toEqual(["/map", "/profile", "+", "+", "+", "+"]);

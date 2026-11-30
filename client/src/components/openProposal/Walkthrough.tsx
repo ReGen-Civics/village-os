@@ -33,6 +33,7 @@ import type { GuideView } from "@shared/conversationGuide";
 import type { ConversationNotesView } from "@shared/conversationNotes";
 import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
 import { onboardingWords, useOnboardingWords } from "@/components/openProposal/onboardingWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** A conversation's state in the review panel's own words. */
 const IV_STATE: Record<InterviewState, string> = { waiting: PANEL_WORDS.waiting, open: PANEL_WORDS.open, scored: PANEL_WORDS.scored, skipped: PANEL_WORDS.skipped };
@@ -71,7 +72,7 @@ interface ServedWalkthrough {
   /** The proposal's earlier versions, when the applicant refined it (shared/proposalRefine.ts), and its words now. */
   proposalVersions?: ProposalVersion[];
   proposalNow?: { why: string; aim: string } | null;
-  you: { mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean };
+  you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean };
 }
 
 /**
@@ -190,6 +191,14 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
   const primary = (() => {
     const label = OW.primary[t.primary];
     switch (t.primary) {
+      case "first_reply":
+        // D1: the first reply's own button, for whoever its route lets through; what it does and who is told comes first.
+        return w.you.mayFirstReply ? (
+          <div className="grid gap-2">
+            <p className={HINT} data-walk-first-reply-tells="">{OW.firstReplyTells}</p>
+            <button type="button" className={`${BTN_PRIMARY} justify-self-start`} disabled={busy} onClick={() => void act("/first-reply")} data-walk-first-reply="">{label}</button>
+          </div>
+        ) : null;
       case "shortlist":
         return w.you.mayShortlist ? (
           <div className="flex flex-wrap gap-2">
@@ -382,7 +391,7 @@ function ReferenceTile({ r, w, busy, act }: { r: ServedReference; w: ServedWalkt
         <div className="mt-3">
           <label className="block">
             <span className={LABEL}>{OW.notes}</span>
-            <textarea rows={3} className={`mt-1 ${FIELD}`} value={notes} maxLength={FOLLOWUP_NOTE_MAX} onChange={(e) => setNotes(e.target.value)} data-walk-notes="" />
+            <GrowingTextField rows={3} className={`mt-1 ${FIELD}`} value={notes} maxLength={FOLLOWUP_NOTE_MAX} onChange={(e) => setNotes(e.target.value)} data-walk-notes="" />
           </label>
           <label className="mt-2 flex min-h-11 items-center gap-2 text-foreground">
             <input type="checkbox" className="size-5" checked={done} onChange={(e) => setDone(e.target.checked)} />

@@ -1463,6 +1463,18 @@ Conservation is checked against `token_balances`, which is a CACHE, and the cach
 
 ---
 
+### An agent and a route that moves value (28 Nov 2026)
+
+Nothing moves value without a person's press. The connector's rules (`ALWAYS_A_PERSON`, `shared/agentAdmin.ts`) used to name money routes by a pattern on the path, and six admin routes reached the ledger under paths the pattern never named: library credits adjusted and swept, a stay's credits adjusted and its nights posted, and a role account's redemption confirmed or refused. An admin could put them on the agent path list, and two of them were open to the full-access role's agent.
+
+Now an agent account never reaches a route that moves value unless that route sits on one of three lists in `shared/valueRoutes.ts`:
+
+- **closed now**: refused to an agent under every setting, full access included. The six above, and voting on a ballot, since a vote that meets the count carries the ballot at once and voting is a person's own act.
+- **awaiting the recorded-instruction design**: everything else that moves value, each as the connector's rules already had it, until an agent may move value only when a person expressly tells it to and the instruction and its source are recorded (Rye, 28 Nov 2026).
+- **opened by a dated ruling**: a route a ruling opened to agents, each with its ruling's words and either the lead-approved check that keeps its value branch shut or the question it puts to the founder.
+
+The lists are kept honest by a scan of the handlers, not by hand (`server/testkit/valueRoutes.ts`, held by `server/valueRoutes.test.ts`). It starts from every posting function `server/lib/ledger.ts` exports, follows each handler's calls to a fixed point, and puts every route that can reach a posting on exactly one list. A new one fails the test until a person places it, and a call the scan cannot follow fails it too until a person reads it. The rules compare a route's words without regard to case, as Express matches routes, so `/api/admin/LIBRARY/adjust` is the same closed route as the lowercase path.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built

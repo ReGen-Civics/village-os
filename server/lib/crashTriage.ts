@@ -153,6 +153,9 @@ export function alertWords(state: SignatureState, sighting: Pick<Sighting, "brow
 export interface DigestGroup {
   signatureId: string;
   message: string;
+  /** The signature's top frame and whether any frame was ours, so noise an older rule let in can be left out of the digest. */
+  topFrame?: string;
+  ours?: boolean;
   browser: string;
   route: string;
   count: number;

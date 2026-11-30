@@ -27,11 +27,13 @@ import { ArrowRight, Search, X } from "lucide-react";
 import { LeafCompass } from "@/components/sacred/livingCore";
 import { useGuideName } from "@/hooks/useGuideName";
 import { openVillageMenu, useVillageMenuReady } from "./findAnythingDoor";
+import { takeTypedAhead } from "./FindAnything";
 import { authToken } from "@/lib/gameApi";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { EYEBROW, HINT } from "@/components/journey/look";
 import { groupFind, rankFind, weakFind, type FindEntry, type FindGuideAnswer, type FindGuideLimit, type FindIndex, type FindKind, type FindPick } from "@shared/findAnything";
 import { FIND_ROSTER_URL, findCode, findCodePath, withRoster, type RosterPerson } from "@shared/findAdmin";
+import MicInput from "@/components/form/MicInput";
 
 export const INDEX_URL = "/api/search/index";
 export const GUIDE_URL = "/api/search/guide";
@@ -317,6 +319,10 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
           onCloseAutoFocus={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            // The keys typed while this chunk was on its way start the field (FindAnything.tsx, "Typed ahead");
+            // from here the field takes the keys itself. Setting the value puts the caret after them.
+            const held = takeTypedAhead();
+            if (held) setQuery(held);
             input.current?.focus();
           }}
           className={`fixed inset-x-0 top-0 z-[80] flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-none sm:inset-x-auto sm:left-1/2 sm:top-[10vh] sm:max-h-[75vh] sm:w-[40rem] sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:rounded-2xl ${look.panel}`}
@@ -339,7 +345,7 @@ export default function FindAnythingDialog({ onClose }: { onClose: (opts?: { ret
 
           <div className={`flex items-center gap-2 border-b px-3 py-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring ${look.edge}`}>
             <Search aria-hidden="true" className={`size-5 shrink-0 ${look.icon}`} />
-            <input
+            <MicInput
               ref={input}
               type="text"
               enterKeyHint="go"

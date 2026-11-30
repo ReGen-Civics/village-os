@@ -25,7 +25,8 @@ import { VOICE_NOTE_MAX_BYTES, VOICE_NOTE_MAX_SECONDS, VOICE_WORDS, voiceNoteKin
 import { TINY_WEBM_OPUS } from "../lib/voiceRecordingFixtures";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
-import { createOrgRole } from "../lib/orgChart";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { loadVariables } from "../lib/variables";
 import { readOpenProposal } from "../repos/openProposals";
 import { usersRepo } from "../repos/users";
 import { ATTACHMENT_WORDS } from "../../shared/proposalAttachments";
@@ -56,7 +57,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
   let base = "";
   let gate = "";
   let dir = "";
-  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, role: "admin" };
+  const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, role: "admin", viewer: null as null | { id: string; role: string } };
   /** "Write down the words" on a kept recording: a stand-in service, a counting limiter, and the log lines. */
   const stored = {
     on: true,
@@ -87,7 +88,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
         res.status(401).json({ error: "auth_required" });
         return false;
       },
-      authedUser: async () => (state.admin ? { id: "u-desk", role: state.role } : null),
+      authedUser: async () => state.viewer ?? (state.admin ? { id: "u-desk", role: state.role } : null),
       commsPostOffice: { getPool: () => pool },
       deploymentOrigin: () => ORIGIN,
       projectName: () => "Test Village",
@@ -303,10 +304,54 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
     }
   });
 
-  it("keeps a full take, seven minutes at the largest size one take may be, byte for byte (the ops request of 19 Nov 2026)", async () => {
+  it("the desk's recordings play for the welcoming role's people (Rye, 29 Nov 2026: \"Yes\"), never for a member without the role or an agent in it", async () => {
+    const WELCOMER = { id: "u-opv-welcomer", role: "member" };
+    const AGENT = { id: "u-opv-agent", role: "member" };
+    const MEMBER = { id: "u-opv-member", role: "member" };
+    for (const u of [WELCOMER, AGENT, MEMBER]) await q("INSERT INTO users (id, name, email, password_hash) VALUES (?,?,?, 'x')", [u.id, u.id, `${u.id}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const welcome = await createOrgRole(pool, { id: "opv-role-welcome", name: "Human Ops", seats: 3, circleId: "c-land", aim: "Welcome people." });
+    for (const u of [WELCOMER, AGENT]) expect(await seatHolder(pool, welcome, { userId: u.id, seasonId: "s-now" })).toMatchObject({ ok: true });
+    await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await q("INSERT INTO game_variables (config_key, value) VALUES ('org.onboarding_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [welcome]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await loadVariables(pool);
+    try {
+      const r = await postVoice(proposal(ticked([20], "I keep gates.")), [{ name: "voice-1.webm", type: "audio/webm;codecs=opus", bytes: WEBM }]);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const id = lastId();
+      await q("UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ? WHERE id = ?", [new Date(), id]);
+      state.admin = false;
+      state.viewer = WELCOMER;
+      const desk = await fetch(`${base}/api/admin/open-proposals`).then((res) => res.json() as Promise<any>); // module-review-ok: a test calling its own local server
+      const row = desk.proposals.find((p: any) => p.id === id);
+      expect(row.voice?.notes?.length).toBe(1);
+      // Starting a transcription stays an admin's.
+      expect(desk.transcribeOn).toBe(false);
+      const href = row.voice.notes[0].href;
+      const play = await fetch(`${base}${href}`); // module-review-ok: a test calling its own local server
+      expect(play.status).toBe(200);
+      expect(Buffer.from(await play.arrayBuffer()).equals(WEBM)).toBe(true);
+      // A member without the role hears nothing.
+      state.viewer = MEMBER;
+      expect((await fetch(`${base}/api/admin/open-proposals`)).status).toBe(401); // module-review-ok: a test calling its own local server
+      expect((await fetch(`${base}${href}`)).status).toBe(401); // module-review-ok: a test calling its own local server
+      // The agent account seated in it is refused at the door (Rye: "Actually 2 is no").
+      state.viewer = AGENT;
+      for (const door of [`${base}/api/admin/open-proposals`, `${base}${href}`]) {
+        const res = await fetch(door); // module-review-ok: a test calling its own local server
+        expect(res.status, door).toBe(403);
+        expect(await res.json(), door).toMatchObject({ error: "agent_account" });
+      }
+    } finally {
+      state.viewer = null;
+      await q("DELETE FROM game_variables WHERE config_key = 'org.onboarding_role'"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await loadVariables(pool);
+    }
+  });
+
+  it("keeps a full take, five minutes at the largest size one take may be, byte for byte (the ops request of 19 Nov 2026)", async () => {
     const full = crypto.randomBytes(VOICE_NOTE_MAX_BYTES);
     WEBM.copy(full, 0, 0, WEBM.length);
-    const r = await postVoice(proposal(ticked([VOICE_NOTE_MAX_SECONDS], "Seven minutes about the land.")), [{ name: "voice-1.webm", bytes: full, type: "audio/webm" }]);
+    const r = await postVoice(proposal(ticked([VOICE_NOTE_MAX_SECONDS], "Five minutes about the land.")), [{ name: "voice-1.webm", bytes: full, type: "audio/webm" }]);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const voice = (await readOpenProposal(pool, lastId()))?.body.voice;
     expect(voice?.notes.map((n) => [n.seconds, n.size])).toEqual([[VOICE_NOTE_MAX_SECONDS, VOICE_NOTE_MAX_BYTES]]);
@@ -453,7 +498,8 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
 
     it("tells the form the village's limits, and keeps each clip with its answer and words, beside the main note", async () => {
       const form = await fetch(`${base}/api/open-proposals/form`).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
-      expect(form.voice).toEqual({ max: 24, seconds: 60 });
+      // The village's count, and the application's 5 minutes a clip (the lead, 28 Nov 2026).
+      expect(form.voice).toEqual({ max: 24, seconds: VOICE_NOTE_MAX_SECONDS });
       const r = await postClips(
         proposal(withClips([{ field: "why", seconds: 24, words: "I keep the gate." }, { field: "value-1-title", seconds: 9, words: "A seed swap." }])),
         [{ name: "voice-1.webm", bytes: WEBM }],
@@ -469,6 +515,65 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       ]);
       const onDisk = (await fs.promises.readdir(path.join(dir, id))).sort();
       expect(onDisk).toEqual([...voice!.notes, ...voice!.clips!].map((n) => `${n.id}.${n.kind}`).sort());
+    });
+
+    it("the application's clips run 5 minutes whatever the village's clip length says, stored short or past 5 (the lead, 28 Nov 2026)", async () => {
+      // Read here, as openProposals.test.ts does, so the suite's own import list stays as it was.
+      const { loadVariables } = await import("../lib/variables");
+      expect(VOICE_NOTE_MAX_SECONDS).toBe(300);
+      for (const stored of ["60", "420"]) {
+        await q("INSERT INTO game_variables (config_key, value) VALUES ('org.voice_clip_seconds', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [stored]);
+        await loadVariables(pool);
+        try {
+          const form = await fetch(`${base}/api/open-proposals/form`).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+          expect(form.voice, stored).toEqual({ max: 24, seconds: VOICE_NOTE_MAX_SECONDS });
+          // The send is held to the same 5 minutes: a 6-minute clip is refused in the words that say so, a 5-minute one is kept.
+          const long = await postClips(proposal(withClips([{ field: "why", seconds: 360, words: "" }])), [{ name: "voice-1.webm", bytes: WEBM }], [{ name: "why.webm", bytes: WEBM }]);
+          expect(long, stored).toEqual({ status: 400, body: { error: VOICE_WORDS.clipTooLong(VOICE_NOTE_MAX_SECONDS), field: "voice" } });
+          const whole = await postClips(proposal(withClips([{ field: "why", seconds: VOICE_NOTE_MAX_SECONDS, words: "" }])), [{ name: "voice-1.webm", bytes: WEBM }], [{ name: "why.webm", bytes: WEBM }]);
+          expect(whole.status, JSON.stringify(whole.body)).toBe(200);
+          expect((await readOpenProposal(pool, lastId()))?.body.voice?.clips?.map((c) => c.seconds)).toEqual([VOICE_NOTE_MAX_SECONDS]);
+        } finally {
+          await q("DELETE FROM game_variables WHERE config_key = 'org.voice_clip_seconds'");
+          await loadVariables(pool);
+        }
+      }
+      // CONTROL: with the row gone, the same 5 minutes.
+      const back = await fetch(`${base}/api/open-proposals/form`).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
+      expect(back.voice).toEqual({ max: 24, seconds: VOICE_NOTE_MAX_SECONDS });
+    });
+
+    it("keeps several clips beside one answer in the order sent, numbers them for the desk, and refuses a seventh on one answer (the lead, 28 Nov 2026)", async () => {
+      const three = [
+        { field: "why", seconds: VOICE_NOTE_MAX_SECONDS, words: "The gate." },
+        { field: "aim", seconds: 8, words: "Seeds." },
+        { field: "why", seconds: 20, words: "The orchard." },
+      ];
+      const r = await postClips(proposal(withClips(three)), [{ name: "voice-1.webm", bytes: WEBM }], [{ name: "why.webm", bytes: WEBM }, { name: "aim.m4a", bytes: MP4 }, { name: "why-2.webm", bytes: WEBM }]);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const id = lastId();
+      const kept = (await readOpenProposal(pool, id))?.body.voice?.clips ?? [];
+      expect(kept.map((c) => [c.field, c.kind, c.seconds, c.words])).toEqual([
+        ["why", "webm", VOICE_NOTE_MAX_SECONDS, "The gate."],
+        ["aim", "m4a", 8, "Seeds."],
+        ["why", "webm", 20, "The orchard."],
+      ]);
+      // A person from the team hears every one: the desk lists each clip, its own door, numbered where an answer has several.
+      await q("UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ? WHERE id = ?", [new Date(), id]);
+      state.admin = true;
+      try {
+        const row = (await fetch(`${base}/api/admin/open-proposals`).then((x) => x.json() as Promise<any>)).proposals.find((p: any) => p.id === id); // module-review-ok: a test calling its own local server
+        expect(row.voice.clips.map((c: any) => c.label)).toEqual(["Why you, and why now (clip 1 of 2)", "Their aim in this role", "Why you, and why now (clip 2 of 2)"]);
+        for (const c of row.voice.clips) expect((await fetch(`${base}${c.href}`)).status, c.label).toBe(200); // module-review-ok: a test calling its own local server
+      } finally {
+        state.admin = false;
+      }
+      // Seven beside one answer: refused whole, in the words for one answer, keeping nothing.
+      const before = await folders();
+      const seven = Array.from({ length: 7 }, (_, i) => ({ field: "story", seconds: 5, words: `Part ${i + 1}.` }));
+      const over = await postClips(proposal({ voice: { consent: true, seconds: [], transcript: "", clips: seven } }), [], seven.map((_, i) => ({ name: `story-${i + 1}.webm`, bytes: WEBM })));
+      expect(over).toEqual({ status: 400, body: { error: VOICE_WORDS.tooManyClipsHere, field: "voice" } });
+      expect(await folders()).toEqual(before);
     });
 
     /** A multipart post by hand: `length` is the Content-Length it claims (null sends it chunked), `send` the bytes it writes before waiting. */

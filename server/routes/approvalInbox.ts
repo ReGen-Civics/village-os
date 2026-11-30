@@ -29,9 +29,10 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { listDrafts } from "../lib/orgDrafts";
-import { fileListing, fileMapPublish, filePageCopy, fileSetting, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
+import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
 import { addProposal, decideProposal, expireOld, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
+import { loopbackPathRefused } from "../lib/loopbackPath";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
@@ -108,7 +109,7 @@ export function register(app: Express, deps: Deps): void {
 
   /** Run a stored call as the person pressing the button. */
   const runnerFor = (req: any): RouteRunner => async (call: InboxCall) => {
-    if (!call.path.startsWith("/api/") || call.path.startsWith("/api/agent/")) return { status: 400, body: { error: "not a route an approval may call" } };
+    if (loopbackPathRefused(call.path)) return { status: 400, body: { error: "not a route an approval may call" } };
     const auth = String(req.headers.authorization ?? "");
     const r = await fetch(`http://127.0.0.1:${port()}${call.path}`, { // module-review-ok: the loopback to this same process, run as the person who pressed Approve, never an outside host
       method: call.method,
@@ -135,14 +136,17 @@ export function register(app: Express, deps: Deps): void {
 
   const card = async (p: StoredProposal, names: Map<string, string>) => {
     const body = parseBody(p.body);
+    // Page words filed before they named the page carry its content key: they read with the page's name (QA pass 1).
+    const title = p.kind === "page_copy" ? pageCopyShown(p.title) : p.title;
+    const words = body?.words ?? { what: title, before: "", after: p.body ?? "" };
     return {
       id: p.id,
       kind: p.kind,
-      title: p.title,
+      title,
       by: names.get(p.proposedBy) ?? "Someone",
       at: p.createdAt,
       expiresAt: expiresAt(p.createdAt).toISOString(),
-      words: body?.words ?? { what: p.title, before: "", after: p.body ?? "" },
+      words: p.kind === "page_copy" && typeof words.what === "string" ? { ...words, what: pageCopyShown(words.what) } : words,
       canRevert: !!body?.revert,
       decision: body?.decision ?? null,
       // When it left the list, for a close that writes no decision (a seating done by hand, a lapse).

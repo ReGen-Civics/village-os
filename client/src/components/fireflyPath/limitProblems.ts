@@ -35,7 +35,7 @@ export interface LimitInput {
   pieceSuggestions: ReadonlyArray<{ text: string }>;
   /** Every role's terms: the notes and the price's why. */
   terms: ReadonlyArray<{ answers: TermAnswers; payAsk?: { why?: string } | null }>;
-  voice: VoiceParts & { transcript: string; clips: Readonly<Record<string, { blob: { size: number }; words: string }>> };
+  voice: VoiceParts & { transcript: string; clips: ReadonlyArray<{ blob: { size: number }; words: string }> };
   files: ReadonlyArray<{ name: string; size: number }>;
   clipsMax: number;
 }
@@ -84,7 +84,7 @@ export function limitProblems(f: LimitInput, i18n: I18n = appI18n): LimitProblem
   }
   if (f.voice.consent) {
     over("voice", i18n._(msg({ message: "What we heard, in your words", context: "founding application check, a box over its limit" })), f.voice.transcript.trim(), VOICE_TRANSCRIPT_MAX, null);
-    for (const c of Object.values(f.voice.clips)) over("voice", i18n._(msg({ message: "The words with a recording beside an answer", context: "founding application check, a box over its limit" })), c.words.trim(), VOICE_CLIP_WORDS_MAX, null);
+    for (const c of f.voice.clips) over("voice", i18n._(msg({ message: "The words with a recording beside an answer", context: "founding application check, a box over its limit" })), c.words.trim(), VOICE_CLIP_WORDS_MAX, null);
   }
   // The files and recordings, added up as the server will add them (components/openProposal/uploadSize.ts).
   const up = uploadProblem(f.files, f.voice, f.clipsMax);

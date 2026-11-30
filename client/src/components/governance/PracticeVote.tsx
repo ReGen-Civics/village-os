@@ -52,6 +52,8 @@ import type { WizardType } from "./wizardConfig";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 
 /**
  * The methods a practice vote may run, in the order a member meets them.
@@ -180,7 +182,7 @@ export default function PracticeVote({
             {asking.question}
           </p>
         ) : (
-          <input
+          <MicInput
             id="practice-question"
             type="text"
             value={question}
@@ -201,7 +203,7 @@ export default function PracticeVote({
             ? asking.detailHelp
             : "Optional. It is frozen into the document when the vote opens, so it cannot change while people are voting."}
         </p>
-        <textarea
+        <GrowingTextField
           id="practice-detail"
           rows={4}
           value={detail}
