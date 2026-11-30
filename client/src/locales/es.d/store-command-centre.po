@@ -342,3 +342,13 @@ msgstr "{n} pagos"
 msgctxt "the Store, a vital: the room behind it is closed to this person"
 msgid "Closed to you"
 msgstr "Cerrado para ti"
+
+# needs-native-review: the Store's command centre, 2026-11-30
+msgctxt "the Store, a room's name"
+msgid "Capital plans"
+msgstr "Planes de capital"
+
+# needs-native-review: the Store's command centre, 2026-11-30
+msgctxt "the Store, a room's line"
+msgid "The village's own planning documents, linked."
+msgstr "Los documentos de planificación propios de la aldea, enlazados."

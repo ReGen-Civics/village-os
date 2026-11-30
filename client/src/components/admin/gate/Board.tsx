@@ -33,15 +33,16 @@ import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { boardOf, mayDropOn, nextStage } from "./boardModel";
 import { arrivedOn, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember } from "./comingInModel";
-import { actForPrimary, mayPress, type ActFacts, type ActPower, type GateAct } from "./gateActs";
+import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
+import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean };
 
 /** A move in hand: being checked, waiting on its one confirm, sending, or not a press from the board (and why). */
 type Move =
   | { chip: Chip; to: TrackStage; phase: "checking" }
-  | { chip: Chip; to: TrackStage; phase: "confirm"; act: GateAct; facts: ActFacts }
-  | { chip: Chip; to: TrackStage; phase: "sending"; act: GateAct; facts: ActFacts }
+  | { chip: Chip; to: TrackStage; phase: "confirm"; act: GateAct; facts: ActFacts; mail: MailReadiness }
+  | { chip: Chip; to: TrackStage; phase: "sending"; act: GateAct; facts: ActFacts; mail: MailReadiness }
   | { chip: Chip; to: TrackStage; phase: "not-here"; why: "not-yours" | "not-a-press" | "failed"; who: string; next: string };
 
 const list = (names: readonly string[]): string => new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names);
@@ -146,7 +147,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       const act = actForPrimary(track.primary as PrimaryAction);
       if (!movableAct(act)) return setMove({ chip, to, phase: "not-here", why: "not-a-press", who: String(track.who ?? ""), next: String(track.next ?? "") });
       if (!mayPress(act, flags)) return setMove({ chip, to, phase: "not-here", why: "not-yours", who: String(track.who ?? ""), next: String(track.next ?? "") });
-      setMove({ chip, to, phase: "confirm", act, facts });
+      setMove({ chip, to, phase: "confirm", act, facts, mail: readMailReadiness(wt.mail) });
     },
     [village],
   );
@@ -154,26 +155,28 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   /** The one press that sends: the act's own route, as the person, then the board reads again. */
   const confirm = useCallback(async () => {
     if (!move || move.phase !== "confirm") return;
-    const { chip, to, act, facts } = move;
-    setMove({ chip, to, phase: "sending", act, facts });
+    const { chip, to, act, facts, mail } = move;
+    setMove({ chip, to, phase: "sending", act, facts, mail });
     const { path, body } = actRequest(act, chip.ref);
     let ok = false;
+    let answer: unknown = null;
     try {
       const res = await gameFetch(path, { method: "POST", cache: "no-store", body: JSON.stringify(body) });
       ok = res.ok;
+      answer = ok ? await res.json().catch(() => null) : null;
     } catch {
       ok = false;
     }
     setMove(null);
     const first = facts.first;
-    const subject = act.subject(facts) ?? "";
-    // A shortlist sends its letter only once References and proposal starts (gateActs.ts letterAt, QA P4-4), so the
-    // line after it promises the letter at that step and never says it already went.
+    // What became of the letter is the route's own answer (QA P4-3): sent, waiting, not sent and why, or none yet (a
+    // shortlist's letter goes only once References and proposal starts, QA P4-4). Never the act's promise.
+    const letter = letterLine(readLetterAnswer(answer), act, facts);
     setLive(
       ok && act.letterAt
-        ? t({ message: `Done. ${first} is shortlisted, and hears by email once References and proposal starts: “${subject}”.`, context: "admin gate board, said after a shortlist from the board" })
+        ? t({ message: `Done. ${first} is shortlisted. ${letter}`, context: "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)" })
         : ok
-        ? t({ message: `Done. ${first} has been told by email: “${subject}”.`, context: "admin gate board, said after a move that sent a letter" })
+        ? t({ message: `Done. ${letter}`, context: "admin gate board, said after a move, then what became of the letter (the server's answer)" })
         : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the application.`, context: "admin gate board, a move that failed" }),
     );
     await load();
@@ -382,9 +385,11 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
     );
   }
   const sending = move.phase === "sending";
+  // With the village's email not connected, nothing here promises a letter (QA P4-3).
+  const noMail = move.mail === "not_connected";
   return (
     <div className="gate-next" role="group" aria-labelledby="gate-move-title" data-gate-move-panel="confirm">
-      <p className="gate-eyebrow"><Trans context="admin gate board, the confirm's kicker">Move and send</Trans></p>
+      <p className="gate-eyebrow">{noMail ? <Trans context="admin gate board, the confirm's kicker when the village cannot send email">Move</Trans> : <Trans context="admin gate board, the confirm's kicker">Move and send</Trans>}</p>
       <h4 id="gate-move-title" className="gate-role">
         {move.act.letterAt ? (
           <Trans context="admin gate board, the confirm's title for a shortlist, which moves the applicant on only once the first conversation is written up">Shortlist {first}?</Trans>
@@ -392,11 +397,13 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
           <Trans context="admin gate board, the confirm's title">Move {first} to {to}?</Trans>
         )}
       </h4>
-      <KitTells does={move.act.does(move.facts)} told={move.act.told(move.facts)} />
+      <KitTells does={move.act.does(move.facts)} told={toldFor(move.act, move.facts, move.mail)} />
       <p className="gate-small">
         <button ref={confirmRef} type="button" className="gate-retry gate-go" disabled={sending} onClick={onConfirm} data-gate-confirm="">
           {move.act.letterAt ? (
             <Trans context="admin gate board, the confirm's press for a shortlist">Shortlist {first}</Trans>
+          ) : noMail ? (
+            <Trans context="admin gate board, the confirm's press when the village cannot send email">Move {first} on</Trans>
           ) : (
             <Trans context="admin gate board, the confirm's press">Move {first} on and send the letter</Trans>
           )}
