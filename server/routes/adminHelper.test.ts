@@ -858,14 +858,16 @@ describe("the rules the guide answers under", () => {
       return String(result.content);
     };
 
+    /** Every character a pattern reads specially, escaped, so a key is matched as the text it is. */
+    const escapeRegExp = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     it("with the dock off, no money dial; with it on, the money dial, marked proposable by the village's money dial", async () => {
       const words = `${NUMBER.label} ${NUMBER.key}`;
       expect(await shown({ dock: false }, words)).not.toContain(`"key":"${NUMBER.key}"`);
       const open = await shown({ dock: true, moneyDials: true }, words);
       expect(open).toContain(`"key":"${NUMBER.key}"`);
-      expect(open).toMatch(new RegExp(`"key":"${NUMBER.key.replace(/\./g, "\\.")}"[^}]*"proposable":true`));
+      expect(open).toMatch(new RegExp(`"key":"${escapeRegExp(NUMBER.key)}"[^}]*"proposable":true`));
       const closed = await shown({ dock: true, moneyDials: false }, words);
-      expect(closed).toMatch(new RegExp(`"key":"${NUMBER.key.replace(/\./g, "\\.")}"[^}]*"proposable":false`));
+      expect(closed).toMatch(new RegExp(`"key":"${escapeRegExp(NUMBER.key)}"[^}]*"proposable":false`));
       expect(open).toContain("Sealed settings are never shown to the guide.");
       expect(await shown({ dock: false }, words)).toContain("Money, role selection and sealed settings are never shown to the guide.");
     });
