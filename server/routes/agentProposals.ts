@@ -54,8 +54,8 @@ export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx } = deps;
 
   /*
-   * AN AGENT ACCOUNT READS NO APPLICATION (Rye: "Actually 2 is no"), on its own sign-in or its own token, at the two
-   * doors here that carry applicants: the conversations waiting and a letter about an application. A person's own
+   * AN AGENT ACCOUNT READS NO APPLICATION (Rye: "Actually 2 is no"), on its own sign-in or its own token, at the three
+   * doors here that carry applicants: the conversations waiting, a letter about an application, and the queue of them. A person's own
    * connector keeps both, and a person still sends every letter. Answered 403 after the answer to 401.
    */
   async function refuseAgentAccount(res: any, user: any): Promise<boolean> {
@@ -205,6 +205,8 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/agent-proposals/letters", async (req, res) => {
     const user = await signedIn(req, res);
     if (!user) return;
+    // The holder's own queue carries letters about applicants: "An agent ACCOUNT reads no application" (Rye, rule 3).
+    if (await refuseAgentAccount(res, user)) return;
     if (!(await approved())) return closed(res);
     res.set("Cache-Control", "no-store").json({ letters: await listWaiting(getPool(), "letter", { proposedBy: String(user.id) }) });
   });

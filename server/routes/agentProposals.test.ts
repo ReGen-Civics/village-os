@@ -214,7 +214,7 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
   describe("the two applicant doors (30 Nov 2026)", () => {
     const letterFor = (applicationRef: string) => ({ applicationRef, kind: "first_reply", subject: "Thank you", body: "Thank you for applying. We will be in touch soon about next steps." });
 
-    it("refuse an agent account at both, whatever it may read, by name", async () => {
+    it("refuse an agent account at all three, whatever it may read, by name", async () => {
       await approve();
       state.desk = [CAL.id];
       const ref = await application();
@@ -225,10 +225,14 @@ describe.skipIf(!configured)("agent proposals, on a real schema", () => {
       const talks = await call("GET", "/api/agent-proposals/conversations", undefined, CAL.id);
       expect(talks.status).toBe(403);
       expect(talks.body.error).toBe("agent_account");
+      const queue = await call("GET", "/api/agent-proposals/letters", undefined, CAL.id);
+      expect(queue.status).toBe(403);
+      expect(queue.body.error).toBe("agent_account");
       expect((await q("SELECT COUNT(*) AS n FROM agent_proposals"))[0].n).toBe(0);
       // Control: the same account as a person drafts the same letter.
       await q("UPDATE users SET is_agent = NULL WHERE id = ?", [CAL.id]);
       expect((await call("POST", "/api/agent-proposals/letters", letterFor(ref), CAL.id)).status).toBe(200);
+      expect((await call("GET", "/api/agent-proposals/letters", undefined, CAL.id)).body.letters).toHaveLength(1);
     });
 
     it("keep both for a person's own connector: the person still sends every letter", async () => {
