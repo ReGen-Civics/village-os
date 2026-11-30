@@ -43,6 +43,7 @@ import {
   tally,
   type ConsentAnswer,
   type HubRecord,
+  type LapseReason,
   type ProposalCard,
   type ProposalStatus,
   type ProposalView,
@@ -178,7 +179,7 @@ export async function sendProposal(deps: ConsentDeps, userId: string, body: unkn
   await inTransaction(deps.pool, async (conn: PoolConnection) => {
     await store.insertProposal(conn, {
       id, circleId: anchor.circleId, proposerUserId: userId, proposerRoleId: parsed.proposerRoleId, title: parsed.title, what: parsed.what, why: parsed.why,
-      changes: parsed.changes, clearYes: parsed.clearYes, windowHours: deps.windowHours, trial: deps.trial, now: deps.now,
+      changes: parsed.changes, clearYes: parsed.clearYes, highPriority: parsed.highPriority, windowHours: deps.windowHours, trial: deps.trial, now: deps.now,
     });
     await store.insertAsks(conn, asked.map((a) => ({ proposalId: id, round: 1, userId: a.userId, roleId: a.roleId })));
     await store.appendEvent(conn, { proposalId: id, round: 1, userId, roleId: parsed.proposerRoleId, kind: "sent", body: null, byAgent, now: deps.now });
@@ -289,11 +290,11 @@ export async function amend(deps: ConsentDeps, id: string, userId: string, body:
   const oldAsks = await store.asksOf(deps.pool, p.id, p.round);
   const round = p.round + 1;
   await inTransaction(deps.pool, async (conn: PoolConnection) => {
-    await store.openRound(conn, { id: p.id, round, title: parsed.title, what: parsed.what, why: parsed.why, changes: parsed.changes, clearYes: parsed.clearYes, windowHours: deps.windowHours, now: deps.now });
+    await store.openRound(conn, { id: p.id, round, title: parsed.title, what: parsed.what, why: parsed.why, changes: parsed.changes, clearYes: parsed.clearYes, highPriority: parsed.highPriority, windowHours: deps.windowHours, now: deps.now });
     await store.insertAsks(conn, asked.map((a) => ({ proposalId: p.id, round, userId: a.userId, roleId: a.roleId })));
     await store.appendEvent(conn, {
       proposalId: p.id, round, userId, roleId: p.proposerRoleId, kind: "amended",
-      body: JSON.stringify({ title: parsed.title, what: parsed.what, why: parsed.why, changes: parsed.changes, clearYes: parsed.clearYes }), now: deps.now,
+      body: JSON.stringify({ title: parsed.title, what: parsed.what, why: parsed.why, changes: parsed.changes, clearYes: parsed.clearYes, highPriority: parsed.highPriority }), now: deps.now,
     });
   });
   for (const a of oldAsks) await store.dropConsentTask(deps.pool, a.userId, taskKey(p.id, p.round), deps.now);
@@ -326,7 +327,7 @@ export async function settleIfDue(deps: ConsentDeps, id: string, circleName?: st
   if (!p || p.status !== "open") return null;
   const asks = await store.asksOf(deps.pool, p.id, p.round);
   const closed = deps.now.getTime() >= closesAt(p, deps.now).getTime();
-  const s = settle(asks.map(askIn), p.clearYes.length > 0, closed, p.pausedSince != null);
+  const s = settle(asks.map(askIn), p.clearYes.length > 0, closed, p.pausedSince != null, p.highPriority);
   if (!s) return null;
   const name = circleName ?? ((await store.circleName(deps.pool, p.circleId)) || "the circle");
   const wrote = await recordOutcome(deps, p, name, s.outcome, s.yesCount, s.silenceCount, s.lapseReason);
@@ -361,6 +362,7 @@ export function hubRecord(p: StoredConsentProposal, circleName: string, asks: re
     why: p.why,
     changes: p.changes,
     clearYesTags: p.clearYes,
+    highPriority: p.highPriority,
     outcome,
     counts: { asked: t.asked, humanYes: yes, advised: t.advised, bySilence: silence, objected: t.objected, notReached: t.silentNotReached },
     answersByRole: asks.map((a) => ({ role: a.roleId ? roles.get(a.roleId) ?? null : null, answer: a.answer ?? "none", comment: a.comment, reached: a.reachedAt != null })),
@@ -380,7 +382,7 @@ export function hubRecord(p: StoredConsentProposal, circleName: string, asks: re
  */
 async function recordOutcome(
   deps: ConsentDeps, p: StoredConsentProposal, circleName: string, outcome: RoundOutcome, yes: number, silence: number,
-  lapseReason: "tagged" | "not_reached" | "no_human_yes" | null = null,
+  lapseReason: LapseReason | null = null,
 ): Promise<boolean> {
   const asks = await store.asksOf(deps.pool, p.id, p.round);
   const roles = await rolesOf(deps.pool, p, asks);
@@ -501,6 +503,7 @@ export async function proposalView(deps: Pick<ConsentDeps, "pool" | "now" | "tri
     why: p.why,
     changes: p.changes,
     clearYes: p.clearYes,
+    highPriority: p.highPriority,
     round: p.round,
     status: p.status,
     paused: p.pausedSince != null,
@@ -541,7 +544,7 @@ export async function cards(deps: Pick<ConsentDeps, "pool" | "now" | "trial">, l
     const mine = (asks.get(p.id) ?? []).find((a) => a.userId === viewerId);
     out.push({
       id: p.id, title: p.title, circleName: names.get(p.circleId) as string, status: p.status, round: p.round, closesAt: closesAt(p, deps.now).toISOString(),
-      paused: p.pausedSince != null, clearYes: p.clearYes, decidedWords: p.decidedWords, yesCount: p.yesCount, silenceCount: p.silenceCount,
+      paused: p.pausedSince != null, clearYes: p.clearYes, highPriority: p.highPriority, decidedWords: p.decidedWords, yesCount: p.yesCount, silenceCount: p.silenceCount,
       trial: p.status === "open" ? deps.trial : p.trial,
       waitingOnMe: p.status === "open" && !!mine && (mine.answer == null || (mine.answer === "call" && mine.callHeldAt != null)),
       isProposer: p.proposerUserId === viewerId, tally: tally((asks.get(p.id) ?? []).map(askIn)), link: CONSENT_HREF(p.id),

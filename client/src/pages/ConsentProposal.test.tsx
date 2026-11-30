@@ -24,12 +24,12 @@ import ConsentProposal from "./ConsentProposal";
 const tally = { asked: 3, humanYes: 1, advised: 0, objected: 0, callsOpen: 0, silentReached: 1, silentNotReached: 1 };
 const card = (over: Partial<ProposalCard>): ProposalCard => ({
   id: "cp1", title: "Fence the orchard", circleName: "Anchor Circle", status: "open", round: 1, closesAt: "2026-12-03T12:00:00.000Z", paused: false,
-  clearYes: [], decidedWords: null, yesCount: 0, silenceCount: 0, trial: true, waitingOnMe: false, isProposer: false, tally, link: "/governance/consent/cp1", ...over,
+  clearYes: [], highPriority: false, decidedWords: null, yesCount: 0, silenceCount: 0, trial: true, waitingOnMe: false, isProposer: false, tally, link: "/governance/consent/cp1", ...over,
 });
 
 const VIEW: ProposalView = {
   id: "cp1", circle: { id: "c", name: "Anchor Circle" }, proposerRole: "Operations Steward", proposerName: "Pat", isProposer: false, title: "Fence the orchard",
-  what: "A fence around the young trees.", why: "Deer.", changes: null, clearYes: ["money"], round: 1, status: "open", paused: false,
+  what: "A fence around the young trees.", why: "Deer.", changes: null, clearYes: ["money"], highPriority: false, round: 1, status: "open", paused: false,
   closesAt: "2026-12-03T12:00:00.000Z", outcome: null, decidedWords: null, yesCount: 0, silenceCount: 0, trial: true, tally,
   myAsk: { userId: "u-a", name: "Ana", role: "Land Keeper", answer: null, comment: null, answeredAt: null, byAgent: false, reached: true, callHeld: false },
   asks: [
@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("the consent section of Decisions", () => {
   it("puts what waits on the reader first, and links each row to its page", async () => {
-    serve({ "/api/consent": { trial: true, needsOneYes: true, proposals: [card({ id: "cp2", title: "Other" }), card({ id: "cp1", waitingOnMe: true })] } });
+    serve({ "/api/consent": { trial: true, proposals: [card({ id: "cp2", title: "Other" }), card({ id: "cp1", waitingOnMe: true })] } });
     render(<Router><ConsentSection /></Router>);
     const mine = await screen.findByTestId("consent-row-cp1");
     expect(mine.getAttribute("href")).toBe("/governance/consent/cp1");
@@ -75,7 +75,7 @@ describe("the consent section of Decisions", () => {
 
 describe("one proposal sent for consent", () => {
   it("says trial, keeps the yes apart, says silence never counts for a tagged one, and who was not reached", async () => {
-    serve({ "/api/consent/cp1": { needsOneYes: true, proposal: VIEW } });
+    serve({ "/api/consent/cp1": { proposal: VIEW } });
     render(<Router><ConsentProposal /></Router>);
     await screen.findByText("Fence the orchard");
     expect(screen.getByTestId("consent-trial")).toBeTruthy();
@@ -87,15 +87,23 @@ describe("one proposal sent for consent", () => {
     expect(screen.getByText(/through their assistant/)).toBeTruthy();
   });
 
+  it("says a high-priority proposal needs at least one person's yes", async () => {
+    serve({ "/api/consent/cp1": { proposal: { ...VIEW, clearYes: [], highPriority: true } } });
+    render(<Router><ConsentProposal /></Router>);
+    await screen.findByText("Fence the orchard");
+    expect(screen.getAllByText("High priority").length).toBeGreaterThan(0);
+    expect(screen.getByText(/High priority: it needs at least one person's yes/)).toBeTruthy();
+  });
+
   it("shows the silence count apart once it consented", async () => {
-    serve({ "/api/consent/cp1": { needsOneYes: true, proposal: { ...VIEW, status: "consented", clearYes: [], myAsk: null, decidedWords: "Trial: Consented on 3 Dec by Anchor Circle: 2 people said yes, 1 person by silence", silenceCount: 1 } } });
+    serve({ "/api/consent/cp1": { proposal: { ...VIEW, status: "consented", clearYes: [], myAsk: null, decidedWords: "Trial: Consented on 3 Dec by Anchor Circle: 2 people said yes, 1 person by silence", silenceCount: 1 } } });
     render(<Router><ConsentProposal /></Router>);
     await screen.findByText(/2 people said yes, 1 person by silence/);
     expect(screen.getByTestId("consent-tally").textContent).toContain("Counted by silence: 1");
   });
 
   it("posts an objection with its reason", async () => {
-    const calls = serve({ "/api/consent/cp1": { needsOneYes: true, proposal: VIEW } });
+    const calls = serve({ "/api/consent/cp1": { proposal: VIEW } });
     render(<Router><ConsentProposal /></Router>);
     await screen.findByTestId("consent-answer");
     fireEvent.click(screen.getByRole("radio", { name: /Object/ }));
@@ -108,7 +116,7 @@ describe("one proposal sent for consent", () => {
   });
 
   it("copies one line with the link for a group chat", async () => {
-    serve({ "/api/consent/cp1": { needsOneYes: true, proposal: VIEW } });
+    serve({ "/api/consent/cp1": { proposal: VIEW } });
     const writeText = vi.fn(async () => {});
     Object.assign(navigator, { clipboard: { writeText } });
     render(<Router><ConsentProposal /></Router>);

@@ -107,7 +107,7 @@ with answers cleared, new notices and tasks are sent, and the 48 hours restart.
 
 | Outcome | When |
 |---|---|
-| consented | the round closes with no open objection, at least one person said yes (question 2), and every other asked person was silent AND reached AND the proposal carries no clear-yes tag. It also closes early, as consented, the moment everyone asked has said yes |
+| consented | the round closes with no open objection, and every asked person who did not say yes was silent AND reached AND the proposal carries no clear-yes tag. On a proposal its proposer marked **high priority**, at least one person must also have said yes. It also closes early, as consented, the moment everyone asked has said yes |
 | objected | an objection stands when the round closes, or the proposer has not amended |
 | amended | intermediate: a new round is open |
 | withdrawn | the proposer withdrew it |
@@ -168,6 +168,7 @@ Record shape (version 1):
   "proposerRole": "Operations Steward",
   "title": "...", "what": "...", "why": "...", "changes": "...",
   "clearYesTags": ["money"],
+  "highPriority": false,
   "outcome": "consented | objected | withdrawn | lapsed",
   "counts": { "asked": 6, "humanYes": 5, "advised": 1, "bySilence": 1, "objected": 0, "notReached": 0 },
   "answersByRole": [{ "role": "Finance Steward", "answer": "advise", "comment": "..." }],
@@ -251,8 +252,10 @@ proposals' circle is read). Answering needs an ask row. No new capability.
 ## 14. Answered by the coordinator (30 Nov 2026)
 
 1. Migration 0452.
-2. Silence from everyone with no human yes does not consent: at least one
-   person's yes is needed, kept as the named constant `NEEDS_ONE_HUMAN_YES` so
-   it can become a dial, and the page says "Needs at least one person's yes."
-   Put to the lead as a question.
+2. Silence from everyone, reached, consents by default (the lead, 30 Nov 2026:
+   "option A that's the point - if it's set at 'high priority' then it's
+   option B"). The proposer can mark a proposal high priority when sending,
+   and then at least one person's yes is needed (`needsOneYes`, and the page
+   says so). The clear-yes kinds still never close on silence. The Hub record
+   carries `highPriority`.
 3. The Hub's pull route has a key of its own, in the write-only secrets store.

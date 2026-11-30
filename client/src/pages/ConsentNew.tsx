@@ -59,7 +59,7 @@ export default function ConsentNew() {
             </h1>
             <p className={`${LEDE} mt-2`}>
               <Trans context="consent between meetings: the send page, lede">
-                Everyone asked can consent, advise, object or ask for a call. Silence counts as consent only for a person the message reached, and never for the kinds that need a clear yes. It needs at least one person's yes.
+                Everyone asked can consent, advise, object or ask for a call. Silence counts as consent only for a person the message reached, and never for the kinds that need a clear yes. Mark it high priority and it needs at least one person's yes as well.
               </Trans>
             </p>
           </header>
