@@ -11,11 +11,6 @@ msgid "Roles"
 msgstr "Roles"
 
 # needs-native-review: the one Gate board, 30 Nov 2026
-msgctxt "admin gate board, the view with a section for each role"
-msgid "By role"
-msgstr "Por rol"
-
-# needs-native-review: the one Gate board, 30 Nov 2026
 msgctxt "admin gate board, the section of proposals that name no role"
 msgid "No role named"
 msgstr "Sin rol indicado"
