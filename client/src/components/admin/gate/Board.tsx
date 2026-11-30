@@ -35,7 +35,7 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage, roleSectionsOf } from "./boardModel";
+import { boardOf, DESK_TABS, mayDropOn, nextStage, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
 import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
@@ -131,6 +131,8 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  /** The open tab (the lead, 30 Nov 2026). Each tab opens on Ranked with every filter off. */
+  const [tab, setTab] = useState<DeskTab>("roles");
   /** On a phone, the one Kanban column shown (the lead, 30 Nov 2026); the step chips switch it. Wider screens show every column. */
   const [phoneCol, setPhoneCol] = useState<TrackStage>(TRACK[0]);
   const [explained, setExplained] = useState<boolean>(() => readExplained());
@@ -293,7 +295,22 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     return <ComingInPage token={token} onOpenView={onOpenView} />;
   }
 
-  const whole = boardOf(read.model, role);
+  const whole = tabOf(boardOf(read.model, role), tab);
+  // Each tab's count, whatever filters are on in the open one.
+  const everything = boardOf(read.model);
+  const tabCount: Record<DeskTab, number> = { roles: tabOf(everything, "roles").total, ventures: tabOf(everything, "ventures").total };
+  const openTab = (next: DeskTab) => {
+    if (next === tab) return;
+    setTab(next);
+    setView("ranked");
+    setRole(null);
+    setWaiting(null);
+    setFilters(NO_FILTERS);
+  };
+  const tabWords: Record<DeskTab, string> = {
+    roles: t({ message: "Roles", context: "admin gate board, the tab of proposals for a role" }),
+    ventures: t({ message: "Ventures", context: "admin gate board, the tab of pitches for a future venture" }),
+  };
   // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
   const stamped = read.votes?.lastStep ?? {};
   const nowMs = Date.now();
@@ -381,21 +398,24 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       ) : null}
 
       {/* THE TABS (the lead, 30 Nov 2026): each kind of proposal in its own tab, with its count. Roles is the first;
-          Ventures, Questions, Investors and Joining join it as each one's source arrives. */}
+          Ventures holds the pitches for a future venture; Questions, Investors and Joining join as each one's source arrives. */}
       <div className="gate-tabs" role="tablist" aria-label={t({ message: "Kinds of proposal", context: "admin gate board, the row of tabs" })}>
-        <button type="button" role="tab" aria-selected="true" className="gate-tab" data-gate-tab="roles">
-          <Trans context="admin gate board, the tab of proposals for a role">Roles</Trans>{" "}
-          <span className="gate-col-count" data-gate-tab-count={whole.total}>{whole.total}</span>
-        </button>
+        {DESK_TABS.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className="gate-tab" onClick={() => openTab(k)} data-gate-tab={k}>
+            {tabWords[k]} <span className="gate-col-count" data-gate-tab-count={tabCount[k]}>{tabCount[k]}</span>
+          </button>
+        ))}
       </div>
 
       <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
           <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
         </button>
-        <button type="button" className="gate-retry" aria-pressed={view === "roles"} onClick={() => setView("roles")} data-gate-board-view="roles">
-          <Trans context="admin gate board, the view with a section for each role">By role</Trans>
-        </button>
+        {tab === "roles" ? (
+          <button type="button" className="gate-retry" aria-pressed={view === "roles"} onClick={() => setView("roles")} data-gate-board-view="roles">
+            <Trans context="admin gate board, the view with a section for each role">By role</Trans>
+          </button>
+        ) : null}
         <button type="button" className="gate-retry" aria-pressed={view === "kanban"} onClick={() => setView("kanban")} data-gate-board-view="kanban">
           <Trans context="admin gate board, the kanban view: every card in its step's column">Kanban</Trans>
         </button>

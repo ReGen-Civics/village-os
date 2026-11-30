@@ -87,6 +87,22 @@ export function roleSectionsOf<T extends { roles: readonly string[]; yours: bool
   return [...out, ...(none.length ? [section(null, none)] : [])].filter((s) => s.count > 0);
 }
 
+/** The board's tabs that read the desk (the lead, 30 Nov 2026): proposals for a role, and pitches for a future venture. */
+export const DESK_TABS = ["roles", "ventures"] as const;
+export type DeskTab = (typeof DESK_TABS)[number];
+
+/**
+ * One tab's board: Roles keeps every card that is not a venture pitch, members' proposals among them; Ventures keeps
+ * the pitches only. The total and the role choices are that tab's own. PURE.
+ */
+export function tabOf(b: Board, tab: DeskTab): Board {
+  const venture = tab === "ventures";
+  const columns = b.columns.map((col) => ({ stage: col.stage, cards: col.cards.filter((c) => (c.venture === true) === venture) }));
+  const members = venture ? [] : b.members;
+  const kept = new Set<string>([...columns.flatMap((c) => c.cards.flatMap((x) => x.roles)), ...members.flatMap((m) => m.roles)]);
+  return { columns, members, total: columns.reduce((n, c) => n + c.cards.length, 0) + members.length, roles: b.roles.filter((r) => kept.has(r)) };
+}
+
 /** The step after this one, or null at the last. */
 export function nextStage(stage: TrackStage): TrackStage | null {
   const i = TRACK.indexOf(stage);

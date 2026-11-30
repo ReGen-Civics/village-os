@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
-import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, roleSectionsOf } from "./boardModel";
+import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
 
@@ -105,6 +105,44 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
   });
 });
 
+describe("the Ventures tab (the lead, 30 Nov 2026)", () => {
+  const withVenture = () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () =>
+      json({ proposals: [...DESK.proposals, { id: "op-v1", name: "Vee Venture", confirmedAt: "2026-11-21T12:00:00Z", roles: [{ roleId: "r-ven", name: "Bakery", futureVenture: true }], stage: { key: "received", who: "Ops", next: "Read the pitch." } }] });
+  };
+
+  it("holds the pitches for a future venture, each tab with its own count, and Roles keeps everything else", async () => {
+    withVenture();
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const count = (k: string) => container.querySelector(`[data-gate-tab="${k}"] [data-gate-tab-count]`)?.textContent;
+    expect(count("roles")).toBe("6");
+    expect(count("ventures")).toBe("1");
+    expect(container.querySelector('[data-gate-card="op-v1"]')).toBeNull();
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("6 in all");
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector('[data-gate-tab="ventures"]')?.getAttribute("aria-selected")).toBe("true");
+    const cards = Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"));
+    expect(cards).toEqual(["op-v1"]);
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("1 in all");
+    // By role is the Roles tab's own view.
+    expect(container.querySelector('[data-gate-board-view="roles"]')).toBeNull();
+  });
+
+  it("opens each tab on Ranked with every filter off", async () => {
+    withVenture();
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    kanban(container);
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect((container.querySelector("[data-gate-filter-step]") as HTMLSelectElement).value).toBe("");
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+  });
+});
+
 describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
   it("offers the steps as chips with their numbers, and marks one column the one a phone shows", async () => {
     const { container } = render(<Board token="t" />);
@@ -121,6 +159,22 @@ describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
     expect(chips[4].getAttribute("aria-pressed")).toBe("true");
     // Every column is still drawn: a wider screen hides the chips and shows them all (gate.css).
     expect(container.querySelectorAll("[data-gate-col]")).toHaveLength(6);
+  });
+});
+
+describe("tabOf", () => {
+  it("splits the board: Roles keeps members and every card that is not a venture pitch; Ventures the pitches only", () => {
+    const m = comingInOf([...DESK.proposals, { id: "op-v1", name: "Vee Venture", confirmedAt: "2026-11-21T12:00:00Z", roles: [{ roleId: "r-ven", name: "Bakery", futureVenture: true }], stage: { key: "received", who: "Ops", next: "Read the pitch." } }] as DeskApplication[], new Set(), MEMBERS.applications as DeskMember[]);
+    const b = boardOf(m);
+    expect(b.total).toBe(7);
+    const roles = tabOf(b, "roles");
+    const ventures = tabOf(b, "ventures");
+    expect(roles.total).toBe(6);
+    expect(roles.roles).toEqual(["Operations Steward", "Community Steward"]);
+    expect(ventures.total).toBe(1);
+    expect(ventures.members).toEqual([]);
+    expect(ventures.roles).toEqual(["Bakery"]);
+    expect(ventures.columns.find((c) => c.stage === "received")!.cards.map((c) => c.name)).toEqual(["Vee Venture"]);
   });
 });
 
