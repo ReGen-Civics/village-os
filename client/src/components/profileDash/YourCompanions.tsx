@@ -122,7 +122,7 @@ export default function YourCompanions() {
   }
 
   return (
-    <section id="companions" aria-labelledby="comp-h" className={`${PANEL} flex scroll-mt-28 flex-col gap-4 p-4 sm:gap-[22px] sm:p-7`}>
+    <section id="companions" aria-labelledby="comp-h" className={`${PANEL} @container flex scroll-mt-28 flex-col gap-4 p-4 sm:gap-[22px] sm:p-7`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1.5">
           <p id={openQ + openD > 0 ? undefined : "comp-h"} className={KICKER}><Trans context="YourCompanions, p">Your companions · {army.length}</Trans></p>
@@ -150,38 +150,38 @@ export default function YourCompanions() {
 
       {customizing ? <Customize data={data} onSaved={load} onClose={() => setCustomizing(false)} /> : null}
 
-      <div role="list" aria-label={t({ message: "Your companions", context: "YourCompanions, aria-label" })} className="flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible lg:grid-cols-4">
+      <div role="list" aria-label={t({ message: "Your companions", context: "YourCompanions, aria-label" })} className="flex gap-2.5 overflow-x-auto pb-1 @sm:grid @sm:grid-cols-2 @sm:gap-3.5 @sm:overflow-visible @5xl:grid-cols-4">
         {army.map((c) => {
           const on = c.id === current?.id;
           const q = c.questions.filter((i) => i.status === "open").length;
           const d = c.drafts.filter((i) => i.status === "open").length;
           return (
-            <div role="listitem" key={c.id} className="flex flex-none sm:flex-auto">
+            <div role="listitem" key={c.id} className="flex min-w-0 flex-none @sm:flex-auto">
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => setSelected(c.id)}
-                className={`flex w-full items-center gap-3.5 rounded-[18px] p-3 text-left max-sm:min-w-[104px] max-sm:flex-col max-sm:gap-1.5 max-sm:text-center sm:p-3.5 ${
+                className={`flex w-full min-w-0 items-center gap-3.5 rounded-[18px] p-3 text-left @max-sm:w-28 @max-3xl:flex-col @max-3xl:gap-1.5 @max-3xl:text-center @3xl:p-3.5 ${
                   on ? "border-2 border-dash-gold bg-dash-next" : "border border-dash-edge bg-dash-raised"
                 }`}
               >
-                <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-dash-chip sm:h-[84px] sm:w-[84px]">
-                  <span className="sm:hidden">
+                <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-dash-chip @3xl:h-[84px] @3xl:w-[84px]">
+                  <span className="@3xl:hidden">
                     <CompanionPet look={c.look} url={c.lookUrl} size={48} />
                   </span>
-                  <span className="max-sm:hidden">
+                  <span className="@max-3xl:hidden">
                     <CompanionPet look={c.look} url={c.lookUrl} size={72} />
                   </span>
                 </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="font-display text-sm font-semibold text-foreground sm:text-2xl">{c.name}</span>
-                  <span className="text-[13px] text-foreground/80 max-sm:hidden">{c.scopeLine}</span>
-                  <span className="self-start rounded-full border border-dash-edge bg-dash-chip px-2.5 py-0.5 text-xs text-foreground/80 max-sm:hidden">
+                <span className="flex w-full min-w-0 flex-col gap-1 hyphens-auto [overflow-wrap:anywhere]">
+                  <span className="font-display text-sm font-semibold text-foreground @3xl:text-2xl">{c.name}</span>
+                  <span className="text-[13px] text-foreground/80 @max-sm:hidden">{c.scopeLine}</span>
+                  <span className="rounded-full border border-dash-edge bg-dash-chip px-2.5 py-0.5 text-xs text-foreground/80 @max-sm:hidden @3xl:self-start">
                     {c.engineConnected ? c.engine : `${c.engine} · not connected yet`}
                   </span>
-                  <span className="text-xs text-dash-gold-lit sm:text-[13px]">
-                    <span className="sm:hidden">{q + d > 0 ? `${q + d} waiting` : "all clear"}</span>
-                    <span className="max-sm:hidden">
+                  <span className="text-xs text-dash-gold-lit @sm:text-[13px]">
+                    <span className="@sm:hidden">{q + d > 0 ? `${q + d} waiting` : "all clear"}</span>
+                    <span className="@max-sm:hidden">
                       {plural(q, "question", "questions")} · {plural(d, "draft", "drafts")}
                     </span>
                   </span>
@@ -212,25 +212,25 @@ function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ce
   const shownToday = c.questions.length;
   return (
     <div className={`${RAISED} flex min-w-0 flex-[999_1_640px] flex-col gap-3.5 p-4 sm:gap-[18px] sm:p-6`}>
-      <div className="flex items-center gap-3 sm:gap-4">
-        <span className="flex h-[72px] w-[72px] flex-none items-center justify-center rounded-full border-2 border-dash-gold-edge bg-dash-chip sm:h-24 sm:w-24">
-          <span className="sm:hidden">
+      <div className="flex items-center gap-3 @3xl:gap-4">
+        <span className="flex h-[72px] w-[72px] flex-none items-center justify-center rounded-full border-2 border-dash-gold-edge bg-dash-chip @3xl:h-24 @3xl:w-24">
+          <span className="@3xl:hidden">
             <CompanionPet look={c.look} url={c.lookUrl} size={64} />
           </span>
-          <span className="max-sm:hidden">
+          <span className="@max-3xl:hidden">
             <CompanionPet look={c.look} url={c.lookUrl} size={84} />
           </span>
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className="m-0 font-display text-[26px] font-semibold text-foreground sm:text-[30px]">{c.name}</h3>
-          <p className="m-0 text-[13px] text-foreground/80 sm:text-sm">
+          <h3 className="m-0 font-display text-[26px] font-semibold text-foreground [overflow-wrap:anywhere] @3xl:text-[30px]">{c.name}</h3>
+          <p className="m-0 text-[13px] text-foreground/80 @3xl:text-sm">
             {c.scopeLine} · {c.engineConnected ? c.engine : `${c.engine}, not connected yet`}
           </p>
-          <button type="button" onClick={onLook} className={`${LINK} self-start bg-transparent p-0 text-[13px] sm:hidden`}>
+          <button type="button" onClick={onLook} className={`${LINK} self-start bg-transparent p-0 text-[13px] @3xl:hidden`}>
             <Trans context="YourCompanions, button">Rename or restyle
           </Trans></button>
         </div>
-        <button type="button" onClick={onLook} className={`${BTN_LINE} max-sm:hidden`}>
+        <button type="button" onClick={onLook} className={`${BTN_LINE} @max-3xl:hidden`}>
           <Trans context="YourCompanions, button">Rename or restyle
         </Trans></button>
       </div>
