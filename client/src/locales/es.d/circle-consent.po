@@ -144,11 +144,6 @@ msgid "Nobody else holds a role in the anchor circle, so there is nobody to ask.
 msgstr "Nadie más tiene un rol en el círculo ancla, así que no hay a quién consultar."
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
-msgctxt "consent between meetings: what silence means here"
-msgid "Silence counts as consent only for a person the message reached. Needs at least one person's yes."
-msgstr "El silencio cuenta como consentimiento solo para quien recibió el mensaje. Necesita el sí de al menos una persona."
-
-# needs-native-review: circle consent between meetings, 30 Nov 2026
 msgctxt "profile: the consent card"
 msgid "Asked for your consent"
 msgstr "Se pide su consentimiento"
@@ -177,11 +172,6 @@ msgstr "La ronda {round} cerró."
 msgctxt "consent between meetings: send a comment"
 msgid "Send the comment"
 msgstr "Enviar el comentario"
-
-# needs-native-review: circle consent between meetings, 30 Nov 2026
-msgctxt "consent between meetings: the send page, lede"
-msgid "Everyone asked can consent, advise, object or ask for a call. Silence counts as consent only for a person the message reached, and never for the kinds that need a clear yes. It needs at least one person's yes."
-msgstr "Cada persona consultada puede dar su consentimiento, aconsejar, objetar o pedir una llamada. El silencio cuenta como consentimiento solo para quien recibió el mensaje, y nunca en los temas que necesitan un sí claro. Necesita el sí de al menos una persona."
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 msgctxt "decisions: the consent section"
@@ -577,3 +567,33 @@ msgstr "Copie esta línea"
 msgctxt "consent between meetings: the tally"
 msgid "Said yes: {0} of {1}"
 msgstr "Dijeron que sí: {0} de {1}"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, high priority"
+msgid "High priority"
+msgstr "Prioridad alta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what silence means here, high priority"
+msgid "High priority: it needs at least one person's yes."
+msgstr "Prioridad alta: necesita el sí de al menos una persona."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the send page, lede"
+msgid "Everyone asked can consent, advise, object or ask for a call. Silence counts as consent only for a person the message reached, and never for the kinds that need a clear yes. Mark it high priority and it needs at least one person's yes as well."
+msgstr "Cada persona consultada puede dar su consentimiento, aconsejar, objetar o pedir una llamada. El silencio cuenta como consentimiento solo para quien recibió el mensaje, y nunca en los temas que necesitan un sí claro. Márquela como prioridad alta y necesitará además el sí de al menos una persona."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the high priority chip"
+msgid "High priority"
+msgstr "Prioridad alta"
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: the form, high priority"
+msgid "Silence alone does not consent: it needs at least one person's yes as well."
+msgstr "El silencio por sí solo no da consentimiento: necesita además el sí de al menos una persona."
+
+# needs-native-review: circle consent between meetings, 30 Nov 2026
+msgctxt "consent between meetings: what silence means here"
+msgid "Silence counts as consent only for a person the message reached."
+msgstr "El silencio cuenta como consentimiento solo para quien recibió el mensaje."

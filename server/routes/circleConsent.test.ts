@@ -146,6 +146,11 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
       governanceLifecycle: () => "members",
       sessionsOn: () => state.sessionsOn,
     } as any);
+    // A route that throws says why, so a 500 here is never a mystery.
+    app.use((err: any, _req: any, res: any, _next: any) => {
+      console.error("[circleConsent test] route threw:", err?.sqlMessage ?? err?.message ?? err);
+      res.status(500).json({ error: "threw", message: String(err?.sqlMessage ?? err?.message ?? err) });
+    });
     server = http.createServer(app);
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
     base = `http://127.0.0.1:${(server.address() as any).port}`;
@@ -166,7 +171,7 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
   it("asks the anchor circle's live member holders once each, with a notice and a task", async () => {
     as(PROPOSER);
     const start = await call("GET", "/api/consent/start");
-    expect(start.body).toMatchObject({ trial: true, windowHours: 48, needsOneYes: true, circle: { name: "Anchor Circle" }, askedCount: 3 });
+    expect(start.body).toMatchObject({ trial: true, windowHours: 48, circle: { name: "Anchor Circle" }, askedCount: 3 });
     const id = await sendOne();
     const asks = await q("SELECT user_id, role_id FROM consent_asks WHERE proposal_id = ? ORDER BY user_id", [id]);
     expect(asks.map((a: any) => a.user_id)).toEqual([A, B, C]);
@@ -254,6 +259,36 @@ describe.skipIf(!configured)("a circle consents between meetings, on a real sche
     expect(p.agenda_library_id).not.toBeNull();
     const [item] = await q("SELECT circle_id FROM live_session_library WHERE id = ?", [p.agenda_library_id]);
     expect(item.circle_id).toBe("c-anchor");
+  });
+
+  it("consents on reached silence alone by default, and keeps the record's yes at zero", async () => {
+    const id = await sendOne();
+    await reachAll(id);
+    state.now = new Date(state.now.getTime() + 49 * H);
+    await sweepNow();
+    expect((await q("SELECT status, yes_count, silence_count, is_high_priority FROM consent_proposals WHERE id = ?", [id]))[0]).toMatchObject({ status: "consented", yes_count: 0, silence_count: 3, is_high_priority: 0 });
+    as(null);
+    const rec = (await call("GET", "/api/consent/hub/outcomes?after=0")).body.records.find((r: any) => r.proposalId === id);
+    expect(rec).toMatchObject({ highPriority: false, counts: { humanYes: 0, bySilence: 3 } });
+  });
+
+  it("does not consent on silence alone when the proposer marked it high priority", async () => {
+    const id = await sendOne({ highPriority: true });
+    await reachAll(id);
+    state.now = new Date(state.now.getTime() + 49 * H);
+    await sweepNow();
+    expect((await q("SELECT status, silence_count, is_high_priority, agenda_library_id FROM consent_proposals WHERE id = ?", [id]))[0]).toMatchObject({ status: "lapsed", silence_count: 0, is_high_priority: 1 });
+    as(null);
+    const rec = (await call("GET", "/api/consent/hub/outcomes?after=0")).body.records.find((r: any) => r.proposalId === id);
+    expect(rec).toMatchObject({ highPriority: true, outcome: "lapsed" });
+    // One person's yes is enough, with the rest reached and silent.
+    const two = await sendOne({ highPriority: true });
+    await reachAll(two);
+    as(A);
+    await call("POST", `/api/consent/${two}/answer`, { answer: "consent" });
+    state.now = new Date(state.now.getTime() + 49 * H);
+    await sweepNow();
+    expect((await q("SELECT status, yes_count, silence_count FROM consent_proposals WHERE id = ?", [two]))[0]).toMatchObject({ status: "consented", yes_count: 1, silence_count: 2 });
   });
 
   it("never counts the silence of somebody the message did not reach", async () => {

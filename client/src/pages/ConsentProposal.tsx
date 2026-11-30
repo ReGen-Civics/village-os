@@ -124,6 +124,11 @@ function ConsentProposal() {
                 <h1 className={H1}>{p.title}</h1>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span className={CHIP_SOFT}>{i18n._(STATUS_WORDS[p.status])}</span>
+                  {p.highPriority ? (
+                    <span className={`${CHIP_SOFT} border-notice/60 text-notice`}>
+                      <Trans context="consent between meetings: the high priority chip">High priority</Trans>
+                    </span>
+                  ) : null}
                   {p.round > 1 ? <span className={CHIP_SOFT}><Trans context="consent between meetings: the round chip">Round {p.round}</Trans></span> : null}
                   {p.proposerRole ? (
                     <span>
@@ -185,7 +190,15 @@ function ConsentProposal() {
                   {p.clearYes.length > 0 ? (
                     <Trans context="consent between meetings: what silence means here">This proposal needs a clear yes from everyone asked. Silence never counts for it.</Trans>
                   ) : (
-                    <Trans context="consent between meetings: what silence means here">Silence counts as consent only for a person the message reached. Needs at least one person's yes.</Trans>
+                    <>
+                      <Trans context="consent between meetings: what silence means here">Silence counts as consent only for a person the message reached.</Trans>
+                      {p.highPriority ? (
+                        <>
+                          {" "}
+                          <Trans context="consent between meetings: what silence means here, high priority">High priority: it needs at least one person's yes.</Trans>
+                        </>
+                      ) : null}
+                    </>
                   )}
                 </p>
                 <button type="button" className={BTN_SECONDARY} onClick={() => void copyLine()}>
@@ -304,7 +317,7 @@ function ConsentProposal() {
                         <Trans context="consent between meetings: what amending does">Amending asks everyone again, with a fresh window. The answers so far stay in the timeline.</Trans>
                       </p>
                       <ProposalForm
-                        initial={{ title: p.title, what: p.what, why: p.why ?? "", changes: p.changes ?? "", clearYes: p.clearYes }}
+                        initial={{ title: p.title, what: p.what, why: p.why ?? "", changes: p.changes ?? "", clearYes: p.clearYes, highPriority: p.highPriority }}
                         busy={busy}
                         error={null}
                         submitLabel={t({ message: "Send the amended proposal", context: "consent between meetings: amend, send" })}

@@ -14,7 +14,7 @@ import { KIND_WORDS } from "./consentWords";
 
 const field = `${FIELD} mt-1 block min-h-11 w-full text-base`;
 
-export const EMPTY_WORDS: ProposalWords = { title: "", what: "", why: "", changes: "", clearYes: [] };
+export const EMPTY_WORDS: ProposalWords = { title: "", what: "", why: "", changes: "", clearYes: [], highPriority: false };
 
 export default function ProposalForm({
   initial = EMPTY_WORDS,
@@ -78,6 +78,17 @@ export default function ProposalForm({
           ))}
         </div>
       </fieldset>
+      <label className={`${TILE} flex min-h-11 items-start gap-3 text-sm text-foreground`}>
+        <input type="checkbox" checked={w.highPriority} onChange={() => setW((x) => ({ ...x, highPriority: !x.highPriority }))} className="mt-1 size-4" />
+        <span>
+          <span className="block font-semibold">
+            <Trans context="consent between meetings: the form, high priority">High priority</Trans>
+          </span>
+          <span className={`block ${HINT}`}>
+            <Trans context="consent between meetings: the form, high priority">Silence alone does not consent: it needs at least one person's yes as well.</Trans>
+          </span>
+        </span>
+      </label>
       <button type="submit" className={BTN_PRIMARY} disabled={busy || !w.title.trim() || !w.what.trim()}>
         {busy ? t({ message: "Sending…", context: "consent between meetings: the form, sending" }) : submitLabel}
       </button>

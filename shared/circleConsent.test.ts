@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CONSENT_COPY,
-  NEEDS_ONE_HUMAN_YES,
+  needsOneYes,
   closesAt,
   decidedWords,
   hubRecordDocument,
@@ -75,9 +75,17 @@ describe("the outcome of a round", () => {
   it("never closes a tagged proposal on silence", () => {
     expect(settle([ask("consent"), ask(null)], true, true, false)).toMatchObject({ outcome: "lapsed", lapseReason: "tagged", silenceCount: 0 });
   });
-  it("needs at least one person's yes", () => {
-    expect(NEEDS_ONE_HUMAN_YES).toBe(true);
-    expect(settle([ask(null), ask(null)], false, true, false)).toMatchObject({ outcome: "lapsed", lapseReason: "no_human_yes" });
+  it("consents on reached silence alone by default (the lead's option A)", () => {
+    expect(needsOneYes(false)).toBe(false);
+    expect(settle([ask(null), ask(null)], false, true, false)).toEqual({ outcome: "consented", yesCount: 0, silenceCount: 2, lapseReason: null });
+  });
+  it("needs at least one person's yes when the proposer marked it high priority (option B)", () => {
+    expect(needsOneYes(true)).toBe(true);
+    expect(settle([ask(null), ask(null)], false, true, false, true)).toMatchObject({ outcome: "lapsed", lapseReason: "no_human_yes", silenceCount: 0 });
+    expect(settle([ask("consent"), ask(null)], false, true, false, true)).toEqual({ outcome: "consented", yesCount: 1, silenceCount: 1, lapseReason: null });
+  });
+  it("never closes a tagged proposal on silence, high priority or not", () => {
+    for (const hp of [false, true]) expect(settle([ask("consent"), ask(null)], true, true, false, hp)).toMatchObject({ outcome: "lapsed", lapseReason: "tagged" });
   });
   it("tallies each answer once", () => {
     expect(tally([ask("consent"), ask("advise"), ask("object"), ask("call"), ask(null), ask(null, false)])).toEqual({
@@ -92,7 +100,10 @@ describe("what a member sends", () => {
     expect(parseProposal({ title: "T" })).toMatchObject({ ok: false, field: "what" });
     expect(parseProposal({ title: "T", what: "W" })).toMatchObject({ ok: false, field: "proposerRoleId" });
     expect(parseProposal({ title: "T", what: "W", proposerRoleId: "r", clearYes: ["bribes"] })).toMatchObject({ ok: false, field: "clearYes" });
-    expect(parseProposal({ title: " T ", what: "W", proposerRoleId: "r", clearYes: ["money", "money", "legal"] })).toMatchObject({ ok: true, title: "T", clearYes: ["money", "legal"], why: null });
+    expect(parseProposal({ title: " T ", what: "W", proposerRoleId: "r", clearYes: ["money", "money", "legal"] })).toMatchObject({ ok: true, title: "T", clearYes: ["money", "legal"], why: null, highPriority: false });
+    expect(parseProposal({ title: "T", what: "W", proposerRoleId: "r", highPriority: true })).toMatchObject({ ok: true, highPriority: true });
+    // Only a real true marks it: a string from a careless client does not.
+    expect(parseProposal({ title: "T", what: "W", proposerRoleId: "r", highPriority: "yes" })).toMatchObject({ ok: true, highPriority: false });
   });
   it("asks a reason of an objection and words of advice", () => {
     expect(parseAnswer({ answer: "yes" })).toMatchObject({ ok: false, field: "answer" });
@@ -134,6 +145,7 @@ describe("the Hub record", () => {
     why: null,
     changes: null,
     clearYesTags: ["money"],
+    highPriority: true,
     outcome: "consented",
     counts: { asked: 3, humanYes: 2, advised: 1, bySilence: 1, objected: 0, notReached: 0 },
     answersByRole: [],
@@ -155,5 +167,6 @@ describe("the Hub record", () => {
     expect(points).toContain("Counted by silence (reached, untagged): 1");
     expect(points).toContain("Needs a clear yes: Money");
     expect(points).toContain("binds nothing");
+    expect(points).toContain("High priority");
   });
 });

@@ -51,7 +51,7 @@ export const CONSENT_TOOLS: readonly ToolDef[] = [
     kind: "read",
     title: "Read a proposal sent for consent",
     description:
-      "One proposal sent for consent, by id from list_my_consent_asks: title, what, why, what changes, the kinds that need a clear yes (silence never counts for them), where it stands (said yes, by silence once settled, objections, calls waiting, people not reached), the person's own answer so far, and what everyone asked has said. Silence counts as consent only for a person the message reached, and it needs at least one person's yes.",
+      "One proposal sent for consent, by id from list_my_consent_asks: title, what, why, what changes, the kinds that need a clear yes (silence never counts for them), where it stands (said yes, by silence once settled, objections, calls waiting, people not reached), the person's own answer so far, and what everyone asked has said. Silence counts as consent only for a person the message reached; a proposal marked highPriority also needs at least one person's yes, and the kinds that need a clear yes never close on silence.",
     inputSchema: {
       type: "object",
       properties: { proposalId: { type: "string", description: "The proposal's id, from list_my_consent_asks." } },

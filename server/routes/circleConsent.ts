@@ -39,7 +39,7 @@ import * as store from "../repos/circleConsent";
 import { effectiveLifecycle } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import type { LapseContext } from "../lib/orgChart";
-import { CONSENT_COPY, DIGEST_DIAL, TRIAL_DIAL, WINDOW_HOURS_DIAL, windowHoursFrom, NEEDS_ONE_HUMAN_YES } from "../../shared/circleConsent";
+import { CONSENT_COPY, DIGEST_DIAL, TRIAL_DIAL, WINDOW_HOURS_DIAL, windowHoursFrom } from "../../shared/circleConsent";
 
 export const CONSENT_JOB = "circle-consent";
 export const CONSENT_EVERY_MS = 5 * 60 * 1000;
@@ -137,7 +137,7 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     const d = consentDeps();
     const list = await store.boardProposals(d.pool);
-    res.json({ trial: d.trial, needsOneYes: NEEDS_ONE_HUMAN_YES, proposals: await consent.cards(d, list, who.id) });
+    res.json({ trial: d.trial, proposals: await consent.cards(d, list, who.id) });
   });
 
   app.get("/api/consent/mine", async (req, res) => {
@@ -157,7 +157,6 @@ export function register(app: Express, deps: Deps): void {
     res.json({
       trial: d.trial,
       windowHours: d.windowHours,
-      needsOneYes: NEEDS_ONE_HUMAN_YES,
       circle: anchor,
       askedCount: asked.length,
       seats: seats.map((s) => ({ roleId: s.roleId, roleName: s.roleName })),
@@ -189,7 +188,7 @@ export function register(app: Express, deps: Deps): void {
     const d = consentDeps();
     const p = await store.readProposal(d.pool, String(req.params.id ?? ""));
     if (!p) return res.status(404).json({ error: "not_found", message: CONSENT_COPY.notFound });
-    res.json({ needsOneYes: NEEDS_ONE_HUMAN_YES, proposal: await consent.proposalView(d, p, who.id, who.admin, await names()) });
+    res.json({ proposal: await consent.proposalView(d, p, who.id, who.admin, await names()) });
   });
 
   app.post("/api/consent/:id/answer", async (req, res) => {

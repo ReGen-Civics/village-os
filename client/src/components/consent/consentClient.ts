@@ -28,14 +28,12 @@ const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST"
 
 export interface Board {
   trial: boolean;
-  needsOneYes: boolean;
   proposals: ProposalCard[];
 }
 
 export interface Start {
   trial: boolean;
   windowHours: number;
-  needsOneYes: boolean;
   circle: { circleId: string; name: string } | null;
   askedCount: number;
   seats: Array<{ roleId: string; roleName: string }>;
@@ -47,12 +45,14 @@ export interface ProposalWords {
   why: string;
   changes: string;
   clearYes: ClearYesKind[];
+  /** At least one person's yes is needed, as well as reached silence (the lead, 30 Nov 2026). */
+  highPriority: boolean;
 }
 
 export const fetchBoard = () => call<Board>("/api/consent");
 export const fetchMine = () => call<{ trial: boolean; asks: ProposalCard[] }>("/api/consent/mine");
 export const fetchStart = () => call<Start>("/api/consent/start");
-export const fetchProposal = (id: string) => call<{ needsOneYes: boolean; proposal: ProposalView }>(`/api/consent/${encodeURIComponent(id)}`);
+export const fetchProposal = (id: string) => call<{ proposal: ProposalView }>(`/api/consent/${encodeURIComponent(id)}`);
 export const sendProposal = (w: ProposalWords & { proposerRoleId: string }) => post<{ id: string; asked: number }>("/api/consent", w);
 export const answerProposal = (id: string, answer: ConsentAnswer, comment: string) => post<{ answer: ConsentAnswer }>(`/api/consent/${encodeURIComponent(id)}/answer`, { answer, comment });
 export const commentOn = (id: string, body: string) => post<null>(`/api/consent/${encodeURIComponent(id)}/comment`, { body });
