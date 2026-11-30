@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 310 open and 81 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 310 open and 82 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 365 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-391 dials in 41 categories. 193 carry a minimum and a maximum. By type: 154 integer, 21 decimal, 19 percentage, 57 boolean, 41 choice, 86 text, 13 longtext.
+392 dials in 41 categories. 193 carry a minimum and a maximum. By type: 154 integer, 21 decimal, 19 percentage, 58 boolean, 41 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 364 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 11 | 1 | 10 |
+| Platform | 12 | 1 | 11 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -433,6 +433,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
 | The guide's dock in Admin | `platform.admin_guide_dock` | Platform | choice | `auto` | the founder or an admin |
 | The garden in Admin | `platform.admin_garden` | Platform | boolean | `true` | the founder or an admin |
+| The guide prepares money settings | `platform.admin_guide_money` | Platform | boolean | `true` | the founder or an admin |
 | Addresses that hear about crashes | `ops.crash_alert_recipients` | Platform | text | blank | the whole village |
 | Visitors who must hit a crash before it emails | `ops.crash_spread_visitors` | Platform | integer | `3` | the founder or an admin |
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
@@ -5858,7 +5859,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-11 dials. 1 for the whole village, 10 for the founder or an admin.
+12 dials. 1 for the whole village, 11 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -5945,6 +5946,20 @@ Draws Admin as the garden: the grounds are home, and every admin page opens insi
 | Fact | Value |
 | --- | --- |
 | Key | `platform.admin_garden` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The guide prepares money settings
+
+On unless your village turns it off. On, and with the guide's dock on, the guide can prepare a change to a village-wide money setting, and nothing changes until a person saves it. A setting that names where value goes or who holds it is set by a person alone, and so are pay, payments and anything about one person. Off, the guide still says what it would do about money, and prepares no money setting. This does nothing while the guide's dock is off.
+
+| Fact | Value |
+| --- | --- |
+| Key | `platform.admin_guide_money` |
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |

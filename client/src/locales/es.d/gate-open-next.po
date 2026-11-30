@@ -1,7 +1,0 @@
-# Spanish for "Open the next" on the Gate board (30 Nov 2026). Folded into es.po by main.
-
-# needs-native-review: the Gate board's open-the-next door, 30 Nov 2026
-#: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, open the oldest proposal waiting on this reader"
-msgid "Open the next: {0}'s proposal, waiting longest on you"
-msgstr "Abrir la siguiente: la propuesta de {0}, la que más tiempo te espera"
