@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 314 open and 82 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 315 open and 82 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 369 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 370 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-396 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 86 text, 13 longtext.
+397 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 87 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 369 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 50 | 38 | 12 |
+| The village's people | 51 | 39 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -323,6 +323,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Portal entrance: keep the pages visitors opened for | `entrance.views_keep_days` | The village's people | integer | `365` | the founder or an admin |
 | Ask the circle to consent after the conversations | `org.consent_after_interviews` | The village's people | boolean | `false` | the whole village |
 | The role that sends first replies to applicants | `org.onboarding_role` | The village's people | text | blank | the whole village |
+| The role that decides applicants beside the welcoming role | `org.community_role` | The village's people | text | blank | the whole village |
 | The role that follows up with an applicant's references | `org.reference_followup_role` | The village's people | text | blank | the whole village |
 | The role that makes the final call on an applicant | `org.final_call_role` | The village's people | text | blank | the whole village |
 | Short role names on an applicant's booking buttons | `org.role_short_labels` | The village's people | text | blank | the whole village |
@@ -4115,7 +4116,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-50 dials. 38 for the whole village, 12 for the founder or an admin.
+51 dials. 39 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4306,6 +4307,20 @@ The role whose holders are reminded to send each applicant a first reply within 
 | Fact | Value |
 | --- | --- |
 | Key | `org.onboarding_role` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The role that decides applicants beside the welcoming role
+
+The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.community_role` |
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |

@@ -112,6 +112,7 @@ export const SUGGESTION_ROUTE: Record<Capability, SuggestionRoute> = {
   "operator.secrets": "holders",
   "operator.recover": "holders",
   "qa.live_view": "holders",
+  "applicants.read": "holders",
 };
 
 export interface RouteInput {

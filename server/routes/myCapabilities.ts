@@ -117,7 +117,7 @@ export function gardenFor(role: unknown, ctx: CapabilityCtx, plain: boolean, on:
   // A place that names who it opens to (shared/gardenOpensTo.ts) opens to them, its door its own view inside /admin.
   const opened = new Set<AdminPlace>();
   for (const [place, o] of Object.entries(PLACE_OPENS_TO) as [AdminPlace, NonNullable<(typeof PLACE_OPENS_TO)[AdminPlace]>][]) {
-    if ((o.role === "onboarding" && who.welcoming) || o.powers.some((p) => held.has(p))) {
+    if (o.everyone || (o.role === "onboarding" && who.welcoming) || o.powers.some((p) => held.has(p))) {
       doors[place] = o.door;
       opened.add(place);
     }

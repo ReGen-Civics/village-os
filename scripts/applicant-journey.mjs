@@ -308,6 +308,22 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const withdrawLetter = await waitForLetter(mail, who.email, (l) => /withdr|retir/i.test(`${l.subject}`), 4000);
           // One receipt (the lead, 30 Nov 2026).
           record(p.label, "withdraw letter", withdrawLetter ? "passed" : "failed", withdrawLetter ? `"${withdrawLetter.subject}"` : `no letter says the withdrawal was received (${lettersBefore} letter(s) to the address in all)`);
+          // Erasing their details (the lead, 30 Nov 2026): asked once, and then the link reads as closed and cleared.
+          const erase = sp.locator("[data-erase-open]").first();
+          if (!(await erase.count())) record(p.label, "erase", "failed", "the status page offers no way to erase the details");
+          else {
+            await erase.click();
+            await sp.locator("[data-erase-yes]").first().click();
+            const cleared = await sp.locator("[data-closed-link]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
+            const now = await whatIsDrawn(sp);
+            // Then the link opens nothing of theirs: the review keeps no link hash once cleared (clearReviewOf), so the
+            // letter's link reads as one that matches nothing, and a signed link as closed. Either way, no step and no act.
+            await sp.reload({ waitUntil: "load" });
+            await sp.waitForTimeout(1500);
+            const left = await sp.locator("[data-application-step], [data-withdraw-open], [data-erase-open]").count();
+            const after = await whatIsDrawn(sp);
+            record(p.label, "erase", cleared && left === 0 ? "passed" : "failed", `at once: ${now.text.slice(0, 120)}; after a reload: ${after.text.slice(0, 120)}${left ? ` (still drawn: ${left} of their steps or acts)` : ""}`);
+          }
         } finally {
           await fresh2.close().catch(() => {});
         }

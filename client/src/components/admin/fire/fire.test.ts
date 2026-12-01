@@ -114,7 +114,8 @@ describe("the Fire's list against the plaques", () => {
     expect(l.blocked.length).toBe(1);
     expect(l.needs.length).toBe(0);
     expect(l.next).toBeNull();
-    expect(l.lit).toEqual(["hall"]);
+    // An org chart draft is decided at the Fire since 6B's Q12.
+    expect(l.lit).toEqual([LANTERN_OF.structure]);
     expect(l.needsResult.lantern.fire).toBe("lit");
     expect(l.agrees).toBe(true);
   });

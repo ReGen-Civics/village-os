@@ -1180,10 +1180,20 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
         expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false })).status).toBe(403);
         expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" })).status).toBe(403);
-        // And the holder's own account through the connector is refused too.
+        // The holder's own agent through the connector READS the list, as far as she may (the lead, 30 Nov 2026: "yes"
+        // to "every person's own agent reads what that person may read"), with no recording; it changes nothing.
         state.viewer = WELCOMER;
         const viaConnector = await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } }); // module-review-ok: a test calling its own local server, never an outside host
-        expect(viaConnector.status).toBe(403);
+        expect(viaConnector.status).toBe(200);
+        const read = (await viaConnector.json()) as any;
+        expect(Array.isArray(read.proposals)).toBe(true);
+        for (const p of read.proposals) expect(p.voice ?? null).toBeNull();
+        const linkViaConnector = await fetch(`${base}/api/admin/open-proposals/links`, { method: "POST", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ label: "x" }) }); // module-review-ok: a test calling its own local server, never an outside host
+        expect(linkViaConnector.status).toBe(403);
+        // CONTROL: a member without the role reads nothing through the connector either.
+        state.viewer = MEMBER;
+        expect((await fetch(`${base}/api/admin/open-proposals`, { headers: { "x-village-connector": "1" } })).status).not.toBe(200); // module-review-ok: a test calling its own local server, never an outside host
+        state.viewer = WELCOMER;
         const setViaConnector = await fetch(`${base}/api/admin/open-proposals/settings`, { method: "PUT", headers: { "x-village-connector": "1", "content-type": "application/json" }, body: JSON.stringify({ publicLink: false }) }); // module-review-ok: a test calling its own local server, never an outside host
         expect(setViaConnector.status).toBe(403);
       } finally {

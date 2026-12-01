@@ -261,6 +261,10 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "The role that sends first replies to applicants", context: "game variable org.onboarding_role, label" }),
     description: msg({ message: "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.", context: "game variable org.onboarding_role, description" }),
   },
+  "org.community_role": {
+    label: msg({ message: "The role that decides applicants beside the welcoming role", context: "game variable org.community_role, label" }),
+    description: msg({ message: "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.", context: "game variable org.community_role, description" }),
+  },
   "org.reference_followup_role": {
     label: msg({ message: "The role that follows up with an applicant's references", context: "game variable org.reference_followup_role, label" }),
     description: msg({ message: "When a shortlisted applicant sends their references, each one is given to this role first: its holders read how to reach the reference and write their follow-up notes. The team can then give any reference to another role or member, whoever is most aligned with that person. Usually the role that holds human relations and operations. Paste the role id from the org chart. Leave it empty and each reference waits for the team to pick who follows up.", context: "game variable org.reference_followup_role, description" }),

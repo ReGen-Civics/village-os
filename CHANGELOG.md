@@ -42,6 +42,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.38 (2026-12-01)
+
+### What changed for your village
+
+- **Open votes reach the people who can vote.** Governance's "waiting for your voice" listed no open vote at all, because it looked for a ballot status ballots never carry. It now lists them under "Voting now".
+- **The Fire is one list, for every member.** Each person sees only what is theirs to act on, which may be nothing. Vitals: "Waiting on you", "Due in the next 48 hours", "Waiting on others" and "Decided this week", each a door. Rooms show only to someone who can act in them. Under the all clear, "Want more to do here? Ask for a power or a role" opens the village's guide with the ask already typed: the guide names the powers or roles that fit and links where to ask. It never grants anything.
+- **Approval cards say what changes, in plain words,** one sentence per change, with nothing that does not change. When the live words moved since a change was filed, the card says so and offers "file again on today's words": a new waiting proposal with the same edits, applied only when a person approves it.
+- **Pay at the top of a role card:** "Up to $X a month", with the cash and token amounts, from the card's own pay ceiling and only to readers the card's pay setting allows. A card with no ceiling shows no amount.
+- **Every proposal waits at the Gate,** a member's as much as anyone's. A person's own agent reads and hears what that person may: the voice on an application, its dictations, and a conversation's recording. Agent accounts and connector writes stay refused at the applicant door.
+- **"Erase my details"** on the applicant's own page: the same erasure steps a member's erasure runs.
+- **"Make a proposal"** in place of "apply" across the members' pages.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.37 is safe.
+
+---
+
 ## 1.4.37 (2026-12-01)
 
 ### What changed for your village
