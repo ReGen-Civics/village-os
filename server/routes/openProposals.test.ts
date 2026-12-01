@@ -32,6 +32,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { OPEN_GLOBAL_HOURLY, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX, roleTermsOf } from "../../shared/openProposals";
 import { GOAL_LIMITS } from "../../shared/proposalGoals";
+import { LETTERS_TICK_DEFAULT } from "../../shared/proposalLettersYes";
+import { upsertContact } from "../repos/commsContacts";
+import { upsertPermission } from "../repos/commsPermissions";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
@@ -437,6 +440,69 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       state.clock = new Date(Date.now() + 49 * 60 * 60_000);
       expect((await call("POST", "/api/open-proposals/confirm", { token: late.token })).status).toBe(410);
       expect((await readOpenProposal(pool, late.id))?.status).toBe("unconfirmed");
+    });
+
+    describe("the letters tick (the lead, 1 Dec 2026)", () => {
+      /** The address's answer to letters, or null when it has none. */
+      const lettersAnswer = async (email: string) => {
+        const rows = await q(
+          "SELECT p.state, p.basis, p.source, p.evidence FROM comms_permissions p JOIN comms_contacts c ON c.id = p.contact_id WHERE c.email_key = ? AND p.kind = 'letters'",
+          [email],
+        );
+        if (!rows[0]) return null;
+        const ev = rows[0].evidence;
+        return { state: rows[0].state, basis: rows[0].basis, source: rows[0].source, evidence: typeof ev === "string" ? JSON.parse(ev) : ev };
+      };
+      const setTickWords = async (value: string | null) => {
+        if (value === null) await q("DELETE FROM game_variables WHERE config_key = 'proposals.letters_tick'");
+        else await q("INSERT INTO game_variables (config_key, value) VALUES ('proposals.letters_tick', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [value]);
+        await loadVariables(pool);
+      };
+
+      it("an unticked box records nothing, before or after the address is confirmed", async () => {
+        const { id, token } = await send({ email: "unticked@example.test" });
+        expect((await readOpenProposal(pool, id))?.body.lettersYes).toBeUndefined();
+        expect((await call("POST", "/api/open-proposals/confirm", { token })).status).toBe(200);
+        expect(await lettersAnswer("unticked@example.test")).toBeNull();
+        // Anything but an exact true is no tick.
+        const loose = await send({ email: "loose@example.test", lettersYes: "true" });
+        await call("POST", "/api/open-proposals/confirm", { token: loose.token });
+        expect(await lettersAnswer("loose@example.test")).toBeNull();
+      });
+
+      it("a ticked box is kept with its words, and becomes a yes to letters only once the address is confirmed", async () => {
+        const form = (await call("GET", "/api/open-proposals/form")).body;
+        expect(form.lettersTick).toBe(LETTERS_TICK_DEFAULT);
+        const { id, token } = await send({ email: "ticked@example.test", lettersYes: true, locale: "es" });
+        expect((await readOpenProposal(pool, id))?.body.lettersYes).toEqual({ words: LETTERS_TICK_DEFAULT, locale: "es", at: expect.any(String) });
+        // Not before the confirmation: nobody signs somebody else's address up by typing it.
+        expect(await lettersAnswer("ticked@example.test")).toBeNull();
+        expect((await call("POST", "/api/open-proposals/confirm", { token })).status).toBe(200);
+        expect(await lettersAnswer("ticked@example.test")).toEqual({
+          state: "yes",
+          basis: "asked",
+          source: "role_proposal",
+          evidence: { words: LETTERS_TICK_DEFAULT, locale: "es", proposalId: id, tickedAt: expect.any(String), confirmedAt: expect.any(String) },
+        });
+      });
+
+      it("never overwrites an answer already on file, and a village's own words are the ones kept", async () => {
+        await upsertContact(pool, { id: "ct_stopped", emailKey: "stopped@example.test", email: "stopped@example.test", name: null, userId: null, source: "test", timezone: null });
+        await upsertPermission(pool, { contactId: "ct_stopped", kind: "letters", state: "no", basis: "asked", source: "unsubscribe", evidence: null });
+        const stopped = await send({ email: "stopped@example.test", lettersYes: true });
+        await call("POST", "/api/open-proposals/confirm", { token: stopped.token });
+        expect(await lettersAnswer("stopped@example.test")).toMatchObject({ state: "no", source: "unsubscribe" });
+
+        await setTickWords("Yes, write to me about the springs.");
+        try {
+          expect((await call("GET", "/api/open-proposals/form")).body.lettersTick).toBe("Yes, write to me about the springs.");
+          const own = await send({ email: "own@example.test", lettersYes: true });
+          await call("POST", "/api/open-proposals/confirm", { token: own.token });
+          expect((await lettersAnswer("own@example.test"))?.evidence.words).toBe("Yes, write to me about the springs.");
+        } finally {
+          await setTickWords(null);
+        }
+      });
     });
 
     it("a confirmation that did not go KEEPS the application, marked, and says so honestly (Rye, 14 Nov 2026)", async () => {
