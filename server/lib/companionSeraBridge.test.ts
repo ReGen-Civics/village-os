@@ -153,6 +153,21 @@ describe("the poll", () => {
   });
 });
 
+describe("placing by the Hub card's External Ref", () => {
+  it("lands a record whose page id no one linked when its scope_external_ref is one of our role ids", async () => {
+    state.links = {};
+    const r = rec({ scope_ref: "99999999-aaaa-bbbb-cccc-dddddddddddd", scope_external_ref: "village-role" });
+    await poll(linkOf([r]));
+    expect(state.items.map((i) => i.companionId)).toEqual(["c-sera"]);
+  });
+
+  it("still holds a record whose External Ref is not one of ours", async () => {
+    state.links = {};
+    await poll(linkOf([rec({ scope_ref: "99999999-aaaa-bbbb-cccc-dddddddddddd", scope_external_ref: "someone-elses-role" })]));
+    expect(state.items).toHaveLength(0);
+  });
+});
+
 describe("the outcome return", () => {
   const decided = (over: any = {}) => ({ id: "i1", origin: "sera", externalRef: "rec-1", status: "declined", answer: null, editedFields: null, outcomeRef: null, ...over });
 
@@ -205,9 +220,15 @@ describe("the chat", () => {
     expect(seen[0]).toMatchObject({ scope: "Role", scope_ref: ROLE_PAGE });
   });
 
-  it("answers null, so the village guide answers, when the service is silent, the role is not tied, or the companion is not a saberra role companion", async () => {
+  it("names a role with no page id on record by our own id, for the service to place by the Hub card's External Ref", async () => {
+    const seen: any[] = [];
+    const link = { ...linkOf([]), chat: async (req: any) => { seen.push(req); return null; } };
+    expect(await chatViaSera({} as any, link, { ...role, scopeId: "untied" }, "hi", [])).toBeNull();
+    expect(seen[0]).toMatchObject({ scope: "Role", scope_ref: "untied" });
+  });
+
+  it("answers null, so the village guide answers, when the service is silent, or the companion is not a saberra role companion", async () => {
     expect(await chatViaSera({} as any, talk(null), role, "hi", [])).toBeNull();
-    expect(await chatViaSera({} as any, talk("x"), { ...role, scopeId: "untied" }, "hi", [])).toBeNull();
     expect(await chatViaSera({} as any, talk("x"), { ...role, provider: "village" }, "hi", [])).toBeNull();
     expect(await chatViaSera({} as any, talk("x"), { ...role, scope: "personal" as any }, "hi", [])).toBeNull();
     expect(await chatViaSera({} as any, { ...talk("x"), connected: false }, role, "hi", [])).toBeNull();

@@ -111,14 +111,22 @@ export async function runCompanionPoll(deps: PollDeps): Promise<PollReport> {
       continue;
     }
 
-    const mapped = recordToLandInput(rec, roleOf);
+    // Placed by a link a person made or a proposal's id first; failing that, by the Hub card's
+    // External Ref when it is one of our role ids (the outside service sends it beside the page id).
+    const placeFor = (pageId: string) => {
+      const viaLink = roleOf(pageId);
+      if (viaLink) return viaLink;
+      const ext = pageId === rec.scope_ref ? rec.scope_external_ref : pageId === rec.to_role_ref ? rec.to_role_external_ref : null;
+      return ext && ours.has(ext) ? ext : null;
+    };
+    const mapped = recordToLandInput(rec, placeFor);
     if (!mapped.ok) {
       // A record naming a role the village cannot place yet may be placed after a person ties it.
       if (/does not know/.test(mapped.error)) hold();
       else report.refused += 1;
       continue;
     }
-    const role = rec.scope === "Role" ? roleOf(String(rec.scope_ref ?? "")) : null;
+    const role = rec.scope === "Role" ? placeFor(String(rec.scope_ref ?? "")) : null;
     if (!role) {
       hold();
       continue;
@@ -183,7 +191,9 @@ export async function chatViaSera(
   history: { speaker: "member" | "companion"; text: string }[],
 ): Promise<string | null> {
   if (!link.connected || companion.scope !== "role" || companion.provider !== "saberra") return null;
-  const ref = await seraRoleIdFor(pool, companion.scopeId).catch(() => null);
+  // A role with no page id on record is named by our own id: the outside service resolves it
+  // through the Hub card's External Ref, and answers null when no card carries it.
+  const ref = (await seraRoleIdFor(pool, companion.scopeId).catch(() => null)) ?? companion.scopeId;
   if (!ref) return null;
   const reply = await link.chat({ scope: "Role", scope_ref: ref, message, history });
   return reply ? reply.reply_text.trim().slice(0, 2000) || null : null;

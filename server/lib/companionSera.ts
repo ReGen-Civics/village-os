@@ -61,6 +61,9 @@ export interface SeraCompanionItemRecord {
   source_occurred_at?: string | null;
   confidence?: string | null;
   sera_task_id?: string | null;
+  /** The Hub card's External Ref for `scope_ref` / `to_role_ref`: this village's own role id, when set there. */
+  scope_external_ref?: string | null;
+  to_role_external_ref?: string | null;
 }
 
 export type SeraOutcome = "answered" | "confirmed" | "edited_then_confirmed" | "declined" | "expired";
