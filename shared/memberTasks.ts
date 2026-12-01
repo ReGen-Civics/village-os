@@ -32,7 +32,7 @@ export type Horizon = (typeof HORIZONS)[number];
 export const STATUSES = ["open", "done", "removed"] as const;
 export type TaskStatus = (typeof STATUSES)[number];
 
-export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect"] as const;
+export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect", "consent"] as const;
 export type TaskSource = (typeof SOURCES)[number];
 
 /** Why a task is on the list, in codes the UI turns into words ("Why this is here"). */

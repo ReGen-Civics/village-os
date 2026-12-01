@@ -9,7 +9,7 @@ import { roleApplicationsSentence } from "./roleApplicationsWaiting";
 export default function RoleApplicationsList({ rows, heading }: { rows: RoleApplicationRow[]; heading?: string }) {
   const { t } = useLingui();
   if (rows.length === 0) return null;
-  const title = heading ?? t({ message: "Role applications", context: "admin role applications waiting" });
+  const title = heading ?? t({ message: "Role proposals", context: "admin role applications waiting" });
   return (
     <section aria-label={title} className="rounded-xl border border-border bg-card p-4 text-card-foreground" data-role-applications-waiting={rows.length}>
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
@@ -26,7 +26,7 @@ export default function RoleApplicationsList({ rows, heading }: { rows: RoleAppl
               <span className="text-sm text-foreground">{row.role}</span>
               <span className="text-sm text-muted-foreground">{row.when} · {row.status}</span>
               <span className="text-sm font-medium text-teal-deep underline underline-offset-2">
-                {t({ message: "Open the role application", context: "admin role applications waiting" })}
+                {t({ message: "Open the role proposal", context: "admin role applications waiting" })}
               </span>
             </a>
           </li>

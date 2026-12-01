@@ -20,7 +20,7 @@ export interface DeskApplication {
   id: string;
   stage?: { key: TrackStage; label?: string; who: string; next: string } | null;
   name: string | null;
-  roles?: Array<{ roleId: string; name: string | null }> | null;
+  roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
   confirmedAt: string | null;
 }
@@ -102,6 +102,8 @@ export interface Chip {
   yours: boolean;
   /** "Start a conversation": a person proposing a talk rather than a role (GATE.md D3). */
   conversation: boolean;
+  /** A pitch for a future venture: it stands in the board's Ventures tab, not Roles. */
+  venture?: true;
 }
 
 /**
@@ -255,6 +257,8 @@ export function comingInOf(
       next: p.stage?.next ?? "",
       yours: yours.has(p.id),
       conversation: p.kind === "conversation",
+      // A pitch for a future venture (any role it names is one): the board's Ventures tab (the lead, 30 Nov 2026).
+      ...((p.roles ?? []).some((r) => r?.futureVenture === true) ? { venture: true as const } : {}),
     };
   };
 

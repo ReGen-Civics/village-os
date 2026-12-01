@@ -6,6 +6,11 @@
  *   GET    /api/admin/gate-cards/:ref/comments            the card's comments
  *   POST   /api/admin/gate-cards/:ref/comments            { body }
  *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
+ *   GET    /api/admin/gate-cards/inbound                  the forms on the Questions, Joining and Investors tabs
+ *
+ * A FORM'S CARD (the lead, 30 Nov 2026; shared/gateInbound.ts) is `sub-<id>` and has the same tools: votes, comments
+ * and the story. Questions and Joining are read by the board's own readers; Investors by admins and founders only, so
+ * an investor's card, its votes and its comments are nobody else's. A form is never voted on by the person who sent it.
  *
  * WHO: the board's own reader rule, the desk's (`GET /api/admin/open-proposals`): a person holding the onboarding role
  * now, or anyone `intake.moderate` lets read the desk. "Anyone who can see those cards can give an up or down vote".
@@ -28,6 +33,10 @@ import { timelineFor } from "../lib/applicantTimeline";
 import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 import { stageFactsOf } from "../repos/applicationReview";
 import { stageAt } from "../../shared/applicationStageTiming";
+import { adminsOnly, formIdOf, formRefOf, inboundTabOf, INBOUND_TABS, INBOUND_TYPES, nextInboundStep, onBoard, type InboundCard, type InboundTab } from "../../shared/gateInbound";
+import { listInbound, readInbound, type InboundRow } from "../repos/gateInbound";
+import { submissionStatusNotice } from "../lib/submissionNotices";
+import { voiceViewerOf } from "../lib/voiceForViewer";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -57,7 +66,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
   const now = () => (deps.now ? deps.now() : new Date());
 
   /** The person who may see the cards, by the desk's rule, or null after answering. */
-  async function reader(req: Request, res: Response): Promise<{ id: string; name: string; welcomer: boolean } | null> {
+  async function reader(req: Request, res: Response): Promise<{ id: string; name: string; welcomer: boolean; admin: boolean } | null> {
     const me = await deps.authedUser(req);
     if (me?.id == null) {
       res.status(401).json({ error: "auth_required" });
@@ -65,7 +74,25 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const welcomer = await welcomesPeople(req, deps.getPool(), me);
     if (!welcomer && !(await deps.guardCapability(req, res, "intake.moderate", notTheTeam(true)))) return null;
-    return { id: String(me.id), name: String(me.name ?? ""), welcomer };
+    // An admin or a founder, a person (never an agent): the only readers of the Investors tab.
+    const admin = (await voiceViewerOf(req, deps.getPool(), me)).admin;
+    return { id: String(me.id), name: String(me.name ?? ""), welcomer, admin };
+  }
+
+  /** A form card's row, when the ref names a form a tab holds, or null. */
+  async function formOf(ref: string): Promise<(InboundRow & { tab: InboundTab }) | null> {
+    const id = formIdOf(ref);
+    if (!id) return null;
+    const row = await readInbound(deps.getPool(), id);
+    const tab = row ? inboundTabOf(row.type) : null;
+    return row && tab ? { ...row, tab } : null;
+  }
+
+  /** Whether this reader may see this card: any application card; a form card only in a tab they read. */
+  async function sees(who: { admin: boolean }, ref: string): Promise<boolean> {
+    if (kindOfRef(ref)) return true;
+    const form = await formOf(ref);
+    return !!form && (!adminsOnly(form.tab) || who.admin);
   }
 
   /** The application this ref names, if it exists. */
@@ -85,11 +112,12 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
       return null;
     }
     const ref = String(req.params.ref ?? "");
-    if (!kindOfRef(ref) || !(await exists(ref))) {
+    const form = await formOf(ref);
+    if (form ? adminsOnly(form.tab) && !who.admin : !kindOfRef(ref) || !(await exists(ref))) {
       res.status(404).json(NOT_HERE);
       return null;
     }
-    if (await deps.isApplicant(ref, who.id)) {
+    if (form ? form.userId === who.id : await deps.isApplicant(ref, who.id)) {
       res.status(403).json({ error: "own", message: GATE_CARD_WORDS.own });
       return null;
     }
@@ -105,7 +133,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const [tallies, mine, comments, steps, flagged] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
     const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
     const cards: Record<string, CardVotes> = {};
+    // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
+    const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
     for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
+      if (hidden.has(ref)) continue;
       const t = tallies.get(ref);
       cards[ref] = { rank: ranks.get(ref) ?? 0, mine: voteChoice(mine.get(ref)), comments: comments.get(ref) ?? 0, ...(totals && t ? { up: t.up, down: t.down } : {}) };
     }
@@ -118,6 +149,43 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     }
     const body: GateCardsRead = { totals, cards, lastStep, calendarFlags };
     res.set("Cache-Control", "private, no-store").json(body);
+  });
+
+  /*
+   * THE INBOUND TABS (the lead, 30 Nov 2026): every form still on the board, by tab, for this reader. Questions and
+   * Joining for the board's readers; Investors only for an admin or a founder, and left out for anyone else. Contact
+   * details stay on the form's own page: a card carries a name, the kind, when it arrived and its step.
+   */
+  app.get(`${BASE}/inbound`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    const pool = deps.getPool();
+    const tabs: Partial<Record<InboundTab, InboundCard[]>> = {};
+    for (const tab of INBOUND_TABS) {
+      if (adminsOnly(tab) && !who.admin) continue;
+      tabs[tab] = (await listInbound(pool, INBOUND_TYPES[tab])).filter((r) => onBoard(r.status)).map((r) => {
+        const next = nextInboundStep(r.type, r.status);
+        const named = typeof r.data.name === "string" && r.data.name.trim() ? r.data.name.trim() : r.userName;
+        return {
+          ref: formRefOf(r.id),
+          id: r.id,
+          type: r.type,
+          name: named ?? null,
+          arrived: r.submittedAt ? r.submittedAt.toISOString() : null,
+          status: r.status as InboundCard["status"],
+          member: !!r.userId,
+          next,
+          toldOnNext: !!r.userId && !!next && !!submissionStatusNotice(r.type, next, r.data),
+        };
+      });
+    }
+    // Whether this reader may move a form (the pipeline's own route asks `intake.moderate`). A holder of the
+    // onboarding role reads these tabs without it, so the board offers them no move it would refuse. Asked of the
+    // one gate with a refusal nobody sees: this read answers 200 either way.
+    const quiet = { status: () => quiet, json: () => quiet } as unknown as Response;
+    const mayMove = await deps.guardCapability(req, quiet, "intake.moderate");
+    // Whether the form's own page (the forms desk, an admin's today) opens for this reader: an admin or a founder.
+    res.set("Cache-Control", "private, no-store").json({ tabs, mayMove, mayOpen: who.admin });
   });
 
   app.post(`${BASE}/:ref/vote`, async (req, res) => {
@@ -141,7 +209,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const who = await reader(req, res);
     if (!who) return;
     const ref = String(req.params.ref ?? "");
-    if (!kindOfRef(ref)) return res.status(404).json(NOT_HERE);
+    if (!(await sees(who, ref))) return res.status(404).json(NOT_HERE);
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const timeline = await timelineFor({ getPool: deps.getPool, nameOf: deps.nameOf }, ref, { withVotes: seesVoteTotals(onTeam) });
     if (!timeline) return res.status(404).json(NOT_HERE);
@@ -152,7 +220,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const who = await reader(req, res);
     if (!who) return;
     const ref = String(req.params.ref ?? "");
-    if (!kindOfRef(ref)) return res.status(404).json(NOT_HERE);
+    if (!(await sees(who, ref))) return res.status(404).json(NOT_HERE);
     const pool = deps.getPool();
     const stored = await repo.commentsOf(pool, ref);
     const first = new Map<string, string>();

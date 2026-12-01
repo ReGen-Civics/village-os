@@ -153,6 +153,7 @@ import {
   termsOffersOf,
 } from "../repos/seatApplications";
 import { parseAboutYou } from "../../shared/proposalAbout";
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { readTexts } from "../repos/alignments";
 import { asksFor, proposalsForApplications, setDecidedWords, type StoredAsk, type StoredProposal } from "../repos/roleProposals";
 import { changesRoles } from "../../shared/roleProposals";
@@ -487,6 +488,9 @@ export function register(app: Express, deps: Deps): void {
       note: a.note,
       // The goals the member listed, or the older words as one goal; `deliverables` is what is left beside them (joining lane PR 1).
       // About you (joining lane PR 2): references and the check are for the people who decide it. The candidate sees a count of their own, nobody else sees anything.
+      // The three questions (shared/proposalPlace.ts), to the same readers as About you: null is "not asked". Shown,
+      // never used to order, filter or hide anyone (the lead, 30 Nov 2026).
+      ...(viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId)) ? placeAnswersOf(a.answers?.about) : {}),
       aboutYou:
         viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId))
           ? { references: a.answers?.references ?? [], about: a.answers?.about ?? {}, backgroundCheck: a.answers?.backgroundCheck ?? null }

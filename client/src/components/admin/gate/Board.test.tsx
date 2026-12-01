@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
-import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage } from "./boardModel";
+import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
 
@@ -68,10 +68,240 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Every card the ranked view shows, once each, in page order (a proposal for two roles stands in two sections). */
+const shownRefs = (container: HTMLElement) => Array.from(new Set(Array.from(container.querySelectorAll("[data-gate-ranked] [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"))));
+/** The names in one role's section of the Roles tab's Ranked, in its order ("" for the proposals naming no role). */
+const sectionNames = (container: HTMLElement, role: string) => Array.from(container.querySelectorAll(`[data-gate-role-section="${role}"] .gate-card-name`)).map((n) => n.textContent);
+
 /** The kanban is one press away from the ranked view (6C2). */
 const kanban = (container: HTMLElement) => fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
 
 const model = () => comingInOf(DESK.proposals as DeskApplication[], new Set(["op-p3"]), MEMBERS.applications as DeskMember[]);
+
+describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 2026)", () => {
+  it("opens on the Roles tab with its count, on Ranked, with no filter on", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const tab = container.querySelector('[data-gate-tab="roles"]') as HTMLElement;
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(tab.querySelector("[data-gate-tab-count]")?.textContent).toBe("6");
+    expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("[data-gate-ranked]")).toBeTruthy();
+    expect(container.querySelector("[data-gate-filters-shown], [data-gate-waiting-shown]")).toBeNull();
+  });
+
+  it("the Roles tab's Ranked is a section per role, with how many are proposing and how many wait on you, each in vote order", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p5": { rank: 3, mine: "none", comments: 0 }, "op-p2": { rank: 1, mine: "none", comments: 0 } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    // Two views and no more (the coordinator, 30 Nov 2026): Ranked and Kanban.
+    expect(Array.from(container.querySelectorAll("[data-gate-board-view]")).map((b) => b.getAttribute("data-gate-board-view"))).toEqual(["ranked", "kanban"]);
+    const sections = Array.from(container.querySelectorAll("[data-gate-role-section]"));
+    expect(sections.map((x) => x.getAttribute("data-gate-role-section"))).toEqual(["Operations Steward", "Community Steward", ""]);
+    const names = (role: string) => Array.from(container.querySelectorAll(`[data-gate-role-section="${role}"] .gate-card-name`)).map((n) => n.textContent);
+    // Dee has three votes; Ana (two roles) stands in both sections; Cy waits on this reader.
+    expect(names("Operations Steward")).toEqual(["Dee Agree", "Ana Early", "Cy Late"]);
+    expect(names("Community Steward")).toEqual(["Ben Middle", "Ana Early", "Cal Member"]);
+    expect(names("")).toEqual(["Tess Talk"]);
+    const ops = container.querySelector('[data-gate-role-section="Operations Steward"]') as HTMLElement;
+    expect(ops.querySelector("[data-gate-role-count]")?.textContent).toBe("3 proposing");
+    expect(ops.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(container.querySelector('[data-gate-role-section="Community Steward"] [data-gate-role-yours]')).toBeNull();
+    expect(container.querySelector('[data-gate-role-section=""] h4')?.textContent).toContain("No role named");
+  });
+});
+
+describe("the Ventures tab (the lead, 30 Nov 2026)", () => {
+  const withVenture = () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () =>
+      json({ proposals: [...DESK.proposals, { id: "op-v1", name: "Vee Venture", confirmedAt: "2026-11-21T12:00:00Z", roles: [{ roleId: "r-ven", name: "Bakery", futureVenture: true }], stage: { key: "received", who: "Ops", next: "Read the pitch." } }] });
+  };
+
+  it("holds the pitches for a future venture, each tab with its own count, and Roles keeps everything else", async () => {
+    withVenture();
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const count = (k: string) => container.querySelector(`[data-gate-tab="${k}"] [data-gate-tab-count]`)?.textContent;
+    expect(count("roles")).toBe("6");
+    expect(count("ventures")).toBe("1");
+    expect(container.querySelector('[data-gate-card="op-v1"]')).toBeNull();
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("6 in all");
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector('[data-gate-tab="ventures"]')?.getAttribute("aria-selected")).toBe("true");
+    const cards = Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"));
+    expect(cards).toEqual(["op-v1"]);
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("1 in all");
+    // Ventures' Ranked is one list, never role sections; two views, as every tab.
+    expect(container.querySelector("[data-gate-role-section]")).toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-gate-board-view]")).map((b) => b.getAttribute("data-gate-board-view"))).toEqual(["ranked", "kanban"]);
+  });
+
+  it("an empty tab says nothing waits there, and a tab with cards does not", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-tab-empty]")).toBeNull();
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector("[data-gate-tab-empty]")?.textContent).toBe("Nothing waits here now.");
+  });
+
+  it("opens each tab on Ranked with every filter off", async () => {
+    withVenture();
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    kanban(container);
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect((container.querySelector("[data-gate-filter-step]") as HTMLSelectElement).value).toBe("");
+    expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
+  });
+});
+
+describe("Kanban on a phone (the lead, 30 Nov 2026)", () => {
+  it("offers the steps as chips with their numbers, and marks one column the one a phone shows", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    kanban(container);
+    const chips = Array.from(container.querySelectorAll("[data-gate-step-chip]"));
+    expect(chips.map((c) => c.getAttribute("data-gate-step-chip"))).toEqual(["received", "review", "references", "final_interview", "agreement", "start"]);
+    expect(chips[0].getAttribute("aria-pressed")).toBe("true");
+    expect(chips[1].textContent).toContain("2");
+    const shown = () => Array.from(container.querySelectorAll("[data-gate-col][data-phone-shown]")).map((c) => c.getAttribute("data-gate-col"));
+    expect(shown()).toEqual(["received"]);
+    fireEvent.click(chips[4]);
+    expect(shown()).toEqual(["agreement"]);
+    expect(chips[4].getAttribute("aria-pressed")).toBe("true");
+    // Every column is still drawn: a wider screen hides the chips and shows them all (gate.css).
+    expect(container.querySelectorAll("[data-gate-col]")).toHaveLength(6);
+  });
+});
+
+describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2026)", () => {
+  const form = (ref: string, type: string, status: string, name: string, over: Record<string, unknown> = {}) => ({ ref, id: ref.slice(4), type, name, arrived: "2026-11-20T10:00:00.000Z", status, member: false, next: status === "new" ? "reviewing" : status === "reviewing" ? "in-conversation" : null, toldOnNext: false, ...over });
+  const INBOUND = {
+    questions: [form("sub-1764000000001-qaaaa", "contact", "new", "Quinn Ask", { member: true, toldOnNext: true }), form("sub-1764000000005-qeeee", "partner", "reviewing", "Pat Partner")],
+    joining: [form("sub-1764000000003-jcccc", "membership-508", "in-conversation", "Jo Join")],
+  };
+
+  it("shows each tab the reader may read, with its count, in the lead's order; Investors only when the read carries it", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    expect(Array.from(container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "joining"]);
+    expect(container.querySelector('[data-gate-tab="questions"] [data-gate-tab-count]')?.textContent).toBe("2");
+    cleanup();
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { ...INBOUND, investors: [form("sub-1764000000004-idddd", "investor-interest", "reviewing", "Ivy Invest")] }, mayMove: true, mayOpen: true });
+    const again = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(Array.from(again.container.querySelectorAll("[data-gate-tab]")).map((b) => b.getAttribute("data-gate-tab"))).toEqual(["roles", "ventures", "questions", "investors", "joining"]));
+  });
+
+  it("opens a tab on Ranked, with the same tools on every card, and moves a form one step after one confirm", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "sub-1764000000005-qeeee": { rank: 1, mine: "none", comments: 0 } } });
+    const puts: Array<{ url: string; body: unknown }> = [];
+    answers["/api/admin/submissions/1764000000001-qaaaa/status"] = (init) => {
+      puts.push({ url: "/api/admin/submissions/1764000000001-qaaaa/status", body: { method: init?.method, ...JSON.parse(String(init?.body ?? "{}")) } });
+      return json({ success: true });
+    };
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="questions"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector('[data-gate-board-view="ranked"]')?.getAttribute("aria-pressed")).toBe("true");
+    // People's votes order the list: Pat has one, Quinn none.
+    expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"))).toEqual(["sub-1764000000005-qeeee", "sub-1764000000001-qaaaa"]);
+    const quinn = container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"]') as HTMLElement;
+    expect(quinn.textContent).toContain("Contact request");
+    expect(quinn.querySelector("[data-gate-vote]")).toBeTruthy();
+    expect(quinn.querySelector("[data-gate-story]")).toBeTruthy();
+    expect(quinn.querySelector("[data-gate-tag]")?.textContent).toBe("New");
+    expect(container.querySelector("[data-gate-total]")?.textContent).toBe("2 in all");
+    // A move asks once, says who is told, and sends nothing before the press.
+    fireEvent.click(quinn.querySelector('[data-gate-move-to="reviewing"]') as HTMLElement);
+    const panel = container.querySelector('[data-gate-move-panel="confirm"]') as HTMLElement;
+    expect(panel.textContent).toContain("Move Quinn's form to Being read?");
+    expect(panel.querySelector("[data-gate-move-told]")?.textContent).toBe("Quinn sent it as a member, so they are told in the village where it is now.");
+    expect(puts).toEqual([]);
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Move it to Being read" }));
+    });
+    await waitFor(() => expect(puts).toEqual([{ url: "/api/admin/submissions/1764000000001-qaaaa/status", body: { method: "PUT", status: "reviewing" } }]));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Quinn's form is at Being read."));
+  });
+
+  it("offers a reader without the power over forms no move and no link to a page that refuses them, and says why", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: false, mayOpen: false });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="questions"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector("[data-gate-move-to], [data-gate-accept-on-page]")).toBeNull();
+    expect(container.querySelector('[data-gate-inbound="questions"] a[href^="/admin?tab=submissions"]')).toBeNull();
+    expect(container.querySelector("[data-gate-inbound-no-move]")?.textContent).toContain("Moving a form takes the power over the forms people send");
+    // The same tools stand: a vote and the story.
+    expect(container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"] [data-gate-vote]')).toBeTruthy();
+    expect(container.querySelector('[data-gate-card="sub-1764000000001-qaaaa"] [data-gate-story]')).toBeTruthy();
+  });
+
+  it("opens on the tab of the kind a forms-desk link named, and on Roles when this reader may not read that tab", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
+    const { container } = render(<Board token="t" initialType="visit-inquiry" />);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    expect(container.querySelector('[data-gate-tab="questions"]')?.getAttribute("aria-selected")).toBe("true");
+    cleanup();
+    // The read carries no Investors for this reader: the board opens on Roles, with its role sections.
+    const again = render(<Board token="t" initialType="investor-interest" />);
+    await screen.findAllByText("Ana Early");
+    expect(again.container.querySelector('[data-gate-tab="investors"]')).toBeNull();
+    expect(again.container.querySelector('[data-gate-tab="roles"]')?.getAttribute("aria-selected")).toBe("true");
+    expect(again.container.querySelector("[data-gate-role-sections]")).toBeTruthy();
+  });
+
+  it("never moves a membership letter to accepted: the card opens its own page for that", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    await waitFor(() => expect(container.querySelector('[data-gate-tab="joining"]')).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-gate-tab="joining"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="joining"]')).toBeTruthy());
+    const jo = container.querySelector('[data-gate-card="sub-1764000000003-jcccc"]') as HTMLElement;
+    expect(jo.querySelector("[data-gate-move-to]")).toBeNull();
+    expect(jo.querySelector("[data-gate-accept-on-page]")?.getAttribute("href")).toBe("/admin?tab=submissions&type=membership-508");
+    // Kanban: the form's own steps as columns.
+    fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
+    expect(Array.from(container.querySelectorAll("[data-gate-col]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["new", "reviewing", "in-conversation"]);
+    expect(container.querySelector('[data-gate-col="in-conversation"] [data-gate-col-count]')?.textContent).toBe("1");
+  });
+});
+
+describe("tabOf", () => {
+  it("splits the board: Roles keeps members and every card that is not a venture pitch; Ventures the pitches only", () => {
+    const m = comingInOf([...DESK.proposals, { id: "op-v1", name: "Vee Venture", confirmedAt: "2026-11-21T12:00:00Z", roles: [{ roleId: "r-ven", name: "Bakery", futureVenture: true }], stage: { key: "received", who: "Ops", next: "Read the pitch." } }] as DeskApplication[], new Set(), MEMBERS.applications as DeskMember[]);
+    const b = boardOf(m);
+    expect(b.total).toBe(7);
+    const roles = tabOf(b, "roles");
+    const ventures = tabOf(b, "ventures");
+    expect(roles.total).toBe(6);
+    expect(roles.roles).toEqual(["Operations Steward", "Community Steward"]);
+    expect(ventures.total).toBe(1);
+    expect(ventures.members).toEqual([]);
+    expect(ventures.roles).toEqual(["Bakery"]);
+    expect(ventures.columns.find((c) => c.stage === "received")!.cards.map((c) => c.name)).toEqual(["Vee Venture"]);
+  });
+});
+
+describe("roleSectionsOf", () => {
+  it("keeps the order it is handed, drops an empty role, and puts proposals naming no role last", () => {
+    const c = (name: string, roles: string[], yours = false) => ({ name, roles, yours });
+    const out = roleSectionsOf([c("A", ["x"], true), c("B", []), c("C", ["x", "y"])], ["x", "y", "z"]);
+    expect(out.map((s) => [s.role, s.cards.map((x) => x.name), s.count, s.waitsOnYou])).toEqual([["x", ["A", "C"], 2, 1], ["y", ["C"], 1, 0], [null, ["B"], 1, 0]]);
+  });
+});
 
 describe("boardOf", () => {
   it("puts every application once in the column of its step, each column in arrival order", () => {
@@ -140,10 +370,12 @@ describe("the board", () => {
     expect(names).toEqual(["Tess Talk", "Cy Late"]);
   });
 
-  it("gives an agent account (refused by the desk) no card and no total", async () => {
+  it("gives an agent account (refused by the desk) Coming in's page in the one place, with no board and no total", async () => {
     answers["/api/admin/open-proposals"] = () => json({ error: "agents_may_not_read_applications" }, 403);
     const { container } = render(<Board token="t" />);
-    await waitFor(() => expect(container.querySelector("[data-gate-board-refused]")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector("[data-gate-desk-refused]")).toBeTruthy());
+    expect(container.querySelector('[data-gate-view="coming-in"]')).toBeTruthy();
+    expect(container.querySelector("[data-gate-ranked], [data-gate-board]")).toBeNull();
     expect(container.querySelector("[data-gate-total]")).toBeNull();
     expect(container.querySelector("[data-gate-card]")).toBeNull();
     expect(container.querySelector("[data-gate-col-count]")).toBeNull();
@@ -190,7 +422,7 @@ describe("the board", () => {
     answers["/api/governance/applications/op-p1/walkthrough"] = () => json(WALK("shortlist", { mayShortlist: true }));
     answers["/api/governance/open-proposals/op-p1"] = () => json({ proposal: { ...PROPOSAL.proposal, proposer: "Ana" } });
     const { container } = render(<Board token="t" />);
-    await screen.findByText("Ana Early");
+    await screen.findAllByText("Ana Early");
     fireEvent.click(container.querySelector('[data-gate-card="op-p1"] [data-gate-move-to="references"]') as HTMLElement);
     postAnswer = { success: true, answer: "yes", letter: { state: "none" } };
     const panel = await waitFor(() => {
@@ -287,25 +519,31 @@ describe("the board", () => {
 // ── 6C2: people's votes, comments and tags (Rye, 29 Nov 2026) ─────────────────
 
 describe("people's votes, comments and the step's tag", () => {
-  const names = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-gate-ranked] .gate-card-name")).map((n) => n.textContent);
 
-  it("ranks every card by people's votes, ties in arrival order; the kanban's columns stay in arrival order", async () => {
+  it("ranks every card by people's votes, ties in arrival order, and each kanban column the same way (the lead's layout B)", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p3": { rank: 2, mine: "none", comments: 0 }, "op-p2": { rank: 1, mine: "up", comments: 0 }, "op-p5": { rank: -1, mine: "none", comments: 0 } } });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    // Ranked: Cy (2), Ben (1), then the rest in arrival order (rank 0), then Dee (-1). Members stand among them.
-    expect(names(container)).toEqual(["Cy Late", "Ben Middle", "Ana Early", "Tess Talk", "Cal Member", "Dee Agree"]);
+    // Ranked, in each role's section: Cy (2) first, then rank 0 in arrival order, then Dee (-1); Ben (1) leads his
+    // role. Members stand among them.
+    expect(sectionNames(container, "Operations Steward")).toEqual(["Cy Late", "Ana Early", "Dee Agree"]);
+    expect(sectionNames(container, "Community Steward")).toEqual(["Ben Middle", "Ana Early", "Cal Member"]);
+    expect(sectionNames(container, "")).toEqual(["Tess Talk"]);
     kanban(container);
     expect(container.querySelector("[data-gate-ranked]")).toBeNull();
     const col = Array.from(container.querySelectorAll('[data-gate-col="received"] .gate-card-name')).map((n) => n.textContent);
-    expect(col).toEqual(["Tess Talk", "Cy Late"]);
+    // Cy has two votes and Tess none, so Cy stands first although Tess arrived earlier.
+    expect(col).toEqual(["Cy Late", "Tess Talk"]);
+    const review = Array.from(container.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent);
+    expect(review).toEqual(["Ben Middle", "Ana Early"]);
   });
 
   it("with no votes at all, the ranked view is arrival order", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: true, cards: {} });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    expect(names(container)).toEqual(["Dee Agree", "Ana Early", "Ben Middle", "Tess Talk", "Cal Member", "Cy Late"]);
+    expect(sectionNames(container, "Operations Steward")).toEqual(["Dee Agree", "Ana Early", "Cy Late"]);
+    expect(sectionNames(container, "Community Steward")).toEqual(["Ana Early", "Ben Middle", "Cal Member"]);
   });
 
   it("each card carries the tag of its step, from the path's own words", async () => {
@@ -419,14 +657,15 @@ describe("people's votes, comments and the step's tag", () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p2": { rank: 2, mine: "up", comments: 1 }, "op-p1": { rank: 1, mine: "none", comments: 0 } } });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    const order = () => Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]")).map((e) => e.getAttribute("data-gate-card"));
+    const order = () => shownRefs(container);
     const everyone = order();
     expect(everyone).toHaveLength(6);
     // Off by default: folded, no count line, every card stands.
     expect((container.querySelector("[data-gate-filters]") as HTMLDetailsElement).open).toBe(false);
     expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
     fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
-    expect(order()).toEqual(["op-p2", "op-p1"]);
+    expect(new Set(order())).toEqual(new Set(["op-p2", "op-p1"]));
+    expect(sectionNames(container, "Community Steward")).toEqual(["Ben Middle", "Ana Early"]);
     expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("Showing 2 of 6 cards");
     expect(container.querySelector("[data-gate-filters-shown]")?.textContent).toContain("The order is still people's votes.");
     // Two filters together: only Ben has a comment.
@@ -437,6 +676,30 @@ describe("people's votes, comments and the step's tag", () => {
     expect(container.querySelector("[data-gate-filters-shown]")).toBeNull();
     // The answers older proposals were never asked are not offered until a proposal carries them.
     expect(container.querySelector("[data-gate-filter-location]")).toBeNull();
+  });
+
+  it("THE CHIP ROW (the lead, 30 Nov 2026): Waits on me, Role and Step stand above the cards, the rest behind More filters", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const chips = container.querySelector("[data-gate-chips]") as HTMLElement;
+    expect(chips.querySelector("[data-gate-waiting-filter]")).toBeTruthy();
+    expect(chips.querySelector("[data-gate-filter]")).toBeTruthy();
+    expect(chips.querySelector("[data-gate-filter-step]")).toBeTruthy();
+    // Location joins the row once any proposal carries the answer (the card face test).
+    expect(chips.querySelector("[data-gate-filter-location]")).toBeNull();
+    const more = container.querySelector("[data-gate-filters]") as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters");
+    expect(more.querySelector("[data-gate-filter-step], [data-gate-waiting-filter], [data-gate-filter]")).toBeNull();
+    expect(more.querySelector("[data-gate-filter-arrived]")).toBeTruthy();
+    // Every chip is off to start; one chosen is marked on, and More filters counts only its own.
+    expect(chips.querySelectorAll("[data-on]")).toHaveLength(0);
+    fireEvent.change(chips.querySelector("[data-gate-filter-step]")!, { target: { value: "review" } });
+    expect(chips.querySelectorAll("[data-on]")).toHaveLength(1);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters");
+    fireEvent.click(more.querySelector("[data-gate-filter-comments]")!);
+    expect(more.querySelector("summary")?.textContent).toBe("More filters (1 on)");
   });
 
   it("THE CARD'S FACE (the lead, 30 Nov 2026): where they live, their years, living here; an older proposal says not asked", async () => {
@@ -450,9 +713,11 @@ describe("people's votes, comments and the step's tag", () => {
     expect(face.textContent).toContain("7 years");
     expect(face.textContent).toContain("Would live here: maybe later");
     expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-face]')!.textContent).toBe("Where they live, years, living here: not asked");
-    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default.
-    expect(container.querySelector("[data-gate-filter-location]")).not.toBeNull();
-    expect(Array.from(container.querySelectorAll("[data-gate-ranked] > [data-gate-card]"))).toHaveLength(6);
+    // Once any proposal carries the answers, the reviewer may filter on them: a choice, never a default. Where they
+    // live is a chip in the row; the others are behind More filters.
+    expect(container.querySelector("[data-gate-chips] [data-gate-filter-location]")).not.toBeNull();
+    expect(container.querySelector("[data-gate-filters] [data-gate-filter-experience]")).not.toBeNull();
+    expect(shownRefs(container)).toHaveLength(6);
   });
 
   it("says plainly that people's votes order the cards and no software scores anyone", async () => {
@@ -469,7 +734,8 @@ describe("people's votes, comments and the step's tag", () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     expect(container.querySelector("[data-gate-votes-failed]")?.textContent).toContain("People's votes did not load");
-    expect(names(container)).toEqual(["Dee Agree", "Ana Early", "Ben Middle", "Tess Talk", "Cal Member", "Cy Late"]);
+    expect(sectionNames(container, "Operations Steward")).toEqual(["Dee Agree", "Ana Early", "Cy Late"]);
+    expect(sectionNames(container, "Community Steward")).toEqual(["Ana Early", "Ben Middle", "Cal Member"]);
   });
 });
 
@@ -487,7 +753,7 @@ describe("the waiting filter (U12): a filter only, never an order", () => {
       });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    const all = () => Array.from(container.querySelectorAll("[data-gate-ranked] [data-gate-card]")).map((el) => el.getAttribute("data-gate-card"));
+    const all = () => shownRefs(container);
     const before = all();
     expect(before.length).toBeGreaterThan(3);
     await act(async () => {

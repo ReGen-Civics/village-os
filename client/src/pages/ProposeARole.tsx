@@ -56,7 +56,7 @@ import { draftBlocked } from "@/components/governance/applicationChecks";
 import { BLANK_GOAL, GOAL_LIMITS } from "@shared/proposalGoals";
 import { CARD_LIMITS } from "@shared/openProposalCard";
 import { BreathingLoader } from "@/components/natural";
-import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouProblem, type AboutYouValue } from "@/components/openProposal/AboutYou";
+import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, placeGaps, type AboutYouValue } from "@/components/openProposal/AboutYou";
 import { civilDayWords } from "@shared/seasonPlans";
 import { termOf, type OpenProposalTerm } from "@shared/openProposalTerm";
 import { useLingui } from "@lingui/react/macro";
@@ -290,7 +290,7 @@ export default function ProposeARole() {
       if (d.why) setWhy(d.why);
       if (d.name) setName(d.name);
       if (d.email) setEmail(d.email);
-      setAbout((a) => ({ ...a, ...d.about }));
+      setAbout((a) => aboutYouOf({ ...a, ...d.about }));
       setSelfKnowledge(d.selfKnowledge);
       setLinks(d.links);
       setAim(d.aim);
@@ -311,7 +311,7 @@ export default function ProposeARole() {
   }, [form, roleId, link, draftFor, early, later.opening, later.opened]);
 
   /** The draft as toDraft writes it, from what the page holds now. */
-  const draftNow = () => toDraft({ step: stone, reached, knowUs, why, name, email, about: { based: about.based, languages: about.languages, story: about.story }, selfKnowledge, links, aim, items, marks, terms: draftTerms(termsStep), rampUp, practical, pieceSuggestions, extras: extras.map((x) => ({ roleId: x.roleId, terms: draftTerms(x.terms) })) }, new Date());
+  const draftNow = () => toDraft({ step: stone, reached, knowUs, why, name, email, about: { based: about.based, languages: about.languages, story: about.story, location: about.location, experienceYears: about.experienceYears, wouldLive: about.wouldLive }, selfKnowledge, links, aim, items, marks, terms: draftTerms(termsStep), rampUp, practical, pieceSuggestions, extras: extras.map((x) => ({ roleId: x.roleId, terms: draftTerms(x.terms) })) }, new Date());
   /** What the safety net downloads: the draft this browser saved, or, with nothing kept on the device, the same fields from the page. */
   const draftForBackup = () => {
     if (roleId) {
@@ -327,7 +327,7 @@ export default function ProposeARole() {
     if (!roleId || draftFor !== roleId || sent || !remember) return;
     writeStoredJson("local", draftKey(roleId, link), draftNow());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleId, draftFor, link, sent, remember, stone, reached, knowUs, why, name, email, about.based, about.languages, about.story, selfKnowledge, links, aim, items, marks, termsStep, rampUp, practical, pieceSuggestions, extras]);
+  }, [roleId, draftFor, link, sent, remember, stone, reached, knowUs, why, name, email, about.based, about.languages, about.story, about.location, about.experienceYears, about.wouldLive, selfKnowledge, links, aim, items, marks, termsStep, rampUp, practical, pieceSuggestions, extras]);
 
   // After a step: the cursor on the new step's heading, or on the field that needs a look.
   useEffect(() => {
@@ -380,6 +380,7 @@ export default function ProposeARole() {
     if (!name.trim()) add("name", OPEN_WORDS.needName);
     if (!email.trim()) add("email", OPEN_WORDS.needEmail); else if (/[,;]/.test(email) || addressProblem(email)) add("email", OPEN_WORDS.badEmail);
     if (!why.trim()) add("why", OPEN_WORDS.needWhy);
+    for (const g of placeGaps(about, t, "propose-about")) add(g.field, g.message, g.target); // the three questions (PlaceQuestions.tsx)
     const aboutProblem = aboutYouProblem(about, role?.alwaysChecked === true || extraRoles.some((r) => r?.alwaysChecked === true));
     if (aboutProblem) add("checkConsent", aboutProblem);
     if (!aim.trim()) add("aim", OPEN_WORDS.needAim);

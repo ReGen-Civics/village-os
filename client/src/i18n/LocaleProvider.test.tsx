@@ -126,6 +126,34 @@ describe("LocaleProvider", () => {
     expect(await screen.findByText(/Hola/)).toBeTruthy();
   });
 
+  it("a shared address in a language (?lang=es) beats the browser and a choice saved here, and is remembered (the lead, 30 Nov 2026)", async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+    window.history.replaceState({}, "", "/propose-a-role?lang=es");
+    const fetchCatalog = vi.fn(async () => catalog({ "Hello there": "Hola" }));
+    render(
+      <LocaleProvider sources={{ browser: ["en"], villageDefault: null }} fetchCatalog={fetchCatalog}>
+        <Hello />
+      </LocaleProvider>,
+    );
+    expect(await screen.findByText(/Hola/)).toBeTruthy();
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("es");
+    expect(document.cookie).toContain(`${LOCALE_STORAGE_KEY}=es`);
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("a member's own saved language still beats a shared address in another (control)", async () => {
+    window.history.replaceState({}, "", "/roles?lang=es");
+    const fetchCatalog = vi.fn(async () => catalog({ "Hello there": "Hola" }));
+    render(
+      <LocaleProvider sources={{ browser: ["es"], saved: "en", villageDefault: null }} fetchCatalog={fetchCatalog}>
+        <Hello />
+      </LocaleProvider>,
+    );
+    expect(await screen.findByText(/Hello there/)).toBeTruthy();
+    expect(fetchCatalog).not.toHaveBeenCalled();
+    window.history.replaceState({}, "", "/");
+  });
+
   // A slow or flaky phone (Spanish phone QA, 15 Nov 2026): a whole visit used to stay in English.
   describe("a late or failed catalog on a slow phone", () => {
     function Page() {
