@@ -119,10 +119,12 @@ export async function renderShareCard(input: Buffer | string): Promise<Buffer> {
 }
 
 /*
- * A village has one share picture at a time, so a few entries cover the swap
- * between an old picture and a new one; the oldest goes first.
+ * A village has its Whole site picture plus one per page that has its own card
+ * (at most 24, shared/pageContent/site.ts), and a little room for the swap
+ * between an old picture and a new one; the oldest goes first. A card is about
+ * 150 KB, so a full cache is a few megabytes.
  */
-const CACHE_MAX = 4;
+const CACHE_MAX = 32;
 const cache = new Map<string, Buffer>();
 /** One render per source at a time: a link posted in a busy chat draws a burst of previewers at once. */
 const inFlight = new Map<string, Promise<Buffer>>();

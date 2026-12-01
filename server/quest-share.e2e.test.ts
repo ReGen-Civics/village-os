@@ -308,4 +308,49 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
     // A room somebody can still read after walking out is a privacy bug.
     expect(await membersIn(), "the leaver is out of the room too").toBe(1);
   });
+
+  it("gives a page its own share card from Admin, Pages, and every other page the Whole site card", async () => {
+    // Two uploads on the volume, the way the upload door leaves them: red for the whole site, blue for /roles.
+    const uploads = path.join(dataDir, "uploads");
+    fs.mkdirSync(uploads, { recursive: true });
+    const paint = (name: string, background: { r: number; g: number; b: number }) =>
+      sharp({ create: { width: 1200, height: 800, channels: 3, background } }).webp().toFile(path.join(uploads, name));
+    await paint("site-card-e2e.webp", { r: 200, g: 30, b: 30 });
+    await paint("roles-card-e2e.webp", { r: 20, g: 30, b: 220 });
+
+    // The save route takes uploaded pictures for both (until 1 Dec 2026 it refused any upload as "the investor vault").
+    const saved = await call("PUT", "/api/admin/content/page-site", {
+      share: {
+        description: "A valley that remembers.",
+        image: "/api/uploads/site-card-e2e.webp",
+        pages: [{ path: "/roles", image: "/api/uploads/roles-card-e2e.webp", description: "Real work on the land. Make a proposal." }],
+      },
+    });
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+
+    const card = async (page: string) => {
+      const html = await (await fetch(`${BASE}${page}`)).text();
+      const image = (html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "").replace(/&amp;/g, "&");
+      const description = html.match(/property="og:description" content="([^"]+)"/)?.[1] ?? "";
+      const res = await fetch(new URL(new URL(image).pathname + new URL(image).search, BASE));
+      expect(res.status, image).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/jpeg");
+      const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).raw().toBuffer({ resolveWithObject: true });
+      const at = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+      return { image, description, size: [info.width, info.height], red: data[at], blue: data[at + 2] };
+    };
+
+    const roles = await card("/roles");
+    expect(roles.description).toBe("Real work on the land. Make a proposal.");
+    expect(roles.image).toMatch(/\/api\/share-card\.jpg\?v=[0-9a-f]{12}&page=%2Froles$/);
+    expect(roles.size).toEqual([1200, 630]);
+    expect(roles.blue, "the /roles card is made from the /roles picture").toBeGreaterThan(150);
+    expect(roles.red).toBeLessThan(80);
+
+    const home = await card("/");
+    expect(home.description).toBe("A valley that remembers.");
+    expect(home.image).not.toContain("page=");
+    expect(home.red, "every other page keeps the Whole site picture").toBeGreaterThan(150);
+    expect(home.blue).toBeLessThan(80);
+  });
 });

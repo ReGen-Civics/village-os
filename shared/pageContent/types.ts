@@ -48,6 +48,13 @@ export interface FieldSpec {
   default: string;
   /** Blank is a real answer: the element it fills is not drawn. */
   optional?: boolean;
+  /**
+   * A `link` that names a PICTURE (a share card's). It may be one of this
+   * village's own uploaded pictures, which an ordinary link may not: the vault
+   * refusal exists for documents, and a picture the village uploaded for its
+   * pages is public already. Only a site path or http(s) address is accepted.
+   */
+  picture?: boolean;
 }
 
 export interface ListSpec {

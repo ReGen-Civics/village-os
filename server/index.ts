@@ -26228,7 +26228,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   const fileMiss = (_req: express.Request, res: express.Response) => {
     res.status(404).set("Cache-Control", "no-store").type("text/plain").send("Not found");
   };
-  registerShareCardRoutes(app, { uploadsDir: UPLOADS_DIR, picture: () => chosenSharePicture(mergedConfig(), contentRepo.get() ?? null), origin: requestOrigin, limitState: (bucket, max, windowMs) => limitState(getPool(), bucket, max, windowMs), clientIp });
+  registerShareCardRoutes(app, { uploadsDir: UPLOADS_DIR, picture: (page) => chosenSharePicture(mergedConfig(), contentRepo.get() ?? null, page), origin: requestOrigin, limitState: (bucket, max, windowMs) => limitState(getPool(), bucket, max, windowMs), clientIp });
   app.all("/api/{*splat}", (req, res) => {
     res.status(404).json({ error: `No such endpoint: ${req.method} ${req.path}` });
   });
