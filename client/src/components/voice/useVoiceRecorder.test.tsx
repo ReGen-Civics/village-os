@@ -276,6 +276,39 @@ describe("the words heard while it records", () => {
     expect(takes).toHaveLength(1);
   });
 
+  it("says which silence it is, once, and never stops the take: nothing yet from the named device (1 Dec 2026)", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"] });
+    class SilentContext {
+      state = "running";
+      destination = {};
+      createMediaStreamSource() {
+        return { connect() {}, disconnect() {} };
+      }
+      createAnalyser() {
+        return { fftSize: 2048, getFloatTimeDomainData: (b: Float32Array) => b.fill(0), connect() {} };
+      }
+      createGain() {
+        return { gain: { value: 1 }, connect() {}, disconnect() {} };
+      }
+      close() {}
+    }
+    vi.stubGlobal("AudioContext", SilentContext);
+    Object.assign(track, { label: "Built-in Microphone", muted: false });
+    const { takes, hook } = recorder();
+    await act(async () => hook.result.current.start());
+    await act(async () => void vi.advanceTimersByTime(4500));
+    // The old rule said "no sound from your microphone" here.
+    expect(hook.result.current.micSilence).toBeNull();
+    await act(async () => void vi.advanceTimersByTime(2000));
+    expect(hook.result.current.micSilence).toEqual({ why: "nothingYet", device: "Built-in Microphone" });
+    expect(hook.result.current.recording).toBe(true);
+    await act(async () => hook.result.current.stop());
+    expect(takes).toHaveLength(1);
+    // A new take starts clean.
+    await act(async () => hook.result.current.start());
+    expect(hook.result.current.micSilence).toBeNull();
+  });
+
   it("gives the microphone back to the recording when the engine would mute it", async () => {
     (window as any).webkitSpeechRecognition = FakeSpeech;
     const { takes, hook } = recorder();

@@ -406,8 +406,14 @@ export default function MicButton({
           </span>
           {/* Live words while a server take records, replaced by the server's text at the stop (the lead, 30 Nov 2026). */}
           {recording && (server.live || server.liveNote) ? (
-            <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm" data-mic-live={server.live ? "words" : "note"} aria-live="polite">
-              {server.live ? (server.live.length > 160 ? `…${server.live.slice(-160)}` : server.live) : server.liveNote}
+            <span
+              className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm"
+              data-mic-live={server.silence ? "silence" : server.live ? "words" : "note"}
+              data-mic-silence={server.silence ?? undefined}
+              aria-live="polite"
+            >
+              {/* What the microphone's silence means comes first: it is the one the person can act on now. */}
+              {server.silence ? server.liveNote : server.live ? (server.live.length > 160 ? `…${server.live.slice(-160)}` : server.live) : server.liveNote}
             </span>
           ) : null}
           {(recording ? serverTold : firstUse) ? <span className="w-64 rounded-lg bg-foreground px-3 py-2 text-xs leading-snug text-background shadow-sm">{firstLine}</span> : null}
