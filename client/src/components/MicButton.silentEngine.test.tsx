@@ -295,6 +295,19 @@ describe("the server first, wherever the village writes words down", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("the one recorder (1 Dec 2026): the words land in the box, and the button says so in the voice card's own words", async () => {
+    const { MicButton, DictationDoorContext } = await load();
+    const heard: string[] = [];
+    render(<>{appDoor(DictationDoorContext)(<MicButton onText={(t) => heard.push(t)} />)}</>);
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole("button")));
+    const stop = await screen.findByRole("button", { name: "Stop voice input" });
+    await act(async () => fireEvent.click(stop));
+    await waitFor(() => expect(heard).toEqual(["first words"]));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Your words are in the box. Read them and fix anything we got wrong."));
+    expect(document.querySelector("[data-mic-said]")?.getAttribute("data-mic-said")).toBe("done");
+  });
+
   it("says no sound was heard, in plain words, where the server found the take silent", async () => {
     const { MicButton, DictationDoorContext } = await load();
     replies.post = () => new Response(JSON.stringify({ text: "", note: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again." }), { status: 200 });

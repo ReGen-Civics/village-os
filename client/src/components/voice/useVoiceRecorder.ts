@@ -30,7 +30,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { VOICE_NOTE_MAX_SECONDS } from "@shared/voiceNotes";
 import { TAKE_WARN_SECONDS_LEFT } from "@shared/applyLimits";
 import { speechLang } from "@/lib/speechLang";
-import { LIVE_START_MS, VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing, watchForStarvation } from "@/components/form/dictation";
+import { LIVE_START_MS, VOICE_BITS_PER_SECOND, engineSilent, markEngineSilent, pickType, serviceMissing, watchForStarvation, type MicSilence } from "@/components/form/dictation";
 
 /** The browser's speech engine, read when it is needed (so a test can stand one in). */
 const speechEngine = (): any =>
@@ -115,8 +115,11 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [noWords, setNoWords] = useState(false);
   /** The live engine was stopped because the recording read as digital silence while it ran: the take came first. */
   const [starved, setStarved] = useState(false);
-  /** The take has read as digital silence for a while: the microphone itself gives nothing (muted, the wrong device). */
-  const [deadMic, setDeadMic] = useState(false);
+  /**
+   * What the microphone's silence means, once a take (components/form/dictation.ts MicSilence): muted, nothing heard
+   * yet from the named device, or sound lost after it was heard. Null while it sounds as it should. Never stops the take.
+   */
+  const [micSilence, setMicSilence] = useState<{ why: MicSilence; device: string | null } | null>(null);
   const unwatch = useRef<(() => void) | null>(null);
   const [problem, setProblem] = useState<RecorderProblem>(null);
   const [warned, setWarned] = useState(false);
@@ -299,7 +302,7 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
     setProblem(null);
     setNoWords(false);
     setStarved(false);
-    setDeadMic(false);
+    setMicSilence(null);
     setLive("");
     finals.current = "";
     interim.current = "";
@@ -439,8 +442,8 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
         setStarved(true);
         setNoWords(true);
       },
-      () => {
-        if (on.current) setDeadMic(true);
+      (why, device) => {
+        if (on.current) setMicSilence({ why, device });
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -450,5 +453,5 @@ export function useVoiceRecorder(onTake: (take: FinishedTake) => void, maxSecond
   const [hasEngine] = useState(() => !!speechEngine());
   /** The seconds left in this take, whole, for the timer the page shows while it records. */
   const left = Math.max(0, Math.ceil(maxSeconds - elapsed));
-  return { recording, elapsed, left, warned: recording && warned, live, noWords, starved, deadMic, problem, engine: hasEngine, start, stop };
+  return { recording, elapsed, left, warned: recording && warned, live, noWords, starved, micSilence, problem, engine: hasEngine, start, stop };
 }

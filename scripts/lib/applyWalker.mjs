@@ -156,23 +156,74 @@ export function trail(page, what) {
   return t;
 }
 
+/** What sits on top of a control's middle, its box and where focus is, read in the page; null when it is not there. */
+export async function onTopOf(control) {
+  return control
+    .evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}.${String(el.className).slice(0, 80)}` : "nothing");
+      return `at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the control itself" : name(top)}; focus on ${name(document.activeElement)}`;
+    }, undefined, { timeout: 3000 })
+    .catch(() => null);
+}
+
+/**
+ * The lines of Playwright's call log that say why a press waited. It colours the log (an escape code before each
+ * dash), and the retries' own bookkeeping says nothing, so what is left names the blocker: an element that
+ * intercepts the pointer, one not visible, enabled or stable, or a locator that never resolved.
+ */
+export function callLog(e) {
+  const noise = /^(-\s*)?(\d+ × )?(waiting \d+ms|retrying \w+ action|done scrolling|scrolling into view if needed|element is visible, enabled and stable|waiting for element to be visible, enabled and stable|attempting \w+ action)$/;
+  // eslint-disable-next-line no-control-regex
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+(-|\d+ ×)/.test(l)).map((l) => l.trim());
+  return [...new Set(lines.filter((l) => !noise.test(l)))].slice(-6).join(" / ");
+}
+
+/** Why a press did not land, for any control (Continue, a choice on Work with us): what is on top of it, and why it waited. */
+export async function tapMissed(control, e) {
+  const log = callLog(e);
+  return `${(await onTopOf(control)) ?? "the control could not be read"}${log ? `. Playwright: ${log}` : ""}`;
+}
+
 export async function pressNext(page) {
   trail(page, "Continue");
   const next = page.locator("[data-stone-next]").first();
   try {
     await next.click({ timeout: 15000 });
   } catch (e) {
-    const where = await next
-      .evaluate((b) => {
-        const r = b.getBoundingClientRect();
-        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}.${String(el.className).slice(0, 80)}` : "nothing");
-        return `button at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the button itself" : name(top)}; focus on ${name(document.activeElement)}`;
-      })
-      .catch(async () => `there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
-    const log = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
-    throw new Error(`Continue could not be pressed: ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${log}`);
+    const where = (await onTopOf(next)) ?? `nowhere: there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`;
+    throw new Error(`Continue could not be pressed: the button ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${callLog(e)}`);
   }
+}
+
+/**
+ * What a step that will not let the walk on is holding, read off the page: each box on the step and whether it is
+ * ticked, each field that is still empty or marked invalid, and the Continue button's own state. Words, for a held
+ * walk's line (main at 531d84f0f and #2150: Firefox ended "held after about, value, terms, first, review" with the
+ * page listing nothing, and nothing else to go on).
+ */
+export async function heldWhy(page) {
+  const step = await stepNow(page);
+  const scope = step ? page.locator(`[data-stone="${step}"]`) : page.locator("[data-open-proposal]");
+  const read = await scope
+    .first()
+    .evaluate((root) => {
+      const label = (el) => ((el.labels && el.labels[0] ? el.labels[0].innerText : "") || el.getAttribute("aria-label") || el.name || el.id || el.tagName).replace(/\s+/g, " ").trim().slice(0, 60);
+      const boxes = Array.from(root.querySelectorAll("input[type=checkbox], input[type=radio]")).map((b) => `${label(b)}=${b.checked ? "on" : "off"}${b.disabled ? " (disabled)" : ""}`);
+      const empty = Array.from(root.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), textarea, select"))
+        .filter((f) => !f.value || f.getAttribute("aria-invalid") === "true")
+        .map((f) => `${label(f)}${f.getAttribute("aria-invalid") === "true" ? " (invalid)" : " (empty)"}`);
+      const next = document.querySelector("[data-stone-next]");
+      return { boxes, empty, next: next ? `${next.disabled || next.getAttribute("aria-disabled") === "true" ? "disabled" : "enabled"} "${next.innerText.replace(/\s+/g, " ").trim().slice(0, 40)}"` : "absent", alerts: Array.from(document.querySelectorAll("[role=alert]")).map((a) => a.innerText.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3) };
+    })
+    .catch((e) => ({ boxes: [], empty: [], next: `unread (${String(e?.message ?? e).split("\n")[0].slice(0, 80)})`, alerts: [] }));
+  return `held on ${step}: boxes ${read.boxes.join(", ") || "none"}; empty or invalid ${read.empty.join(", ") || "none"}; Continue ${read.next}; alerts ${read.alerts.join(" | ") || "none"}`;
+}
+
+/** A held walk's own account: the trail, last first, and what the step is holding. */
+async function heldAccount(page) {
+  return `${await heldWhy(page)}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}`;
 }
 
 /**
@@ -209,12 +260,14 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
       if (followed < 3 && (await link.count())) {
         followed++;
         held.push(...gaps.slice(1));
+        trail(page, `review held the send for ${JSON.stringify(gaps.slice(0, 3))}`);
         trail(page, `gap link "${((await link.innerText().catch(() => "")) || "").slice(0, 40)}"`);
         await link.click();
         await page.waitForTimeout(300);
+        trail(page, `the link landed on ${await stepNow(page)}${(await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")) ? ` pane ${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}` : ""}`);
         continue;
       }
-      return { ended: "held", walked, gaps };
+      return { ended: "held", walked, gaps, why: await heldAccount(page) };
     }
     const before = `${step}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
     await pressNext(page);
@@ -223,7 +276,7 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
     if (after === before) {
       // One more fill in case Continue revealed a field (a follow-up question), then give up on this step.
       const more = await fillStep(page, who);
-      if (!more) return { ended: "held", walked, gaps: await gapsShown(page) };
+      if (!more) return { ended: "held", walked, gaps: await gapsShown(page), why: await heldAccount(page) };
     }
   }
   return { ended: "error", walked, gaps: await gapsShown(page) };

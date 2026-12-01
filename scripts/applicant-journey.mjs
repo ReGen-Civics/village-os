@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { fillStep, gapsShown, stepNow, walkAndSend, pressNext } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend, pressNext, tapMissed } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -213,7 +213,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         },
       });
       if (walked.ended !== "sent") {
-        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
+        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; ${walked.why ?? ""}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
         return;
       }
       if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
@@ -505,10 +505,11 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
       const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
-      await choice.click().catch(() => {});
+      // A tap that cannot land is a defect for a person too, so its reason is kept (#2142 went red here with it thrown away).
+      const missed = await choice.click({ timeout: 15000 }).then(() => "", (e) => tapMissed(choice, e));
       // Since #2073 each choice says whether it is pressed; before it, a screen reader heard nothing.
       const pressed = await choice.getAttribute("aria-pressed").catch(() => null);
-      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}`);
+      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}${missed ? `; the tap did not land: ${missed}` : ""}`);
       await form.locator("button[type=submit]").first().click();
       await wp.waitForTimeout(2500);
       const still = (await wp.locator("#work-name").count()) > 0;
