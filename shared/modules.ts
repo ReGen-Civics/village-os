@@ -1863,7 +1863,8 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "governance",
-    guild: [],
+    // The Hub's own key to read consent outcomes (shared/circleConsent.ts). Optional: without it the Hub reads nothing.
+    guild: ["consent-hub-read-key"],
     tier: "included",
     dataClass: "member-pii",
     group: "know-and-decide",
