@@ -329,11 +329,11 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
     expect(saved.status, JSON.stringify(saved.json)).toBe(200);
 
     const card = async (page: string) => {
-      const html = await (await fetch(`${BASE}${page}`)).text();
+      const html = await (await fetch(`${BASE}${page}`)).text(); // module-review-ok: the test's own server on localhost, no outbound call
       const image = (html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "").replace(/&amp;/g, "&");
       const description = html.match(/property="og:description" content="([^"]+)"/)?.[1] ?? "";
       const title = html.match(/property="og:title" content="([^"]+)"/)?.[1] ?? "";
-      const res = await fetch(new URL(new URL(image).pathname + new URL(image).search, BASE));
+      const res = await fetch(new URL(new URL(image).pathname + new URL(image).search, BASE)); // module-review-ok: the card from the test's own server, no outbound call
       expect(res.status, image).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/jpeg");
       const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).raw().toBuffer({ resolveWithObject: true });
