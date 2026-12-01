@@ -98,8 +98,8 @@ const COMMUNITY: Record<string, Record<string, Answer>> = {
   // A member who takes part in the village.
   neighbour: {
     "/api/governance/ballots": { status: 200, body: [
-      { id: "b1", subjectType: "power_return", title: "Give the dial power back", status: "running", myWeight: 1, myVote: null, tally: { yes: 4 }, closesAt: "2026-11-30T12:00:00.000Z" },
-      { id: "b2", subjectType: "role_application", title: "Seat Ana Applicant", status: "running", myWeight: 1, myVote: null },
+      { id: "b1", subjectType: "power_return", title: "Give the dial power back", status: "open", myWeight: 1, myVote: null, tally: { yes: 4 }, closesAt: "2026-11-30T12:00:00.000Z" },
+      { id: "b2", subjectType: "role_application", title: "Seat Ana Applicant", status: "open", myWeight: 1, myVote: null },
     ] },
     "/api/change-requests": { status: 200, body: { open: [{ id: "c1", title: "Shorter quiet hours", state: "voting", author: "Cy Author" }], mine: [{ id: "c2", title: "My own request", state: "in_review", author: "Me" }] } },
     "/api/powers/hands": { status: 200, body: { hands: [{ id: "h1", powerLabel: "Turn the dials", userId: "ben", userName: "Ben Raiser", note: "Ben's note", status: "open", youMayPut: true }] } },
@@ -288,8 +288,9 @@ describe("the deciders' read shows each person exactly what their own queues sho
     expect(moderator.byDoor).toEqual({ "/review": 24, "/governance/work": 1 });
     expect(Object.values(moderator.byDoor as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);
     // BY PLACE, for the garden's lanterns (shared/gardenInboxPlaces.ts): the same decisions by the place each belongs to,
-    // adding up to the one count. The two forms and the finished Quest are review work, all in the Hall.
-    expect(r.body.byPlace).toEqual({ hall: 3 });
+    // adding up to the one count. The two forms are the Hall's forms desk; the finished Quest is decided at the Fire
+    // (6B, Q12).
+    expect(r.body.byPlace).toEqual({ hall: 2, fire: 1 });
     // And by kind: two forms and one finished Quest, the same three.
     expect(r.body.bySource).toEqual({ form: 2, "form:membership-request": 1, "form:visit": 1, claim: 1 });
     expect(Object.values(moderator.byPlace as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);

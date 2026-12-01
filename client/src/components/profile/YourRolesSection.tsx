@@ -23,6 +23,7 @@
  *
  * Its own file because Profile.tsx sits under the file-lines ratchet.
  */
+import ProposalTip from "@/components/roleCard/ProposalTip";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { CalendarDays, UserPlus } from "lucide-react";
@@ -39,10 +40,10 @@ export const YOUR_ROLES_WORDS = {
   noSeats: "You are not holding a role for the village's work yet.",
   until: (on: string) => `Until ${civilDayWords(on)}`,
   ended: "Its term has ended",
-  apply: "Apply for a role",
+  apply: "Make a proposal for a role",
   plan: "Plan your season",
   applyLine: "Pick up to three roles in one proposal. The village decides, or a role holder does.",
-  membersOnly: "Applying for a role opens at the member rung. Once you reach it, you can apply here.",
+  membersOnly: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.",
   openHeading: "Your open proposals",
   fits: "Find roles that fit your character",
   every: "See every role",
@@ -144,6 +145,8 @@ export default function YourRolesSection() {
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                   {YOUR_ROLES_WORDS.plan}
                 </Link>
+                {/* What a proposal is, on the word itself (the lead, 30 Nov 2026). */}
+                <ProposalTip className="basis-full" />
               </div>
             </>
           ) : (

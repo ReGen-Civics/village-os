@@ -6,7 +6,11 @@ import { useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_SECONDARY, HINT } from "@/components/journey/look";
 
-export default function WithdrawApplication({ url, words, onDone }: { url: string; words: { button: string; ask: string; yes: string; keep: string; failed: string }; onDone: () => void }) {
+/**
+ * The same quiet act, asked once, for "Erase my details" (the lead, 30 Nov 2026): `act` names it in the page's
+ * markers (data-withdraw-*, data-erase-*), so each button is its own to find.
+ */
+export default function WithdrawApplication({ url, words, onDone, act = "withdraw" }: { url: string; words: { button: string; ask: string; yes: string; keep: string; failed: string }; onDone: () => void; act?: "withdraw" | "erase" }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -19,16 +23,16 @@ export default function WithdrawApplication({ url, words, onDone }: { url: strin
     else setFailed(true);
   };
   return (
-    <div className="pt-2" data-withdraw="">
+    <div className="pt-2" {...{ [`data-${act}`]: "" }}>
       {!asking ? (
-        <button type="button" className="min-h-11 text-sm text-muted-foreground underline underline-offset-4" onClick={() => setAsking(true)} data-withdraw-open="">
+        <button type="button" className="min-h-11 text-sm text-muted-foreground underline underline-offset-4" onClick={() => setAsking(true)} {...{ [`data-${act}-open`]: "" }}>
           {words.button}
         </button>
       ) : (
-        <div className="grid gap-2" role="group" data-withdraw-confirm="">
+        <div className="grid gap-2" role="group" {...{ [`data-${act}-confirm`]: "" }}>
           <p className="text-foreground">{words.ask}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void go()} data-withdraw-yes="">
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void go()} {...{ [`data-${act}-yes`]: "" }}>
               {words.yes}
             </button>
             <button type="button" className={BTN_SECONDARY} onClick={() => setAsking(false)}>

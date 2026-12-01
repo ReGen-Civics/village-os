@@ -24,7 +24,7 @@ import type { ShareNames } from "@shared/contributionToken";
 import type { PayShare } from "@shared/roleCardSections";
 import ArtImage from "@/components/roleDraft/ArtImage";
 import { Domains, FillMeter, OpenPill, ToBeAdded } from "./lineupParts";
-import { pillKind, type ApplyByParts, type FrontKind } from "./frontWords";
+import { pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
 
@@ -38,6 +38,11 @@ export interface FoundingRowProps {
   /** The pay shape in force (the card's own, else the village's), drawn small for a paid role. */
   payShape: readonly PayShare[];
   shareNames: ShareNames;
+  /**
+   * The role's pay at the top of the card (the lead, 1 Dec 2026): "Up to $6,000 a month" and each part's amount, from
+   * the card's own ceiling for a reader who receives it (frontWords.ts `frontPay`); null shows the percents only.
+   */
+  pay?: FrontPay | null;
   /** "Volunteer role", for a volunteer role. */
   volunteer: string | null;
   /** The last day to apply in the stamp's pieces (frontWords.ts `applyByParts`); null for none or one gone by. */
@@ -95,10 +100,16 @@ export default function FoundingRow(p: FoundingRowProps) {
         <div className="grid min-w-0 gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
             <OpenPill kind={pillKind(p.kind)} />
+            {/* THE PAY AT THE TOP (the lead, 1 Dec 2026, layout A): in the village's gold, under the pill, above the name. */}
+            {p.kind === "paid" && p.pay ? (
+              <p className="mt-1.5 font-display text-xl text-dash-gold" data-front-pay="">
+                {p.pay.headline}
+              </p>
+            ) : null}
             {/* A heading, so a screen reader can move from role to role (the group's heading is an h2). */}
             <h3 className="mt-1 font-display text-2xl leading-snug text-card-foreground sm:text-3xl">{p.name}</h3>
             {p.aim ? <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{p.aim}</p> : null}
-            {p.kind === "paid" && <PaySplitMini shape={p.payShape} names={p.shareNames} className="mt-2.5" />}
+            {p.kind === "paid" && <PaySplitMini shape={p.payShape} names={p.shareNames} pay={p.pay ?? null} className="mt-2.5" />}
             {p.volunteer && (
               <p className="mt-1.5 text-sm font-semibold text-card-foreground" data-front-kind="">
                 {p.volunteer}
