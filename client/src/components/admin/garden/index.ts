@@ -48,3 +48,4 @@ export { GARDEN_PLACES, GARDEN_PLACE_KEYS, PLACE_NAME_MAX } from "./places";
 export type { GardenPlace, GardenPlaceKey } from "./places";
 export { GARDEN_GUIDE_URL, gardenSpriteUrl, GARDEN_GROUND_KEYS, DEFAULT_GARDEN_GROUND, gardenGroundUrl } from "@shared/gardenArt";
 export type { GardenGroundKey } from "@shared/gardenArt";
+export { default as GroundsBack, GROUNDS_BACK } from "./GroundsBack";

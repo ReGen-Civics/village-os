@@ -52,6 +52,11 @@
   --garden-closed-wood: color-mix(in srgb, var(--garden-band) 50%, var(--garden-wood));
   --garden-closed-ink: var(--garden-ink-soft);
 
+  /* The way back to the grounds from any place (the lead, 1 Dec 2026): a solid fill no other button uses, the living
+     green, with the ground's dark for its words (./GroundsBack.tsx). */
+  --garden-way: var(--garden-living);
+  --garden-way-ink: var(--garden-ground);
+
   /* Lanterns: lit when something waits at a place, dark when it is quiet. */
   --garden-lantern-lit: var(--garden-gold-lit);
   --garden-lantern-dark: var(--garden-line);
@@ -143,4 +148,32 @@
   object-fit: cover;
   background-color: var(--garden-raised);
   color: var(--garden-gold-lit);
+}
+
+/* THE WAY BACK TO THE GROUNDS (./GroundsBack.tsx): the same solid control in the top-left corner of every place. */
+.gd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 1rem 0 0.75rem;
+  border-radius: 0.75rem;
+  background-color: var(--garden-way);
+  color: var(--garden-way-ink);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  box-shadow: 0 1px 2px color-mix(in srgb, black 35%, transparent);
+}
+.gd-back:hover {
+  background-color: color-mix(in srgb, var(--garden-way) 88%, var(--garden-ink));
+}
+.gd-back:focus-visible {
+  outline: 2px solid var(--garden-gold-lit);
+  outline-offset: 2px;
+}
+.gd-back-arrow {
+  font-size: 1.25rem;
+  line-height: 1;
 }
