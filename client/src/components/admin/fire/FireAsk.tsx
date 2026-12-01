@@ -14,6 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT } from "@/components/journey/look";
 import { inboxHeaders } from "@/components/reviewInbox/useReviewInbox";
 import { useGuideName } from "@/hooks/useGuideName";
+import GrowingTextField from "@/components/form/GrowingTextField";
 import { POWER_ASK_MAX, POWERS_PAGE, type PowerGuideAnswer } from "@shared/powerGuide";
 
 type Turn = { role: "user"; content: string } | { role: "assistant"; content: string; answer: PowerGuideAnswer };
@@ -128,7 +129,7 @@ export default function FireAsk() {
       <label className="sr-only" htmlFor="fire-ask-box">
         <Trans context="the Fire, the guide's ask: the box's name for a screen reader">What you want to do here</Trans>
       </label>
-      <textarea
+      <GrowingTextField
         id="fire-ask-box"
         ref={box}
         className={FIELD}
