@@ -1,0 +1,109 @@
+/**
+ * A person's own words kept in their profile (0453): the copy, the fill that never overwrites, the edit, erasure,
+ * and THE BACKFILL ON A TEST VILLAGE, whose dry-run counts are printed for the lead before it ships.
+ */
+import type { Pool } from "mysql2/promise";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
+import { forgetJoiningWords, keepJoiningWords, readJoiningWords, saveJoiningEdit } from "../repos/joiningWords";
+import { ALL_PRIVATE, wordsFromProposal } from "../../shared/joiningWords";
+import { backfillJoiningWords } from "./joiningWordsBackfill";
+
+const configured = testDbConfigured();
+
+describe.skipIf(!configured)("a person keeps their own words from their proposal", () => {
+  let db: TestDb;
+  let pool: Pool;
+  const q = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params))[0] as any[]; // module-review-ok: a test seeds its own scratch schema; no cache sits above it
+  const ABOUT = { based: "Uvita, Costa Rica", languages: "Spanish", story: "I kept the seed shelf.", location: "nearby", experienceYears: 6, wouldLive: "yes" };
+  const BEYOND = { grow: "Patience.", team: "", land: "", gift: "A Friday loaf." };
+  const REFS = [{ name: "Test Reference", how: "the shelf", contact: "test-reference@example.com" }];
+
+  const user = (id: string, email: string) => q("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, `Test ${id}`, email]);
+  const app = (id: string, who: string, status: string, answers: unknown) =>
+    q(
+      "INSERT INTO `seat_applications` (`id`, `candidate_user_id`, `proposed_by`, `seat_ids`, `note`, `settings_json`, `settings_hash`, `term_ends_at`, `status`, `decided_at`, `answers`) VALUES (?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)",
+      [id, who, who, JSON.stringify(["seat-seeds"]), "Why me.", JSON.stringify({ v: 1 }), "a".repeat(64), "2029-06-30 00:00:00", status, answers === null ? null : JSON.stringify(answers)],
+    );
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 2 });
+  });
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+
+  it("keeps a copy, every part private; a later acceptance fills only what is empty; their edit is theirs; erasure deletes it", async () => {
+    const words = wordsFromProposal({ about: ABOUT, beyond: BEYOND });
+    expect(await keepJoiningWords(pool, "u-kept", words, "sa-00000000000000k1")).toBe("made");
+    const first = await readJoiningWords(pool, "u-kept");
+    expect(first?.words).toEqual(words);
+    expect(first?.shown).toEqual(ALL_PRIVATE);
+    // Their edit, and a part shown.
+    const edited = { ...words, about: { ...words.about, story: "My own words now." } };
+    expect(await saveJoiningEdit(pool, "u-kept", edited, { about: true, place: false, beyond: false })).toBe(true);
+    // A second acceptance with other words overwrites nothing they wrote.
+    expect(await keepJoiningWords(pool, "u-kept", wordsFromProposal({ about: { ...ABOUT, story: "An older story." } }), "sa-00000000000000k2")).toBe("unchanged");
+    expect((await readJoiningWords(pool, "u-kept"))?.words.about.story).toBe("My own words now.");
+    // Nothing to keep writes nothing.
+    expect(await keepJoiningWords(pool, "u-none", wordsFromProposal({}), "sa-00000000000000k3")).toBe("nothing");
+    expect(await readJoiningWords(pool, "u-none")).toBeNull();
+    expect(await forgetJoiningWords(pool, "u-kept")).toBe(1);
+    expect(await readJoiningWords(pool, "u-kept")).toBeNull();
+  });
+
+  it("THE BACKFILL ON A TEST VILLAGE: what it reads and writes, counted dry first, then run, then run again", async () => {
+    await user("u-ana", "test-ana@example.com");
+    await user("u-ben", "test-ben@example.com");
+    await user("u-gone", "deleted-u-gone@anonymized.invalid");
+    await user("u-cy", "test-cy@example.com");
+    // Ana: two adopted applications (the second fills nothing new), Ben: one held-full with Beyond the role on its
+    // role proposal, a tombstone's adopted one, Cy's not adopted, and an adopted one holding no words of hers.
+    await app("sa-000000000000ana1", "u-ana", "adopted", { about: ABOUT, references: REFS, beyond: BEYOND });
+    await app("sa-000000000000ana2", "u-ana", "adopted", { about: { ...ABOUT, story: "A second story." } });
+    await app("sa-000000000000ben1", "u-ben", "held-full", { aim: "Seeds." });
+    await q("INSERT INTO `role_proposals` (`id`, `user_id`, `status`, `body_json`, `application_id`) VALUES (?,?,?,?,?)", [
+      "rp-0000000000000ben",
+      "u-ben",
+      "submitted",
+      JSON.stringify({ roles: [], newRoles: [], settings: { v: 1 }, season: { aim: "Seeds.", seasonalGoals: [], servesGoals: [], beyond: BEYOND } }),
+      "sa-000000000000ben1",
+    ]);
+    await app("sa-00000000000gone1", "u-gone", "adopted", { about: ABOUT });
+    await app("sa-0000000000000cy1", "u-cy", "not-adopted", { about: ABOUT });
+    await app("sa-0000000000000cy2", "u-cy", "adopted", null);
+    // An outside applicant adopted whose address has an account here, one whose address has none, and an agent's.
+    const open = (id: string, email: string, body: unknown) =>
+      q("INSERT INTO `open_role_proposals` (`id`, `name`, `email`, `email_key`, `status`, `body_json`, `decided_at`) VALUES (?,?,?,?,'adopted',?,UTC_TIMESTAMP(3))", [id, "Test Applicant", email, email, JSON.stringify(body)]);
+    await user("u-ola", "test-ola@example.com");
+    await open("op-00000000000000o1", "test-ola@example.com", { about: ABOUT });
+    await open("op-00000000000000o2", "test-nobody@example.com", { about: ABOUT });
+    await open("op-00000000000000o3", "test-agent@example.com", { about: ABOUT, agent: { keeperUserId: "u-ana" } });
+    // The test's account lookup: Ola's row owns its address (an accepted member here), nobody else's resolves.
+    const members = { byEmail: async (e: string) => (e === "test-ola@example.com" ? { id: "u-ola", email: e, role: "founder" } : null) };
+
+    const before = await q("SELECT COUNT(*) AS n FROM member_joining_words");
+    const dry = await backfillJoiningWords(pool, members, { dryRun: true });
+    // Printed for the lead and the coordinator: the counts on this TEST village, before anything ships.
+    console.log(`[joining-words backfill, TEST village, dry run] ${JSON.stringify(dry)}`);
+    expect(Number((await q("SELECT COUNT(*) AS n FROM member_joining_words"))[0].n)).toBe(Number(before[0].n));
+    expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 3, withoutWords: 1, openSkipped: 2, made: 3, filled: 1, people: 3 });
+
+    const run = await backfillJoiningWords(pool, members, { dryRun: false });
+    console.log(`[joining-words backfill, TEST village, run] ${JSON.stringify(run)}`);
+    expect(run).toMatchObject({ made: 3, people: 3 });
+    // Every row private, references never copied, the tombstone and the not-adopted never kept.
+    const rows = await q("SELECT user_id, words_json, shown_json FROM member_joining_words ORDER BY user_id");
+    expect(rows.map((r) => r.user_id)).toEqual(["u-ana", "u-ben", "u-ola"]);
+    expect(rows.every((r) => r.shown_json === null)).toBe(true);
+    expect(JSON.stringify(rows)).not.toContain("test-reference@example.com");
+    expect((await readJoiningWords(pool, "u-ana"))?.words.about.story).toBe("I kept the seed shelf.");
+    expect((await readJoiningWords(pool, "u-ben"))?.words.beyond).toEqual(BEYOND);
+    // Idempotent: a second run makes and fills nothing.
+    const again = await backfillJoiningWords(pool, members, { dryRun: false });
+    console.log(`[joining-words backfill, TEST village, second run] ${JSON.stringify(again)}`);
+    expect(again).toMatchObject({ made: 0, filled: 0 });
+  });
+});
