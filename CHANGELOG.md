@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.37 (2026-12-01)
+
+### What changed for your village
+
+- **Link previews show their picture.** A link to the village shared on LinkedIn, WhatsApp or iMessage drew a blank picture, because the visitor entrance refused the share card to the previewer. The share card now passes the entrance, and nothing else does. A link already shared keeps its old preview until the site refetches it (LinkedIn's Post Inspector does this).
+- **One recorder for every voice box.** The microphone on every text box records the same way as the voice card: live words where the browser has them, and the village's speech server writes the words down when you stop ("Your words are in the box"). The "we hear no sound" warning now says which case it is (the microphone is muted, nothing heard yet from a named microphone, or the sound was lost) and never stops the recording.
+- **A safer dependency:** the `ws` library that `viem` brings in moves to 8.23.1 (GHSA-37g9-w4hg-h9qr, memory exhaustion through unbounded pong replies).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.36 is safe.
+
+---
+
 ## 1.4.36 (2026-12-01)
 
 ### What changed for your village
