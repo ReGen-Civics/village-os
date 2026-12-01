@@ -60,7 +60,7 @@ export function useHallArrangement(): ReviewArrangement {
       },
       {
         key: "applications",
-        title: t({ message: "Applications", context: "admin garden, the Hall's group" }),
+        title: t({ message: "Proposals", context: "admin garden, the Hall's group" }),
         line: t({ message: "Listed in the order they arrived. Nobody here is scored, ranked or counted. Each opens on its own page.", context: "admin garden, the Hall's group: applications" }),
       },
       {
