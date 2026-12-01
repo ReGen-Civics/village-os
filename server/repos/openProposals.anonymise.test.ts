@@ -43,6 +43,7 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   voice: { consent: true, notes: [], transcript: "What I said aloud." },
   payAsk: { amount: 900, period: "month" },
   paySplit: { commitmentPct: 60, offered: { total: 7217, shares: [{ label: "Cash", pct: 60, amount: 4330 }] }, proposed: { total: 7217, shares: [{ label: "Cash", pct: 100, amount: 7217 }] } },
+  lettersYes: { words: "Yes, write to me.", locale: "en", at: "2099-01-01T00:00:00.000Z" },
 };
 
 const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666"];

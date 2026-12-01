@@ -20,6 +20,7 @@ import { addressProblem } from "@shared/comms/address";
 import { applyWordT, notSentWords } from "./applyWordsT";
 import type { SentNote } from "./Thresholds";
 import MicInput from "@/components/form/MicInput";
+import LettersTick from "@/components/openProposal/LettersTick";
 
 export interface TalkRole {
   id: string;
@@ -36,6 +37,7 @@ export default function StartConversation({
   first,
   link,
   me,
+  lettersTick,
   onSent,
   onFull,
 }: {
@@ -45,6 +47,8 @@ export default function StartConversation({
   first: string | null;
   link: string;
   me: { name: string; email: string } | null;
+  /** The letters tick's words, as the form read them (shared/proposalLettersYes.ts). */
+  lettersTick?: string | null;
   onSent: (sent: SentNote, roleIds: string[]) => void;
   /** Back to the full application. */
   onFull: () => void;
@@ -58,6 +62,8 @@ export default function StartConversation({
   const [work, setWork] = useState("");
   const [why, setWhy] = useState("");
   const [hp, setHp] = useState("");
+  // Unticked until the applicant ticks it (the lead, 1 Dec 2026).
+  const [lettersYes, setLettersYes] = useState(false);
   const [problem, setProblem] = useState<{ field: string | null; message: string } | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -95,6 +101,7 @@ export default function StartConversation({
         roles: picked.map((roleId) => ({ roleId, note: "" })),
         ...(work.trim() ? { links: [{ label: t({ message: "My work", context: "start a conversation: the link's label" }), url: work.trim() }] } : {}),
         locale: i18n.locale,
+        ...(lettersYes ? { lettersYes: true } : {}),
       };
       const res = await fetch("/api/open-proposals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
@@ -191,6 +198,7 @@ export default function StartConversation({
           ))}
           {at("roles")}
         </fieldset>
+        <LettersTick id="talk-letters" words={lettersTick} checked={lettersYes} onChange={setLettersYes} />
         {/* The honeypot, as the full form has it. */}
         <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", top: 0 }}>
           <input type="text" name="hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
