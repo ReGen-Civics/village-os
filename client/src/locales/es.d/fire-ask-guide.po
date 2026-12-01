@@ -1,0 +1,54 @@
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the ask already in the guide's box, for the member to finish"
+msgid "I'd like to do more here. I want to "
+msgstr "Me gustaría hacer más aquí. Quiero "
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask failed"
+msgid "The guide could not answer just now. Try again in a moment."
+msgstr "La guía no pudo responder ahora. Inténtelo de nuevo en un momento."
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the door for every member: ask the guide which power or role fits"
+msgid "Want more to do here? Ask {guide} which power or role fits"
+msgstr "¿Quiere hacer más aquí? Pregunte a {guide} qué poder o rol le corresponde"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: its heading"
+msgid "Ask {guide} which power or role fits"
+msgstr "Pregunte a {guide} qué poder o rol le corresponde"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: what she does and does not do"
+msgid "Say what you want to do here, and {guide} names the powers or roles that fit and how each one opens. She never grants anything: you ask on the powers page, and the people who hold a power answer."
+msgstr "Diga qué quiere hacer aquí, y {guide} nombra los poderes o roles que le corresponden y cómo se abre cada uno. Nunca otorga nada: usted lo pide en la página de poderes, y las personas que tienen el poder responden."
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: the powers and roles she named"
+msgid "What fits"
+msgstr "Lo que corresponde"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: a power the member holds"
+msgid "{label} (yours already)"
+msgstr "{label} (ya es suyo)"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: the box's name for a screen reader"
+msgid "What you want to do here"
+msgstr "Lo que quiere hacer aquí"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask while she answers"
+msgid "{guide} is reading"
+msgstr "{guide} está leyendo"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: send"
+msgid "Ask {guide}"
+msgstr "Preguntar a {guide}"
+
+# needs-native-review: the Fire's ask for a power, 2026-12-01
+msgctxt "the Fire, the guide's ask: the page where powers are asked for"
+msgid "Open the powers page"
+msgstr "Abrir la página de poderes"

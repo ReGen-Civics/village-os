@@ -26,6 +26,7 @@ import { opensInAdmin, WHOLE_LIST } from "./fireDoorOf";
 import { fireList, type FireRow } from "./fireList";
 import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, roomsFor, type FireBand, type FirePointer, type FireRoom } from "./fireBands";
 import { useFireRead } from "./useFireRead";
+import FireAsk from "./FireAsk";
 
 /** How many rows of Needs you show before "Show the rest" (FIRE.md 2.4: 12 on a desktop). */
 export const FIRST_ROWS = 12;
@@ -174,13 +175,6 @@ function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlac
       <>
         <p className={STATEMENT} data-fire-sentence="clear">
           <Trans context="the Fire, the all clear">The village is quiet. Nothing needs you.</Trans>
-        </p>
-        {/* The lead, 30 Nov 2026: anyone opens the Fire, and with nothing for them "there could be a 'apply for admin or
-            other powers if you want more to do here'". The raised-hand path on /powers is the existing way to ask. */}
-        <p className="fire-ask" data-fire-ask="">
-          <a href="/powers">
-            <Trans context="the Fire, the door to ask for a power or a role when nothing waits">Want more to do here? Ask for a power or a role</Trans>
-          </a>
         </p>
       </>
     );
@@ -436,6 +430,9 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
       ) : null}
 
       <Rooms onOpenTab={onOpenTab} onOpenView={onOpenView} shown={roomsFor(read.answer?.sections ?? [])} />
+
+      {/* For every member, whatever waits (the lead, 1 Dec 2026): ask the guide which power or role fits. */}
+      <FireAsk />
 
       <nav aria-label={t({ message: "More at the Fire", context: "the Fire, the doors at the foot of Today" })} className="fire-foot" data-fire-foot="">
         <button type="button" className={BTN_SECONDARY} onClick={() => open(WHOLE_LIST)}>

@@ -68,11 +68,8 @@ describe("Today", () => {
     serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
     const { container, unmount } = render(<TodayView onOpenTab={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
-    // With nothing for them, the way to ask for a power or a role (the lead, 30 Nov 2026: "apply for admin or other
-    // powers if you want more to do here"): the raised-hand path that already exists.
-    const ask = container.querySelector("[data-fire-ask] a");
-    expect(ask?.getAttribute("href")).toBe("/powers");
-    expect(ask?.textContent).toBe("Want more to do here? Ask for a power or a role");
+    // With nothing for them, the way to ask the guide which power or role fits (the lead, 30 Nov and 1 Dec 2026).
+    expect(container.querySelector("[data-fire-ask] button")?.textContent).toMatch(/^Want more to do here\? Ask .+ which power or role fits$/);
     unmount();
     serve({ ...BODY, items: [], sections: [{ source: "cash", state: "failed" }], counts: { decisions: 0, applications: 0, blocked: 0, unknown: ["cash"], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [], failedSources: ["cash"] });
     const again = render(<TodayView onOpenTab={() => {}} />);
@@ -173,5 +170,55 @@ describe("the Fire's rooms show only where a person can act (the lead, 30 Nov 20
     const { container } = render(<TodayView onOpenTab={() => {}} onOpenView={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
     expect(container.querySelector("[data-fire-rooms]")).toBeNull();
+  });
+
+  // ── 6B item 4: the ask for a power, for every member ─────────────────────────
+
+  it("offers every member the guide's ask, rows waiting or not, with the ask already in her box; she names what fits and links where it is asked", async () => {
+    const posted: any[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).includes("/api/guide/powers")) {
+          posted.push(JSON.parse(String(init?.body)));
+          return new Response(JSON.stringify({ reply: "Telling the story fits.", powers: [{ key: "story.tell", label: "Tell the village's story", held: false, recommended: true, handUp: false }], roles: ["Storyteller"], guide: { id: "village", name: "Maia" } }), { status: 200 });
+        }
+        return new Response(JSON.stringify(BODY), { status: 200 });
+      }),
+    );
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    // Rows wait here, and the door is still drawn: it is for everyone, not only the all clear.
+    await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
+    expect(container.querySelector('[data-fire-sentence="lit"]')).not.toBeNull();
+    fireEvent.click(container.querySelector("[data-fire-ask] button")!);
+    const box = container.querySelector<HTMLTextAreaElement>("[data-fire-ask-box]")!;
+    expect(box.value).toBe("I'd like to do more here. I want to ");
+    fireEvent.change(box, { target: { value: "I'd like to do more here. I want to write the village's news." } });
+    fireEvent.click(container.querySelector("[data-fire-ask-send]")!);
+    await waitFor(() => expect(container.querySelector("[data-fire-ask-reply]")).not.toBeNull());
+    expect(posted[0].messages).toEqual([{ role: "user", content: "I'd like to do more here. I want to write the village's news." }]);
+    expect(container.querySelector('[data-fire-ask-power="story.tell"]')?.getAttribute("href")).toBe("/powers");
+    expect(container.querySelector('[data-fire-ask-role="Storyteller"]')?.getAttribute("href")).toBe("/roles");
+    expect(container.querySelector("[data-fire-ask-powers]")?.getAttribute("href")).toBe("/powers");
+    // Nothing on the panel grants or raises a hand: its only acts are asking her and opening a page.
+    expect(Array.from(container.querySelectorAll("[data-fire-ask] button")).map((b) => b.textContent)).toEqual([expect.stringMatching(/^Ask /)]);
+  });
+
+  it("says plainly when the guide cannot answer, keeps the words in the box, and the powers page stays one press away", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/api/guide/powers")
+          ? new Response(JSON.stringify({ error: "The guide can't answer right now. The powers page lists every power and how it opens." }), { status: 503 })
+          : new Response(JSON.stringify(BODY), { status: 200 }),
+      ),
+    );
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fire-ask] button")).not.toBeNull());
+    fireEvent.click(container.querySelector("[data-fire-ask] button")!);
+    fireEvent.click(container.querySelector("[data-fire-ask-send]")!);
+    await waitFor(() => expect(container.querySelector("[data-fire-ask-error]")?.textContent).toMatch(/can't answer right now/));
+    expect(container.querySelector<HTMLTextAreaElement>("[data-fire-ask-box]")!.value).toBe("I'd like to do more here. I want to");
+    expect(container.querySelector("[data-fire-ask-powers]")?.getAttribute("href")).toBe("/powers");
   });
 });

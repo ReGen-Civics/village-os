@@ -33,22 +33,40 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-/* The door to ask for a power or a role, under the all clear (the lead, 30 Nov 2026). */
+/* The door for every member: ask the guide which power or role fits (the lead, 1 Dec 2026). */
 .fire-ask {
   margin: 0.25rem 0 0;
 }
-.fire-ask a {
+.fire-ask-door {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   color: var(--garden-gold);
   font-weight: 600;
+  text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.fire-ask a:focus-visible {
+.fire-ask-door:focus-visible {
   outline: 2px solid var(--garden-gold-lit);
   outline-offset: 2px;
+}
+.fire-ask-panel {
+  border-top: 1px solid color-mix(in srgb, var(--garden-gold) 35%, transparent);
+  padding-top: 1rem;
+}
+.fire-ask-said {
+  width: fit-content;
+  margin-left: auto;
+  max-width: min(40rem, 100%);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--garden-gold) 14%, transparent);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fire-ask-reply {
+  max-width: 44rem;
 }
 /* THE FIRE AS ONE LIST (6B step 5): the vitals, the filters, the bands, the pointer rows and the rooms. */
 .fire-vitals {
