@@ -72,3 +72,13 @@ msgstr "Más allá del rol"
 msgctxt "proposal wizard"
 msgid "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring."
 msgstr "Opcional, y se guarda exactamente como lo escriba: cómo le gustaría crecer, estar para el equipo y la tierra, y qué más le encantaría aportar."
+
+# needs-native-review: Beyond the role, offered back at the season's end (the lead, 1 Dec 2026)
+msgctxt "beyond the role: offered back on the member's season summary"
+msgid "What you hoped, beyond the role"
+msgstr "Lo que esperaba, más allá del rol"
+
+# needs-native-review: Beyond the role, offered back at the season's end (the lead, 1 Dec 2026)
+msgctxt "beyond the role: offered back on the season summary, the roles it was for"
+msgid "From your proposal for {roles}. Only you read this, and it is never in the picture you share."
+msgstr "De su propuesta para {roles}. Solo usted lee esto, y nunca aparece en la imagen que comparte."
