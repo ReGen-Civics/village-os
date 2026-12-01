@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es\n"
+
+# needs-native-review: the agents' list is one list for every agent (P4-12), 30 Nov 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the agents' list is one list for every agent"
+msgid "One list, shared by every agent in this village. A change to it applies to all of them."
+msgstr "Una sola lista, compartida por todos los agentes de esta aldea. Un cambio en ella se aplica a todos."
