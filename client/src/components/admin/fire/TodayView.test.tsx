@@ -221,4 +221,47 @@ describe("the Fire's rooms show only where a person can act (the lead, 30 Nov 20
     expect(container.querySelector<HTMLTextAreaElement>("[data-fire-ask-box]")!.value).toBe("I'd like to do more here. I want to");
     expect(container.querySelector("[data-fire-ask-powers]")?.getAttribute("href")).toBe("/powers");
   });
+
+  // ── 6B item 5: waiting on others and decided this week ──────────────────────
+
+  it("draws Waiting on others and Decided this week from the member's own reads, each a door to where they live", async () => {
+    const recent = new Date(Date.now() - 60_000).toISOString();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.startsWith("/api/governance/now")) return new Response(JSON.stringify({ waiting: [], closingSoon: [], yours: [{ kind: "change", state: "voting" }, { kind: "hand", state: "new" }, { kind: "change", state: "closed" }], reads: [], voice: { rights: [] } }), { status: 200 });
+        if (u.startsWith("/api/governance/ballots")) return new Response(JSON.stringify([{ status: "passed", subjectType: "mechanic", closedAt: recent }, { status: "passed", subjectType: "role_application", closedAt: recent }]), { status: 200 });
+        return new Response(JSON.stringify(BODY), { status: 200 });
+      }),
+    );
+    const pushed: string[] = [];
+    const push = vi.spyOn(window.history, "pushState").mockImplementation((_s, _t, url) => { pushed.push(String(url)); });
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-vital="others"][data-fire-vital-state="ok"]')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('[data-fire-vital="decided"][data-fire-vital-state="ok"]')).not.toBeNull());
+    expect(container.querySelector('[data-fire-vital="others"] .fire-tile-n')!.textContent).toBe("2");
+    // The application's vote is never counted.
+    expect(container.querySelector('[data-fire-vital="decided"] .fire-tile-n')!.textContent).toBe("1");
+    // All four are doors.
+    expect(Array.from(container.querySelectorAll("[data-fire-vital]")).map((e) => e.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
+    push.mockRestore();
+  });
+
+  it("draws no tile for a read refused to this person, and says a failed read failed, never a nought", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.startsWith("/api/governance/now")) return new Response(JSON.stringify({ error: "members_only" }), { status: 403 });
+        if (u.startsWith("/api/governance/ballots")) return new Response("{}", { status: 500 });
+        return new Response(JSON.stringify(BODY), { status: 200 });
+      }),
+    );
+    const { container } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-vital="decided"][data-fire-vital-state="failed"]')).not.toBeNull());
+    expect(container.querySelector('[data-fire-vital="others"]')).toBeNull();
+    expect(container.querySelector('[data-fire-vital="decided"]')!.textContent).toMatch(/Didn't load/);
+    expect(container.querySelector('[data-fire-vital="decided"] .fire-tile-n')!.textContent).not.toMatch(/\d/);
+  });
 });
