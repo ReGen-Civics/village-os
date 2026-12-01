@@ -15,6 +15,7 @@
  * every rule here without drawing a page.
  */
 import { GOAL_LIMITS } from "@shared/proposalGoals";
+import { isExperienceYears, isLocationChoice, isWouldLive } from "@shared/proposalPlace";
 import { KNOW_US_MAX, KNOW_US_TEXT_MAX } from "@shared/openProposals";
 import { PROPOSAL_LINKS_MAX } from "@shared/proposalAttachments";
 import type { ProposalLink } from "@shared/proposalAttachments";
@@ -41,7 +42,8 @@ export interface ApplyDraft {
   why: string;
   name: string;
   email: string;
-  about: { based: string; languages: string; story: string };
+  /** The three questions (shared/proposalPlace.ts) ride with the facts: "" or null while unanswered. */
+  about: { based: string; languages: string; story: string; location?: string; experienceYears?: number | null; wouldLive?: string };
   selfKnowledge: string;
   links: ProposalLink[];
   aim: string;
@@ -93,7 +95,8 @@ export function toDraft(d: Omit<ApplyDraft, "savedAt">, now: Date): ApplyDraft {
     why: d.why,
     name: d.name,
     email: d.email,
-    about: { based: d.about.based, languages: d.about.languages, story: d.about.story },
+    // The three questions only once answered, so an unanswered draft keeps the shape it always had.
+    about: { based: d.about.based, languages: d.about.languages, story: d.about.story, ...(d.about.location ? { location: d.about.location } : {}), ...(d.about.experienceYears != null ? { experienceYears: d.about.experienceYears } : {}), ...(d.about.wouldLive ? { wouldLive: d.about.wouldLive } : {}) },
     selfKnowledge: d.selfKnowledge,
     links: d.links.map((l) => ({ label: l.label, url: l.url })),
     aim: d.aim,
@@ -159,7 +162,14 @@ export function fromDraft(raw: unknown, now: Date, lastStep: number): ApplyDraft
     why: own(o.why),
     name: own(o.name),
     email: own(o.email),
-    about: { based: own(o.about?.based), languages: own(o.about?.languages), story: own(o.about?.story) },
+    about: {
+      based: own(o.about?.based),
+      languages: own(o.about?.languages),
+      story: own(o.about?.story),
+      ...(isLocationChoice(o.about?.location) ? { location: o.about.location } : {}),
+      ...(isExperienceYears(o.about?.experienceYears) ? { experienceYears: o.about.experienceYears } : {}),
+      ...(isWouldLive(o.about?.wouldLive) ? { wouldLive: o.about.wouldLive } : {}),
+    },
     selfKnowledge: own(o.selfKnowledge),
     links: Array.isArray(o.links) ? o.links.filter((l: any) => l && typeof l === "object").slice(0, PROPOSAL_LINKS_MAX).map((l: any) => ({ label: own(l.label), url: own(l.url) })) : [],
     aim: own(o.aim),

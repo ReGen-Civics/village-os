@@ -160,7 +160,7 @@ export default function HomeBase({
       ) : (
         <p className="text-base text-gray-600"><Trans context="HomeBase, p">Reading what is waiting...</Trans></p>
       )}
-      {!problem && needs && <RoleApplicationsList rows={roleApps} heading="Role applications waiting" />}
+      {!problem && needs && <RoleApplicationsList rows={roleApps} heading="Role proposals waiting" />}
       {/* How roles are going, its own page (the lead, 27 Nov 2026: "add this to admin here as a button to see this
           information"). Always offered, whether or not an application waits. */}
       <p>

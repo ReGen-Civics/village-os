@@ -700,7 +700,7 @@ The village decides on-site: staged proposals go to weighted ballots with frozen
 | Capabilities it adds | `ballot.vote`, `member.vouch` |
 | Variable keys it owns | `governance.weight_mode`, `governance.weight_token`, `governance.unity_pct`, `governance.quorum_pct`, `governance.vote_days`, `governance.consent_window_days`, `governance.default_method`, `roles.prerequisites` |
 | API prefixes | `/api/governance`, `/api/admin/governance`, `/api/season-plans` |
-| What a village plants | nothing beyond the platform's own layers |
+| What a village plants | `consent-hub-read-key` |
 | What it needs from you | nothing beyond its seeds |
 | Contract doc | none yet |
 | Switching it off is blocked by | `season-places`, which requires it while non-off |

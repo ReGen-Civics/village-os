@@ -146,6 +146,14 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "A member of the circle objected to your role proposal, so it goes to the circle's next meeting.",
     many: "{n} objections to your role proposals.",
   },
+  consent_ask: {
+    blurb: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.",
+    many: "{n} proposals ask your circle to consent.",
+  },
+  consent_update: {
+    blurb: "News on a proposal sent to your circle for consent: an objection, a call asked for, or its outcome.",
+    many: "{n} updates on proposals sent for consent.",
+  },
   open_role_proposal_consent_ask: {
     blurb: "Somebody from outside the village proposes to hold roles in a circle you hold a role in. Consent or object within 2 business days.",
     many: "{n} role proposals from outside the village ask your circle to consent.",

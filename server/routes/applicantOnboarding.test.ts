@@ -623,6 +623,20 @@ describe.skipIf(!configured)("applicant onboarding, on a real schema", () => {
       expect(after).toMatchObject({ referencesGiven: true, booked: true });
     });
 
+    it("MARKS A ROLE OFFERED AS A FUTURE VENTURE on the desk row, for the board's Ventures tab (the lead, 30 Nov 2026)", async () => {
+      const id = await confirmed("venture@example.test");
+      const row = async () => (await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id)).body.proposals.find((p: any) => p.id === id);
+      expect((await row()).roles[0].futureVenture).toBeUndefined();
+      // module-review-ok: a test fixture, the role turned into a future venture for this case only.
+      await q("UPDATE org_roles SET future_venture = 1 WHERE id = ?", [gate]);
+      try {
+        expect((await row()).roles[0].futureVenture).toBe(true);
+      } finally {
+        // module-review-ok: the fixture put back.
+        await q("UPDATE org_roles SET future_venture = 0 WHERE id = ?", [gate]);
+      }
+    });
+
     it("THE WAITS LINE NAMES THE ROLE that places people, never their holders in general (the lead, 30 Nov 2026)", async () => {
       // module-review-ok: a test fixture, one permission group carrying the power to place people.
       await q("INSERT INTO roles (id, name, description, capabilities, sort_order) VALUES (?,?,?,?,?)", ["grp-placing", "Stewards Group", "", JSON.stringify(["org.seat"]), 99]);

@@ -114,7 +114,7 @@ export const LIBRARY_TENSION_API = `${LIBRARY_API}/from-tension`;
 
 // ── Where an item came from ──────────────────────────────────────────────────
 
-export const LIBRARY_SOURCE_KINDS = ["role_tension", "room_tension", "decision_review", "sera_agent"] as const;
+export const LIBRARY_SOURCE_KINDS = ["role_tension", "room_tension", "decision_review", "sera_agent", "circle_consent"] as const;
 export type LibrarySourceKind = (typeof LIBRARY_SOURCE_KINDS)[number];
 
 /** Where an item came from: a tension raised with a role (its name), one named in a room (its circle's name, or ""), or a decision's review (its circle's name, shared/sessionDecisions.ts). */
@@ -626,6 +626,8 @@ export const LIBRARY_SOURCE_LINE: Record<LibrarySourceKind, (label: string) => s
   decision_review: (circle) => (circle ? `A decision the ${circleWords(circle)} set a date to review` : "A decision set a date to review"),
   // A draft Sera's agent put in the library (addendum v6, B7). A person brings it to the room.
   sera_agent: () => "Drafted by Sera's agent",
+  // A proposal sent for consent between meetings that did not settle in its window (shared/circleConsent.ts).
+  circle_consent: (circle) => (circle ? `A proposal the ${circleWords(circle)} did not settle between meetings` : "A proposal not settled between meetings"),
 };
 
 /** Sending a room's tension on, from the room's backlog or from "From last time". */

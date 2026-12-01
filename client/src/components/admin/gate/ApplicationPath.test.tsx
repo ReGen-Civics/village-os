@@ -52,7 +52,7 @@ describe("one application, inside the Gate", () => {
         fireEvent(details, new Event("toggle"));
       });
       // A name taken off reads as "the applicant", never as a blank.
-      await waitFor(() => expect(details.querySelector('[data-gate-story-event="submitted"]')?.textContent).toContain("the applicant applied."));
+      await waitFor(() => expect(details.querySelector('[data-gate-story-event="submitted"]')?.textContent).toContain("the applicant sent a proposal."));
       // The page is the application and its Next act says whose move: no waiting line and no doors here.
       expect(details.querySelector("[data-gate-story-waiting]")).toBeNull();
       expect(details.querySelector("[data-gate-story-acts]")).toBeNull();
@@ -96,7 +96,7 @@ describe("one application, inside the Gate", () => {
     expect(seen).toHaveLength(0);
     unmount();
     render(<ApplicationPath appRef={undefined} />);
-    expect(screen.getByRole("alert").textContent).toContain("This address names no application.");
+    expect(screen.getByRole("alert").textContent).toContain("This address names no proposal.");
     expect(seen).toHaveLength(0);
   });
 });

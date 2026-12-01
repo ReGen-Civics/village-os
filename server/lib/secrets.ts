@@ -160,6 +160,10 @@ const BASE_SECRET_KEYS = [
   // The village's booking calendar signs each booking it posts to us with this (the lead, 30 Nov 2026;
   // server/routes/calendarBookings.ts). Typed under Admin, Integrations by the lead; no host variable.
   "calendar_booking_webhook_secret",
+  // The Hub's own key to read consent outcomes (GET /api/consent/hub/outcomes, docs/CIRCLE_CONSENT_DESIGN.md):
+  // separate from the Sera bridge's credential, so each can be turned off alone (the coordinator, 30 Nov 2026).
+  // Typed under Admin, Integrations; no host variable.
+  "consent_hub_read_key",
 ] as const;
 export type BaseSecretKey = (typeof BASE_SECRET_KEYS)[number];
 
@@ -220,6 +224,7 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   brevo_api_key: null,
   entrance_pass_token: null,
   calendar_booking_webhook_secret: null,
+  consent_hub_read_key: null,
 };
 
 /**

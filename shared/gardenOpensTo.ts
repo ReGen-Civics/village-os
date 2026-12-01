@@ -21,5 +21,5 @@ export interface PlaceOpening {
 }
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
-  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=coming-in" },
+  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=board" },
 };

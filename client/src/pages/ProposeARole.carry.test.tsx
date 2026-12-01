@@ -74,7 +74,7 @@ async function sendFirst(form: unknown = FORM, { remember = true }: { remember?:
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
-  fireEvent.change(screen.getByLabelText(/Where you are based/), { target: { value: "San José" } });
+  fireEvent.change(screen.getByLabelText(/Your city and country/), { target: { value: "San José" } });
   fireEvent.click(screen.getByLabelText(/agree to the background check/i));
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
   fillValue();
@@ -93,7 +93,7 @@ async function expectCarried() {
   expect(stoneNow()).toBe("know");
   expect(value(OPEN_WORDS.nameLabel)).toBe("Rowan");
   expect(value(OPEN_WORDS.emailLabel)).toBe("rowan@example.test");
-  expect(value(/Where you are based/)).toBe("San José");
+  expect(value(/Your city and country/)).toBe("San José");
   expect((document.querySelector('[data-role-card] textarea[id$="-0-title"]') as HTMLInputElement).value).toBe("Open the gate each dawn");
   // The role's own answers, references, consent and the price start fresh.
   expect(value(OPEN_WORDS.whyLabel)).toBe("");

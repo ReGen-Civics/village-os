@@ -127,7 +127,7 @@ export default function InvitationRequests({ password, onChange }: { password: s
                   <th scope="col" className="px-2 py-2">{t({ message: "Email", context: "admin portal visitors" })}</th>
                   <th scope="col" className="px-2 py-2">{t({ message: "Their words", context: "admin invitation requests: the note" })}</th>
                   <th scope="col" className="px-2 py-2">{t({ message: "Asked", context: "admin invitation requests: when" })}</th>
-                  <th scope="col" className="px-2 py-2">{t({ message: "Applications", context: "admin invitation requests" })}</th>
+                  <th scope="col" className="px-2 py-2">{t({ message: "Proposals", context: "admin invitation requests" })}</th>
                   <th scope="col" className="px-2 py-2"><span className="sr-only">{t({ message: "Promote", context: "admin invitation requests" })}</span></th>
                 </tr>
               </thead>
