@@ -28,7 +28,7 @@ const DAY = 86_400_000;
  * On a card every part is drawn. On the one-application page (ApplicationPath) the page itself is the application and its
  * Next act panel already says whose move it is, so `waitingOn` and the doors are left out and only the story is drawn.
  */
-export default function CardTimeline({ cardRef, first, waitingOn, yours = false, door, decide }: { cardRef: string; first: string; waitingOn?: string; yours?: boolean; door?: Door; decide?: Door }) {
+export default function CardTimeline({ cardRef, first, waitingOn, yours = false, door, decide, form = false }: { cardRef: string; first: string; waitingOn?: string; yours?: boolean; door?: Door; decide?: Door; /** A form's card (shared/gateInbound.ts): its story starts with the form sent. */ form?: boolean }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState<ApplicantTimeline | null | "failed" | "refused">(null);
@@ -89,7 +89,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
     };
     const skippedSaid = () => (e.skipped?.length ? ` ${t({ message: `Accepted before ${e.skipped.map((s) => SKIP[s]).join(", ")}.`, context: "admin gate story, the steps an acceptance skipped" })}` : "");
     const SAY: Record<TimelineEvent, () => string> = {
-      submitted: () => t({ message: `${name} sent a proposal.`, context: "admin gate story" }),
+      submitted: () => (form ? t({ message: `${name} sent the form.`, context: "admin gate story, a form's card" }) : t({ message: `${name} sent a proposal.`, context: "admin gate story" })),
       confirmed: () => t({ message: `${name} confirmed their address.`, context: "admin gate story" }),
       first_reply: () => t({ message: `${by} sent the first reply.`, context: "admin gate story" }),
       invited: () => t({ message: `${by} invited ${name} to the conversations.`, context: "admin gate story" }),

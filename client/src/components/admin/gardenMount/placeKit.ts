@@ -42,6 +42,13 @@ export interface PlaceView {
   hidden?: boolean;
 }
 
+/**
+ * One old tab a place serves: a view key, or a view and the kinds it holds (`{ view: "board", types: [...] }`), so only
+ * an address naming one of those kinds (`?tab=submissions&type=contact`) opens the view and every other address keeps
+ * opening the old tab (the coordinator, 30 Nov 2026: the Hall's "All forms" stays the full list).
+ */
+export type ServedView = string | { view: string; types: readonly string[] };
+
 export interface PlaceMeta {
   /** The place's own pages, in the order its row shows them, before its old tabs. */
   views?: readonly PlaceView[];
@@ -54,7 +61,7 @@ export interface PlaceMeta {
    * garden an old address (`?tab=modules&module=x`) opens that view, the rest of its address handed over as params,
    * so every link ever sent lands in the new page. Outside the garden the tab opens as it always did.
    */
-  serves?: Readonly<Record<string, string>>;
+  serves?: Readonly<Record<string, ServedView>>;
   /**
    * The kinds of decision that light this place's lantern (sources of the review list). Left out: the kinds the
    * platform's table puts here (shared/gardenLanternOf.ts). The lanterns, the Fire's list and the guide's greeting
@@ -258,9 +265,12 @@ export function hallFromReview(search: string): string {
 }
 
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
-export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string }>> = Object.fromEntries(
+export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string; types?: readonly string[] }>> = Object.fromEntries(
   (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>
-    Object.entries(meta.serves ?? {}).filter(([, view]) => (meta.views ?? []).some((v) => v.key === view)).map(([tab, view]) => [tab, { place, view }] as const),
+    Object.entries(meta.serves ?? {})
+      .map(([tab, s]) => [tab, typeof s === "string" ? { view: s } : { view: s.view, types: s.types }] as const)
+      .filter(([, s]) => (meta.views ?? []).some((v) => v.key === s.view))
+      .map(([tab, s]) => [tab, { place, ...s }] as const),
   ),
 );
 
@@ -268,7 +278,10 @@ export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; vie
 export function viewForTab(tab: string, search: string): OpenView | null {
   const served = SERVED_BY_TAB[tab];
   if (!served) return null;
-  return { ...served, params: restOf(new URLSearchParams(search), ["tab"]) };
+  const q = new URLSearchParams(search);
+  // A view that holds only some kinds of what the tab lists opens only for an address naming one of them.
+  if (served.types && !served.types.includes(q.get("type") ?? "")) return null;
+  return { place: served.place, view: served.view, params: restOf(q, ["tab"]) };
 }
 
 /**
