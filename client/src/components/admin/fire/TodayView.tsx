@@ -26,6 +26,8 @@ import { opensInAdmin, WHOLE_LIST } from "./fireDoorOf";
 import { fireList, type FireRow } from "./fireList";
 import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, roomsFor, type FireBand, type FirePointer, type FireRoom } from "./fireBands";
 import { useFireRead } from "./useFireRead";
+import { useFireTiles, type TileRead } from "./useFireTiles";
+import { DECIDED_DOOR, WAITING_ON_OTHERS_DOOR } from "@shared/fireTiles";
 
 /** How many rows of Needs you show before "Show the rest" (FIRE.md 2.4: 12 on a desktop). */
 export const FIRST_ROWS = 12;
@@ -213,12 +215,14 @@ function useBandWords(): Record<FireBand, { name: string; holds: string }> {
 }
 
 /**
- * THE VITALS (6D's D1, the lead's answers of 30 Nov 2026). Each is a door: it filters the list to what it counted.
- * Waiting on you, by band, and what is due within 48 hours (in place of "the oldest", which the lead asked to replace).
- * Both read the list's own rows; "waiting on others" and "decided this week" have no read yet and are not drawn.
+ * THE VITALS (6D's D1, the lead's answers of 30 Nov 2026). Each is a door. Waiting on you, by band, opens the list; what
+ * is due within 48 hours (in place of "the oldest", which the lead asked to replace) filters it to those rows. Both read
+ * the list's own rows. Waiting on others and Decided this week (6B item 5) each read what the member already reads on
+ * their own pages (./useFireTiles.ts) and open where those things live.
  */
-function Vitals({ needs, due, onDue }: { needs: readonly FireRow[]; due: readonly FireRow[]; onDue: () => void }) {
+function Vitals({ needs, due, onDue, onWaiting, open }: { needs: readonly FireRow[]; due: readonly FireRow[]; onDue: () => void; onWaiting: () => void; open: (a: string) => void }) {
   const { t } = useLingui();
+  const { others, decided } = useFireTiles();
   const mine = needs.filter((r) => LIST_PLACES.includes(r.place));
   const by = (b: FireBand) => mine.filter((r) => bandOf(r.item.source) === b).length;
   const yours = by("yours");
@@ -226,7 +230,7 @@ function Vitals({ needs, due, onDue }: { needs: readonly FireRow[]; due: readonl
   const sign = by("sign");
   return (
     <section className="fire-vitals" aria-label={t({ message: "What waits here, at a glance", context: "the Fire, the vitals' name for a screen reader" })} data-fire-vitals="">
-      <div className="fire-tile" data-fire-vital="waiting">
+      <button type="button" className="fire-tile" onClick={onWaiting} data-fire-vital="waiting">
         <span className="fire-tile-label">
           <Trans context="the Fire, a vital: how many wait on this person here">Waiting on you</Trans>
         </span>
@@ -234,7 +238,7 @@ function Vitals({ needs, due, onDue }: { needs: readonly FireRow[]; due: readonl
         <span className={HINT}>
           <Trans context="the Fire, the waiting vital split by band">{yours} yours, {review} to review, {sign} to sign</Trans>
         </span>
-      </div>
+      </button>
       <button type="button" className="fire-tile" onClick={onDue} data-fire-vital="due">
         <span className="fire-tile-label">
           <Trans context="the Fire, a vital: what lapses within 48 hours">Due in the next 48 hours</Trans>
@@ -248,7 +252,21 @@ function Vitals({ needs, due, onDue }: { needs: readonly FireRow[]; due: readonl
           )}
         </span>
       </button>
+      <ReadTile read={others} vital="others" door={WAITING_ON_OTHERS_DOOR} open={open} label={t({ message: "Waiting on others", context: "the Fire, a vital: what this member brought that waits on somebody else" })} hint={t({ message: "What you brought, and where each stands", context: "the Fire, the waiting-on-others vital's door" })} />
+      <ReadTile read={decided} vital="decided" door={DECIDED_DOOR} open={open} label={t({ message: "Decided this week", context: "the Fire, a vital: village votes closed in the last seven days" })} hint={t({ message: "What the village has decided", context: "the Fire, the decided-this-week vital's door" })} />
     </section>
+  );
+}
+
+/** A vital read from another page's read: its number, or "didn't load"; drawn not at all when the read is not this person's. */
+function ReadTile({ read, vital, door, open, label, hint }: { read: TileRead; vital: string; door: string; open: (a: string) => void; label: string; hint: string }) {
+  if (read.state === "refused") return null;
+  return (
+    <button type="button" className="fire-tile" onClick={() => open(door)} data-fire-vital={vital} data-fire-vital-state={read.state}>
+      <span className="fire-tile-label">{label}</span>
+      <span className="fire-tile-n">{read.state === "ok" ? read.n : "-"}</span>
+      <span className={HINT}>{read.state === "failed" ? <Trans context="the Fire, a vital whose read failed">Didn't load. Open it to see.</Trans> : hint}</span>
+    </button>
   );
 }
 
@@ -342,7 +360,16 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
         </p>
       </header>
 
-      <Vitals needs={list.needs} due={split.due} onDue={() => setBand("due")} />
+      <Vitals
+        needs={list.needs}
+        due={split.due}
+        onDue={() => setBand("due")}
+        onWaiting={() => {
+          setBand("all");
+          document.getElementById("fire-needs")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        }}
+        open={open}
+      />
 
       {list.next && (band === "all" || inBand(list.next)) ? <NextCard row={list.next} open={open} /> : null}
 
