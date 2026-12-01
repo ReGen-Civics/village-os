@@ -38,6 +38,7 @@ refused by that guard. Allowing one would mean loosening the guard, and that is 
 | `WHISPER__TTL` | `-1` | Keeps the model loaded. Otherwise it unloads after 5 idle minutes, and the next recording waits for it to load again. |
 | `ENABLE_UI` | `false` | No web page of its own: only the API. |
 | `LOG_LEVEL` | `info` | The default, `debug`, writes far more. |
+| `RAILWAY_RUN_UID` | `0`, on Railway only | Railway mounts the volume owned by root, while this image runs as an ordinary user. Without it the model download fails with "Permission denied" (Errno 13), and every request answers 500. Found setting up the first village's server on 30 Nov 2026. On another host, give the volume to the image's user instead. |
 
 Two more are left at their defaults:
 

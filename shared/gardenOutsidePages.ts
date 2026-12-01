@@ -80,6 +80,8 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
       { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
+      // Consent between meetings, a kind of decision drawn by the Decisions page (docs/CIRCLE_CONSENT_DESIGN.md).
+      { path: "/governance/consent/:id", label: "A proposal sent for consent" },
       { path: "/forum", label: "Forum proposals", href: "/forum", module: "forum", door: true, ledger: "I23" },
       // Who holds what lives in the Hall (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!", "Yes in the Hall").
       // An outside page's garden address names its path, never its place, so every link ever shared lands here now.
@@ -91,9 +93,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     place: "gate",
     pages: [
       { path: "/admin/role-progress", label: "Role progress", href: "/admin/role-progress" },
-      { path: "/open-proposals/:id", label: "An application" },
-      { path: "/open-proposals/:id/references", label: "An application's references" },
-      { path: "/role-applications/:id", label: "A role application" },
+      { path: "/open-proposals/:id", label: "A proposal" },
+      { path: "/open-proposals/:id/references", label: "A proposal's references" },
+      { path: "/role-applications/:id", label: "A role proposal" },
       { path: "/roles", label: "Roles and waiting lists", href: "/roles", door: true, ledger: "I9" },
       { path: "/season", label: "Role renewals", href: "/season#plan", door: true, ledger: "I10" },
       { path: "/rites", label: "Door requests", href: "/rites", module: "rites", door: true, ledger: "I24" },

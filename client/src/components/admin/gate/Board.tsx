@@ -19,7 +19,7 @@
  * and nothing is sent before that press. An act that lets someone in or ends an application is never a move here: it is
  * done on the application's own page. The last step is not a drag.
  *
- * TWO VIEWS (Rye, 29 Nov 2026: "cards are ranked by vote ... and a separate kanban view to show all cards and where
+ * THE VIEWS (Rye, 29 Nov 2026: "cards are ranked by vote ... and a separate kanban view to show all cards and where
  * they're at in the process"): every card ranked by PEOPLE'S votes (shared/gateCards.ts), ties in arrival order; and
  * the kanban, each column in arrival order, with the drag and "Move to". Each card carries its step's tag, the
  * reader's own vote and the comments (CardVotes.tsx). A vote only sorts. No software scores, ranks, votes or suggests a
@@ -35,11 +35,25 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage } from "./boardModel";
+import { boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
+import InboundBoard from "./InboundBoard";
+
+/*
+ * The Questions, Joining and Investors tabs (InboundBoard.tsx) ride in the Gate's own chunk, which the garden already
+ * fetches only when the Gate opens. A lazy import of their own would split that chunk and leave the Gate's panel with no
+ * facade, so /admin with the garden's dial off would reach garden code (scripts/lib/distSplit.mjs, gardenOnDialOffLoad).
+ */
+/** The board's tabs, in the lead's order (30 Nov 2026). Investors stands only for an admin or a founder. */
+const BOARD_TABS = ["roles", "ventures", "questions", "investors", "joining"] as const;
+type BoardTab = (typeof BOARD_TABS)[number];
+const isDeskTab = (t: BoardTab): t is DeskTab => t === "roles" || t === "ventures";
+type InboundRead = { tabs: Partial<Record<InboundTab, InboundCard[]>>; mayMove: boolean; mayOpen: boolean };
 import { arrivedOn, byArrival, comingInOf, memberYoursOf, yoursOf, type AnyChip, type Chip, type ComingIn, type DeskApplication, type DeskMember, type MemberChip } from "./comingInModel";
-import { rankedByVotes, waitsOnMeLonger, WAITING_DAYS, type GateCardsRead } from "@shared/gateCards";
+import { rankedByVotes, waitsOnMeLonger, type GateCardsRead } from "@shared/gateCards";
 import { filtersOn, keepsCard, LOCATION_CHOICES, NO_FILTERS, WOULD_LIVE_CHOICES, type GateCardFacts, type GateFilters } from "@shared/gateFilters";
 import CardVotes from "./CardVotes";
+import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
 import CardFace, { type CardFaceFacts } from "./CardFace";
 import CardTimeline from "./CardTimeline";
@@ -48,7 +62,7 @@ import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts> };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
 type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
@@ -74,7 +88,12 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
   return out;
 }
 
-/** The two views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and where they're at in the process". */
+/**
+ * The views (Rye, 29 Nov 2026): the cards ranked by people's votes, and "a separate kanban view to show all cards and
+ * where they're at in the process". On the one board (the lead, 30 Nov 2026) the Roles tab's Ranked is its role
+ * sections (layout C): each role with how many are proposing and how many wait on you, its cards in vote order. Every
+ * tab opens on Ranked.
+ */
 type View = "ranked" | "kanban";
 
 /** A move in hand: being checked, waiting on its one confirm, sending, or not a press from the board (and why). */
@@ -115,7 +134,7 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 /** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
 
-export default function Board({ token, onOpenView }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+export default function Board({ token, onOpenView, initialType }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void; /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */ initialType?: string }) {
   const { t } = useLingui();
   const stageWords = useTrackStageWords();
   const cfg = useGameConfig();
@@ -126,6 +145,12 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  /** The open tab (the lead, 30 Nov 2026). Each tab opens on Ranked with every filter off. */
+  // A link to the forms desk for a kind the board holds (`?tab=submissions&type=contact`, gate/place.ts `serves`) opens
+  // the board on that kind's tab.
+  const [tab, setTab] = useState<BoardTab>(() => (initialType ? inboundTabOf(initialType) : null) ?? "roles");
+  /** On a phone, the one Kanban column shown (the lead, 30 Nov 2026); the step chips switch it. Wider screens show every column. */
+  const [phoneCol, setPhoneCol] = useState<TrackStage>(TRACK[0]);
   const [explained, setExplained] = useState<boolean>(() => readExplained());
   const markExplained = () => {
     setExplained(true);
@@ -160,11 +185,17 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       const v = (b as Record<string, unknown> | null)?.[key];
       return Array.isArray(v) ? v : null;
     };
-    const [desk, mine, members, votes] = await Promise.all([
+    const [desk, mine, members, votes, inbound] = await Promise.all([
       gardenRead(`${API_BASE}/admin/open-proposals`, h, listOf("proposals")),
       gardenRead(`${API_BASE}/governance/waiting-on-me`, h, (b) => (b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 ? b : null)),
       gardenRead(`${API_BASE}/governance/role-applications`, h, listOf("applications")),
       gardenRead(`${API_BASE}/admin/gate-cards`, h, (b) => (b && typeof b === "object" && (b as GateCardsRead).cards && typeof (b as GateCardsRead).cards === "object" ? (b as GateCardsRead) : null)),
+      // The forms on the inbound tabs, by tab, for this reader (shared/gateInbound.ts).
+      gardenRead(`${API_BASE}/admin/gate-cards/inbound`, h, (b) => {
+        const body = (b ?? {}) as Partial<InboundBody>;
+        const tabs = body.tabs;
+        return tabs && typeof tabs === "object" && !Array.isArray(tabs) ? ({ tabs, mayMove: body.mayMove === true, mayOpen: body.mayOpen === true } as InboundRead) : null;
+      }),
     ]);
     if (desk.phase === "failed") return setRead({ phase: "failed" });
     // Refused (an agent account, or a reader the desk does not let read the whole list): no card and no total.
@@ -177,6 +208,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
       votes: votes.phase === "ready" ? (votes.data as GateCardsRead) : null,
       model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), null),
       desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
+      inbound: inbound.phase === "ready" ? (inbound.data as InboundRead) : null,
     });
   }, [token]);
   useEffect(() => {
@@ -249,7 +281,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         ? t({ message: `Done. ${first} is shortlisted. ${letter}`, context: "admin gate board, said after a shortlist from the board, then what became of the letter (the server's answer)" })
         : ok
         ? t({ message: `Done. ${letter}`, context: "admin gate board, said after a move, then what became of the letter (the server's answer)" })
-        : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the application.`, context: "admin gate board, a move that failed" }),
+        : t({ message: `That did not go through, and nothing was sent to ${first}. Try again, or open the proposal.`, context: "admin gate board, a move that failed" }),
     );
     await load();
   }, [move, load, t]);
@@ -281,15 +313,41 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     );
   }
   if (read.phase === "refused") {
-    return (
-      <section className="gate-coming" data-gate-view="board" data-gate-board-refused="">
-        <h3 className="gate-title"><Trans context="admin gate board, the title">Everyone applying</Trans></h3>
-        <p className="gate-note"><Trans context="admin gate board, refused">The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in.</Trans></p>
-      </section>
-    );
+    // ONE PLACE (the lead, 30 Nov 2026): a reader the desk refuses (an agent account, or someone it does not let read
+    // the whole list) sees Coming in's page here: what waits on them and members' proposals, with no total.
+    return <ComingInPage token={token} onOpenView={onOpenView} />;
   }
 
-  const whole = boardOf(read.model, role);
+  // The open tab, as this reader may see it: one the address named that this reader's read does not carry (Investors,
+  // for someone who is not an admin or a founder) opens Roles.
+  const current: BoardTab = isDeskTab(tab) || Array.isArray(read.inbound?.tabs[tab]) ? tab : "roles";
+  const deskTab: DeskTab = isDeskTab(current) ? current : "roles";
+  const whole = tabOf(boardOf(read.model, role), deskTab);
+  // Each tab's count, whatever filters are on in the open one. An inbound tab stands only once its read came back for
+  // this reader (Investors for an admin or a founder alone).
+  const everything = boardOf(read.model);
+  const inboundCards = (k: InboundTab): InboundCard[] | null => {
+    const list = read.inbound?.tabs[k];
+    return Array.isArray(list) ? list : null;
+  };
+  const tabCount = (k: BoardTab): number => (isDeskTab(k) ? tabOf(everything, k).total : inboundCards(k)?.length ?? 0);
+  const shownTabs = BOARD_TABS.filter((k) => isDeskTab(k) || inboundCards(k) !== null);
+  const openInbound = isDeskTab(current) ? null : inboundCards(current);
+  const openTab = (next: BoardTab) => {
+    if (next === current) return;
+    setTab(next);
+    setView("ranked");
+    setRole(null);
+    setWaiting(null);
+    setFilters(NO_FILTERS);
+  };
+  const tabWords: Record<BoardTab, string> = {
+    roles: t({ message: "Roles", context: "admin gate board, the tab of proposals for a role" }),
+    ventures: t({ message: "Ventures", context: "admin gate board, the tab of pitches for a future venture" }),
+    questions: t({ message: "Questions", context: "admin gate board, the tab of questions and requests people sent" }),
+    investors: t({ message: "Investors", context: "admin gate board, the tab of investors' interest" }),
+    joining: t({ message: "Joining", context: "admin gate board, the tab of requests to join the village" }),
+  };
   // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
   const stamped = read.votes?.lastStep ?? {};
   const nowMs = Date.now();
@@ -313,7 +371,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const languageChoices = Array.from(new Set(deskRows.map((d) => d.language).filter((l): l is string => !!l))).sort();
   // The three answers the applicant lane adds: drawn only once any proposal carries them (older ones were never asked).
   const askedPlace = deskRows.some((d) => d.location !== null || d.experienceYears !== null || d.wouldLive !== null);
-  const total = board.total;
+  const total = openInbound ? openInbound.length : board.total;
   const pending = move;
   const votes = read.votes;
   const faceOf = (ref: string): CardFaceFacts | null => {
@@ -323,6 +381,17 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
+  // The Roles tab's sections (layout C), each in the same vote order; a proposal for two roles stands in both.
+  const sections = roleSectionsOf(ranked, board.roles);
+  // Kanban (layout B): each column, and the members' row, in people's vote order too, ties in arrival order.
+  const columns = board.columns.map((col) => ({ ...col, cards: rankedByVotes(col.cards, votes, byArrival) }));
+  const memberCards = rankedByVotes(board.members, votes, byArrival);
+  const cardOf = (c: Chip | MemberChip) =>
+    c.kind === "outside" ? (
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
+    ) : (
+      <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
+    );
 
   const onDrop = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
@@ -343,7 +412,7 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
     <section className="gate-coming" data-gate-view="board" aria-labelledby="gate-board-title">
       <div>
         <h3 id="gate-board-title" className="gate-title">
-          <Trans context="admin gate board, the title">Everyone applying</Trans>{" "}
+          <Trans context="admin gate board, the title">Everyone proposing</Trans>{" "}
           <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
         </h3>
         {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
@@ -365,6 +434,22 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </p>
       ) : null}
 
+      {/* THE TABS (the lead, 30 Nov 2026): each kind of proposal in its own tab, with its count. Roles is the first;
+          Ventures holds the pitches for a future venture; Questions, Investors and Joining hold the forms people sent
+          (InboundBoard.tsx). Roles' Ranked is its role sections; every other tab's Ranked is one list. */}
+      <div className="gate-tabs" role="tablist" aria-label={t({ message: "Kinds of proposal", context: "admin gate board, the row of tabs" })}>
+        {shownTabs.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={current === k} className="gate-tab" onClick={() => openTab(k)} data-gate-tab={k}>
+            {tabWords[k]} <span className="gate-col-count" data-gate-tab-count={tabCount(k)}>{tabCount(k)}</span>
+          </button>
+        ))}
+      </div>
+
+      {openInbound && !isDeskTab(current) ? (
+        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
+      ) : (
+      <>
+
       <div className="gate-board-views" role="group" aria-label={t({ message: "How the cards are shown", context: "admin gate board, the two views' group" })}>
         <button type="button" className="gate-retry" aria-pressed={view === "ranked"} onClick={() => setView("ranked")} data-gate-board-view="ranked">
           <Trans context="admin gate board, the view ranked by people's votes">Ranked by votes</Trans>
@@ -377,57 +462,66 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         <p className="gate-note" role="alert" data-gate-votes-failed=""><Trans context="admin gate board, people's votes did not load">People's votes did not load, so the cards stand in the order they arrived.</Trans></p>
       ) : null}
 
-      {board.roles.length > 1 ? (
-        <label className="gate-filter">
-          <span><Trans context="admin gate board, the filter by role">Role</Trans></span>
-          <select value={role ?? ""} onChange={(e) => setRole(e.target.value || null)} data-gate-filter="">
-            <option value="">{t({ message: "Every role", context: "admin gate board, the filter's all choice" })}</option>
-            {board.roles.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      <label className="gate-filter">
-        <span><Trans context="admin gate board, the filter by how long a card has waited on the reader">Waits on me</Trans></span>
-        <select value={waiting ?? ""} onChange={(e) => setWaiting(e.target.value ? Number(e.target.value) : null)} data-gate-waiting-filter="">
-          <option value="">{t({ message: "Every card", context: "admin gate board, the waiting filter's all choice" })}</option>
-          {WAITING_DAYS.map((d) => (
-            <option key={d} value={d}>{t({ message: `For more than ${d} days`, context: "admin gate board, the waiting filter: cards whose next act is the reader's and whose last step is older than this" })}</option>
-          ))}
-        </select>
-      </label>
+      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
       {shown !== null ? (
         <p className="gate-note" data-gate-waiting-shown={shown}>
           {t({ message: `${shown} of ${total} wait on you for more than ${waiting} days since their last step. The order is still people's votes.`, context: "admin gate board, said while the waiting filter is on" })}
         </p>
       ) : null}
 
-      <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} />
 
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>
 
+      {/* An empty tab says so (drawn in a browser, 30 Nov 2026: an empty Roles tab drew nothing under its filters). */}
+      {whole.total === 0 ? (
+        <p className="gate-note" data-gate-tab-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
+      ) : null}
+
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
-      {view === "ranked" ? (
+      {view === "ranked" && current !== "roles" ? (
+        // Every other tab's Ranked is one list in people's vote order (layout A).
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
-          {ranked.map((c) =>
-            c.kind === "outside" ? (
-              <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
-            ) : (
-              <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
-            ),
-          )}
+          {ranked.map(cardOf)}
         </ol>
+      ) : view === "ranked" ? (
+        // The Roles tab's Ranked (the lead, 30 Nov 2026): a section per role, each in people's vote order.
+        <div className="gate-role-sections" data-gate-ranked="" data-gate-role-sections="" role="group" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
+          {sections.map((sec) => {
+            const id = `gate-role-${sec.role ?? "none"}`.replace(/[^a-zA-Z0-9-]/g, "-");
+            const n = sec.count;
+            const mine = sec.waitsOnYou;
+            return (
+              <section key={sec.role ?? ""} className="gate-band" data-gate-role-section={sec.role ?? ""} aria-labelledby={id}>
+                <h4 id={id} className="gate-col-head">
+                  <span>{sec.role ?? t({ message: "No role named", context: "admin gate board, the section of proposals that name no role" })}</span>{" "}
+                  <span className="gate-small">
+                    <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
+                    {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
+                  </span>
+                </h4>
+                <ol className="gate-ranked gate-ranked-two">{sec.cards.map(cardOf)}</ol>
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <>
+        {/* ONE COLUMN AT A TIME ON A PHONE (the lead, 30 Nov 2026): the steps as chips, each with its number; the chosen
+            step's column is the one drawn there. On a wider screen the chips are hidden and every column stands (gate.css). */}
+        <div className="gate-step-chips" role="group" aria-label={t({ message: "Which step to show", context: "admin gate board, the step chips that switch the kanban's column on a phone" })} data-gate-step-chips="">
+          {columns.map(({ stage, cards }) => (
+            <button key={stage} type="button" className="gate-tab" aria-pressed={phoneCol === stage} onClick={() => setPhoneCol(stage)} data-gate-step-chip={stage}>
+              {stageWords[stage]} <span className="gate-col-count">{cards.length}</span>
+            </button>
+          ))}
+        </div>
         <ol className="gate-board" data-gate-board="">
-          {board.columns.map(({ stage, cards }) => {
+          {columns.map(({ stage, cards }) => {
             const n = cards.length;
             const name = stageWords[stage];
             return (
-              <li key={stage} className="gate-col" data-gate-col={stage} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
+              <li key={stage} className="gate-col" data-gate-col={stage} data-phone-shown={phoneCol === stage ? "" : undefined} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
                 <h4 id={`gate-col-${stage}`} className="gate-col-head">
                   <span>{name}</span> <span className="gate-col-count" data-gate-col-count={n}>{n}</span>
                 </h4>
@@ -442,14 +536,14 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
         </ol>
 
         {read.membersOk ? (
-          board.members.length ? (
+          memberCards.length ? (
             <section className="gate-band" data-gate-board-members="" aria-labelledby="gate-board-members">
               <h4 id="gate-board-members" className="gate-col-head">
-                <span><Trans context="admin gate board, members applying for a role">Members applying for a role</Trans></span>{" "}
-                <span className="gate-col-count" data-gate-col-count={board.members.length}>{board.members.length}</span>
+                <span><Trans context="admin gate board, members applying for a role">Members proposing for a role</Trans></span>{" "}
+                <span className="gate-col-count" data-gate-col-count={memberCards.length}>{memberCards.length}</span>
               </h4>
               <ul className="gate-cards">
-                {board.members.map((m) => (
+                {memberCards.map((m) => (
                   <MemberCard key={m.ref} chip={m} door={door(m)} votes={votesOf(m.ref)} />
                 ))}
               </ul>
@@ -461,9 +555,11 @@ export default function Board({ token, onOpenView }: { token: string; onOpenView
 
       {read.membersOk ? null : (
         <div className="gate-note" role="alert" data-gate-members-failed="">
-          <p><Trans context="admin gate board, members did not load">Applications from members did not load, so the total leaves them out.</Trans></p>
+          <p><Trans context="admin gate board, members did not load">Proposals from members did not load, so the total leaves them out.</Trans></p>
           <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate board, retry">Try again</Trans></button>
         </div>
+      )}
+      </>
       )}
     </section>
   );
@@ -524,7 +620,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
             </button>
           </details>
         ) : null}
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
   );
@@ -542,7 +638,7 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
         <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
   );
@@ -569,7 +665,7 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
           )}
         </p>
         <p className="gate-small">
-          <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s application</Trans></a>{" "}
+          <a className="gate-open" {...door(move.chip)}><Trans context="admin gate board, open the application from the move panel">Open {first}'s proposal</Trans></a>{" "}
           <button type="button" className="gate-retry" onClick={onKeep}><Trans context="admin gate board, close the move panel">Close</Trans></button>
         </p>
       </div>

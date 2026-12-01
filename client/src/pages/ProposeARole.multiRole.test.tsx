@@ -72,7 +72,7 @@ async function fillToTerms(path: string) {
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
-  fireEvent.change(screen.getByLabelText(/Where you are based/), { target: { value: "San José" } });
+  fireEvent.change(screen.getByLabelText(/Your city and country/), { target: { value: "San José" } });
   fireEvent.click(screen.getByLabelText(/agree to the background check/i));
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
   fillValue();

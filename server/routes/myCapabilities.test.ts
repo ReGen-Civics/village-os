@@ -96,17 +96,17 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
     expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today" });
   });
 
-  it("THE WELCOMING ROLE'S PEOPLE see the Gate, its door the Gate's own Coming in, beside the Fire every member opens", () => {
+  it("THE WELCOMING ROLE'S PEOPLE see the Gate, its door the Gate's own board, beside the Fire every member opens", () => {
     const g = gardenFor("member", onRung(), false, true, { agent: false, welcoming: true });
     // The Fire opens to every member (30 Nov 2026); the Gate is the welcoming role's own.
     expect(g.places).toEqual(["fire", "gate"]);
-    expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today", gate: "/admin?place=gate&view=coming-in" });
+    expect(g.doors).toEqual({ fire: "/admin?place=fire&view=today", gate: "/admin?place=gate&view=board" });
   });
 
   it("a holder of the Gate's power sees the Gate, and only the places their powers reach", () => {
     const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false, true);
     expect(g.places).toContain("gate");
-    expect(g.doors.gate).toBe("/admin?place=gate&view=coming-in");
+    expect(g.doors.gate).toBe("/admin?place=gate&view=board");
     const held = new Set<string>(["intake.moderate"]);
     const reach = placesFor({ isAdmin: false, isFounder: false, passes: (p) => held.has(p) });
     for (const place of g.places) expect(reach.includes(place) || place === "gate", place).toBe(true);

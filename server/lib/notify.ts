@@ -207,7 +207,7 @@ const STEWARD_WINDOW_TYPES: ReadonlySet<string> = new Set([
  * member's governance preference and the global `emailsOff` switch: nobody
  * seated them into anything, so their silence is theirs to choose.
  */
-const CLEARS_DAILY_CAP: ReadonlySet<string> = new Set([...Array.from(STEWARD_WINDOW_TYPES), "season_ending"]);
+const CLEARS_DAILY_CAP: ReadonlySet<string> = new Set([...Array.from(STEWARD_WINDOW_TYPES), "season_ending", "consent_ask"]);
 
 /** True for a type whose immediate email is sent even over the daily cap. */
 export function clearsDailyEmailCap(type: string): boolean {
@@ -248,6 +248,13 @@ export function emailCadenceFor(type: string, p: NotifyPrefs): "immediate" | "da
   if (STEWARD_WINDOW_TYPES.has(type)) return "immediate";
   if (p.emailsOff) return "off";
   switch (type) {
+    // A circle asked to consent between meetings (shared/circleConsent.ts).
+    // IMMEDIATE and clear of the daily cap: the window is hours long, and
+    // silence counts only when the mail service accepted this very email, so
+    // a digest tomorrow would make silence count for nobody. A member who
+    // turned all mail off is answered by `emailsOff` above: not reached.
+    case "consent_ask":
+      return "immediate";
     case "gratitude":
     // The nudge before a cycle closes is about gratitude too, so it rides the
     // same preference: the daily digest by default, the bell only if chosen.
@@ -284,6 +291,7 @@ export function emailCadenceFor(type: string, p: NotifyPrefs): "immediate" | "da
     // voted on, applied or refused was getting an in-app row and nothing
     // else, which is a week of silence on the thing they raised.
     case "governance":
+    case "consent_update":
     case "ballot_opened":
     case "ballot_closing":
     case "ballot_carried":

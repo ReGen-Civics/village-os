@@ -19,7 +19,7 @@ describe("inbox role applications", () => {
     }));
     const { container } = render(<UnifiedInbox password="tok" onOpen={vi.fn()} />);
     expect(await screen.findByText("1 role application is waiting.")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Role applications" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Role proposals" })).toBeTruthy();
     expect(screen.getByText("Graham").closest("a")?.getAttribute("href")).toBe("/open-proposals/op1");
     expect(container.querySelector("details")).toBeNull();
   });
