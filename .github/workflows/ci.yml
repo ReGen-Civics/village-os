@@ -1858,7 +1858,10 @@ jobs:
     needs: build
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 35, measured (1 Dec 2026): the smoke step alone is about 15 minutes (14m54s in run 46730202661, 15m11s in
+    # 46727701221), its self-test 3, setup and the build download 1 to 2. At 25 a slow install cancelled the job
+    # fleet-wide. The install is now a cache restore (below), so 35 leaves room for one cold cache without hiding a hang.
+    timeout-minutes: 35
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:9.7.2
@@ -1902,12 +1905,44 @@ jobs:
         if: ${{ env.VERSION_ONLY != 'true' }}
         run: pnpm install --frozen-lockfile
 
+      # THE INSTALL IS A CACHE RESTORE (1 Dec 2026). The browsers download in about 13 seconds; the time went to the
+      # system packages `--with-deps` asks apt for, 139 MB that the runner's Ubuntu mirror served at 100 to 260 kB/s:
+      # 8m23s in run 46728700832, and still downloading at 24 minutes when run 46727397961 was cancelled. Both are
+      # kept, keyed on the Playwright version and the runner's OS image: the browsers in ~/.cache/ms-playwright, and
+      # the .deb files apt fetched, handed back to apt before it runs, so it downloads only a package that changed.
+      - name: Restore the Playwright browsers and their system packages
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        id: pwcache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ${{ runner.temp }}/apt-archives
+          key: playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}-${{ env.ImageOS }}-v1
+
       - name: Install Playwright and its browsers
         if: ${{ env.VERSION_ONLY != 'true' }}
         run: |
+          started=$(date +%s)
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@${PLAYWRIGHT_VERSION}"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+          # apt keeps what it downloads, and what the cache held goes back where apt looks for it first.
+          echo 'Binary::apt::APT::Keep-Downloaded-Packages "true"; APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-keep-debs > /dev/null
+          if ls "$RUNNER_TEMP"/apt-archives/*.deb > /dev/null 2>&1; then sudo cp -u "$RUNNER_TEMP"/apt-archives/*.deb /var/cache/apt/archives/; fi
           (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps webkit chromium firefox)
+          mkdir -p "$RUNNER_TEMP/apt-archives"
+          cp -u /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/" 2>/dev/null || true
+          echo "Playwright and its browsers: $(( $(date +%s) - started ))s, cache ${{ steps.pwcache.outputs.cache-hit == 'true' && 'restored' || 'cold' }}, $(ls "$RUNNER_TEMP"/apt-archives/*.deb 2>/dev/null | wc -l) system package(s) kept" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the Playwright browsers and their system packages
+        # Saved here, not at the job's end, so a red smoke still leaves the next run a warm cache.
+        if: ${{ env.VERSION_ONLY != 'true' && steps.pwcache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ${{ runner.temp }}/apt-archives
+          key: ${{ steps.pwcache.outputs.cache-primary-key }}
 
       - name: Install ffmpeg
         if: ${{ env.VERSION_ONLY != 'true' }}

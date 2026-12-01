@@ -311,45 +311,106 @@ export function startLiveWords(opts: { lang: string; onWords: (settled: string, 
  * THE TAKE COMES FIRST. A browser engine and a recording on one microphone can starve the recording: takes reached
  * the server as digital silence and came back as "you" (30 Nov 2026). While live words run, this watches the
  * recording's own sound; when it reads as digital silence (every sample under DIGITAL_SILENCE) for `ms`, `onStarved`
- * runs once, and the caller stops the live words so the recording gets the microphone. A real microphone always
- * carries some noise, so a quiet room never trips it. If the silence goes on for as long again, `onDead` runs once: the
- * microphone itself gives nothing (muted, the wrong device), said while the person can still fix it. Where the level cannot be read (no audio context, or one the
- * browser holds suspended), it watches nothing: it may only ever stop live words, never the take.
+ * runs once, and the caller stops the live words so the recording gets the microphone.
+ *
+ * WHAT THE SILENCE MEANS, SAID ONCE (the lead, 1 Dec 2026: "We hear no sound from your microphone" at 0:07 of a take on
+ * his main browser, while Opera on the same machine worked). Digital silence alone does not prove a dead microphone: a
+ * working one gives exact zeros during a pause where the browser's noise suppression is on, or while another capture
+ * (the browser's own speech engine restarting, a call) holds the device. So `onSilence` names what it saw, once a take:
+ *
+ *   - `muted`: the track itself says muted (a mute key or switch, the system's settings, another app holding it) for
+ *     `ms`. Read from the track, so it holds even where the level cannot be read.
+ *   - `nothingYet`: not one sample above digital silence since the level could first be read, for NOTHING_YET_MS. A
+ *     device that is slow to start is past it by then; what is left is the wrong input or a device giving nothing.
+ *     The device's own name goes with it (`track.label`), so the person can see which one the browser chose.
+ *   - `lost`: there was sound, then digital silence for LOST_MS. Never "no sound from your microphone": it was heard
+ *     working. Said as a question of whether something else took it.
+ *
+ * A pause after speech is never called a dead microphone. Where the level cannot be read (no audio context), only the
+ * track's muted flag is watched; a context the browser holds suspended is asked to resume once, and its silence counts
+ * for nothing until it runs. The analyser is pulled through a silent gain to the output, because an engine may leave
+ * a node that reaches no output unprocessed (WebKit is known to), and an unprocessed node reads as zeros. It may only
+ * ever stop live words and say a sentence, never the take.
  */
 export const DIGITAL_SILENCE = 1e-5;
-export function watchForStarvation(stream: MediaStream, ms: number, onStarved: () => void, onDead?: () => void): () => void {
+export const NOTHING_YET_MS = 6000;
+export const LOST_MS = 10000;
+export type MicSilence = "muted" | "nothingYet" | "lost";
+export function watchForStarvation(stream: MediaStream, ms: number, onStarved: () => void, onSilence?: (why: MicSilence, device: string | null) => void): () => void {
+  const track: any = (stream as any)?.getAudioTracks?.()?.[0] ?? null;
+  const device = (): string | null => (typeof track?.label === "string" && track.label.trim() ? track.label.trim() : null);
+  let said = false;
+  const say = (why: MicSilence) => {
+    if (said) return;
+    said = true;
+    onSilence?.(why, device());
+  };
+  let mutedSince: number | null = null;
+  const watchMute = () => {
+    if (track?.muted === true) {
+      mutedSince ??= Date.now();
+      if (Date.now() - mutedSince >= ms) say("muted");
+    } else mutedSince = null;
+  };
   const AC = typeof window !== "undefined" ? ((window as any).AudioContext ?? (window as any).webkitAudioContext) : undefined;
-  if (!AC) return () => undefined;
-  let ctx: any;
-  let src: any;
-  let analyser: any;
-  try {
-    ctx = new AC();
-    src = ctx.createMediaStreamSource(stream);
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    src.connect(analyser);
-  } catch {
+  let ctx: any = null;
+  let src: any = null;
+  let analyser: any = null;
+  let sink: any = null;
+  if (AC) {
     try {
-      ctx?.close?.();
+      ctx = new AC();
+      src = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      src.connect(analyser);
+      // Pulled to the output through a silent gain, so every engine processes it (see above).
+      try {
+        sink = ctx.createGain();
+        sink.gain.value = 0;
+        analyser.connect(sink);
+        sink.connect(ctx.destination);
+      } catch {
+        sink = null;
+      }
     } catch {
-      /* nothing to close */
+      try {
+        ctx?.close?.();
+      } catch {
+        /* nothing to close */
+      }
+      ctx = null;
+      analyser = null;
     }
-    return () => undefined;
   }
-  const buf = new Float32Array(analyser.fftSize);
+  const buf = analyser ? new Float32Array(analyser.fftSize) : null;
   let quietSince = Date.now();
+  let readableSince: number | null = null;
+  let heard = false;
   let fired = false;
-  let dead = false;
+  let resumed = false;
   const tick = window.setInterval(() => {
-    if (dead || ctx.state !== "running") {
+    watchMute();
+    if (!ctx || !analyser || !buf) return;
+    if (ctx.state !== "running") {
+      // Started suspended (no gesture reached it): asked once to run. Until it does, its silence means nothing.
+      if (!resumed) {
+        resumed = true;
+        try {
+          void Promise.resolve(ctx.resume?.()).catch(() => undefined);
+        } catch {
+          /* cannot resume */
+        }
+      }
       quietSince = Date.now();
       return;
     }
+    readableSince ??= Date.now();
     analyser.getFloatTimeDomainData(buf);
     let peak = 0;
     for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i]));
     if (peak > DIGITAL_SILENCE) {
+      heard = true;
       quietSince = Date.now();
       return;
     }
@@ -357,17 +418,16 @@ export function watchForStarvation(stream: MediaStream, ms: number, onStarved: (
     if (!fired && quiet >= ms) {
       fired = true;
       onStarved();
-    } else if (fired && quiet >= ms * 2) {
-      // Still digital silence with the live words stopped (or none ever running): the microphone itself gives nothing.
-      dead = true;
-      onDead?.();
     }
+    if (!heard && Date.now() - readableSince >= NOTHING_YET_MS) say("nothingYet");
+    else if (heard && quiet >= LOST_MS) say("lost");
   }, 250);
   return () => {
     window.clearInterval(tick);
     try {
-      src.disconnect();
-      ctx.close();
+      src?.disconnect();
+      sink?.disconnect();
+      ctx?.close();
     } catch {
       /* already closed */
     }
