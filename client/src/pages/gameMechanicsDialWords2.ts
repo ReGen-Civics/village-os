@@ -286,7 +286,7 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     description: msg({ message: "On the public role application, each written answer has a small record button so the applicant can say that answer out loud, and record again to add another clip. This is how many such clips one application may carry in all, beside the main voice note. Each runs up to 5 minutes. They are kept only when the applicant ticks that the people who decide may listen, and go 90 days after the decision. 0 turns the clip buttons off.", context: "game variable org.voice_clips_max, description" }),
   },
   "org.voice_clip_seconds": {
-    label: msg({ message: "Longest voice clip outside the role application", context: "game variable org.voice_clip_seconds, label" }),
+    label: msg({ message: "Longest voice clip outside the role proposal", context: "game variable org.voice_clip_seconds, label" }),
     description: msg({ message: "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.", context: "game variable org.voice_clip_seconds, description" }),
   },
   "org.voice_dictation_per_hour": {
@@ -302,7 +302,7 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     description: msg({ message: "A ceiling for the whole village in a day, counted apart from applicants' recordings, so members' dictation never uses up an application's. With the server's own transcription this costs nothing per use; with a paid service it caps the bill. 0 turns the service off for members.", context: "game variable org.voice_dictation_per_day, description" }),
   },
   "org.review_before_conversations": {
-    label: msg({ message: "Review each application before the conversations", context: "game variable org.review_before_conversations, label" }),
+    label: msg({ message: "Review each proposal before the conversations", context: "game variable org.review_before_conversations, label" }),
     description: msg({ message: "On, an application waits for our review once its address confirms: a holder of the power to place people in roles invites the applicant to the conversations, in the order the role names them, or sends the not-invited letter, which thanks them and points to open ways to stay close. The first conversation opens only with the invitation, and the circle is asked to consent once the conversations are written up. Off, the first conversation opens as the address confirms. An application keeps the setting it confirmed under.", context: "game variable org.review_before_conversations, description" }),
   },
   "characters.forge_style": {
@@ -430,7 +430,7 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     description: msg({ message: "Shown on the Your first day step: the first conversations a new team member has once they are chosen, one per line. Leave it empty and none are listed.", context: "game variable org.founding_first_conversations, description" }),
   },
   "org.founding_updated_note": {
-    label: msg({ message: "A note when the application changes", context: "game variable org.founding_updated_note, label" }),
+    label: msg({ message: "A note when the proposal changes", context: "game variable org.founding_updated_note, label" }),
     description: msg({ message: "Shown under the application's title while it is set, for example: We updated this application on 14 November. Your saved answers are still here. Empty, no note.", context: "game variable org.founding_updated_note, description" }),
   },
   "org.role_card_shared": {

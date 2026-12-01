@@ -65,17 +65,39 @@ export async function fillStep(page, who) {
       })
       .catch(() => null);
     if (!meta || meta.disabled || meta.readOnly || meta.hp) continue;
-    if (meta.type === "hidden" || meta.type === "file" || meta.type === "submit" || meta.type === "button" || meta.type === "range") continue;
+    if (meta.type === "hidden" || meta.type === "file" || meta.type === "submit" || meta.type === "button") continue;
+    // A slider always shows a value, so the form marks one nobody has moved (data-answered="false", the years question
+    // on About you): a person answers it with a key, as the keyboard alone would.
+    if (meta.type === "range") {
+      if ((await f.getAttribute("data-answered").catch(() => null)) === "false") {
+        // Moved through the slider's own input event, as a drag or a key moves it. A page-level key press would land
+        // wherever focus is when an engine does not focus the slider, which is not where a person's key goes.
+        const moved = await f
+          .evaluate((el) => {
+            const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+            set?.call(el, String(Math.min(Number(el.max || 20), Number(el.value || 0) + 1)));
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+            return el.getAttribute("data-answered") !== "false";
+          })
+          .catch(() => false);
+        trail(page, `range ${meta.id || meta.name || "?"} ${moved ? "answered" : "still unanswered"}`);
+        if (moved) touched++;
+      }
+      continue;
+    }
     if (meta.type === "checkbox") {
       if (!meta.checked) {
-        await f.check({ timeout: 3000 }).then(() => touched++, () => {});
+        await tick(page, f, `checkbox ${meta.name || meta.id || "?"}`);
+        touched++;
       }
       continue;
     }
     if (meta.type === "radio") {
       const group = meta.name ? scope.locator(`input[type=radio][name="${meta.name}"]:checked`) : null;
       if (group && (await group.count()) > 0) continue;
-      await f.check({ timeout: 3000 }).then(() => touched++, () => {});
+      await tick(page, f, `radio ${meta.name || "?"}`);
+      touched++;
       continue;
     }
     if (meta.tag === "select") {
@@ -104,6 +126,56 @@ export async function gapsShown(page) {
 }
 
 /**
+ * Tick a box or a choice. A plain check first, as a person's press. A choice drawn as a pill keeps its real box
+ * visually hidden, and the plain check refuses it, so then the box itself is clicked: that checks it and fires the
+ * change in every engine. Never a FORCED press: it lands at the box's coordinates whatever is on top, and a hidden
+ * box with no positioned parent sits under the page's top corner, where the village's home link is (on the iPhone
+ * WebKit profile that press left the form for the home page).
+ */
+async function tick(page, f, what) {
+  const plain = await f.check({ timeout: 3000 }).then(() => true, () => false);
+  if (!plain && !(await f.isChecked().catch(() => false))) await f.evaluate((el) => el.click()).catch(() => {});
+  trail(page, `${what}${plain ? "" : " (box clicked)"}`);
+}
+
+/**
+ * Press Continue as a person does. When the press cannot land, say why: what sits on top of the button's middle
+ * (a press that cannot reach it is a defect for a person too), and Playwright's own log of what it waited on.
+ */
+const TRAILS = new WeakMap();
+/** What the walker did, and where the page went, last first: printed when Continue goes missing. */
+export function trail(page, what) {
+  let t = TRAILS.get(page);
+  if (!t) {
+    t = [];
+    TRAILS.set(page, t);
+    page.on("framenavigated", (fr) => fr === page.mainFrame() && t.push(`went to ${new URL(fr.url()).pathname}`));
+  }
+  if (what) t.push(what);
+  if (t.length > 24) t.splice(0, t.length - 24);
+  return t;
+}
+
+export async function pressNext(page) {
+  trail(page, "Continue");
+  const next = page.locator("[data-stone-next]").first();
+  try {
+    await next.click({ timeout: 15000 });
+  } catch (e) {
+    const where = await next
+      .evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}.${String(el.className).slice(0, 80)}` : "nothing");
+        return `button at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; on top of its middle: ${top === b || b.contains(top) ? "the button itself" : name(top)}; focus on ${name(document.activeElement)}`;
+      })
+      .catch(async () => `there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`);
+    const log = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+-/.test(l)).slice(-6).join(" / ");
+    throw new Error(`Continue could not be pressed: ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${log}`);
+  }
+}
+
+/**
  * Walk to Review & submit, filling as it goes, then Send. `onStep` is called on each step before Continue (a check
  * can look at the step there). Returns the steps walked and how it ended: "sent" (the page's Check your email or
  * Confirmed screen), "held" (a step kept a complete applicant back, with the gaps it listed), or "error".
@@ -116,6 +188,7 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
     const step = await stepNow(page);
     if (!step) break;
     if (!walked.includes(step)) walked.push(step);
+    trail(page, `on ${step}`);
     await fillStep(page, who);
     if (onStep) await onStep(step);
     if (step === "review") {
@@ -136,6 +209,7 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
       if (followed < 3 && (await link.count())) {
         followed++;
         held.push(...gaps.slice(1));
+        trail(page, `gap link "${((await link.innerText().catch(() => "")) || "").slice(0, 40)}"`);
         await link.click();
         await page.waitForTimeout(300);
         continue;
@@ -143,7 +217,7 @@ export async function walkAndSend(page, who, { onStep, send = true, maxPresses =
       return { ended: "held", walked, gaps };
     }
     const before = `${step}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
-    await page.locator("[data-stone-next]").first().click();
+    await pressNext(page);
     await page.waitForTimeout(250);
     const after = `${await stepNow(page)}:${await page.locator("[data-open-proposal]").first().getAttribute("data-about-pane-now").catch(() => "")}`;
     if (after === before) {

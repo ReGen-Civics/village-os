@@ -98,7 +98,7 @@ describe("the Admin helper panel", () => {
 
   it("READY: says what it never reads before the first question", () => {
     panel({ initialStatus: { on: true, guide: "Maia", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Maia" } } });
-    expect(screen.getByText(/never read applications, proposals, interviews, terms or pay/)).toBeTruthy();
+    expect(screen.getByText(/never read proposals, interviews, terms or pay/)).toBeTruthy();
     expect(screen.getByText(/can't help with choosing people for roles/)).toBeTruthy();
   });
 

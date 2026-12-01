@@ -11,7 +11,8 @@ import { createReservation } from "../housing";
 import type { NotifyInput } from "../notify";
 import { answerConditions, type ConditionContext } from "./conditions";
 import { setJourneyState } from "./journeyDefinitions";
-import { handOff, registerPathJourneyParts, runPathRungs, type PathPartsDeps } from "./pathParts";
+import { handOff, pathValues, registerPathJourneyParts, runPathRungs, type PathPartsDeps } from "./pathParts";
+import { createOrgRole, seatHolder } from "../orgChart";
 import { backfillPathEnrollments, handlePathTrigger, includeExistingOnPath, setPathJourneyOptions, type PathDeps } from "./paths";
 import type { CommsMode, PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage } from "./render";
@@ -408,5 +409,20 @@ describe.skipIf(!configured)("paths: day 21 and the rungs", () => {
     expect(msg).toMatchObject({ kind: "paths" });
     expect(String(msg.subject)).toContain("on the Resident path");
     expect((await runPathRungs(parts())).posted).toBe(0);
+  });
+});
+
+describe.skipIf(!configured)("the role, never the name (the lead, 30 Nov 2026)", () => {
+  it("a path's letters name the person who writes back by the role they hold, never by their own name", async () => {
+    const host = await member("Test Contact Person");
+    await writeCommsSettings(pool, { pathContacts: { steward: host.id } }, { pathIds: ["steward"] });
+    // Holding no role: the letter falls back to its own words ("someone from our team"), never the name.
+    expect((await pathValues(parts(), pool, "steward", ORIGIN))["path.contactName"]).toBeUndefined();
+    await rows("INSERT IGNORE INTO circles (id, name, aliases, is_example) VALUES ('c-welcome-path', 'Welcome Circle', '[]', 0)");
+    const role = await createOrgRole(pool, { id: "role-welcome-host", name: "Welcome Host", seats: 1, circleId: "c-welcome-path", aim: "Welcome people." });
+    await seatHolder(pool, role, { userId: host.id, seasonId: "s-now", termEndsAt: new Date("2036-12-01T00:00:00Z") });
+    const values = await pathValues(parts(), pool, "steward", ORIGIN);
+    expect(values["path.contactName"]).toBe("Welcome Host");
+    expect(JSON.stringify(values)).not.toContain("Test Contact");
   });
 });

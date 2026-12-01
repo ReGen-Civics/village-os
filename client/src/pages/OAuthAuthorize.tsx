@@ -19,7 +19,7 @@ import { Trans } from "@lingui/react/macro";
 import { BreathingLoader } from "@/components/natural";
 import { WORLD, CARD, H1, LEDE, HINT, BTN_PRIMARY, BTN_SECONDARY, TICK } from "@/components/journey/look";
 
-type OfferedScope = "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "admin" | "sera.undoable" | "sessions.write";
+type OfferedScope = "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "admin" | "sera.undoable" | "sessions.write" | "consent.answer";
 interface Offer { scope: OfferedScope; write: boolean; ticked: boolean }
 interface Request { clientName: string; redirectHost: string; scopes: Offer[] }
 
@@ -31,6 +31,7 @@ const SCOPE_WORDS: Record<OfferedScope, string> = {
   admin: "As you, an admin: call the admin paths this village opened to agents, each write after a confirm. Erasure, powers, money and secrets stay with people",
   "sera.undoable": "Sera's tools for this agent account: links, suggestions and drafts, each one undoable for 30 days",
   "sessions.write": "Add items to the agenda library for a circle's sessions, each one after your yes",
+  "consent.answer": "Answer a proposal sent to your circle for consent, in your words, each answer after your yes",
 };
 
 export default function OAuthAuthorize() {

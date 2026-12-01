@@ -61,10 +61,10 @@ export default function CompareTab({ password }: { password: string }) {
   };
   const wayWords = (w: CompareWay): string =>
     ({
-      full: t({ message: "Full application", context: "admin compare, how a proposal came in" }),
-      early: t({ message: "Early application, the role was coming soon", context: "admin compare, how a proposal came in" }),
+      full: t({ message: "Full proposal", context: "admin compare, how a proposal came in" }),
+      early: t({ message: "Early proposal, the role was coming soon", context: "admin compare, how a proposal came in" }),
       conversation: t({ message: "Start a conversation", context: "admin compare, how a proposal came in" }),
-      member: t({ message: "A member's application", context: "admin compare, how a proposal came in" }),
+      member: t({ message: "A member's proposal", context: "admin compare, how a proposal came in" }),
       quest: t({ message: "Quest idea", context: "admin compare, how a proposal came in" }),
     })[w];
   const whoWords = (i: CompareItem): string => i.who || (i.whoKind === "visitor" ? t({ message: "A visitor", context: "admin compare" }) : i.whoKind === "machine" ? t({ message: "Drafted by a tool, sent for a person to read", context: "admin compare" }) : t({ message: "No name given", context: "admin compare" }));
@@ -85,7 +85,7 @@ export default function CompareTab({ password }: { password: string }) {
         <p className={EYEBROW}>{t({ message: "Compare", context: "admin compare" })}</p>
         <h2 className="font-display text-2xl font-bold text-foreground">{t({ message: "Proposals side by side", context: "admin compare" })}</h2>
         <p className={`max-w-2xl ${HINT}`}>
-          {t({ message: `Every role application and quest idea waiting for a decision. Pick a category, then tick up to ${MAX_COMPARE} to read them side by side.`, context: "admin compare" })}
+          {t({ message: `Every role proposal and quest idea waiting for a decision. Pick a category, then tick up to ${MAX_COMPARE} to read them side by side.`, context: "admin compare" })}
         </p>
         <p className="max-w-2xl text-sm font-semibold text-foreground" data-compare-rule="">
           {t({ message: "No AI chooses, ranks or scores anyone here: you decide who is qualified, and accepting happens on each proposal's own page.", context: "admin compare" })}
