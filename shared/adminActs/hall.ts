@@ -333,6 +333,14 @@ export const HALL_ACTS = inPlace("hall", [
 
   // ── Power groups and the handover ────────────────────────────────────────
   {
+    id: "hall.power-groups.make", tab: "game-roles", power: "power.assign",
+    title: "Make a power group",
+    help: "Name a new power group and say what it is for. It starts with no powers and nobody in it; give it powers and people next.",
+    synonyms: ["new power group", "create group", "make group", "new group", "permissions group"],
+    route: POST("/api/admin/roles"),
+    fields: [text("name", "Name"), long("purpose", "What it is for")],
+  },
+  {
     id: "gate.power-groups.set-holder", tab: "game-roles", power: "proposal.decide", holder: "power.assign",
     title: "Add somebody to a power group, or take them out",
     help: "Give a person the powers a group carries, or remove them from it, with an end date if you want one.",

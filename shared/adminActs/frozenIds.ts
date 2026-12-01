@@ -176,6 +176,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "gate.handover.set-powers",
   "gate.handover.pass-to-village",
   "hall.handover.make-steward",
+  "hall.power-groups.make",
   "gate.handover.take-back",
   "gate.org.add-circle",
   "gate.org.edit-circle",
