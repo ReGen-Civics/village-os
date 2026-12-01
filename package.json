@@ -108,6 +108,9 @@
     "patchedDependencies": {
       "wouter@3.7.1": "patches/wouter@3.7.1.patch"
     },
+    "overrides": {
+      "ws@<8.23.0": "8.23.1"
+    },
     "onlyBuiltDependencies": [
       "@tailwindcss/oxide",
       "bcrypt",
