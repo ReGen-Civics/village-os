@@ -36,6 +36,7 @@ import { TakePlayer, recorderProblemWords } from "./TakePlayer";
 import type { ClipTake, VoiceState } from "./VoiceInvite";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 import { APPLICATION_WORDS_PATH, DictationDoorContext } from "@/components/form/dictation";
+import { micSilenceLine } from "@/components/form/micSilenceWords";
 import { speechLang } from "@/lib/speechLang";
 import { autoWriteDown, useServerWritesDown } from "./voiceWriteDownStore";
 
@@ -77,7 +78,7 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
   answer?: { value: string; set: (next: string) => void; limit?: number };
 }) {
   const ctx = useContext(Clips);
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [support] = useState(voiceSupport);
   // Live words beside the clip, replaced by the server's when it writes the clip down (the lead, 30 Nov 2026).
   const serverWrites = useServerWritesDown();
@@ -163,8 +164,8 @@ export function ClipBar({ field, onWords, fieldName = "", answer }: {
         </p>
       )}
       {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground">{recorder.live}</p>}
-      {recorder.deadMic ? (
-        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{voiceWord("deadMic")}</p>
+      {recorder.micSilence ? (
+        <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-mic-silence={recorder.micSilence.why}>{micSilenceLine(recorder.micSilence, i18n)}</p>
       ) : recorder.noWords ? (
         <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status">{noWordsLine(recorder, serverWrites)}</p>
       ) : null}
