@@ -50,6 +50,7 @@ import {
 } from "../lib/applicationReview";
 import { decideRule, placeOnRoles } from "../lib/openProposalDecide";
 import { welcomesPeople } from "../lib/onboardingRole";
+import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
 import { addressAccount } from "../lib/applicantAccount";
 import { askForNewInvitation } from "../lib/applicantFollowups";
 import { registerJob } from "../lib/scheduler";
@@ -396,7 +397,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!viewer) return;
     if (await overLimit(`application-scorecards:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await scorecardsFor(work, ref, String(viewer.id)) : null;
+    // The welcome guide reads every scorecard, read only (`applicants.read`, server/lib/applicantReaders.ts).
+    const view = ref ? await scorecardsFor(work, ref, String(viewer.id), { guide: await readsApplicants(req, deps), interviewer: await writesAsInterviewer(req, deps) }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "no-store").json({ scorecards: view, words: view.mayRead ? null : REVIEW_WORDS.mayNotRead });
@@ -409,7 +411,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const ref = refOf(req);
     const interviewId = Number(req.params.id);
     if (!ref || !Number.isInteger(interviewId) || interviewId < 1) return res.status(404).json(NOT_HERE);
-    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body });
+    // The interviewer badge writes its holder's own scorecard (Rye, 29 Nov 2026: "Yes"): a person, never the connector.
+    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body, interviewer: await writesAsInterviewer(req, deps) });
     if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
     res.json({ success: true, scoresIn: out.scoresIn });
   });
@@ -504,7 +507,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   // ── Shortlist, references, follow-ups and the final call (server/routes/applicantOnboarding.ts) ──
   // The conversations' files (0444) sit beside the proposals' private files, outside the public uploads volume.
   const noteFilesDir = deps.proposalFileDir ? path.join(path.dirname(deps.proposalFileDir), "private-conversation-notes") : undefined;
-  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir, mailReady: deps.mailReady });
+  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir, mailReady: deps.mailReady, mayAct: deps.mayAct });
 
   // ── The clock: reminders only ─────────────────────────────────────────────
   registerJob(REVIEW_CLOCK_JOB, CLOCK_EVERY_MS, async () => {

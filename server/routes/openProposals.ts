@@ -53,6 +53,7 @@
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -125,7 +126,8 @@ import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
-import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -1020,6 +1022,8 @@ export function register(app: Express, deps: Deps): void {
    * (Rye, 29 Nov 2026, asked whether the admin desk's voice opens to the same deciders: "Yes"). Starting a transcription
    * stays an admin's. Never an agent: an agent account, or anything through the connector, is refused here
    * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
+   * The holder's own agent through the connector READS the list (the lead, 30 Nov 2026), never its settings, links or
+   * recordings (`welcomesPeopleReading` below, for the list alone).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
     if (!onboardingRoleId()) return false;
@@ -1031,14 +1035,29 @@ export function register(app: Express, deps: Deps): void {
     return welcomesPeopleNow(req, pool, me);
   };
 
+  /** The holder of the onboarding role, for the desk's list alone: a read, so the holder's own agent counts too. */
+  const welcomesPeopleReading = async (req: Request): Promise<boolean> => {
+    if (!onboardingRoleId()) return false;
+    const me = await authedUser(req);
+    return me?.id != null && welcomesPeopleToRead(getPool(), me);
+  };
+
   app.get("/api/admin/open-proposals", async (req, res) => {
-    const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
+    // A person's own agent through the connector reads the list as far as that person may (the lead, 30 Nov 2026:
+    // "yes" to "every person's own agent reads what that person may read"). An agent ACCOUNT is refused before this
+    // by the applicant door (applicantDoorGuard), and so is every write through the connector.
+    const welcomer = cameThroughAnAgent(req) ? await welcomesPeopleReading(req) : await welcomesPeople(req);
+    // The welcome guide reads the desk too, read only (Rye, 29 Nov 2026; `applicants.read`, server/lib/applicantReaders.ts):
+    // the list and its recordings, never the settings, the links' acts or a transcription.
+    const guide = !welcomer && (await readsApplicants(req, deps, { connector: true }));
+    if (!welcomer && !guide && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
     const pool = getPool();
-    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
-    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
+    // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
+    // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
-    const hears = hearer.admin || welcomer;
+    // The recordings reach the person's own agent through the connector as far as the person hears them (the lead, 30 Nov
+    // 2026: "Recordings CAN go through the connector"); an agent ACCOUNT is refused before this by the applicant door.
+    const hears = hearer.admin || welcomer || guide;
     const [s, links, open, adopted, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), store.listRecentlyAdopted(pool), offered()]);
     // ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026; `inFirstWeek`): counted from
     // the start day their letter gave, or the adoption when that cannot be read.
@@ -1192,9 +1211,12 @@ confirmedAt: p.confirmedAt,
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    // The person's own agent through the connector hears what the person hears (the lead, 30 Nov 2026).
+    const welcomer = cameThroughAnAgent(req) ? await welcomesPeopleReading(req) : await welcomesPeople(req);
+    // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
+    const listens = welcomer || (await readsApplicants(req, deps));
+    if (!listens && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!listens && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;

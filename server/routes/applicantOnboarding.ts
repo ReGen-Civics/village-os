@@ -5,6 +5,7 @@
  * work is server/lib/applicantOnboarding.ts.
  *
  *   GET  /api/governance/applications/:ref/walkthrough             the stage track, references and scorecards this reader may read
+ *                                                                  (the welcome guide, `applicants.read`, reads all of it, read only)
  *   POST /api/governance/applications/:ref/shortlist               shortlist, or not (one answer a round)
  *   POST /api/governance/applications/:ref/shortlist/reopen        reopen a "no", recorded; the next answer stands
  *   POST /api/governance/applications/:ref/references/ask          ask the applicant for references (the letter goes once)
@@ -14,7 +15,8 @@
  *   POST /api/application-status/:ref/references?token=            the applicant gives their references, by the emailed link
  *   POST /api/governance/applications/:ref/references              the same, signed in as the applicant
  *   GET  /api/governance/applications/:ref/references/mine         a member's own first-role application: asked, and a count once given
- *   POST /api/governance/applications/:ref/interviews/:id/notes    a written note, or one file, on one conversation (0444)
+ *   POST /api/governance/applications/:ref/interviews/:id/notes    a written note, or one file, on one conversation (0444); the
+ *                                                                  interviewer badge writes its holder's own (Rye, 29 Nov 2026)
  *   DELETE /api/governance/applications/:ref/conversation-notes/:id         the author takes their note or file off
  *   GET  /api/governance/applications/:ref/conversation-notes/:id/file      one note's file, read again through who may read it
  *
@@ -46,6 +48,7 @@ import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume } from "..
 import { noteFilePath, setNoteFilesDir, writeNoteFile } from "../lib/conversationNoteFiles";
 import { letterAnswered, letterSoFar } from "../lib/letterWatch";
 import type { MailReadiness } from "../../shared/letterAnswer";
+import { readsApplicants, writesAsInterviewer, type ApplicantReaderDeps } from "../lib/applicantReaders";
 
 const TOKEN_MAX = 300;
 const MINUTE = 60_000;
@@ -61,6 +64,8 @@ export interface OnboardingRouteDeps {
   noteFilesDir?: string;
   /** Whether this village can send email at all, served on the walkthrough so a page says it before a press (P4-3). Absent: not known. */
   mailReady?: () => boolean;
+  /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
+  mayAct?: ApplicantReaderDeps["mayAct"];
 }
 
 export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteDeps): void {
@@ -79,6 +84,14 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     }
     return viewer;
   }
+
+  /** The welcome guide (`applicants.read`): asked by the two reads below, the walkthrough and a note's file, and no act. */
+  const guideOf = (req: any): Promise<boolean> => readsApplicants(req, { getPool: work.getPool, authedUser, mayAct: deps.mayAct });
+  /**
+   * The interviewer badge's own writes (Rye, 29 Nov 2026: "Yes"): a note, a file, taking their own note off. A person
+   * only, never through the connector, never an agent account (`writesAsInterviewer`). No stage move asks it.
+   */
+  const interviewerOf = async (req: any): Promise<{ interviewer: boolean }> => ({ interviewer: await writesAsInterviewer(req, { getPool: work.getPool, authedUser, mayAct: deps.mayAct }) });
 
   const refOf = (req: any): string | null => {
     const ref = String(req.params.ref ?? "");
@@ -116,7 +129,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!viewer) return;
     if (await overLimit(`application-walkthrough:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await walkthroughFor(work, ref, String(viewer.id)) : null;
+    const view = ref ? await walkthroughFor(work, ref, String(viewer.id), { guide: await guideOf(req), ...(await interviewerOf(req)) }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     // Whether a letter this page promises can go at all (QA P4-3): "ready", "not_connected", or "unknown" when not known.
@@ -260,12 +273,13 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
 
     // A written note arrives as JSON.
     if (String(req.headers["content-type"] ?? "").startsWith("application/json")) {
-      const out = await addConversationText(work, a.ref, a.viewerId, interviewId, req.body?.body);
+      const out = await addConversationText(work, a.ref, a.viewerId, interviewId, req.body?.body, await interviewerOf(req));
       return out.ok ? res.json({ success: true, id: out.id, message: NOTES_WORDS.saved }) : answer(res, out);
     }
 
     // A file: who may write is asked before a byte is stored.
-    const may = await mayAddConversationFile(work, a.ref, a.viewerId, interviewId);
+    const writer = await interviewerOf(req);
+    const may = await mayAddConversationFile(work, a.ref, a.viewerId, interviewId, writer);
     if (!may.ok) return answer(res, may);
     const parse = multer({ storage: multer.memoryStorage(), limits: { fileSize: CONVERSATION_FILE_MAX_BYTES, files: 1 } }).single("file");
     parse(req as any, res as any, async (err: any) => {
@@ -286,7 +300,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
         if (e instanceof LocationDataSurvived) return res.status(400).json({ error: "file", message: NOTES_WORDS.wrongType });
         return res.status(400).json({ error: "file", message: NOTES_WORDS.wrongType });
       }
-      const out = await addConversationFile(work, a.ref, a.viewerId, interviewId, { kind, fileName: stored, originalName });
+      const out = await addConversationFile(work, a.ref, a.viewerId, interviewId, { kind, fileName: stored, originalName }, writer);
       if (!out.ok) {
         const p = noteFilePath(stored);
         if (p) fs.promises.unlink(p).catch(() => undefined);
@@ -301,7 +315,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     if (!a) return;
     const id = idOf(req);
     if (!id) return res.status(404).json(NOT_HERE);
-    answer(res, await removeConversationNote(work, a.ref, a.viewerId, id), { message: NOTES_WORDS.removed });
+    answer(res, await removeConversationNote(work, a.ref, a.viewerId, id, await interviewerOf(req)), { message: NOTES_WORDS.removed });
   });
 
   app.get("/api/governance/applications/:ref/conversation-notes/:id/file", async (req, res) => {
@@ -311,7 +325,7 @@ export function registerApplicantOnboarding(app: Express, deps: OnboardingRouteD
     const ref = refOf(req);
     const id = idOf(req);
     // Anybody who may not read this conversation gets the same 404 as a stranger, the applicant included.
-    const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id) : null;
+    const file = ref && id ? await conversationFileFor(work, ref, String(viewer.id), id, { guide: await guideOf(req) }) : null;
     const where = file ? noteFilePath(file.fileName) : null;
     if (!file || !where || !fs.existsSync(where)) return res.status(404).json(NOT_HERE);
     const safeName = path.basename(file.originalName).replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";

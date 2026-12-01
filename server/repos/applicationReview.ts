@@ -256,6 +256,12 @@ export async function hasScored(db: Db, ref: string, userId: string): Promise<bo
   return rows.length > 0;
 }
 
+/** Whether this person has a scorecard on this one conversation (the badge's own card: it closes nothing, so the row is the only trace). */
+export async function hasScoredInterview(db: Db, interviewId: number, userId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM application_scores WHERE interview_id = ? AND scorer_user_id = ? LIMIT 1", [interviewId, userId]);
+  return rows.length > 0;
+}
+
 // ── Recusals ────────────────────────────────────────────────────────────────
 
 export async function insertRecusal(db: Db, r: { ref: string; userId: string; interviewId: number | null; reason: string | null; at: Date }): Promise<boolean> {

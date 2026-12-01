@@ -11,7 +11,6 @@ import type { GardenPlaceKey } from "./gardenArt";
 export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // The Hall: review and proposals.
   connector: "hall",
-  quest: "hall",
   claim: "hall",
   approval: "hall",
   agent: "hall",
@@ -33,6 +32,11 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // A proposal from outside is worked in the Gate's "Coming in" with the applications (Rye, 28 Nov: the onboarding role
   // holds the whole applicant process), so its lantern is the Gate's, never the Hall's.
   open: "gate",
+  // A quest idea is a proposal, and every proposal waits at the Gate, a member's as much as anyone's (the lead, 30 Nov
+  // 2026: "Actually have all applications and proposals be at the gate even if they're already a member. So leave it.",
+  // and, asked about quest ideas, that members' quest proposals go to the Gate with every other proposal). Comparing
+  // quest ideas side by side stays at the Fire.
+  quest: "gate",
   invite: "gate",
   // A raised hand from someone already inside, and a member's erasure or exit request, are the Hall's (Rye, 29 Nov 2026,
   // answering the regroup's first reading: "yes"). An invitation sent to someone outside stays the Gate's.

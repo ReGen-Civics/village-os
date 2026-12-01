@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the community role dial, 29 Nov 2026
+#: client/src/pages/gameMechanicsDialWords2.ts
+msgctxt "game variable org.community_role, label"
+msgid "The role that decides applicants beside the welcoming role"
+msgstr "El rol que decide sobre solicitantes junto al rol que da la bienvenida"
+
+# needs-native-review: the community role dial, 29 Nov 2026
+#: client/src/pages/gameMechanicsDialWords2.ts
+msgctxt "game variable org.community_role, description"
+msgid "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting."
+msgstr "El rol cuyas personas ocupantes deciden sobre cada solicitante junto con quienes ocupan el rol que envía las primeras respuestas: leen la solicitud completa, la llevan por sus pasos y la acogen o la rechazan, hasta que la aldea recibe el poder de asignar personas a roles, y entonces decide su votación. Los ajustes y enlaces del escritorio, los borradores de cartas, las fichas de rol y la primera respuesta siguen con el rol que envía las primeras respuestas. Pegue el id del rol desde el organigrama. Déjelo vacío y nadie decide a través de este ajuste."
