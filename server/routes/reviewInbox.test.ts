@@ -288,8 +288,9 @@ describe("the deciders' read shows each person exactly what their own queues sho
     expect(moderator.byDoor).toEqual({ "/review": 24, "/governance/work": 1 });
     expect(Object.values(moderator.byDoor as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);
     // BY PLACE, for the garden's lanterns (shared/gardenInboxPlaces.ts): the same decisions by the place each belongs to,
-    // adding up to the one count. The two forms and the finished Quest are review work, all in the Hall.
-    expect(r.body.byPlace).toEqual({ hall: 3 });
+    // adding up to the one count. The two forms are the Hall's forms desk; the finished Quest is decided at the Fire
+    // (6B, Q12).
+    expect(r.body.byPlace).toEqual({ hall: 2, fire: 1 });
     // And by kind: two forms and one finished Quest, the same three.
     expect(r.body.bySource).toEqual({ form: 2, "form:membership-request": 1, "form:visit": 1, claim: 1 });
     expect(Object.values(moderator.byPlace as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(moderator.counts.decisions);

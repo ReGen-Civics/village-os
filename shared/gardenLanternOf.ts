@@ -9,23 +9,27 @@ import type { InboxSource } from "./reviewInboxSources";
 import type { GardenPlaceKey } from "./gardenArt";
 
 export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
-  // The Hall: review and proposals.
-  connector: "hall",
-  claim: "hall",
-  approval: "hall",
+  // The Fire: what is decided from the review list (6B; Rye, 29 Nov 2026: "the Fire weaves in everything that's in the
+  // Hall right now"; 30 Nov, "Go with the rest of your suggestions", the inventory's Q12: the Fire opens to the holders
+  // of the placing and people powers, each seeing only their own rows). The Fire's views draw this work since step 4.
+  connector: "fire",
+  claim: "fire",
+  approval: "fire",
+  sera: "fire",
+  consent: "fire",
+  structure: "fire",
+  vote: "fire",
+  change: "fire",
+  suggestion: "fire",
+  // The ledger puts the waiting keys' co-sign with the decisions (D14); it moved with them to the Fire.
+  cosign: "fire",
+  // The Hall: what its own old tabs still hold (the forms desk, feedback, reports, the guide's drafts). Agent requests
+  // stay here until the Macaw Nest takes them (the inventory's Q10, a step of its own).
   agent: "hall",
-  sera: "hall",
-  consent: "hall",
-  structure: "hall",
-  vote: "hall",
-  change: "hall",
-  suggestion: "hall",
   assistant: "hall",
   feedback: "hall",
   form: "hall",
   report: "hall",
-  // The ledger puts the waiting keys' co-sign in the Hall, with the circle (D14).
-  cosign: "hall",
   // The Gate: people, admissions and roles.
   intake: "gate",
   application: "gate",
