@@ -32,6 +32,7 @@ import type { VoiceDrafting } from "./VoiceDrafts";
 import { VoiceStepMoreLazy } from "./voiceStepMoreLazy";
 import { useServerWritesDown } from "./voiceWriteDownStore";
 import { APPLICATION_WORDS_PATH } from "@/components/form/dictation";
+import { micSilenceLine } from "@/components/form/micSilenceWords";
 import { speechLang } from "@/lib/speechLang";
 /** The page mounts the clips beside its answers from here too (components/voice/VoiceClips.tsx). */
 export { VoiceClipsProvider } from "./VoiceClips";
@@ -147,7 +148,7 @@ export function applicationRequest(proposal: Record<string, unknown>, files: rea
 
 /** `talks`: how many conversations the role names, for the line on AI in admin work before recording (VoiceStepMore.tsx). */
 export function VoiceInvite({ value, onChange, drafting, talks }: { value: VoiceState; onChange: (next: VoiceState) => void; drafting?: VoiceDrafting; talks?: number }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const id = useId();
   const [support] = useState(voiceSupport);
   // The latest value inside the recorder's callback, which outlives the render that started it.
@@ -276,8 +277,8 @@ export function VoiceInvite({ value, onChange, drafting, talks }: { value: Voice
                 : ""}
           </p>
           {recorder.recording && recorder.live && <p className="border-l-2 border-notice pl-3 text-sm italic text-muted-foreground" data-voice-live="">{recorder.live}</p>}
-          {recorder.deadMic ? (
-            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-dead-mic="">{voiceWord("deadMic")}</p>
+          {recorder.micSilence ? (
+            <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-mic-silence={recorder.micSilence.why}>{micSilenceLine(recorder.micSilence, i18n)}</p>
           ) : recorder.noWords ? (
             <p className="border-l-4 border-notice pl-3 text-sm text-foreground" role="status" data-voice-no-words={recorder.starved ? "starved" : ""}>{noWordsLine(recorder, serverWrites)}</p>
           ) : null}

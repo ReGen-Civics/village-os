@@ -163,8 +163,14 @@ export const OPEN_APIS: readonly string[] = [
   "/api/public",
 ];
 
-/** Exactly these paths stay open, and nothing under them. `/api/modules` says which modules are on; the catalog under it is gated. */
-const OPEN_EXACT: readonly string[] = ["/api/modules"];
+/**
+ * Exactly these paths stay open, and nothing under them. `/api/modules` says which modules are on; the catalog
+ * under it is gated. `/api/share-card.jpg` is the picture every page's link preview names (og:image,
+ * server/lib/shareCard.ts): a public, cache-shareable card made from the village's own share picture, read by
+ * LinkedIn, WhatsApp and iMessage, which never carry an entry. Behind the entrance it answered them 401, and every
+ * shared link drew a grey placeholder (1 Dec 2026).
+ */
+const OPEN_EXACT: readonly string[] = ["/api/modules", "/api/share-card.jpg"];
 
 /**
  * Paths that stay open by shape. The join link in a gathering's emails (`/api/events/<id>/join`)
