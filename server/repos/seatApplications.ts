@@ -730,16 +730,25 @@ export async function setApplicationCounterOffer(db: Db, id: string, counterOffe
 }
 
 /**
- * Take the references, the background-check consent and the "about you" section out of every application that was
- * withdrawn or not adopted before `before`, as open proposals lose them at 90 days. The application itself, its
- * words and its history stay. How many.
+ * Take the references, the background-check consent, the "about you" section and Beyond the role out of every
+ * application that was withdrawn or not adopted before `before`, as open proposals lose theirs at 90 days. Beyond the
+ * role joins the tidy on the lead's word (1 Dec 2026: "yes include them"), on the application and on the role
+ * proposal it came from. The application itself, its words and its history stay. How many rows changed.
  */
 export async function clearAboutYouDecidedBefore(db: Db, before: Date): Promise<number> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE seat_applications SET answers = JSON_REMOVE(answers, '$.references', '$.backgroundCheck', '$.about') " +
+    "UPDATE seat_applications SET answers = JSON_REMOVE(answers, '$.references', '$.backgroundCheck', '$.about', '$.beyond') " +
       "WHERE status IN ('withdrawn', 'not-adopted') AND decided_at < ? AND answers IS NOT NULL " +
-      "AND (JSON_CONTAINS_PATH(answers, 'one', '$.references', '$.backgroundCheck', '$.about'))",
+      "AND (JSON_CONTAINS_PATH(answers, 'one', '$.references', '$.backgroundCheck', '$.about', '$.beyond'))",
     [before],
   );
-  return Number(result.affectedRows ?? 0);
+  // A role proposal keeps its Beyond the role in its own season; it goes at the same age as its application's.
+  const [fromProposals] = await db.query<ResultSetHeader>(
+    "UPDATE role_proposals rp JOIN seat_applications sa ON sa.id = rp.application_id " +
+      "SET rp.body_json = JSON_REMOVE(rp.body_json, '$.season.beyond') " +
+      "WHERE sa.status IN ('withdrawn', 'not-adopted') AND sa.decided_at < ? AND rp.body_json IS NOT NULL " +
+      "AND JSON_CONTAINS_PATH(rp.body_json, 'one', '$.season.beyond')",
+    [before],
+  );
+  return Number(result.affectedRows ?? 0) + Number(fromProposals.affectedRows ?? 0);
 }

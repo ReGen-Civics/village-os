@@ -1345,7 +1345,7 @@ export async function tidyOpenProposals(pool: Pool, at: Date, fileDir?: string, 
     if (!invite || invite.usedByUserId) continue;
     if (await store.anonymiseOpenProposal(pool, p.id, at)) anonymised += 1;
   }
-  // The member door's applications lose the same three sections at the same age (withdrawn or not adopted).
+  // The member door's applications lose the same three sections, and Beyond the role, at the same age (withdrawn or not adopted).
   const doorCleared = await clearAboutYouDecidedBefore(pool, cutoff);
   // Scores and conversation notes follow the application's retention (role journey L5): cleared with the name and address.
   const cleared = await clearReviewOf(pool, await refsDueForClearing(pool, cutoff), at);
