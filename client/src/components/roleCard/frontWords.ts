@@ -13,7 +13,7 @@
 // A value import of the runtime, as cardWordsT.ts has, so precompileEnglish compiles these messages.
 import { i18n as appI18n, type I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { PAID_TRACKS, readTrack } from "@shared/roleTracks";
+import { PAID_TRACKS, readTrack, roleKindOf } from "@shared/roleTracks";
 import { partsOfShape } from "@shared/rewardShare";
 import type { ShareNames } from "@shared/contributionToken";
 import type { PayShare } from "@shared/roleCardSections";
@@ -26,11 +26,7 @@ export type FrontKind = "paid" | "volunteer";
  * `card.track`), else paid when the card says it is paid or names its pay. A venture and an AI role have none.
  */
 export function frontKind(seat: Record<string, any> | null | undefined, sections: { paid?: boolean; payCeiling?: unknown } | null | undefined): FrontKind | null {
-  if (!seat || seat.futureVenture === true) return null;
-  const track = readTrack(seat.card?.track);
-  if (track === "volunteer") return "volunteer";
-  if (track) return PAID_TRACKS.includes(track) ? "paid" : null;
-  return sections?.paid === true || !!sections?.payCeiling || !!seat.card?.publicPay ? "paid" : null;
+  return seat ? roleKindOf({ futureVenture: seat.futureVenture, track: seat.card?.track, publicPay: seat.card?.publicPay }, sections) : null;
 }
 
 /** An upcoming role reads as paid unless its track says it is not: every upcoming role will be paid (the lead, 23 Nov 2026). */

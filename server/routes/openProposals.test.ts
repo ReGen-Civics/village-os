@@ -1095,6 +1095,8 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         expect(Array.isArray(desk.body.proposals)).toBe(true);
         // Starting a transcription stays an admin's (the recordings themselves: openProposals.voice.test.ts).
         expect(desk.body.transcribeOn).toBe(false);
+        // "No pay ceiling set yet" is an admin's alone (the lead, 1 Dec 2026): the welcoming role is never sent the list.
+        expect("noCeiling" in desk.body).toBe(false);
         // The desk's settings and links are hers too (Rye, 29 Nov 2026: "full ability to move roles through the process").
         const set = await call("PUT", "/api/admin/open-proposals/settings", { publicLink: true });
         expect(set.status, JSON.stringify(set.body)).toBe(200);
@@ -1122,6 +1124,31 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
         expect(setViaConnector.status).toBe(403);
       } finally {
         await setRole("");
+        state.viewer = null;
+      }
+    });
+
+    // NO PAY CEILING SET YET (the lead, 1 Dec 2026): an open paid role whose card sets no ceiling is named to an admin,
+    // as the desk names the role; set the ceiling and it is gone. Nobody else is sent the list (the welcoming role above).
+    it("names an open paid role with no pay ceiling to an admin, and drops it once the ceiling is set", async () => {
+      // The village's admin as the desk knows one (server/lib/voiceForViewer.ts): the account's role says so.
+      state.viewer = { ...ADMIN, role: "admin" } as typeof ADMIN;
+      await saveSections(pool, gate, { ...EMPTY_SECTIONS, paid: true }, "test");
+      try {
+        const desk = await call("GET", "/api/admin/open-proposals");
+        expect(desk.status, JSON.stringify(desk.body)).toBe(200);
+        const named = (desk.body.noCeiling as Array<{ roleId: string; name: string }>).find((r) => r.roleId === gate);
+        expect(named?.name).toMatch(/^Gate Keeper \(.+\)$/);
+        // Never on the public form, which reads the same offered roles.
+        expect("paid" in (await call("GET", "/api/open-proposals/form")).body.roles.find((x: any) => x.id === gate)).toBe(false);
+        await saveSections(pool, gate, { ...EMPTY_SECTIONS, paid: true, payCeiling: { amount: 13000, currency: "USD", per: "month" } }, "test");
+        const after = await call("GET", "/api/admin/open-proposals");
+        expect((after.body.noCeiling as Array<{ roleId: string }>).some((r) => r.roleId === gate)).toBe(false);
+        // CONTROL: a member is refused the desk outright, so cannot read the list either.
+        state.viewer = MEMBER;
+        expect((await call("GET", "/api/admin/open-proposals")).status).toBe(403);
+      } finally {
+        await saveSections(pool, gate, { ...EMPTY_SECTIONS }, "test");
         state.viewer = null;
       }
     });

@@ -119,3 +119,18 @@ export function mayDropOn(card: Pick<Chip, "kind" | "stage">, stage: TrackStage)
   const next = nextStage(card.stage);
   return next !== null && next === stage && stage !== "start";
 }
+
+/**
+ * The desk's "No pay ceiling set yet" (the lead, 1 Dec 2026): each open paid role whose card sets no ceiling, by the
+ * name the desk gives it ("Name (Circle)", the Roles tab's section name), to its role id. The desk sends the list to an
+ * ADMIN only (server/routes/openProposals.ts); for anyone else it is absent and this is empty. PURE.
+ */
+export function noCeilingOf(body: unknown): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  const v = (body as { noCeiling?: unknown } | null)?.noCeiling;
+  if (!Array.isArray(v)) return out;
+  for (const r of v as Array<{ roleId?: unknown; name?: unknown }>) {
+    if (r && typeof r.roleId === "string" && r.roleId && typeof r.name === "string" && r.name.trim()) out.set(r.name.trim(), r.roleId);
+  }
+  return out;
+}
