@@ -88,6 +88,8 @@ export default function FoundingTeam({
   toBeAdded = {},
   sheetRoster = true,
   anchorId,
+  noCeiling = [],
+  onCeilingSaved,
 }: {
   roles: FoundingRole[];
   initialOpen?: string | null;
@@ -116,6 +118,10 @@ export default function FoundingTeam({
   toBeAdded?: Record<string, ReadonlyArray<{ id: string; name: string }>>;
   /** Whether the team sheet draws the roles held now; the /roles page draws them below its other groups. */
   sheetRoster?: boolean;
+  /** The roles whose card sets no pay ceiling, from the list only an admin is sent (the lead, 1 Dec 2026). */
+  noCeiling?: readonly string[];
+  /** After a ceiling is saved from a role's note. */
+  onCeilingSaved?: () => void;
   /**
    * The section's stable id on its page, `founding-team` on /roles (the lead, 23 Nov 2026): "Join the team" scrolls
    * here and moves focus to the heading (client/src/lib/sectionAnchor.ts).
@@ -190,6 +196,8 @@ export default function FoundingTeam({
           onOpenAdded={onOpenBuilt}
           sheetRoster={sheetRoster}
           villagePay={villagePay}
+          noCeiling={noCeiling}
+          onCeilingSaved={onCeilingSaved}
           cardSlot={inlineCard ? cardSlot : null}
           fill={fill}
           view={view}
