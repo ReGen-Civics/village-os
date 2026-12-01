@@ -52,6 +52,7 @@
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
+import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY } from "../../shared/moonRecap";
 import { LIBRARY_API, LIBRARY_LIMITS, libraryItemUrl } from "../../shared/sessionLibrary";
 import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
@@ -157,12 +158,19 @@ export interface ToolContext {
     on: () => Promise<boolean>;
     /** Reads open (the lead, 25 Nov 2026): a person opened this role's agent's reads, under the read floor. Absent reads as closed. */
     readsOpen?: () => Promise<boolean>;
-    recorded: (a: { method: string; path: string; summary: string; approvedBy: string; approvalNote: string; recipients?: FullAccessRecipients | null; confirmed?: ConfirmedInApp }) => Promise<void>;
+    recorded: (a: { method: string; path: string; summary: string; approvedBy: string; approvalNote: string; recipients?: FullAccessRecipients | null; what?: string; confirmed?: ConfirmedInApp }) => Promise<void>;
     /**
      * Who an email send reaches (the lead, 24 Nov 2026), read fresh by the server at both calls, or null when it
      * cannot say. A send with no answer is refused, so nothing goes to people the preview did not name.
      */
     recipients?: (send: { kind: FullAccessSendKind; params: Record<string, string> }, body: Record<string, unknown> | undefined) => Promise<FullAccessRecipients | null>;
+    /**
+     * THE POWER-GROUP DOOR (the lead, 1 Dec 2026; shared/agentPowerDoor.ts): the group a door write names, and the
+     * person a holder write names, read fresh by the server at both calls. Absent or null: the write is refused.
+     */
+    powerFacts?: (groupId: string, userId: string | null) => Promise<PowerDoorFacts | null>;
+    /** After a door write was made: one record queued for the organisational memory, with the quoted permission. Never throws. */
+    remember?: (a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string }) => Promise<void>;
   };
   /**
    * A PERSON'S YES, PRESSED IN THE APP (shared/agentWriteConfirm.ts): ask the holder for it on one write, read the
@@ -812,7 +820,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, powers, money, secrets and the agent accounts are never reachable here. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may give a power group its powers or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -896,6 +904,31 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           return { ok: false, error: problem, detail: { code: "full_access_refused" } };
         }
       }
+      // THE POWER-GROUP DOOR (the lead, 1 Dec 2026; shared/agentPowerDoor.ts): giving a group its powers, or adding or
+      // removing a holder. The server reads the group and the person fresh at both calls, refuses the never-list, a
+      // group that carries one of those powers and an agent account as holder, and the facts ride in the echo, so a
+      // group that changed between the two calls is asked again. The person's Yes names group, power and person.
+      let powerDetail: PowerDoorDetail | null = null;
+      const door = full && decision.write ? powerDoorWrite(method, path) : null;
+      if (door) {
+        const ask = withoutApproval(body) as Record<string, unknown> | undefined;
+        const userId = door.kind === "group_holder" && typeof ask?.userId === "string" ? ask.userId.trim() : null;
+        let facts: PowerDoorFacts | null = null;
+        try {
+          facts = ctx.fullAccess?.powerFacts ? await ctx.fullAccess.powerFacts(door.groupId, userId) : null;
+        } catch (err) {
+          console.warn("[agent-mcp] a power group could not be read", (err as Error)?.message);
+          facts = null;
+        }
+        const problem = powerDoorProblem(door.kind, ask, facts, ctx.holderId ?? null);
+        if (problem || !facts) {
+          await record("refused");
+          return { ok: false, error: problem ?? POWER_DOOR_WORDS.noFacts, detail: { code: "power_door_refused", stillAPersons: FULL_ACCESS_KEPT } };
+        }
+        powerDetail = powerDoorDetail(door.kind, ask, facts);
+        echo = { ...echo, powerDoor: powerDoorEcho(facts) };
+        hash = echoHash(echo);
+      }
       // AN EMAIL SEND names its recipients before the yes (the lead, 24 Nov 2026): read fresh by the server at both
       // calls, shown in the preview, and carried in the echo the confirmToken covers, so an audience that moved
       // between the two calls is asked again. A send the server cannot name the recipients of is refused.
@@ -942,7 +975,9 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       // What the platform itself says the call does, where it has a line for it, so the person reads both.
       const platformSays = lead
         ? leadApprovalSubject(lead, path, body, seatRoleId).what
-        : send && recipients
+        : powerDetail
+          ? `${powerDetail.sentence} Asked by the operations role's agent, with your permission quoted in the chat`
+          : send && recipients
           ? `${send.label}, sent by the operations role's agent on your yes. It goes to ${recipients.to} (${recipients.count} ${recipients.count === 1 ? "person" : "people"})`
           : full
             ? "A change made with the operations role's full access"
@@ -960,7 +995,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           const approval = readLeadApproval(body);
           asked = await ctx.personYes!.ask({
             tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
-            detail: recipients ? { recipients: { to: recipients.to, count: recipients.count } } : null,
+            detail: recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : null,
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
         }
@@ -973,6 +1008,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             summary,
             ...(platformSays ? { platformSays } : {}),
             ...(recipients ? { recipients } : {}),
+            ...(powerDetail ? { power: powerDetail } : {}),
             echo,
             confirmToken: token,
             expiresAt,
@@ -1033,7 +1069,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         const approval = readLeadApproval(body);
         try {
           if (!approval.ok || !ctx.fullAccess) throw new Error("no approval to record");
-          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}), ...(confirmed ? { confirmed } : {}) });
+          await ctx.fullAccess.recorded({ method, path, summary, approvedBy: approval.approvedBy, approvalNote: approval.approvalNote, ...(recipients ? { recipients } : {}), ...(powerDetail ? { what: powerDetail.sentence } : {}), ...(confirmed ? { confirmed } : {}) });
         } catch (err) {
           console.error("[agent-mcp] the full-access record failed, so the write was not made", err);
           await record("refused");
@@ -1044,6 +1080,24 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       const a = await ctx.dispatch(method as "POST" | "PUT" | "PATCH" | "DELETE", path, lead || full ? withoutApproval(body) : body ?? {});
       await record(a.status < 300 ? "done" : "refused");
       if (approvalRecord && ctx.leadApproved) await ctx.leadApproved.settled(approvalRecord, a.status < 300 ? "written" : "refused").catch(() => undefined);
+      // A power-group write the route made is kept in the organisational memory with the quoted permission (the lead, 1 Dec 2026).
+      if (door && powerDetail && a.status < 300 && ctx.fullAccess?.remember) {
+        const approval = readLeadApproval(body);
+        if (approval.ok) {
+          await ctx.fullAccess
+            .remember({
+              writeKey: echoHash({ token: String(args.confirmToken) }).slice(0, 24),
+              what: powerDetail.sentence,
+              target: door.groupId,
+              changed: [door.kind === "group_power" ? "capabilities" : "holders"],
+              approvedBy: approval.approvedBy,
+              approvalNote: approval.approvalNote,
+              summary,
+              method,
+            })
+            .catch(() => undefined);
+        }
+      }
       if (a.status >= 300) return refusal("The admin path refused", a);
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },
