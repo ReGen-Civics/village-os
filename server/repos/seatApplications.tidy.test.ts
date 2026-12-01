@@ -36,8 +36,10 @@ describe.skipIf(!configured)("the 90-day tidy takes Beyond the role with About y
       id,
     ]);
   };
-  const answersOf = async (id: string) => JSON.parse(String((await q("SELECT answers FROM seat_applications WHERE id = ?", [id]))[0].answers));
-  const seasonOf = async (id: string) => JSON.parse(String((await q("SELECT body_json FROM role_proposals WHERE application_id = ?", [id]))[0].body_json)).season;
+  // The driver hands a JSON column back already read; a string is read here.
+  const json = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v) as any;
+  const answersOf = async (id: string) => json((await q("SELECT answers FROM seat_applications WHERE id = ?", [id]))[0].answers);
+  const seasonOf = async (id: string) => json((await q("SELECT body_json FROM role_proposals WHERE application_id = ?", [id]))[0].body_json).season;
 
   beforeAll(async () => {
     db = await provisionTestDb();
