@@ -61,7 +61,7 @@ export default function PortalVisitorsTab({ password }: { password: string }) {
     const j = e.journey;
     if (!j) return [];
     const out: string[] = [];
-    for (const a of j.applications) out.push(t({ message: `Applied (${a.status})`, context: "admin portal visitors: a later step" }));
+    for (const a of j.applications) out.push(t({ message: `Proposed (${a.status})`, context: "admin portal visitors: a later step" }));
     if (j.account) out.push(t({ message: "Has an account", context: "admin portal visitors: a later step" }));
     for (const f of j.forms) out.push(t({ message: `Sent ${f.type}`, context: "admin portal visitors: a later step, naming the form" }));
     return out;

@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `7b7eb0ef11fd5ecc`, which regenerating reproduces.
+It describes the sources at fingerprint `75aabcf17b35d0b3`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -197,11 +197,14 @@ The dials a village holds, with the ring that says who may move each one and the
 | `governance.subject_mint_rule_unity_pct` | Minting rule changes: unity floor | `open` | `0` | 0 to 100 % | when it is written |
 | `governance.nonhuman_in_quorum` | Roles speaking for other beings count toward quorum | `open` | `false` | boolean | when it is written |
 | `governance.absent_cycles` | Cycles of silence before a role leaves the count | `open` | `3` | 1 to 24 cycles | when it is written |
+| `consent.trial` | Consent between meetings runs as a trial | `open` | `true` | boolean | when it is written |
+| `consent.window_hours` | Hours the anchor circle has to answer a proposal | `open` | `48` | 1 to 336 hours | when it is written |
+| `consent.daily_digest` | A daily notice of the proposals waiting on a member's answer | `open` | `false` | boolean | when it is written |
 
 <!-- written by a person: dialsStorage -->
 Only CHANGED values are stored. An absent row means the platform default in the table above, so a fresh village starts with every one of these and no rows at all.
 
-12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 54 settings above is one of them, so every governance dial takes effect the moment it is written.
+12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 57 settings above is one of them, so every governance dial takes effect the moment it is written.
 
 ## What each kind of decision asks
 
@@ -1176,7 +1179,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "7b7eb0ef11fd5ecc",
+  "commit": "75aabcf17b35d0b3",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2084,6 +2087,39 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "default": "3",
       "min": 1,
       "max": 24,
+      "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "consent.trial",
+      "label": "Consent between meetings runs as a trial",
+      "ring": "open",
+      "type": "boolean",
+      "default": "true",
+      "min": null,
+      "max": null,
+      "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "consent.window_hours",
+      "label": "Hours the anchor circle has to answer a proposal",
+      "ring": "open",
+      "type": "integer",
+      "default": "48",
+      "min": 1,
+      "max": 336,
+      "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "consent.daily_digest",
+      "label": "A daily notice of the proposals waiting on a member's answer",
+      "ring": "open",
+      "type": "boolean",
+      "default": "false",
+      "min": null,
+      "max": null,
       "choices": null,
       "applyTiming": "instant"
     }
@@ -3620,7 +3656,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 307 migration files in `drizzle/`.
+Checked against the 308 migration files in `drizzle/`.
 
 ## What this file is made from
 

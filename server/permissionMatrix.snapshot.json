@@ -198,6 +198,7 @@
     "DELETE /api/admin/gate-cards/:ref/comments/:id": [401, 403, 404, 403, 404, 404],
     "GET /api/admin/gate-cards/:ref/timeline": [401, 403, 404, 403, 404, 404],
     "POST /api/admin/gate-cards/:ref/vote": [401, 403, 404, 403, 404, 404],
+    "GET /api/admin/gate-cards/inbound": [401, 403, 200, 403, 200, 200],
     "POST /api/admin/governance/land-due": [401, 401, 200, 200, 200, 200],
     "GET /api/admin/governance/weights": [401, 401, 401, 200, 200, 200],
     "PUT /api/admin/governance/weights/:userId": [401, 401, 400, 400, 400, 400],

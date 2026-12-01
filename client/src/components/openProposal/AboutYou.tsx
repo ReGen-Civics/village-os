@@ -36,6 +36,9 @@ import {
   type ProposalReference,
 } from "@shared/proposalAbout";
 import MicInput from "@/components/form/MicInput";
+import PlaceQuestions from "@/components/openProposal/PlaceQuestions";
+export { placeGaps } from "@/components/openProposal/PlaceQuestions";
+import { isExperienceYears, isLocationChoice, isWouldLive, type LocationChoice, type WouldLive } from "@shared/proposalPlace";
 
 export const ABOUT_FIELD =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -45,11 +48,15 @@ export interface AboutYouValue {
   based: string;
   languages: string;
   story: string;
+  /** The three questions (shared/proposalPlace.ts): "" or null while unanswered. */
+  location: LocationChoice | "";
+  experienceYears: number | null;
+  wouldLive: WouldLive | "";
   references: ProposalReference[];
   consent: boolean;
 }
 
-export const EMPTY_ABOUT_YOU: AboutYouValue = { based: "", languages: "", story: "", references: [], consent: false };
+export const EMPTY_ABOUT_YOU: AboutYouValue = { based: "", languages: "", story: "", location: "", experienceYears: null, wouldLive: "", references: [], consent: false };
 
 const BLANK_REF: ProposalReference = { name: "", how: "", contact: "" };
 
@@ -70,7 +77,16 @@ export function aboutYouOf(v: unknown): AboutYouValue {
   const o = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
   const s = (x: unknown) => (typeof x === "string" ? x : "");
   const refs = Array.isArray(o.references) ? (o.references as any[]).map((r) => ({ name: s(r?.name), how: s(r?.how), contact: s(r?.contact) })) : [];
-  return { based: s(o.based), languages: s(o.languages), story: s(o.story), references: refs, consent: o.consent === true };
+  return {
+    based: s(o.based),
+    languages: s(o.languages),
+    story: s(o.story),
+    location: isLocationChoice(o.location) ? o.location : "",
+    experienceYears: isExperienceYears(o.experienceYears) ? o.experienceYears : null,
+    wouldLive: isWouldLive(o.wouldLive) ? o.wouldLive : "",
+    references: refs,
+    consent: o.consent === true,
+  };
 }
 
 /** Whether the references are all blank (a blank row is one with nothing in it). */
@@ -99,6 +115,9 @@ export function aboutYouBody(v: AboutYouValue): { references: ProposalReference[
   if (v.based.trim()) about.based = v.based.trim();
   if (v.languages.trim()) about.languages = v.languages.trim();
   if (v.story.trim()) about.story = v.story.trim();
+  if (v.location) about.location = v.location;
+  if (v.experienceYears != null) about.experienceYears = v.experienceYears;
+  if (v.wouldLive) about.wouldLive = v.wouldLive;
   const refs = v.references.map((r) => ({ name: r.name.trim(), how: r.how.trim(), contact: r.contact.trim() })).filter((r) => r.name || r.how || r.contact);
   return { references: refs, about, ...(v.consent ? { checkConsent: { given: true as const, version: checkConsentVersion() } } : {}) };
 }
@@ -120,10 +139,11 @@ export function AboutYouFacts({
   const { t } = useLingui();
   return (
     <div className="grid gap-4" data-about-facts="">
+      <PlaceQuestions value={value} onChange={onChange} idPrefix={idPrefix} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`${idPrefix}-based`} className={LABEL}>
-            {t({ message: "Where you are based (optional)", context: "about you" })}
+            {t({ message: "Your city and country (optional)", context: "about you, the place box under where you live" })}
           </label>
           <GrowingField minRows={2} id={`${idPrefix}-based`} clip="based" limit={ABOUT_BASED_MAX} value={value.based} onChange={(based) => onChange({ ...value, based })} className={fieldClass} />
         </div>

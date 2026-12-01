@@ -33,8 +33,24 @@ export const paneNow = () => {
   return v == null ? null : Number(v);
 };
 
+/**
+ * The three questions on About you (components/openProposal/PlaceQuestions.tsx), answered the way a person answers
+ * them: nearby, five years, yes. Only what is still unanswered, so a test that chose otherwise keeps its choice. The
+ * walking helpers below call it, so every walk is a complete applicant's; a test of the questions themselves asks
+ * them by hand.
+ */
+export const answerPlace = () => {
+  for (const sel of ['[data-place-question="location"] input[value="nearby"]', '[data-place-question="wouldLive"] input[value="yes"]']) {
+    const group = document.querySelector(sel)?.closest("fieldset");
+    if (group && !group.querySelector("input:checked")) fireEvent.click(document.querySelector(sel) as HTMLElement);
+  }
+  const slider = document.querySelector<HTMLInputElement>('[data-place-question="experienceYears"] input[type=range]');
+  if (slider && slider.getAttribute("data-answered") === "false") fireEvent.change(slider, { target: { value: "5" } });
+};
+
 /** Press Continue once, a whole step at a time: About you's three panes are walked through, unless one holds you there. */
 export const pressNext = () => {
+  answerPlace();
   const press = () => fireEvent.click(document.querySelector("[data-stone-next]") as HTMLElement);
   if (stoneNow() !== "about") return press();
   for (let i = 0; i < 3 && stoneNow() === "about"; i++) {
@@ -45,7 +61,10 @@ export const pressNext = () => {
 };
 
 /** Press Continue exactly once, pane by pane. */
-export const pressOnce = () => fireEvent.click(document.querySelector("[data-stone-next]") as HTMLElement);
+export const pressOnce = () => {
+  answerPlace();
+  fireEvent.click(document.querySelector("[data-stone-next]") as HTMLElement);
+};
 
 /** Walk on with Continue until Review & submit, or until a step holds you there (its gaps are then listed). */
 export const walk = () => {
@@ -58,6 +77,7 @@ export const walk = () => {
 
 /** Walk to Review & submit and press Send. A step that holds you leaves Send unpressed, and its list says why. */
 export const sendNow = () => {
+  answerPlace();
   walk();
   if (stoneNow() === "review") fireEvent.click(screen.getByRole("button", { name: OPEN_WORDS.send }));
 };
