@@ -2304,3 +2304,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## A circle consents between meetings (2026-11-30)
 
 - Migration 0452 (three new tables), no env var. Three dials under Governance: `consent.trial` (on by default; nothing binds while on), `consent.window_hours` (48) and `consent.daily_digest` (off). The circle asked is the one the org chart marks as anchor. One optional sealed slot, `consent_hub_read_key` (Admin, Integrations, **Consent outcomes, read by the Hub**, no host variable, at least 24 characters): the Hub's backend sends it as a bearer key to `GET /api/consent/hub/outcomes`. Unset, that read answers 401. Design: docs/CIRCLE_CONSENT_DESIGN.md.
+
+## The local smoke, one engine's journey alone (2026-11-30)
+
+- `APPLICANT_JOURNEY_ONLY` (2026-11-30, a laptop only, never a deploy or CI): engines, comma-separated (`firefox`), for `npx tsx scripts/browser-smoke-local.mjs`. It runs the applicant journey alone in those engines and skips the page smoke, to chase one engine's journey failure. Unset, the local smoke runs whole, as CI does.
