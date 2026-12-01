@@ -28,6 +28,7 @@
  * Pure, so the page and the server import it alike.
  */
 import { APPLY_COUNTS, APPLY_TEXT } from "./applyLimits";
+import { parsePlace, type PlaceStored } from "./proposalPlace";
 
 export const REFERENCES_MAX = APPLY_COUNTS.references;
 /** The fewest references given when any are (the lead, 19 Nov 2026); none at all is the background-check path. */
@@ -48,7 +49,7 @@ export interface ProposalReference {
 }
 
 /** The applicant's own facts. Not third-party data, but still only for the deciders. */
-export interface ProposalAbout {
+export interface ProposalAbout extends PlaceStored {
   based?: string;
   languages?: string;
   story?: string;
@@ -160,7 +161,10 @@ export function parseAbout(raw: unknown): Checked<ProposalAbout> {
   if (based.length > ABOUT_BASED_MAX) return { ok: false, field: "about", error: ABOUT_WORDS.tooLong("Where you are based", ABOUT_BASED_MAX) };
   if (languages.length > ABOUT_LANGUAGES_MAX) return { ok: false, field: "about", error: ABOUT_WORDS.tooLong("Your languages", ABOUT_LANGUAGES_MAX) };
   if (story.length > ABOUT_STORY_MAX) return { ok: false, field: "about", error: ABOUT_WORDS.tooLong("Your story with us", ABOUT_STORY_MAX) };
-  return { ok: true, value: { ...(based ? { based } : {}), ...(languages ? { languages } : {}), ...(story ? { story } : {}) } };
+  // The three questions (shared/proposalPlace.ts): each kept when it is one of its values, a wrong one refused.
+  const place = parsePlace(o);
+  if (!place.ok) return place;
+  return { ok: true, value: { ...(based ? { based } : {}), ...(languages ? { languages } : {}), ...(story ? { story } : {}), ...place.value } };
 }
 
 /** Whether a check is needed, and why. A role always checked wins the reason. */
@@ -213,7 +217,8 @@ export function aboutOf(raw: unknown): ProposalAbout {
   const based = clean(o.based, ABOUT_BASED_MAX).slice(0, ABOUT_BASED_MAX);
   const languages = clean(o.languages, ABOUT_LANGUAGES_MAX).slice(0, ABOUT_LANGUAGES_MAX);
   const story = clean(o.story, ABOUT_STORY_MAX).slice(0, ABOUT_STORY_MAX);
-  return { ...(based ? { based } : {}), ...(languages ? { languages } : {}), ...(story ? { story } : {}) };
+  const place = parsePlace(o);
+  return { ...(based ? { based } : {}), ...(languages ? { languages } : {}), ...(story ? { story } : {}), ...(place.ok ? place.value : {}) };
 }
 
 /** A stored check, read back safely; undefined when there is none. */
