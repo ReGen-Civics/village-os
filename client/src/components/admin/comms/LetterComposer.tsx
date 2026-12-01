@@ -14,9 +14,10 @@
  *
  * Light-only, like every admin surface: fixed grays on fixed white.
  */
-import { useState } from "react";
-import type { LetterAudience, LetterAudienceKind } from "@shared/comms/letters";
+import { lazy, Suspense, useState } from "react";
+import type { ApplicantPick, LetterAudience } from "@shared/comms/letters";
 import { CONFIRM_MINUTES, LETTER_LIMITS } from "@shared/comms/letters";
+import type { ApplicantPicked } from "./ApplicantAudience";
 import {
   createLetter,
   localToIso,
@@ -32,6 +33,9 @@ import {
 } from "./lettersApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 
+// Drawn only for a person who may write to applicants, so its code loads only for them.
+const ApplicantAudience = lazy(() => import("./ApplicantAudience"));
+
 const field = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
 const button = "rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-60";
 const primary = `${button} bg-gray-900 text-white`;
@@ -43,10 +47,32 @@ function newSendKey(): string {
   return `send:${c && "randomUUID" in c ? c.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 }
 
-function audienceOf(kind: LetterAudienceKind, pathId: string, eventId: string): LetterAudience | null {
-  if (kind === "members" || kind === "everyone") return { kind };
-  if (kind === "path") return pathId ? { kind, pathId } : null;
-  return eventId ? { kind, eventId } : null;
+/**
+ * The choice in "Who it is for": an audience kind, or one of the three applicant audiences (the lead, 1 Dec 2026,
+ * option A: a group of their own in the same list).
+ */
+export type AudienceChoice = "members" | "everyone" | "path" | "gathering" | `applicants:${ApplicantPick}`;
+
+const applicantPickOf = (c: AudienceChoice): ApplicantPick | null => (c.startsWith("applicants:") ? (c.slice("applicants:".length) as ApplicantPick) : null);
+
+/** The audience on screen, or null when its choice is not made yet. */
+export function audienceOf(choice: AudienceChoice, pathId: string, eventId: string, picked: ApplicantPicked): LetterAudience | null {
+  const pick = applicantPickOf(choice);
+  if (pick) {
+    if (pick === "roles" && picked.roleIds.length === 0) return null;
+    if (pick === "people" && picked.refs.length === 0) return null;
+    return { kind: "applicants", pick, roleIds: pick === "roles" ? [...picked.roleIds].sort() : [], refs: pick === "people" ? [...picked.refs].sort() : [], stages: picked.stages };
+  }
+  if (choice === "members" || choice === "everyone") return { kind: choice };
+  if (choice === "path") return pathId ? { kind: "path", pathId } : null;
+  if (choice === "gathering") return eventId ? { kind: "gathering", eventId } : null;
+  return null;
+}
+
+/** The choice a saved audience reads as. */
+function choiceOf(a: LetterAudience | null | undefined): AudienceChoice {
+  if (!a) return "members";
+  return a.kind === "applicants" ? `applicants:${a.pick}` : a.kind;
 }
 
 function namesLine(p: PreviewAnswer): string {
@@ -100,7 +126,12 @@ export default function LetterComposer({
   const [subject, setSubject] = useState(letter?.subject ?? "");
   const [preheader, setPreheader] = useState(letter?.preheader ?? "");
   const [bodyMd, setBodyMd] = useState(letter?.bodyMd ?? "");
-  const [kind, setKind] = useState<LetterAudienceKind>(letter?.audience?.kind ?? "members");
+  const [kind, setKind] = useState<AudienceChoice>(choiceOf(letter?.audience));
+  const saved = letter?.audience?.kind === "applicants" ? letter.audience : null;
+  const [picked, setPicked] = useState<ApplicantPicked>({ roleIds: saved?.roleIds ?? [], refs: saved?.refs ?? [], stages: saved && saved.stages.length < 4 ? saved.stages : [] });
+  const applicants = choices.applicants ?? null;
+  // A letter to applicants, opened by somebody the letters read sent no applicant choices: they may not change it.
+  const applicantsLocked = !!saved && !applicants;
   const [pathId, setPathId] = useState(letter?.audience?.kind === "path" ? letter.audience.pathId : choices.paths[0]?.id ?? "");
   const [eventId, setEventId] = useState(letter?.audience?.kind === "gathering" ? letter.audience.eventId : choices.gatherings[0]?.id ?? "");
   const [problems, setProblems] = useState<string[]>([]);
@@ -118,9 +149,18 @@ export default function LetterComposer({
 
   /** Save what is on screen, and answer the letter's id. */
   async function save(): Promise<string | null> {
-    const audience = audienceOf(kind, pathId, eventId);
+    const audience = audienceOf(kind, pathId, eventId, picked);
     if (!audience) {
-      setProblems([kind === "path" ? "Choose a path." : "Choose a gathering."]);
+      const pick = applicantPickOf(kind);
+      setProblems([
+        pick === "roles"
+          ? t({ message: "Choose at least one role.", context: "LetterComposer: a problem" })
+          : pick === "people"
+            ? t({ message: "Choose at least one person from the proposals.", context: "LetterComposer: a problem" })
+            : kind === "path"
+              ? "Choose a path."
+              : "Choose a gathering.",
+      ]);
       return null;
     }
     const input: LetterInput = { subject, preheader, bodyMd, layout: "plain", audience };
@@ -206,11 +246,20 @@ export default function LetterComposer({
         <fieldset className="text-sm text-gray-900">
           <legend className="font-medium"><Trans context="LetterComposer, legend">Who it is for</Trans></legend>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <select aria-label={t({ message: "Audience", context: "LetterComposer, aria-label" })} value={kind} onChange={(e) => edit(setKind)(e.target.value as LetterAudienceKind)} className={field + " sm:w-auto"}>
-              <option value="members">Members who said yes to letters</option>
-              <option value="everyone">Everyone who said yes to letters</option>
-              <option value="path">People on a path</option>
-              <option value="gathering">People who came to a gathering</option>
+            <select aria-label={t({ message: "Audience", context: "LetterComposer, aria-label" })} value={kind} disabled={applicantsLocked} onChange={(e) => edit(setKind)(e.target.value as AudienceChoice)} className={field + " sm:w-auto"}>
+              <optgroup label={t({ message: "The village's address book", context: "LetterComposer: audience group" })}>
+                <option value="members">Members who said yes to letters</option>
+                <option value="everyone">Everyone who said yes to letters</option>
+                <option value="path">People on a path</option>
+                <option value="gathering">People who came to a gathering</option>
+              </optgroup>
+              {(applicants || applicantsLocked) && (
+                <optgroup label={t({ message: "People who proposed for a role", context: "LetterComposer: audience group" })}>
+                  <option value="applicants:all">{t({ message: "Everyone who proposed for a role", context: "LetterComposer: applicant audience" })}</option>
+                  <option value="applicants:roles">{t({ message: "People who proposed for chosen roles", context: "LetterComposer: applicant audience" })}</option>
+                  <option value="applicants:people">{t({ message: "People I choose from the proposals", context: "LetterComposer: applicant audience" })}</option>
+                </optgroup>
+              )}
             </select>
             {kind === "path" && (
               <select aria-label={t({ message: "Path", context: "LetterComposer, aria-label" })} value={pathId} onChange={(e) => edit(setPathId)(e.target.value)} className={field + " sm:w-auto"}>
@@ -234,6 +283,18 @@ export default function LetterComposer({
                 <span className="text-gray-500"><Trans context="LetterComposer, span">There are no recent gatherings to choose from.</Trans></span>
               ))}
           </div>
+          {applicants && applicantPickOf(kind) && (
+            <Suspense fallback={null}>
+              <ApplicantAudience pick={applicantPickOf(kind) as ApplicantPick} choices={applicants} value={picked} onChange={edit(setPicked)} />
+            </Suspense>
+          )}
+          {applicantsLocked && (
+            <p className="mt-1 text-sm text-gray-700" data-applicants-locked>
+              <Trans context="LetterComposer: a letter to applicants opened without the applicant desk">
+                This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it.
+              </Trans>
+            </p>
+          )}
           <p className="mt-1 text-xs text-gray-500"><Trans context="LetterComposer, p">Letters reach only people who said yes to them. The preview says how many that is.</Trans></p>
         </fieldset>
         <label className="text-sm font-medium text-gray-900">
@@ -275,6 +336,11 @@ export default function LetterComposer({
               <Trans context="LetterComposer, p">{preview.leftOut} more in this group {preview.leftOut === 1 ? "is" : "are"} left out: no yes to letters, a pause, or an
               address that stopped taking email.
             </Trans></p>
+          )}
+          {(preview.stopped ?? 0) > 0 && (
+            <p className="text-sm text-gray-600" data-preview-stopped>
+              <Trans context="LetterComposer: of those left out, how many stopped all but essential mail">Of those, {preview.stopped ?? 0} asked for essential mail only.</Trans>
+            </p>
           )}
           {preview.note && <p className="text-sm text-gray-600">{preview.note}</p>}
           {preview.voice.length > 0 && (

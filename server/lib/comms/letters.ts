@@ -58,6 +58,7 @@ import {
   letterCanonical,
   PREVIEW_NAMES,
   scheduleProblem,
+  type ApplicantAudience,
   type LetterAudience,
   type LetterDraft,
   type LetterState,
@@ -99,6 +100,7 @@ import {
 } from "../../repos/commsLetters";
 import type { ContactRow } from "../../repos/commsContacts";
 import { villagePathLabel } from "../villagePaths";
+import { letterApplicants, roleNamesOf, type LetterApplicant } from "../../repos/letterApplicants";
 import { emailKeyOf } from "../../../shared/comms/address";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
 import { numberVar } from "../variables";
@@ -228,6 +230,8 @@ export interface ResolvedAudience {
   inGroup: number;
   /** How many of them are left out: no yes to letters, a pause, a stopped address, or no address on record. */
   leftOut: number;
+  /** Of those left out, how many asked for essential mail only (unsubscribed from everything else). */
+  stopped: number;
   /** A line for the preview when the group's rule needs saying. */
   note: string | null;
 }
@@ -249,6 +253,26 @@ async function contactsOfPeople(deps: LettersDeps, people: Array<{ userId: strin
     if (key) unlinked.push(key);
   }
   return [...byId, ...byUser, ...(await contactsByEmailKeys(pool, unlinked))];
+}
+
+/**
+ * The proposals an applicant audience takes, from every proposal a letter may name: at the chosen stages, and for the
+ * chosen roles or the chosen people. In the order they arrived; one per address. PURE.
+ */
+export function pickApplicants(all: readonly LetterApplicant[], a: ApplicantAudience): LetterApplicant[] {
+  const roles = new Set(a.roleIds);
+  const refs = new Set(a.refs);
+  const seen = new Set<string>();
+  const out: LetterApplicant[] = [];
+  for (const p of all) {
+    if (!a.stages.includes(p.stage)) continue;
+    if (a.pick === "roles" && !p.roleIds.some((r) => roles.has(r))) continue;
+    if (a.pick === "people" && !refs.has(p.ref)) continue;
+    if (seen.has(p.emailKey)) continue;
+    seen.add(p.emailKey);
+    out.push(p);
+  }
+  return out;
 }
 
 /** The people the audience names, before anybody is left out. */
@@ -282,6 +306,12 @@ async function groupOf(deps: LettersDeps, a: LetterAudience): Promise<{ contacts
         note: marked ? null : "Nobody was marked as having come, so this is everyone who said yes to it.",
       };
     }
+    case "applicants": {
+      // Each applicant by their address: a contact exists only where the address has answered somewhere, and the
+      // post office's own question below leaves out everyone who has not said yes to letters.
+      const picked = pickApplicants(await letterApplicants(pool), a);
+      return { contacts: await contactsByEmailKeys(pool, picked.map((p) => p.emailKey)), size: picked.length, note: null };
+    }
   }
 }
 
@@ -293,14 +323,16 @@ export async function resolveAudience(deps: LettersDeps, a: LetterAudience): Pro
   const group = await groupOf(deps, a);
   const seen = new Set<string>();
   const recipients: AudienceContact[] = [];
+  let stopped = 0;
   for (const c of group.contacts) {
     if (seen.has(c.emailKey)) continue;
     seen.add(c.emailKey);
     const verdict = await permissionFor(deps.people, c.emailKey, "letters", c.id);
     if (verdict.allowed) recipients.push(c);
+    else if (verdict.reason === "suppressed") stopped += 1;
   }
   recipients.sort((x, y) => (x.name ?? x.email).localeCompare(y.name ?? y.email) || x.emailKey.localeCompare(y.emailKey));
-  return { recipients, inGroup: group.size, leftOut: Math.max(0, group.size - recipients.length), note: group.note };
+  return { recipients, inGroup: group.size, leftOut: Math.max(0, group.size - recipients.length), stopped, note: group.note };
 }
 
 /** The audience in one line, with its path or gathering named. */
@@ -308,6 +340,10 @@ export async function labelOf(deps: Pick<LettersDeps, "getPool">, a: LetterAudie
   if (!a) return "An audience this village no longer has";
   if (a.kind === "path") return audienceLabel(a, { path: villagePathLabel(a.pathId) });
   if (a.kind === "gathering") return audienceLabel(a, { gathering: await gatheringTitle(deps.getPool(), a.eventId) });
+  if (a.kind === "applicants" && a.pick === "roles") {
+    const byId = await roleNamesOf(deps.getPool(), a.roleIds);
+    return audienceLabel(a, { roles: a.roleIds.map((id) => byId.get(id) ?? "a role no longer on the chart") });
+  }
   return audienceLabel(a);
 }
 
@@ -343,6 +379,8 @@ export interface PreviewAnswer {
   names: string[];
   inGroup: number;
   leftOut: number;
+  /** Of those left out, how many asked for essential mail only. */
+  stopped: number;
   note: string | null;
   /** Who the sample below is rendered for. */
   sampleFor: string;
@@ -388,6 +426,7 @@ export async function previewLetter(deps: LettersDeps, id: string, viewer: { nam
     names: audience.recipients.slice(0, PREVIEW_NAMES).map((c) => c.name?.trim() || c.email),
     inGroup: audience.inGroup,
     leftOut: audience.leftOut,
+    stopped: audience.stopped,
     note: audience.note,
     sampleFor: first ? first.name?.trim() || first.email : "you",
     subject: email.subject,
