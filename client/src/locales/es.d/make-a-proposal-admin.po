@@ -1,0 +1,138 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "game variable org.review_before_conversations, label"
+msgid "Review each proposal before the conversations"
+msgstr "Revisar cada propuesta antes de las conversaciones"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "guide dock, what she reads and never reads under the wide rules"
+msgid "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles."
+msgstr "Leo los ajustes, entre ellos los de dinero y los de elegir personas, los textos de ayuda y la forma del organigrama. No leo propuestas, entrevistas, ni los términos o la paga de un rol, y no tomo parte en elegir personas para los roles."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin role applications waiting"
+msgid "Role proposals"
+msgstr "Propuestas de roles"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin invitation requests"
+msgid "Proposals"
+msgstr "Propuestas"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin compare, how a proposal came in"
+msgid "Full proposal"
+msgstr "Propuesta completa"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "game variable org.application_close_days, label"
+msgid "Days before an undecided proposal closes"
+msgstr "Días antes de que se cierre una propuesta sin decidir"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "the Fire, applications listed apart"
+msgid "Proposals"
+msgstr "Propuestas"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "OpenProposalsPanel, p"
+msgid "None yet. A role proposal shows here once its sender confirms their email, or at once, marked, when our confirmation email to them fails."
+msgstr "Nada todavía. Una propuesta de rol aparece aquí cuando quien la envía confirma su correo, o de inmediato, marcada, cuando nuestro correo de confirmación no le llega."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "the Sun Watchtower, a vital: applications waiting on you"
+msgid "Proposals"
+msgstr "Propuestas"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin helper panel"
+msgid "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
+msgstr "Leo la configuración, los textos de ayuda y la forma del organigrama. Nunca leo propuestas, entrevistas, condiciones ni pagos, y no puedo ayudar a elegir personas para roles. El dinero también queda en sus manos."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin portal visitors: a later step"
+msgid "Proposed ({0})"
+msgstr "Propuso ({0})"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgid "No address on this proposal"
+msgstr "Esta propuesta no tiene dirección"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "OpenProposalsPanel, h3"
+msgid "Confirmed role proposals"
+msgstr "Propuestas de rol confirmadas"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin open proposals"
+msgid "Early proposal"
+msgstr "Propuesta anticipada"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin role applications waiting"
+msgid "Open the role proposal"
+msgstr "Abrir la propuesta de rol"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "guide dock, what she reads and never reads, brief"
+msgid "Reads settings, help text and the org chart's shape. Never proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money."
+msgstr "Lee ajustes, textos de ayuda y la forma del organigrama. Nunca propuestas, entrevistas, términos ni pagos. No toma parte en elegir personas para los roles. No mueve dinero."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "game variable org.founding_updated_note, label"
+msgid "A note when the proposal changes"
+msgstr "Una nota cuando la propuesta cambia"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin open proposals"
+msgid "Only the people who decide this proposal and the village's admins hear it. It is deleted with the proposal, and at the latest 90 days after the decision."
+msgstr "Solo quienes deciden esta propuesta y quienes administran la aldea la escuchan. Se borra con la propuesta y, a más tardar, 90 días después de la decisión."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "guide dock, what she reads and never reads under the wide rules, brief"
+msgid "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles."
+msgstr "Lee ajustes, incluidos los de dinero y los de selección, textos de ayuda y la forma del organigrama. Nunca propuestas, entrevistas, ni los términos o la paga de un rol. No toma parte en elegir personas para los roles."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "game variable org.close_warning_days, label"
+msgid "Days after arrival when the team is warned a proposal will close"
+msgstr "Días tras la llegada en que se avisa al equipo que una propuesta se cerrará"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin compare"
+msgid "Every role proposal and quest idea waiting for a decision. Pick a category, then tick up to {MAX_COMPARE} to read them side by side."
+msgstr "Cada propuesta de rol e idea de misión que espera una decisión. Elija una categoría y marque hasta {MAX_COMPARE} para leerlas lado a lado."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "guide dock, what she reads and never reads"
+msgid "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money."
+msgstr "Leo los ajustes, los textos de ayuda y la forma del organigrama. No leo propuestas, entrevistas, términos ni pagos, y no tomo parte en elegir personas para los roles. No muevo dinero."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "game variable org.voice_clip_seconds, label"
+msgid "Longest voice clip outside the role proposal"
+msgstr "Duración máxima de un clip de voz fuera de la propuesta de rol"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin open proposals"
+msgid "{waiting} recordings have no words yet. Each is written down by an AI service and kept with its proposal, marked as an AI transcript."
+msgstr "{waiting} grabaciones aún no tienen palabras. Un servicio de IA escribe cada una y se guarda con su propuesta, marcada como transcripción de IA."
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin garden, the Hall's group"
+msgid "Proposals"
+msgstr "Propuestas"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin compare, how a proposal came in"
+msgid "A member's proposal"
+msgstr "La propuesta de un miembro"
+
+# needs-native-review: proposal, never application, on the admin screens (the lead, 30 Nov 2026)
+msgctxt "admin compare, how a proposal came in"
+msgid "Early proposal, the role was coming soon"
+msgstr "Propuesta anticipada, el rol aún no abría"

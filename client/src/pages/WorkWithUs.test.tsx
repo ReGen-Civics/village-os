@@ -90,6 +90,13 @@ const fillRequired = () => {
   type("work-name", "Ana");
   type("work-email", "ana@example.test");
   for (const key of ["work", "serves", "materialsCost", "timeToImplement", "needsFromUs", "maintenance"]) type(`work-${key}`, "Something real.");
+  answerPlace();
+};
+/** The three questions on every proposal (the lead, 30 Nov 2026), answered: nearby, 5 years, yes. */
+const answerPlace = () => {
+  fireEvent.click(document.querySelector('[data-place-question="location"] input[value="nearby"]') as HTMLElement);
+  fireEvent.change(document.querySelector('[data-place-question="experienceYears"] input[type=range]') as HTMLElement, { target: { value: "5" } });
+  fireEvent.click(document.querySelector('[data-place-question="wouldLive"] input[value="yes"]') as HTMLElement);
 };
 const send = () => fireEvent.click(screen.getByRole("button", { name: /Make proposal/ }));
 
@@ -290,6 +297,7 @@ describe("set up for a venture", () => {
     type("work-serves", "Bread for the village and a share of the takings.");
     for (const key of ["materialsCost", "timeToImplement", "maintenance"]) type(`work-${key}`, "Something real.");
     fireEvent.click(screen.getByRole("button", { name: /Barter/ }));
+    answerPlace();
     send();
     await screen.findByRole("heading", { level: 1, name: "Your proposal is with us" });
     expect(sent.calls).toHaveLength(1);
@@ -329,6 +337,28 @@ describe("set up for a venture", () => {
     window.history.replaceState(null, "", "/work-with-us?kind=quest");
     render(<WorkWithUs />);
     expect(await screen.findByRole("heading", { level: 1, name: "Build and grow alongside Willowbrook" })).toBeTruthy();
+  });
+});
+
+describe("the three questions on every proposal (the lead, 30 Nov 2026)", () => {
+  it("holds Send until each is answered, then sends them in the reviewers' shape with the city and country", async () => {
+    render(<WorkWithUs />);
+    await screen.findByText(/Select any that fit\./);
+    const type = (id: string, value: string) => fireEvent.change(document.getElementById(id) as HTMLElement, { target: { value } });
+    type("work-name", "Test Applicant");
+    type("work-email", "test-applicant@example.com");
+    for (const key of ["work", "serves", "materialsCost", "timeToImplement", "needsFromUs", "maintenance"]) type(`work-${key}`, "Something real.");
+    fireEvent.click(screen.getByRole("button", { name: /Barter/ }));
+    send();
+    expect(await screen.findByText(/^Choose where you live/)).toBeTruthy();
+    expect(sent.calls).toHaveLength(0);
+    answerPlace();
+    type("work-place", "Uvita, Costa Rica");
+    send();
+    await waitFor(() => expect(sent.calls).toHaveLength(1));
+    const data = (sent.calls[0] as unknown[])[1];
+    expect(data).toMatchObject({ location: { choice: "nearby", place: "Uvita, Costa Rica" }, experienceYears: 5, wouldLive: "yes" });
+    expect(data).not.toHaveProperty("place");
   });
 });
 

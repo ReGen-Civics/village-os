@@ -1,0 +1,26 @@
+# Spanish for the one Gate board's tabs and the Roles tab's sections (30 Nov 2026). Folded into es.po by main.
+
+# needs-native-review: the one Gate board, 30 Nov 2026
+msgctxt "admin gate board, the row of tabs"
+msgid "Kinds of proposal"
+msgstr "Tipos de propuesta"
+
+# needs-native-review: the one Gate board, 30 Nov 2026
+msgctxt "admin gate board, the tab of proposals for a role"
+msgid "Roles"
+msgstr "Roles"
+
+# needs-native-review: the one Gate board, 30 Nov 2026
+msgctxt "admin gate board, the section of proposals that name no role"
+msgid "No role named"
+msgstr "Sin rol indicado"
+
+# needs-native-review: the one Gate board, 30 Nov 2026
+msgctxt "admin gate board, how many are proposing for this role"
+msgid "{n} proposing"
+msgstr "{n} proponiendo"
+
+# needs-native-review: the one Gate board, 30 Nov 2026
+msgctxt "admin gate board, how many of this role's proposals wait on the reader"
+msgid "{mine} wait on you"
+msgstr "{mine} esperan por ti"

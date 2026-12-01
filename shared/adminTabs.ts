@@ -55,7 +55,7 @@ export const ADMIN_TABS: AdminTabEntry[] = [
   entry("players", "people", "hall", "Players", "Everyone in the village game, and how far they have come."),
   entry("game-roles", "people", "hall", "Power groups", "Groups of permissions you can hand to people."),
   entry("org-chart", "people", "hall", "Org chart", "The circles and the roles on the chart."),
-  entry("compare", "people", "hall", "Compare proposals", "Role applications and quest ideas side by side, up to four of one category."),
+  entry("compare", "people", "hall", "Compare proposals", "Role proposals and quest ideas side by side, up to four of one category."),
   entry("role-discover", "people", "hall", "Role discovery", "Which characters a Human Design type or a Gene Keys line points toward."),
   entry("art-library", "people", "hall", "Art library", "The painted animals and plants on every role card, and which role shows each one."),
   entry("handover", "people", "hall", "The handover", "Who receives the village when stewards change."),

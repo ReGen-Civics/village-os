@@ -62,6 +62,7 @@ import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, typ
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
+import { CONSENT_TOOLS } from "./agentMcpConsent";
 
 /** The protocol revisions this server speaks, newest first. */
 // 2025-03-26 is not offered: it predates the resource metadata a 401 points at, which is how a connector finds the sign-in.
@@ -1050,6 +1051,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
   ...TIER_B_TOOLS,
   ...INBOX_TOOLS,
   ...PROPOSAL_TOOLS,
+  // Consent between meetings: the person's own asks, and their answer after their yes (server/lib/agentMcpConsent.ts).
+  ...CONSENT_TOOLS,
   ...SERA_TOOL_DEFS.map((d): ToolDef => ({
     name: d.name,
     scope: "sera.undoable",

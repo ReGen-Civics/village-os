@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.36 (2026-12-01)
+
+### What changed for your village
+
+- **A circle consents between meetings.** Send a proposal to the anchor circle for consent: each person says yes, a concern or an objection within the window (48 hours by default, a dial). Silence after the window counts as consent, unless the proposal was marked **High priority** when sent, which also needs at least one person's yes. Kinds the village tags as never-by-silence never close on silence. A trial dial (on by default) keeps anything from binding while the village tries it, and an optional daily digest gathers what waits.
+- **The Gate is one board.** "The board" and "Coming in" are one place with tabs and counts: Roles, Ventures, Questions, Investors and Joining. Roles sit in role sections in vote order, the Kanban shows one column at a time on a phone, the filters sit in one chip row with the rest behind "More filters", and an empty tab says "Nothing waits here now." Questions, Investors and Joining hold the forms people send from outside, with the same votes, comments and story as a proposal; Investors shows only to admins and founders. A forms-desk link opens the board only for a kind of form the board holds; everything else stays in the Hall's "All forms".
+- **Three new questions** on the role proposal, a member's seat proposal and Work with us: where you live, your years of experience, and whether you would live here. Reviewers read them on the card.
+- **"Make a proposal" on the admin screens**, where they said "apply".
+- **A shareable address in a language:** adding `?lang=es` to a link opens it in Spanish.
+- **The front door loads less:** the first page's scripts are about 55 KB smaller.
+
+### What you must do
+
+Nothing. The consent between meetings starts in trial, so nothing binds until the village turns the trial off.
+
+### Does it touch your data
+
+Yes: migration 0452 adds three new tables for consent proposals, answers and their record. It only adds; going back to 1.4.35 is safe, and the older release leaves the new tables alone.
+
+---
+
 ## 1.4.35 (2026-11-30)
 
 ### What changed for your village

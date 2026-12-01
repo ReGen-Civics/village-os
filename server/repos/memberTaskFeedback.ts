@@ -104,7 +104,8 @@ export async function undoFeedback(db: Queryable, userId: string, feedbackId: st
 // ── The outbox ────────────────────────────────────────────────────────────
 
 /** `decision_record`: a lead-approved connector write, recorded in the memory (shared/agentApprovalRecord.ts). */
-export type OutboxKind = "feedback" | "suppress" | "note" | "undo" | "forget_person" | "decision_record";
+/** `consent_outcome`: a circle consent round's outcome, for the Hub (shared/circleConsent.ts). */
+export type OutboxKind = "feedback" | "suppress" | "note" | "undo" | "forget_person" | "decision_record" | "consent_outcome";
 
 export async function enqueue(
   db: Queryable, userId: string | null, feedbackId: string | null, kind: OutboxKind, payload: Record<string, unknown>, held = false,

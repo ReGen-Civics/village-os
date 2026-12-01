@@ -52,7 +52,7 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     "fire.waiting": t({ message: "Waiting at the Fire", context: "the Sun Watchtower, a vital: the Fire's lantern, decisions waiting there" }),
     "hall.waiting": t({ message: "Waiting in the Hall", context: "the Sun Watchtower, a vital: the Hall's lantern, decisions waiting there" }),
     "gate.applicants": t({ message: "Everyone applying", context: "the Sun Watchtower, a vital: every application in the process, the Gate board's total" }),
-    "gate.yourMove": t({ message: "Applications", context: "the Sun Watchtower, a vital: applications waiting on you" }),
+    "gate.yourMove": t({ message: "Proposals", context: "the Sun Watchtower, a vital: applications waiting on you" }),
     "gate.waiting": t({ message: "Waiting at the Gate", context: "the Sun Watchtower, a vital: the Gate's lantern, decisions waiting there" }),
     "store.purse": t({ message: "Money", context: "the Sun Watchtower, a vital: this moon's purse" }),
     "store.waiting": t({ message: "Waiting in the Store", context: "the Sun Watchtower, a vital: the Store's lantern, decisions waiting there" }),
