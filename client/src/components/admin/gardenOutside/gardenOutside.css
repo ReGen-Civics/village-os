@@ -32,3 +32,18 @@ body:has([data-garden-outside]) [data-mobile-fab],
   min-height: 0;
   padding-bottom: 0;
 }
+/*
+ * The page's own title block (its eyebrow, its h1 and its lede) repeats the name the place's header already shows
+ * (Treasury under "Treasury"). It stays in the page for a screen reader and for search, and is not drawn.
+ */
+[data-garden-outside] [data-garden-outside-page] main#main header:has(> h1) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
