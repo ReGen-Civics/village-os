@@ -49,6 +49,7 @@
  */
 import { MAX_SEATS } from "./seatApplications";
 import { looksLikePaymentDetails, parseSeatSettings, type SeatSettings } from "./seatSettings";
+import { beyondOf, emptyBeyond, parseBeyond, type BeyondAnswers } from "./beyondTheRole";
 import { AIM_MAX } from "./seasonPlans";
 import { parseSeasonalGoals, parseServesGoals, type SeasonalGoal, type ServedGoal } from "./seasonPlanWords";
 import { ROLE_HANDOVER_FIELDS, type RoleHandoverField } from "./roleHandover";
@@ -383,6 +384,12 @@ export interface SeasonWords {
   servesGoals: ServedGoal[];
   /** Love, offer, and why, in the member's own words. Absent on a draft written before this. */
   ownWords?: OwnWords;
+  /**
+   * Beyond the role (shared/beyondTheRole.ts): four optional answers, kept as written. The owner reads them on
+   * their own proposal; reviewers read them on the application (server/routes/seatApplications.ts), and nobody
+   * else, so the proposal's read strips them for every other member (`seasonForReader`).
+   */
+  beyond?: BeyondAnswers;
 }
 
 export interface ProposalBody {
@@ -394,7 +401,7 @@ export interface ProposalBody {
 }
 
 export function emptyBody(): ProposalBody {
-  return { roles: [], newRoles: [], settings: { v: 1 }, season: { aim: null, seasonalGoals: [], servesGoals: [], ownWords: emptyOwnWords() } };
+  return { roles: [], newRoles: [], settings: { v: 1 }, season: { aim: null, seasonalGoals: [], servesGoals: [], ownWords: emptyOwnWords(), beyond: emptyBeyond() } };
 }
 
 /** Read a stored body, filling anything a row written by an earlier shape lacks. PURE. */
@@ -415,6 +422,7 @@ export function bodyOf(raw: unknown): ProposalBody {
       seasonalGoals: Array.isArray(season.seasonalGoals) ? (season.seasonalGoals as SeasonalGoal[]) : [],
       servesGoals: Array.isArray(season.servesGoals) ? (season.servesGoals as ServedGoal[]) : [],
       ownWords: ownWordsOf(season.ownWords),
+      beyond: beyondOf(season.beyond),
     },
   };
 }
@@ -536,8 +544,24 @@ export function parseBodyUpdate(update: unknown, current: ProposalBody, ctx: Bod
       if (!words.ok) return words;
       next.season.ownWords = words.value;
     }
+    // Absent, likewise, leaves the four answers alone.
+    if (s.beyond !== undefined) {
+      const beyond = parseBeyond(s.beyond, "season.beyond");
+      if (!beyond.ok) return beyond;
+      next.season.beyond = beyond.value;
+    }
   }
   return { ok: true, value: next };
+}
+
+/**
+ * The season as a reader of the proposal is shown it. PURE. Only the proposal's owner reads its "Beyond the role"
+ * answers here; every other member's read leaves them out (the reviewers read them on the application).
+ */
+export function seasonForReader(season: SeasonWords, isOwner: boolean): SeasonWords {
+  if (isOwner) return season;
+  const { beyond: _kept, ...rest } = season;
+  return rest;
 }
 
 /** Why a draft cannot be submitted yet, or null. PURE. */

@@ -242,6 +242,7 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
       seasonalGoals: [{ title: "A cook rota", doneWhen: "four people share it" }],
       servesGoals: [{ goal: GOAL_FOOD, howItHelps: "Meals keep people coming." }],
       ownWords: { love: "", offer: "", why: "" },
+      beyond: { grow: "", team: "", land: "", gift: "" },
     });
   });
 
@@ -317,7 +318,10 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
 
   it("shares a link that opens, closes, and dies when made again", async () => {
     const seeds = await role("Seed Keeper");
-    const draft = await readyDraft([seeds], { settings: MONEY_TERMS });
+    // Beyond the role (the lead, 1 Dec 2026): the owner saves the four answers and reads them back as written.
+    const beyond = { grow: "Patience,  honestly.", team: "", land: "Soil that holds water.", gift: "" };
+    const draft = await readyDraft([seeds], { settings: MONEY_TERMS, season: { aim: "Feed thirty people from the beds.", seasonalGoals: [{ title: "Every bed planted", doneWhen: "each bed holds a crop" }], servesGoals: [{ goal: GOAL_FOOD, howItHelps: "The beds feed the kitchen." }], beyond } });
+    expect((await h.call("GET", `${P}/${draft.id}`)).body.proposal.season.beyond).toEqual(beyond);
     const on = await h.call("POST", `${P}/${draft.id}/share`);
     expect(on.status, on.text).toBe(200);
     const token = on.body.share.token;
@@ -333,6 +337,10 @@ describe.skipIf(!configured)("role proposals, on a real schema", () => {
     expect(member.body.proposal.roles[0].reviewOn).toBeNull();
     expect(member.body.proposal).not.toHaveProperty("share");
     expect(member.body.card.card.agreements.roles[0].rows.kind).toBe("shown");
+    // ...but never the owner's Beyond the role: the reviewers read it on the application, and nobody else does.
+    expect(member.body.proposal.season.aim).toBe("Feed thirty people from the beds.");
+    expect(member.body.proposal.season).not.toHaveProperty("beyond");
+    expect(JSON.stringify(member.body)).not.toContain("Soil that holds water.");
 
     // Members only by default: a visitor is turned away.
     h.as(null);

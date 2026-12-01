@@ -64,4 +64,20 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "A daily notice of the proposals waiting on a member's answer", context: "game variable consent.daily_digest, label" }),
     description: msg({ message: "On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.", context: "game variable consent.daily_digest, description" }),
   },
+  "org.beyond_prompt_grow": {
+    label: msg({ message: "Beyond the role: the prompt about growing through the work", context: "game variable org.beyond_prompt_grow, label" }),
+    description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?", context: "game variable org.beyond_prompt_grow, description" }),
+  },
+  "org.beyond_prompt_team": {
+    label: msg({ message: "Beyond the role: the prompt about showing up for the team", context: "game variable org.beyond_prompt_team, label" }),
+    description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?", context: "game variable org.beyond_prompt_team, description" }),
+  },
+  "org.beyond_prompt_land": {
+    label: msg({ message: "Beyond the role: the prompt about the land and the community", context: "game variable org.beyond_prompt_land, label" }),
+    description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?", context: "game variable org.beyond_prompt_land, description" }),
+  },
+  "org.beyond_prompt_gift": {
+    label: msg({ message: "Beyond the role: the prompt about a gift beyond the role", context: "game variable org.beyond_prompt_gift, label" }),
+    description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.", context: "game variable org.beyond_prompt_gift, description" }),
+  },
 };

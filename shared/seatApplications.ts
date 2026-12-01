@@ -39,6 +39,7 @@
  *
  * Money in an application is a RECORD. Nothing here pays, posts or settles.
  */
+import { beyondOf, hasBeyond, parseBeyond, type BeyondAnswers } from "./beyondTheRole";
 import { APPLY_COUNTS, APPLY_TEXT } from "./applyLimits";
 import { aboutOf, backgroundCheckOf, referencesOf, type BackgroundCheck, type ProposalAbout, type ProposalReference } from "./proposalAbout";
 import { goalsAsText, goalsOf, legacyGoals, parseGoals, type ProposalGoal } from "./proposalGoals";
@@ -158,6 +159,12 @@ export interface ApplicationAnswers {
   backgroundCheck?: BackgroundCheck;
   /** The deciders' counter-offer on the terms (shared/counterOffer.ts). Written by the decider door only: the member's own submission never carries it. */
   counterOffer?: CounterOffer;
+  /**
+   * Beyond the role (shared/beyondTheRole.ts): four optional answers, kept exactly as written. Read by the people
+   * who decide, the welcoming role and the people asked, and by the member themselves; cleared with the rest of
+   * `answers` when the member is erased. Absent when nothing was written.
+   */
+  beyond?: BeyondAnswers;
 }
 
 const ANSWER_LIMITS = { aim: APPLY_TEXT.memberAim, goal: APPLY_TEXT.memberGoal, timeZone: 64, window: 40, windows: APPLY_COUNTS.memberWindows, termsNote: APPLY_TEXT.memberTermsNote, goals: APPLY_COUNTS.memberGoals } as const;
@@ -216,8 +223,10 @@ export function parseApplicationAnswers(raw: unknown): ApplicationAnswers | null
     ...(Object.keys(aboutOf(r.about)).length ? { about: aboutOf(r.about) } : {}),
     ...(backgroundCheckOf(r.backgroundCheck) ? { backgroundCheck: backgroundCheckOf(r.backgroundCheck) as BackgroundCheck } : {}),
     ...(counterOfferOf(r.counterOffer) ? { counterOffer: counterOfferOf(r.counterOffer) as CounterOffer } : {}),
+    // As stored: never trimmed or cut, since the input door judged it whole (parseApplicationInput).
+    ...(hasBeyond(beyondOf(r.beyond)) ? { beyond: beyondOf(r.beyond) } : {}),
   };
-  const empty = !answers.references && !answers.about && !answers.backgroundCheck && !answers.goals.length && !answers.serves && !answers.aim && !answers.servesGoal && !answers.timeZone && !answers.windows.length && !answers.earliestStart && !answers.terms;
+  const empty = !answers.beyond && !answers.references && !answers.about && !answers.backgroundCheck && !answers.goals.length && !answers.serves && !answers.aim && !answers.servesGoal && !answers.timeZone && !answers.windows.length && !answers.earliestStart && !answers.terms;
   return empty ? null : answers;
 }
 
@@ -301,7 +310,7 @@ export function parseApplicationInput(body: unknown): ParsedApplication {
   let answers = parseApplicationAnswers(b.answers);
   // About you is judged by the route, with the roles in hand; whatever the door sent for it is never stored as it came.
   if (answers) {
-    const { references: _r, about: _a, backgroundCheck: _b, counterOffer: _c, ...rest } = answers;
+    const { references: _r, about: _a, backgroundCheck: _b, counterOffer: _c, beyond: _y, ...rest } = answers;
     answers = rest;
   }
   let deliverablesOut = deliverables;
@@ -324,6 +333,12 @@ export function parseApplicationInput(body: unknown): ParsedApplication {
     answers = { ...(answers ?? { aim: null, servesGoal: null, timeZone: null, windows: [], earliestStart: null, terms: null, goals: [] }), goals: listed.goals };
     // Older readers still show `deliverables`: the goals as lines, unless the door wrote its own.
     deliverablesOut = deliverables ?? goalsAsText(listed.goals, WORDS_MAX);
+  }
+  // Beyond the role: judged whole and kept exactly as written, or refused with the reason; never cut. Empty keeps nothing.
+  if (sentAnswers && sentAnswers.beyond !== undefined && sentAnswers.beyond !== null) {
+    const beyond = parseBeyond(sentAnswers.beyond, "beyond");
+    if (!beyond.ok) return { ok: false, field: beyond.field, error: beyond.error };
+    if (hasBeyond(beyond.value)) answers = { ...(answers ?? { aim: null, servesGoal: null, timeZone: null, windows: [], earliestStart: null, terms: null, goals: [] }), beyond: beyond.value };
   }
   const aboutYouRaw = sentAnswers && (sentAnswers.references !== undefined || sentAnswers.about !== undefined || sentAnswers.checkConsent !== undefined) ? { references: sentAnswers.references, about: sentAnswers.about, consent: sentAnswers.checkConsent } : null;
   return { ok: true, input: { seatIds, note, deliverables: deliverablesOut, settings: parsed.settings, startsOn: startsRaw, seasonId, supersedesId, answers, aboutYouRaw } };
