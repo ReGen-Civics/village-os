@@ -54,7 +54,7 @@ const PREVIEW = {
   expiresAt: Date.now() + 900_000,
 };
 
-function stub(calls: Call[], opts: { sendError?: string; preview?: typeof PREVIEW } = {}) {
+function stub(calls: Call[], opts: { sendError?: string; preview?: typeof PREVIEW & { stopped?: number }; list?: unknown } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: any, init?: any) => {
@@ -62,7 +62,7 @@ function stub(calls: Call[], opts: { sendError?: string; preview?: typeof PREVIE
       const method = String(init?.method ?? "GET");
       calls.push({ url: u, method, body: init?.body ? JSON.parse(init.body) : null });
       const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-      if (u.endsWith("/admin/comms/letters") && method === "GET") return ok(LIST);
+      if (u.endsWith("/admin/comms/letters") && method === "GET") return ok(opts.list ?? LIST);
       if (u.endsWith("/admin/comms/letters") && method === "POST") return ok({ letter: { id: "ltr_000000000000000000000003", state: "draft" } });
       if (u.endsWith("/ltr_000000000000000000000003") && method === "PUT") return ok({ letter: { id: "ltr_000000000000000000000003", state: "draft" } });
       if (u.endsWith("/preview")) return ok(opts.preview ?? PREVIEW);
@@ -143,6 +143,80 @@ describe("the Letters screen", () => {
     expect(sends).toHaveLength(1);
     expect(sends[0].body).toMatchObject({ confirmToken: "tok.sig", scheduledFor: null });
     expect(String(sends[0].body.idempotencyKey)).toMatch(/^send:/);
+  });
+
+  it("draws no applicant audience for a person the read sent no applicant choices", async () => {
+    stub([]);
+    render(<CommsLetters password="pw" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Write a letter" }));
+    const select = screen.getByLabelText("Audience") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(["members", "everyone", "path", "gathering"]);
+    expect(document.querySelector("[data-applicant-audience]")).toBeNull();
+  });
+
+  it("writes to people who proposed for chosen roles at chosen stages, and says how many of those left out stopped everything", async () => {
+    const calls: Call[] = [];
+    const list = {
+      ...LIST,
+      choices: {
+        ...LIST.choices,
+        applicants: {
+          roles: [{ id: "role-springs", name: "Spring Keeper", count: 2 }],
+          people: [
+            { ref: "op-a", name: "Ana Rios", roles: ["Spring Keeper"], stage: "received" },
+            { ref: "op-b", name: "Ben Park", roles: ["Spring Keeper"], stage: "accepted" },
+          ],
+        },
+      },
+    };
+    stub(calls, { list, preview: { ...PREVIEW, stopped: 1 } });
+    render(<CommsLetters password="pw" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Write a letter" }));
+    fireEvent.change(screen.getByLabelText(/Subject/), { target: { value: "An evening at the springs" } });
+    fireEvent.change(screen.getByLabelText(/The letter/), { target: { value: "Come on Saturday." } });
+    fireEvent.change(screen.getByLabelText("Audience"), { target: { value: "applicants:roles" } });
+    // Nothing chosen yet: the screen says so, and nothing is saved.
+    fireEvent.click(screen.getByRole("button", { name: "Preview and choose when" }));
+    expect(await screen.findByText("Choose at least one role.")).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.click(await screen.findByRole("button", { name: "Spring Keeper · 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Received" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview and choose when" }));
+    expect(await screen.findByText("Of those, 1 asked for essential mail only.")).toBeTruthy();
+    const created = calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"));
+    expect(created?.body.audience).toEqual({ kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["received"] });
+  });
+
+  it("chooses people by name from the proposals, listed in the order they arrived, and a search only narrows the list", async () => {
+    const calls: Call[] = [];
+    const list = {
+      ...LIST,
+      choices: {
+        ...LIST.choices,
+        applicants: {
+          roles: [],
+          people: [
+            { ref: "op-b", name: "Ben Park", roles: [], stage: "received" },
+            { ref: "op-a", name: "Ana Rios", roles: [], stage: "shortlisted" },
+          ],
+        },
+      },
+    };
+    stub(calls, { list });
+    render(<CommsLetters password="pw" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Write a letter" }));
+    fireEvent.change(screen.getByLabelText(/Subject/), { target: { value: "An evening at the springs" } });
+    fireEvent.change(screen.getByLabelText(/The letter/), { target: { value: "Come on Saturday." } });
+    fireEvent.change(screen.getByLabelText("Audience"), { target: { value: "applicants:people" } });
+    const listed = () => Array.from(document.querySelectorAll("[data-applicant-ref]")).map((el) => el.getAttribute("data-applicant-ref"));
+    expect(listed()).toEqual(["op-b", "op-a"]);
+    fireEvent.change(screen.getByLabelText("Choose people from the proposals"), { target: { value: "ana" } });
+    expect(listed()).toEqual(["op-a"]);
+    fireEvent.click(document.querySelector("[data-applicant-ref='op-a']") as Element);
+    fireEvent.click(screen.getByRole("button", { name: "Preview and choose when" }));
+    await screen.findByText(/It goes to 7 people/);
+    const created = calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"));
+    expect(created?.body.audience).toEqual({ kind: "applicants", pick: "people", roleIds: [], refs: ["op-a"], stages: [] });
   });
 
   it("shows a refusal in words, and keeps the same key for a second try of the same preview", async () => {
