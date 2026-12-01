@@ -10,11 +10,12 @@
 import { useMemo, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { APPLICANT_STAGES, type ApplicantPick, type ApplicantStage } from "@shared/comms/letters";
+import MicInput from "@/components/form/MicInput";
 import type { ApplicantChoices } from "./lettersApi";
 
 const chip = "inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm";
-const off = `${chip} border-gray-300 bg-white text-gray-900`;
-const on = `${chip} border-gray-900 bg-gray-900 text-white`;
+const off = `${chip} border-border bg-card text-foreground`;
+const on = `${chip} border-foreground bg-foreground text-background`;
 
 export interface ApplicantPicked {
   roleIds: string[];
@@ -52,7 +53,7 @@ export default function ApplicantAudience({
   }, [choices.people, search]);
 
   return (
-    <div className="mt-2 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3" data-applicant-audience={pick}>
+    <div className="mt-2 space-y-3 rounded-lg border border-border bg-muted p-3" data-applicant-audience={pick}>
       {pick === "roles" &&
         (choices.roles.length ? (
           <div>
@@ -69,7 +70,7 @@ export default function ApplicantAudience({
             </div>
           </div>
         ) : (
-          <p className="text-gray-600"><Trans context="Letters, applicant audience">Nobody has proposed for a role yet.</Trans></p>
+          <p className="text-muted-foreground"><Trans context="Letters, applicant audience">Nobody has proposed for a role yet.</Trans></p>
         ))}
 
       {pick === "people" && (
@@ -77,23 +78,24 @@ export default function ApplicantAudience({
           <label className="block font-medium" htmlFor="letter-applicant-search">
             <Trans context="Letters, applicant audience">Choose people from the proposals</Trans>
           </label>
-          <input
+          <MicInput
             id="letter-applicant-search"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t({ message: "Find a name", context: "Letters, applicant audience: search placeholder" })}
-            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 sm:max-w-sm"
+            frameClassName="mt-1 sm:max-w-sm"
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
           />
-          <ul className="mt-2 max-h-64 divide-y divide-gray-100 overflow-auto rounded-lg border border-gray-200 bg-white" aria-label={t({ message: "The proposals, in the order they arrived", context: "Letters, applicant audience: aria-label" })}>
+          <ul className="mt-2 max-h-64 divide-y divide-border overflow-auto rounded-lg border border-border bg-card" aria-label={t({ message: "The proposals, in the order they arrived", context: "Letters, applicant audience: aria-label" })}>
             {shown.map((p) => (
               <li key={p.ref}>
                 <label className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="flex items-center gap-2">
                     <input type="checkbox" checked={value.refs.includes(p.ref)} onChange={() => onChange({ ...value, refs: toggled(value.refs, p.ref) })} data-applicant-ref={p.ref} />
-                    <span className="text-gray-900">{p.name || t({ message: "No name given", context: "Letters, applicant audience" })}</span>
+                    <span className="text-foreground">{p.name || t({ message: "No name given", context: "Letters, applicant audience" })}</span>
                   </span>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-muted-foreground">
                     {p.roles.join(", ")}
                     {p.roles.length ? " · " : ""}
                     {stageWords[p.stage]}
@@ -102,10 +104,10 @@ export default function ApplicantAudience({
               </li>
             ))}
             {shown.length === 0 && (
-              <li className="px-3 py-2 text-gray-500"><Trans context="Letters, applicant audience">No proposal matches that name.</Trans></li>
+              <li className="px-3 py-2 text-muted-foreground"><Trans context="Letters, applicant audience">No proposal matches that name.</Trans></li>
             )}
           </ul>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             <Trans context="Letters, applicant audience">{value.refs.length} chosen.</Trans>
           </p>
         </div>
@@ -123,7 +125,7 @@ export default function ApplicantAudience({
             );
           })}
         </div>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-muted-foreground">
           <Trans context="Letters, applicant audience">Choose none to take every stage. Withdrawn and erased proposals are never listed.</Trans>
         </p>
       </div>

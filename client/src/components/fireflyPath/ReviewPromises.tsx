@@ -3,17 +3,20 @@
  * as four short lines, with the full wording behind "More". Nothing is dropped: the retention and the reply lines are
  * said whole under "More", and the AI line is shown whole, in the same words as OPEN_AI_DRAFTS, which the
  * confirmation email carries (Rye, 9 Nov 2026). Under the four, the line on AI in admin work (the lead, 28 Nov 2026,
- * ./aiAdminLine.ts), said here once before Send with the role's own number of conversations.
+ * ./aiAdminLine.ts), said here once before Send with the role's own number of conversations. Above them, when the form
+ * passes it, the letters tick (the lead, 1 Dec 2026, components/openProposal/LettersTick.tsx): unticked, never required.
  */
 import { useLingui } from "@lingui/react/macro";
 import { OPEN_ANONYMISE_DAYS, OPEN_CONFIRM_HOURS } from "@shared/openProposals";
 import { aiAdminLine } from "./aiAdminLine";
+import LettersTick from "@/components/openProposal/LettersTick";
 
-/** `talks`: how many conversations the role names (0 when none). */
-export function ReviewPromises({ talks = 0 }: { talks?: number }) {
+/** `talks`: how many conversations the role names (0 when none). `letters`: the letters tick, when the form carries one. */
+export function ReviewPromises({ talks = 0, letters }: { talks?: number; letters?: { words: string | null; checked: boolean; onChange: (next: boolean) => void } }) {
   const { t, i18n } = useLingui();
   return (
     <div className="grid gap-2 text-sm text-muted-foreground" data-review-promises="">
+      {letters && <div className="mb-2 text-base"><LettersTick id="propose-letters" words={letters.words} checked={letters.checked} onChange={letters.onChange} /></div>}
       <ul className="grid list-disc gap-1 pl-5">
         <li>{t({ message: "We write to this address with every reply.", context: "founding application review, in short" })}</li>
         <li>{t({ message: `If you don't confirm within ${OPEN_CONFIRM_HOURS} hours, we delete what you sent.`, context: "founding application review, in short" })}</li>

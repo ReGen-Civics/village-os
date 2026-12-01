@@ -289,7 +289,7 @@ export default function LetterComposer({
             </Suspense>
           )}
           {applicantsLocked && (
-            <p className="mt-1 text-sm text-gray-700" data-applicants-locked>
+            <p className="mt-1 text-sm text-foreground" data-applicants-locked>
               <Trans context="LetterComposer: a letter to applicants opened without the applicant desk">
                 This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it.
               </Trans>
@@ -338,7 +338,7 @@ export default function LetterComposer({
             </Trans></p>
           )}
           {(preview.stopped ?? 0) > 0 && (
-            <p className="text-sm text-gray-600" data-preview-stopped>
+            <p className="text-sm text-muted-foreground" data-preview-stopped>
               <Trans context="LetterComposer: of those left out, how many stopped all but essential mail">Of those, {preview.stopped ?? 0} asked for essential mail only.</Trans>
             </p>
           )}
