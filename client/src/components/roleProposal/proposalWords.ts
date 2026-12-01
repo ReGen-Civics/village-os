@@ -14,11 +14,13 @@
 import type { ConsentState } from "@shared/roleProposalConsent";
 import { seasonHeading } from "@shared/roleProposalHonesty";
 
-export const STEPS = ["roles", "words", "season", "terms", "preview", "share"] as const;
+export const STEPS = ["roles", "beyond", "words", "season", "terms", "preview", "share"] as const;
 export type StepKey = (typeof STEPS)[number];
 
 export const STEP_TITLES: Record<StepKey, string> = {
   roles: "Pick your roles",
+  // Optional, after the roles (the lead, 1 Dec 2026; client/src/components/beyond/).
+  beyond: "Beyond the role",
   words: "Each role's words",
   season: "Your season",
   terms: "Terms and review dates",

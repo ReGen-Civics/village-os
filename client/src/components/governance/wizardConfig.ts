@@ -78,6 +78,8 @@ export type WizardType = (typeof WIZARD_TYPES)[number];
 export const WIZARD_STEPS = [
   { key: "type", label: "Kind" },
   { key: "subject", label: "Subject" },
+  /* Beyond the role (the lead, 1 Dec 2026): the member door only, after the roles; every other type skips it. */
+  { key: "beyond", label: "Beyond the role" },
   { key: "details", label: "In your words" },
   /* Joining lane PR 2: a role application only; every other type skips it. */
   { key: "about", label: "About you" },
@@ -128,7 +130,9 @@ export type FieldKind =
   /* Joining lane PR 1: the interactive goals list (GoalsField, GoalsList), stored as an array of goals. */
   | "goalsList"
   /* Joining lane PR 2: the About you step (AboutYouField): facts, references and the background-check consent. */
-  | "aboutYou";
+  | "aboutYou"
+  /* Beyond the role (client/src/components/beyond/): four optional answers, kept as written. */
+  | "beyondTheRole";
 
 /** Where a `pick` field's options come from, fetched by the renderer. */
 export type PickSource =
