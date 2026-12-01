@@ -57,7 +57,7 @@ export const SITE_PAGE: PageSpec = {
            */
           key: "pages",
           label: "A page's own card",
-          help: "Give one page its own picture and sentence when its link is shared. Anything left blank uses the card above.",
+          help: "Give one page its own title, picture and sentence when its link is shared. Anything left blank uses the card above, and the page's own name for the title.",
           itemLabel: "Page card",
           titleKey: "path",
           maxItems: 24,
@@ -69,6 +69,15 @@ export const SITE_PAGE: PageSpec = {
               kind: "link",
               max: 120,
               default: "",
+            },
+            {
+              key: "title",
+              label: "Title",
+              help: "The bold line under the picture. Leave blank to use the page's name and your village's name.",
+              kind: "text",
+              max: 70,
+              default: "",
+              optional: true,
             },
             {
               key: "image",

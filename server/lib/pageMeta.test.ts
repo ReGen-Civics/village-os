@@ -189,7 +189,7 @@ describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () =
       share: {
         description: "A valley that remembers.",
         pages: [
-          { path: "/roles", image: "/api/uploads/roles-card.webp", description: "Real work on the land. Make a proposal." },
+          { path: "/roles", title: "Find your role in {village}", image: "/api/uploads/roles-card.webp", description: "Real work on the land. Make a proposal." },
           { path: "/work-with-us/", image: "", description: "Work beside us on the land." },
           { path: "/roles", image: "/api/uploads/second.webp", description: "A second row for the same page." },
         ],
@@ -199,6 +199,7 @@ describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () =
 
   it("gives the page its own picture, as its own card, and its own sentence", () => {
     const meta = sitePageMeta("/roles", "https://willow.example", uploaded, content, false, lookup);
+    expect(meta.title).toBe("Find your role in Willowbrook");
     expect(meta.description).toBe("Real work on the land. Make a proposal.");
     expect(meta.image).toBe("https://willow.example/api/share-card.jpg?v=r0135&page=%2Froles");
     expect(meta.imageSize).toEqual({ width: 1200, height: 630 });
@@ -209,6 +210,7 @@ describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () =
 
   it("keeps the Whole site picture for a row with no picture, and its address carries no page", () => {
     const meta = sitePageMeta("/work-with-us", "https://willow.example", uploaded, content, false, lookup);
+    expect(meta.title, "a blank title keeps the page's name").toBe(documentTitle("/work-with-us", "Willowbrook"));
     expect(meta.description).toBe("Work beside us on the land.");
     expect(meta.image).toBe("https://willow.example/api/share-card.jpg?v=abc123");
     expect(chosenSharePicture(uploaded, content, "/work-with-us")).toBe("/api/uploads/hero-1a2b.webp");
@@ -226,6 +228,7 @@ describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () =
 
   it("never uses a hidden page's own card, which would advertise a page the village does not serve", () => {
     const meta = sitePageMeta("/roles", "https://willow.example", uploaded, content, true, lookup);
+    expect(meta.title).toBe("Willowbrook");
     expect(meta.description).toBe("A valley that remembers.");
     expect(meta.image).not.toContain("page=");
   });

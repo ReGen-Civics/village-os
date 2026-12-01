@@ -323,7 +323,7 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
       share: {
         description: "A valley that remembers.",
         image: "/api/uploads/site-card-e2e.webp",
-        pages: [{ path: "/roles", image: "/api/uploads/roles-card-e2e.webp", description: "Real work on the land. Make a proposal." }],
+        pages: [{ path: "/roles", title: "Find your role in the village", image: "/api/uploads/roles-card-e2e.webp", description: "Real work on the land. Make a proposal." }],
       },
     });
     expect(saved.status, JSON.stringify(saved.json)).toBe(200);
@@ -332,15 +332,17 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
       const html = await (await fetch(`${BASE}${page}`)).text();
       const image = (html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "").replace(/&amp;/g, "&");
       const description = html.match(/property="og:description" content="([^"]+)"/)?.[1] ?? "";
+      const title = html.match(/property="og:title" content="([^"]+)"/)?.[1] ?? "";
       const res = await fetch(new URL(new URL(image).pathname + new URL(image).search, BASE));
       expect(res.status, image).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/jpeg");
       const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).raw().toBuffer({ resolveWithObject: true });
       const at = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
-      return { image, description, size: [info.width, info.height], red: data[at], blue: data[at + 2] };
+      return { image, title, description, size: [info.width, info.height], red: data[at], blue: data[at + 2] };
     };
 
     const roles = await card("/roles");
+    expect(roles.title).toBe("Find your role in the village");
     expect(roles.description).toBe("Real work on the land. Make a proposal.");
     expect(roles.image).toMatch(/\/api\/share-card\.jpg\?v=[0-9a-f]{12}&page=%2Froles$/);
     expect(roles.size).toEqual([1200, 630]);
@@ -348,6 +350,7 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
     expect(roles.red).toBeLessThan(80);
 
     const home = await card("/");
+    expect(home.title).not.toBe("Find your role in the village");
     expect(home.description).toBe("A valley that remembers.");
     expect(home.image).not.toContain("page=");
     expect(home.red, "every other page keeps the Whole site picture").toBeGreaterThan(150);

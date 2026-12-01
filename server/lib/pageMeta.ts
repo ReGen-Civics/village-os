@@ -122,6 +122,8 @@ export function sharePagePath(raw: string): string {
 }
 
 interface PageCard {
+  /** The page's own title, or "" for the page's name and the village's. */
+  title: string;
   /** The page's own picture, or "" to use the Whole site one. */
   image: string;
   /** The page's own sentence, or "" to use the Whole site one. */
@@ -133,7 +135,7 @@ function pageCard(rows: ReadonlyArray<Record<string, string>> | undefined, path:
   const want = sharePagePath(path);
   if (!want) return null;
   const row = (rows ?? []).find((r) => sharePagePath(r.path ?? "") === want);
-  return row ? { image: (row.image ?? "").trim(), description: (row.description ?? "").trim() } : null;
+  return row ? { title: (row.title ?? "").trim(), image: (row.image ?? "").trim(), description: (row.description ?? "").trim() } : null;
 }
 
 function siteShare(config: SiteConfig, content: Record<string, unknown> | null) {
@@ -192,7 +194,7 @@ export function sitePageMeta(
   const version = origin && shareCard ? shareCard(picture, origin) : null;
   const cardPage = own?.image ? `&page=${encodeURIComponent(sharePagePath(path))}` : "";
   return {
-    title: hidden ? village : documentTitle(path, village, { commitment: config.project.commitmentName }),
+    title: hidden ? village : own?.title || documentTitle(path, village, { commitment: config.project.commitmentName }),
     description: trimTo((own?.description || site.description || config.project.tagline || "").trim()),
     image: version ? `${origin}${SHARE_CARD_PATH}?v=${encodeURIComponent(version)}${cardPage}` : absolute(picture, origin),
     ...(version ? { imageSize: { width: SHARE_CARD_WIDTH, height: SHARE_CARD_HEIGHT }, imageType: "image/jpeg" } : {}),
