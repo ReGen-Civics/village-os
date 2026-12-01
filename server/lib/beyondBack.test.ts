@@ -12,7 +12,7 @@ const configured = testDbConfigured();
 describe.skipIf(!configured)("what a member is offered back at the season's end", () => {
   let db: TestDb;
   let pool: Pool;
-  const q = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params))[0] as any[];
+  const q = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params))[0] as any[]; // module-review-ok: a test seeds its own scratch schema; no cache sits above it
   const BEYOND = { grow: "Patience,  honestly.", team: "", land: "", gift: "A Friday loaf." };
 
   const app = async (id: string, who: string, status: string, season: string, answers: unknown) => {
