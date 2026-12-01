@@ -1,6 +1,6 @@
 /**
  * What the companion bridge reads about roles: the two facts `orgRoleForSera`
- * needs, and the reverse (our role id to the service's page id) the chat needs.
+ * needs, and the other direction (our role id to the service's page id) the chat needs.
  * Same reads as `seraRoleNames` in saberraBridge.ts. A table a village has not
  * migrated yet reads as empty, never as an error.
  */
