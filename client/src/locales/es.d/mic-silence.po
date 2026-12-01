@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what the microphone's silence means, usted, 2026-12-01
+msgctxt "voice recording, the microphone gives no sound"
+msgid "Your microphone is muted: by its own key or switch, by your computer's settings, or by another app that has it. Unmute it and keep talking. The recording goes on."
+msgstr "Su micrófono está silenciado: por su propia tecla o interruptor, por la configuración de su computadora, o por otra aplicación que lo está usando. Actívelo y siga hablando. La grabación continúa."
+
+# needs-native-review: what the microphone's silence means, usted, 2026-12-01
+msgctxt "voice recording, the microphone gives no sound"
+msgid "We hear nothing from this microphone yet. If you speak into a different one, choose it in your browser's site settings and record again. The recording goes on."
+msgstr "Todavía no oímos nada de este micrófono. Si habla por otro, elíjalo en la configuración del sitio de su navegador y vuelva a grabar. La grabación continúa."
+
+# needs-native-review: what the microphone's silence means, usted, 2026-12-01
+msgctxt "voice recording, the microphone gives no sound"
+msgid "We heard you earlier, and hear nothing now. If you're still talking, another app or tab may have taken the microphone. The recording goes on."
+msgstr "Le oímos antes, y ahora no oímos nada. Si sigue hablando, puede que otra aplicación o pestaña haya tomado el micrófono. La grabación continúa."
+
+# needs-native-review: what the microphone's silence means, usted, 2026-12-01
+msgctxt "voice recording, the microphone gives no sound"
+msgid "We hear nothing from “{device}” yet. If you speak into a different microphone, choose it in your browser's site settings and record again. The recording goes on."
+msgstr "Todavía no oímos nada de “{device}”. Si habla por otro micrófono, elíjalo en la configuración del sitio de su navegador y vuelva a grabar. La grabación continúa."
