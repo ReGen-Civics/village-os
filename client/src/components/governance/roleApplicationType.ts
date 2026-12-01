@@ -171,7 +171,7 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
   id: "role_application",
   group: "Recurring",
   icon: UserPlus,
-  title: "Apply for a role",
+  title: "Make a proposal for a role",
   description:
     "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.",
   consequence:

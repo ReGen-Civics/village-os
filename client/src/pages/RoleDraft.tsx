@@ -349,7 +349,7 @@ export default function RoleDraft() {
     t({ message: "Your Ikigai and your characters", context: "role draft step" }),
     t({ message: "Scout the open roles", context: "role draft step" }),
     t({ message: "Select up to three", context: "role draft step" }),
-    t({ message: "Apply", context: "role draft step" }),
+    t({ message: "Make a proposal", context: "role draft step" }),
   ];
   return (
     <Layout>
@@ -662,7 +662,7 @@ export default function RoleDraft() {
               {full && <p role="status" className="mt-2 text-sm text-foreground">{t`Your selection holds three. Take one off to select another.`}</p>}
               {visitorClosed && pickCount > 0 && (
                 <p role="status" className="mt-3 rounded-xl bg-muted p-3 text-sm text-foreground">
-                  {form?.message ?? t`Applications are closed right now. Your selection stays here, and you can apply when they open.`}
+                  {form?.message ?? t`Proposals are closed right now. Your selection stays here, and you can make a proposal when they open.`}
                 </p>
               )}
               {applyHref && (
@@ -670,8 +670,8 @@ export default function RoleDraft() {
                 <Link href={applyHref} onClick={(e) => applyWithBurst(e, applyHref)} className={`relative w-full ${BTN_PRIMARY}`} data-select-apply="">
                   {member
                     ? pickCount === 1
-                      ? t`Apply for this role`
-                      : t`Apply for these ${pickCount} roles`
+                      ? t`Make a proposal for this role`
+                      : t`Make a proposal for these ${pickCount} roles`
                     : pickCount === 1
                       ? t`Apply with my pick`
                       : t`Apply with my ${pickCount} picks`}
@@ -769,7 +769,7 @@ export default function RoleDraft() {
             {applyHref && pickCount > 0 ? (
               <NextAct here block>
                 <Link href={applyHref} onClick={(e) => applyWithBurst(e, applyHref)} className={`relative w-full shadow-sm ${BTN_PRIMARY}`} data-select-thumb-apply="">
-                  {pickCount === 1 ? t`Apply for this role` : t`Apply for these ${pickCount} roles`}
+                  {pickCount === 1 ? t`Make a proposal for this role` : t`Make a proposal for these ${pickCount} roles`}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </NextAct>

@@ -321,11 +321,11 @@ describe("measures from your roles", () => {
     render(<MySeason />);
     const box = await screen.findByTestId("role-measures");
     expect(box.textContent).toContain(
-      "Apply for a role to see measures from its role."
+      "Make a proposal for a role to see measures from its role."
     );
     expect(
       within(box)
-        .getByRole("link", { name: "Apply for a role" })
+        .getByRole("link", { name: "Make a proposal for a role" })
         .getAttribute("href")
     ).toBe("/propose?type=role_application&season=s-next");
     await waitFor(() =>

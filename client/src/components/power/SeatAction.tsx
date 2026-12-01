@@ -27,6 +27,7 @@
  * about 1.5 to 3.1 on the night panel; the sheet's own gold and warm red are
  * the inks that palette was measured for.
  */
+import ProposalTip from "@/components/roleCard/ProposalTip";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Hand, Mail } from "lucide-react";
@@ -230,6 +231,8 @@ export default function SeatAction({
           {view.label}
         </Link>
         <p className="mt-1.5 px-1 text-xs text-muted-foreground">{SHEET_WORDS.applyConsequence}</p>
+        {/* What a proposal is, on the word itself (the lead, 30 Nov 2026). */}
+        <ProposalTip className="mt-1 px-1" />
         {statusLine}
       </div>
     );
