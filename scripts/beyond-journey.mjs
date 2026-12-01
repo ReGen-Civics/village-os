@@ -15,8 +15,11 @@
  * shape ({ profile, check, status, detail }); a "failed" row fails the job.
  */
 
+import { randomBytes } from "node:crypto";
+
 const PROFILE = "chromium 1440";
-const PASSWORD = "beyond-the-role-test-1";
+// Made fresh each run, so no password is written into code (the contribution checks hold that).
+const PASSWORD = `t-${randomBytes(12).toString("hex")}`;
 const FILLED = {
   grow: "Patience,  honestly. I rush, and a garden would teach me to listen first.",
   gift: "A Friday loaf for whoever is on site, and I'd teach anyone who wants to learn.",
