@@ -27,6 +27,7 @@ import { fireList, type FireRow } from "./fireList";
 import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, roomsFor, type FireBand, type FirePointer, type FireRoom } from "./fireBands";
 import { useFireRead } from "./useFireRead";
 import { useFireTiles, type TileRead } from "./useFireTiles";
+import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { DECIDED_DOOR, WAITING_ON_OTHERS_DOOR } from "@shared/fireTiles";
 
 /** How many rows of Needs you show before "Show the rest" (FIRE.md 2.4: 12 on a desktop). */
@@ -366,7 +367,7 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
         onDue={() => setBand("due")}
         onWaiting={() => {
           setBand("all");
-          document.getElementById("fire-needs")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          document.getElementById("fire-needs")?.scrollIntoView?.({ behavior: scrollBehavior(), block: "start" });
         }}
         open={open}
       />
