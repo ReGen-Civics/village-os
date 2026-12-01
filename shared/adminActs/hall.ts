@@ -341,6 +341,14 @@ export const HALL_ACTS = inPlace("hall", [
     fields: [text("name", "Name"), long("purpose", "What it is for")],
   },
   {
+    id: "hall.power-groups.rename", tab: "game-roles", power: "power.assign",
+    title: "Rename a power group, or say again what it is for",
+    help: "Change a power group's name or its purpose. Its powers and its people stay as they are.",
+    synonyms: ["rename group", "group name", "group purpose", "describe group"],
+    route: PUT("/api/admin/roles/:id/words"),
+    fields: [text("name", "Name"), long("purpose", "What it is for")],
+  },
+  {
     id: "gate.power-groups.set-holder", tab: "game-roles", power: "proposal.decide", holder: "power.assign",
     title: "Add somebody to a power group, or take them out",
     help: "Give a person the powers a group carries, or remove them from it, with an end date if you want one.",

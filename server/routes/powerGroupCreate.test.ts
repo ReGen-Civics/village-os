@@ -6,7 +6,7 @@
 import http from "node:http";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { newGroupOf, register } from "./powerGroupCreate";
+import { groupWordsOf, newGroupOf, register } from "./powerGroupCreate";
 
 describe("newGroupOf", () => {
   it("makes an id from the name and keeps the purpose as the group's own words", () => {
@@ -23,6 +23,19 @@ describe("newGroupOf", () => {
   it("refuses the steward seat's name and a name the village already has", () => {
     expect(newGroupOf({ name: "Steward", purpose: "A purpose long enough." }, [])).toMatchObject({ ok: false, status: 409 });
     expect(newGroupOf({ name: "Treasury", purpose: "A purpose long enough." }, ["treasury"])).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe("groupWordsOf", () => {
+  const g = { id: "treasury", name: "Treasury", description: "Keeps the village's money." };
+  it("changes only what was sent", () => {
+    expect(groupWordsOf({ name: "Money keepers" }, g, [g])).toEqual({ ok: true, name: "Money keepers", purpose: "Keeps the village's money." });
+    expect(groupWordsOf({ purpose: "Keeps the budget and the pay." }, g, [g])).toEqual({ ok: true, name: "Treasury", purpose: "Keeps the budget and the pay." });
+  });
+  it("refuses nothing sent, a short name, and another group's name", () => {
+    expect(groupWordsOf({}, g, [g])).toMatchObject({ ok: false, status: 400 });
+    expect(groupWordsOf({ name: "x" }, g, [g])).toMatchObject({ ok: false, status: 400, body: { field: "name" } });
+    expect(groupWordsOf({ name: "deciders" }, g, [g, { id: "deciders", name: "Deciders" }])).toMatchObject({ ok: false, status: 409 });
   });
 });
 
@@ -43,7 +56,7 @@ describe("POST /api/admin/roles", () => {
       capabilityCtx: async (u: any) => ({ stageIndex: 0, stageIndexOf: () => 0, roleCapabilities: held, isAdmin: u.role === "admin", villageHeld: [] }) as any,
       liveHoldersOf: async () => holders,
       getPool: () => ({ query: async (_sql: string, params: unknown[]) => { audit.push(String(params?.[2] ?? "")); return [[]]; } }) as any,
-      rolesRepo: { all: () => rows, insert: async (r: any) => { rows.push(r); } },
+      rolesRepo: { all: () => rows.map((r) => ({ ...r })), insert: async (r: any) => { rows.push(r); }, replaceAll: async (next: any[]) => { rows = next; } },
     });
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -98,5 +111,27 @@ describe("POST /api/admin/roles", () => {
     const res = await post({ name: "Treasury", purpose: "Another treasury, which should not exist." });
     expect(res.status).toBe(409);
     expect(rows).toHaveLength(1);
+  });
+
+  const put = (id: string, body: unknown) =>
+    fetch(`${base}/api/admin/roles/${id}/words`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); // module-review-ok: this suite's own loopback server, not an outbound call
+
+  it("renames a group, keeps its id, and records it", async () => {
+    who = { id: "u-admin", role: "admin" };
+    const res = await put("treasury", { name: "Money keepers" });
+    expect(res.status).toBe(200);
+    expect(rows.find((r) => r.id === "treasury")?.name).toBe("Money keepers");
+    expect(audit).toContain("role:words:treasury:renamed");
+  });
+
+  it("control: refuses the Steward seat, a group that does not exist, and a member without the power", async () => {
+    rows.push({ id: "steward", name: "Steward", capabilities: ["steward.veto"] });
+    who = { id: "u-admin", role: "admin" };
+    expect((await put("steward", { name: "Chiefs" })).status).toBe(409);
+    expect((await put("nobody", { name: "Ghosts" })).status).toBe(404);
+    who = { id: "u-member", role: "member" };
+    expect((await put("treasury", { name: "Mine now" })).status).toBe(403);
+    expect(rows.find((r) => r.id === "treasury")?.name).toBe("Treasury");
+    expect(rows.find((r) => r.id === "steward")?.name).toBe("Steward");
   });
 });

@@ -86,6 +86,27 @@ export function groupedChoices(choices: readonly PowerChoice[], query: string): 
   );
 }
 
+/**
+ * A power's name as the end of "Give X the power to …": its label, lower-cased at the front and cut at its colon.
+ * "Run the village's email: its automations, …" reads "run the village's email".
+ */
+export function powerPhrase(label: string): string {
+  const head = label.split(":")[0].trim();
+  return head.charAt(0).toLowerCase() + head.slice(1);
+}
+
+/** "a", "a and b", "a, b and c". */
+export function joinPhrases(phrases: readonly string[], and: string): string {
+  if (phrases.length <= 1) return phrases[0] ?? "";
+  return `${phrases.slice(0, -1).join(", ")} ${and} ${phrases[phrases.length - 1]}`;
+}
+
+/** The powers among `added` that no group but this one would carry: each is confirmed by name (`grantedEscalations`). */
+export function firstHomes(added: readonly string[], groupId: string, groups: ReadonlyArray<{ id: string; capabilities?: readonly string[] }>): string[] {
+  const elsewhere = new Set(groups.filter((g) => g.id !== groupId).flatMap((g) => g.capabilities ?? []));
+  return added.filter((c) => !elsewhere.has(c));
+}
+
 /** The powers a change adds and takes away, in the families' order. */
 export function powerChange(before: readonly string[], after: readonly string[]): { added: Capability[]; removed: Capability[] } {
   const was = new Set(before);
