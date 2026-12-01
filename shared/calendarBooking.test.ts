@@ -6,9 +6,19 @@ const REF = "op-0123456789abcdef0123";
 
 describe("readCalendarDelivery", () => {
   it("reads our own shape, and refuses one with no booking id or an unknown action", () => {
-    expect(readCalendarDelivery({ action: "booked", bookingId: "b1", startsAt: "2026-12-03T15:00:00Z", email: "Ana@Example.test", ref: REF })).toEqual({ action: "booked", bookingId: "b1", startsAt: "2026-12-03T15:00:00.000Z", email: "ana@example.test", ref: REF });
+    expect(readCalendarDelivery({ action: "booked", bookingId: "b1", startsAt: "2026-12-03T15:00:00Z", email: "Ana@Example.test", ref: REF })).toEqual({ action: "booked", bookingId: "b1", startsAt: "2026-12-03T15:00:00.000Z", email: "ana@example.test", ref: REF, test: false });
     expect(readCalendarDelivery({ action: "booked", startsAt: "2026-12-03T15:00:00Z" })).toBeNull();
     expect(readCalendarDelivery({ action: "maybe", bookingId: "b1" })).toBeNull();
+  });
+
+  it("reads the village calendar's spelling (event, booking_id, start with its offset), and its TEST ref as a test", () => {
+    expect(readCalendarDelivery({ event: "rescheduled", booking_id: "bk-1", start: "2026-12-03T09:00:00-06:00", email: "Ana@Example.test", ref: REF })).toEqual({ action: "rescheduled", bookingId: "bk-1", startsAt: "2026-12-03T15:00:00.000Z", email: "ana@example.test", ref: REF, test: false });
+    expect(readCalendarDelivery({ event: "cancelled", booking_id: "bk-1", email: "a@example.test", ref: REF })).toMatchObject({ action: "cancelled", startsAt: null });
+    for (const ref of ["TEST", "test", " Test "]) expect(readCalendarDelivery({ event: "booked", booking_id: "bk-t", start: "2026-12-03T09:00:00-06:00", email: "a@example.test", ref })).toMatchObject({ ref: null, test: true });
+    // Only TEST is a test: any other ref that is no proposal's reads as no ref, and not a test.
+    expect(readCalendarDelivery({ event: "booked", booking_id: "bk-t", ref: "TESTING" })).toMatchObject({ ref: null, test: false });
+    expect(readCalendarDelivery({ event: "maybe", booking_id: "bk-t" })).toBeNull();
+    expect(readCalendarDelivery({ event: "booked", ref: REF })).toBeNull();
   });
 
   it("reads Cal.com's shape, its three events, and the ref from metadata or a booking question", () => {

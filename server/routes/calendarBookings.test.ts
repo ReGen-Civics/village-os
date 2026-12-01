@@ -126,6 +126,42 @@ describe.skipIf(!testDbConfigured())("the booking calendar's deliveries, on a re
     expect((await post({ hello: "world" })).status).toBe(400);
   });
 
+  // THE VILLAGE'S OWN CALENDAR (its builder, 1 Dec 2026): `event`, `booking_id` (the same across a move), `start` with
+  // its offset, `email`, `ref`, signed `x-village-signature: sha256=<hex>`.
+  it("reads the village calendar's own spelling: a booking, a move to another time, a cancellation", async () => {
+    const p = await proposal({ shortlisted: true });
+    const said = (event: string, start: string | null) => ({ event, booking_id: `bk-${p.id}`, ...(start ? { start } : {}), email: p.email, ref: p.id });
+    expect((await post(said("booked", "2030-01-15T09:00:00-06:00"))).body).toEqual({ ok: true, matched: true, recorded: true, flagged: false });
+    expect(new Date(await bookedAt(p.id)).toISOString()).toBe("2030-01-15T15:00:00.000Z");
+    expect((await post(said("rescheduled", "2030-01-16T10:30:00-06:00"))).body).toEqual({ ok: true, matched: true, recorded: true, flagged: false });
+    expect(new Date(await bookedAt(p.id)).toISOString()).toBe("2030-01-16T16:30:00.000Z");
+    expect((await post(said("cancelled", null))).body).toEqual({ ok: true, matched: true, recorded: true, flagged: false });
+    expect(await bookedAt(p.id)).toBeNull();
+    const rows = await steps(p.id);
+    expect(rows.map((r: any) => [r.kind, JSON.parse(r.detail_json).action])).toEqual([["booked", "booked"], ["booked", "rescheduled"], ["unbooked", "cancelled"]]);
+  });
+
+  it("the calendar's TEST ref is answered as a test, noted for admins only, and touches no proposal", async () => {
+    const before = (await q("SELECT COUNT(*) AS n FROM application_steps"))[0].n;
+    const said = (event: string, start: string | null) => ({ event, booking_id: "bk-test-1", ...(start ? { start } : {}), email: "builder@example.test", ref: "TEST" });
+    for (const [event, start] of [["booked", "2030-02-01T09:00:00-06:00"], ["rescheduled", "2030-02-02T09:00:00-06:00"], ["cancelled", null]] as const) {
+      const r = await post(said(event, start));
+      expect(r, event).toEqual({ status: 200, body: { ok: true, matched: false, test: true } });
+    }
+    expect((await q("SELECT COUNT(*) AS n FROM application_steps"))[0].n).toBe(before);
+    const notes = await q("SELECT text, audience, actor_user_id FROM health_events WHERE entity_type = 'calendar_booking_test' ORDER BY id");
+    expect(notes.map((r: any) => r.text)).toEqual([
+      "Booking calendar test delivery: booked, booking bk-test-1, for 2030-02-01T15:00:00.000Z. Nothing was recorded on any proposal.",
+      "Booking calendar test delivery: rescheduled, booking bk-test-1, for 2030-02-02T15:00:00.000Z. Nothing was recorded on any proposal.",
+      "Booking calendar test delivery: cancelled, booking bk-test-1. Nothing was recorded on any proposal.",
+    ]);
+    expect(notes.every((r: any) => r.audience === "admin" && r.actor_user_id === null)).toBe(true);
+    expect(JSON.stringify(notes)).not.toContain("builder@example.test");
+    // CONTROL: unsigned, a TEST is refused like anything else, and noted nowhere.
+    expect((await post(said("booked", "2030-02-01T09:00:00-06:00"), {})).status).toBe(401);
+    expect(await q("SELECT id FROM health_events WHERE entity_type = 'calendar_booking_test'")).toHaveLength(3);
+  });
+
   it("the Gate's cards read names each flagged booking's proposal, and only those", async () => {
     const flagged = await proposal({ shortlisted: false });
     await post(booking(flagged.id, flagged.email));

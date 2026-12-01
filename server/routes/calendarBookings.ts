@@ -20,7 +20,8 @@
  *   401  the signature does not prove the calendar sent it. One answer for every way that fails.
  *   400  a signed body that is not a booking.
  *   200  recorded, or already recorded (a redelivery), or matched to no proposal we hold (`matched: false`). The
- *        calendar is told it was heard, so it stops retrying something that will never match.
+ *        calendar is told it was heard, so it stops retrying something that will never match. The calendar's own
+ *        test (`ref=TEST`) answers `matched: false, test: true` and is noted in the admin audit trail only.
  *   500  the record failed, so the calendar retries.
  */
 import crypto from "node:crypto";
@@ -90,7 +91,7 @@ export function register(app: Express, deps: Deps): void {
 
     try {
       const out = await receiveCalendarBooking({ getPool, now: () => new Date() }, delivery);
-      return res.json(out.matched ? { ok: true, matched: true, recorded: out.recorded, flagged: out.flag !== null } : { ok: true, matched: false });
+      return res.json(out.matched ? { ok: true, matched: true, recorded: out.recorded, flagged: out.flag !== null } : { ok: true, matched: false, ...(out.test ? { test: true } : {}) });
     } catch (err) {
       console.error("[calendar-bookings] a booking could not be recorded, so the calendar will retry it", err);
       return res.status(500).json({ error: "The booking could not be recorded. Retry it." });
