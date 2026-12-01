@@ -148,7 +148,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     asksFirst: false,
     does: (f) => {
       const first = f.first;
-      return i18n._(msg({ message: `Tells ${first} that a person has their application. The first reply's clock stops.`, context: "admin gate, what the first reply does" }));
+      return i18n._(msg({ message: `Tells ${first} that a person has their proposal. The first reply's clock stops.`, context: "admin gate, what the first reply does" }));
     },
     subject: () => w().update.firstReplyTitle,
     told: (f) => [byEmail(f, w().update.firstReplyTitle)],
@@ -171,7 +171,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayReview",
     kind: "cannot-undo",
     asksFirst: true,
-    does: () => i18n._(msg({ message: "Ends the application with a kind no.", context: "admin gate, what the not invited letter does" })),
+    does: () => i18n._(msg({ message: "Ends the proposal with a kind no.", context: "admin gate, what the not invited letter does" })),
     subject: (f) => w().notInvited.subject(f.village),
     told: (f) => [byEmail(f, w().notInvited.subject(f.village))],
   },
@@ -264,7 +264,7 @@ export const GATE_ACTS: readonly GateAct[] = [
     power: "mayDecline",
     kind: "cannot-undo",
     asksFirst: true,
-    does: () => i18n._(msg({ message: "Ends the application with a short, kind no and other ways to take part.", context: "admin gate, what declining does" })),
+    does: () => i18n._(msg({ message: "Ends the proposal with a short, kind no and other ways to take part.", context: "admin gate, what declining does" })),
     subject: (f) => w().declined.subject(f.village),
     told: (f) => [byEmail(f, w().declined.subject(f.village))],
   },

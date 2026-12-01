@@ -58,7 +58,7 @@ const applyFor = async (id: string, form: unknown = FORM) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(form);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
 };
 const value = (label: string | RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
@@ -67,12 +67,12 @@ async function fillToTerms(path: string) {
   window.history.pushState({}, "", path);
   serve();
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
   pressNext();
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
-  fireEvent.change(screen.getByLabelText(/Where you are based/), { target: { value: "San José" } });
+  fireEvent.change(screen.getByLabelText(/Your city and country/), { target: { value: "San José" } });
   fireEvent.click(screen.getByLabelText(/agree to the background check/i));
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
   fillValue();
@@ -91,7 +91,7 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-describe("several roles in one application (the lead, 17 Nov 2026)", () => {
+describe("several roles in one proposal (the lead, 17 Nov 2026)", () => {
   it("FEWER WORDS ON THE TERMS (the lead, 20 Nov 2026): one commitment hint and the split with no explainer; the agreement lines stay", async () => {
     await fillToTerms("/propose-a-role?role=r-host");
     const terms = (await waitFor(() => document.querySelector("[data-terms-section]") as HTMLElement)) as HTMLElement;
@@ -156,7 +156,7 @@ describe("several roles in one application (the lead, 17 Nov 2026)", () => {
     expect(posted[0].card.commitmentPct).toBe(50);
   });
 
-  it("EARLY (the lead, 20 Nov 2026): a coming-soon role is added from under the picker, or by a link, as an early application on its own terms", async () => {
+  it("EARLY (the lead, 20 Nov 2026): a coming-soon role is added from under the picker, or by a link, as an early proposal on its own terms", async () => {
     await fillToTerms("/propose-a-role?role=r-gate");
     const notYet = document.querySelector("[data-roles-not-open]") as HTMLElement;
     expect(notYet.textContent).toContain("You can make an early proposal if you feel you're a particularly strong fit.");
@@ -165,7 +165,7 @@ describe("several roles in one application (the lead, 17 Nov 2026)", () => {
     expect(links).toEqual(["Join the waitlist for Bee Keeper", "Make an early proposal for Bee Keeper"]);
     fireEvent.click(notYet.querySelector('[data-apply-early="r-bees"]') as HTMLElement);
     expect(await screen.findByLabelText("Your commitment: Bee Keeper")).toBeTruthy();
-    expect(document.querySelector('[data-more-role="1"] [data-more-role-early]')?.textContent).toMatch(/An early application/);
+    expect(document.querySelector('[data-more-role="1"] [data-more-role-early]')?.textContent).toMatch(/An early proposal/);
     expect(document.querySelector("[data-roles-not-open]")).toBeNull();
     cleanup();
     window.localStorage.clear();

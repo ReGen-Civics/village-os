@@ -67,7 +67,7 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
-/** Open the application for one role, as its card's Apply link does. */
+/** Open the proposal for one role, as its card's Apply link does. */
 const applyFor = async (id: string) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(FORM);
@@ -89,6 +89,50 @@ const ref = (n: number, name: string, how: string, contact: string) => {
   fireEvent.change(screen.getByLabelText(`Reference ${n}: email or phone`), { target: { value: contact } });
 };
 
+describe("the three questions on every proposal (the lead, 30 Nov 2026)", () => {
+  it("asks where you live, your years and whether you'd live here; holds Send until each is answered; sends them in About you", async () => {
+    await applyFor("r-gate");
+    await fillRest();
+    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fillGoals();
+    // Nothing answered: Review names each of the three, and nothing is posted.
+    const q = (name: string) => document.querySelector(`[data-place-question="${name}"]`) as HTMLElement;
+    expect(within(q("location")).getAllByRole("radio", { hidden: true }).map((r) => (r.closest("label") as HTMLElement).textContent)).toEqual(["I live nearby", "I'm planning to move nearby", "I don't plan to live nearby"]);
+    expect(within(q("wouldLive")).getAllByRole("radio", { hidden: true }).map((r) => (r.closest("label") as HTMLElement).textContent)).toEqual(["Yes, I'd love to", "Maybe later", "No, I want to help but not live there"]);
+    const slider = within(q("experienceYears")).getByRole("slider", { name: "Years of experience in this kind of work", hidden: true }) as HTMLInputElement;
+    // Unmoved, it is unanswered, and a screen reader is told so: never a guessed 0.
+    expect(slider.getAttribute("aria-valuetext")).toBe("Not answered yet: move the slider");
+    expect([slider.min, slider.max]).toEqual(["0", "20"]);
+    let pressed = 0;
+    while (stoneNow() !== "review" && pressed++ < 12) fireEvent.click(document.querySelector("[data-stone-next]") as HTMLElement);
+    expect(stoneNow()).toBe("about");
+    const gaps = document.querySelector("[data-problems]")?.textContent ?? "";
+    expect(gaps).toContain("Choose where you live");
+    expect(gaps).toContain("Say how many years you've done this kind of work");
+    expect(gaps).toContain("Say whether you'd want to live in the village yourself.");
+    expect(posted).toHaveLength(0);
+    // Answered by hand: the slider says its value in words, the top reads "20 or more".
+    fireEvent.click(within(q("location")).getByLabelText("I'm planning to move nearby"));
+    fireEvent.change(slider, { target: { value: "20" } });
+    expect(slider.getAttribute("aria-valuetext")).toBe("20 or more years");
+    expect(q("experienceYears").querySelector("output")?.textContent).toBe("20 or more years");
+    fireEvent.click(within(q("wouldLive")).getByLabelText("Maybe later"));
+    sendNow();
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].body.about).toMatchObject({ location: "moving", experienceYears: 20, wouldLive: "later" });
+  });
+
+  it("a key pressed on the unmoved slider answers it, 0 included (control: Tab alone leaves it unanswered)", async () => {
+    await applyFor("r-gate");
+    const slider = document.querySelector('[data-place-question="experienceYears"] input[type=range]') as HTMLInputElement;
+    fireEvent.focus(slider);
+    expect(slider.getAttribute("data-answered")).toBe("false");
+    fireEvent.keyUp(slider, { key: "Home" });
+    expect(slider.getAttribute("data-answered")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toBe("Under a year");
+  });
+});
+
 describe("About you, on the open form", () => {
   it("is step 2, after Get to know us and before Your value, and holds who you are, why, links, files, references and Human Design (each once)", async () => {
     await applyFor("r-gate");
@@ -109,7 +153,7 @@ describe("About you, on the open form", () => {
     expect(order("[data-goals-list]")).toBeLessThan(order("[data-commitment]"));
   });
 
-  it("Human Design or Gene Keys is optional, says the deciders never see it, and goes with the application on its own", async () => {
+  it("Human Design or Gene Keys is optional, says the deciders never see it, and goes with the proposal on its own", async () => {
     await applyFor("r-gate");
     expect(screen.getByText(/The people who decide never see it/)).toBeTruthy();
     await fillRest();
@@ -139,7 +183,7 @@ describe("About you, on the open form", () => {
     expect(posted).toHaveLength(0);
   });
 
-  it("with references given and no role always checked, the tick is not asked and the references go with the application", async () => {
+  it("with references given and no role always checked, the tick is not asked and the references go with the proposal", async () => {
     await applyFor("r-gate");
     await fillRest();
     ref(1, "Ines Vargas", "We built a fence together", "ines@example.org");
@@ -147,7 +191,7 @@ describe("About you, on the open form", () => {
     expect(document.querySelector("[data-check-consent]")).toBeTruthy();
     ref(2, "Tomas Rey", "My neighbour for ten years", "tomas@example.org");
     expect(document.querySelector("[data-check-consent]")).toBeNull();
-    fireEvent.change(screen.getByLabelText(/Where you are based/), { target: { value: "Uvita" } });
+    fireEvent.change(screen.getByLabelText(/Your city and country/), { target: { value: "Uvita" } });
     fillGoals();
     sendNow();
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -155,7 +199,7 @@ describe("About you, on the open form", () => {
       { name: "Ines Vargas", how: "We built a fence together", contact: "ines@example.org" },
       { name: "Tomas Rey", how: "My neighbour for ten years", contact: "tomas@example.org" },
     ]);
-    expect(posted[0].body.about).toEqual({ based: "Uvita" });
+    expect(posted[0].body.about).toEqual({ based: "Uvita", location: "nearby", experienceYears: 5, wouldLive: "yes" });
     expect(posted[0].body).not.toHaveProperty("checkConsent");
   });
 

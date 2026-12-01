@@ -53,6 +53,7 @@
  * account it makes finishes the adoption at the welcome step
  * (server/lib/inviteDoor.ts).
  */
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import { OVER_LIMIT_WORDS } from "../../shared/commitmentLimit";
 import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitmentLimit";
@@ -81,6 +82,7 @@ import {
   notInvitedLetter,
   notInvitedWords,
   DECIDE_WORDS,
+  type SkippableStep,
   greetingName,
   openInviteId,
   openProposalHref,
@@ -591,8 +593,18 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const room = deciderHere ? await roomFor(work, p, may.own ?? null) : [];
     const full = room.filter((f) => !f.limit);
     const over = overLimitRoles(room);
+    // The steps it has not been through yet (the lead, 30 Nov 2026: accepted at any step): named, and a deliberate tick.
+    const skippedNow: SkippableStep[] = deciderHere
+      ? [
+          ...((await reviewWaits({ getPool }, p.id)) ? (["review"] as const) : []),
+          ...(!(await interviewsAreIn({ getPool }, p.id)) ? (["conversations"] as const) : []),
+          ...((await waitsForSend(work, p.id)) ? (["anchor_circle"] as const) : []),
+        ]
+      : [];
     const beforeAdopt = deciderHere
       ? {
+          skipped: skippedNow,
+          skippedWords: skippedNow.map((s) => DECIDE_WORDS.skips[s]),
           conversations: left.map((c) => ({ roleId: c.roleId, role: c.role, unheld: c.unheld, words: c.unheld ? DECIDE_WORDS.conversationUnheld(c.role) : DECIDE_WORDS.conversationMissing(c.role) })),
           // Above the role's commitment limit (the lead, 20 Nov 2026): a confirm step before Adopt, with the numbers.
           overLimit: over.length ? { ask: OVER_LIMIT_WORDS.ask, roles: over.map((o) => ({ ...o, words: OVER_LIMIT_WORDS.role(o.name, o.used, o.adding, o.target) })) } : null,
@@ -651,6 +663,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         invitation,
         attached,
         aboutYou: agent ? null : aboutYou,
+        // The three questions (shared/proposalPlace.ts), to the people deciding only, as aboutYou is: null is "not asked".
+        // Shown, never used to order, filter or hide anyone (the lead, 30 Nov 2026).
+        ...(aboutYou && !agent ? placeAnswersOf(p.body.about) : {}),
         founding,
         pieceSuggestions,
         voice,
@@ -665,7 +680,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           holdsThePower,
           own: !!may.own && may.own === viewerId,
           // While our review waits, its two answers stand in place of adopt and decline.
-          mayAdopt: open && may.ok && !former && !reviewing && !(p.addressUnconfirmed && may.own && !p.body.agent) && p.body.kind !== "conversation",
+          // At any step, our review included (the lead, 30 Nov 2026), with the review named in the confirm above.
+          mayAdopt: open && may.ok && !former && !(p.addressUnconfirmed && may.own && !p.body.agent) && p.body.kind !== "conversation",
           mayDecline: open && may.ok && !reviewing,
           mayReview: reviewing && may.ok,
           formerMember: former,
@@ -878,16 +894,22 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     // Role journey L5: nobody who stepped out adopts, and nothing is adopted while a conversation is still to be written up.
     if (await hasRecused({ getPool }, p.id, actorId)) return res.status(403).json({ error: "recused", message: REVIEW_WORDS.recused });
-    // Phase A: our review answers first, so nobody is adopted who was never invited.
-    if (await reviewWaits({ getPool }, p.id)) return res.status(409).json({ error: "review_first", message: DECIDE_WORDS.review.first });
-    if (!(await interviewsAreIn({ getPool }, p.id))) {
+    // ACCEPTED AT ANY STEP (the lead, 30 Nov 2026: "we can accept a proposal at any step (it's up to us) but likely we
+    // keep moving them through as the process is just to get more clarity on wether or not to accept"). Our review, the
+    // conversations and the send to the anchor circle were refusals (Phase A, role journey L5, ruling 23); each is now a
+    // confirm that names what is skipped, taken only with `confirmSkipped`, and the story keeps which were skipped.
+    const skipped: SkippableStep[] = [];
+    if (await reviewWaits({ getPool }, p.id)) skipped.push("review");
+    const talksIn = await interviewsAreIn({ getPool }, p.id);
+    const left = talksIn ? [] : await conversationsLeft(getPool(), p.id);
+    if (!talksIn) skipped.push("conversations");
+    if (await waitsForSend(work, p.id)) skipped.push("anchor_circle");
+    if (skipped.length && req.body?.confirmSkipped !== true) {
       // Name whose conversation is missing, and say when nobody can hold it (audit M10).
-      const left = await conversationsLeft(getPool(), p.id);
-      const named = left.map((c) => (c.unheld ? DECIDE_WORDS.conversationUnheld(c.role) : DECIDE_WORDS.conversationMissing(c.role))).join(" ");
-      return res.status(409).json({ error: "interviews_not_done", message: named || REVIEW_WORDS.interviewsNotDone, conversations: left });
+      const named = left.map((c) => (c.unheld ? DECIDE_WORDS.conversationUnheld(c.role) : DECIDE_WORDS.conversationMissing(c.role)));
+      const message = [...skipped.map((step) => DECIDE_WORDS.skips[step]), ...named, DECIDE_WORDS.skipsAsk].join(" ");
+      return res.status(409).json({ error: "skips_steps", message, skipped, conversations: left, canAcceptAnyway: true });
     }
-    // Ruling 23: nothing is adopted before the proposal is sent to the anchor circle.
-    if (await waitsForSend(work, p.id)) return res.status(409).json({ error: "send_first", message: SEND_FIRST });
 
     const pool = getPool();
     const at = now();
@@ -972,7 +994,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         await store.undoAdoption(pool, p.id);
         return res.status(409).json({ error: seated.error });
       }
-      await stampDecided(work, p.id, "adopted", { by: actorId });
+      await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
       await keepBuddy();
       await deps.notify({
         userId: agent.keeperUserId,
@@ -991,7 +1013,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       // Somebody who left the village: welcoming them back is its own act. Nothing is granted, seated or sent.
       if (await isFormerMemberAccount(work, may.own)) return res.status(409).json({ error: "former_member", message: DECIDE_WORDS.formerMember });
       if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
-      await stampDecided(work, p.id, "adopted", { by: actorId });
+      await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
       let placed: Awaited<ReturnType<typeof placeOnRoles>>;
       try {
         placed = await placeOnRoles(work, { account: may.own, proposal: p, adopterId: actorId, authority: decision.authority });
@@ -1051,7 +1073,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       throw e;
     }
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
-    await stampDecided(work, p.id, "adopted", { by: actorId });
+    await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
     await keepBuddy();
 
     const link = `${site()}${invitePath(token)}`;

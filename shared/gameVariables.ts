@@ -3104,9 +3104,20 @@ export const VARIABLES: VariableDef[] = [
     unit: "days",
   },
   {
+    key: "org.agreement_step_days",
+    category: "The village's people",
+    label: "Days the step with the anchor circle usually takes",
+    description: "How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say \"usually takes up to\" this many days. It only sets those words: it moves nothing and closes nothing.",
+    type: "integer",
+    default: "7",
+    min: 1,
+    max: 60,
+    unit: "days",
+  },
+  {
     key: "org.close_warning_days",
     category: "The village's people",
-    label: "Days after arrival when the team is warned an application will close",
+    label: "Days after arrival when the team is warned a proposal will close",
     description: "An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.",
     type: "integer",
     default: "75",
@@ -3150,7 +3161,7 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.application_close_days",
     category: "The village's people",
-    label: "Days before an undecided application closes",
+    label: "Days before an undecided proposal closes",
     description:
       "An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched.",
     type: "integer",
@@ -3209,7 +3220,7 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.voice_clip_seconds",
     category: "The village's people",
-    label: "Longest voice clip outside the role application",
+    label: "Longest voice clip outside the role proposal",
     description:
       "How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.",
     type: "integer",
@@ -3263,7 +3274,7 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.review_before_conversations",
     category: "The village's people",
-    label: "Review each application before the conversations",
+    label: "Review each proposal before the conversations",
     description:
       "On, an application waits for our review once its address confirms: a holder of the power to place people in roles invites the applicant to the conversations, in the order the role names them, or sends the not-invited letter, which thanks them and points to open ways to stay close. The first conversation opens only with the invitation, and the circle is asked to consent once the conversations are written up. Off, the first conversation opens as the address confirms. An application keeps the setting it confirmed under.",
     type: "boolean",
@@ -3358,6 +3369,37 @@ export const VARIABLES: VariableDef[] = [
       "The circle whose consent a paid role needs before anybody is seated in it. The card names it when the role is paid. Leave it empty and the card names no consenting circle. Paste the circle id from the org chart.",
     type: "text",
     default: "",
+  },
+  // A circle consents between meetings (shared/circleConsent.ts, docs/CIRCLE_CONSENT_DESIGN.md).
+  {
+    key: "consent.trial",
+    category: "Governance",
+    label: "Consent between meetings runs as a trial",
+    description:
+      "On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, results) and every page and record says nothing binds yet. Off, the results are the circle's decisions. Switch it off when the circle is ready.",
+    type: "boolean",
+    default: "true",
+  },
+  {
+    key: "consent.window_hours",
+    category: "Governance",
+    label: "Hours the anchor circle has to answer a proposal",
+    description:
+      "How long a proposal sent for consent stays open. Asking for a call pauses it; an amendment starts it again. Silence counts as consent only for a person the message reached, and never on a proposal tagged as needing a clear yes.",
+    type: "integer",
+    default: "48",
+    unit: "hours",
+    min: 1,
+    max: 336,
+  },
+  {
+    key: "consent.daily_digest",
+    category: "Governance",
+    label: "A daily notice of the proposals waiting on a member's answer",
+    description:
+      "On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.",
+    type: "boolean",
+    default: "false",
   },
   {
     key: "org.ccos_terms",
@@ -3560,7 +3602,7 @@ export const VARIABLES: VariableDef[] = [
   {
     key: "org.founding_updated_note",
     category: "The founding team",
-    label: "A note when the application changes",
+    label: "A note when the proposal changes",
     description:
       "Shown under the application's title while it is set, for example: We updated this application on 14 November. Your saved answers are still here. Empty, no note.",
     type: "text",

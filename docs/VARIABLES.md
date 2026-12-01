@@ -22,27 +22,27 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 310 open and 82 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 314 open and 82 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 365 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 369 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-392 dials in 41 categories. 193 carry a minimum and a maximum. By type: 154 integer, 21 decimal, 19 percentage, 58 boolean, 41 choice, 86 text, 13 longtext.
+396 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 86 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
 | Membership | 3 | 3 | 0 |
 | Season places | 5 | 5 | 0 |
-| Governance | 57 | 47 | 10 |
+| Governance | 60 | 50 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
 | Ledger | 25 | 13 | 12 |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 365 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 49 | 37 | 12 |
+| The village's people | 50 | 38 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -153,6 +153,9 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Minting rule changes: unity floor | `governance.subject_mint_rule_unity_pct` | Governance | percentage | `0` | the whole village |
 | Roles speaking for other beings count toward quorum | `governance.nonhuman_in_quorum` | Governance | boolean | `false` | the whole village |
 | Cycles of silence before a role leaves the count | `governance.absent_cycles` | Governance | integer | `3` | the whole village |
+| Consent between meetings runs as a trial | `consent.trial` | Governance | boolean | `true` | the whole village |
+| Hours the anchor circle has to answer a proposal | `consent.window_hours` | Governance | integer | `48` | the whole village |
+| A daily notice of the proposals waiting on a member's answer | `consent.daily_digest` | Governance | boolean | `false` | the whole village |
 | The village's own circle, for budget lines about the whole village | `budgets.village_circle_id` | Village | text | blank | the whole village |
 | Light mode's paper | `look.light_paper` | Village | choice | `plain` | the whole village |
 | Light or dark on a first visit | `look.default_mode` | Village | choice | `light` | the whole village |
@@ -326,21 +329,22 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The standard questions for a reference's follow-up | `org.reference_questions` | The village's people | text | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` | the whole village |
 | Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `5` | the whole village |
 | Days before the team is reminded of a step that waits | `org.nudge_step_days` | The village's people | integer | `3` | the whole village |
-| Days after arrival when the team is warned an application will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
+| Days the step with the anchor circle usually takes | `org.agreement_step_days` | The village's people | integer | `7` | the whole village |
+| Days after arrival when the team is warned a proposal will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
 | The all-hands meeting's day | `org.all_hands_day` | The village's people | text | `Monday` | the whole village |
 | The all-hands meeting's time | `org.all_hands_time` | The village's people | text | `12:00` | the whole village |
 | The all-hands meeting's time zone | `org.all_hands_timezone` | The village's people | text | `America/Costa_Rica` | the whole village |
 | The all-hands meeting's video link | `org.all_hands_link` | The village's people | text | blank | the whole village |
-| Days before an undecided application closes | `org.application_close_days` | The village's people | integer | `90` | the whole village |
+| Days before an undecided proposal closes | `org.application_close_days` | The village's people | integer | `90` | the whole village |
 | Longest reply in days a proposer was ever promised (a floor for the moon cycles) | `org.applicant_reply_days` | The village's people | integer | `7` | the whole village |
 | Moon cycles we tell a proposer they will hear back within | `org.reply_window_moons` | The village's people | integer | `1` | the whole village |
 | The role that answers partner proposals | `org.partnerships_role` | The village's people | text | blank | the whole village |
 | Voice clips an applicant may record beside their answers | `org.voice_clips_max` | The village's people | integer | `24` | the whole village |
-| Longest voice clip outside the role application | `org.voice_clip_seconds` | The village's people | integer | `180` | the whole village |
+| Longest voice clip outside the role proposal | `org.voice_clip_seconds` | The village's people | integer | `180` | the whole village |
 | Spoken recordings one member may have written down in an hour | `org.voice_dictation_per_hour` | The village's people | integer | `20` | the whole village |
 | Spoken recordings one member may have written down in a day | `org.voice_dictation_per_person_day` | The village's people | integer | `40` | the whole village |
 | Spoken recordings written down for all members in a day | `org.voice_dictation_per_day` | The village's people | integer | `200` | the whole village |
-| Review each application before the conversations | `org.review_before_conversations` | The village's people | boolean | `false` | the whole village |
+| Review each proposal before the conversations | `org.review_before_conversations` | The village's people | boolean | `false` | the whole village |
 | The team that signs letters to applicants | `org.letter_team` | The village's people | text | blank | the whole village |
 | The way to stay close, named in the not-invited letter | `org.stay_close_name` | The village's people | text | blank | the whole village |
 | Where the way to stay close is | `org.stay_close_link` | The village's people | text | blank | the whole village |
@@ -373,7 +377,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Where to sign up for the newsletter | `org.newsletter_link` | The founding team | text | blank | the whole village |
 | What the first cycle looks like | `org.founding_first_cycle` | The founding team | longtext | `Your first cycle is one month. At its end, either side may choose to stop there, with thanks.` | the whole village |
 | The first conversations after joining | `org.founding_first_conversations` | The founding team | longtext | blank | the whole village |
-| A note when the application changes | `org.founding_updated_note` | The founding team | text | blank | the whole village |
+| A note when the proposal changes | `org.founding_updated_note` | The founding team | text | blank | the whole village |
 | Lines every role card shows under what the village needs | `org.role_card_shared` | The founding team | longtext | blank | the whole village |
 | The sessions every role attends | `org.role_card_rhythm` | The founding team | longtext | blank | the whole village |
 | When a role's first review happens | `org.role_card_first_review` | The founding team | text | blank | the whole village |
@@ -613,7 +617,7 @@ When on, a circle picks a team for a season only while it holds a place in that 
 
 ## Governance
 
-57 dials. 47 for the whole village, 10 for the founder or an admin.
+60 dials. 50 for the whole village, 10 for the founder or an admin.
 
 ### What a role asks for before anyone applies
 
@@ -1480,6 +1484,49 @@ When roles speaking for other beings do count toward quorum, this is how many cy
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a constitutional vote, at the highest bar the village has set |
+
+### Consent between meetings runs as a trial
+
+On, proposals sent to the anchor circle for consent run in full (asks, notices, tasks, answers, results) and every page and record says nothing binds yet. Off, the results are the circle's decisions. Switch it off when the circle is ready.
+
+| Fact | Value |
+| --- | --- |
+| Key | `consent.trial` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Hours the anchor circle has to answer a proposal
+
+How long a proposal sent for consent stays open. Asking for a call pauses it; an amendment starts it again. Silence counts as consent only for a person the message reached, and never on a proposal tagged as needing a clear yes.
+
+| Fact | Value |
+| --- | --- |
+| Key | `consent.window_hours` |
+| Type | integer, a whole number |
+| Default | `48` |
+| Range | 1 to 336 |
+| Counted in | hours |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### A daily notice of the proposals waiting on a member's answer
+
+On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.
+
+| Fact | Value |
+| --- | --- |
+| Key | `consent.daily_digest` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
 
 ## Village
 
@@ -4068,7 +4115,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-49 dials. 37 for the whole village, 12 for the founder or an admin.
+50 dials. 38 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4352,7 +4399,22 @@ A conversation not yet written up, or a reference not yet followed up, this many
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Days after arrival when the team is warned an application will close
+### Days the step with the anchor circle usually takes
+
+How long the step with the anchor circle usually takes, from the day a proposal is sent to it, counter-offer included. The applicant's letter and their page say "usually takes up to" this many days. It only sets those words: it moves nothing and closes nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.agreement_step_days` |
+| Type | integer, a whole number |
+| Default | `7` |
+| Range | 1 to 60 |
+| Counted in | days |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days after arrival when the team is warned a proposal will close
 
 An application nobody has decided this many days after it arrived warns the people who place roles, once, before it closes on its own at the days set below. With a role's application deadline, the days count from when its review window opens. It never moves the application.
 
@@ -4423,7 +4485,7 @@ The video call a new member joins for the all-hands. Leave it empty and the star
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Days before an undecided application closes
+### Days before an undecided proposal closes
 
 An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched.
 
@@ -4497,7 +4559,7 @@ On the public role application, each written answer has a small record button so
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Longest voice clip outside the role application
+### Longest voice clip outside the role proposal
 
 How long one voice clip may run on a page other than the public role application, where every clip runs up to 5 minutes because a person from the team listens to each one. No other page records voice clips yet, so today this changes nothing.
 
@@ -4557,7 +4619,7 @@ A ceiling for the whole village in a day, counted apart from applicants' recordi
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### Review each application before the conversations
+### Review each proposal before the conversations
 
 On, an application waits for our review once its address confirms: a holder of the power to place people in roles invites the applicant to the conversations, in the order the role names them, or sends the not-invited letter, which thanks them and points to open ways to stay close. The first conversation opens only with the invitation, and the circle is asked to consent once the conversations are written up. Off, the first conversation opens as the address confirms. An application keeps the setting it confirmed under.
 
@@ -5029,7 +5091,7 @@ Shown on the Your first day step: the first conversations a new team member has 
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
-### A note when the application changes
+### A note when the proposal changes
 
 Shown under the application's title while it is set, for example: We updated this application on 14 November. Your saved answers are still here. Empty, no note.
 

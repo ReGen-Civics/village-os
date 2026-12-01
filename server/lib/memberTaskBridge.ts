@@ -22,6 +22,7 @@
  * member linked to a library person) are ever told to it. A member's own
  * tasks, and any journal words, never cross.
  */
+import { hubRecordDocument, readHubRecord } from "../../shared/circleConsent";
 import { boolVar } from "./variables";
 import type { Pool } from "mysql2/promise";
 import { callToolJson, listTools, openSession, type ClientOptions, type ToolInfo } from "./saberraClient";
@@ -164,6 +165,14 @@ export function planSend(tools: Map<string, ToolInfo>, row: Pick<OutboxRow, "kin
     const record = readApprovalRecordPayload(p);
     if (!record) return { tool: null, drop: true, error: "not an approval record" };
     const doc = approvalRecordDocument(record);
+    tool = "save_document";
+    args = doc.args;
+    minimal = doc.minimal;
+  } else if (row.kind === "consent_outcome") {
+    // A circle consent round's outcome (server/lib/circleConsent.ts), one Governance record naming roles.
+    const record = readHubRecord(p);
+    if (!record) return { tool: null, drop: true, error: "not a consent outcome" };
+    const doc = hubRecordDocument(record);
     tool = "save_document";
     args = doc.args;
     minimal = doc.minimal;

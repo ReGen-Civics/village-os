@@ -99,13 +99,13 @@ describe("GET /api/me/garden: the garden for a member, from their own keys", () 
   it("THE WELCOMING ROLE'S PEOPLE see the Gate, and only the Gate, its door the Gate's own Coming in", () => {
     const g = gardenFor("member", onRung(), false, true, { agent: false, welcoming: true });
     expect(g.places).toEqual(["gate"]);
-    expect(g.doors).toEqual({ gate: "/admin?place=gate&view=coming-in" });
+    expect(g.doors).toEqual({ gate: "/admin?place=gate&view=board" });
   });
 
   it("a holder of the Gate's power sees the Gate, and only the places their powers reach", () => {
     const g = gardenFor("member", onRung({ roleCapabilities: ["intake.moderate"] }), false, true);
     expect(g.places).toContain("gate");
-    expect(g.doors.gate).toBe("/admin?place=gate&view=coming-in");
+    expect(g.doors.gate).toBe("/admin?place=gate&view=board");
     const held = new Set<string>(["intake.moderate"]);
     const reach = placesFor({ isAdmin: false, isFounder: false, passes: (p) => held.has(p) });
     for (const place of g.places) expect(reach.includes(place) || place === "gate", place).toBe(true);

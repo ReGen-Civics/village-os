@@ -9,12 +9,15 @@
  * doors' guard). One more rule here: a vote is shown with its direction only to a reader who sees vote totals (Rye,
  * 30 Nov 2026: a member who is not on the onboarding team sees only the order).
  */
+import { SKIPPABLE_STEPS, type SkippableStep } from "../../shared/openProposalDecide";
 import type { Pool } from "mysql2/promise";
 import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 import { inOrder, LETTER_KINDS, letterKindOf, type ApplicantTimeline, type TimelineActor, type TimelineEntry } from "../../shared/applicantTimeline";
 import { answerOfPost } from "../../shared/letterAnswer";
 import { counterOfferOf } from "../../shared/counterOffer";
 import { kindOfRef } from "../../shared/applicationReview";
+import { formIdOf } from "../../shared/gateInbound";
+import { readInbound } from "../repos/gateInbound";
 import { OPEN_INVITE_PREFIX, openInviteId, proposalOfInvite } from "../../shared/openProposalDecide";
 import { readOpenProposal } from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
@@ -33,11 +36,15 @@ const firstOf = (full: string | null | undefined): string | null => {
   return f ? f : null;
 };
 
-/** Build the timeline, or null when the ref names no application. `withVotes`: the reader sees vote directions. */
+/**
+ * Build the timeline, or null when the ref names no application. `withVotes`: the reader sees vote directions.
+ * A form's card (`sub-`, shared/gateInbound.ts) has a short story: when it arrived, then people's votes and comments.
+ */
 export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withVotes: boolean }): Promise<ApplicantTimeline | null> {
   const pool = deps.getPool();
   const kind = kindOfRef(ref);
-  if (!kind) return null;
+  const formId = formIdOf(ref);
+  if (!kind && !formId) return null;
   const out: TimelineEntry[] = [];
   /** People named by the records, resolved to first names once at the end. */
   const people = new Map<string, string | null>();
@@ -60,7 +67,12 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     for (const a of replyTimes) push({ at: new Date(a).toISOString(), event: "terms_answered", actor: "applicant", by: null });
   };
 
-  if (kind === "open") {
+  if (formId) {
+    const f = await readInbound(pool, formId);
+    if (!f) return null;
+    first = firstOf(typeof f.data.name === "string" ? f.data.name : f.userName);
+    if (f.submittedAt) push({ at: iso(f.submittedAt), event: "submitted", actor: "applicant", by: null });
+  } else if (kind === "open") {
     const p = await readOpenProposal(pool, ref);
     if (!p) return null;
     first = firstOf(p.name);
@@ -159,7 +171,11 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         // Who decided: the step's actor, recorded from 30 Nov 2026 on; older steps name nobody.
         const decider = by;
         if (how === "withdrawn") push({ at, event: d.quiet ? "closed_quietly" : "withdrawn", actor: d.quiet ? "system" : d.byApplicant ? "applicant" : decider.actor, by: null }, d.quiet || d.byApplicant ? undefined : decider.id);
-        else if (how === "adopted" || how === "declined") push({ at, event: how, actor: decider.actor, by: null }, decider.id);
+        else if (how === "adopted" || how === "declined") {
+          // Accepted before every step (the lead, 30 Nov 2026): which were skipped, named in the story.
+          const skipped = Array.isArray(d.skipped) ? (d.skipped as unknown[]).filter((x): x is SkippableStep => (SKIPPABLE_STEPS as readonly unknown[]).includes(x)) : [];
+          push({ at, event: how, actor: decider.actor, by: null, ...(how === "adopted" && skipped.length ? { skipped } : {}) }, decider.id);
+        }
         break;
       }
       case "cleared":

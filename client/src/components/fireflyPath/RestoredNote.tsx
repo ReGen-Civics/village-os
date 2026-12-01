@@ -13,7 +13,7 @@ export function RestoredNote({ kind }: { kind: "draft" | "carry" }) {
   if (kind === "carry") {
     return (
       <p className="mt-2 text-sm text-foreground" data-carried-over="">
-        {t({ message: "We filled in what you wrote in your earlier application: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh.", context: "founding application carried over" })}
+        {t({ message: "We filled in what you wrote in your earlier proposal: your name, contact, about you, what you bring and your voice note's words. Change anything you like. Answers for this role, your price, references, consent and recordings start fresh.", context: "founding application carried over" })}
       </p>
     );
   }
@@ -30,7 +30,7 @@ export function AnotherRoleDoor({ onChoose }: { onChoose: () => void }) {
   return (
     <div className="grid gap-1" data-another-role="">
       <button type="button" className={`${BTN_SECONDARY} justify-self-start`} onClick={onChoose}>
-        {t({ message: "Apply for another role too", context: "open proposal sent" })}
+        {t({ message: "Make a proposal for another role too", context: "open proposal sent" })}
         <ArrowRight className="size-4" aria-hidden="true" />
       </button>
       <p className="text-sm text-muted-foreground">{t({ message: "Your name, contact and what you wrote about yourself come with you, so you only add what is new for that role.", context: "open proposal sent" })}</p>

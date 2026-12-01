@@ -54,7 +54,7 @@ export function StepMark({ labels, now, reached, onGo }: { labels: readonly stri
   const { t } = useLingui();
   const count = labels.length;
   return (
-    <nav aria-label={t({ message: `The ${count} steps of your application`, context: "founding application steps" })} data-step-mark="">
+    <nav aria-label={t({ message: `The ${count} steps of your proposal`, context: "founding application steps" })} data-step-mark="">
       <ol className="relative grid grid-cols-6 gap-1">
         <span aria-hidden="true" className={`absolute inset-x-[8%] top-[1.375rem] ${GOLD_RULE}`} />
         {labels.map((label, i) => {
@@ -122,7 +122,7 @@ export function RoleChoice({ roles: all, onPick }: { roles: ReadonlyArray<Choice
       </section>
       <section aria-labelledby="choose-later" data-role-choice-later="">
         <h2 id="choose-later" className="mb-2 font-display text-2xl leading-tight text-foreground">{t({ message: "Opening next", context: "founding application choose, later roles heading" })}</h2>
-        <p className="mb-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t({ message: "You are welcome to apply for these now. We are filling the founding team first, so it may be a while before we reply.", context: "founding application choose, later roles note" })}</p>
+        <p className="mb-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t({ message: "You are welcome to make a proposal for these now. We are filling the founding team first, so it may be a while before we reply.", context: "founding application choose, later roles note" })}</p>
         <RoleDoors roles={later} onPick={onPick} />
       </section>
     </div>
@@ -138,7 +138,7 @@ function RoleDoors({ roles, onPick }: { roles: ReadonlyArray<ChoiceRole>; onPick
           <button type="button" onClick={() => onPick(r.id)} className={`${DOOR} w-full py-4 text-left`} data-role={r.id}>
             <span className="grid min-w-0 flex-1 gap-1">
               <span className="text-xs uppercase tracking-widest text-muted-foreground">{r.circle}</span>
-              <span className="break-words font-display text-xl leading-tight">{t({ message: `Apply: ${r.name}`, context: "founding application choose" })}</span>
+              <span className="break-words font-display text-xl leading-tight">{t({ message: `Make a proposal: ${r.name}`, context: "founding application choose" })}</span>
               {r.aim && <span className="break-words text-sm font-normal text-muted-foreground">{r.aim}</span>}
             </span>
             <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
@@ -174,7 +174,7 @@ export function KnowUsStep({ ways, note, ticked, onChange, links }: { ways: read
           ))}
         </fieldset>
       ) : (
-        <p className={HINT}>{t({ message: "We will share how to meet us once you apply.", context: "founding application know us" })}</p>
+        <p className={HINT}>{t({ message: "We will share how to meet us once you make your proposal.", context: "founding application know us" })}</p>
       )}
       {open && note && (
         <p className="border-l-2 border-notice/60 pl-4 text-sm leading-relaxed text-foreground" data-know-note="">
@@ -223,7 +223,7 @@ export function ValueItems({
       {/* The season's goals are offered once, in each item's own choice below (idea 16): no list above it as well. */}
       {goals.length === 0 && (
         <p className={`${QUIET} text-sm text-foreground`} data-no-season-goals="">
-          {t({ message: "The village has not set its goals for this season yet. You can still apply: say in each item what it brings.", context: "founding application value" })}
+          {t({ message: "The village has not set its goals for this season yet. You can still make a proposal: say in each item what it brings.", context: "founding application value" })}
         </p>
       )}
       {assist}
@@ -391,7 +391,7 @@ export function NotOpenYet({ role, onEarly, children }: { role: { id: string; na
       <div className={`${GOLD_RULE} grid gap-3 pt-4`} data-early-offer="">
         <p className="text-sm leading-relaxed text-muted-foreground"><EarlyWords /></p>
         <button type="button" onClick={onEarly} className={`${BTN_NOTICE} justify-self-start`} data-apply-early={role.id}>
-          {t({ message: `Apply early for ${role.name}`, context: "founding application, add a coming-soon role as an early application" })}
+          {t({ message: `Make an early proposal for ${role.name}`, context: "founding application, add a coming-soon role as an early application" })}
         </button>
       </div>
       {children}
@@ -404,7 +404,7 @@ export function OtherRole({ onChoose }: { onChoose: () => void }) {
   const { t } = useLingui();
   return (
     <button type="button" onClick={onChoose} className="min-h-11 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-other-role="">
-      {t({ message: "Apply for a different role", context: "founding application" })}
+      {t({ message: "Make a proposal for a different role", context: "founding application" })}
     </button>
   );
 }
@@ -419,7 +419,7 @@ export function StepTrail({ labels, now, reached, onGo }: { labels: readonly str
   const { t } = useLingui();
   const count = labels.length;
   return (
-    <nav aria-label={t({ message: `The ${count} steps of your application`, context: "founding application steps" })} data-step-trail="">
+    <nav aria-label={t({ message: `The ${count} steps of your proposal`, context: "founding application steps" })} data-step-trail="">
       <ol className="grid">
         {labels.map((label, i) => {
           const here = i === now;

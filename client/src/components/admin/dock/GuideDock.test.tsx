@@ -112,7 +112,7 @@ describe("docked and expanded", () => {
     expect(frame().style.top).toBe("88px");
     expect(screen.getByRole("heading", { name: "Sol" })).toBeTruthy();
     // What she says she reads stays as the helper always said it.
-    expect(screen.getByText(/don't read applications, proposals, interviews, terms or pay/)).toBeTruthy();
+    expect(screen.getByText(/don't read proposals, interviews, terms or pay/)).toBeTruthy();
     expect(screen.getByText(/take no part in choosing people for roles/)).toBeTruthy();
     expect(screen.queryByTestId("guide-say-yes")).toBeNull();
   });
@@ -770,7 +770,7 @@ describe("night first, a face, and a warm first line", () => {
     expect(line.textContent).not.toMatch(/!|\b(tending|lantern|stone|best|top|score|rank|better than)\b/i);
     // What she reads and never reads follows, true to the code as it stands.
     expect(screen.getByTestId("guide-reads").textContent).toBe(
-      "I read settings, help text and the shape of the org chart. I don't read applications, proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
+      "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
     );
     expect(line.nextElementSibling).toBe(screen.getByTestId("guide-reads"));
     signedIn.unmount();
@@ -975,7 +975,7 @@ describe("brief and quiet: the one toggle for the speaking dial", () => {
     expect(toggle().getAttribute("aria-pressed")).toBe("true");
     // Brief and quiet: the same facts, the fewest words. No greeting, and no sentence about herself.
     expect(screen.getByTestId("guide-first-line").textContent).toBe("Ask, or name a change.");
-    expect(screen.getByTestId("guide-reads").textContent).toBe("Reads settings, help text and the org chart's shape. Never applications, proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.");
+    expect(screen.getByTestId("guide-reads").textContent).toBe("Reads settings, help text and the org chart's shape. Never proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.");
     expect(screen.getByTestId("guide-reads").textContent).not.toMatch(/\bI\b/);
     expect(screen.getByTestId("guide-who-answers").textContent).toBe("Sol, on a lent key.");
     expect(within(list()).getByRole("heading", { name: "To approve" })).toBeTruthy();
@@ -1298,7 +1298,7 @@ describe("her rules and her advice", () => {
   it("under the wide rules says she reads money and selection settings, still no application or pay, and may prepare a money setting", async () => {
     dock({ initialStatus: WIDE });
     expect(reads()).toBe(
-      "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read applications, proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
+      "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
     );
     expect(money()).toBe(
       "On money, pay, votes and signatures I can say what I would do and why. I can also prepare a change to a village-wide money setting, and nothing changes until you save it. A person makes every change.",
@@ -1306,7 +1306,7 @@ describe("her rules and her advice", () => {
     // Brief and quiet: the same facts, and no sentence about herself.
     await userEvent.click(toggle());
     expect(reads()).toBe(
-      "Reads settings, money and selection ones included, help text and the org chart's shape. Never applications, proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
+      "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
     );
     expect(money()).toBe("Advises on money, pay, votes and signatures. Prepares village-wide money settings, and nothing changes until you save. A person makes every change.");
     for (const line of [reads(), money()]) expect(line).not.toMatch(/\bI\b/);

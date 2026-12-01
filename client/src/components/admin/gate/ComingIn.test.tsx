@@ -80,10 +80,10 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
     const waiting = container.querySelector('[data-gate-band="waiting"]') as HTMLElement;
     expect(waiting.textContent).toContain("Maya for Seed Librarian");
     expect(waiting.textContent).toContain("Your move");
-    expect((within(waiting).getByRole("link", { name: /Open Maya's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=op-p9");
+    expect((within(waiting).getByRole("link", { name: /Open Maya's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=op-p9");
     // The card says what the row asks, in words, and the members still draw.
     const card = container.querySelector("[data-kit-your-move]") as HTMLElement;
-    expect(card.textContent).toContain("You may adopt it, or decline it.");
+    expect(card.textContent).toContain("You may accept the proposal, or decline it.");
     expect(container.querySelector('[data-gate-members="r-com"]')?.textContent).toContain("Cal Admin");
   });
 
@@ -102,7 +102,7 @@ describe("Coming in, for a reader the desk refuses (a steward who is not an admi
     const { container } = render(<ComingIn token="t" />);
     await waitFor(() => expect(container.querySelector("[data-gate-nothing-yours]")).toBeTruthy());
     expect(container.querySelector("[data-gate-nothing-yours]")?.textContent).toBe("Nothing waits on you right now.");
-    expect(container.textContent).not.toContain("Nobody is applying right now.");
+    expect(container.textContent).not.toContain("Nobody is proposing right now.");
     expect(container.textContent).not.toMatch(/oldest application/);
   });
 
@@ -128,7 +128,7 @@ describe("Coming in, with members' applications", () => {
     const { container } = render(<ComingIn token="t" />);
     await screen.findByText("Operations Steward");
     const members = container.querySelector('[data-gate-members="r-com"]') as HTMLElement;
-    expect(members.textContent).toContain("Members applying");
+    expect(members.textContent).toContain("Members proposing");
     expect(members.textContent).toContain("Cal Admin");
     expect(members.textContent).toContain("Waiting for a role holder");
     // Only an open application is drawn: an adopted one is not, and a member with no seat has its own list.
@@ -136,7 +136,7 @@ describe("Coming in, with members' applications", () => {
     expect(container.querySelector('[data-gate-band="members-none"]')?.textContent).toContain("Eve Vote");
     // A face or initials, and a door that opens the member's application in the Gate.
     expect(within(members).getByText("CA")).toBeTruthy();
-    expect((within(members).getByRole("link", { name: /Open Cal's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
+    expect((within(members).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
   });
 
   it("marks a member's application as the reader's move when waiting-on-me says so, and puts it on the card when it is the oldest of theirs", async () => {
@@ -146,7 +146,7 @@ describe("Coming in, with members' applications", () => {
     const card = container.querySelector("[data-kit-your-move]") as HTMLElement;
     expect(card.textContent).toContain("Cal Admin for Community Steward");
     expect(card.textContent).toContain("Waiting for a role holder");
-    expect((within(card).getByRole("link", { name: /Open Cal's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
+    expect((within(card).getByRole("link", { name: /Open Cal's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=sa-m1");
     expect(container.querySelector("[data-gate-nothing-yours]")).toBeNull();
   });
 
@@ -154,7 +154,7 @@ describe("Coming in, with members' applications", () => {
     answers["/api/governance/role-applications"] = () => json({ error: "no" }, 500);
     const { container } = render(<ComingIn token="t" />);
     await screen.findByText("Operations Steward");
-    expect(container.querySelector("[data-gate-members-failed]")?.textContent).toContain("Applications from members did not load.");
+    expect(container.querySelector("[data-gate-members-failed]")?.textContent).toContain("Proposals from members did not load.");
     expect(container.querySelector("[data-gate-members]")).toBeNull();
   });
 
@@ -192,7 +192,7 @@ describe("Coming in", () => {
     const card = (await waitFor(() => { const c = container.querySelector("[data-kit-your-move]"); if (!c) throw new Error("no card"); return c; })) as HTMLElement;
     expect(card.textContent).toContain("Ben Middle for Community Steward");
     expect(card.textContent).toContain("Add your scorecard.");
-    expect((within(card).getByRole("link", { name: /Open Ben's application/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=p2");
+    expect((within(card).getByRole("link", { name: /Open Ben's proposal/ }) as HTMLAnchorElement).getAttribute("href")).toBe("/admin?place=gate&view=application&id=p2");
     // Who waits on someone else says whose move it is, in the walkthrough's words.
     expect(container.textContent).toContain("Waiting on Community");
   });
@@ -201,7 +201,7 @@ describe("Coming in", () => {
     const open = vi.fn();
     const { container } = render(<ComingIn token="t" onOpenView={open} />);
     await screen.findByText("Operations Steward");
-    const ana = within(container.querySelector('[data-gate-band="r-ops"]') as HTMLElement).getByRole("link", { name: /Open Ana's application/ });
+    const ana = within(container.querySelector('[data-gate-band="r-ops"]') as HTMLElement).getByRole("link", { name: /Open Ana's proposal/ });
     expect(fireEvent.click(ana)).toBe(false); // the press was taken, so the browser does not follow the link
     expect(open).toHaveBeenCalledWith("application", { id: "p1" });
     open.mockClear();
@@ -214,7 +214,7 @@ describe("Coming in", () => {
     const { container } = render(<ComingIn token="t" />);
     await screen.findByText("Operations Steward");
     expect(container.querySelector("[data-kit-your-move]")).toBeNull();
-    expect(container.querySelector("[data-gate-nothing-yours]")?.textContent).toBe("Nothing waits on you right now. The oldest application is Ana's, and it waits on Community.");
+    expect(container.querySelector("[data-gate-nothing-yours]")?.textContent).toBe("Nothing waits on you right now. The oldest proposal is Ana's, and it waits on Community.");
   });
 
   it("draws the page when what waits on this reader cannot be read, with nobody marked as theirs", async () => {
@@ -237,13 +237,13 @@ describe("Coming in", () => {
   it("says the list did not load and offers to read it again, and says nobody is applying when nobody is", async () => {
     answers["/api/admin/open-proposals"] = () => json({ error: "boom" }, 500);
     const failed = render(<ComingIn token="t" />);
-    expect((await failed.findByRole("alert")).textContent).toContain("The list of people applying did not load. Try again.");
+    expect((await failed.findByRole("alert")).textContent).toContain("The list of people proposing did not load. Try again.");
     failed.unmount();
     answers["/api/admin/open-proposals"] = () => json({ proposals: [] });
     answers["/api/governance/role-applications"] = () => json({ applications: [] });
     answers["/api/governance/waiting-on-me"] = () => json({ openProposals: [], applications: [] });
     render(<ComingIn token="t" />);
-    expect(await screen.findByText("Nobody is applying right now.")).toBeTruthy();
+    expect(await screen.findByText("Nobody is proposing right now.")).toBeTruthy();
   });
 
   it("reads with the reader's own token and writes nothing", async () => {
@@ -277,7 +277,7 @@ describe("Coming in, when a read FAILS (QA P4-7, P9-7, P9-10): it says so, and n
     unmount();
     answers["/api/admin/open-proposals"] = () => json({});
     render(<ComingIn token="t" />);
-    expect((await screen.findByRole("alert")).textContent).toContain("The list of people applying did not load.");
+    expect((await screen.findByRole("alert")).textContent).toContain("The list of people proposing did not load.");
   });
 
   it("P9-10: Try again reads the desk again in place, and the page recovers without a reload", async () => {

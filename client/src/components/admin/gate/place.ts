@@ -4,9 +4,11 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
 /**
  * THE GATE'S DECLARATION (Release 2, 28 Nov 2026): read at once by the shell, so no React and no data here.
  *
- * The Gate is the road from a person applying to that person seated, and who holds what. Its own pages are views, never
- * rows of the old rail and never keys in shared/adminTabs.ts. "Coming in" is its first page (design/GATE.md 5.3, step 1):
- * every application by role and by stage, in the order they arrived, with no count of applicants anywhere. "One
+ * The Gate is the road from a person proposing to that person seated: everyone proposing to join or work with the
+ * village. Who holds what is the Hall's (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!"). Its own pages are views, never
+ * rows of the old rail and never keys in shared/adminTabs.ts. ONE BOARD (the lead, 30 Nov 2026: "The board" and "Coming
+ * in" become one place, with the same tools on every card): the board is the Gate's one page, and the old Coming in
+ * address lands on it through shared/gardenHomes.ts. A reader the board's desk refuses sees Coming in's page there. "One
  * application" is the path a person walks one application along (step 2); it is HIDDEN: it has no button in the row and
  * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`.
  *
@@ -15,15 +17,18 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
+import { INBOUND_TABS, INBOUND_TYPES } from "@shared/gateInbound";
 
 export const PLACE: PlaceMeta = {
   views: [
     // The board (Rye, 29 Nov 2026: "a kanban board for all the applicants"): every applicant in the column of their
     // step, with the total and each column's number. The one view that may count applicants (gate/boardModel.ts).
     { key: "board", label: msg({ message: "The board", context: "admin gate, the board of everyone applying" }) },
-    { key: "coming-in", label: msg({ message: "Coming in", context: "admin gate, the first page" }) },
-    { key: "application", label: msg({ message: "One application", context: "admin gate, one application's path" }), hidden: true },
+    { key: "application", label: msg({ message: "One proposal", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
-  subtitle: msg({ message: "People applying for a role, and who holds what", context: "admin gate, the plaque's line" }),
+  // The Hall's "All forms" (the old tab `submissions`) stays the full list; a link to it for a kind the board holds
+  // (`?tab=submissions&type=contact`) opens the board on that kind's tab (the coordinator, 30 Nov 2026, ruling 4 (b)).
+  serves: { submissions: { view: "board", types: INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]) } },
+  subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "admin gate, the plaque's line" }),
 };

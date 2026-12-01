@@ -98,7 +98,7 @@ import { singlePublicAddress } from "../lib/publicAddress";
 import { registerJob } from "../lib/scheduler";
 import { registerApplicationDraftRoutes } from "./applicationDrafts";
 import { clearAboutYouDecidedBefore } from "../repos/seatApplications";
-import { arrivalFor, confirmAndAsk, describeFor, tellTheCircle } from "../lib/openProposalDecide";
+import { arrivalFor, confirmAndAsk, describeFor, startPlanOf, tellTheCircle } from "../lib/openProposalDecide";
 import { addressAccount } from "../lib/applicantAccount";
 import { whenInviteDescribed, whenInvitedArrives } from "../lib/inviteDoor";
 import { alignAtApplication, carryToAccount, type SigningDoor } from "../lib/applicationMembership";
@@ -115,11 +115,12 @@ import { registerProposalCompare } from "./proposalCompare";
 import { registerAgentProposals } from "./agentRoleProposals";
 import { registerApplicationReview } from "./applicationReview";
 import { registerGateCards } from "./gateCards";
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
-import { byStageThenDate, TRACK_WORDS } from "../../shared/applicantOnboarding";
+import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
@@ -1038,11 +1039,26 @@ export function register(app: Express, deps: Deps): void {
     // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
     const hears = hearer.admin || welcomer;
-    const [s, links, waiting, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), offered()]);
+    const [s, links, open, adopted, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), store.listRecentlyAdopted(pool), offered()]);
+    // ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026; `inFirstWeek`): counted from
+    // the start day their letter gave, or the adoption when that cannot be read.
+    const at = now();
+    const starting: typeof adopted = [];
+    for (const p of adopted) {
+      if (!p.decidedAt) continue;
+      const plan = await startPlanOf(decide, p, p.decidedAt, p.decidedAt).catch(() => null);
+      if (inFirstWeek(plan?.startsAt ?? null, p.decidedAt, at)) starting.push(p);
+    }
+    const waiting = [...open, ...starting];
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
+    const roleCircle = new Map(roles.map((r) => [r.id, r.circle]));
+    // The Gate board's Ventures tab (the lead, 30 Nov 2026): a role offered as a future venture is marked on the row.
+    const ventures = new Set(roles.filter((r) => r.futureVenture === true).map((r) => r.id));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
     // Where each one stands and who acts next, by role (shared/applicantOnboarding.ts): the list is grouped by stage, then by the day it arrived. Never ranked.
     const stages = await stagesOf({ getPool }, waiting.map((p) => p.id));
+    // What the board's filters read (the lead, 30 Nov 2026): facts already kept, never a note, a score or a name.
+    const deskFacts = await reviewRepo.deskFactsOf(pool, waiting.map((p) => p.id));
     const ordered = byStageThenDate(waiting.map((p) => ({ p, stage: stages.get(p.id)?.now ?? "received", confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null }))).map((x) => x.p);
     res.json({
       publicLink: s.publicLink,
@@ -1051,19 +1067,29 @@ export function register(app: Express, deps: Deps): void {
       links: links.map((l) => ({ id: l.id, label: l.label, createdAt: l.createdAt, on: !l.revokedAt })),
       proposals: ordered.map((p) => ({
         id: p.id,
+        // In its first week after adoption (`inFirstWeek` above): shown under Start, never counted as waiting for a decision.
+        ...(p.status === "adopted" ? { adopted: true } : {}),
         stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next } : null,
         name: p.name,
         email: p.email,
         seasonId: p.targetSeasonId,
         via: p.linkId ? (linkLabel.get(p.linkId) ?? null) : null,
-        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}) })),
+        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
+        // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
+        language: languageOf(p),
+        hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),
+        referencesGiven: deskFacts.get(p.id)?.referencesGiven ?? false,
+        booked: deskFacts.get(p.id)?.booked ?? false,
         // The way in (the lead, 20 Nov 2026): "Start a conversation" is marked so the list tells it from a full application.
         kind: p.body.kind ?? null,
         why: p.body.why,
         aim: p.body.aim,
         term: p.body.term ?? null,
         createdAt: p.createdAt,
-        confirmedAt: p.confirmedAt,
+confirmedAt: p.confirmedAt,
+        // The three questions (shared/proposalPlace.ts), for the people reviewing only: null is "not asked". Nothing
+        // orders, filters or hides a proposal on them (the lead, 30 Nov 2026).
+        ...placeAnswersOf(p.body.about),
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): flagged, never hidden.
         addressUnconfirmed: p.addressUnconfirmed ? OPEN_WORDS.addressUnconfirmed : null,
         // Their voice (Rye, 14 Nov 2026: "I want to be able to hear the applicants voice"), played here through the admin door below.

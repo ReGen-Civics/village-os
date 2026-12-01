@@ -95,7 +95,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
           {c.yours ? <Trans context="admin gate, a chip that waits on this reader">Your move</Trans> : c.kind === "member" ? c.statusWords : <Trans context="admin gate, a chip that waits on someone else">Waiting on {who}</Trans>}
         </>
       }
-      end={<a className="gate-open" {...door(c)} aria-label={t({ message: `Open ${first}'s application`, context: "admin gate, a chip's door" })}><Trans context="admin gate, a chip's door, short">Open</Trans></a>}
+      end={<a className="gate-open" {...door(c)} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate, a chip's door" })}><Trans context="admin gate, a chip's door, short">Open</Trans></a>}
     />
     );
   };
@@ -104,14 +104,14 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
     <section className="gate-coming" data-gate-view="coming-in" aria-labelledby="gate-coming-title">
       <div>
         <h3 id="gate-coming-title" className="gate-title"><Trans context="admin gate, the first page">Coming in</Trans></h3>
-        <p className="gate-lede"><Trans context="admin gate, the first page's lede">Everyone applying for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs.</Trans></p>
+        <p className="gate-lede"><Trans context="admin gate, the first page's lede">Everyone proposing for a role, by role and by stage, in the order they arrived. No software scores, ranks or counts anyone here; people's scorecards are theirs.</Trans></p>
       </div>
 
       {read.phase === "loading" ? (
         <p className="gate-note" role="status"><Trans context="admin gate, loading">Loading…</Trans></p>
       ) : read.phase === "failed" ? (
         <div className="gate-note" role="alert">
-          <p><Trans context="admin gate, the desk did not load">The list of people applying did not load. Try again.</Trans></p>
+          <p><Trans context="admin gate, the desk did not load">The list of people proposing did not load. Try again.</Trans></p>
           <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
         </div>
       ) : (
@@ -119,7 +119,7 @@ export default function ComingIn({ token, onOpenView }: { token: string; onOpenV
           {read.refused ? <RefusedNote /> : null}
           {!read.membersOk ? (
             <div className="gate-note" role="alert" data-gate-members-failed="">
-              <p><Trans context="admin gate, the members' applications did not load">Applications from members did not load.</Trans></p>
+              <p><Trans context="admin gate, the members' applications did not load">Proposals from members did not load.</Trans></p>
               <button type="button" className="gate-retry" onClick={() => void load()}><Trans context="admin gate, retry">Try again</Trans></button>
             </div>
           ) : null}
@@ -140,9 +140,9 @@ function RefusedNote() {
   return (
     <p className="gate-note" data-gate-desk-refused="">
       {role ? (
-        <Trans context="admin gate, the desk is not this reader's to read, with the welcoming role named">The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' applications.</Trans>
+        <Trans context="admin gate, the desk is not this reader's to read, with the welcoming role named">The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold {role}, the role that welcomes newcomers. You see what waits on you, and the members' proposals.</Trans>
       ) : (
-        <Trans context="admin gate, the desk is not this reader's to read">The whole list of people applying from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' applications.</Trans>
+        <Trans context="admin gate, the desk is not this reader's to read">The whole list of people proposing from outside is for admins, for people who hold the power to work the village's queues, and for people who hold the role that welcomes newcomers. You see what waits on you, and the members' proposals.</Trans>
       )}
     </p>
   );
@@ -166,13 +166,13 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
     return refused && !mineOk ? mineFailed : refused ? (
       <p className="gate-note" data-gate-nothing-yours=""><Trans context="admin gate, nothing waits on a reader who may not see the whole list">Nothing waits on you right now.</Trans></p>
     ) : (
-      <p className="gate-note"><Trans context="admin gate, nobody is applying">Nobody is applying right now.</Trans></p>
+      <p className="gate-note"><Trans context="admin gate, nobody is applying">Nobody is proposing right now.</Trans></p>
     );
   }
   const askLine = mine?.kind === "waiting"
     ? mine.ask === "consent"
       ? t({ message: "Your circle asks you to consent or object.", context: "admin gate, what a proposal waiting on the reader asks: consent" })
-      : t({ message: "You may adopt it, or decline it.", context: "admin gate, what a proposal waiting on the reader asks: adopt" })
+      : t({ message: "You may accept the proposal, or decline it.", context: "admin gate, what a proposal waiting on the reader asks: adopt" })
     : (mine?.next ?? "");
 
   return (
@@ -183,7 +183,7 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
           title={mine.roles.length ? <Trans context="admin gate, the card's title">{name} for {roles}</Trans> : mine.name}
           facts={<>{mine.kind === "member" ? mine.statusWords : mine.kind === "outside" ? stageLabel(mine.stage) : ""}{mine.arrived ? `${mine.kind === "waiting" ? "" : " · "}${t({ message: `Arrived ${when}`, context: "admin gate, a chip's arrival" })}` : ""}</>}
           body={askLine}
-          act={<a className="gate-open" {...door(mine)}><Trans context="admin gate, the card's door">Open {first}'s application</Trans></a>}
+          act={<a className="gate-open" {...door(mine)}><Trans context="admin gate, the card's door">Open {first}'s proposal</Trans></a>}
         />
       ) : !mineOk ? mineFailed : refused ? (
         <p className="gate-note" data-gate-nothing-yours="">
@@ -191,7 +191,7 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
         </p>
       ) : (
         <p className="gate-note" data-gate-nothing-yours="">
-          <Trans context="admin gate, nothing waits on this reader">Nothing waits on you right now. The oldest application is {oldFirst}'s, and it waits on {oldWho}.</Trans>
+          <Trans context="admin gate, nothing waits on this reader">Nothing waits on you right now. The oldest proposal is {oldFirst}'s, and it waits on {oldWho}.</Trans>
         </p>
       )}
 
@@ -213,8 +213,8 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
           ))}
           {band.members.length > 0 ? (
             <div className="gate-stage" data-gate-members={band.roleId}>
-              <h5 className="gate-stage-name"><Trans context="admin gate, a band's members' applications">Members applying</Trans></h5>
-              <KitList label={`${band.role}: ${t({ message: "Members applying", context: "admin gate, a band's members' applications" })}`}>{band.members.map(chipRow)}</KitList>
+              <h5 className="gate-stage-name"><Trans context="admin gate, a band's members' applications">Members proposing</Trans></h5>
+              <KitList label={`${band.role}: ${t({ message: "Members proposing", context: "admin gate, a band's members' applications" })}`}>{band.members.map(chipRow)}</KitList>
             </div>
           ) : null}
         </section>
@@ -222,15 +222,15 @@ function Loaded({ model, refused, mineOk, onRetry, stageLabel, chipRow, door }: 
 
       {model.membersWithoutRole.length > 0 ? (
         <section className="gate-band" data-gate-band="members-none">
-          <h4 className="gate-role"><Trans context="admin gate, members applying with no role named">Members applying, no role named</Trans></h4>
-          <KitList label={t({ message: "Members applying, no role named", context: "admin gate, members applying with no role named" })}>{model.membersWithoutRole.map(chipRow)}</KitList>
+          <h4 className="gate-role"><Trans context="admin gate, members applying with no role named">Members proposing, no role named</Trans></h4>
+          <KitList label={t({ message: "Members proposing, no role named", context: "admin gate, members applying with no role named" })}>{model.membersWithoutRole.map(chipRow)}</KitList>
         </section>
       ) : null}
 
       {model.withoutRole.length > 0 ? (
         <section className="gate-band" data-gate-band="none">
           <h4 className="gate-role"><Trans context="admin gate, applications that name no role">Talking with us, no role named</Trans></h4>
-          <KitList label={t({ message: "Applications that name no role", context: "admin gate, a list's name" })}>{model.withoutRole.map(chipRow)}</KitList>
+          <KitList label={t({ message: "Proposals that name no role", context: "admin gate, a list's name" })}>{model.withoutRole.map(chipRow)}</KitList>
         </section>
       ) : null}
     </>

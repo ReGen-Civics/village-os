@@ -204,7 +204,7 @@ describe("the keep tick (Rye, 30 Nov 2026: \"This should be checked automaticall
   });
 
   it("the retention line is unchanged", () => {
-    expect(VOICE_WORDS.kept).toBe("Only the people who decide your application and the village's admins hear them. We delete them with your application, and at the latest 90 days after we decide.");
+    expect(VOICE_WORDS.kept).toBe("Only the people who decide your proposal and the village's admins hear them. We delete them with your proposal, and at the latest 90 days after we decide.");
   });
 });
 

@@ -33,6 +33,8 @@ import PartnerForm from "@/components/work/PartnerForm";
 import ContributorRoutes, { useReplyPromise, useRouteWords } from "@/components/ContributorRoutes";
 import Sprout from "@/components/motion/Sprout";
 import MicInput from "@/components/form/MicInput";
+import PlaceQuestions from "@/components/openProposal/PlaceQuestions";
+import type { LocationChoice, WouldLive } from "@shared/proposalPlace";
 
 // ── Shared proposal shape ────────────────────────────────────────────────────
 
@@ -51,6 +53,11 @@ interface Proposal {
   reciprocityDetail: string;
   attachment: string;
   attachmentName: string;
+  /** The three questions on every proposal (shared/proposalPlace.ts), and the city and country under the first. */
+  location: LocationChoice | "";
+  experienceYears: number | null;
+  wouldLive: WouldLive | "";
+  place: string;
 }
 
 interface ReciprocityOption { value: string; title: string; desc: string }
@@ -66,6 +73,7 @@ const EMPTY: Proposal = {
   work: "", serves: "", materialsCost: "", timeToImplement: "",
   needsFromUs: "", maintenance: "", reciprocity: [], reciprocityDetail: "",
   attachment: "", attachmentName: "",
+  location: "", experienceYears: null, wouldLive: "", place: "",
 };
 
 type ProposalField = { key: keyof Proposal; label: string; hint: string; required: boolean; rows?: number };
@@ -464,10 +472,16 @@ function ProposalForm({
     // Only a village that offers options can ask for one. With none listed
     // the person describes the exchange in their own words below.
     if (reciprocityOptions.length > 0 && form.reciprocity.length === 0) { setError(t({ message: "Choose at least one form of reciprocity that fits.", context: "work with us: an error" })); return; }
+    // The three questions on every proposal (the lead, 30 Nov 2026), in the words the role form says.
+    if (!form.location) { setError(t({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" })); return; }
+    if (form.experienceYears == null) { setError(t({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" })); return; }
+    if (!form.wouldLive) { setError(t({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" })); return; }
     setError("");
     setSubmitting(true);
+    // Sent in the shape every reviewer's read carries (shared/proposalPlace.ts): location {choice, place}, experienceYears, wouldLive.
+    const { location, place, ...rest } = form;
     // A venture keeps the type the inbox already reads and says what it is beside it (shared/contributorRoutes.ts).
-    const ok = await submitProposal("work-with-us", { ...form, ...(venture ? { kind: VENTURE_KIND } : {}), [FORM_CONSENT_FIELD]: consent }, hp);
+    const ok = await submitProposal("work-with-us", { ...rest, location: { choice: location, place: place.trim() }, ...(venture ? { kind: VENTURE_KIND } : {}), [FORM_CONSENT_FIELD]: consent }, hp);
     setSubmitting(false);
     if (ok) onSubmitted(); else setError(t({ message: "That didn't send. Try again.", context: "work with us: an error" }));
   };
@@ -515,6 +529,14 @@ function ProposalForm({
           <div>
             <label htmlFor="work-background" className="block text-sm font-semibold text-foreground mb-1"><Trans context="WorkWithUs, label">What you do / where you're based</Trans></label>
             <MicInput id="work-background" type="text" value={form.background} onChange={(e) => set("background", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
+          </div>
+        </div>
+        {/* The three questions on every proposal (components/openProposal/PlaceQuestions.tsx), and the city and country. */}
+        <div className="mt-6 grid gap-4" data-work-place="">
+          <PlaceQuestions value={form} onChange={(next) => setForm(next)} idPrefix="work-about" />
+          <div>
+            <label htmlFor="work-place" className="block text-sm font-semibold text-foreground mb-1">{t({ message: "Your city and country (optional)", context: "about you, the place box under where you live" })}</label>
+            <MicInput id="work-place" type="text" autoComplete="address-level2" value={form.place} onChange={(e) => set("place", e.target.value)} className="w-full px-3 py-2 text-sm border border-border bg-background text-foreground rounded-lg outline-none focus:border-ring" />
           </div>
         </div>
       </div>

@@ -492,13 +492,13 @@ export async function steward(w, ctx) {
     await page.getByRole("button", { name: /Save revision 1/i }).click();
     await page.waitForTimeout(1200);
   });
-  await w.look("counter-offer", { next: page.getByRole("button", { name: /Adopt for the village/i }) });
+  await w.look("counter-offer", { next: page.getByRole("button", { name: /Accept the proposal/i }) });
   await w.step("the applicant hears the terms changed", () => waitForMail(ctx.mail, applicant, /terms/i));
   await w.step("adopt", async () => {
     const know = page.getByLabel(/I know, and I want to adopt anyway/i);
     if (await know.count()) await know.check();
     // A second width's walk finds the role's places taken by the first: adopting is then for when one opens, chosen on purpose.
-    const forASeat = page.getByLabel(/Adopt them for when a place opens/i);
+    const forASeat = page.getByLabel(/Accept them for when a place opens/i);
     if (await forASeat.count()) await forASeat.check();
     const adopt = page.getByRole("button", { name: /^Adopt/i }).first();
     await adopt.scrollIntoViewIfNeeded();

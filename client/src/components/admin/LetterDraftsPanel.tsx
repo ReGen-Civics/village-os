@@ -120,7 +120,7 @@ export default function LetterDraftsPanel({ password }: { password: string }) {
             <p className="text-xs text-muted-foreground">
               {l.kind === "first_reply" ? <Trans context="drafted letters">First reply</Trans> : <Trans context="drafted letters">Decision letter</Trans>}
               {" · "}
-              {l.to ? l.to.email : <Trans>No address on this application</Trans>}
+              {l.to ? l.to.email : <Trans>No address on this proposal</Trans>}
             </p>
             {l.suppressed && (
               <p className="text-sm text-foreground">

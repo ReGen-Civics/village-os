@@ -47,6 +47,8 @@
  * in their zone. The first look only records where they stand: nobody gets
  * an email about a rung they reached before anybody was watching.
  */
+import { rolesHeldBy } from "../../repos/companions";
+import { onboardingRoleId } from "../onboardingRole";
 import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../../shared/comms/address";
 import type { PostResult } from "../../../shared/comms/contracts";
@@ -264,12 +266,28 @@ export function registerPathConditions(deps: PathPartsDeps): void {
 // ── The words' values ───────────────────────────────────────────────────────
 
 /** The path's contact person: their first name and reply address, else the path's inbox. */
-async function contactFor(deps: PathPartsDeps, pool: Pool, pathId: string): Promise<{ userId: string | null; firstName: string | null; email: string | null }> {
+async function contactFor(deps: PathPartsDeps, pool: Pool, pathId: string): Promise<{ userId: string | null; firstName: string | null; roleName: string | null; email: string | null }> {
   const settings = await readCommsSettings(pool);
   const userId = settings.pathContacts[pathId] ?? null;
   const holder = userId ? realMember(await deps.members.byId(userId)) : null;
-  if (holder) return { userId: String(holder.id), firstName: firstNameOf(holder.name), email: holder.email ? String(holder.email) : null };
-  return { userId: null, firstName: null, email: pathInbox(deps, pathId) };
+  if (holder) return { userId: String(holder.id), firstName: firstNameOf(holder.name), roleName: await contactRoleName(pool, String(holder.id)), email: holder.email ? String(holder.email) : null };
+  return { userId: null, firstName: null, roleName: null, email: pathInbox(deps, pathId) };
+}
+
+/**
+ * THE ROLE, NEVER THE NAME (the lead, 30 Nov 2026: "Yes should be the role not the name"). What a letter to somebody on a
+ * path calls the person who will write to them: the role that person holds which the village names to welcome people
+ * (`org.onboarding_role`), else the first role they hold, else nothing (the template then says "someone from our team").
+ * Their own name stays with the village: a visitor reads the role.
+ */
+async function contactRoleName(pool: Pool, userId: string): Promise<string | null> {
+  try {
+    const held = await rolesHeldBy(pool, userId);
+    const welcoming = onboardingRoleId();
+    return (held.find((r) => r.roleId === welcoming) ?? held[0])?.name?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -306,7 +324,7 @@ export async function pathValues(deps: PathPartsDeps, pool: Pool, pathId: string
   return {
     "path.name": pathNameOf(pathId),
     ...(next ? { "path.nextStep": next.step, ...(base ? { "path.nextStepLink": `${base}${next.route}` } : {}) } : {}),
-    ...(contact.firstName ? { "path.contactName": contact.firstName } : {}),
+    ...(contact.roleName ? { "path.contactName": contact.roleName } : {}),
     ...(pathInbox(deps, pathId) ? { "path.contactEmail": pathInbox(deps, pathId)! } : {}),
   };
 }

@@ -160,3 +160,25 @@ export function stageNow(f: StageTimingFacts): { stage: TimedStage; since: numbe
   }
   return now;
 }
+
+/**
+ * THE STAGE AN APPLICATION STOOD AT AT ONE INSTANT (4b, the lead's upgrade of 30 Nov 2026: a note says the step it was
+ * written at, "at Our review"). Read from the same stamps as `stageEntries`, so it never disagrees with the timing:
+ * before its confirmation it was Received; after an acceptance, Start; otherwise the latest stage it had entered by
+ * then. A decision that was not an acceptance leaves it at the stage it stopped at. PURE.
+ */
+export function stageAt(f: StageTimingFacts, at: number): TimedStage | "received" | "start" {
+  if (at < f.confirmedAt) return "received";
+  if (f.decidedAt !== null && at >= f.decidedAt && f.adopted === true) return "start";
+  const entries = stageEntries(f);
+  let stage: TimedStage = f.door === "member" ? "references" : "review";
+  let since = f.confirmedAt;
+  for (const s of TIMED_STAGES) {
+    const e = entries[s];
+    if (e !== null && e >= since && e <= at) {
+      stage = s;
+      since = e;
+    }
+  }
+  return stage;
+}

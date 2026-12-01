@@ -3,8 +3,8 @@
  * SAVE AND FINISH LATER (the lead, 24 Nov 2026; components/fireflyPath/applySaveLater.ts, shared/applicationDrafts.ts).
  *
  * The button on every step saves the whole application, files included, and shows "Saved" with the time and
- * the private link with a copy button; the link opens the application again with every answer, file and the
- * step they stopped on, under "Your application is saved. Pick up where you left off."
+ * the private link with a copy button; the link opens the proposal again with every answer, file and the
+ * step they stopped on, under "Your proposal is saved. Pick up where you left off."
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -65,7 +65,7 @@ describe("save and finish later", () => {
     window.history.pushState({}, "", "/propose-a-role?role=r-gate");
     serve();
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
     // On the first step already, and on the next (loaded after the first view).
     expect(await screen.findByRole("button", { name: "Save and finish later" })).toBeTruthy();
     pressNext();
@@ -103,7 +103,7 @@ describe("save and finish later", () => {
     expect(calls.filter((c) => c.url === "/api/open-proposals/parts")).toHaveLength(1);
   });
 
-  it("the resume link opens the application again: every answer, the file, and the step they stopped on", async () => {
+  it("the resume link opens the proposal again: every answer, the file, and the step they stopped on", async () => {
     const draft = {
       ...toDraft({ step: 1, reached: 2, knowUs: [], why: "Kept on the server.", name: "Rowan Field", email: "rowan@example.test", about: { based: "San José", languages: "", story: "" }, selfKnowledge: "", links: [], aim: "", items: [], marks: {}, terms: { answers: {}, commitmentPct: null }, rampUp: false, practical: { timeZone: "UTC", windows: [], earliestStart: "" }, pieceSuggestions: [] }, new Date()),
       server: { references: [{ name: "Sol Rivers", how: "Neighbour", contact: "sol@example.test" }], consent: true, agreed: { nda: true }, early: false },
@@ -111,11 +111,11 @@ describe("save and finish later", () => {
     window.history.pushState({}, "", `/propose-a-role#resume=${TOKEN}`);
     serve({ roleId: "r-gate", link: null, step: 1, savedAt: new Date().toISOString(), draft, files: [{ id: "df-0123456789abcdef", name: "cv.pdf", size: PDF.length }] });
     render(<ProposeARole />);
-    expect(await screen.findByText("Your application is saved. Pick up where you left off.")).toBeTruthy();
+    expect(await screen.findByText("Your proposal is saved. Pick up where you left off.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: OPEN_WORDS.heading("Gate Keeper") })).toBeTruthy();
     expect(stoneNow()).toBe("about");
     expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("Kept on the server.");
-    expect((screen.getByLabelText(/Where you are based/) as HTMLInputElement).value).toBe("San José");
+    expect((screen.getByLabelText(/Your city and country/) as HTMLInputElement).value).toBe("San José");
     expect((screen.getByLabelText("Reference 1: name") as HTMLInputElement).value).toBe("Sol Rivers");
     expect(document.querySelector("[data-file-row]")?.textContent).toContain("cv.pdf");
     // The token went in a POST body, never in an address the server sees.
@@ -128,7 +128,7 @@ describe("save and finish later", () => {
     window.history.pushState({}, "", `/propose-a-role?role=r-gate#resume=${TOKEN}`);
     serve();
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Apply: / });
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
     expect(screen.getByRole("alert").textContent).toMatch(/no longer kept/);
     expect(document.querySelector("[data-draft-resumed]")).toBeNull();
   });

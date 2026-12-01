@@ -40,7 +40,7 @@ const PATH = [
 const WAITING = {
   step: "review",
   stepWords: "Our review",
-  actsNext: "We read your application.",
+  actsNext: "We read your proposal.",
   by: null,
   roles: ["Lead Finance Steward"],
   path: PATH,

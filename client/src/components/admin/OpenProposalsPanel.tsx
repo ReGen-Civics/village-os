@@ -45,6 +45,8 @@ interface DeskProposal {
   addressUnconfirmed?: string | null;
   /** Their voice, kept with their tick (shared/voiceNotes.ts): the main recordings and the clips beside answers, played here. */
   voice?: ServedVoice | null;
+  /** Accepted and in its first week: shown under Start, and never counted as waiting (the transcribe run reads open ones only). */
+  adopted?: boolean;
 }
 
 interface Desk {
@@ -58,9 +60,9 @@ interface Desk {
   transcribeOn?: boolean;
 }
 
-/** Recordings and clips on the desk with no AI transcript yet. */
+/** Recordings and clips on the desk with no AI transcript yet, on proposals still waiting for a decision (the run's own list). */
 export function waitingCount(proposals: readonly DeskProposal[]): number {
-  return proposals.reduce((n, p) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r) => !p.voice?.written?.[r.id]).length, 0);
+  return proposals.filter((p) => !p.adopted).reduce((n, p) => n + [...(p.voice?.notes ?? []), ...(p.voice?.clips ?? [])].filter((r) => !p.voice?.written?.[r.id]).length, 0);
 }
 
 const BUTTON = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep/40";
@@ -266,19 +268,19 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
         </section>
 
         <section className="grid gap-3">
-          <h3 className="text-sm font-semibold text-gray-900"><Trans context="OpenProposalsPanel, h3">Confirmed role applications</Trans></h3>
+          <h3 className="text-sm font-semibold text-gray-900"><Trans context="OpenProposalsPanel, h3">Confirmed role proposals</Trans></h3>
           {desk.transcribeOn && waiting > 0 && (
             <div className="flex flex-wrap items-center gap-2" data-transcribe-waiting="">
               <button type="button" className={BUTTON} disabled={running} onClick={() => void transcribeAll()} data-transcribe-waiting-button="">
                 {t({ message: "Transcribe all waiting", context: "admin open proposals" })}
               </button>
               <span className="text-sm text-muted-foreground">
-                {t({ message: `${waiting} recordings have no words yet. Each is written down by an AI service and kept with its application, marked as an AI transcript.`, context: "admin open proposals" })}
+                {t({ message: `${waiting} recordings have no words yet. Each is written down by an AI service and kept with its proposal, marked as an AI transcript.`, context: "admin open proposals" })}
               </span>
             </div>
           )}
           {desk.proposals.length === 0 ? (
-            <p className="text-sm text-gray-500"><Trans context="OpenProposalsPanel, p">None yet. A role application shows here once its sender confirms their email, or at once, marked, when our confirmation email to them fails.</Trans></p>
+            <p className="text-sm text-gray-500"><Trans context="OpenProposalsPanel, p">None yet. A role proposal shows here once its sender confirms their email, or at once, marked, when our confirmation email to them fails.</Trans></p>
           ) : (
             <>
             {/* Every application by stage, so nothing stalls unseen. Ordered by stage, then by the day it arrived: nothing is ranked. */}
@@ -328,7 +330,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
                   {p.roles.map((r) => (
                     <li key={r.roleId} className="break-words text-gray-800">
                       <span className="font-medium">{r.name ?? "A role no longer offered"}</span>
-                      {r.early && <span className="ml-2 text-xs font-semibold text-notice" data-early-role="">{t({ message: "Early application", context: "admin open proposals" })}</span>}
+                      {r.early && <span className="ml-2 text-xs font-semibold text-notice" data-early-role="">{t({ message: "Early proposal", context: "admin open proposals" })}</span>}
                       {r.note && <span className="text-gray-600">: {r.note}</span>}
                     </li>
                   ))}
@@ -352,7 +354,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
                     <p className="font-semibold text-foreground">{t({ message: "Their voice", context: "admin open proposals" })}</p>
                     {/* The promise the deciders' page makes, here too: who hears it, how long it is kept, and that typing counts the same (steelman QA, 15 Nov 2026). */}
                     <p className="text-sm text-muted-foreground" data-admin-voice-note="">
-                      {t({ message: "Only the people who decide this application and the village's admins hear it. It is deleted with the application, and at the latest 90 days after the decision.", context: "admin open proposals" })}{" "}
+                      {t({ message: "Only the people who decide this proposal and the village's admins hear it. It is deleted with the proposal, and at the latest 90 days after the decision.", context: "admin open proposals" })}{" "}
                       {t({ message: "Recording is optional, and many people type. Weigh typed answers the same as a recording.", context: "their voice, for deciders" })}
                     </p>
                     {p.voice.notes.map((n, i) => (
