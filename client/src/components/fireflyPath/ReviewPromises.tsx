@@ -6,17 +6,21 @@
  * ./aiAdminLine.ts), said here once before Send with the role's own number of conversations. Above them, when the form
  * passes it, the letters tick (the lead, 1 Dec 2026, components/openProposal/LettersTick.tsx): unticked, never required.
  */
+import { lazy, Suspense } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { OPEN_ANONYMISE_DAYS, OPEN_CONFIRM_HOURS } from "@shared/openProposals";
 import { aiAdminLine } from "./aiAdminLine";
-import LettersTick from "@/components/openProposal/LettersTick";
+
+// Loaded lazily: "Start a conversation" draws the same tick from its own chunk, and a static import here would make the
+// page's chunk export it to that one, which leaves the page with no chunk of its own to measure (guard-route-first-views).
+const LettersTick = lazy(() => import("@/components/openProposal/LettersTick"));
 
 /** `talks`: how many conversations the role names (0 when none). `letters`: the letters tick, when the form carries one. */
 export function ReviewPromises({ talks = 0, letters }: { talks?: number; letters?: { words: string | null; checked: boolean; onChange: (next: boolean) => void } }) {
   const { t, i18n } = useLingui();
   return (
     <div className="grid gap-2 text-sm text-muted-foreground" data-review-promises="">
-      {letters && <div className="mb-2 text-base"><LettersTick id="propose-letters" words={letters.words} checked={letters.checked} onChange={letters.onChange} /></div>}
+      {letters && <div className="mb-2 text-base"><Suspense fallback={null}><LettersTick id="propose-letters" words={letters.words} checked={letters.checked} onChange={letters.onChange} /></Suspense></div>}
       <ul className="grid list-disc gap-1 pl-5">
         <li>{t({ message: "We write to this address with every reply.", context: "founding application review, in short" })}</li>
         <li>{t({ message: `If you don't confirm within ${OPEN_CONFIRM_HOURS} hours, we delete what you sent.`, context: "founding application review, in short" })}</li>
