@@ -53,13 +53,13 @@
  * create these power groups, you can do these as long as you have direct
  * permission from me and record that I gave you permission to do so."): THE
  * POWER-GROUP DOOR, for the full-access seat's agent only
- * (shared/agentPowerDoor.ts). Giving a group its powers and adding or removing
- * a holder, each with the holder's Yes in the app naming group, power and
+ * (shared/agentPowerDoor.ts). Making a group (born empty), giving a group its
+ * powers, and adding or removing a holder, each with the holder's Yes in the app naming group, power and
  * person, approvedBy and approvalNote quoting the permission, kept in the
  * audit and the organisational memory. Never the veto, the break-glass, the
  * admin panel, secrets, money or pay, erasure, the agent accounts or their
  * tokens; never a group carrying one; never an agent account as holder.
- * Creating and renaming a group have no admin route yet and are not opened.
+ * Renaming a group has no admin route yet and is not opened.
  * The other power writes keep what the 20 November ruling gave the seat.
  */
 

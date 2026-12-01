@@ -28,6 +28,7 @@ const out = (r: any) => r.result.structuredContent;
 
 const PERMISSION = { approvedBy: "The lead", approvalNote: "Yes, you have my permission: give Garden Keepers the power to tell the village's story." };
 const GIVE = { summary: "Give Garden Keepers the power to tell the village's story.", method: "PUT", path: "/api/admin/roles/g-garden/capabilities", body: { capabilities: ["event.manage", "story.tell"], ...PERMISSION } };
+const MAKE = { summary: "Make a new power group, Garden Keepers, for the shared gardens.", method: "POST", path: "/api/admin/roles", body: { name: "Garden Keepers", purpose: "Tend the shared gardens and their tools.", ...PERMISSION } };
 const SEAT = { summary: "Make Ana Lopez a holder of Garden Keepers.", method: "POST", path: "/api/admin/roles/g-garden/holders", body: { userId: "u-ana", action: "add", ...PERMISSION } };
 
 const GARDEN: PowerDoorFacts["group"] = { found: true, id: "g-garden", name: "Garden Keepers", capabilities: ["event.manage"], grantsAdmin: false, isExample: false };
@@ -89,7 +90,7 @@ async function both(h: ReturnType<typeof holder>, args: Record<string, unknown>)
 }
 
 describe("the door's writes wait for the holder's Yes in the app", () => {
-  for (const [name, args] of [["give a group a power", GIVE], ["add a holder", SEAT], ["take a holder out", { ...SEAT, body: { ...SEAT.body, action: "remove" } }]] as const) {
+  for (const [name, args] of [["make a group", MAKE], ["give a group a power", GIVE], ["add a holder", SEAT], ["take a holder out", { ...SEAT, body: { ...SEAT.body, action: "remove" } }]] as const) {
     it(`${name}: nothing is written while the Yes waits, after a No, or on a server that cannot ask`, async () => {
       for (const pressed of ["waiting", "no", "unwired"] as const) {
         const h = holder({ pressed });
@@ -133,6 +134,32 @@ describe("the door's writes wait for the holder's Yes in the app", () => {
     expect(r.detail.code).toBe("full_access_refused");
     expect(h.yes.rows).toEqual([]);
     expect(h.calls).toEqual([]);
+  });
+});
+
+describe("making a group", () => {
+  it("writes once the holder pressed Yes, born empty, named on the card, with the permission in the audit and the memory", async () => {
+    const h = holder({ pressed: "waiting" });
+    const first = out(await h.call(MAKE));
+    expect(first.power).toMatchObject({ group: "Garden Keepers", adds: [] });
+    expect(first.power.sentence).toContain("with no powers and nobody in it");
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toEqual({ power: first.power });
+    h.yes.press(h.yes.rows[0]!.id, true);
+    const second = out(await h.call({ ...MAKE, confirmToken: first.confirmToken }));
+    expect(second.written).toBe(true);
+    expect(h.order).toEqual(["audit", "dispatch POST /api/admin/roles", "memory"]);
+    expect(h.calls[0]!.body).toEqual({ name: "Garden Keepers", purpose: "Tend the shared gardens and their tools." });
+    expect(h.memory[0]).toMatchObject({ target: "Garden Keepers", changed: ["group"], approvedBy: "The lead", approvalNote: PERMISSION.approvalNote });
+  });
+
+  it("refuses a new group carrying powers, holders or the admin panel, or named for a never-list power, with the Yes", async () => {
+    for (const body of [{ name: "Garden Keepers", purpose: "Tend the shared gardens.", holders: ["u-ana"] }, { name: "Garden Keepers", purpose: "Tend the shared gardens.", grantsAdmin: true }, { name: "Veto Keepers", purpose: "Hold the steward's veto." }]) {
+      const h = holder({ pressed: "yes" });
+      const r = out(await h.call({ ...MAKE, body: { ...body, ...PERMISSION } }));
+      expect(r.detail?.code, JSON.stringify(body)).toMatch(/power_door_refused|full_access_refused/);
+      expect(h.yes.rows).toEqual([]);
+      expect(h.calls).toEqual([]);
+    }
   });
 });
 
@@ -203,7 +230,7 @@ describe("a group that changed between the two calls", () => {
 
 describe("any other agent", () => {
   it("is refused as before, and nothing is asked", async () => {
-    for (const args of [GIVE, SEAT]) {
+    for (const args of [MAKE, GIVE, SEAT]) {
       const h = holder({ full: false });
       const r = out(await h.call(args));
       expect(["always_a_person", "not_allowed"]).toContain(r.detail?.code);

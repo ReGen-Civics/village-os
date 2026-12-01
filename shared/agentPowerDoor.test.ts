@@ -44,6 +44,11 @@ const NEVER = [
 ];
 
 describe("the door's routes", () => {
+  it("opens making a group, born empty", () => {
+    expect(powerDoorWrite("POST", "/api/admin/roles")).toMatchObject({ kind: "group_create", groupId: "" });
+    for (const [m, p] of [["PUT", "/api/admin/roles"], ["DELETE", "/api/admin/roles"], ["POST", "/api/admin/role"]]) expect(powerDoorWrite(m!, p!), `${m} ${p}`).toBeNull();
+  });
+
   it("opens exactly the power write and the holder write, with the group's id", () => {
     expect(powerDoorWrite("PUT", "/api/admin/roles/g-1/capabilities")).toMatchObject({ kind: "group_power", groupId: "g-1" });
     expect(powerDoorWrite("post", "/api/admin/roles/g-1/holders")).toMatchObject({ kind: "group_holder", groupId: "g-1" });
@@ -106,6 +111,31 @@ describe("the group", () => {
   });
 });
 
+describe("a new group", () => {
+  const ask = { name: "Garden Keepers", purpose: "Tend the shared gardens and their tools." };
+
+  it("takes exactly a name and a purpose, and needs no facts", () => {
+    expect(powerDoorProblem("group_create", ask, null, HOLDER)).toBeNull();
+    for (const body of [{ ...ask, capabilities: ["event.manage"] }, { ...ask, grantsAdmin: true }, { ...ask, holders: ["u-ana"] }, { name: "Garden Keepers" }, { name: 3, purpose: "x" }, [], null]) {
+      expect(powerDoorProblem("group_create", body, null, HOLDER), JSON.stringify(body)).toBe(POWER_DOOR_WORDS.createShape);
+    }
+  });
+
+  it("refuses a group whose own words name a never-list power", () => {
+    for (const words of [{ name: "Veto Keepers", purpose: "Hold the steward's veto." }, { name: "Admins", purpose: "Open the admin panel." }, { name: "Treasury", purpose: "Keep the treasury in order." }, { name: "Garden", purpose: "Handle the secrets for the garden." }, { name: "Erasers", purpose: "Erase members who leave." }]) {
+      expect(powerDoorProblem("group_create", words, null, HOLDER), words.name).toBe(POWER_DOOR_WORDS.createWords);
+    }
+  });
+
+  it("says in plain words that it is born empty, with its purpose", () => {
+    expect(powerDoorDetail("group_create", ask, null)).toMatchObject({
+      group: "Garden Keepers",
+      adds: [],
+      sentence: "Makes a new power group, Garden Keepers, with no powers and nobody in it. What it is for: Tend the shared gardens and their tools.",
+    });
+  });
+});
+
 describe("the holder", () => {
   it("never makes an agent account a holder, nor takes one out, the agent's own included", () => {
     for (const action of ["add", "remove"]) {
@@ -151,7 +181,7 @@ describe("what the person reads before pressing Yes", () => {
 describe("the floor says what the door opens and never does", () => {
   it("lists it under stillAPersons", () => {
     expect(FULL_ACCESS_KEPT).toContain(POWER_DOOR_KEPT);
-    for (const w of ["your Yes in the app", "permission quoted", "giving a group its powers", "adding or removing a holder", "steward's veto", "break-glass", "admin panel", "secrets power", "money or pay power", "erasure", "agent accounts", "never makes an agent account a holder", "Creating and renaming a group are not open yet"]) {
+    for (const w of ["your Yes in the app", "permission quoted", "making a group", "giving a group its powers", "adding or removing a holder", "born with no powers and nobody in it", "steward's veto", "break-glass", "admin panel", "secrets power", "money or pay power", "erasure", "agent accounts", "never makes an agent account a holder", "Renaming a group is not open yet"]) {
       expect(POWER_DOOR_KEPT, w).toContain(w);
     }
   });

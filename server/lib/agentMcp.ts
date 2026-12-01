@@ -820,7 +820,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Call an admin path",
     description:
-      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may give a power group its powers or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
+      "Calls one admin path the village has opened to agents, as the holder, with the holder's own admin checks. GET answers at once. A write answers first with what it would do and a confirmToken; call again with the same arguments and the token to make it. Some writes a person makes in the app, and the answer says so. Every write also carries summary, the first argument: one plain sentence a non-technical person can read in the permission box, naming the people and roles by name, with no ids and no jargon, such as: Remove the duplicate record of Ana on the Gardener role. She keeps the role. A client that connected before summary existed, whose tool list has no summary argument, puts the same sentence in body.summary; it is taken out before the route sees the body, and summary wins when both are there. The sentence is shown to the person with the platform's own line on what the call does, and kept in the audit. A role card, org draft, wording or seating write carries approvedBy and approvalNote in its body: who approved it and their approval in this chat, quoted; it is kept in the village's audit and its organisational memory. Erasure, money, secrets, the veto, the break-glass and the agent accounts are never reachable here. With full access, the holder's agent may make a power group (name and purpose only, born with no powers and nobody in it), give a power group its powers, or add or remove a group's holder, each with the holder's Yes in the app and their permission quoted in approvedBy and approvalNote, and never a never-list power (the veto, the break-glass, the admin panel, secrets, money, erasure, the agent accounts), never a group that carries one, and never an agent account as holder. With full access, an email send states who it goes to, and how many, in the first call's answer under recipients, and a refusal from the floor lists what stays a person's under stillAPersons. Always open to read: GET /api/sessions (each circle's coming meeting, its rhythms by key under comingUp.rows[].rhythms, and the waiting agenda items under library.items) and GET /api/sessions/circles/{circleId}/summary. To put items on a meeting's agenda, use propose_changes with kind session_agenda.",
     inputSchema: {
       type: "object",
       properties: {
@@ -913,21 +913,27 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       if (door) {
         const ask = withoutApproval(body) as Record<string, unknown> | undefined;
         const userId = door.kind === "group_holder" && typeof ask?.userId === "string" ? ask.userId.trim() : null;
+        // A new group has nothing to read yet: it is born empty, and its name and purpose already ride in the echo.
+        const creating = door.kind === "group_create";
         let facts: PowerDoorFacts | null = null;
-        try {
-          facts = ctx.fullAccess?.powerFacts ? await ctx.fullAccess.powerFacts(door.groupId, userId) : null;
-        } catch (err) {
-          console.warn("[agent-mcp] a power group could not be read", (err as Error)?.message);
-          facts = null;
+        if (!creating) {
+          try {
+            facts = ctx.fullAccess?.powerFacts ? await ctx.fullAccess.powerFacts(door.groupId, userId) : null;
+          } catch (err) {
+            console.warn("[agent-mcp] a power group could not be read", (err as Error)?.message);
+            facts = null;
+          }
         }
         const problem = powerDoorProblem(door.kind, ask, facts, ctx.holderId ?? null);
-        if (problem || !facts) {
+        if (problem || (!creating && !facts)) {
           await record("refused");
           return { ok: false, error: problem ?? POWER_DOOR_WORDS.noFacts, detail: { code: "power_door_refused", stillAPersons: FULL_ACCESS_KEPT } };
         }
         powerDetail = powerDoorDetail(door.kind, ask, facts);
-        echo = { ...echo, powerDoor: powerDoorEcho(facts) };
-        hash = echoHash(echo);
+        if (facts) {
+          echo = { ...echo, powerDoor: powerDoorEcho(facts) };
+          hash = echoHash(echo);
+        }
       }
       // AN EMAIL SEND names its recipients before the yes (the lead, 24 Nov 2026): read fresh by the server at both
       // calls, shown in the preview, and carried in the echo the confirmToken covers, so an audience that moved
@@ -1088,8 +1094,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             .remember({
               writeKey: echoHash({ token: String(args.confirmToken) }).slice(0, 24),
               what: powerDetail.sentence,
-              target: door.groupId,
-              changed: [door.kind === "group_power" ? "capabilities" : "holders"],
+              target: door.kind === "group_create" ? powerDetail.group : door.groupId,
+              changed: [door.kind === "group_create" ? "group" : door.kind === "group_power" ? "capabilities" : "holders"],
               approvedBy: approval.approvedBy,
               approvalNote: approval.approvalNote,
               summary,

@@ -5,12 +5,14 @@
  *   "Also I want you to have the power to help me create these power groups, you can do these as long as you have
  *   direct permission from me and record that I gave you permission to do so."
  *
- * WHAT IT COVERS: the two power-group writes the admin routes give a person today, reached through `admin_request` by
- * the full-access seat's agent only:
+ * WHAT IT COVERS: the power-group writes the admin routes give a person, reached through `admin_request` by the
+ * full-access seat's agent only:
+ *   make a group, born empty        POST /api/admin/roles   { name, purpose }   (the power-groups lane's route,
+ *                                   server/routes/powerGroupCreate.ts, landing in the same train)
  *   give a group its powers         PUT  /api/admin/roles/:id/capabilities
  *   add or remove a group's holder  POST /api/admin/roles/:id/holders   (action add or remove)
- * Creating and renaming a group have no admin route yet, so the door has nothing to reach for them; it opens no route
- * of its own and adds nothing the admin routes do not already allow a person.
+ * Renaming a group has no admin route yet, so the door has nothing to reach for it. The door opens no route of its own
+ * and adds nothing the admin routes do not already allow a person.
  *
  * WHAT EVERY ONE NEEDS: the holder's Yes, pressed in the app on exactly this write (shared/agentWriteConfirm.ts, as
  * for every full-access write), naming the group, each power and the person in plain words (`powerDoorDetail`);
@@ -27,10 +29,11 @@
 import { isFloorCapability } from "./agentAdmin";
 import { CAPABILITY_LABELS, type Capability } from "./capabilities";
 
-export type PowerDoorKind = "group_power" | "group_holder";
+export type PowerDoorKind = "group_create" | "group_power" | "group_holder";
 
 /** The power-group writes the door opens, by route. */
 export const POWER_DOOR_ROUTES: ReadonlyArray<{ method: "PUT" | "POST"; path: string; kind: PowerDoorKind; label: string }> = [
+  { method: "POST", path: "/api/admin/roles", kind: "group_create", label: "Make a power group, with no powers and nobody in it" },
   { method: "PUT", path: "/api/admin/roles/:id/capabilities", kind: "group_power", label: "Give a power group its powers" },
   { method: "POST", path: "/api/admin/roles/:id/holders", kind: "group_holder", label: "Add or remove a holder of a power group" },
 ];
@@ -82,6 +85,8 @@ export interface PowerDoorFacts {
 export const POWER_DOOR_WORDS = {
   noGroup: "There is no power group by that id, so nothing was written.",
   example: "That power group is a standing example, so nothing was written.",
+  createShape: "Send name and purpose only: a new group is born with no powers and nobody in it, and gets its powers and holders as their own steps.",
+  createWords: "A new group's name or purpose names the veto, the break-glass, the admin panel, secrets, money, erasure or the agent accounts. A person makes that group in the app.",
   never: (labels: string) => `The agent never gives or takes away ${labels}, whatever the permission. A person does it in the app.`,
   carries: (group: string) => `${group} carries a power the agent never touches (the veto, the break-glass, the admin panel, secrets, money, erasure or the agent accounts), so a person changes it in the app.`,
   agentHolder: "An agent account is never made the holder of a power group, the agent's own included. A person does it in the app.",
@@ -105,8 +110,29 @@ const holderAsk = (body: unknown): { userId: string; action: "add" | "remove" | 
   return { userId: typeof b.userId === "string" ? b.userId.trim() : "", action };
 };
 
+/** Exactly the two fields a new group takes. */
+const CREATE_FIELDS = ["name", "purpose"];
+
+/** A new group's own words reading as a never-list power: the name or purpose of a group that would guard the village. */
+const NEVER_GROUP_WORDS = /veto|break-?glass|admin|secret|treasur|ledger|payout|payment|\bpay\b|money|mint|eras|anonymi|agent account|token/i;
+
+/** The new group a create write asks for, or null when its body is not exactly a name and a purpose. Pure. */
+export function createAsk(body: unknown): { name: string; purpose: string } | null {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  if (!b || Object.keys(b).some((k) => !CREATE_FIELDS.includes(k))) return null;
+  if (typeof b.name !== "string" || typeof b.purpose !== "string") return null;
+  return { name: b.name.replace(/\s+/g, " ").trim().slice(0, 120), purpose: b.purpose.trim().slice(0, 2000) };
+}
+
 /** Why the door refuses this write, or null when it may go on to the person's Yes. Pure. */
 export function powerDoorProblem(kind: PowerDoorKind, body: unknown, facts: PowerDoorFacts | null, holderId: string | null): string | null {
+  // A new group needs no facts: it is born empty, and the route itself refuses the steward's name and a duplicate.
+  if (kind === "group_create") {
+    const ask = createAsk(body);
+    if (!ask) return POWER_DOOR_WORDS.createShape;
+    if (NEVER_GROUP_WORDS.test(`${ask.name} ${ask.purpose}`)) return POWER_DOOR_WORDS.createWords;
+    return null;
+  }
   if (!facts) return POWER_DOOR_WORDS.noFacts;
   const g = facts.group;
   if (!g.found) return POWER_DOOR_WORDS.noGroup;
@@ -138,7 +164,12 @@ export interface PowerDoorDetail {
 }
 
 /** The detail the person reads before pressing Yes. Call only after `powerDoorProblem` answered null. Pure. */
-export function powerDoorDetail(kind: PowerDoorKind, body: unknown, facts: PowerDoorFacts): PowerDoorDetail {
+export function powerDoorDetail(kind: PowerDoorKind, body: unknown, facts: PowerDoorFacts | null): PowerDoorDetail {
+  if (kind === "group_create") {
+    const ask = createAsk(body) ?? { name: "", purpose: "" };
+    return { group: ask.name, adds: [], removes: [], person: null, action: null, sentence: `Makes a new power group, ${ask.name}, with no powers and nobody in it. What it is for: ${ask.purpose}` };
+  }
+  if (!facts) return { group: "", adds: [], removes: [], person: null, action: null, sentence: "" };
   const group = facts.group.name || facts.group.id;
   if (kind === "group_power") {
     const caps = requestedCaps(body) ?? [];
@@ -166,4 +197,4 @@ export function powerDoorEcho(facts: PowerDoorFacts): Record<string, unknown> {
 
 /** The floor's line for the agent, in plain words: what this door opens, and what it never does. */
 export const POWER_DOOR_KEPT =
-  "Power groups: the agent helps build them only with your Yes in the app on each change and your permission quoted in the chat, and only by giving a group its powers or adding or removing a holder. It never gives or takes away the steward's veto, the break-glass, the admin panel, a secrets power, a money or pay power, erasure, or a power over the agent accounts or their tokens; never touches a group that carries one; and never makes an agent account a holder, its own included. Creating and renaming a group are not open yet.";
+  "Power groups: the agent helps build them only with your Yes in the app on each change and your permission quoted in the chat, and only by making a group, giving a group its powers or adding or removing a holder. It never gives or takes away the steward's veto, the break-glass, the admin panel, a secrets power, a money or pay power, erasure, or a power over the agent accounts or their tokens; never touches a group that carries one; and never makes an agent account a holder, its own included. It may make a new group too, born with no powers and nobody in it. Renaming a group is not open yet.";
