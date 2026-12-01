@@ -4,7 +4,10 @@
  * for each case, the same in every voice box: the voice card, the answer clips and the mic on every text box. Each
  * says what to do, and that the recording goes on: none of them stops it.
  */
-import type { I18n } from "@lingui/core";
+// A value import of the runtime, not only its type: the build compiles a file's messages only where its code imports
+// the runtime (client/src/i18n/precompileEnglish.ts), and a message left uncompiled shows "{device}" raw in production
+// (found by the browser walk, 1 Dec 2026).
+import { i18n as appI18n, type I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { MicSilence } from "./dictation";
 
@@ -21,8 +24,11 @@ const LOST = msg({
   context: "voice recording, the microphone gives no sound",
 });
 
+/** The three fixed sentences, for the test that holds them compiled (micSilenceWords.test.ts). */
+export const MIC_SILENCE_FIXED = { MUTED, NOTHING_YET, LOST };
+
 /** The sentence for a silence, naming the device the browser chose where it gives its name. */
-export function micSilenceLine(silence: { why: MicSilence; device: string | null }, i18n: I18n): string {
+export function micSilenceLine(silence: { why: MicSilence; device: string | null }, i18n: I18n = appI18n): string {
   if (silence.why === "muted") return i18n._(MUTED);
   if (silence.why === "lost") return i18n._(LOST);
   const device = silence.device;

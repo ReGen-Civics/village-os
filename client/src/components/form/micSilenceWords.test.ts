@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { setupI18n } from "@lingui/core";
-import { micSilenceLine } from "./micSilenceWords";
+import { MIC_SILENCE_FIXED, micSilenceLine } from "./micSilenceWords";
 
 const i18n = setupI18n({ locale: "en", messages: { en: {} } });
 
@@ -25,5 +25,13 @@ describe("micSilenceLine", () => {
       expect(line).toContain("The recording goes on.");
       expect(line).not.toContain("We hear no sound from your microphone");
     }
+  });
+});
+
+describe("compiled at build time", () => {
+  it("the build compiles this file's messages (it imports the runtime), so a placeholder never shows raw", () => {
+    // client/src/i18n/precompileEnglish.ts compiles only a file whose code imports the runtime; uncompiled, the
+    // production page showed “{device}” raw (the browser walk, 1 Dec 2026). The same transform runs here.
+    for (const d of Object.values(MIC_SILENCE_FIXED)) expect(Array.isArray(d.message)).toBe(true);
   });
 });
