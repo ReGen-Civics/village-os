@@ -98,8 +98,8 @@ const COMMUNITY: Record<string, Record<string, Answer>> = {
   // A member who takes part in the village.
   neighbour: {
     "/api/governance/ballots": { status: 200, body: [
-      { id: "b1", subjectType: "power_return", title: "Give the dial power back", status: "running", myWeight: 1, myVote: null, tally: { yes: 4 }, closesAt: "2026-11-30T12:00:00.000Z" },
-      { id: "b2", subjectType: "role_application", title: "Seat Ana Applicant", status: "running", myWeight: 1, myVote: null },
+      { id: "b1", subjectType: "power_return", title: "Give the dial power back", status: "open", myWeight: 1, myVote: null, tally: { yes: 4 }, closesAt: "2026-11-30T12:00:00.000Z" },
+      { id: "b2", subjectType: "role_application", title: "Seat Ana Applicant", status: "open", myWeight: 1, myVote: null },
     ] },
     "/api/change-requests": { status: 200, body: { open: [{ id: "c1", title: "Shorter quiet hours", state: "voting", author: "Cy Author" }], mine: [{ id: "c2", title: "My own request", state: "in_review", author: "Me" }] } },
     "/api/powers/hands": { status: 200, body: { hands: [{ id: "h1", powerLabel: "Turn the dials", userId: "ben", userName: "Ben Raiser", note: "Ben's note", status: "open", youMayPut: true }] } },

@@ -66,12 +66,17 @@ function item(id: string, kind: CommunityKind, title: string, state: string | nu
   return { id, kind, title, state, closesAt, href };
 }
 
-/** `GET /api/governance/ballots`: running votes this member may cast and has not. Never a vote on a role application. */
+/**
+ * `GET /api/governance/ballots`: votes still open that this member may cast and has not. Never a vote on a role
+ * application. A ballot that is still open is `status: "open"` (server/lib/ballots.ts BallotRow): this read once asked
+ * for "running", a word no ballot ever carries, so the Governance page's "waiting for your voice" listed no vote at all.
+ * The item still says "running", the page's own word for a vote in progress ("Voting now").
+ */
 export function communityVotes(body: unknown): CommunityItem[] {
   return list(body).flatMap((x) => {
     const v = obj(x);
     const id = safeId(v?.id);
-    if (!v || !id || v.status !== "running" || v.myWeight === null || v.myWeight === undefined || v.myVote) return [];
+    if (!v || !id || v.status !== "open" || v.myWeight === null || v.myWeight === undefined || v.myVote) return [];
     if (v.subjectType === "role_application" || v.subjectType === "seat_application") return [];
     return [item(id, "vote", line(v.title, "A vote"), "running", day(v.closesAt), `/decisions/${id}`)];
   });
