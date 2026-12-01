@@ -2,8 +2,19 @@
  * THE CLOSED CARD'S FRONT (the lead, 23 Nov 2026): what a reader sees of a role before "Read the card".
  *
  *   - the role's kind, said by its status pill: "Open paid role" for a paid track, "Open role" otherwise (`pillKind`).
- *   - its pay mix, never an amount, drawn as a thin split bar with a one-line legend ("60% cash · 40% Amora tokens",
- *     PaySplitMini.tsx), each share above zero only. A volunteer role says "Volunteer role" in its place.
+ *   - its pay mix, drawn as a thin split bar with a one-line legend ("60% cash · 40% Amora tokens", PaySplitMini.tsx),
+ *     each share above zero only. A volunteer role says "Volunteer role" in its place.
+ *   - ITS PAY, AT THE TOP (the lead, 1 Dec 2026, changing the 23 Nov rule that the front named no amount: "we can add the
+ *     pay to the top of the card (and do a max in USD based on the token/cash split)"; layout A, chosen the same day):
+ *     "Up to $6,000 a month" under the pill, from the card's own ceiling (`sections.payCeiling`), and the legend then
+ *     names each part's amount in place of its percent ("$3,600 cash · $2,400 in Amora tokens"; `frontPay`).
+ *       - Only for a reader who already receives the ceiling: the card's own "who sees the pay" setting decides, on the
+ *         server (shared/roleCardSections.ts `sectionsForReader`). With no ceiling, or none for this reader, the front
+ *         shows the percents as before and never a guessed or default amount.
+ *       - In the card's own currency and period (a month, a moon or a year): nothing is converted or invented.
+ *       - The parts add up to the ceiling exactly: each is rounded and the token part takes what rounding leaves.
+ *       - The token part is the value the village counts its tokens at ("in Amora tokens"), never something to sell.
+ *       - A 0% share is said as before ("0% Village Credits, not in use yet"), with no amount.
  *   - the last day to apply, when the card names one (`sections.applyBy`): a seal and a ribbon (`applyByParts`).
  *   - an upcoming role is a paid role unless its track says otherwise: every upcoming role will be paid.
  *
@@ -16,7 +27,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { PAID_TRACKS, readTrack } from "@shared/roleTracks";
 import { partsOfShape } from "@shared/rewardShare";
 import type { ShareNames } from "@shared/contributionToken";
-import type { PayShare } from "@shared/roleCardSections";
+import type { CeilingPeriod, PayCeiling, PayShare } from "@shared/roleCardSections";
 import { shareLabelFor } from "@/components/ContributionWord";
 
 export type FrontKind = "paid" | "volunteer";
@@ -70,6 +81,78 @@ export function payMixParts(i18n: I18n, shape: readonly PayShare[], names: Share
     }
   }
   return said;
+}
+
+/** A sum of money in the card's own currency, whole units: "$6,000". */
+export function moneyWords(i18n: I18n, amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(i18n.locale || "en", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amount);
+  } catch {
+    return `${amount.toLocaleString(i18n.locale || "en")} ${currency}`;
+  }
+}
+
+/**
+ * Each part's share of the ceiling, in whole units, in the parts' own order: a part at 0% gets 0. Each is rounded, and
+ * the token part (else the last part above zero) takes what rounding leaves, so the parts always add up to the
+ * ceiling. Pure.
+ */
+export function ceilingAmounts(amount: number, parts: readonly Pick<MixPart, "part" | "pct">[]): number[] {
+  const total = parts.reduce((n, p) => n + Math.max(0, p.pct), 0);
+  if (!(amount > 0) || total <= 0) return parts.map(() => 0);
+  const out = parts.map((p) => (p.pct > 0 ? Math.round((amount * p.pct) / total) : 0));
+  let rest = parts.findIndex((p) => p.part === "equity" && p.pct > 0);
+  if (rest < 0) for (let i = parts.length - 1; i >= 0; i--) if (parts[i].pct > 0) { rest = i; break; }
+  if (rest >= 0) out[rest] = amount - out.reduce((n, a, i) => (i === rest ? n : n + a), 0);
+  return out;
+}
+
+/** The front's pay line and each part's amount in words, or null when there is no ceiling to read. */
+export interface FrontPay {
+  /** "Up to $6,000 a month". */
+  headline: string;
+  /** Each part of the mix (as `payMixParts` with credits), its amount in words, or null for a part at 0%. */
+  amounts: Array<string | null>;
+}
+
+const PERIOD_HEADLINE: Record<CeilingPeriod, (i18n: I18n, money: string) => string> = {
+  month: (i18n, money) => i18n._(msg({ message: `Up to ${money} a month`, context: "role card front: the most the role pays, at the top of the card" })),
+  moon: (i18n, money) => i18n._(msg({ message: `Up to ${money} a moon`, context: "role card front: the most the role pays, at the top of the card" })),
+  year: (i18n, money) => i18n._(msg({ message: `Up to ${money} a year`, context: "role card front: the most the role pays, at the top of the card" })),
+};
+
+/** One part's amount in words: "$3,600 cash", "$2,400 in Amora tokens". */
+function partAmountWords(i18n: I18n, p: MixPart, money: string, shape: readonly PayShare[], names: ShareNames, i: number): string {
+  if (p.part === "cash") return i18n._(msg({ message: `${money} cash`, context: "role card front: the cash part of the pay, as an amount" }));
+  if (p.part === "equity") {
+    const token = names.equityShort;
+    return i18n._(msg({ message: `${money} in ${token}`, context: "role card front: the token part of the pay, as the value the village counts it at" }));
+  }
+  if (p.part === "credits") {
+    const usage = names.credits;
+    return i18n._(msg({ message: `${money} in ${usage}`, context: "role card front: the token part of the pay, as the value the village counts it at" }));
+  }
+  const label = shareLabelFor(shape.filter((s) => s.pct > 0)[i]?.label ?? "", names);
+  return i18n._(msg({ message: `${money} in ${label}`, context: "role card front: a part of the pay as the card names it, as an amount" }));
+}
+
+/**
+ * The front's pay (the lead, 1 Dec 2026): the headline and each part's amount, from the card's own ceiling and shares.
+ * Null with no ceiling: the front then shows the percents, and never a guessed amount.
+ */
+export function frontPay(i18n: I18n, ceiling: PayCeiling | null | undefined, shape: readonly PayShare[], names: ShareNames): FrontPay | null {
+  if (!ceiling || !(ceiling.amount > 0)) return null;
+  const headline = PERIOD_HEADLINE[ceiling.per]?.(i18n, moneyWords(i18n, ceiling.amount, ceiling.currency));
+  if (!headline) return null;
+  const parts = payMixParts(i18n, shape, names, { withCredits: true });
+  const sums = ceilingAmounts(ceiling.amount, parts);
+  let named = 0;
+  const amounts = parts.map((p, i) => {
+    if (p.pct <= 0) return null;
+    const words = partAmountWords(i18n, p, moneyWords(i18n, sums[i], ceiling.currency), shape, names, p.part === "named" ? named++ : 0);
+    return words;
+  });
+  return { headline, amounts };
 }
 
 /** The mix with no shape to read: "Compensation in cash and tokens". */

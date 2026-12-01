@@ -1,0 +1,36 @@
+# Spanish for the pay at the top of the role card (the lead, 1 Dec 2026). Folded into es.po by main.
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the most the role pays, at the top of the card"
+msgid "Up to {money} a month"
+msgstr "Hasta {money} al mes"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the most the role pays, at the top of the card"
+msgid "Up to {money} a moon"
+msgstr "Hasta {money} por luna"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the most the role pays, at the top of the card"
+msgid "Up to {money} a year"
+msgstr "Hasta {money} al año"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the cash part of the pay, as an amount"
+msgid "{money} cash"
+msgstr "{money} en efectivo"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the token part of the pay, as the value the village counts it at"
+msgid "{money} in {token}"
+msgstr "{money} en {token}"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: the token part of the pay, as the value the village counts it at"
+msgid "{money} in {usage}"
+msgstr "{money} en {usage}"
+
+# needs-native-review: the pay at the top of the role card, 1 Dec 2026
+msgctxt "role card front: a part of the pay as the card names it, as an amount"
+msgid "{money} in {label}"
+msgstr "{money} en {label}"
