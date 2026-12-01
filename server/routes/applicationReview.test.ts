@@ -556,7 +556,13 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
         const letter = state.sent.slice(sentBefore).find((m) => m.idempotencyKey === `open-proposal:${id}:stage:references`);
         expect(letter?.text).toContain(`Data Role: ${IB_LINK}`);
         expect(letter?.text).not.toContain(IB.email);
-        expect(letter?.text).not.toContain("Ivo");
+        // The letter's words, never its links: a status link carries a random signed token, and once in a while a token
+        // spells the name by chance ("...nIHIvortKCr..." failed a pull request on 1 Dec 2026). A word boundary would not
+        // do, since a token can hold the name between two non-letters, so the links come out before the check.
+        const words = (text: string) => text.replace(/https?:\/\/\S+/g, "");
+        expect(words(letter?.text ?? "")).not.toContain("Ivo");
+        // CONTROL: the same check still catches the name the moment it is in the letter's words.
+        expect(words(`${letter?.text ?? ""}\nTalk soon, Ivo`)).toContain("Ivo");
         expect((await status()).bookNow).toEqual({ role: "Data Role", label: "Data Role", url: prefilled(IB_LINK), links: [{ who: null, url: prefilled(IB_LINK) }], booked: null, zone: expect.any(String) });
         // 3. Neither a person's link nor the role's: nothing to follow, and the page says we write with times.
         await saveLink(IB.id, "");
