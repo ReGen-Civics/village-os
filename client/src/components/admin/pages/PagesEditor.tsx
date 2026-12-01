@@ -98,6 +98,10 @@ function FieldBox({
         </span>
       </div>
       {input}
+      {field.picture && /^(\/(?!\/)|https?:\/\/)/i.test(value.trim()) && (
+        // The picture the address names, at the share card's shape, so a wrong address shows as a broken box here and not in somebody's chat.
+        <img src={value.trim()} alt="" loading="lazy" className="mt-1.5 w-48 aspect-[1200/630] object-cover rounded-lg border border-border bg-muted/30" />
+      )}
       <div className="flex items-start justify-between gap-2 mt-0.5">
         {field.help ? <p className="text-[11px] text-muted-foreground">{field.help}</p> : <span />}
         {onReset && !isDefault && (

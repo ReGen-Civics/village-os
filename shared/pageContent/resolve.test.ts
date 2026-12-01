@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOME_PAGE } from "./home";
 import { MASTER_PLAN_PAGE } from "./masterPlan";
+import { SITE_PAGE } from "./site";
 import { pageContentProblem, PAGE_SPECS } from "./index";
 import {
   adoptedDocument,
@@ -121,6 +122,22 @@ describe("validating a saved page", () => {
     }
     for (const fine of ["", "/uploads/master-plan.pdf", "https://example.org/plan.pdf", "/visit"]) expect(pdf(fine), fine).toEqual([]);
     expect(pdf("javascript:alert(1)")[0]).toMatch(/must start with/);
+  });
+
+  it("takes an uploaded picture for a share picture, where an ordinary link refuses it, and still refuses a document", () => {
+    // The Whole site share picture's help asks for "any picture you uploaded", and until 1 Dec 2026 the
+    // vault refusal turned every one of them away. A picture field takes a picture upload; nothing else changes.
+    const site = (image: string) => pageDocumentProblems(SITE_PAGE, { share: { image } });
+    const own = (image: string) => pageDocumentProblems(SITE_PAGE, { share: { pages: [{ path: "/roles", image, description: "" }] } });
+    for (const check of [site, own]) {
+      for (const fine of ["", "/api/uploads/hero-1a2b.webp", "/api/uploads/card.JPG", "https://willow.example/api/uploads/x.png", "https://cdn.example/valley.webp"]) {
+        expect(check(fine), fine).toEqual([]);
+      }
+      for (const doc of ["/api/uploads/cap-table.pdf", "/api/./uploads/cap-table.pdf", "/api/uploads/x.webp.pdf"]) expect(check(doc)[0], doc).toMatch(/not a document/);
+      for (const odd of ["#top", "mailto:a@b.example", "//evil.example/x.webp", "javascript:alert(1)"]) expect(check(odd)[0], odd).toMatch(/must start with \/ or https/);
+    }
+    // An ordinary link keeps the vault refusal for a picture too: the exception is the field's, not the file's.
+    expect(pageDocumentProblems(MASTER_PLAN_PAGE, { valuation: { pdfUrl: "/api/uploads/hero.webp" } })[0]).toMatch(/investor vault/);
   });
 
   it("refuses hiding a section that cannot be hidden", () => {

@@ -50,6 +50,8 @@ const ADDED_SINCE: Readonly<Record<string, { sections: readonly string[]; fields
   "page-journey-resident": { sections: ["entry"], fields: [] },
   // The investor remake (24 Nov 2026): the reasons, the "not an offer" line and the risks.
   "page-journey-investor": { sections: ["case", "notice", "risks"], fields: [] },
+  // A page's own share card (1 Dec 2026). Its default is no rows, so every page keeps the Whole site card until the village writes one.
+  "page-site": { sections: [], fields: ["share.pages"] },
 };
 
 /** The adopted document without the parts added after the adoption. */
