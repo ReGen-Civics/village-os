@@ -115,6 +115,7 @@ import { registerProposalCompare } from "./proposalCompare";
 import { registerAgentProposals } from "./agentRoleProposals";
 import { registerApplicationReview } from "./applicationReview";
 import { registerGateCards } from "./gateCards";
+import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
@@ -1051,6 +1052,8 @@ export function register(app: Express, deps: Deps): void {
     const waiting = [...open, ...starting];
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const roleCircle = new Map(roles.map((r) => [r.id, r.circle]));
+    // The Gate board's Ventures tab (the lead, 30 Nov 2026): a role offered as a future venture is marked on the row.
+    const ventures = new Set(roles.filter((r) => r.futureVenture === true).map((r) => r.id));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
     // Where each one stands and who acts next, by role (shared/applicantOnboarding.ts): the list is grouped by stage, then by the day it arrived. Never ranked.
     const stages = await stagesOf({ getPool }, waiting.map((p) => p.id));
@@ -1071,7 +1074,7 @@ export function register(app: Express, deps: Deps): void {
         email: p.email,
         seasonId: p.targetSeasonId,
         via: p.linkId ? (linkLabel.get(p.linkId) ?? null) : null,
-        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}) })),
+        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
         // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
         language: languageOf(p),
         hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),
@@ -1083,7 +1086,10 @@ export function register(app: Express, deps: Deps): void {
         aim: p.body.aim,
         term: p.body.term ?? null,
         createdAt: p.createdAt,
-        confirmedAt: p.confirmedAt,
+confirmedAt: p.confirmedAt,
+        // The three questions (shared/proposalPlace.ts), for the people reviewing only: null is "not asked". Nothing
+        // orders, filters or hides a proposal on them (the lead, 30 Nov 2026).
+        ...placeAnswersOf(p.body.about),
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): flagged, never hidden.
         addressUnconfirmed: p.addressUnconfirmed ? OPEN_WORDS.addressUnconfirmed : null,
         // Their voice (Rye, 14 Nov 2026: "I want to be able to hear the applicants voice"), played here through the admin door below.

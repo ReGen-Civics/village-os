@@ -266,22 +266,22 @@ export function useDockWords(quiet: boolean): DockWords {
 
     reads: say(
       t({
-        message: "I read settings, help text and the shape of the org chart. I don't read applications, proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
+        message: "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
         context: "guide dock, what she reads and never reads",
       }),
       t({
-        message: "Reads settings, help text and the org chart's shape. Never applications, proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.",
+        message: "Reads settings, help text and the org chart's shape. Never proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.",
         context: "guide dock, what she reads and never reads, brief",
       }),
     ),
 
     readsWide: say(
       t({
-        message: "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read applications, proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
+        message: "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
         context: "guide dock, what she reads and never reads under the wide rules",
       }),
       t({
-        message: "Reads settings, money and selection ones included, help text and the org chart's shape. Never applications, proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
+        message: "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
         context: "guide dock, what she reads and never reads under the wide rules, brief",
       }),
     ),

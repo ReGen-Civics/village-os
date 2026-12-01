@@ -18,6 +18,7 @@ import type { FieldSpec } from "./wizardConfig";
 import { StoryAssist } from "./SeraDraftFields";
 import { AboutYouFacts, ReferencesBlock, aboutYouOf, aboutYouProblem } from "@/components/openProposal/AboutYou";
 import { loadOrg } from "./pickSources";
+import { PLACE_WORDS } from "@shared/proposalPlace";
 import { pickedSeats } from "./SeatPicksField";
 import { useWizardWords } from "@/components/governance/wizardWords";
 
@@ -30,7 +31,20 @@ export function alwaysCheckedIn(roles: ReadonlyArray<Record<string, any>> | null
 let known: Array<Record<string, any>> | null = null;
 
 /** The step's verdict. */
-export const aboutYouStepProblem = (v: unknown, a: Record<string, unknown>): string | null => aboutYouProblem(v, alwaysCheckedIn(known, pickedSeats(a.seatIds ?? a.seatId)));
+export const aboutYouStepProblem = (v: unknown, a: Record<string, unknown>): string | null =>
+  placeProblem(aboutYouOf(v)) ?? aboutYouProblem(v, alwaysCheckedIn(known, pickedSeats(a.seatIds ?? a.seatId)));
+
+/**
+ * The three questions on every proposal (shared/proposalPlace.ts), asked of a member's seat proposal too: the first one
+ * still unanswered, in the words the role proposal form says. A plain string, as the step's other checks are; the
+ * wizard draws it through the catalog.
+ */
+export function placeProblem(v: { location: string; experienceYears: number | null; wouldLive: string }): string | null {
+  if (!v.location) return PLACE_WORDS.en.refusal.location;
+  if (v.experienceYears == null) return PLACE_WORDS.en.refusal.experienceYears;
+  if (!v.wouldLive) return PLACE_WORDS.en.refusal.wouldLive;
+  return null;
+}
 
 export function useAlwaysChecked(ids: readonly string[]): boolean {
   const [org, setOrg] = useState<Array<Record<string, any>> | null>(null);
@@ -87,7 +101,13 @@ export default function AboutYouField({
       <ReferencesBlock value={v} onChange={onChange} alwaysChecked={always} fieldClass={FIELD} idPrefix="door-about" invalid={!!problem} />
       {problem && (
         <p role="alert" className="text-sm font-medium text-destructive">
-          {problem}
+          {problem === PLACE_WORDS.en.refusal.location
+            ? t({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" })
+            : problem === PLACE_WORDS.en.refusal.experienceYears
+              ? t({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" })
+              : problem === PLACE_WORDS.en.refusal.wouldLive
+                ? t({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" })
+                : problem}
         </p>
       )}
     </div>

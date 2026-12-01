@@ -481,7 +481,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             {p.offer && !p.agent && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
 
             <section aria-labelledby="op-words">
-              <p className={EYEBROW}>{t({ message: "Why they apply", context: "open proposal: the kicker above why and what they would do" })}</p>
+              <p className={EYEBROW}>{t({ message: "Why they propose", context: "open proposal: the kicker above why and what they would do" })}</p>
               <h2 id="op-words" className={`mt-1 ${H2}`}>
                 {DW.wordsHeading}
               </h2>
@@ -622,7 +622,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                         className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
                       <p id="op-note-help" className="mt-1 text-sm text-muted-foreground">
-                        {t`Optional. Plain text. They read it on their status page and in our email. It is part of their own application, and nobody else sees it.`}
+                        {t`Optional. Plain text. They read it on their status page and in our email. It is part of their own proposal, and nobody else sees it.`}
                       </p>
                     </div>
                     {p.you.mayAdopt && p.offer && !p.agent && <div className="mt-3"><OpenTalksWarning settings={p.offer.openTalks} confirmed={knowsOpenTalks} onConfirm={setKnowsOpenTalks} /></div>}

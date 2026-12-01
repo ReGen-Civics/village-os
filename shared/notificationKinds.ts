@@ -315,6 +315,19 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "decisions",
     celebrate: false,
   },
+  // A circle asked to consent between meetings (shared/circleConsent.ts):
+  // emailed at once, because silence counts only when the email was accepted.
+  consent_ask: {
+    group: "decisions",
+    celebrate: false,
+    waits: true,
+  },
+  // What happened on a consent proposal: an objection or a call for its
+  // proposer, the outcome for everyone asked. Rides the governance preference.
+  consent_update: {
+    group: "decisions",
+    celebrate: false,
+  },
   // A role proposal from somebody with no account yet (open proposals part
   // B), once its address confirmed it. Bell only, like the member pair above.
   open_role_proposal_consent_ask: {

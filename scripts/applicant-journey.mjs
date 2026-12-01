@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { fillStep, gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend, pressNext, tapMissed } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -100,30 +100,7 @@ async function whatIsDrawn(page) {
     .catch((e) => ({ entrance: false, h1: "", lang: "", text: `(could not read the page: ${String(e?.message ?? e).slice(0, 120)})` }));
 }
 
-/**
- * Why a tap did not land, read the way a person would meet it: the control's box, what the browser hits at its middle
- * (a banner or bar over it is the defect), where focus is, and the last lines of Playwright's own wait log.
- */
-export async function tapMissed(control, e) {
-  const where = await control
-    .evaluate((b) => {
-      const r = b.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      const name = (el) => (el ? `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${el.getAttribute("class") ? ` class="${String(el.getAttribute("class")).slice(0, 80)}"` : ""}>` : "nothing");
-      return `its box ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in a ${innerWidth}x${innerHeight} window; at its middle: ${top === b || b.contains(top) ? "the control itself" : name(top)}; focus on ${name(document.activeElement)}`;
-    }, undefined, { timeout: 3000 })
-    .catch(() => "the control could not be read");
-  // Playwright colours its call log, so each line starts with an escape code before its dash.
-  // eslint-disable-next-line no-control-regex
-  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, "").split("\n").filter((l) => /^\s+(-|\d+ ×)/.test(l));
-  // The retries' own bookkeeping says nothing about why; what is left names the blocker (an element that intercepts the
-  // pointer, one that is not visible, enabled or stable, or a locator that never resolved).
-  const noise = /^(-\s*)?(\d+ × )?(waiting \d+ms|retrying \w+ action|done scrolling|scrolling into view if needed|element is visible, enabled and stable|waiting for element to be visible, enabled and stable|attempting \w+ action)$/;
-  const log = [...new Set(lines.map((l) => l.trim()).filter((l) => !noise.test(l)))].slice(-4).join(" / ");
-  return `${where}${log ? `. Playwright: ${log}` : ""}`;
-}
-
-export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log = console.log, only = null }) {
+export async function applicantJourney({ pw, baseUrl, mail, token, roleId, adminToken = null, log = console.log, only = null }) {
   const results = [];
   const record = (profile, check, status, detail) => {
     results.push({ profile, check, status, detail });
@@ -160,7 +137,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
     try {
       await journeyFor(p, n);
     } catch (e) {
-      record(p.label, "journey", "failed", `crashed: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ").slice(0, 400)}`);
+      record(p.label, "journey", "failed", `crashed: ${String(e?.message ?? e).split("\n").slice(0, 2).join(" | ").slice(0, 1500)}`);
     } finally {
       await browser.close().catch(() => {});
     }
@@ -184,8 +161,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           return;
         }
         // The draft of an earlier walk in this context would fill the step: this page is fresh.
-        await page.locator("[data-stone-next]").first().click();
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
+        await pressNext(page);
         const gaps = await gapsShown(page);
         const focus = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || "");
         if ((await stepNow(page)) === "about" && gaps.length) record(p.label, "validation", "passed", `Continue on an empty About you stayed and listed: ${gaps.slice(0, 4).join(" / ")}; the cursor is on ${focus}`);
@@ -236,7 +213,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         },
       });
       if (walked.ended !== "sent") {
-        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; the walk: ${(walked.trace ?? []).slice(-12).join(" > ")}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
+        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; ${walked.why ?? ""}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
         return;
       }
       if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
@@ -264,6 +241,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           return;
         }
         const statusHref = await cp.locator("[data-status-link]").first().getAttribute("href").catch(() => null);
+        // The three questions reach the reviewers' desk read (the Gate's card reads it), as the walker answered them.
+        if (adminToken) {
+          const desk = await fetch(`${baseUrl}/api/admin/open-proposals`, { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json()).catch(() => null);
+          const row = (desk?.proposals ?? []).find((x) => x && x.name === who.name);
+          const ok = !!row && row.location?.choice === "nearby" && typeof row.experienceYears === "number" && row.wouldLive === "yes";
+          record(p.label, "desk shows the three answers", ok ? "passed" : "failed", row ? `location ${JSON.stringify(row.location)}, years ${row.experienceYears}, would live ${row.wouldLive}` : "the proposal is not on the desk");
+        }
         record(p.label, "confirm", "passed", `"${drawn.h1}"; a status link ${statusHref ? "is" : "is NOT"} on the screen`);
         // The same link opened again, as a person does from their mail a day later to find where things stand.
         {
@@ -419,7 +403,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         const page = await ctx.newPage();
         await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
         await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
         await fillStep(page, who);
         const button = page.locator("[data-save-later-button]:visible").first();
         if (!(await button.count())) {
@@ -484,11 +468,28 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         if (!(await t.inputValue().catch(() => "x"))) await t.fill("Test answer from the applicant journey suite. Never a real offer.").catch(() => {});
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
+      // The three questions on every proposal: the first choice of each, and the years slider moved by its own input
+      // event. Never a forced press or a page-level key: on the iPhone WebKit profile both land somewhere else (the
+      // walker's tick() in scripts/lib/applyWalker.mjs says why).
+      for (const q of ["location", "wouldLive"]) {
+        const r = form.locator(`[data-place-question="${q}"] input[type=radio]`).first();
+        const plain = await r.check({ timeout: 3000 }).then(() => true, () => false);
+        if (!plain && !(await r.isChecked().catch(() => false))) await r.evaluate((el) => el.click()).catch(() => {});
+      }
+      const years = form.locator('[data-place-question="experienceYears"] input[type=range]').first();
+      if (await years.count()) {
+        await years
+          .evaluate((el) => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, "1");
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          })
+          .catch(() => {});
+      }
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
       const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
-      // A tap that cannot land is a defect for a person too, so its reason is kept: what sat over the choice's middle,
-      // and Playwright's own log of what it waited on (#2142 went red here with the reason thrown away).
+      // A tap that cannot land is a defect for a person too, so its reason is kept (#2142 went red here with it thrown away).
       const missed = await choice.click({ timeout: 15000 }).then(() => "", (e) => tapMissed(choice, e));
       // Since #2073 each choice says whether it is pressed; before it, a screen reader heard nothing.
       const pressed = await choice.getAttribute("aria-pressed").catch(() => null);

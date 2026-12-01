@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { tapMissed } from "./applicant-journey.mjs";
+import { tapMissed } from "./lib/applyWalker.mjs";
 import { DEFAULT_ROUTES, applyBoxProblems, cardScrollWords, checkGardenDoors, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs, waitForCardScroll } from "./browser-smoke.mjs";
 
 const SMOKE = path.resolve(import.meta.dirname, "browser-smoke.mjs");
@@ -239,7 +239,7 @@ if (havePlaywright) {
   const tap = await b.newPage({ viewport: { width: 390, height: 664 } });
   await tap.setContent(`<!doctype html><body><button id="choice" type="button" style="position:fixed;top:300px;left:40px;width:200px;height:60px">Choice</button><div id="bar" class="foot-bar" style="position:fixed;top:280px;left:0;width:390px;height:120px;background:#000"></div></body>`);
   const why = await tap.locator("#choice").click({ timeout: 1500 }).then(() => "", (e) => tapMissed(tap.locator("#choice"), e));
-  expect("a covered tap names what sits over the choice's middle", /at its middle: <div#bar class="foot-bar">/.test(why) && /Playwright: .*intercepts pointer events/.test(why), why);
+  expect("a covered tap names what sits over the choice's middle", /on top of its middle: div#bar.foot-bar/.test(why) && /Playwright: .*intercepts pointer events/.test(why), why);
   await tap.evaluate(() => document.getElementById("bar")?.remove());
   const landed = await tap.locator("#choice").click({ timeout: 1500 }).then(() => "", (e) => tapMissed(tap.locator("#choice"), e));
   expect("CONTROL: the same choice uncovered takes the tap", landed === "", landed);

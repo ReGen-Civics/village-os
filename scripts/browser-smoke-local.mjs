@@ -237,7 +237,7 @@ async function run() {
     // smoke, so the smoke's village is unchanged.
     must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
     const started = Date.now();
-    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId, only });
+    const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId, adminToken: seeded.founderToken, only });
     const failed = results.filter((r) => r.status === "failed");
     console.log(`browser-smoke-local: the applicant's journey took ${((Date.now() - started) / 1000).toFixed(0)}s: ${results.filter((r) => r.status === "passed").length} passed, ${failed.length} failed, ${results.filter((r) => r.status === "known").length} known.`);
     return failed.length ? 1 : code;

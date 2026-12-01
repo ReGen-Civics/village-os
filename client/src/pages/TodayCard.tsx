@@ -30,7 +30,7 @@
  * Phone first: the card, then the words, one column. From `md` the card stands on the left and the words read
  * beside it. Reduced motion lands the card face up with the petals already open.
  */
-import { useEffect, useId, useRef, useState, type ComponentType } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CalendarClock, Compass, HandHelping, ListChecks, NotebookPen, RotateCcw, Scale, Share2, Sparkles, Users } from "lucide-react";
@@ -322,8 +322,10 @@ export default function TodayCardPage() {
   }, []);
   const factsReady = today.ready || waited;
 
-  // After the card turns over, the reader lands on the day's focus.
-  useEffect(() => {
+  // After the card turns over, the reader lands on the day's focus. A layout effect, so focus moves in the same commit
+  // that draws the reading: a passive effect ran a task later, and in that gap the reading was on the page with focus
+  // still on the body (TodayCard.test.tsx failed on loaded CI runners that way, 30 Nov 2026).
+  useLayoutEffect(() => {
     if (!(phase.kind === "up" && phase.fresh)) return;
     const h = focusRef.current;
     if (!h) return;
