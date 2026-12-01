@@ -32,7 +32,7 @@ import { LayoutList} from "lucide-react";
 import { GrowthRings } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import type { RoleFill } from "@shared/commitmentRange";
-import { applyByParts, frontKind, pillKind, volunteerLine } from "./frontWords";
+import { applyByParts, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
 import { cardPay, NO_VILLAGE_PAY, type VillagePay } from "@shared/roleCardSections";
 import { useShareNames } from "@/components/ContributionWord";
 import { roleCardView } from "@shared/roleCardView";
@@ -171,8 +171,11 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
               const whereWords = r.sections?.where?.trim();
               const tileSeat = whereWords ? { ...r.seat, card: { ...(r.seat.card ?? {}), whereText: whereWords } } : r.seat;
               const where = roleCardView(tileSeat, undefined, cardViewWords(i18n)).rows.find((row) => row.id === "where")?.lines[0] ?? null;
-              // The front's kind (its pill) and pay split, never an amount, and the last day to apply (the lead, 23 Nov 2026).
+              // The front's kind (its pill) and pay split, and the last day to apply (the lead, 23 Nov 2026). The pay at the
+              // top (the lead, 1 Dec 2026) only from a ceiling this reader receives: the server leaves it out otherwise.
               const kind = frontKind(r.seat, r.sections);
+              const payShape = cardPay(r.sections, villagePay ?? NO_VILLAGE_PAY)?.shape ?? [];
+              const pay = kind === "paid" ? frontPay(i18n, r.sections?.payCeiling, payShape, shareNames) : null;
               const applyBy = applyByParts(i18n, r.sections?.applyBy);
               return (
                 <FoundingRow
@@ -182,8 +185,9 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                   aim={typeof r.seat.aim === "string" && r.seat.aim ? r.seat.aim : null}
                   art={artOf(r.seat)}
                   kind={kind}
-                  payShape={cardPay(r.sections, villagePay ?? NO_VILLAGE_PAY)?.shape ?? []}
+                  payShape={payShape}
                   shareNames={shareNames}
+                  pay={pay}
                   volunteer={volunteerLine(i18n, kind)}
                   applyBy={applyBy}
                   circle={r.circleName}

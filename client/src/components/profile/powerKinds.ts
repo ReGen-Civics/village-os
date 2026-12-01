@@ -52,6 +52,7 @@ export const POWER_KIND_OF: Record<Capability, PowerKind> = {
   "terms.read": "people",
   "records.confidential": "people",
   "intake.moderate": "people",
+  "applicants.read": "people",
   "map.viewPeople": "people",
   "map.contact": "people",
   "map.edit": "place",
