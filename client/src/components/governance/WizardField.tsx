@@ -31,6 +31,8 @@
  * 44px, and focus is always visible. A field in error is marked with
  * aria-invalid as well as colour.
  */
+import BeyondTheRoleFields from "@/components/beyond/BeyondTheRoleFields";
+import { beyondOf } from "@shared/beyondTheRole";
 import { useEffect, useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 import InfoTip from "@/components/InfoTip";
@@ -304,6 +306,10 @@ export default function WizardField({
 
     case "aboutYou":
       return <AboutYouField field={field} value={value} onChange={onChange} answers={answers ?? {}} problem={problem} setAnswer={setAnswer} />;
+
+    case "beyondTheRole":
+      // The step's own label titles it, so the section names itself for a screen reader only.
+      return <BeyondTheRoleFields value={beyondOf(value)} onChange={onChange} idPrefix="door-beyond" hideTitle />;
 
     case "goalsList":
       return <GoalsField field={field} value={value} onChange={onChange} answers={answers ?? {}} problem={problem} />;

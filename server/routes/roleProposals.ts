@@ -86,6 +86,7 @@ import {
   proposalHref,
   SHARE_TOKEN,
   sharedProposalHref,
+  seasonForReader,
   submitRefusal,
   wordFields,
   type BodyContext,
@@ -288,7 +289,8 @@ export function register(app: Express, deps: Deps): void {
       limits: { maxRoles: MAX_PROPOSAL_ROLES },
       // Whether role headings carry their CCOS term on hover or tap, the card's own switch (PR C draws it).
       frameworkTerms: deps.boolVar("org.ccos_terms"),
-      ...(membersUp ? { settings: body.settings, season: body.season } : {}),
+      // Beyond the role goes to the owner alone here; the reviewers read it on the application (shared/beyondTheRole.ts).
+      ...(membersUp ? { settings: body.settings, season: seasonForReader(body.season, isOwner) } : {}),
       ...(isOwner
         ? {
             share: {

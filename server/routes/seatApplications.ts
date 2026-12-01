@@ -73,7 +73,7 @@ import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { withoutStatusLink } from "../lib/applicantUpdates";
 import { roleNamesById } from "../repos/applicationReview";
 import { isTombstone } from "../lib/oauthAccounts";
-import { numberVar } from "../lib/variables";
+import { numberVar, stringVar } from "../lib/variables";
 import { replyMoonsNow } from "../lib/foundingFirst";
 import { escapeHtml } from "../lib/comms/mailer";
 import { plainLetterHtml } from "../lib/letterHtml";
@@ -155,6 +155,8 @@ import {
 } from "../repos/seatApplications";
 import { parseAboutYou } from "../../shared/proposalAbout";
 import { placeAnswersOf } from "../../shared/proposalPlace";
+import { beyondForReader, villagePromptsFrom } from "../../shared/beyondTheRole";
+import { readsAboutThem } from "../lib/proposalReaders";
 import { readTexts } from "../repos/alignments";
 import { asksFor, proposalsForApplications, setDecidedWords, type StoredAsk, type StoredProposal } from "../repos/roleProposals";
 import { changesRoles } from "../../shared/roleProposals";
@@ -482,6 +484,9 @@ export function register(app: Express, deps: Deps): void {
     const asks = proposal ? (known ? known.asks : ((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [])) : [];
     // The roles the asked hold, by title, for the tally (role proposals PR D). The list reads them once for every row.
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
+    // The one rule for the candidate's own words beyond the terms: About you, the three questions, the terms offer and
+    // Beyond the role all go to these readers and nobody else (server/lib/proposalReaders.ts).
+    const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks });
     const awaiting = a.status === "awaiting-holder";
     const seatNames = a.seatIds.map((id) => seats.find((x) => x.id === id)?.name ?? proposed.get(id) ?? id);
     return {
@@ -504,18 +509,21 @@ export function register(app: Express, deps: Deps): void {
       // About you (joining lane PR 2): references and the check are for the people who decide it. The candidate sees a count of their own, nobody else sees anything.
       // The three questions (shared/proposalPlace.ts), to the same readers as About you: null is "not asked". Shown,
       // never used to order, filter or hide anyone (the lead, 30 Nov 2026).
-      ...(viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId)) ? placeAnswersOf(a.answers?.about) : {}),
+      ...(aboutThem ? placeAnswersOf(a.answers?.about) : {}),
       aboutYou:
-        viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId))
+        aboutThem
           ? { references: a.answers?.references ?? [], about: a.answers?.about ?? {}, backgroundCheck: a.answers?.backgroundCheck ?? null }
           : null,
       // The terms we offer, with the history: the deciders only, on the one-application read (joining lane PR 4).
       offer: await (async () => {
-        const decider = !!viewerId && !isCandidate && (readsIt || asks.some((k) => k.userId === viewerId));
-        if (known || !decider) return null;
+        if (known || !aboutThem) return null;
         const subject = await loadSubject(pool, a.id);
         return subject ? deciderOffer(subject, await baseOf(pool, subject.roleIds)) : null;
       })(),
+      // Beyond the role (shared/beyondTheRole.ts): to the same readers, and to the candidate themselves, read-only
+      // (the lead, 1 Dec 2026). From the member door's answers, or from the role proposal it came from. Null when
+      // nothing was written, so a reader draws nothing at all.
+      beyond: aboutThem || isCandidate ? beyondForReader(a.answers?.beyond ?? proposal?.body.season.beyond) : null,
       referencesGiven: isCandidate && a.answers?.backgroundCheck ? (a.answers.references ?? []).length : null,
       goals: goalsOfApplication(a),
       deliverables: deliverablesBesideGoals(a),
@@ -862,6 +870,17 @@ export function register(app: Express, deps: Deps): void {
    * widens. Old seatings with no application ride along for the reader's own
    * id only: they are a person's history, and the card shows them to its owner.
    */
+  /**
+   * Beyond the role's prompts as this village words them (shared/beyondTheRole.ts): each one the village's own
+   * words, or null where it keeps the platform's, which the page draws in the reader's language. Members only,
+   * as the forms and the application pages that draw them are.
+   */
+  app.get("/api/governance/beyond-the-role/prompts", async (req, res) => {
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    res.json({ prompts: villagePromptsFrom((key) => stringVar(key)) });
+  });
+
   app.get("/api/governance/role-applications", async (req, res) => {
     const viewer = await reader(req, res);
     if (!viewer) return;

@@ -18,6 +18,7 @@
  *   - submit readiness, the application's words, comments and changesRoles.
  */
 import { describe, expect, it } from "vitest";
+import { seasonForReader } from "./roleProposals";
 import {
   applicationWordsOf,
   changesRoles,
@@ -205,6 +206,26 @@ describe("a body update", () => {
     expect(again.value.season.aim).toBe("Feed thirty people.");
     const read = bodyOf({ season: { ownWords: { love, offer: "loaves on Fridays" } } });
     expect(read.season.ownWords).toEqual({ love, offer: "loaves on Fridays", why: "" });
+  });
+
+  it("keeps Beyond the role as written, leaves it alone on a save without it, and refuses a longer answer", () => {
+    const beyond = { grow: "Patience,  honestly.", team: "", land: "Soil that holds water.", gift: "" };
+    const first = parseBodyUpdate({ season: { beyond } }, emptyBody(), ctx());
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.value.season.beyond).toEqual(beyond);
+    const again = parseBodyUpdate({ season: { aim: "Feed thirty people." } }, first.value, ctx());
+    expect(again.ok && again.value.season.beyond).toEqual(beyond);
+    expect(parseBodyUpdate({ season: { beyond: { gift: "x".repeat(4001) } } }, emptyBody(), ctx())).toMatchObject({ ok: false, field: "season.beyond.gift" });
+    expect(bodyOf({ season: {} }).season.beyond).toEqual({ grow: "", team: "", land: "", gift: "" });
+  });
+
+  it("only the proposal's owner reads its Beyond the role answers on the proposal", () => {
+    const season = { ...emptyBody().season, aim: "Feed thirty people.", beyond: { grow: "Patience.", team: "", land: "", gift: "" } };
+    expect(seasonForReader(season, true).beyond).toEqual(season.beyond);
+    const other = seasonForReader(season, false);
+    expect(other).not.toHaveProperty("beyond");
+    expect(other.aim).toBe("Feed thirty people.");
   });
 
   it("keeps an answer in any language exactly, spaces included", () => {
