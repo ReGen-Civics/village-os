@@ -253,9 +253,17 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Ask the circle to consent after the conversations", context: "game variable org.consent_after_interviews, label" }),
     description: msg({ message: "Off, the circle is asked to consent the moment an applicant confirms their address. On, the circle is only told an application arrived, and the consent round opens once every conversation a role names has been scored, so the circle weighs the whole picture. Roles that name no interviewers are asked at once either way. Nobody's score is shown to the circle's ask or to the applicant.", context: "game variable org.consent_after_interviews, description" }),
   },
+  "proposals.letters_tick": {
+    label: msg({ message: "The words of the letters tick on the role proposal form", context: "game variable proposals.letters_tick, label" }),
+    description: msg({ message: "The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.", context: "game variable proposals.letters_tick, description" }),
+  },
   "org.onboarding_role": {
     label: msg({ message: "The role that sends first replies to applicants", context: "game variable org.onboarding_role, label" }),
     description: msg({ message: "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.", context: "game variable org.onboarding_role, description" }),
+  },
+  "org.community_role": {
+    label: msg({ message: "The role that decides applicants beside the welcoming role", context: "game variable org.community_role, label" }),
+    description: msg({ message: "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.", context: "game variable org.community_role, description" }),
   },
   "org.reference_followup_role": {
     label: msg({ message: "The role that follows up with an applicant's references", context: "game variable org.reference_followup_role, label" }),

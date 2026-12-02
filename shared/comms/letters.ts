@@ -88,24 +88,86 @@ export const LETTERS_EVERY_MS = 60_000;
 // ── Who a letter is for ─────────────────────────────────────────────────────
 
 /**
- * The four audiences of 5.12. Every one of them is filtered to people who
- * said yes to letters, because letters go only on an explicit yes (5.3); the
- * preview says how many were left out for that reason.
+ * The audiences of 5.12, and the people who proposed for a role (the lead,
+ * 1 Dec 2026). Every one of them is filtered to people who said yes to
+ * letters, because letters go only on an explicit yes (5.3); the preview says
+ * how many were left out for that reason.
  *
- *   members    every member who said yes to letters.
- *   path       people walking one path.
- *   gathering  the people who came to one gathering (or, when nobody marked
- *              who came, everyone who said yes to it: the recap's rule, 5.9).
- *   everyone   every contact who said yes to letters, members or not.
+ *   members     every member who said yes to letters.
+ *   path        people walking one path.
+ *   gathering   the people who came to one gathering (or, when nobody marked
+ *               who came, everyone who said yes to it: the recap's rule, 5.9).
+ *   everyone    every contact who said yes to letters, members or not.
+ *   applicants  people who proposed for a role: all of them, those for chosen
+ *               roles, or people chosen by name, at the stages chosen. Only a
+ *               person who holds both `comms.manage` and `intake.moderate`
+ *               chooses or sends it, and never an agent: an agent may draft
+ *               the words, never choose who gets them.
  */
-export const LETTER_AUDIENCE_KINDS = ["members", "path", "gathering", "everyone"] as const;
+export const LETTER_AUDIENCE_KINDS = ["members", "path", "gathering", "everyone", "applicants"] as const;
 export type LetterAudienceKind = (typeof LETTER_AUDIENCE_KINDS)[number];
+
+/** Where a proposal is, for a letter's audience. Withdrawn, unconfirmed and erased proposals are never any of these. */
+export const APPLICANT_STAGES = ["received", "shortlisted", "accepted", "declined"] as const;
+export type ApplicantStage = (typeof APPLICANT_STAGES)[number];
+
+/** Which proposals an applicant audience takes: all of them, those for chosen roles, or chosen ones by name. */
+export const APPLICANT_PICKS = ["all", "roles", "people"] as const;
+export type ApplicantPick = (typeof APPLICANT_PICKS)[number];
+
+/** At most this many roles, or this many people, in one applicant audience. */
+export const APPLICANT_AUDIENCE_LIMITS = { roles: 50, people: 500 } as const;
+
+export type ApplicantAudience = {
+  kind: "applicants";
+  pick: ApplicantPick;
+  /** The chosen roles, sorted. Only with `pick: "roles"`. */
+  roleIds: string[];
+  /** The chosen proposals by their reference, sorted. Only with `pick: "people"`. */
+  refs: string[];
+  /** The stages taken, in `APPLICANT_STAGES` order. Never empty: every stage when none was chosen. */
+  stages: ApplicantStage[];
+};
 
 export type LetterAudience =
   | { kind: "members" }
   | { kind: "path"; pathId: string }
   | { kind: "gathering"; eventId: string }
-  | { kind: "everyone" };
+  | { kind: "everyone" }
+  | ApplicantAudience;
+
+/** Whether this audience names applicants, which only a holder of both powers chooses, and only a person. */
+export function isApplicantAudience(a: LetterAudience | null | undefined): a is ApplicantAudience {
+  return a?.kind === "applicants";
+}
+
+/** A sorted list of distinct ids from posted JSON, or null when one is not an id or there are too many. */
+function idList(raw: unknown, max: number): string[] | null {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) return null;
+  const out = new Set<string>();
+  for (const v of raw) {
+    if (typeof v !== "string" || !ID.test(v)) return null;
+    out.add(v);
+  }
+  return out.size > max ? null : Array.from(out).sort();
+}
+
+/** An applicant audience from stored or posted JSON, or null when it names none. */
+function parseApplicantAudience(r: Record<string, unknown>): ApplicantAudience | null {
+  const pick = (APPLICANT_PICKS as readonly unknown[]).includes(r.pick) ? (r.pick as ApplicantPick) : null;
+  if (!pick) return null;
+  const roleIds = idList(r.roleIds, APPLICANT_AUDIENCE_LIMITS.roles);
+  const refs = idList(r.refs, APPLICANT_AUDIENCE_LIMITS.people);
+  if (!roleIds || !refs) return null;
+  if (r.stages !== undefined && r.stages !== null && !Array.isArray(r.stages)) return null;
+  const asked = Array.isArray(r.stages) ? r.stages : [];
+  if (asked.some((x) => !(APPLICANT_STAGES as readonly unknown[]).includes(x))) return null;
+  const stages = APPLICANT_STAGES.filter((st) => asked.length === 0 || asked.includes(st));
+  if (pick === "roles" && roleIds.length === 0) return null;
+  if (pick === "people" && refs.length === 0) return null;
+  return { kind: "applicants", pick, roleIds: pick === "roles" ? roleIds : [], refs: pick === "people" ? refs : [], stages };
+}
 
 const ID = /^[A-Za-z0-9:_.-]{1,64}$/;
 
@@ -134,13 +196,24 @@ export function parseLetterAudience(raw: unknown): LetterAudience | null {
       return typeof r.pathId === "string" && ID.test(r.pathId) ? { kind: "path", pathId: r.pathId } : null;
     case "gathering":
       return typeof r.eventId === "string" && ID.test(r.eventId) ? { kind: "gathering", eventId: r.eventId } : null;
+    case "applicants":
+      return parseApplicantAudience(r);
     default:
       return null;
   }
 }
 
-/** The audience in one plain line, for the screen and for History. */
-export function audienceLabel(a: LetterAudience, names: { path?: string | null; gathering?: string | null } = {}): string {
+/** The stages in one plain phrase, or null when an audience takes every stage. */
+export function stagesPhrase(stages: readonly ApplicantStage[]): string | null {
+  if (stages.length === 0 || stages.length === APPLICANT_STAGES.length) return null;
+  return stages.join(", ");
+}
+
+/**
+ * The audience in one plain line, for the screen and for History. An applicant audience chosen by name says how many
+ * and never who, so History names nobody.
+ */
+export function audienceLabel(a: LetterAudience, names: { path?: string | null; gathering?: string | null; roles?: readonly string[] } = {}): string {
   switch (a.kind) {
     case "members":
       return "Members who said yes to letters";
@@ -150,6 +223,16 @@ export function audienceLabel(a: LetterAudience, names: { path?: string | null; 
       return `People on the ${names.path || a.pathId} path`;
     case "gathering":
       return `People who came to ${names.gathering || "a gathering"}`;
+    case "applicants": {
+      const where = stagesPhrase(a.stages);
+      const at = where ? ` (${where})` : "";
+      if (a.pick === "people") return `${a.refs.length} ${a.refs.length === 1 ? "person" : "people"} chosen from the proposals${at}`;
+      if (a.pick === "roles") {
+        const roles = names.roles?.length ? names.roles.join(", ") : `${a.roleIds.length} ${a.roleIds.length === 1 ? "role" : "roles"}`;
+        return `People who proposed for ${roles}${at}`;
+      }
+      return `Everyone who proposed for a role${at}`;
+    }
   }
 }
 

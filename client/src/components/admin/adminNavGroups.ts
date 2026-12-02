@@ -139,7 +139,8 @@ export function navGroups(setupComplete: boolean): NavGroup[] {
         { key: "events-admin", label: "Calendar", icon: Calendar },
         { key: "quests-admin", label: "Quests", icon: Sparkles },
         { key: "tools-admin", label: "Tools", icon: Handshake },
-        { key: "library-admin", label: "Library", icon: Inbox },
+        // "Material Library", never "Library" (rooms audit, 1 Dec 2026): the Library is a place on the grounds.
+        { key: "library-admin", label: "Material Library", icon: Inbox },
         { key: "badges-admin", label: "Badges", icon: GraduationCap },
         { key: "stays-admin", label: "Stays & Payments", icon: Home },
         { key: "exchange-admin", label: "Exchange", icon: TrendingUp },

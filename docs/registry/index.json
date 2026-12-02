@@ -28,28 +28,28 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1679,
+   "count": 1687,
    "withoutWords": 969
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 472,
+   "count": 478,
    "withoutWords": 0
   },
   "power": {
    "file": "powers.json",
    "idForm": "power:<capability key>",
    "source": "ALL_CAPABILITIES in shared/capabilities.ts, with each power's consequence line (shared/draftKinds.ts)",
-   "count": 59,
+   "count": 60,
    "withoutWords": 0
   },
   "act": {
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 844,
+   "count": 850,
    "withoutWords": 0
   },
   "notice": {
@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 78,
+   "count": 79,
    "withoutWords": 0
   },
   "tool": {
@@ -84,7 +84,7 @@
    "file": "rules.json",
    "idForm": "rule:<id>",
    "source": "scripts/registry/words/rule.json (hand-written, each tied to code and a test)",
-   "count": 15,
+   "count": 16,
    "withoutWords": 0
   },
   "stone": {

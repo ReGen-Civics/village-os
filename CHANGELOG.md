@@ -42,6 +42,112 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.42 (2026-12-02)
+
+### What changed for your village
+
+- **An accepted person keeps their own words from joining.** When a proposal to join is accepted, the person's own words (where they are based, their languages, their story, the three answers and Beyond the role) are copied into their own profile data. A copy, never a move: the proposal stays exactly as the deciders accepted it. References and the background check stay on the proposal and are never copied.
+- **"Your words from joining" on the person's own profile**, under About you. They can read each part, edit it, and choose part by part what shows on their public profile. Every part starts private.
+- **"In their own words" on a public profile** shows only the parts the person chose to show. A person who shows none draws nothing.
+- Erasure removes the kept words with the rest of the person's data.
+
+### What you must do
+
+Nothing. People accepted before this release have no kept words yet: the step that would copy them is written and tested, and is not switched on.
+
+### Does it touch your data
+
+Yes, add-only. Migration 0453 adds one new table, `member_joining_words`. The previous release never reads it, so going back to 1.4.41 is safe.
+
+---
+
+## 1.4.41 (2026-12-02)
+
+### What changed for your village
+
+- **More rooms in the places they belong.** Meeting templates move from the Stage to the Library, and Village health from the Spring to the Greenhouse. The Hall's decision pages (Review, Proposed changes, Approvals, Decisions, a single decision, a change request, a proposal sent for consent, a structure review) wait at the Fire, and the Hall keeps "Changes to decide are at the Fire". Every old address still opens.
+- **Every outside form lights the Gate.** The questions, joining and investor forms the Gate's board holds now light the Gate's lantern, read from the board's own tabs so the two cannot drift.
+- **Names that no longer mislead.** The Stage's board is the "Village board" (the Gate keeps "The board"), the Greenhouse's library is the "Material Library", and the guide's drafts say what they are: roles and circles the guide proposed, waiting to be accepted or turned down.
+- **The Store points to the investor page and vault in the Library.**
+- **A role companion on Sera takes its card's companion name** (#2204, landed on main by the Sera bridge's owner).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.40 is safe.
+
+---
+
+## 1.4.40 (2026-12-02)
+
+### What changed for your village
+
+- **The way back to the grounds.** Every place draws one "← The grounds" control in the same top-left corner, in a solid colour no other button uses, first for the keyboard.
+- **The places' own words.** The Fire reads "What needs you, and what was decided"; the Hall reads "People, roles and powers".
+- **Rooms in the places they belong:** Compare proposals moves from the Hall to the Gate; Feedback and Reports move to the Fire; the Art library to the Library, Badges to the Hall, Exchange and Crowdpool to the Store, Calls to the Tower. Each old address still works, and the place a room left keeps a link to it.
+- **Letters to people who made a proposal.** Letters' "Who it is for" gains "People who proposed for a role": everyone, those for chosen roles, or people chosen by name, narrowed by stage. Only a holder of both the village's email and the forms power may choose it or see the names; an agent never chooses who a letter reaches. A letter reaches only someone who said yes to letters.
+- **A letters tick on the role proposal,** unticked: "Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time." It becomes a yes only once the person confirms their address, and it never overwrites an answer already on file. A village can reword it.
+- **Beyond the role, finished:** its answers join the 90-day tidy for withdrawn and not-adopted proposals, and a member's own season summary offers them back ("What you hoped, beyond the role"), never in the picture they share.
+- **Power groups through the holder's agent,** on the holder's quoted permission and in-app Yes every time: making a group, giving it a power and seating someone, never the steward's veto, the break-glass, the admin flag, secrets, money, erasure or an agent account.
+- **Also on main since 1.4.39:** the Sera bridge has its own owner (#2197).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.39 is safe; a letters tick already recorded stays as an ordinary letters yes the older release reads.
+
+---
+
+## 1.4.39 (2026-12-01)
+
+### What changed for your village
+
+- **The booking calendar connects.** Deliveries from the outside booking calendar are read in its own field names (`event`, `booking_id`, `start`) as well as the platform's, so a booking, a move and a cancellation reach the applicant's story. A delivery with `ref` "TEST" answers that it was a test and leaves one admin-only line, never a step on anyone's story and never an email. A cancellation clears the time its booking set.
+- **"No pay ceiling set yet"** shows to admins only, on an open paid role's card and its section of the Gate's Roles tab, and opens the card editor at "Total compensation up to".
+- **A page's own share card.** In Admin, Pages, Whole site, each page can carry its own preview title, picture and sentence for when someone shares its link; a blank one falls back to the whole site's. The whole site's share picture now accepts an uploaded picture (it refused every upload before) and still refuses documents.
+- **"Make a proposal"** is the founding proposal page's name in its browser tab and preview.
+- **Beyond the role:** an optional step after the roles on the role proposal and the member's seat proposal, with four questions on the person's own growth, the team, the land and community around them, and gifts beyond the role. Written or spoken, kept as written, never required. Reviewers see the answers folded before the consent round, the person sees their own read-only, and an empty section shows nothing to anyone. Nothing sorts, filters, ranks or scores by them, and no model reads them. A village can reword each question.
+
+- **Also in this release:** a Sera role placed through the Saberra links (#2165), and role companions connected to Sera: items, outcomes and chat, a member's chat only after they accept Sera's consent line, with the sync off until the Saberra module is connected (#2166). They landed on main just before this train.
+
+### What you must do
+
+Nothing. To give a page its own share card, fill its row in Admin, Pages, Whole site.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.38 is safe; answers to the new questions sit in existing fields the older release passes over.
+
+---
+
+## 1.4.38 (2026-12-01)
+
+### What changed for your village
+
+- **Open votes reach the people who can vote.** Governance's "waiting for your voice" listed no open vote at all, because it looked for a ballot status ballots never carry. It now lists them under "Voting now".
+- **The Fire is one list, for every member.** Each person sees only what is theirs to act on, which may be nothing. Vitals: "Waiting on you", "Due in the next 48 hours", "Waiting on others" and "Decided this week", each a door. Rooms show only to someone who can act in them. Under the all clear, "Want more to do here? Ask for a power or a role" opens the village's guide with the ask already typed: the guide names the powers or roles that fit and links where to ask. It never grants anything.
+- **Approval cards say what changes, in plain words,** one sentence per change, with nothing that does not change. When the live words moved since a change was filed, the card says so and offers "file again on today's words": a new waiting proposal with the same edits, applied only when a person approves it.
+- **Pay at the top of a role card:** "Up to $X a month", with the cash and token amounts, from the card's own pay ceiling and only to readers the card's pay setting allows. A card with no ceiling shows no amount.
+- **Every proposal waits at the Gate,** a member's as much as anyone's. A person's own agent reads and hears what that person may: the voice on an application, its dictations, and a conversation's recording. Agent accounts and connector writes stay refused at the applicant door.
+- **"Erase my details"** on the applicant's own page: the same erasure steps a member's erasure runs.
+- **"Make a proposal"** in place of "apply" across the members' pages.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.37 is safe.
+
+---
+
 ## 1.4.37 (2026-12-01)
 
 ### What changed for your village

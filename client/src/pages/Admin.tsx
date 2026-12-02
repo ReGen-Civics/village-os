@@ -7584,7 +7584,7 @@ export default function Admin() {
           personKey={personKey}
           villageName={villageName}
           tabs={withOutsideTab(TAB_TABLE, outside)}
-          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} /></Suspense>}
+          afterRow={(place) => <Suspense fallback={null}><OutsideRow place={place} current={outside?.found?.page.path ?? null} onOpenTab={setActiveTab} canOpen={(k) => shownGroups.some((g) => g.items.some((i) => i.key === k))} /></Suspense>}
           launch={launch}
           groups={shownGroups}
           tab={tabNamed ? activeTab : null}

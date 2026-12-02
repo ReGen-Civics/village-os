@@ -12,12 +12,34 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  * application" is the path a person walks one application along (step 2); it is HIDDEN: it has no button in the row and
  * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`.
  *
- * The lantern is the shell's: the kinds that light it come from shared/gardenInboxPlaces.ts (intake, application,
- * invite, hand and erasure waiting on a person), so this file declares none of its own (`lights` is left out).
+ * The lantern: every kind the platform's table puts at the Gate (shared/gardenLanternOf.ts), read from that table so the
+ * two cannot drift; quest ideas sent as a form (`form:quest-proposal`), which the table cannot name; and every outside
+ * form the board's inbound tabs hold (shared/gateInbound.ts: questions, joining and investors), read from those tabs so
+ * the lantern and the board cannot drift (the lead's rooms audit, 1 Dec 2026: a new investor is the Gate's; once let in,
+ * the Store's). Each such form is counted here and nowhere else (gardenMount/needs.ts `claimedFormTypes`).
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 import { INBOUND_TABS, INBOUND_TYPES } from "@shared/gateInbound";
+import type { InboxSource } from "@shared/reviewInboxSources";
+import { LANTERN_OF } from "@shared/gardenLanternOf";
+
+/**
+ * The form type a quest idea is sent under (shared/questIdeas.ts QUEST_IDEA_FORM, held equal by gate/gateLights.test.ts;
+ * written out so this small file does not carry that one's code). A quest idea sent as a form is a proposal too, and
+ * lights the Gate (the lead, 30 Nov 2026: every proposal waits at the Gate, a member's as much as anyone's).
+ */
+export const QUEST_IDEA_FORM_LIGHT = "form:quest-proposal" as const;
+
+/** Every outside form type the board's inbound tabs hold, as a light (`form:<type>`). */
+export const INBOUND_FORM_LIGHTS: readonly `form:${string}`[] = INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]).map((t) => `form:${t}` as const);
+
+/** What lights the Gate: every kind the platform's table puts here, quest ideas sent as a form, and every inbound form. */
+const GATE_LIGHTS: readonly (InboxSource | `form:${string}`)[] = [
+  ...(Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === "gate"),
+  QUEST_IDEA_FORM_LIGHT,
+  ...INBOUND_FORM_LIGHTS,
+];
 
 export const PLACE: PlaceMeta = {
   views: [
@@ -27,6 +49,7 @@ export const PLACE: PlaceMeta = {
     { key: "application", label: msg({ message: "One proposal", context: "admin gate, one application's path" }), hidden: true },
   ],
   first: "board",
+  lights: GATE_LIGHTS,
   // The Hall's "All forms" (the old tab `submissions`) stays the full list; a link to it for a kind the board holds
   // (`?tab=submissions&type=contact`) opens the board on that kind's tab (the coordinator, 30 Nov 2026, ruling 4 (b)).
   serves: { submissions: { view: "board", types: INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]) } },

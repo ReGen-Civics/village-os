@@ -66,6 +66,8 @@ import { agreementWritten, stepHref, stepsBeforeStart, stepsBody, START_WORDS, t
 import { revertDraft } from "./orgDrafts";
 import { limitFor, overridden, type LimitRead } from "../../shared/commitmentLimit";
 import { proposalsForApplications } from "../repos/roleProposals";
+import { keepJoiningWords } from "../repos/joiningWords";
+import { wordsFromProposal } from "../../shared/joiningWords";
 import {
   applicationsToSeat,
   endSeatingForRenewal,
@@ -353,6 +355,21 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
 }
 
 /**
+ * The person keeps their own words from this proposal in their own profile (the lead, 1 Dec 2026; 0453,
+ * shared/joiningWords.ts): About you's facts, the three answers and Beyond the role, from the application or the
+ * role proposal it came from. A copy: the application is untouched. Best effort, as a path's first moons are: a
+ * copy that cannot be written never undoes an adoption.
+ */
+async function keepTheirWords(conn: PoolConnection, app: StoredApplication): Promise<void> {
+  try {
+    const proposal = (await proposalsForApplications(conn, [app.id])).get(app.id);
+    await keepJoiningWords(conn, app.candidateUserId, wordsFromProposal({ about: app.answers?.about, beyond: app.answers?.beyond ?? proposal?.body.season.beyond }), app.id);
+  } catch (e) {
+    console.error("[joining-words] could not keep the person's words from", app.id, e instanceof Error ? e.message : e);
+  }
+}
+
+/**
  * Adopt an application for the village, by a holder or by a landed vote.
  *
  * `from` is the status this door expects to find. A row in any other status
@@ -407,14 +424,18 @@ export async function adoptApplication(
       const full = steps.length ? await fullSeatsFor(conn, app, ctx) : [];
       await setStatus(conn, id, from, full.length ? "held-full" : "adopted", adopted);
       await villageAligns();
+      await keepTheirWords(conn, app);
       return { outcome: { kind: "later", ...(steps.length ? { steps } : {}), ...(full.length ? { full } : {}) }, app, textId: text.id };
     }
     const outcome = await seatInTransaction(conn, app, ctx, how.ref);
     if (outcome.kind === "seated") await setStatus(conn, id, from, "adopted", adopted);
     else if (outcome.kind === "held-full") await setStatus(conn, id, from, "held-full", adopted);
     else if (outcome.kind === "cannot") await setStatus(conn, id, from, "not-adopted", { decided: true });
-    // The village decided to adopt, whether or not a place was free today: it aligns.
-    if (outcome.kind === "seated" || outcome.kind === "held-full") await villageAligns();
+    // The village decided to adopt, whether or not a place was free today: it aligns, and the person keeps their words.
+    if (outcome.kind === "seated" || outcome.kind === "held-full") {
+      await villageAligns();
+      await keepTheirWords(conn, app);
+    }
     return { outcome, app, textId: text.id };
   });
 }

@@ -204,6 +204,7 @@ import { register as registerAdminHelperRoutes } from "./routes/adminHelper";
 import { register as registerAdminSearchRoutes } from "./routes/adminSearch";
 import { register as registerSearchRoutes, searchSources } from "./routes/search";
 import { register as registerFieldGuideRoutes } from "./routes/fieldGuide";
+import { register as registerPowerGuideRoutes } from "./routes/powerGuide";
 import { register as registerContentTranslationRoutes } from "./routes/contentTranslations";
 import { readTranslationReply, translationMessage, translationSystemPrompt } from "./lib/contentTranslationDraft";
 import { orgStructureForHelper } from "./lib/adminHelperReaders";
@@ -18152,6 +18153,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerJournalRoutes(app, { authedUser, getPool, clientIp, overLimit, seasonState, projectName: notifyDeps.projectName, members, isPresent: notifyDeps.isPresent, claimsRepo, villageGuideName: () => getWorkWithUs().assistantName });
   // "Talk it out" beside long text boxes: the member's own guide helps draft (server/routes/fieldGuide.ts).
   registerFieldGuideRoutes(app, { authedUser, clientIp, overLimit, noteAssistantUsage, villageName: () => mergedConfig().project.name, villageGuideName: () => getWorkWithUs().assistantName });
+  // "Want more to do here?" on the Fire: the guide names the powers or roles that fit, from the member's own catalogue (server/routes/powerGuide.ts).
+  registerPowerGuideRoutes(app, { authedUser, clientIp, overLimit, noteAssistantUsage, villageName: () => mergedConfig().project.name, villageGuideName: () => getWorkWithUs().assistantName, port: () => parseInt(String(process.env.PORT || 3000), 10) });
   // Translations of the village's own words: approve or improve, by the power that writes the English
   // (server/routes/contentTranslations.ts). Machine drafts only with CONTENT_MACHINE_DRAFTS=on.
   registerContentTranslationRoutes(app, {
@@ -24653,14 +24656,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // requireModule("governance") mount, which is what keeps that gate in front of the door.
   seatVote.fill(registerSeatVote(app, { authedUser, capabilityCtx, members, firstName, stageOf, getPool, rolesRepo, loadRoleHolders, refuseUnlessMemberMayOpen, roleBallotSetup, roleConsequences, seatCalendar, landingDeps, addActivity, notifyRoll, serveBallot }));
   registerBadgeGrantRoutes(app, { authedUser, capabilityCtx, getPool, notify, notifyAdmins, members, firstName, badgesOn: () => effectiveLifecycle("badges") !== "off", refuseUnlessMemberMayOpen, roleBallotSetup, notifyRoll, serveBallot, closers: SUBJECT_CLOSERS }); // a badge by the village's vote (gap 6)
-  registerSeatApplicationRoutes(app, { authedUser, capabilityCtx, guardCapability, getPool, notify, notifyAdmins, overLimit, members, firstName, postEmail: (email) => postToOffice(commsPostOffice, email), projectName: notifyDeps.projectName, liveHoldersOf, rolesCarrying, loadRoleHolders, roleBallotSetup, seatCalendar, lapse: lapseContext, landingDeps, closers: SUBJECT_CLOSERS });
+  registerSeatApplicationRoutes(app, { authedUser, capabilityCtx, guardCapability, mayAct, getPool, notify, notifyAdmins, overLimit, members, firstName, postEmail: (email) => postToOffice(commsPostOffice, email), projectName: notifyDeps.projectName, liveHoldersOf, rolesCarrying, loadRoleHolders, roleBallotSetup, seatCalendar, lapse: lapseContext, landingDeps, closers: SUBJECT_CLOSERS });
   registerRolePrerequisiteRoutes(app, { authedUser, getPool, firstName, lapse: lapseContext });
   registerSeasonPlaceRoutes(app, { authedUser, capabilityCtx, guardCapability, getPool, notify, overLimit, firstName, liveHoldersOf, roleBallotSetup, seasonState, lapse: lapseContext, closers: SUBJECT_CLOSERS });
   registerApplicationCardRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   registerRoleProposalRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, overLimit, notify, members, isPresent: notifyDeps.isPresent, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
-  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });
@@ -26230,7 +26233,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   const fileMiss = (_req: express.Request, res: express.Response) => {
     res.status(404).set("Cache-Control", "no-store").type("text/plain").send("Not found");
   };
-  registerShareCardRoutes(app, { uploadsDir: UPLOADS_DIR, picture: () => chosenSharePicture(mergedConfig(), contentRepo.get() ?? null), origin: requestOrigin, limitState: (bucket, max, windowMs) => limitState(getPool(), bucket, max, windowMs), clientIp });
+  registerShareCardRoutes(app, { uploadsDir: UPLOADS_DIR, picture: (page) => chosenSharePicture(mergedConfig(), contentRepo.get() ?? null, page), origin: requestOrigin, limitState: (bucket, max, windowMs) => limitState(getPool(), bucket, max, windowMs), clientIp });
   app.all("/api/{*splat}", (req, res) => {
     res.status(404).json({ error: `No such endpoint: ${req.method} ${req.path}` });
   });

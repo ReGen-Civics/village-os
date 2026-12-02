@@ -36,13 +36,21 @@ function expectClean(items: CommunityItem[]) {
 describe("the community face's projection: an allowlist, never the deciders' payload filtered", () => {
   it("a vote is its title, its stage and when it closes, and a vote on a role application is left out whole", () => {
     const items = communityVotes([
-      { ...SECRET, id: "b1", subjectType: "power_return", title: "Give the dial power back to the village", status: "running", myWeight: 1, closesAt: "2026-11-30T12:00:00.000Z" },
-      { ...SECRET, id: "b2", subjectType: "role_application", title: "Seat Ana Applicant as Water Steward", status: "running", myWeight: 1 },
-      { ...SECRET, id: "b3", subjectType: "mechanics", title: "Already voted", status: "running", myWeight: 1, myVote: "yes" },
-      { ...SECRET, id: "b4", subjectType: "mechanics", title: "Not mine", status: "running", myWeight: null },
+      { ...SECRET, id: "b1", subjectType: "power_return", title: "Give the dial power back to the village", status: "open", myWeight: 1, closesAt: "2026-11-30T12:00:00.000Z" },
+      { ...SECRET, id: "b2", subjectType: "role_application", title: "Seat Ana Applicant as Water Steward", status: "open", myWeight: 1 },
+      { ...SECRET, id: "b3", subjectType: "mechanics", title: "Already voted", status: "open", myWeight: 1, myVote: "yes" },
+      { ...SECRET, id: "b4", subjectType: "mechanics", title: "Not mine", status: "open", myWeight: null },
     ]);
     expect(items).toEqual([{ id: "b1", kind: "vote", title: "Give the dial power back to the village", state: "running", closesAt: "2026-11-30T12:00:00.000Z", href: "/decisions/b1" }]);
     expectClean(items);
+  });
+
+  it("lists a ballot as the record serves an open one, status \"open\", and never a closed one", () => {
+    // The ballots record never says "running" (server/lib/ballots.ts: open, passed, failed, no_quorum,
+    // no_quorum_rerun, withdrawn). A member with a vote to cast must see it waiting.
+    const open = { id: "b9", subjectType: "advisory", title: "Should the evening bell ring at seven?", status: "open", myWeight: 1, myVote: null, closesAt: "2026-12-05T12:00:00.000Z" };
+    expect(communityVotes([open]).map((i) => i.id)).toEqual(["b9"]);
+    for (const status of ["passed", "failed", "no_quorum", "no_quorum_rerun", "withdrawn", "running"]) expect(communityVotes([{ ...open, status }])).toEqual([]);
   });
 
   it("change requests: others' in review or a vote, and the member's own, by title and stage, never by author", () => {
@@ -84,7 +92,7 @@ describe("the community face's projection: an allowlist, never the deciders' pay
 
   it("drops a stage it does not know as a word, an id it cannot trust, and a body of the wrong shape", () => {
     expect(communityChanges({ open: [{ id: "c1", title: "T", state: "<b>voting</b>" }] }).open[0]!.state).toBeNull();
-    expect(communityVotes([{ id: "../../x", status: "running", myWeight: 1 }])).toEqual([]);
+    expect(communityVotes([{ id: "../../x", status: "open", myWeight: 1 }])).toEqual([]);
     for (const bad of [null, 0, "x", [], {}, { hands: "no" }]) {
       expect(communityVotes(bad)).toEqual([]);
       expect(communityWaiting(bad)).toEqual([]);

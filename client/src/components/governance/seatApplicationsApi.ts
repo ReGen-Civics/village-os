@@ -6,6 +6,7 @@
  * does not hold terms.read, and the page says "members read applications"
  * rather than "something went wrong", so the status travels with the answer.
  */
+import type { BeyondAnswers } from "@shared/beyondTheRole";
 import type { ProposalGoal } from "@shared/proposalGoals";
 import { authToken } from "@/lib/gameApi";
 import type { ApplicationStatus } from "@shared/seatApplications";
@@ -27,6 +28,11 @@ export interface ServedApplication {
   /** About you (joining lane PR 2): sent only to the people who decide it, never to anybody else. */
   /** The terms we offer, with the history: the deciders only (joining lane PR 4). */
   offer?: import("@/components/openProposal/TermsWeOffer").ServedDeciderOffer | null;
+  /**
+   * Beyond the role (shared/beyondTheRole.ts): the four answers as written, for the people who decide, the welcoming
+   * role, the people asked, and the candidate themselves. Null for anyone else, and when nothing was written.
+   */
+  beyond?: BeyondAnswers | null;
   aboutYou?: { references: Array<{ name: string; how: string; contact: string }>; about: { based?: string; languages?: string; story?: string }; backgroundCheck: { needed: boolean; because: "no_references" | "role" | null; consent?: { at: string; version: string } } | null } | null;
   /** For the candidate: how many references they gave, a count and nothing more. */
   referencesGiven?: number | null;

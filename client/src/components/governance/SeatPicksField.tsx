@@ -112,7 +112,7 @@ export default function SeatPicksField({
         <p className="mt-2 text-sm text-muted-foreground"><Trans context="SeatPicksField, p">Loading the roles</Trans></p>
       ) : listed.length === 0 && strays.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          <Trans context="SeatPicksField, p">This village has no roles in its org chart yet, so there is nothing to apply for.
+          <Trans context="SeatPicksField, p">This village has no roles in its org chart yet, so there is nothing to make a proposal for.
         </Trans></p>
       ) : (
         <ul className="mt-2 space-y-1">

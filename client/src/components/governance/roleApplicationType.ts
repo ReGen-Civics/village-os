@@ -25,6 +25,7 @@
  * terms on offer in the terms step (`roleApplicationStart`), which is where a
  * seat card's raised hand sends a member who reads terms.
  */
+import { beyondOf, hasBeyond } from "@shared/beyondTheRole";
 import { aboutYouBody, aboutYouOf } from "@/components/openProposal/AboutYou";
 import { aboutYouStepProblem } from "./AboutYouField";
 import { UserPlus } from "lucide-react";
@@ -112,6 +113,8 @@ export function doorAnswers(a: Record<string, unknown>): Record<string, unknown>
     goals: goalsForRoute(a),
     // About you (PR 2): judged again by the route, which knows which roles are always checked.
     ...aboutYouBody(aboutYouOf(a.aboutYou)),
+    // Beyond the role: sent only when something was written, kept exactly as written (shared/beyondTheRole.ts).
+    ...(hasBeyond(beyondOf(a.beyond)) ? { beyond: beyondOf(a.beyond) } : {}),
   };
 }
 
@@ -171,7 +174,7 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
   id: "role_application",
   group: "Recurring",
   icon: UserPlus,
-  title: "Apply for a role",
+  title: "Make a proposal for a role",
   description:
     "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.",
   consequence:
@@ -216,6 +219,19 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
           required: true,
           problem: seatsProblem,
           tip: "Roles come from the village's org chart. One proposal for several roles records your terms once.",
+        },
+      ],
+    },
+    beyond: {
+      label: "Beyond the role",
+      intro: "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.",
+      fields: [
+        {
+          key: "beyond",
+          kind: "beyondTheRole",
+          label: "Beyond the role",
+          // The member door only, as About you: a renewal or a season plan carries on a seat. Never required.
+          showWhen: isDoor,
         },
       ],
     },

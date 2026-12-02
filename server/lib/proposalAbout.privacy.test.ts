@@ -16,7 +16,8 @@ import { forAssistants, AI_SAFE_PROPOSAL_FIELDS } from "../../shared/proposalAbo
 const ROOT = path.resolve(__dirname, "..", "..");
 
 /** What a model-facing source must never name: the About-you data, and the stores it lives in. */
-const FORBIDDEN = ["proposalAbout", "backgroundCheck", "checkConsent", "referencesOf", "openBodyOf", "open_role_proposals", "readOpenProposal", "AboutYou"];
+// Beyond the role (shared/beyondTheRole.ts, the lead, 1 Dec 2026) is held the same way: no model reads it.
+const FORBIDDEN = ["proposalAbout", "backgroundCheck", "checkConsent", "referencesOf", "openBodyOf", "open_role_proposals", "readOpenProposal", "AboutYou", "beyondTheRole", "beyondOf", "beyondForReader", "BeyondAnswers", "season.beyond", "joiningWords", "member_joining_words", "JoiningWords"];
 export const namesForbidden = (source: string): string[] => FORBIDDEN.filter((f) => source.includes(f));
 
 /** Every file a companion, the guide, Sera, an agent token, the moon recap or the admin helper can run through. */
@@ -50,6 +51,8 @@ describe("the scan sees what it is told to look for", () => {
   it("CONTROL: planted text naming the About-you data is found", () => {
     expect(namesForbidden("const r = body.backgroundCheck")).toContain("backgroundCheck");
     expect(namesForbidden('import { referencesOf } from "../../shared/proposalAbout"')).toEqual(expect.arrayContaining(["referencesOf", "proposalAbout"]));
+    expect(namesForbidden("const b = body.season.beyond")).toContain("season.beyond");
+    expect(namesForbidden('import { beyondOf } from "../../shared/beyondTheRole"')).toEqual(expect.arrayContaining(["beyondOf", "beyondTheRole"]));
     expect(namesForbidden("a harmless line")).toEqual([]);
   });
 });
@@ -74,9 +77,10 @@ describe("what a model may be handed of a proposal", () => {
     about: { based: "Uvita", story: "my story" },
     links: [{ label: "L", url: "https://l.example" }],
     files: [{ id: "pf-1" }],
+    beyond: { grow: "patience in the garden", team: "Friday check-ins", land: "soil that holds water", gift: "a Friday loaf" },
   };
   /** The fields a leak check looks for, in whatever shape they come out. */
-  const leaks = (out: unknown): string[] => ["Ines Vargas", "ines@example.org", "fence", "backgroundCheck", "cc-1", "Uvita", "my story", "https://l.example", "pf-1"].filter((s) => JSON.stringify(out).includes(s));
+  const leaks = (out: unknown): string[] => ["Ines Vargas", "ines@example.org", "fence", "backgroundCheck", "cc-1", "Uvita", "my story", "https://l.example", "pf-1", "patience in the garden", "Friday check-ins", "soil that holds water", "a Friday loaf"].filter((s) => JSON.stringify(out).includes(s));
 
   it("lets no reference, consent, fact, link or file out", () => {
     expect(leaks(forAssistants(planted))).toEqual([]);

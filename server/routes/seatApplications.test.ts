@@ -284,7 +284,8 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
 
   it("keeps the member door's answers on the proposal, and forgets them with the member's other words (0369, guide v2 B1)", async () => {
     const s = await seat("Answer keeper");
-    const answers = { aim: "Every newcomer feels at home.", servesGoal: "Food grown on the land", terms: { choice: "talk", note: "The moon rate" } };
+    // Beyond the role rides in the same answers, kept as written and forgotten with them (the lead, 1 Dec 2026).
+    const answers = { aim: "Every newcomer feels at home.", servesGoal: "Food grown on the land", terms: { choice: "talk", note: "The moon rate" }, beyond: { grow: "Patience.", team: "", land: "", gift: "A Friday loaf." } };
     const a = await apply({ seatIds: [s], answers });
     expect(a.status).toBe(201);
     expect((await readApplication(pool, a.body.id))!.answers).toEqual({ ...answers, timeZone: null, windows: [], earliestStart: null, goals: [] });
@@ -953,6 +954,53 @@ describe.skipIf(!configured)("the role that welcomes people, on the member door 
     expect(ok.body.status).toBe("adopted");
     // The record names the role she decided through, never `org.seat@badge`.
     expect(await readApplication(pool, a.id)).toMatchObject({ status: "adopted", adoptedVia: "holder", adoptedRef: WELCOMER, authorityRef: `org.onboarding_role@${welcome}` });
+  });
+
+  it("Beyond the role: the welcoming role and the candidate read it as written, a member who does not decide it never does, and an empty section reads as nothing", async () => {
+    n += 1;
+    const s = await createOrgRole(pool, { id: `seat-w${n}`, name: "Seed steward", seats: 1, aim: null });
+    const beyond = { grow: "Patience,  honestly.\nI rush.", team: "", land: "Soil that holds water.", gift: "A Friday loaf." };
+    as("u-ana");
+    const sent = await h.call("POST", "/api/governance/role-applications", { seatIds: [s], deliverables: DELIVERABLES, fitStatement: NOTE, seatSettings: { v: 1 }, answers: { beyond } });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    const id = String(sent.body.id);
+    const read = async (who: string) => {
+      as(who);
+      return (await h.call("GET", `/api/governance/role-applications/${id}`)).body.application;
+    };
+    // A member who neither decides it nor holds the welcoming role: nothing, not even an empty shape.
+    expect((await read("u-ivo")).beyond).toBeNull();
+    // The welcoming role reads it, exactly as written.
+    expect((await read(WELCOMER)).beyond).toEqual(beyond);
+    // The candidate reads their own back, as written (the lead, 1 Dec 2026).
+    expect((await read("u-ana")).beyond).toEqual(beyond);
+    // CONTROL: an application with nothing written reads as null to the same reader, so a page draws nothing.
+    const empty = await apply("Hedge steward");
+    as(WELCOMER);
+    expect((await h.call("GET", `/api/governance/role-applications/${empty.id}`)).body.application.beyond).toBeNull();
+    // The prompts as this village words them: members read them, a village that set none keeps the platform's (null).
+    as("u-ivo");
+    expect((await h.call("GET", "/api/governance/beyond-the-role/prompts")).body).toEqual({ prompts: { grow: null, team: null, land: null, gift: null } });
+  });
+
+  it("an accepted person keeps a COPY of their own words in their profile, every part private, and the application is untouched (0453)", async () => {
+    n += 1;
+    const s = await createOrgRole(pool, { id: `seat-w${n}`, name: "Bread steward", seats: 1, aim: null });
+    const beyond = { grow: "Patience.", team: "", land: "", gift: "A Friday loaf." };
+    as("u-ana");
+    const sent = await h.call("POST", "/api/governance/role-applications", { seatIds: [s], deliverables: DELIVERABLES, fitStatement: NOTE, seatSettings: { v: 1 }, answers: { beyond } });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    const id = String(sent.body.id);
+    await q("DELETE FROM member_joining_words WHERE user_id = 'u-ana'");
+    as(WELCOMER);
+    const ok = await h.call("POST", `/api/governance/role-applications/${id}/adopt`);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    const { readJoiningWords } = await import("../repos/joiningWords");
+    const kept = await readJoiningWords(pool, "u-ana");
+    expect(kept?.words.beyond).toEqual(beyond);
+    expect(kept?.shown).toEqual({ about: false, place: false, beyond: false });
+    // A copy: the deciders' application still reads the words as accepted.
+    expect((await readApplication(pool, id))?.answers?.beyond).toEqual(beyond);
   });
 
   it("leaves the vote to the village: once the village holds org.seat she adopts nothing at the door, and any member sends it to the vote", async () => {

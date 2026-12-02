@@ -75,6 +75,7 @@ import { call as alignCall } from "@/components/alignment/alignmentsApi";
 
 import { ApplicantGeneKeys } from "@/components/geneKeys/ProfileGeneKeys";
 import CircleConsent from "@/components/roleProposal/CircleConsent";
+import BeyondTheRoleRead from "@/components/beyond/BeyondTheRoleRead";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import YourTurn from "@/components/governance/YourTurn";
 import ConsentSeal from "@/components/governance/ConsentSeal";
@@ -362,7 +363,7 @@ function SeatApplication() {
             <BreathingLoader label={t({ message: "Reading the proposal", context: "SeatApplication, label" })} />
           </div>
         )}
-        {state === "missing" && <p className="mt-6 text-foreground"><Trans context="SeatApplication, p">There is no application at this address.</Trans></p>}
+        {state === "missing" && <p className="mt-6 text-foreground"><Trans context="SeatApplication, p">There is no proposal at this address.</Trans></p>}
         {state === "error" && (
           <p role="alert" className="mt-6 text-destructive">
             {error}
@@ -447,6 +448,8 @@ function SeatApplication() {
             {app.you && !app.you.isCandidate && <HeldByThem applicationRef={app.id} />}
             {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
             <AboutYouView about={app.aboutYou} />
+            {/* Beyond the role: the candidate's own words back, read-only (the lead, 1 Dec 2026). Nothing when empty. */}
+            {app.you?.isCandidate && <BeyondTheRoleRead answers={app.beyond} mode="own" />}
             {typeof app.referencesGiven === "number" && (
               <p className="text-sm text-muted-foreground" data-references-given="">
                 {ABOUT_WORDS.given(app.referencesGiven)}
@@ -457,6 +460,11 @@ function SeatApplication() {
 
             <aside className="space-y-6 lg:sticky lg:top-24" aria-label={APPLICATION_WORDS.roundLabel} data-the-round-side="">
             {turn && <YourTurn shape="sticky" to={turn.to} label={turn.label} line={turn.line} />}
+
+            {/* Beyond the role, folded, BEFORE the consent: read before answering, never answered on (circle consent
+                lane, 1 Dec 2026). The server gives it only to the people who decide, the welcoming role and the people
+                asked. Nothing at all when nothing was written. */}
+            {!app.you?.isCandidate && <BeyondTheRoleRead answers={app.beyond} mode="reviewer" />}
 
             {/* A role proposal: where the circle's consent stands, and an asked holder's Consent or Object (PR D). */}
             {app.proposal?.consent && (

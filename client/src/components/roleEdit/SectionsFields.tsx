@@ -12,6 +12,7 @@
  * reads it with `readSections` (shared/roleCardSections.ts) and refuses an
  * amount or a range in words.
  */
+import { useEffect, useRef } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { FOCUS_TOKEN } from "@shared/focusLine";
@@ -189,8 +190,20 @@ function RelatedRolesField({ value, roles, onChange }: { value: string[]; roles:
   );
 }
 
-export default function SectionsFields({ value, start, onChange, roles = [] }: { value: SectionsForm; start: SectionsForm; onChange: (v: SectionsForm) => void; roles?: ReadonlyArray<{ id: string; name: string }> }) {
+/**
+ * `focusCeiling`: the editor was opened from an admin's "No pay ceiling set yet" note (NoCeilingNote.tsx, the lead,
+ * 1 Dec 2026). The ceiling's amount takes the focus, scrolled into view, and while the card still has none the field
+ * says so. Only that note passes it, and only an admin is ever sent the note.
+ */
+export default function SectionsFields({ value, start, onChange, roles = [], focusCeiling = false }: { value: SectionsForm; start: SectionsForm; onChange: (v: SectionsForm) => void; roles?: ReadonlyArray<{ id: string; name: string }>; focusCeiling?: boolean }) {
   const { t } = useLingui();
+  const ceilingRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = ceilingRef.current;
+    if (!focusCeiling || !el) return;
+    if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center" });
+    el.focus({ preventScroll: true });
+  }, [focusCeiling]);
   const set = <K extends keyof SectionsForm>(k: K, v: SectionsForm[K]) => onChange({ ...value, [k]: v });
   const same = (k: keyof SectionsForm) => JSON.stringify(value[k]) === JSON.stringify(start[k]);
   const total = value.payShape.reduce((n, x) => n + (Number(x.pct) || 0), 0);
@@ -274,7 +287,7 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
 
       <Field label={SECTION_WORDS.ceilingLabel} changed={!same("ceilingAmount") || !same("ceilingCurrency") || !same("ceilingPer")}>
         <div className="grid gap-2 sm:grid-cols-3">
-          <input className={INPUT} inputMode="numeric" value={value.ceilingAmount} onChange={(e) => set("ceilingAmount", e.target.value)} aria-label={t({ message: "Ceiling amount", context: "role editor" })} placeholder={t({ message: "Empty: no ceiling line", context: "role editor" })} />
+          <input ref={ceilingRef} className={INPUT} inputMode="numeric" value={value.ceilingAmount} onChange={(e) => set("ceilingAmount", e.target.value)} aria-label={t({ message: "Ceiling amount", context: "role editor" })} placeholder={t({ message: "Empty: no ceiling line", context: "role editor" })} />
           <input className={INPUT} maxLength={3} value={value.ceilingCurrency} onChange={(e) => set("ceilingCurrency", e.target.value.toUpperCase())} aria-label={t({ message: "Currency", context: "role editor" })} />
           <select className={INPUT} value={value.ceilingPer} onChange={(e) => set("ceilingPer", e.target.value)} aria-label={t({ message: "Per", context: "role editor" })}>
             {CEILING_PERIODS.map((p) => (
@@ -282,6 +295,11 @@ export default function SectionsFields({ value, start, onChange, roles = [] }: {
             ))}
           </select>
         </div>
+        {focusCeiling && !start.ceilingAmount.trim() && (
+          <p className="mt-1 text-sm font-semibold text-notice" data-no-ceiling-editor="">
+            <Trans context="role editor: an admin opened it to set the missing pay ceiling">No pay ceiling set yet</Trans>
+          </p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">
           <Trans context="role editor, ceiling hint">The card reads: Total compensation up to this figure. Ranges and minimums stay off the card.</Trans>
         </p>

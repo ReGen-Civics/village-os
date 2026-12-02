@@ -175,7 +175,8 @@ function Frame({ changed, posted, label, children }: { changed: boolean; posted?
 
 const AREA = `${INPUT} min-h-[96px] resize-y`;
 
-export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: string; onClose: () => void; onSaved?: () => void }) {
+/** `focusCeiling`: opened from an admin's "No pay ceiling set yet" note, so the ceiling field takes the focus (SectionsFields). */
+export default function RoleEditor({ roleId, onClose, onSaved, focusCeiling = false }: { roleId: string; onClose: () => void; onSaved?: () => void; focusCeiling?: boolean }) {
   const { t, i18n } = useLingui();
   const [open, setOpen] = useState<EditorOpen | null>(null);
   const [base, setBase] = useState<EditorState | null>(null);
@@ -536,7 +537,7 @@ export default function RoleEditor({ roleId, onClose, onSaved }: { roleId: strin
           </Frame>
         </section>
 
-        {base.sections && <SectionsFields value={form.sections} start={start.sections} onChange={(v) => set("sections", v)} roles={open.roles} />}
+        {base.sections && <SectionsFields value={form.sections} start={start.sections} onChange={(v) => set("sections", v)} roles={open.roles} focusCeiling={focusCeiling} />}
 
         {/* The roots it grows from: one to three, saved with the rest by the person's save. */}
         <section className={`${PANEL} ${!same([...form.tags].sort(), [...start.tags].sort()) ? "border-dash-gold" : ""}`.trim()} data-changed={same([...form.tags].sort(), [...start.tags].sort()) ? "false" : "true"}>

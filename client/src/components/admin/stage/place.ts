@@ -18,7 +18,8 @@ export const PLACE: PlaceMeta = {
   views: [
     { key: "face", label: msg({ message: "How we appear", context: "stage, the view of what visitors see" }) },
     { key: "visitor", label: msg({ message: "As a visitor", context: "stage, the view of what a signed-out visitor gets" }) },
-    { key: "board", label: msg({ message: "The board", context: "stage, the view of the village board" }) },
+    // "Village board", never "The board" (rooms audit, approved 1 Dec 2026): the Gate's board of applicants is "The board".
+    { key: "board", label: msg({ message: "Village board", context: "stage, the view of the village board" }) },
     { key: "investors", label: msg({ message: "Investors", context: "stage, the view of who asked to read the investor page" }) },
   ],
   first: "face",

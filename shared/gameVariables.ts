@@ -3038,11 +3038,30 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
+    key: "proposals.letters_tick",
+    category: "The village's people",
+    label: "The words of the letters tick on the role proposal form",
+    description:
+      "The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.",
+    type: "text",
+    default: "Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.",
+  },
+  {
     key: "org.onboarding_role",
     category: "The village's people",
     label: "The role that sends first replies to applicants",
     description:
       "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.community_role",
+    category: "The village's people",
+    label: "The role that decides applicants beside the welcoming role",
+    description:
+      "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.",
     type: "text",
     default: "",
   },
@@ -3605,6 +3624,50 @@ export const VARIABLES: VariableDef[] = [
     label: "A note when the proposal changes",
     description:
       "Shown under the application's title while it is set, for example: We updated this application on 14 November. Your saved answers are still here. Empty, no note.",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_grow",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about growing through the work",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_team",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about showing up for the team",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_land",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about the land and the community",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_gift",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about a gift beyond the role",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.",
     type: "text",
     default: "",
   },

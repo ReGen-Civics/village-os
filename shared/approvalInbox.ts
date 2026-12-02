@@ -72,6 +72,10 @@ export const INBOX_WORDS = {
   futureSeating: (from: string) => `This seating is dated ${from}. Approve it on or after that day.`,
   listingNotHere: "Listing is not available in this village yet.",
   mapNothing: "There is no map draft of theirs to publish.",
+  moved: "The page's words changed after this was filed, so it cannot be approved as it is. File it again on today's words, then approve the new one.",
+  notRefilable: "Only a proposal for page words can be filed again on today's words.",
+  alreadySays: "Today's words already say what this proposal asked for. Decline it: nothing is left to change.",
+  notYours: "Only the person who filed it, or a person who decides proposals here, may file it again.",
 } as const;
 
 // ── Never proposable ─────────────────────────────────────────────────────────

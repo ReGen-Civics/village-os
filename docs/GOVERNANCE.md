@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `75aabcf17b35d0b3`, which regenerating reproduces.
+It describes the sources at fingerprint `0d050b3e39287784`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -509,13 +509,14 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/agreements` | signed in | none |
 | POST | `/api/governance/agreements` | signed in | none |
 | POST | `/api/governance/applications/:ref/booked` | signed in | none |
-| DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | anyone, including a stranger | none |
+| DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | could not derive | none |
 | GET | `/api/governance/applications/:ref/conversation-notes/:id/file` | signed in | none |
+| POST | `/api/governance/applications/:ref/erase` | signed in | none |
 | POST | `/api/governance/applications/:ref/final-conversation` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/first-reply` | signed in | none |
 | POST | `/api/governance/applications/:ref/guide-notes` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/booked` | anyone, including a stranger | none |
-| POST | `/api/governance/applications/:ref/interviews/:id/notes` | anyone, including a stranger | none |
+| POST | `/api/governance/applications/:ref/interviews/:id/notes` | could not derive | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/score` | signed in | none |
 | POST | `/api/governance/applications/:ref/proposal` | signed in | none |
 | POST | `/api/governance/applications/:ref/recuse` | signed in | none |
@@ -547,6 +548,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | POST | `/api/governance/ballots/:id/veto` | capability | `steward.veto` |
 | POST | `/api/governance/ballots/:id/vote` | signed in | none |
 | POST | `/api/governance/ballots/:id/withdraw` | capability | `proposal.decide` |
+| GET | `/api/governance/beyond-the-role/prompts` | signed in | none |
 | POST | `/api/governance/closing-policy-changes` | signed in | none |
 | GET | `/api/governance/concentration` | signed in | none |
 | POST | `/api/governance/conflict-agreement-changes` | signed in | none |
@@ -605,7 +607,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-113 routes: 99 under the governance prefix and 14 under the mechanics prefix. 21 of them answer a stranger, 5 ask for a named power, and 0 could not be classified from the code by this reader.
+115 routes: 101 under the governance prefix and 14 under the mechanics prefix. 19 of them answer a stranger, 5 ask for a named power, and 2 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -1179,7 +1181,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "75aabcf17b35d0b3",
+  "commit": "0d050b3e39287784",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2371,7 +2373,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "DELETE",
       "path": "/api/governance/applications/:ref/conversation-notes/:id",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
     },
@@ -2381,6 +2383,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "door": "signed in",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/erase",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
     },
     {
       "method": "POST",
@@ -2413,7 +2422,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "POST",
       "path": "/api/governance/applications/:ref/interviews/:id/notes",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
     },
@@ -2633,6 +2642,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "door": "capability",
       "capability": "proposal.decide",
       "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance/beyond-the-role/prompts",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/seatApplications.ts"
     },
     {
       "method": "POST",
@@ -3656,7 +3672,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 308 migration files in `drizzle/`.
+Checked against the 309 migration files in `drizzle/`.
 
 ## What this file is made from
 

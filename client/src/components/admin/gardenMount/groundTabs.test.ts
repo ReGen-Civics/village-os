@@ -171,12 +171,14 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
   it("a waiting decision's page opens when it is a tab of the place the person may open, old keys settled", () => {
     const all = navGroups(true);
     const settle = (k: string) => (k === "forum-moderation" ? "reports" : k);
-    expect(tabOfDoor("/admin?tab=forum-moderation", "hall", ADMIN_TABS, all, settle)).toBe("reports");
+    // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026): an old key settles to Reports in the Fire, and no longer opens in the Hall.
+    expect(tabOfDoor("/admin?tab=forum-moderation", "fire", ADMIN_TABS, all, settle)).toBe("reports");
+    expect(tabOfDoor("/admin?tab=forum-moderation", "hall", ADMIN_TABS, all, settle)).toBeNull();
     expect(tabOfDoor("/admin?tab=submissions#x", "hall", ADMIN_TABS, all, settle)).toBe("submissions");
     // Another place's tab, a page outside Admin, and a tab this person is not shown all open nothing here.
     expect(tabOfDoor("/admin?tab=ledger", "hall", ADMIN_TABS, all, settle)).toBeNull();
     expect(tabOfDoor("/review", "hall", ADMIN_TABS, all, settle)).toBeNull();
-    expect(tabOfDoor("/admin?tab=reports", "hall", ADMIN_TABS, [], settle)).toBeNull();
+    expect(tabOfDoor("/admin?tab=reports", "fire", ADMIN_TABS, [], settle)).toBeNull();
   });
 });
 

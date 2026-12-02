@@ -43,6 +43,8 @@
  * No `recordEvent` and no `addActivity`: the rows are the record.
  */
 
+import { keepJoiningWords } from "../repos/joiningWords";
+import { wordsFromProposal } from "../../shared/joiningWords";
 import { ALL_HANDS_VARIABLES, startOf as startOfDay, weekdayIndex, type StartRule } from "../../shared/startDay";
 import { moonTermFor } from "../../shared/openProposalTerm";
 import { activeClock } from "./gratitude-cycles";
@@ -66,7 +68,7 @@ import { isVillageHeld, type Capability } from "../../shared/capabilities";
 import { civilDateKey } from "../../shared/lunar";
 import { agreedTerms, greetingName, OPEN_NOTICE_WORDS, openInviteId, openProposalHref, proposalOfInvite } from "../../shared/openProposalDecide";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
-import { onboardingPeople, withOnboardingPeople } from "./onboardingRole";
+import { applicantDeciderPeople, withOnboardingPeople } from "./onboardingRole";
 import { CONSENT_WORDS, consentClosesAt } from "../../shared/roleProposalConsent";
 import { ADOPTING_POWER, parseApplicationInput } from "../../shared/seatApplications";
 import type { ProposalGoal } from "../../shared/proposalGoals";
@@ -120,16 +122,17 @@ export { ownAccountOf } from "./applicantAccount";
  * WHO MAY ADOPT OR DECLINE AT THE DOOR TODAY (Rye, 2026-10-31, sheet 24a): the
  * raised-hand rule over `org.seat`, read the way the member door reads it. A
  * role holds it and somebody sits in it live: those holders, and beside them
- * the people holding the role that welcomes people (Rye, 29 Nov 2026,
- * server/lib/onboardingRole.ts). The village holds it, or nobody holds it
- * live: nobody, at the door (`adoptRefusal`), and the welcoming role does not
- * take that ballot from the village.
+ * the people holding the role that welcomes people and the community role
+ * (Rye, 29 Nov 2026, server/lib/onboardingRole.ts). Nobody holds it live
+ * before any hand-off: those people decide. The village holds it: nobody at
+ * the door (`adoptRefusal`), and neither role takes that ballot from the
+ * village.
  */
 export async function decideRule(deps: Pick<DecideDeps, "getPool" | "liveHoldersOf">): Promise<HandOpenerRule> {
   const pool = deps.getPool();
   const held = await villageHeldCapabilities(pool);
   const rule = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, held), await deps.liveHoldersOf(ADOPTING_POWER));
-  return withOnboardingPeople(rule, await onboardingPeople(pool));
+  return withOnboardingPeople(rule, await applicantDeciderPeople(pool));
 }
 
 /** The proposal's roles by id, with their names and circles, as they read now. */
@@ -704,6 +707,14 @@ export async function placeOnRoles(
     if (app) await tellOutcome(deps, app, outcome, "open", p.adopterId);
     if (textId) await settleText(settleDepsOf(deps, deps.now), textId);
     if (!first) first = outcome.kind;
+  }
+  // The applicant keeps their own words in their own profile once adopted (the lead, 1 Dec 2026; 0453): About you's
+  // facts and the three answers from the open proposal, copied, every part private. Best effort, never undoing this.
+  // Never an agent's proposal: its account is the member who keeps the agent, and those words are not theirs.
+  if ((first === "seated" || first === "held-full" || first === "later") && !p.proposal.body.agent) {
+    await keepJoiningWords(pool, p.account, wordsFromProposal({ about: p.proposal.body.about }), p.proposal.id).catch((e) =>
+      console.error("[joining-words] could not keep the applicant's words from", p.proposal.id, e instanceof Error ? e.message : e),
+    );
   }
   // NO STAGE GRANT HERE (Rye's ruling: Voice is only for people who signed the
   // membership agreement). A stage grant at Member is an admission

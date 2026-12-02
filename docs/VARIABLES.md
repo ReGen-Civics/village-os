@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 314 open and 82 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 320 open and 82 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 369 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-396 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 86 text, 13 longtext.
+402 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 92 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 369 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 50 | 38 | 12 |
+| The village's people | 56 | 44 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -322,7 +322,9 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Portal entrance: pages to look at before the code | `entrance.look_pages` | The village's people | integer | `3` | the founder or an admin |
 | Portal entrance: keep the pages visitors opened for | `entrance.views_keep_days` | The village's people | integer | `365` | the founder or an admin |
 | Ask the circle to consent after the conversations | `org.consent_after_interviews` | The village's people | boolean | `false` | the whole village |
+| The words of the letters tick on the role proposal form | `proposals.letters_tick` | The village's people | text | `Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.` | the whole village |
 | The role that sends first replies to applicants | `org.onboarding_role` | The village's people | text | blank | the whole village |
+| The role that decides applicants beside the welcoming role | `org.community_role` | The village's people | text | blank | the whole village |
 | The role that follows up with an applicant's references | `org.reference_followup_role` | The village's people | text | blank | the whole village |
 | The role that makes the final call on an applicant | `org.final_call_role` | The village's people | text | blank | the whole village |
 | Short role names on an applicant's booking buttons | `org.role_short_labels` | The village's people | text | blank | the whole village |
@@ -359,6 +361,10 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The founding team's roles | `org.founding_team_roles` | The village's people | text | blank | the whole village |
 | Show pay ranges on role cards | `org.show_pay_ranges` | The village's people | boolean | `false` | the whole village |
 | Show each reward share as its own amount | `org.pay_split_amounts` | The village's people | boolean | `false` | the whole village |
+| Beyond the role: the prompt about growing through the work | `org.beyond_prompt_grow` | The village's people | text | blank | the whole village |
+| Beyond the role: the prompt about showing up for the team | `org.beyond_prompt_team` | The village's people | text | blank | the whole village |
+| Beyond the role: the prompt about the land and the community | `org.beyond_prompt_land` | The village's people | text | blank | the whole village |
+| Beyond the role: the prompt about a gift beyond the role | `org.beyond_prompt_gift` | The village's people | text | blank | the whole village |
 | How your guide speaks | `guide.voice` | Companions | longtext | blank | the whole village |
 | Questions one companion may ask a day | `companions.max_questions_per_day` | Companions | integer | `3` | the whole village |
 | Roles that have a companion | `companions.role_ids` | Companions | text | `all` | the whole village |
@@ -4115,7 +4121,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-50 dials. 38 for the whole village, 12 for the founder or an admin.
+56 dials. 44 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4299,6 +4305,20 @@ Off, the circle is asked to consent the moment an applicant confirms their addre
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### The words of the letters tick on the role proposal form
+
+The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.
+
+| Fact | Value |
+| --- | --- |
+| Key | `proposals.letters_tick` |
+| Type | text, free text, one line |
+| Default | `Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
 ### The role that sends first replies to applicants
 
 The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.
@@ -4306,6 +4326,20 @@ The role whose holders are reminded to send each applicant a first reply within 
 | Fact | Value |
 | --- | --- |
 | Key | `org.onboarding_role` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### The role that decides applicants beside the welcoming role
+
+The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.community_role` |
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
@@ -4825,6 +4859,62 @@ Off, a role card with a listed price shows it as one figure for the full role. O
 | Type | boolean, on or off |
 | Default | `false` |
 | Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Beyond the role: the prompt about growing through the work
+
+Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.beyond_prompt_grow` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Beyond the role: the prompt about showing up for the team
+
+Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.beyond_prompt_team` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Beyond the role: the prompt about the land and the community
+
+Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.beyond_prompt_land` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Beyond the role: the prompt about a gift beyond the role
+
+Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.beyond_prompt_gift` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |

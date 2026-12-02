@@ -30,9 +30,14 @@ export const PLACE: PlaceMeta = {
     { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }) },
     { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }) },
     { key: "decisions", label: msg({ message: "Decisions", context: "admin garden, the Hall's view: the village's decisions" }) },
+    // The decision pages beside Admin (one decision, a change request, a proposal sent for consent, a structure review),
+    // each opened by its address only (rooms audit, 1 Dec 2026). The same catalogue entry as the Hall's hidden view.
+    { key: "page", label: msg({ message: "A page", context: "admin garden, the Hall's hidden view: a page beside Admin" }), hidden: true },
   ],
   first: "today",
-  subtitle: msg({ message: "Today: what needs you now", context: "the Fire, the line under its name" }),
+  // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Fire's plaque says "What needs you, and what
+  // was decided". The same words and catalogue entry as the garden's own table (garden/places.ts).
+  subtitle: msg({ message: "What needs you, and what was decided", context: "garden place, what it holds" }),
 };
 
 /** The Fire's view keys, as the address names them. */

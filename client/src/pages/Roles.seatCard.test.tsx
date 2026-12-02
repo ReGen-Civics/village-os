@@ -259,14 +259,14 @@ describe("the door a /roles card opens", () => {
   it("offers a raised hand while the map module is on, and posts it to the map's own route", async () => {
     renderRoles();
     fireEvent.click(await header("Seed Keeper"));
-    const raise = await screen.findByRole("button", { name: "Apply for this role: Seed Keeper" });
+    const raise = await screen.findByRole("button", { name: "Make a proposal for this role: Seed Keeper" });
     fireEvent.click(raise);
-    fireEvent.click(await screen.findByRole("button", { name: "Send my application" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send my proposal" }));
     await waitFor(() =>
       expect(asked.find((a) => a.method === "POST")?.url).toBe("/api/map/roles/seed-keeper/raise-hand"),
     );
     // Said twice on purpose: on the line under the door, and once in the card's polite live region.
-    expect(await screen.findAllByText("Application sent. The founding team will be in touch.")).toHaveLength(2);
+    expect(await screen.findAllByText("Proposal sent. The founding team will be in touch.")).toHaveLength(2);
   });
 
   it("never offers the contact relay, even on a full seat whose holder the map would offer it for", async () => {
@@ -292,7 +292,7 @@ describe("the door a /roles card opens", () => {
     const card = await powerCard();
     expect(within(card).getByText("Ines")).toBeTruthy();
     expect(within(card).queryByRole("button", { name: /^Contact/ })).toBeNull();
-    expect(within(card).queryByRole("button", { name: /Apply for this role/ })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /Make a proposal for this role/ })).toBeNull();
     // Nor the map's note about a holder the map cannot reach yet.
     expect(within(card).queryByText("Held, and not reachable through the map yet.")).toBeNull();
   });
@@ -304,8 +304,8 @@ describe("the door a /roles card opens", () => {
     const card = await powerCard();
     // The card itself rendered (known positive), and it has no door.
     expect(within(card).getByText("Holding it now")).toBeTruthy();
-    expect(within(card).queryByRole("button", { name: /Apply for this role/ })).toBeNull();
-    expect(within(card).queryByRole("link", { name: /Sign in to apply for this role/ })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /Make a proposal for this role/ })).toBeNull();
+    expect(within(card).queryByRole("link", { name: /Sign in to make a proposal for this role/ })).toBeNull();
   });
 
   it("asks a signed-out reader to sign in first, back to this page", async () => {
@@ -326,9 +326,9 @@ describe("the door a /roles card opens", () => {
     );
     renderRoles();
     fireEvent.click(await header("Seed Keeper"));
-    const link = await screen.findByRole("link", { name: /Sign in to apply for this role/ });
+    const link = await screen.findByRole("link", { name: /Sign in to make a proposal for this role/ });
     expect(link.getAttribute("href")).toMatch(/^\/login\?next=/);
-    expect(screen.queryByRole("button", { name: /Apply for this role/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Make a proposal for this role/ })).toBeNull();
   });
 });
 
