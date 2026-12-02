@@ -71,6 +71,8 @@ import {
   type ItemType,
 } from "../../shared/companionItems";
 import { holderFirstName, roleWithHolders } from "../../shared/roleHolderLabel";
+import { effectiveLifecycle } from "./modules";
+import { syncPreflight } from "./saberraTokens";
 import {
   activeScopeCompanionsOutside,
   adoptScopeItems,
@@ -542,6 +544,9 @@ export async function armyView(
   portraitUrl: (key: string) => string | null = () => null,
 ): Promise<CompanionView[]> {
   const army = (await syncArmy(env, userId)).filter((c) => c.status !== "retired");
+  // The outside engine counts as connected when the saberra module is on and its sync key is set,
+  // the same test the companion poll uses (companionSeraBridge.connectSeraLink).
+  const outsideConnected = effectiveLifecycle("saberra") !== "off" && syncPreflight().ok;
   for (const c of army) await turnTheDay(env, c);
   const since = `${weekStart(env.today)} 00:00:00`;
   const items = await itemsForCompanions(env.pool, army.map((c) => c.id), since);
@@ -564,7 +569,8 @@ export async function armyView(
       scopeId: c.scopeId,
       provider: c.provider,
       engine: engineName(c.provider, env),
-      engineConnected: c.provider === "village",
+      engineConnected: c.provider === "village" || outsideConnected,
+      outsideConnected,
       chatEngine: engineName("village", env),
       outsideEngine: engineName("saberra", env),
       name: c.name,

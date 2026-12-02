@@ -26,6 +26,8 @@
     "POST /api/admin/assistant/organize": [401, 401, 400, 400, 400, 400],
     "POST /api/admin/assistant/studio": [401, 401, 400, 400, 400, 400],
     "GET /api/admin/audit": [401, 401, 401, 200, 200, 200],
+    "POST /api/admin/backup/heartbeat": [503, 503, 503, 503, 503, 503],
+    "GET /api/admin/backup/seed-vault": [401, 401, 401, 200, 200, 200],
     "GET /api/admin/backup/uploads-archive": [503, 503, 503, 503, 503, 503],
     "GET /api/admin/badges": [401, 401, 401, 200, 200, 200],
     "POST /api/admin/badges": [401, 401, 400, 400, 400, 400],
