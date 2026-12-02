@@ -1086,6 +1086,12 @@ msgctxt "workbook section heading"
 msgid "The twelve blocks"
 msgstr "Los doce bloques"
 
+# needs-native-review: rooms audit, names that mislead, 2 Dec 2026
+#: client/src/components/admin/stage/place.ts
+msgctxt "stage, the view of the village board"
+msgid "Village board"
+msgstr "El tablón de la aldea"
+
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, no roles"
@@ -61511,6 +61517,12 @@ msgctxt "module conflict-evolution, benefit 4"
 msgid "The founders write it before the Game starts, and after that a change is a vote"
 msgstr "Quienes fundaron lo escriben antes de que empiece el Juego, y después de eso un cambio es una votación"
 
+# needs-native-review: rooms audit, two doors to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Stage to Meeting templates in the Library"
+msgid "Meeting templates are in the Library"
+msgstr "Las plantillas de reunión están en la Biblioteca"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/PathsPanel.tsx
 msgctxt "PathsPanel, Link"
@@ -77859,6 +77871,12 @@ msgctxt "approval inbox"
 msgid "Approved"
 msgstr "Aprobado"
 
+# needs-native-review: rooms audit, the investors rule, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Store to the Investor summary and vault in the Library"
+msgid "The investor page and vault are in the Library"
+msgstr "La página y la bóveda para inversores están en la Biblioteca"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/sessions/ComingUp.tsx
 msgctxt "sessions coming up, add a rhythm to a circle"
@@ -87259,6 +87277,12 @@ msgctxt "split control: the total the split adds up to"
 msgid "Total: {totalWords} at {pct}%"
 msgstr "Total: {totalWords} al {pct}%"
 
+# needs-native-review: rooms audit, the decision pages to the Fire, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to Decisions at the Fire"
+msgid "Changes to decide are at the Fire"
+msgstr "Los cambios por decidir están en el Fuego"
+
 #: client/src/pages/YourPath.tsx
 #~ msgctxt "your path, the whole path page"
 #~ msgid "These wait behind the step above. Take them in any order once it is done."
@@ -94211,9 +94235,9 @@ msgstr "Unirse a la sala"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/place.ts
-msgctxt "stage, the view of the village board"
-msgid "The board"
-msgstr "El tablero"
+#~ msgctxt "stage, the view of the village board"
+#~ msgid "The board"
+#~ msgstr "El tablero"
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
 #~ msgctxt "founding application compensation"
@@ -105705,6 +105729,7 @@ msgctxt "module season-places, name"
 msgid "Season places"
 msgstr "Lugares de temporada"
 
+#: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
 msgid "A page"
@@ -107014,6 +107039,12 @@ msgstr "Si no confirma dentro de {OPEN_CONFIRM_HOURS} horas, borramos lo que env
 msgctxt "binding page reading copy: the button"
 msgid "Read the binding English"
 msgstr "Leer el texto vinculante en inglés"
+
+# needs-native-review: rooms audit, two doors to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse"
+msgid "The land's health ledger is in the Greenhouse"
+msgstr "El registro de la salud de la tierra está en el Invernadero"
 
 # needs-native-review: role card rows and the module builder's steps, 26 Nov 2026
 #: client/src/components/power/cardViewWords.ts

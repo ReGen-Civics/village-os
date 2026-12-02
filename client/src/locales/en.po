@@ -914,6 +914,11 @@ msgctxt "workbook section heading"
 msgid "The twelve blocks"
 msgstr "The twelve blocks"
 
+#: client/src/components/admin/stage/place.ts
+msgctxt "stage, the view of the village board"
+msgid "Village board"
+msgstr "Village board"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, no roles"
 msgid "No roles in this circle yet"
@@ -52173,6 +52178,11 @@ msgctxt "module conflict-evolution, benefit 4"
 msgid "The founders write it before the Game starts, and after that a change is a vote"
 msgstr "The founders write it before the Game starts, and after that a change is a vote"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Stage to Meeting templates in the Library"
+msgid "Meeting templates are in the Library"
+msgstr "Meeting templates are in the Library"
+
 #: client/src/components/profile/PathsPanel.tsx
 msgctxt "PathsPanel, Link"
 msgid "What this path asks<0/>"
@@ -66018,6 +66028,11 @@ msgctxt "approval inbox"
 msgid "Approved"
 msgstr "Approved"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Store to the Investor summary and vault in the Library"
+msgid "The investor page and vault are in the Library"
+msgstr "The investor page and vault are in the Library"
+
 #: client/src/components/sessions/ComingUp.tsx
 msgctxt "sessions coming up, add a rhythm to a circle"
 msgid "Add another meeting"
@@ -73988,6 +74003,11 @@ msgctxt "split control: the total the split adds up to"
 msgid "Total: {totalWords} at {pct}%"
 msgstr "Total: {totalWords} at {pct}%"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to Decisions at the Fire"
+msgid "Changes to decide are at the Fire"
+msgstr "Changes to decide are at the Fire"
+
 #: client/src/pages/YourPath.tsx
 #~ msgctxt "your path, the whole path page"
 #~ msgid "These wait behind the step above. Take them in any order once it is done."
@@ -79872,9 +79892,9 @@ msgid "Join the room"
 msgstr "Join the room"
 
 #: client/src/components/admin/stage/place.ts
-msgctxt "stage, the view of the village board"
-msgid "The board"
-msgstr "The board"
+#~ msgctxt "stage, the view of the village board"
+#~ msgid "The board"
+#~ msgstr "The board"
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
 #~ msgctxt "founding application compensation"
@@ -89625,6 +89645,7 @@ msgctxt "module season-places, name"
 msgid "Season places"
 msgstr "Season places"
 
+#: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
 msgid "A page"
@@ -90732,6 +90753,11 @@ msgstr "If you don't confirm within {OPEN_CONFIRM_HOURS} hours, we delete what y
 msgctxt "binding page reading copy: the button"
 msgid "Read the binding English"
 msgstr "Read the binding English"
+
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse"
+msgid "The land's health ledger is in the Greenhouse"
+msgstr "The land's health ledger is in the Greenhouse"
 
 #: client/src/components/power/cardViewWords.ts
 msgctxt "role card rows: how it is filled, the total time"
